@@ -1,0 +1,1379 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "capabilities",
+  "recordedAt": "2026-12-13T05:35:52.837Z",
+  "settings": {
+    "profile-2cbdc586c4b5": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000002",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 0,
+        "webhooks": []
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createWebhook",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-0a",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000003",
+        "userId": "000000000000000000000004",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-202612130535528-0a",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000003",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-0a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhookById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000003",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000003",
+        "userId": "000000000000000000000004",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-202612130535528-0a",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "self"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateWebhook",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000003",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-0b",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000003",
+        "userId": "000000000000000000000004",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-202612130535528-0b",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "self"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000003",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-0b",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhookLogs",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000003/logs",
+        "query": {
+          "page": "0",
+          "size": "10"
+        },
+        "body": {}
+      },
+      "status": 200,
+      "response": [],
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "self"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000003/statuses",
+        "query": {
+          "page": "0",
+          "size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "self"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWebhook",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000003",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "self"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 0,
+        "webhooks": []
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "hook-inventory-restored"
+    },
+    {
+      "operationId": "createWebhook",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-1a",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createWebhook",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-1a",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000005",
+        "userId": "000000000000000000000004",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-202612130535528-1a",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      },
+      "case": "hook-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000005",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-1a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhookById",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "updateWebhook",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-1b",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000005",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-1a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhookLogs",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005/logs",
+        "query": {
+          "page": "0",
+          "size": "10"
+        },
+        "body": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005/statuses",
+        "query": {
+          "page": "0",
+          "size": "10"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWebhook",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000005",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-1a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWebhook",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "hook-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 0,
+        "webhooks": []
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "hook-inventory-restored"
+    },
+    {
+      "operationId": "createWebhook",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-2a",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createWebhook",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-2a",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000006",
+        "userId": "000000000000000000000004",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-202612130535528-2a",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      },
+      "case": "hook-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000006",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-2a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhookById",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "updateWebhook",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-2b",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000006",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-2a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhookLogs",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006/logs",
+        "query": {
+          "page": "0",
+          "size": "10"
+        },
+        "body": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006/statuses",
+        "query": {
+          "page": "0",
+          "size": "10"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWebhook",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000006",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-2a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWebhook",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "hook-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 0,
+        "webhooks": []
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "hook-inventory-restored"
+    },
+    {
+      "operationId": "createWebhook",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-3a",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createWebhook",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-3a",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000007",
+        "userId": "000000000000000000000004",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-202612130535528-3a",
+        "webhookEvent": "NEW_TAG",
+        "triggerSourceType": "WORKSPACE_ID",
+        "enabled": true,
+        "deliveryEnabled": true,
+        "planEnabled": true
+      },
+      "case": "hook-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000007",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-3a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhookById",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000007",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "updateWebhook",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000007",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-202612130535528-3b",
+          "triggerSourceType": "WORKSPACE_ID",
+          "webhookEvent": "NEW_TAG"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000007",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-3a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhookLogs",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000007/logs",
+        "query": {
+          "page": "0",
+          "size": "10"
+        },
+        "body": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000007/statuses",
+        "query": {
+          "page": "0",
+          "size": "10"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWebhook",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000007",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "webhookEvent": "NEW_TAG",
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 1,
+        "webhooks": [
+          {
+            "id": "000000000000000000000007",
+            "userId": "000000000000000000000004",
+            "workspaceId": "000000000000000000000001",
+            "name": "zz-sdk-test-202612130535528-3a",
+            "webhookEvent": "NEW_TAG",
+            "triggerSourceType": "WORKSPACE_ID",
+            "enabled": true,
+            "deliveryEnabled": true,
+            "planEnabled": true
+          }
+        ]
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWebhook",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000007",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "hook-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 0,
+        "webhooks": []
+      },
+      "case": "hook-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "hook-inventory-restored"
+    }
+  ]
+}

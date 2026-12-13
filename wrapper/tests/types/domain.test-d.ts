@@ -3,6 +3,8 @@ import { test } from "vitest";
 
 import { createClockifyClient } from "@apet97/clockify115-sdk";
 import {
+    approvalRequestId, groupId, parseReceiptFileId, receiptFileId, sharedReportId, templateId, type ReceiptFileId,
+    invoiceId, paymentId, parsePaymentId, type ApprovalRequestId, type GroupId, type PaymentId,
     durationSeconds, majorToMinor, majorUnits, minorToMajor, minorUnits, parseDuration, parseId,
     parseMinorUnits, projectId, reportedMinorUnits, roundDuration, roundMinorUnits, tagId, userId,
     workspaceId, type DurationSeconds, type MajorUnits, type MinorUnits, type ProjectId, type ReportedMinorUnits,
@@ -46,6 +48,21 @@ test("major, minor, fractional minor and elapsed units cannot be interchanged", 
 });
 
 test("checked IDs retain their entity kind without changing existing SDK inputs", () => {
+    expectTypeOf(parseId("group", raw)).toEqualTypeOf<GroupId>();
+    expectTypeOf(groupId(raw)).toEqualTypeOf<GroupId>();
+    expectTypeOf(parseId("approvalRequest", raw)).toEqualTypeOf<ApprovalRequestId>();
+    expectTypeOf(approvalRequestId(raw)).toEqualTypeOf<ApprovalRequestId>();
+    expectTypeOf(parseReceiptFileId(raw)).toEqualTypeOf<ReceiptFileId>();
+    expectTypeOf(parsePaymentId(raw)).toEqualTypeOf<PaymentId>();
+    expectTypeOf(paymentId(raw)).toEqualTypeOf<PaymentId>();
+    // @ts-expect-error An invoice identifier cannot be relabeled as its payment.
+    paymentId(invoiceId(raw));
+    // @ts-expect-error Even a hexadecimal payment ID is a distinct kind.
+    invoiceId(paymentId(raw));
+    // @ts-expect-error A template cannot identify a shared report.
+    sharedReportId(templateId(raw));
+    // @ts-expect-error The expense attachment key is distinct from the report identifier.
+    receiptFileId(sharedReportId(raw));
     expectTypeOf(parseId("project", raw)).toEqualTypeOf<ProjectId>();
     expectTypeOf<ProjectId>().toExtend<string>();
     // @ts-expect-error Cross-kind rebranding is not an ID conversion.

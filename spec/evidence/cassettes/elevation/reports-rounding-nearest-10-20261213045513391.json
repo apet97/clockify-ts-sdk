@@ -1,0 +1,3573 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "reports",
+  "recordedAt": "2026-12-13T04:55:13.391Z",
+  "settings": {
+    "profile-2cbdc586c4b5": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "costRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000002",
+            "code": "USD",
+            "isDefault": true
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "round-nearest-minutes-10"
+    },
+    {
+      "operationId": "createProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {},
+        "body": {
+          "billable": true,
+          "hourlyRate": {
+            "amount": 900,
+            "since": "2026-01-01T00:00:00Z"
+          },
+          "isPublic": true,
+          "name": "zz-sdk-test-20261213045513391-rounding"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000003",
+        "name": "zz-sdk-test-20261213045513391-rounding",
+        "hourlyRate": {
+          "amount": 900,
+          "currency": "USD"
+        },
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "archived": false,
+        "duration": "PT0S",
+        "costRate": null,
+        "public": true
+      },
+      "case": "priced-project",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": true,
+          "description": "zz-sdk-test-20261213045513391-round-1349",
+          "end": "2026-12-07T10:22:29.000Z",
+          "projectId": "000000000000000000000003",
+          "start": "2026-12-07T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000004",
+        "description": "zz-sdk-test-20261213045513391-round-1349",
+        "tagIds": null,
+        "userId": "000000000000000000000005",
+        "billable": true,
+        "taskId": null,
+        "projectId": "000000000000000000000003",
+        "timeInterval": {
+          "start": "2026-12-07T10:00:00Z",
+          "end": "2026-12-07T10:22:29Z",
+          "duration": "PT22M29S",
+          "timeZone": "America/Los_Angeles"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "seed-1349",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": true,
+          "description": "zz-sdk-test-20261213045513391-round-1350",
+          "end": "2026-12-08T10:22:30.000Z",
+          "projectId": "000000000000000000000003",
+          "start": "2026-12-08T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000006",
+        "description": "zz-sdk-test-20261213045513391-round-1350",
+        "tagIds": null,
+        "userId": "000000000000000000000005",
+        "billable": true,
+        "taskId": null,
+        "projectId": "000000000000000000000003",
+        "timeInterval": {
+          "start": "2026-12-08T10:00:00Z",
+          "end": "2026-12-08T10:22:30Z",
+          "duration": "PT22M30S",
+          "timeZone": "America/Los_Angeles"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "seed-1350",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": true,
+          "description": "zz-sdk-test-20261213045513391-round-1351",
+          "end": "2026-12-09T10:22:31.000Z",
+          "projectId": "000000000000000000000003",
+          "start": "2026-12-09T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000007",
+        "description": "zz-sdk-test-20261213045513391-round-1351",
+        "tagIds": null,
+        "userId": "000000000000000000000005",
+        "billable": true,
+        "taskId": null,
+        "projectId": "000000000000000000000003",
+        "timeInterval": {
+          "start": "2026-12-09T10:00:00Z",
+          "end": "2026-12-09T10:22:31Z",
+          "duration": "PT22M31S",
+          "timeZone": "America/Los_Angeles"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "seed-1351",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": true,
+          "description": "zz-sdk-test-20261213045513391-round-2250",
+          "end": "2026-12-10T10:37:30.000Z",
+          "projectId": "000000000000000000000003",
+          "start": "2026-12-10T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000008",
+        "description": "zz-sdk-test-20261213045513391-round-2250",
+        "tagIds": null,
+        "userId": "000000000000000000000005",
+        "billable": true,
+        "taskId": null,
+        "projectId": "000000000000000000000003",
+        "timeInterval": {
+          "start": "2026-12-10T10:00:00Z",
+          "end": "2026-12-10T10:37:30Z",
+          "duration": "PT37M30S",
+          "timeZone": "America/Los_Angeles"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "seed-2250",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": true,
+          "description": "zz-sdk-test-20261213045513391-round-60",
+          "end": "2026-12-06T10:01:00.000Z",
+          "projectId": "000000000000000000000003",
+          "start": "2026-12-06T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000009",
+        "description": "zz-sdk-test-20261213045513391-round-60",
+        "tagIds": null,
+        "userId": "000000000000000000000005",
+        "billable": true,
+        "taskId": null,
+        "projectId": "000000000000000000000003",
+        "timeInterval": {
+          "start": "2026-12-06T10:00:00Z",
+          "end": "2026-12-06T10:01:00Z",
+          "duration": "PT1M",
+          "timeZone": "America/Los_Angeles"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "seed-60",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": true,
+          "description": "zz-sdk-test-20261213045513391-round-900",
+          "end": "2026-12-11T10:15:00.000Z",
+          "projectId": "000000000000000000000003",
+          "start": "2026-12-11T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000010",
+        "description": "zz-sdk-test-20261213045513391-round-900",
+        "tagIds": null,
+        "userId": "000000000000000000000005",
+        "billable": true,
+        "taskId": null,
+        "projectId": "000000000000000000000003",
+        "timeInterval": {
+          "start": "2026-12-11T10:00:00Z",
+          "end": "2026-12-11T10:15:00Z",
+          "duration": "PT15M",
+          "timeZone": "America/Los_Angeles"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "seed-900",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": true,
+          "description": "zz-sdk-test-20261213045513391-round-1801",
+          "end": "2026-12-12T10:30:01.000Z",
+          "projectId": "000000000000000000000003",
+          "start": "2026-12-12T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000011",
+        "description": "zz-sdk-test-20261213045513391-round-1801",
+        "tagIds": null,
+        "userId": "000000000000000000000005",
+        "billable": true,
+        "taskId": null,
+        "projectId": "000000000000000000000003",
+        "timeInterval": {
+          "start": "2026-12-12T10:00:00Z",
+          "end": "2026-12-12T10:30:01Z",
+          "duration": "PT30M1S",
+          "timeZone": "America/Los_Angeles"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "seed-1801",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "DATE"
+            ]
+          },
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9061,
+            "totalBillableTime": 9061,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2265.25,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2265
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2265.25,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2265.25
+              }
+            ]
+          }
+        ],
+        "groupOne": [
+          {
+            "duration": 1801,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 450,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 450
+                  }
+                ]
+              }
+            ],
+            "amount": 450.25000000000006,
+            "_id": "2026-12-12",
+            "name": "Example"
+          },
+          {
+            "duration": 900,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 225,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 225
+                  }
+                ]
+              }
+            ],
+            "amount": 225,
+            "_id": "2026-12-11",
+            "name": "Example"
+          },
+          {
+            "duration": 2250,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 563,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 563
+                  }
+                ]
+              }
+            ],
+            "amount": 562.5,
+            "_id": "2026-12-10",
+            "name": "Example"
+          },
+          {
+            "duration": 1351,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              }
+            ],
+            "amount": 337.75,
+            "_id": "2026-12-09",
+            "name": "Example"
+          },
+          {
+            "duration": 1350,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              }
+            ],
+            "amount": 337.5,
+            "_id": "2026-12-08",
+            "name": "Example"
+          },
+          {
+            "duration": 1349,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 337,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 337
+                  }
+                ]
+              }
+            ],
+            "amount": 337.25,
+            "_id": "2026-12-07",
+            "name": "Example"
+          },
+          {
+            "duration": 60,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 15,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 15
+                  }
+                ]
+              }
+            ],
+            "amount": 15,
+            "_id": "2026-12-06",
+            "name": "Example"
+          }
+        ]
+      },
+      "case": "control-summary",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "seconds-9061-usd-total-2265.25-earned-2265"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "summaryFilter": {
+            "groups": [
+              "DATE"
+            ]
+          },
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9061,
+            "totalBillableTime": 9061,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2265.25,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2265
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2265.25,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2265.25
+              }
+            ]
+          }
+        ],
+        "groupOne": [
+          {
+            "duration": 1801,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 450,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 450
+                  }
+                ]
+              }
+            ],
+            "amount": 450.25000000000006,
+            "_id": "2026-12-12",
+            "name": "Example"
+          },
+          {
+            "duration": 900,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 225,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 225
+                  }
+                ]
+              }
+            ],
+            "amount": 225,
+            "_id": "2026-12-11",
+            "name": "Example"
+          },
+          {
+            "duration": 2250,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 563,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 563
+                  }
+                ]
+              }
+            ],
+            "amount": 562.5,
+            "_id": "2026-12-10",
+            "name": "Example"
+          },
+          {
+            "duration": 1351,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              }
+            ],
+            "amount": 337.75,
+            "_id": "2026-12-09",
+            "name": "Example"
+          },
+          {
+            "duration": 1350,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              }
+            ],
+            "amount": 337.5,
+            "_id": "2026-12-08",
+            "name": "Example"
+          },
+          {
+            "duration": 1349,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 337,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 337
+                  }
+                ]
+              }
+            ],
+            "amount": 337.25,
+            "_id": "2026-12-07",
+            "name": "Example"
+          },
+          {
+            "duration": 60,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 15,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 15
+                  }
+                ]
+              }
+            ],
+            "amount": 15,
+            "_id": "2026-12-06",
+            "name": "Example"
+          }
+        ]
+      },
+      "case": "omitted-summary",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "same-duration-as-false"
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "rounding": false,
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9061,
+            "totalBillableTime": 9061,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2265.25,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2265
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2265.25,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2265.25
+              }
+            ]
+          }
+        ],
+        "timeentries": [
+          {
+            "_id": "000000000000000000000011",
+            "description": "zz-sdk-test-20261213045513391-round-1801",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-12T10:00:00Z",
+              "end": "2026-12-12T10:30:01Z",
+              "duration": 1801,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 450,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000010",
+            "description": "zz-sdk-test-20261213045513391-round-900",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-11T10:00:00Z",
+              "end": "2026-12-11T10:15:00Z",
+              "duration": 900,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 225,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000008",
+            "description": "zz-sdk-test-20261213045513391-round-2250",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-10T10:00:00Z",
+              "end": "2026-12-10T10:37:30Z",
+              "duration": 2250,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 563,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000007",
+            "description": "zz-sdk-test-20261213045513391-round-1351",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-09T10:00:00Z",
+              "end": "2026-12-09T10:22:31Z",
+              "duration": 1351,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 338,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000006",
+            "description": "zz-sdk-test-20261213045513391-round-1350",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-08T10:00:00Z",
+              "end": "2026-12-08T10:22:30Z",
+              "duration": 1350,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 338,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000004",
+            "description": "zz-sdk-test-20261213045513391-round-1349",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-07T10:00:00Z",
+              "end": "2026-12-07T10:22:29Z",
+              "duration": 1349,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 337,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000009",
+            "description": "zz-sdk-test-20261213045513391-round-60",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-06T10:00:00Z",
+              "end": "2026-12-06T10:01:00Z",
+              "duration": 60,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 15,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          }
+        ]
+      },
+      "case": "control-detailed",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "seconds-9061-usd-total-2265.25-earned-2265"
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9061,
+            "totalBillableTime": 9061,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2265.25,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2265
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2265.25,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2265.25
+              }
+            ]
+          }
+        ],
+        "timeentries": [
+          {
+            "_id": "000000000000000000000011",
+            "description": "zz-sdk-test-20261213045513391-round-1801",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-12T10:00:00Z",
+              "end": "2026-12-12T10:30:01Z",
+              "duration": 1801,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 450,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000010",
+            "description": "zz-sdk-test-20261213045513391-round-900",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-11T10:00:00Z",
+              "end": "2026-12-11T10:15:00Z",
+              "duration": 900,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 225,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000008",
+            "description": "zz-sdk-test-20261213045513391-round-2250",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-10T10:00:00Z",
+              "end": "2026-12-10T10:37:30Z",
+              "duration": 2250,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 563,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000007",
+            "description": "zz-sdk-test-20261213045513391-round-1351",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-09T10:00:00Z",
+              "end": "2026-12-09T10:22:31Z",
+              "duration": 1351,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 338,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000006",
+            "description": "zz-sdk-test-20261213045513391-round-1350",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-08T10:00:00Z",
+              "end": "2026-12-08T10:22:30Z",
+              "duration": 1350,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 338,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000004",
+            "description": "zz-sdk-test-20261213045513391-round-1349",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-07T10:00:00Z",
+              "end": "2026-12-07T10:22:29Z",
+              "duration": 1349,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 337,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000009",
+            "description": "zz-sdk-test-20261213045513391-round-60",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-06T10:00:00Z",
+              "end": "2026-12-06T10:01:00Z",
+              "duration": 60,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 15,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          }
+        ]
+      },
+      "case": "omitted-detailed",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "same-duration-as-false"
+    },
+    {
+      "operationId": "generateWeeklyReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/weekly",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/weekly",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "rounding": false,
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          },
+          "weeklyFilter": {
+            "group": "USER",
+            "subgroup": "TIME"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9061,
+            "totalBillableTime": 9061,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2265.25,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2265
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2265.25,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2265.25
+              }
+            ]
+          }
+        ],
+        "totalsByDay": [
+          {
+            "date": "2026-12-06",
+            "duration": 60,
+            "amount": 15,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 15
+              }
+            ]
+          },
+          {
+            "date": "2026-12-07",
+            "duration": 1349,
+            "amount": 337,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 337
+              }
+            ]
+          },
+          {
+            "date": "2026-12-08",
+            "duration": 1350,
+            "amount": 338,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 338
+              }
+            ]
+          },
+          {
+            "date": "2026-12-09",
+            "duration": 1351,
+            "amount": 338,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 338
+              }
+            ]
+          },
+          {
+            "date": "2026-12-10",
+            "duration": 2250,
+            "amount": 563,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 563
+              }
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "duration": 900,
+            "amount": 225,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 225
+              }
+            ]
+          },
+          {
+            "date": "2026-12-12",
+            "duration": 1801,
+            "amount": 450,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 450
+              }
+            ]
+          }
+        ],
+        "groupOne": [
+          {
+            "_id": "000000000000000000000005",
+            "duration": 9061,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2265,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2266
+                  }
+                ]
+              }
+            ],
+            "amount": 2265.25,
+            "days": [
+              {
+                "date": "2026-12-06",
+                "duration": 60,
+                "amount": 15,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 15
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-07",
+                "duration": 1349,
+                "amount": 337,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 337
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-08",
+                "duration": 1350,
+                "amount": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-09",
+                "duration": 1351,
+                "amount": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-10",
+                "duration": 2250,
+                "amount": 563,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 563
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-11",
+                "duration": 900,
+                "amount": 225,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 225
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-12",
+                "duration": 1801,
+                "amount": 450,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 450
+                  }
+                ]
+              }
+            ],
+            "name": "Example",
+            "children": [
+              {
+                "duration": 9061,
+                "amounts": [
+                  {
+                    "type": "EARNED",
+                    "value": 2265,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 2266
+                      }
+                    ]
+                  }
+                ],
+                "amount": 2265.25,
+                "_id": "000000000000000000000003",
+                "days": [
+                  {
+                    "date": "2026-12-06",
+                    "duration": 60,
+                    "amount": 15,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 15
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-07",
+                    "duration": 1349,
+                    "amount": 337,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 337
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-08",
+                    "duration": 1350,
+                    "amount": 338,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 338
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-09",
+                    "duration": 1351,
+                    "amount": 338,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 338
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-10",
+                    "duration": 2250,
+                    "amount": 563,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 563
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-11",
+                    "duration": 900,
+                    "amount": 225,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 225
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-12",
+                    "duration": 1801,
+                    "amount": 450,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 450
+                      }
+                    ]
+                  }
+                ],
+                "name": "zz-sdk-test-20261213045513391-rounding"
+              }
+            ]
+          }
+        ]
+      },
+      "case": "control-weekly",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "seconds-9061-usd-total-2265.25-earned-2265"
+    },
+    {
+      "operationId": "generateWeeklyReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/weekly",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/weekly",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          },
+          "weeklyFilter": {
+            "group": "USER",
+            "subgroup": "TIME"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9061,
+            "totalBillableTime": 9061,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2265.25,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2265
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2265.25,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2265.25
+              }
+            ]
+          }
+        ],
+        "totalsByDay": [
+          {
+            "date": "2026-12-06",
+            "duration": 60,
+            "amount": 15,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 15
+              }
+            ]
+          },
+          {
+            "date": "2026-12-07",
+            "duration": 1349,
+            "amount": 337,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 337
+              }
+            ]
+          },
+          {
+            "date": "2026-12-08",
+            "duration": 1350,
+            "amount": 338,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 338
+              }
+            ]
+          },
+          {
+            "date": "2026-12-09",
+            "duration": 1351,
+            "amount": 338,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 338
+              }
+            ]
+          },
+          {
+            "date": "2026-12-10",
+            "duration": 2250,
+            "amount": 563,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 563
+              }
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "duration": 900,
+            "amount": 225,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 225
+              }
+            ]
+          },
+          {
+            "date": "2026-12-12",
+            "duration": 1801,
+            "amount": 450,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 450
+              }
+            ]
+          }
+        ],
+        "groupOne": [
+          {
+            "_id": "000000000000000000000005",
+            "duration": 9061,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2265,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2266
+                  }
+                ]
+              }
+            ],
+            "amount": 2265.25,
+            "days": [
+              {
+                "date": "2026-12-06",
+                "duration": 60,
+                "amount": 15,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 15
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-07",
+                "duration": 1349,
+                "amount": 337,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 337
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-08",
+                "duration": 1350,
+                "amount": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-09",
+                "duration": 1351,
+                "amount": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-10",
+                "duration": 2250,
+                "amount": 563,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 563
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-11",
+                "duration": 900,
+                "amount": 225,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 225
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-12",
+                "duration": 1801,
+                "amount": 450,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 450
+                  }
+                ]
+              }
+            ],
+            "name": "Example",
+            "children": [
+              {
+                "duration": 9061,
+                "amounts": [
+                  {
+                    "type": "EARNED",
+                    "value": 2265,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 2266
+                      }
+                    ]
+                  }
+                ],
+                "amount": 2265.25,
+                "_id": "000000000000000000000003",
+                "days": [
+                  {
+                    "date": "2026-12-06",
+                    "duration": 60,
+                    "amount": 15,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 15
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-07",
+                    "duration": 1349,
+                    "amount": 337,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 337
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-08",
+                    "duration": 1350,
+                    "amount": 338,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 338
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-09",
+                    "duration": 1351,
+                    "amount": 338,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 338
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-10",
+                    "duration": 2250,
+                    "amount": 563,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 563
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-11",
+                    "duration": 900,
+                    "amount": 225,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 225
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-12",
+                    "duration": 1801,
+                    "amount": 450,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 450
+                      }
+                    ]
+                  }
+                ],
+                "name": "zz-sdk-test-20261213045513391-rounding"
+              }
+            ]
+          }
+        ]
+      },
+      "case": "omitted-weekly",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "same-duration-as-false"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "rounding": true,
+          "summaryFilter": {
+            "groups": [
+              "DATE"
+            ]
+          },
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9000,
+            "totalBillableTime": 9000,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2250,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2250
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2250,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2250
+              }
+            ]
+          }
+        ],
+        "groupOne": [
+          {
+            "duration": 1800,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 450,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 450
+                  }
+                ]
+              }
+            ],
+            "amount": 450,
+            "_id": "2026-12-12",
+            "name": "Example"
+          },
+          {
+            "duration": 1200,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              }
+            ],
+            "amount": 300,
+            "_id": "2026-12-11",
+            "name": "Example"
+          },
+          {
+            "duration": 2400,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 600,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 600
+                  }
+                ]
+              }
+            ],
+            "amount": 600,
+            "_id": "2026-12-10",
+            "name": "Example"
+          },
+          {
+            "duration": 1200,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              }
+            ],
+            "amount": 300,
+            "_id": "2026-12-09",
+            "name": "Example"
+          },
+          {
+            "duration": 1200,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              }
+            ],
+            "amount": 300,
+            "_id": "2026-12-08",
+            "name": "Example"
+          },
+          {
+            "duration": 1200,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              }
+            ],
+            "amount": 300,
+            "_id": "2026-12-07",
+            "name": "Example"
+          },
+          {
+            "duration": 0,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 0,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 0
+                  }
+                ]
+              }
+            ],
+            "amount": 0,
+            "_id": "2026-12-06",
+            "name": "Example"
+          }
+        ]
+      },
+      "case": "requested-summary",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "seconds-9000-usd-total-2250-earned-2250"
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "rounding": true,
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9000,
+            "totalBillableTime": 9000,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2250,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2250
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2250,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2250
+              }
+            ]
+          }
+        ],
+        "timeentries": [
+          {
+            "_id": "000000000000000000000011",
+            "description": "zz-sdk-test-20261213045513391-round-1801",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-12T10:00:00Z",
+              "end": "2026-12-12T10:30:00Z",
+              "duration": 1800,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 450,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000010",
+            "description": "zz-sdk-test-20261213045513391-round-900",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-11T10:00:00Z",
+              "end": "2026-12-11T10:20:00Z",
+              "duration": 1200,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 300,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000008",
+            "description": "zz-sdk-test-20261213045513391-round-2250",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-10T10:00:00Z",
+              "end": "2026-12-10T10:40:00Z",
+              "duration": 2400,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 600,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000007",
+            "description": "zz-sdk-test-20261213045513391-round-1351",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-09T10:00:00Z",
+              "end": "2026-12-09T10:20:00Z",
+              "duration": 1200,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 300,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000006",
+            "description": "zz-sdk-test-20261213045513391-round-1350",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-08T10:00:00Z",
+              "end": "2026-12-08T10:20:00Z",
+              "duration": 1200,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 300,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000004",
+            "description": "zz-sdk-test-20261213045513391-round-1349",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-07T10:00:00Z",
+              "end": "2026-12-07T10:20:00Z",
+              "duration": 1200,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 300,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          },
+          {
+            "_id": "000000000000000000000009",
+            "description": "zz-sdk-test-20261213045513391-round-60",
+            "userId": "000000000000000000000005",
+            "timeInterval": {
+              "start": "2026-12-06T10:00:00Z",
+              "end": "2026-12-06T10:00:00Z",
+              "duration": 0,
+              "timeZone": "America/Los_Angeles"
+            },
+            "billable": true,
+            "projectId": "000000000000000000000003",
+            "taskId": null,
+            "tagIds": null,
+            "approvalRequestId": null,
+            "type": "REGULAR",
+            "isLocked": false,
+            "currency": "USD",
+            "amount": 0,
+            "rate": 900,
+            "costRate": 0,
+            "clientId": "redacted"
+          }
+        ]
+      },
+      "case": "requested-detailed",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "seconds-9000-usd-total-2250-earned-2250"
+    },
+    {
+      "operationId": "generateWeeklyReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/weekly",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/weekly",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "rounding": true,
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          },
+          "weeklyFilter": {
+            "group": "USER",
+            "subgroup": "TIME"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9000,
+            "totalBillableTime": 9000,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2250,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2250
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2250,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2250
+              }
+            ]
+          }
+        ],
+        "totalsByDay": [
+          {
+            "date": "2026-12-06",
+            "duration": 0,
+            "amount": 0,
+            "amountByCurrency": []
+          },
+          {
+            "date": "2026-12-07",
+            "duration": 1200,
+            "amount": 300,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 300
+              }
+            ]
+          },
+          {
+            "date": "2026-12-08",
+            "duration": 1200,
+            "amount": 300,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 300
+              }
+            ]
+          },
+          {
+            "date": "2026-12-09",
+            "duration": 1200,
+            "amount": 300,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 300
+              }
+            ]
+          },
+          {
+            "date": "2026-12-10",
+            "duration": 2400,
+            "amount": 600,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 600
+              }
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "duration": 1200,
+            "amount": 300,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 300
+              }
+            ]
+          },
+          {
+            "date": "2026-12-12",
+            "duration": 1800,
+            "amount": 450,
+            "amountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 450
+              }
+            ]
+          }
+        ],
+        "groupOne": [
+          {
+            "_id": "000000000000000000000005",
+            "duration": 9000,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2250,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2250
+                  }
+                ]
+              }
+            ],
+            "amount": 2250,
+            "days": [
+              {
+                "duration": 0,
+                "date": "2026-12-06",
+                "amount": 0
+              },
+              {
+                "date": "2026-12-07",
+                "duration": 1200,
+                "amount": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-08",
+                "duration": 1200,
+                "amount": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-09",
+                "duration": 1200,
+                "amount": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-10",
+                "duration": 2400,
+                "amount": 600,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 600
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-11",
+                "duration": 1200,
+                "amount": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-12",
+                "duration": 1800,
+                "amount": 450,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 450
+                  }
+                ]
+              }
+            ],
+            "name": "Example",
+            "children": [
+              {
+                "duration": 9000,
+                "amounts": [
+                  {
+                    "type": "EARNED",
+                    "value": 2250,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 2250
+                      }
+                    ]
+                  }
+                ],
+                "amount": 2250,
+                "_id": "000000000000000000000003",
+                "days": [
+                  {
+                    "date": "2026-12-06",
+                    "duration": 0,
+                    "amount": 0,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 0
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-07",
+                    "duration": 1200,
+                    "amount": 300,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 300
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-08",
+                    "duration": 1200,
+                    "amount": 300,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 300
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-09",
+                    "duration": 1200,
+                    "amount": 300,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 300
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-10",
+                    "duration": 2400,
+                    "amount": 600,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 600
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-11",
+                    "duration": 1200,
+                    "amount": 300,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 300
+                      }
+                    ]
+                  },
+                  {
+                    "date": "2026-12-12",
+                    "duration": 1800,
+                    "amount": 450,
+                    "amountByCurrency": [
+                      {
+                        "currency": "USD",
+                        "amount": 450
+                      }
+                    ]
+                  }
+                ],
+                "name": "zz-sdk-test-20261213045513391-rounding"
+              }
+            ]
+          }
+        ]
+      },
+      "case": "requested-weekly",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "seconds-9000-usd-total-2250-earned-2250"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "rounding": true,
+          "summaryFilter": {
+            "groups": [
+              "DATE"
+            ]
+          },
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9000,
+            "totalBillableTime": 9000,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2250,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2250
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2250,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2250
+              }
+            ]
+          }
+        ],
+        "groupOne": [
+          {
+            "duration": 1800,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 450,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 450
+                  }
+                ]
+              }
+            ],
+            "amount": 450,
+            "_id": "2026-12-12",
+            "name": "Example"
+          },
+          {
+            "duration": 1200,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              }
+            ],
+            "amount": 300,
+            "_id": "2026-12-11",
+            "name": "Example"
+          },
+          {
+            "duration": 2400,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 600,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 600
+                  }
+                ]
+              }
+            ],
+            "amount": 600,
+            "_id": "2026-12-10",
+            "name": "Example"
+          },
+          {
+            "duration": 1200,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              }
+            ],
+            "amount": 300,
+            "_id": "2026-12-09",
+            "name": "Example"
+          },
+          {
+            "duration": 1200,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              }
+            ],
+            "amount": 300,
+            "_id": "2026-12-08",
+            "name": "Example"
+          },
+          {
+            "duration": 1200,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 300,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 300
+                  }
+                ]
+              }
+            ],
+            "amount": 300,
+            "_id": "2026-12-07",
+            "name": "Example"
+          },
+          {
+            "duration": 0,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 0,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 0
+                  }
+                ]
+              }
+            ],
+            "amount": 0,
+            "_id": "2026-12-06",
+            "name": "Example"
+          }
+        ]
+      },
+      "case": "reconcile-requested-summary",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000005/time-entries",
+        "query": {
+          "start": "2026-12-05T10:00:00.000Z",
+          "end": "2026-12-13T14:00:00.000Z",
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "description": "zz-sdk-test-20261213045513391-round-1801",
+          "tagIds": null,
+          "userId": "000000000000000000000005",
+          "billable": true,
+          "taskId": null,
+          "projectId": "000000000000000000000003",
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-12T10:00:00Z",
+            "end": "2026-12-12T10:30:01Z",
+            "duration": "PT30M1S",
+            "timeZone": "America/Los_Angeles"
+          },
+          "type": "REGULAR",
+          "hourlyRate": {
+            "amount": 900,
+            "currency": "USD"
+          },
+          "costRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000010",
+          "description": "zz-sdk-test-20261213045513391-round-900",
+          "tagIds": null,
+          "userId": "000000000000000000000005",
+          "billable": true,
+          "taskId": null,
+          "projectId": "000000000000000000000003",
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-11T10:00:00Z",
+            "end": "2026-12-11T10:15:00Z",
+            "duration": "PT15M",
+            "timeZone": "America/Los_Angeles"
+          },
+          "type": "REGULAR",
+          "hourlyRate": {
+            "amount": 900,
+            "currency": "USD"
+          },
+          "costRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000008",
+          "description": "zz-sdk-test-20261213045513391-round-2250",
+          "tagIds": null,
+          "userId": "000000000000000000000005",
+          "billable": true,
+          "taskId": null,
+          "projectId": "000000000000000000000003",
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-10T10:00:00Z",
+            "end": "2026-12-10T10:37:30Z",
+            "duration": "PT37M30S",
+            "timeZone": "America/Los_Angeles"
+          },
+          "type": "REGULAR",
+          "hourlyRate": {
+            "amount": 900,
+            "currency": "USD"
+          },
+          "costRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000007",
+          "description": "zz-sdk-test-20261213045513391-round-1351",
+          "tagIds": null,
+          "userId": "000000000000000000000005",
+          "billable": true,
+          "taskId": null,
+          "projectId": "000000000000000000000003",
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-09T10:00:00Z",
+            "end": "2026-12-09T10:22:31Z",
+            "duration": "PT22M31S",
+            "timeZone": "America/Los_Angeles"
+          },
+          "type": "REGULAR",
+          "hourlyRate": {
+            "amount": 900,
+            "currency": "USD"
+          },
+          "costRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000006",
+          "description": "zz-sdk-test-20261213045513391-round-1350",
+          "tagIds": null,
+          "userId": "000000000000000000000005",
+          "billable": true,
+          "taskId": null,
+          "projectId": "000000000000000000000003",
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-08T10:00:00Z",
+            "end": "2026-12-08T10:22:30Z",
+            "duration": "PT22M30S",
+            "timeZone": "America/Los_Angeles"
+          },
+          "type": "REGULAR",
+          "hourlyRate": {
+            "amount": 900,
+            "currency": "USD"
+          },
+          "costRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000004",
+          "description": "zz-sdk-test-20261213045513391-round-1349",
+          "tagIds": null,
+          "userId": "000000000000000000000005",
+          "billable": true,
+          "taskId": null,
+          "projectId": "000000000000000000000003",
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-07T10:00:00Z",
+            "end": "2026-12-07T10:22:29Z",
+            "duration": "PT22M29S",
+            "timeZone": "America/Los_Angeles"
+          },
+          "type": "REGULAR",
+          "hourlyRate": {
+            "amount": 900,
+            "currency": "USD"
+          },
+          "costRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000009",
+          "description": "zz-sdk-test-20261213045513391-round-60",
+          "tagIds": null,
+          "userId": "000000000000000000000005",
+          "billable": true,
+          "taskId": null,
+          "projectId": "000000000000000000000003",
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-06T10:00:00Z",
+            "end": "2026-12-06T10:01:00Z",
+            "duration": "PT1M",
+            "timeZone": "America/Los_Angeles"
+          },
+          "type": "REGULAR",
+          "hourlyRate": {
+            "amount": 900,
+            "currency": "USD"
+          },
+          "costRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "isLocked": false
+        }
+      ],
+      "case": "reconcile-requested-summary",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-12-12T23:59:59.999Z",
+          "dateRangeStart": "2026-12-06T00:00:00.000Z",
+          "projects": {
+            "ids": [
+              "000000000000000000000003"
+            ],
+            "contains": "CONTAINS"
+          },
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "DATE"
+            ]
+          },
+          "timeZone": "UTC",
+          "users": {
+            "ids": [
+              "000000000000000000000005"
+            ],
+            "contains": "CONTAINS"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 9061,
+            "totalBillableTime": 9061,
+            "entriesCount": 7,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 2265.25,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 2265
+                  }
+                ]
+              }
+            ],
+            "numOfCurrencies": 1,
+            "_id": "redacted",
+            "totalAmount": 2265.25,
+            "totalAmountByCurrency": [
+              {
+                "currency": "USD",
+                "amount": 2265.25
+              }
+            ]
+          }
+        ],
+        "groupOne": [
+          {
+            "duration": 1801,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 450,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 450
+                  }
+                ]
+              }
+            ],
+            "amount": 450.25000000000006,
+            "_id": "2026-12-12",
+            "name": "Example"
+          },
+          {
+            "duration": 900,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 225,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 225
+                  }
+                ]
+              }
+            ],
+            "amount": 225,
+            "_id": "2026-12-11",
+            "name": "Example"
+          },
+          {
+            "duration": 2250,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 563,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 563
+                  }
+                ]
+              }
+            ],
+            "amount": 562.5,
+            "_id": "2026-12-10",
+            "name": "Example"
+          },
+          {
+            "duration": 1351,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              }
+            ],
+            "amount": 337.75,
+            "_id": "2026-12-09",
+            "name": "Example"
+          },
+          {
+            "duration": 1350,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 338,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 338
+                  }
+                ]
+              }
+            ],
+            "amount": 337.5,
+            "_id": "2026-12-08",
+            "name": "Example"
+          },
+          {
+            "duration": 1349,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 337,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 337
+                  }
+                ]
+              }
+            ],
+            "amount": 337.25,
+            "_id": "2026-12-07",
+            "name": "Example"
+          },
+          {
+            "duration": 60,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 15,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 15
+                  }
+                ]
+              }
+            ],
+            "amount": 15,
+            "_id": "2026-12-06",
+            "name": "Example"
+          }
+        ]
+      },
+      "case": "reconcile-requested-summary",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000004",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000006",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000007",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000008",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000009",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000010",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000011",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003",
+        "query": {},
+        "body": {
+          "archived": true,
+          "name": "zz-sdk-test-20261213045513391-rounding"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000003",
+        "name": "zz-sdk-test-20261213045513391-rounding",
+        "hourlyRate": {
+          "amount": 900,
+          "currency": "USD"
+        },
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "archived": true,
+        "duration": "PT0S",
+        "costRate": null,
+        "public": false
+      },
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000003",
+        "name": "zz-sdk-test-20261213045513391-rounding",
+        "hourlyRate": {
+          "amount": 900,
+          "currency": "USD"
+        },
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "archived": true,
+        "duration": "PT0S",
+        "costRate": null,
+        "public": false
+      },
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    }
+  ]
+}

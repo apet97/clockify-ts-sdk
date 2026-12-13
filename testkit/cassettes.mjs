@@ -13,41 +13,57 @@ function checkWorkspace(workspaceId) {
 // Keep the projection used by scripts/live/elevation.mjs independent of any SDK build.
 // Never serialize a generic body, header map, error, URL or free-form label.
 const fields = words(
-    "id projectId userId workspaceId clientId tagIds taskId timeInterval start end duration description billable name " +
-    "archived approved locked status code isPublic public type featureSubscriptionType workspaceSettings " +
+    "from to importExpenses projectFilter roundTimeEntryDuration timeEntryGroupType timeEntryPrimaryGroupBy " +
+    "timeEntrySecondaryGroupBy invoiceStatus containsImportedTimes containsImportedExpenses paid " +
+    "userGroupIds everyoneIncludingNew automaticTimeEntryCreation approve teamManagers requiresApproval specificMembers allowHalfDay hasExpiration " +
+    "userGroups ids contains memberships membershipStatus remove allowNegativeBalance timeUnit toilSyncMethod " +
+    "hoursPerDay period published recurring repeat weeks notifyUsers seriesUpdateOption projectsAndTasks " +
+    "webhooks workspaceWebhookCount webhookId webhookEvent triggerSourceType enabled deliveryEnabled planEnabled " +
+    "statusCode retryCount template isTemplate templateProjectId id projectId userId workspaceId clientId tagIds taskId timeInterval start end duration description billable name fileId " +
+    "archived approved locked invoiced timeEntryIds status code isPublic public type featureSubscriptionType workspaceSettings " +
     "adminOnlyPages forceProjects forceDescription forceTags forceTasks onlyAdminsCreateProject onlyAdminsCreateTag " +
     "onlyAdminsCreateTask onlyAdminsSeeAllTimeEntries onlyAdminsSeeBillableRates onlyAdminsCanChangeBillableStatus " +
-    "lockTimeEntries lockTimeZone automaticLock approvalSettings approvalEnabled approvalPeriod approvalRoles " +
+    "changeDay firstDay dayOfMonth olderThanPeriod olderThanValue lockTimeEntries lockTimeZone automaticLock approvalSettings approvalEnabled approvalPeriod approvalRoles " +
     "entityCreationPermissions whoCanCreateProjectsAndClients whoCanCreateTags whoCanCreateTasks " +
     "timeTrackingMode timeRoundingInReports weekStart currency currencies default approvalRequestId isLocked " +
     "canManagerEditUsersTime onlyAdminsSeePublicProjectsEntries onlyAdminsSeeProjectStatus taskBillableEnabled " +
     "taskRateEnabled invoicingEnabled expensesEnabled schedulingEnabled isCostRateActive timeApprovalEnabled " +
-    "isProjectPublicByDefault role roles userIds amount customFieldId required entityType",
+    "isProjectPublicByDefault role roles userIds amount customFieldId customFields customFieldValues required entityType defaultValue onlyAdminCanEdit",
 );
 const reportFields = words(
-    "page pageSize count requests statuses policyId amountShown amounts entriesCount totalBillableTime totalTime " +
+    "attendanceFilter actions authors authorIds page pageSize count requests statuses policyId amountShown amounts entriesCount totalBillableTime totalTime " +
     "totals timeEntries timeentries dateRangeStart dateRangeEnd dateRangeType timeZone detailedFilter summaryFilter " +
     "weeklyFilter sortColumn sortOrder groups group subgroup groupOne groupTwo groupThree users clients projects " +
-    "tags tasks ids contains containedInTimeentry rounding currencyCode currencyId _id get_id totalAmount " +
+    "tags tasks containedInTimeentry rounding currencyCode currencyId _id get_id totalAmount " +
     "totalAmountByCurrency amountByCurrency numOfCurrencies hourlyRate costRate rate isDefault withoutDescription " +
-    "children totalsByDay days date since exportType weekStart billableAmount",
+    "costAmount profitAmount children totalsByDay days date since exportType weekStart billableAmount",
 );
 const queryFields = words(
+    "seriesUpdateOption " +
     "page page-size pageSize limit size archived name description billable in-progress is-active include-roles " +
     "start end project task tags project-required task-required hydrated strict-name-search clients users contains-client client-status " +
-    "user-id project-id entity-type status statuses sort-column sort-order type types timeViewMode",
+    "assigned-to user-id project-id entity-type status statuses sort-column sort-order type types timeViewMode userLocale time-entry-ids",
 );
 const allowedValues = words(
-    "ACTIVE ARCHIVED DONE ALL INACTIVE PENDING APPROVED REJECTED DECLINED REGULAR BREAK TXT TIMEENTRY VISIBLE INVISIBLE " +
-    "OWNER WORKSPACE_OWN WORKSPACE_ADMIN TEAM_MANAGER PROJECT_MANAGER ADMIN MEMBER EVERYONE " +
+    "THIS_ONE IGNORE_NEW_USERS GROUPED ADMINS ADMINS_AND_PROJECT_MANAGERS " +
+    "ACTIVE ARCHIVED DONE ALL INACTIVE PENDING APPROVED WITHDRAWN_APPROVAL REJECTED DECLINED REGULAR BREAK TXT TIMEENTRY VISIBLE INVISIBLE " +
+    "NEW_TAG WORKSPACE_ID SUCCEEDED RETRYING FAILED CREATE_TAG PROJECTS OWNER WORKSPACE_OWN WORKSPACE_ADMIN TEAM_MANAGER PROJECT_MANAGER ADMIN MEMBER EVERYONE " +
     "TRIAL FREE BASIC STANDARD PRO ENTERPRISE DEFAULT DAILY WEEKLY MONTHLY YEARLY " +
-    "MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY " +
+    "OLDER_THAN DAYS WEEKS MONTHS UNSENT MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY " +
     "HIDE_AMOUNT HIDE_RATES SHOW_AMOUNT EARNED COST PROFIT TIME USER PROJECT TASK CLIENT TAG DATE " +
     "DESCRIPTION DURATION ID ZONED_DATE NATURAL USER_DATE ASC DESC UTC CONTAINS DOES_NOT_CONTAIN CONTAINS_ONLY " +
     "JSON JSON_V1 ABSOLUTE ASCENDING DESCENDING GROUP TIMEENTRY MONTH WEEK AMOUNT BILLABILITY",
 );
 
+const changeTypes = words(
+    "APPROVAL_REQUESTS BALANCE CLIENTS CUSTOM_FIELDS HOLIDAYS INVOICES PROJECTS PTO_POLICY SCHEDULED_ASSIGNMENT " +
+    "TAGS TASKS TIME_ENTRY TIME_ENTRY_CUSTOM_FIELD_VALUE TIME_ENTRY_RATE TIME_OFF_REQUEST USER USER_GROUPS",
+);
+
 function knownText(value, key) {
+    if (key === "type" && (["NUMBER", "LINK", "CHECKBOX", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE"].includes(value) ||
+        changeTypes.has(value))) return true;
+    if (key === "userLocale") return value === "en-US";
     if (allowedValues.has(value) || value === "true" || value === "false") return true;
     if (["code", "currency", "currencyCode"].includes(key) && /^[A-Z]{3}$/.test(value)) return true;
     if (["page", "pageSize", "page-size", "size", "limit"].includes(key)) return /^\d{1,9}$/.test(value);
@@ -73,23 +89,46 @@ export function projectEvidence(workspaceId, { reports = false } = {}) {
     };
     id(workspaceId);
     function clean(value, key = "") {
+        if (key === "customFields" || key === "customFieldValues") {
+            // Only preserve the reference and source of an entry's field. Its value
+            // can include personal text, nested records or other private data.
+            if (!Array.isArray(value)) return null;
+            return value.map((field) => {
+                if (!object(field)) return null;
+                const { customFieldId, sourceType } = field;
+                return {
+                    ...(typeof customFieldId === "string" && identifier.test(customFieldId) && { customFieldId: id(customFieldId) }),
+                    ...(["PROJECT", "WORKSPACE"].includes(sourceType) && { sourceType }),
+                };
+            });
+        }
         if (value === null || typeof value === "boolean") return value;
         if (typeof value === "number") return Number.isFinite(value) ? value : null;
         if (Array.isArray(value)) return value.map((v) => clean(v, key));
         if (object(value)) {
             return Object.fromEntries(Object.entries(value)
-                .filter(([k, v]) => fields.has(k) || (reports && (reportFields.has(k) || (k === "value" && key === "amounts" && typeof v === "number"))))
+                .filter(([k, v]) => fields.has(k) ||
+                    // Retain the unassigned holiday and time-off filter without
+                    // opening the default projector to arbitrary user lists.
+                    (k === "users" && value.everyoneIncludingNew === false &&
+                        (v === null || isDeepStrictEqual(v, { contains: "CONTAINS", ids: [], status: "ACTIVE" }))) ||
+                    (k === "value" && ["whoCanCreateTasks", "whoCanCreateTags", "whoCanCreateProjectsAndClients"].includes(key) &&
+                        ["EVERYONE", "ADMINS", "ADMINS_AND_PROJECT_MANAGERS"].includes(v)) ||
+                    (reports && (reportFields.has(k) || (k === "value" && key === "amounts" && typeof v === "number"))))
                 .map(([k, v]) => [k, clean(v, k)]));
         }
         if (typeof value !== "string") return null;
-        if (identifier.test(value)) return id(value);
-        if (key === "name" || key === "description") {
+        if (identifier.test(value) || (key === "fileId" && value.length > 0)) return id(value);
+        if (key === "name" || key === "description" || key === "defaultValue") {
             return /^zz-sdk-test-[a-z0-9-]+$/i.test(value) && !/[a-f0-9]{24}/i.test(value) ? value : "Example";
         }
         return knownText(value, key) ? value : "redacted";
     }
     const path = (s) => {
-        checkedPath(s, workspaceId);
+        const tail = checkedPath(s, workspaceId);
+        if (tail.length === 4 && tail[0] === "expenses" && tail[2] === "files") {
+            return "/workspaces/" + id(workspaceId) + "/expenses/" + id(tail[1]) + "/files/" + id(tail[3]);
+        }
         return s.replace(/[0-9a-f]{24}/gi, id);
     };
     const query = (params) => queryObject(params, clean);
@@ -116,17 +155,34 @@ const segments = words(
     "estimate memberships tasks template reports attendance detailed summary weekly scheduling assignments all " +
     "totals publish recurring series user-filter copy shared-reports tags templates time-entries batch invoiced " +
     "in-progress time-off balance assignment user policy policies requests user-groups custom-field value " +
-    "managers roles logs statuses",
+    "managers roles logs statuses audit-log",
 );
 
 function outside() {
     throw new TypeError("Request outside the scoped Clockify routes.");
 }
 
-function checkedPath(path, workspaceId) {
+function checkedPath(path, workspaceId, method) {
     const root = "/workspaces/" + workspaceId;
     if (typeof path !== "string" || (path !== root && !path.startsWith(root + "/"))) outside();
     const tail = path.slice(root.length).split("/").slice(1);
+    if (tail[0] === "webhooks" && tail[2] === "token") {
+        if (tail.length !== 3 || !identifier.test(tail[1]) || (method && method !== "PATCH")) outside();
+        return tail;
+    }
+    if (tail[0] === "expenses" && tail[2] === "files") {
+        if (tail.length !== 4 || (method && method !== "GET") || !identifier.test(tail[1]) ||
+            !(identifier.test(tail[3]) || (tail[3].length === 39 && /^(?:[a-z0-9_-]+\.)+[a-z0-9_-]+$/i.test(tail[3])))) outside();
+        return tail;
+    }
+    // Only the invoice line DELETE ends in a 1-based int32 instead of an entity ID.
+    if (tail[0] === "invoices" && tail[2] === "items" && tail.length >= 4) {
+        if (tail.length !== 4 || !identifier.test(tail[1])) outside();
+        const order = tail[3];
+        if (order === "import" && (!method || method === "POST")) return tail;
+        if ((method && method !== "DELETE") || !/^[1-9]\d{0,9}$/.test(order) || Number(order) > 2147483647) outside();
+        return tail;
+    }
     if (tail.some((part) => !segments.has(part) && !identifier.test(part))) outside();
     return tail;
 }
@@ -136,12 +192,18 @@ function routeOf(request, workspaceId) {
     const local = ["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) && url.protocol === "http:";
     const regular = url.origin === "https://api.clockify.me";
     const reports = url.origin === "https://reports.api.clockify.me";
-    if (!(regular || reports || local) || url.hash || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(request.method)) outside();
-    const prefix = reports ? "/v1" : "/api/v1";
+    const audit = url.origin === "https://auditlog-api.api.clockify.me";
+    if (!(regular || reports || audit || local) || url.hash || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(request.method)) outside();
+    const prefix = reports || audit ? "/v1" : "/api/v1";
     if (!url.pathname.startsWith(prefix + "/")) outside();
-    const tail = checkedPath(url.pathname.slice(prefix.length), workspaceId);
+    const tail = checkedPath(url.pathname.slice(prefix.length), workspaceId, request.method);
+    if (tail[0] === "webhooks" && tail[2] === "token" && (request.body || url.search)) outside();
+    if (tail[0] === "invoices" && tail[2] === "items" && tail.length === 4 &&
+        request.method === "DELETE" && (request.body || url.search)) outside();
+    if (audit && (request.method !== "POST" || tail.length !== 1 || tail[0] !== "audit-log" || url.search)) outside();
+    if (tail[0] === "audit-log" && !(audit || local)) outside();
     if (!local && reports !== ["reports", "shared-reports"].includes(tail[0])) outside();
-    return { path: url.pathname.slice(prefix.length), query: url.searchParams };
+    return { path: url.pathname.slice(prefix.length), query: url.searchParams, tail };
 }
 
 function checkScope(workspaceId, value, key = "", response = false) {
@@ -152,6 +214,26 @@ function checkScope(workspaceId, value, key = "", response = false) {
     }
 }
 
+// Mirror the no-file expense forms in the live finance lane. Do not record arbitrary
+// multipart bodies, raw boundaries, files, free-form notes or unexpected fields.
+async function expenseForm(request, tail, query) {
+    const update = request.method === "PUT" && tail.length === 2 && identifier.test(tail[1]);
+    if (tail[0] !== "expenses" || query.size || !(update || (request.method === "POST" && tail.length === 1))) outside();
+    const keys = new Set(["amount", "billable", "categoryId", "userId", "notes", "date"]);
+    if (update) keys.add("changeFields");
+    const form = await request.clone().formData().catch(outside);
+    for (const [key, value] of form) if (typeof value !== "string" || !keys.delete(key)) outside();
+    const { amount, billable, categoryId, userId, notes, date, changeFields } = Object.fromEntries(form);
+    if (keys.size || amount !== "1" || billable !== "false" || !identifier.test(categoryId) || !identifier.test(userId) ||
+        !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(date) || !Number.isFinite(Date.parse(date)) ||
+        new Date(date).toISOString() !== date.slice(0, -1) + ".000Z" ||
+        !/^zz-sdk-test-\d{17}-(owner|team-manager|project-manager|member)-(self|other)(-edit)?$/.test(notes) ||
+        (update && changeFields !== "NOTES")) outside();
+    return { amount: 1, billable: false, categoryId, userId, date, ...(update && { changeFields }), notes };
+}
+
+const digest = (value) => createHash("sha256").update(value).digest("hex");
+
 async function inspect(input, init, workspaceId) {
     let request;
     try {
@@ -159,10 +241,15 @@ async function inspect(input, init, workspaceId) {
     } catch {
         throw new TypeError("Invalid cassette request.");
     }
-    const { path, query } = routeOf(request, workspaceId);
+    const { path, query, tail } = routeOf(request, workspaceId);
     for (const [key, value] of query) checkScope(workspaceId, value, key);
     let body;
-    if (request.body) {
+    const type = request.headers.get("content-type") ?? "";
+    if (/^multipart\//i.test(type)) {
+        if (!/^multipart\/form-data;/i.test(type) || !request.body) outside();
+        const { notes, ...expense } = await expenseForm(request, tail, query);
+        return { request, path, query, body: expense, notes };
+    } else if (request.body) {
         try {
             body = await request.clone().json();
         } catch {
@@ -170,7 +257,25 @@ async function inspect(input, init, workspaceId) {
         }
         checkScope(workspaceId, body);
     }
-    return { request, path, query, body };
+    const addItem = request.method === "POST" && tail.length === 3 && tail[0] === "invoices" &&
+        identifier.test(tail[1]) && tail[2] === "items";
+    return { request, path, query, body, addItem };
+}
+
+function projectBody(call, clean) {
+    const body = clean(call.body);
+    if (call.notes !== undefined) {
+        body.categoryId = clean(call.body.categoryId);
+        if (call.body.changeFields) body.changeFields = "NOTES";
+        body.notesSha256 = digest(call.notes);
+    }
+    if (call.addItem && call.body?.unitPrice === 0 && call.body.quantity === 100) {
+        body.unitPrice = 0;
+        body.quantity = 100;
+        if (call.body.applyTaxes === "NONE") body.applyTaxes = "NONE";
+        if (call.body.itemType === "Service") body.itemType = "Service";
+    }
+    return body;
 }
 
 // Also remove copied credential values if a server echoes them into otherwise allowed fields.
@@ -230,7 +335,7 @@ export function createRecorder(options) {
     }
     const { clean, path, query } = projectEvidence(workspaceId, { reports: true });
     const context = metadata(options);
-    const workspaceIdSha256 = createHash("sha256").update(workspaceId).digest("hex");
+    const workspaceIdSha256 = digest(workspaceId);
     const rows = [];
     let busy = false;
     async function record(input, init) {
@@ -239,10 +344,11 @@ export function createRecorder(options) {
         try {
             const call = await inspect(input, init, workspaceId);
             const hidden = hiddenValues(call.request.headers);
+            if (call.notes !== undefined) hidden.add(call.notes);
             for (const [k, value] of call.query) hideSensitive(hidden, value, k);
             hideSensitive(hidden, call.body);
             const request = { path: path(call.path), query: scrub(query(call.query), hidden) };
-            if (call.body !== undefined) request.body = scrub(clean(call.body), hidden);
+            if (call.body !== undefined) request.body = scrub(projectBody(call, clean), hidden);
             const row = { ...context, method: call.request.method, request, status: null, response: null };
             rows.push(row);
             let response;
@@ -260,7 +366,13 @@ export function createRecorder(options) {
             if (last === "true" || last === "false") row.lastPage = last === "true";
             for (const value of hiddenValues(response.headers)) hidden.add(value);
             hideSensitive(hidden, data);
-            if (response.ok) row.response = scrub(clean(data), hidden);
+            if (response.ok) {
+                const projected = clean(data);
+                if (call.notes !== undefined && typeof data?.categoryId === "string" && identifier.test(data.categoryId)) {
+                    projected.categoryId = clean(data.categoryId);
+                }
+                row.response = scrub(projected, hidden);
+            }
             else if (Number.isSafeInteger(data?.code)) row.response = { code: data.code };
             return response;
         } finally {
@@ -335,6 +447,23 @@ function readRows(cassette) {
     return { rows: structuredClone(rows), recordedWorkspace };
 }
 
+// Older elevation captures intentionally omitted notes and the two static invoice line labels.
+// Match every recorded field and accept only those precise omissions on those operations.
+function replayBody(call, row) {
+    if (call.notes !== undefined) {
+        const op = call.request.method === "POST" ? "createExpense" : "updateExpense";
+        if (row.operationId === op && !row.request.body?.notesSha256) return call.body;
+        return { ...call.body, notesSha256: digest(call.notes) };
+    }
+    if (call.addItem && row.operationId === "addInvoiceItem" && call.body?.unitPrice === 0 && call.body.quantity === 100) {
+        const body = { ...call.body };
+        if (body.applyTaxes === "NONE" && !row.request.body?.applyTaxes) delete body.applyTaxes;
+        if (body.itemType === "Service" && !row.request.body?.itemType) delete body.itemType;
+        return body;
+    }
+    return call.body;
+}
+
 /** Replay the exact projected requests in order. A mismatch never advances the cursor or reaches a transport. */
 export function createReplay(cassette, options = {}) {
     const { rows, recordedWorkspace } = readRows(cassette);
@@ -353,8 +482,9 @@ export function createReplay(cassette, options = {}) {
                 path: call.path.replace("/workspaces/" + workspaceId, "/workspaces/" + recordedWorkspace),
                 query: workspaceAlias(queryObject(call.query), workspaceId, recordedWorkspace),
             };
-            if (call.body !== undefined) request.body = workspaceAlias(call.body, workspaceId, recordedWorkspace);
-            if (call.request.method !== row.method || !isDeepStrictEqual(request, row.request)) {
+            if (call.body !== undefined) request.body = workspaceAlias(replayBody(call, row), workspaceId, recordedWorkspace);
+            if (call.request.method !== row.method || (row.request.body?.notesSha256 && call.notes === undefined) ||
+                !isDeepStrictEqual(request, row.request)) {
                 throw new Error("Cassette request mismatch at row " + (index + 1) + ".");
             }
             index++;

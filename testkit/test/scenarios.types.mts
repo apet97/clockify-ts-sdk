@@ -26,6 +26,18 @@ const checked = seedWorkspace({
     },
 });
 accepts<MockClockifyServer>(checked);
+accepts<SeededWorkspace>(seedWorkspace({ reportRounding: "nearest-10" }));
+accepts<SeededWorkspace>(seedWorkspace({ reportRounding: "up-15" }));
+accepts<SeededWorkspace>(seedWorkspace({ scenarios: ["required-custom-fields"], customFieldType: "TXT" }));
+accepts<SeededWorkspace>(seedWorkspace({ scenarios: ["required-custom-fields"], customFieldType: "NUMBER" }));
+accepts<SeededWorkspace>(seedWorkspace({ scenarios: ["required-custom-fields"], customFieldType: "LINK" }));
+accepts<SeededWorkspace>(seedWorkspace({ scenarios: ["required-custom-fields"], customFieldType: "DROPDOWN_SINGLE" }));
+accepts<SeededWorkspace>(seedWorkspace({ scenarios: ["required-custom-fields"], customFieldType: "DROPDOWN_MULTIPLE" }));
+accepts<SeededWorkspace>(seedWorkspace({ scenarios: ["required-custom-fields"], customFieldType: "CHECKBOX" }));
+// @ts-expect-error Unsupported fixture types cannot select an entry field.
+seedWorkspace({ scenarios: ["required-custom-fields"], customFieldType: "DATE" });
+// @ts-expect-error Only workspace rounding rules with live controls are supported.
+seedWorkspace({ reportRounding: "up-17" });
 accepts<SeededWorkspace>(checked);
 accepts<Id<"workspace">>(checked.workspaceId);
 accepts<Id<"user">>(checked.userId);

@@ -5,6 +5,25 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-13
+
+### Added
+
+- Expand `ws.can` and `ws.capabilities` with four-role observations for public and private projects, task state, required fields, lock schedules, creation switches, report measures and workspace operations. Keep actions and settings without direct observations unknown.
+- Distinguish the manager’s view of another user’s time from the member’s visibility. Record separate results for direct, batch, list and report reads. Include individual manager switches for billable edits.
+- Check group, template, shared report and approval record IDs. Validate the observed dotted expense receipt keys separately with `receiptFileId` and `parseReceiptFileId`.
+- Accept both documented payment ID examples with `paymentId` and `parsePaymentId`. The workspace had no paid invoice for a live format check.
+- Reconcile explicit `COST` and `PROFIT` reports using entry rates. Pass `{ compareEarned: true }` to check billable time against an additional earnings report. Show separate time and money results, and identify measured effects of time rounding and rounding to whole minor units.
+- Add offline examples for lock cutoffs, field values and report measures. Verify live tag delivery, durable PostgreSQL snapshots and repair after a missed deletion.
+- Warn at timer start when an observed required custom field would prevent a stop without a value. Check the current timer for values supplied since it started.
+- Find exact capability contexts, recordings and named historical cases with `node scripts/capability-evidence.mjs`.
+
+### Fixed
+
+- Use the last confirmed project visibility when evaluating archived entries. Verify a task's parent and status before applying a plan for linked entries. Check the owner of an existing time entry when comparing access.
+- Distinguish running entries from completed updates during plan review. Check the actual billable transition and retain separate controls for changes of the flag.
+- Preserve fractional amounts through reconciliation, withhold unsafe differences and accept a verified single-currency breakdown after filtering a multi-currency report.
+
 ## [0.10.0] — 2026-12-13
 
 ### Added

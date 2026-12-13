@@ -8,6 +8,54 @@ export const SCENARIO_NAMES = Object.freeze([
 const id = (suffix) => suffix.padStart(24, "0");
 const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 
+// Only combinations observed by scripts/live/elevation-rounding.mjs.
+const roundingProfiles = new Map([
+    ["nearest-10", { round: "Round to nearest", minutes: "10" }],
+    ["nearest-15", { round: "Round to nearest", minutes: "15" }],
+    ["up-15", { round: "Round up to", minutes: "15" }],
+    ["down-15", { round: "Round down to", minutes: "15" }],
+]);
+
+// Synthetic samples only. LINK values are strings and are never fetched.
+const fieldChoices = ["Alpha", "Beta"];
+const fieldExamples = new Map([
+    ["TXT", "Sample"],
+    ["NUMBER", 173],
+    ["LINK", "https://example.invalid/entry"],
+    ["DROPDOWN_SINGLE", fieldChoices[0]],
+    ["DROPDOWN_MULTIPLE", fieldChoices],
+    ["CHECKBOX", true],
+]);
+
+// Snapshots from capabilities-fields-{locked,automatic}. The exact cassettes
+// and all role outcomes are checked in test/lock-schedules.test.mjs. Never
+// roll a cutoff forward from the seed clock or assume a fixed UTC offset.
+const lockSchedules = new Map([
+    ["fixed", { lockTimeEntries: "2026-12-12T08:00:00Z" }],
+    ["weekly", { lockTimeEntries: "2026-12-07T08:00:00Z", type: "WEEKLY", period: "MONTHS", adminFirst: true }],
+    ["monthly", { lockTimeEntries: "2026-12-01T08:00:00Z", type: "MONTHLY", period: "MONTHS", adminFirst: true }],
+    ["older-than-months", { lockTimeEntries: "2026-06-12T07:00:00Z", type: "OLDER_THAN", period: "MONTHS" }],
+    ["older-than-weeks", { lockTimeEntries: "2026-10-31T07:00:00Z", type: "OLDER_THAN", period: "WEEKS", adminFirst: true }],
+    ["older-than-days", { lockTimeEntries: "2026-12-07T08:00:00Z", type: "OLDER_THAN", period: "DAYS" }],
+]);
+
+function lockSnapshot(name, selected, profile, rounding) {
+    if (name === undefined) return undefined;
+    const control = lockSchedules.get(name);
+    if (!control || !selected.has("locked") || profile !== "a" || rounding ||
+        [...selected].some((scenario) => scenario !== "locked" && !MOCK_ROLES.includes(scenario))) {
+        throw new TypeError("Use a recorded lockSchedule with only the locked scenario and a role.");
+    }
+    const settings = structuredClone(lockProfile);
+    settings.lockTimeEntries = control.lockTimeEntries;
+    if (control.adminFirst) settings.approvalSettings.approvalRoles = ["ADMIN", "TEAM_MANAGER"];
+    if (control.type) settings.automaticLock = {
+        type: control.type, changeDay: "WEDNESDAY", firstDay: "MONDAY", dayOfMonth: 6,
+        olderThanPeriod: control.period, olderThanValue: 6,
+    };
+    return settings;
+}
+
 // The existing role mock checks approval ranges by owner and instant. Reuse that behavior.
 // The fixture is synthetic. Profile a measured code 4005 on member and owner updates and a member delete.
 function approveOwnWeek(mock, own) {
@@ -80,12 +128,16 @@ function appendSeed(mock, seed) {
  * Role permissions come from the role matrix. Scenario rows and combinations are test data.
  */
 export function seedWorkspace({
-    role, profile = "a", scenarios = [], now = "2026-12-16T12:00:00Z", workspaceId = id("1"), userId = id("2"), seed = {},
+    role, profile = "a", scenarios = [], reportRounding, lockSchedule, customFieldType,
+    now = "2026-12-16T12:00:00Z", workspaceId = id("1"), userId = id("2"), seed = {},
 } = {}) {
+    const rounding = roundingProfiles.get(reportRounding);
+    if (reportRounding !== undefined && !rounding) throw new TypeError("Unknown report rounding profile.");
     if (!Array.isArray(scenarios) || scenarios.some((name) => !SCENARIO_NAMES.includes(name))) {
         throw new TypeError("Unknown scenario. Use " + SCENARIO_NAMES.join(", "));
     }
     const selected = new Set(scenarios);
+    const snapshot = lockSnapshot(lockSchedule, selected, profile, rounding);
     const roles = MOCK_ROLES.filter((name) => selected.has(name) || name === role);
     if (roles.length > 1) throw new TypeError("Choose one role per workspace.");
     role ??= roles[0] ?? "owner";
@@ -101,26 +153,37 @@ export function seedWorkspace({
     const archived = selected.has("archived");
     const dst = selected.has("dst");
     const required = selected.has("required-custom-fields");
+    const fieldControl = required && profile === "a" && !rounding &&
+        [...selected].every((name) => name === "required-custom-fields" || MOCK_ROLES.includes(name));
+    if (customFieldType !== undefined && (!fieldControl || !fieldExamples.has(customFieldType))) {
+        throw new TypeError("Use a measured customFieldType with only the required-custom-fields scenario and a role.");
+    }
+    // Only the standalone scenario models the four-role entry-field captures.
+    // Preserve the historical behavior of composed fixtures.
+    const entryField = fieldControl ? {
+        type: customFieldType ?? "TXT", settings: { ...structuredClone(lockProfile), lockTimeEntries: null },
+        allowedValues: customFieldType?.startsWith("DROPDOWN_") ? fieldChoices : [],
+    } : undefined;
     // Unlike historical profile a, both December 13 elevation settings probes allowed a completed own entry
     // without a project. Keep the replacement local to these scenarios and to this role and profile.
-    const matrix = locked || archived ? { ...roleMatrix, rows: [
+    const matrix = !snapshot && (locked || archived) ? { ...roleMatrix, rows: [
         ...roleMatrix.rows, { role, profile, case: "entry.create_past_without_project", status: 201, code: null },
     ] } : roleMatrix;
     const mock = createMockClockifyServer({
-        workspaceId, userId, roleProfile: { role, profile, now, matrix }, exactLastPage: true,
+        workspaceId, userId, roleProfile: { role, profile, now, matrix, lockSnapshot: snapshot, entryField }, exactLastPage: true,
         userTimeZone: dst ? "America/Los_Angeles" : "UTC", entryListWindow: dst ? "user_wall_clock" : "instant",
     });
     const { state, workspace } = mock;
     state.scenarios = Object.freeze([...selected]);
     const own = state.entries.find((row) => row.id === FX.entries.own.id);
-    if (locked || archived || required) {
+    if (!snapshot && (locked || archived || required)) {
         // capabilities-baseline-20261213022839566 differs from capabilities-locked-20261213022453367
         // only in the cutoff. Restore in place because role mode retains the original settings reference.
         Object.assign(workspace.workspaceSettings, structuredClone(lockProfile));
         if (!locked) workspace.workspaceSettings.lockTimeEntries = null;
     }
     if (dst) {
-        // Spring interval measured in intent-normal-20261213024322531. Fall pair is synthetic.
+        // Both elapsed intervals were checked across four roles in intent-dst-20261213080659368.
         state.entries.push(
             { ...structuredClone(own), id: id("1203"), description: "DST spring forward",
                 timeInterval: { start: "2026-03-08T09:30:00Z", end: "2026-03-08T11:30:00Z", duration: "PT2H" } },
@@ -129,7 +192,19 @@ export function seedWorkspace({
         );
     }
     if (selected.has("approved")) approveOwnWeek(mock, own);
-    if (locked) {
+    if (snapshot) {
+        // One-minute controls exactly two minutes before, at, and two minutes
+        // after the recorded cutoff. All use the active public project.
+        const cutoff = Date.parse(snapshot.lockTimeEntries);
+        for (const [suffix, label, offset] of [["1205", "Before", -2], ["1209", "At", 0], ["1206", "After", 2]]) {
+            const start = cutoff + offset * 60000;
+            state.entries.push({
+                ...structuredClone(own), id: id(suffix), description: label + " cutoff", isLocked: start < cutoff,
+                projectId: FX.projects.public.id, taskId: null,
+                timeInterval: { start: iso(start), end: iso(start + 60000), duration: "PT1M" },
+            });
+        }
+    } else if (locked) {
         state.entries.push(
             { ...structuredClone(own), id: id("1205"), description: "Before cutoff", projectId: null, taskId: null,
                 timeInterval: { start: "2026-01-15T10:00:00Z", end: "2026-01-15T10:01:00Z", duration: "PT1M" } },
@@ -145,13 +220,20 @@ export function seedWorkspace({
     }
     if (selected.has("multiple-currencies")) addCurrencies(mock, own);
     if (required) {
-        // The recorded visible workspace TXT field was returned on the new public project as well.
+        // Synthetic sample values. The raw values of live entries are never recorded.
         const field = state.customFields.find((row) => row.id === FX.customField.id);
         field.required = true;
-        own.customFieldValues.push({ customFieldId: field.id, sourceType: "WORKSPACE", value: "Sample" });
+        field.type = entryField?.type ?? "TXT";
+        if (entryField) field.allowedValues = [...entryField.allowedValues];
+        if (field.type === "CHECKBOX") field.workspaceDefaultValue = null;
+        own.customFieldValues.push({ customFieldId: field.id, sourceType: "WORKSPACE", value: structuredClone(fieldExamples.get(field.type)) });
     }
-    if (locked) {
+    if (locked && !snapshot) {
         for (const row of state.entries) row.isLocked = Date.parse(row.timeInterval.start) < Date.parse(lockProfile.lockTimeEntries);
+    }
+    if (rounding) {
+        workspace.workspaceSettings.round = { ...rounding };
+        state.reportRounding = reportRounding;
     }
     appendSeed(mock, seed);
     return mock;

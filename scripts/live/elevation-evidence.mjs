@@ -68,6 +68,25 @@ function matchesPath(template, actual) {
     });
 }
 
+function validQuery(row) {
+    const query = row.request.query;
+    if (!record(query)) return false;
+    if (Array.isArray(query.type) && ["getCreatedEntityInfo", "getUpdatedEntityInfo", "getDeletedEntityInfo"].includes(row.operationId)) {
+        // Only the measured repeated type filter, in its original wire order.
+        return query.type.length === 2 && isDeepStrictEqual([...query.type].sort(), ["PROJECTS", "TAGS"]) &&
+            ["1", "2"].includes(query.limit) && Object.keys(query).length === 4 &&
+            [query.start, query.end].every((instant) => typeof instant === "string" &&
+                /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(instant) && Number.isFinite(Date.parse(instant))) &&
+            Date.parse(query.end) > Date.parse(query.start) && Date.parse(query.end) - Date.parse(query.start) <= 60_000;
+    }
+    if (row.operationId !== "deleteMany") return Object.values(query).every((item) => typeof item === "string");
+    // Clockify encodes a bulk delete with repeated time-entry-ids keys. This
+    // lane permits exactly one distinct pair of synthetic identifiers.
+    const ids = query["time-entry-ids"];
+    return Object.keys(query).length === 1 && Array.isArray(ids) && ids.length === 2 && ids[0] !== ids[1] &&
+        ids.every((value) => typeof value === "string" && placeholder.test(value) && value !== workspace);
+}
+
 function pinnedFingerprint() {
     const pins = ["live-sandbox", "role-test-workspace"].map((name) =>
         parse(readFileSync(path.join(evidenceDir, name + "-fingerprint.json"))));
@@ -104,8 +123,7 @@ export function validateElevationCassette(run) {
             || row.region !== "global" || row.tokenType !== "apiKey") {
             throw new Error(`row ${index}: missing or invalid observation context`);
         }
-        if (!fields(row.request, ["path", "query", "body"]) || !record(row.request.query)
-            || Object.values(row.request.query).some((value) => typeof value !== "string")
+        if (!fields(row.request, ["path", "query", "body"]) || !validQuery(row)
             || !Object.hasOwn(row, "response") || (row.code != null && !Number.isSafeInteger(row.code))
             || (row.status === null ? row.response !== null
                 : !Number.isInteger(row.status) || row.status < 100 || row.status > 599)) {

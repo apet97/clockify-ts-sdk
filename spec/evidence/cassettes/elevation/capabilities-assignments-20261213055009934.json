@@ -1,0 +1,3201 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "capabilities",
+  "recordedAt": "2026-12-13T05:50:09.934Z",
+  "settings": {
+    "profile-b08b00ade4d8": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000003",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000004",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000005",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000006",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000007",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000008",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000009",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "TEAM_MANAGER",
+              "ADMIN"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000010",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "findWorkspaceUsers",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users",
+        "query": {
+          "page-size": "200",
+          "include-roles": "true"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "WORKSPACE_ADMIN"
+            },
+            {
+              "role": "WORKSPACE_OWN"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000004",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000009",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000003",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000008",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000007",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        }
+      ],
+      "case": "entity-roster",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213055009934-identity-owner",
+          "end": "2026-12-01T10:01:00Z",
+          "start": "2026-12-01T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000011",
+        "description": "zz-sdk-test-20261213055009934-identity-owner",
+        "tagIds": null,
+        "userId": "000000000000000000000002",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T10:00:00Z",
+          "end": "2026-12-01T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000011",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213055009934-identity-team-manager",
+          "end": "2026-12-01T10:01:00Z",
+          "start": "2026-12-01T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000012",
+        "description": "zz-sdk-test-20261213055009934-identity-team-manager",
+        "tagIds": null,
+        "userId": "000000000000000000000008",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T10:00:00Z",
+          "end": "2026-12-01T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000012",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213055009934-identity-project-manager",
+          "end": "2026-12-01T10:01:00Z",
+          "start": "2026-12-01T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000013",
+        "description": "zz-sdk-test-20261213055009934-identity-project-manager",
+        "tagIds": null,
+        "userId": "000000000000000000000007",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T10:00:00Z",
+          "end": "2026-12-01T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000013",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213055009934-identity-member",
+          "end": "2026-12-01T10:01:00Z",
+          "start": "2026-12-01T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000014",
+        "description": "zz-sdk-test-20261213055009934-identity-member",
+        "tagIds": null,
+        "userId": "000000000000000000000009",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T10:00:00Z",
+          "end": "2026-12-01T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000014",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {},
+        "body": {
+          "isPublic": true,
+          "name": "zz-sdk-test-20261213055009934-assignment-owner"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213055009934-assignment-owner",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getProjectById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000015",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213055009934-assignment-owner",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "createRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 1,
+          "projectId": "000000000000000000000015",
+          "start": "2099-06-15T00:00:00Z",
+          "userId": "000000000000000000000002"
+        }
+      },
+      "status": 201,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": true,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "updateRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000016",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2,
+          "seriesUpdateOption": "THIS_ONE",
+          "start": "2099-06-15T00:00:00Z"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": true,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "copyScheduledAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000016/copy",
+        "query": {},
+        "body": {
+          "seriesUpdateOption": "THIS_ONE",
+          "userId": "000000000000000000000002"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000017",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": true,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "billable": true,
+          "taskId": null
+        },
+        {
+          "id": "000000000000000000000017",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000017",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000017",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "changeRecurringPeriod",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000016",
+        "query": {},
+        "body": {
+          "repeat": false,
+          "weeks": 1
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": true,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000016",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000002",
+          "projectId": "000000000000000000000015",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 2,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": true,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getProjectById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000015",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213055009934-assignment-owner",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000015",
+        "query": {},
+        "body": {
+          "archived": true,
+          "isPublic": true,
+          "name": "zz-sdk-test-20261213055009934-assignment-owner"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213055009934-assignment-owner",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": true,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000015",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213055009934-assignment-owner",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": true,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {},
+        "body": {
+          "isPublic": true,
+          "name": "zz-sdk-test-20261213055009934-assignment-team-manager"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213055009934-assignment-team-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "public": true,
+        "template": false
+      },
+      "case": "assignment-project",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getProjectById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000018",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213055009934-assignment-team-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "createRecurringAssignment",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 1,
+          "projectId": "000000000000000000000018",
+          "start": "2099-06-15T00:00:00Z",
+          "userId": "000000000000000000000008"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "createRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 1,
+          "projectId": "000000000000000000000018",
+          "start": "2099-06-15T00:00:00Z",
+          "userId": "000000000000000000000008"
+        }
+      },
+      "status": 201,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000008",
+          "projectId": "000000000000000000000018",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-seed",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000008",
+          "projectId": "000000000000000000000018",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "updateRecurringAssignment",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000019",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2,
+          "seriesUpdateOption": "THIS_ONE",
+          "start": "2099-06-15T00:00:00Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000008",
+          "projectId": "000000000000000000000018",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "copyScheduledAssignment",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000019/copy",
+        "query": {},
+        "body": {
+          "seriesUpdateOption": "THIS_ONE",
+          "userId": "000000000000000000000008"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000008",
+          "projectId": "000000000000000000000018",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "changeRecurringPeriod",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000019",
+        "query": {},
+        "body": {
+          "repeat": false,
+          "weeks": 1
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000008",
+          "projectId": "000000000000000000000018",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteRecurringAssignment",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000019",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000008",
+          "projectId": "000000000000000000000018",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000019",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000008",
+          "projectId": "000000000000000000000018",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getProjectById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000018",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213055009934-assignment-team-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000018",
+        "query": {},
+        "body": {
+          "archived": true,
+          "isPublic": true,
+          "name": "zz-sdk-test-20261213055009934-assignment-team-manager"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213055009934-assignment-team-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": true,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000018",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213055009934-assignment-team-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": true,
+        "duration": "PT0S",
+        "public": true,
+        "template": false
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {},
+        "body": {
+          "isPublic": true,
+          "name": "zz-sdk-test-20261213055009934-assignment-project-manager"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-sdk-test-20261213055009934-assignment-project-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "public": true,
+        "template": false
+      },
+      "case": "assignment-project",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getProjectById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000020",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-sdk-test-20261213055009934-assignment-project-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "createRecurringAssignment",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 1,
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "userId": "000000000000000000000007"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "createRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 1,
+          "projectId": "000000000000000000000020",
+          "start": "2099-06-15T00:00:00Z",
+          "userId": "000000000000000000000007"
+        }
+      },
+      "status": 201,
+      "response": [
+        {
+          "id": "000000000000000000000021",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000007",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-seed",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000021",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000007",
+          "projectId": "000000000000000000000020",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "updateRecurringAssignment",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000021",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2,
+          "seriesUpdateOption": "THIS_ONE",
+          "start": "2099-06-15T00:00:00Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000021",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000007",
+          "projectId": "000000000000000000000020",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "copyScheduledAssignment",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000021/copy",
+        "query": {},
+        "body": {
+          "seriesUpdateOption": "THIS_ONE",
+          "userId": "000000000000000000000007"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000021",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000007",
+          "projectId": "000000000000000000000020",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "changeRecurringPeriod",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000021",
+        "query": {},
+        "body": {
+          "repeat": false,
+          "weeks": 1
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000021",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000007",
+          "projectId": "000000000000000000000020",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteRecurringAssignment",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000021",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000021",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000007",
+          "projectId": "000000000000000000000020",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000021",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000021",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000007",
+          "projectId": "000000000000000000000020",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getProjectById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000020",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-sdk-test-20261213055009934-assignment-project-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000020",
+        "query": {},
+        "body": {
+          "archived": true,
+          "isPublic": true,
+          "name": "zz-sdk-test-20261213055009934-assignment-project-manager"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-sdk-test-20261213055009934-assignment-project-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": true,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000020",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-sdk-test-20261213055009934-assignment-project-manager",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": true,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {},
+        "body": {
+          "isPublic": true,
+          "name": "zz-sdk-test-20261213055009934-assignment-member"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000022",
+        "name": "zz-sdk-test-20261213055009934-assignment-member",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getProjectById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000022",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000022",
+        "name": "zz-sdk-test-20261213055009934-assignment-member",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "createRecurringAssignment",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 1,
+          "projectId": "000000000000000000000022",
+          "start": "2099-06-15T00:00:00Z",
+          "userId": "000000000000000000000009"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "createRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 1,
+          "projectId": "000000000000000000000022",
+          "start": "2099-06-15T00:00:00Z",
+          "userId": "000000000000000000000009"
+        }
+      },
+      "status": 201,
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000009",
+          "projectId": "000000000000000000000022",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-seed",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000009",
+          "projectId": "000000000000000000000022",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "updateRecurringAssignment",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000023",
+        "query": {},
+        "body": {
+          "end": "2099-06-17T00:00:00Z",
+          "hoursPerDay": 2,
+          "seriesUpdateOption": "THIS_ONE",
+          "start": "2099-06-15T00:00:00Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000009",
+          "projectId": "000000000000000000000022",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "copyScheduledAssignment",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/000000000000000000000023/copy",
+        "query": {},
+        "body": {
+          "seriesUpdateOption": "THIS_ONE",
+          "userId": "000000000000000000000009"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000009",
+          "projectId": "000000000000000000000022",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "changeRecurringPeriod",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/series/000000000000000000000023",
+        "query": {},
+        "body": {
+          "repeat": false,
+          "weeks": 1
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000009",
+          "projectId": "000000000000000000000022",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteRecurringAssignment",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000023",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "visibility": "public",
+        "archived": false,
+        "managed": false,
+        "published": false,
+        "recurring": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000009",
+          "projectId": "000000000000000000000022",
+          "clientId": "redacted",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "billable": true,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteRecurringAssignment",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/recurring/000000000000000000000023",
+        "query": {
+          "seriesUpdateOption": "THIS_ONE"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "workspaceId": "000000000000000000000001",
+          "userId": "000000000000000000000009",
+          "projectId": "000000000000000000000022",
+          "period": {
+            "start": "2099-06-15T00:00:00Z",
+            "end": "2099-06-17T00:00:00Z"
+          },
+          "hoursPerDay": 1,
+          "published": false,
+          "billable": true,
+          "recurring": null,
+          "taskId": null
+        }
+      ],
+      "case": "assignment-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getAllSchedulingAssignments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/scheduling/assignments/all",
+        "query": {
+          "start": "2099-06-12T00:00:00Z",
+          "end": "2099-06-21T00:00:00Z",
+          "page": "1",
+          "page-size": "50"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "assignment-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getProjectById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000022",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000022",
+        "name": "zz-sdk-test-20261213055009934-assignment-member",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": true,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": false,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000022",
+        "query": {},
+        "body": {
+          "archived": true,
+          "isPublic": true,
+          "name": "zz-sdk-test-20261213055009934-assignment-member"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000022",
+        "name": "zz-sdk-test-20261213055009934-assignment-member",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": true,
+        "duration": "PT0S",
+        "template": false,
+        "public": true
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteProject",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects/000000000000000000000022",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000022",
+        "name": "zz-sdk-test-20261213055009934-assignment-member",
+        "clientId": "redacted",
+        "workspaceId": "000000000000000000000001",
+        "billable": false,
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "archived": true,
+        "duration": "PT0S",
+        "public": true,
+        "template": false
+      },
+      "case": "assignment-project-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    }
+  ]
+}

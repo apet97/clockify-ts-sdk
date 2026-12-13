@@ -34,6 +34,23 @@ test("a capture needs a pinned workspace, scoped operation and complete observat
     ]) assert.throws(() => validateElevationCassette({ ...run, rows: [{ ...row, ...patch }] }), /row 0/);
 });
 
+test("the two measured history filters accept only the scoped query and retain wire order", () => {
+    const valid = { type: ["TAGS", "PROJECTS"], start: "2026-12-08T03:17:00Z", end: "2026-12-08T03:18:00Z", limit: "1" };
+    const check = (query) => validateElevationCassette({ ...run, rows: [{
+        ...row, operationId: "getCreatedEntityInfo", path: "/workspaces/{workspaceId}/entities/created",
+        request: { path: "/workspaces/" + workspaceId + "/entities/created", query },
+    }] });
+    check(valid);
+    assert.deepEqual(valid.type, ["TAGS", "PROJECTS"]);
+    check({ ...valid, type: [...valid.type].reverse(), limit: "2" });
+    for (const extra of [
+        { type: ["PROJECTS"] }, { type: ["TAGS", "TAGS"] }, { type: ["PROJECTS", "TAGS", "USER"] },
+        { type: ["PROJECTS", "USER"] }, { start: [valid.start] }, { end: "2026-12-09T03:18:00Z" },
+        { offset: "0" }, { limit: "200" },
+    ]) assert.throws(() => check({ ...valid, ...extra }), /invalid request/);
+    assert.throws(() => validateElevationCassette({ ...run, rows: [{ ...row, request: { ...request, query: valid } }] }));
+});
+
 test("no unredacted identifiers, headers, email addresses or credential fields are stored, even inside JSON", () => {
     for (const response of [
         { nested: [{ "X-Api-Key": "unsafe" }] }, { "X-Addon-Token": "unsafe" }, { authorization: "unsafe" },
@@ -80,4 +97,24 @@ test("registration preserves prior proof and counts every attempt, including tra
     assert.deepEqual(readFileSync(ledger), registered);
     writeFileSync(path.join(dir, "live-evidence-manifest.json"), "{}");
     assert.throws(register, /historical approval/);
+});
+
+test("only the bulk-delete route accepts a pair of repeated synthetic entry identifiers", () => {
+    const one = "2".padStart(24, "0");
+    const two = "3".padStart(24, "0");
+    const user = "4".padStart(24, "0");
+    const bulk = (ids, extra = {}) => validateElevationCassette({
+        ...run, rows: [{
+            ...row, method: "DELETE", operationId: "deleteMany", path: "/workspaces/{workspaceId}/user/{userId}/time-entries",
+            request: { path: "/workspaces/" + workspaceId + "/user/" + user + "/time-entries",
+                query: { "time-entry-ids": ids, ...extra } },
+        }],
+    });
+    assert.doesNotThrow(() => bulk([one, two]));
+    for (const ids of [one, [one], [one, one], [workspaceId, one], [1, 2], ["a".repeat(24), two], [one, two, user]]) {
+        assert.throws(() => bulk(ids), /invalid request/);
+    }
+    assert.throws(() => bulk([one, two], { page: "1" }), /invalid request/);
+    const query = { "time-entry-ids": [one, two] };
+    assert.throws(() => validateElevationCassette({ ...run, rows: [{ ...row, request: { ...request, query } }] }), /invalid request/);
 });

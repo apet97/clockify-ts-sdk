@@ -1,0 +1,355 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
+
+import { createComparisonMeasureProbe, createSubjectMeasureProbe } from "./elevation-measures.mjs";
+import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
+import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
+
+const source = new URL("../../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json", import.meta.url);
+const previous = JSON.parse(readFileSync(source, "utf8"));
+const rates = previous.rows.find((row) => row.role === "owner" && row.case === "entry-rates").response;
+const profile = previous.settings[previous.rows[0].settings];
+const workspaceId = "a".repeat(24), projectId = "b".repeat(24);
+const roles = ["WORKSPACE_OWN", "TEAM_MANAGER", "PROJECT_MANAGER", undefined];
+const users = roles.map((role, index) => ({
+    id: "c".repeat(23) + index, roles: role ? [{ role }] : [],
+}));
+const actor = (role) => users[roleNames.indexOf(role)].id;
+const earned = { currency: "USD", amount: 7200 }, cost = { currency: "USD", amount: 4800 };
+
+function report(kind, entry, measure, mode) {
+    const price = { EARNED: 7200, COST: 4800, PROFIT: 2400 }[measure];
+    const visible = price !== undefined && !(mode === "no-price" && measure === "COST");
+    const billable = measure === "EARNED" || mode === "all-time" ? 3600 : 0;
+    const amounts = visible ? [{ type: measure, value: price, amountByCurrency: [{ currency: "USD", amount: price }] }] : [];
+    const totals = [{
+        totalTime: 3600, entriesCount: 1, amounts, numOfCurrencies: 1,
+        ...(mode === "missing" && measure === "COST" ? {} : { totalBillableTime: billable }),
+        ...(visible && { totalAmount: price, totalAmountByCurrency: [{ currency: "USD", amount: price }] }),
+    }];
+    if (kind === "detailed") return { totals, timeentries: [{
+        _id: mode === "wrong-row" ? projectId : entry.id, userId: entry.userId, projectId, billable: true,
+        currency: "USD", timeInterval: { ...entry.timeInterval, duration: 3600 },
+    }] };
+    const project = { _id: projectId, duration: 3600, amounts };
+    return { totals, groupOne: kind === "summary" ? [project] : [
+        { _id: entry.userId, duration: 3600, children: [project], amounts },
+    ] };
+}
+
+function sandbox(mode, tamper, comparison = false) {
+    const workspace = {
+        id: workspaceId, featureSubscriptionType: "TRIAL", currencies: [{ code: "USD", isDefault: true }],
+        workspaceSettings: { ...structuredClone(profile), round: { round: "Round to nearest", minutes: "15" } },
+    };
+    workspace.workspaceSettings.approvalSettings.approvalRoles.reverse();
+    if (mode === "profile") workspace.workspaceSettings.forceProjects = true;
+    const rounded = comparison === "rounded";
+    const { execute, beforeRequest } = comparison ? createComparisonMeasureProbe({ rounded }) : createSubjectMeasureProbe(mode === "verify");
+    const projection = projectEvidence(workspaceId, { reports: true });
+    const rows = [{ case: "workspace" }], entries = new Map();
+    let project, marker;
+    const send = (role) => workspaceOnlyFetch(workspaceId, async (request) => {
+        const { op, url, path } = elevationRoute(request, projection.path);
+        const dataSent = await scopedRequestBody(request, workspaceId);
+        const wire = { op, role, url: new URL(url), dataSent: structuredClone(dataSent) };
+        if (op.name.startsWith("reports.")) tamper?.(wire);
+        beforeRequest(wire);
+        if (mode === "retry" && op.name.startsWith("reports.")) beforeRequest(wire);
+        const row = {
+            ...marker, role, operationId: op.operationId, action: op.name,
+            request: { path, query: projection.query(url.searchParams), body: projection.clean(dataSent) },
+        };
+        rows.push(row);
+        const respond = (value, status = 200) => {
+            row.status = status;
+            row.response = projection.clean(value);
+            return Response.json(value, { status });
+        };
+        const key = url.pathname.split("/").at(-1);
+        if (op.name.startsWith("reports.")) {
+            const selected = dataSent.users.ids[0];
+            assert.deepEqual(dataSent.projects, { ids: [projectId], contains: "CONTAINS" });
+            assert.deepEqual(dataSent.users, { ids: [selected], contains: "CONTAINS" });
+            assert.ok(selected === actor(role) || (role === "owner" && selected === actor("member")));
+            assert.equal(dataSent.rounding, rounded && row.case.endsWith("-on"));
+            assert.equal(dataSent.timeZone, "UTC");
+            assert.equal(dataSent.dateRangeStart, "2026-11-29T00:00:00.000Z");
+            assert.equal(dataSent.dateRangeEnd, "2026-12-05T23:59:59.999Z");
+            const entry = [...entries.values()].find((e) => e.userId === selected);
+            assert.ok(entry);
+            if (comparison) {
+                assert.equal(role, "owner");
+                assert.equal(entries.size, 2);
+                const tape = previous.rows.find((row) => row.role === "owner" && row.case === "probe" &&
+                    row.entity.measure === dataSent.amountShown && row.request.path.endsWith("/reports/" + op.name.slice(8)));
+                const payload = structuredClone(tape.response);
+                const [total] = payload.totals;
+                if (rounded) {
+                    total.totalTime = dataSent.rounding ? 2700 : 3150;
+                    total.totalBillableTime = dataSent.amountShown !== "EARNED" ? 0 : dataSent.rounding ? 900 : 1349;
+                }
+                const control = dataSent.amountShown === "EARNED" && !row.case.endsWith("-earned");
+                if (mode === "refused-control" && control) return respond({ code: 403 }, 403);
+                if (mode === "changed-control" && control) total.totalBillableTime = 3599;
+                if (mode === "all-time") total.totalBillableTime = 3600;
+                if (mode === "missing") delete total.totalBillableTime;
+                if (mode === "no-price") total.amounts = [];
+                if (mode === "wrong-count") total.entriesCount = 3;
+                return respond(payload);
+            }
+            if (role !== "owner" && dataSent.amountShown !== "HIDE_AMOUNT") return respond({ code: 403 }, 403);
+            return respond(report(op.name.slice(8), entry, dataSent.amountShown, mode));
+        }
+        if (!["timeEntries.create", "timeEntries.listForUser"].includes(op.name)) assert.equal(role, "owner");
+        switch (op.name) {
+            case "workspaces.get":
+                if (mode === "changed") workspace.workspaceSettings.forceTasks = true;
+                return respond(workspace);
+            case "webhooks.list":
+                return respond({ webhooks: [], workspaceWebhookCount: mode === "listeners" ? 1 : 0 });
+            case "users.list": return respond(users);
+            case "projects.list": return respond(project ? [project] : []);
+            case "projects.create":
+                assert.deepEqual(dataSent, {
+                    name: dataSent.name, isPublic: true, billable: true,
+                    hourlyRate: { amount: 7200, since: "2026-01-01T00:00:00Z" },
+                    costRate: { amount: 4800, since: "2026-01-01T00:00:00Z" },
+                });
+                project = { id: projectId, name: dataSent.name, workspaceId, public: true, archived: false,
+                    billable: true, hourlyRate: earned, costRate: cost, duration: "PT0S" };
+                return respond(project, 201);
+            case "projects.get":
+                assert.equal(key, projectId);
+                return respond({ ...project, duration: entries.size ? "PT1H" : "PT0S" });
+            case "projects.update":
+                assert.equal(entries.size, 0);
+                assert.equal(key, projectId);
+                assert.deepEqual(dataSent, { name: project.name, archived: true });
+                project.archived = true;
+                return respond(project);
+            case "projects.delete":
+                assert.equal(key, projectId);
+                assert.equal(project.archived, true);
+                if (mode !== "retained") project = undefined;
+                return respond(null);
+            case "timeEntries.create": {
+                const { description, start, end } = dataSent;
+                const billable = !comparison || entries.size === 0;
+                assert.deepEqual(dataSent, { projectId, description, start, end, billable });
+                const seconds = rounded ? (billable ? 1349 : 1801) : 3600;
+                assert.equal(Date.parse(end) - Date.parse(start), seconds * 1000);
+                const id = "d".repeat(23) + entries.size;
+                const entry = { id, workspaceId, description, userId: actor(mode === "role" ? "member" : role),
+                    billable, projectId, timeInterval: { start, end, duration: "PT" + seconds + "S" } };
+                entries.set(id, entry);
+                return respond(entry, 201);
+            }
+            case "timeEntries.listForUser": {
+                if (comparison) {
+                    assert.equal(url.searchParams.get("project"), row.case === "comparison-rates" ? projectId : null);
+                    assert.equal(role, "owner");
+                    const items = [...entries.values()].map((item) => {
+                        const { hourlyRate, costRate } = rates.find((row) => row.billable === item.billable);
+                        return { ...item, hourlyRate, costRate: mode === "hidden-owner" ? null : costRate };
+                    });
+                    if (mode === "wrong-nonbillable-rate") items[1].hourlyRate = earned;
+                    if (mode === "wrong-billable-rate") items[0].hourlyRate = { currency: "USD", amount: 0 };
+                    if (mode === "missing-nonbillable-cost") items[1].costRate = null;
+                    if (mode === "wrong-row") items[0].id = items[1].id;
+                    return respond(items.reverse());
+                }
+                assert.equal(url.searchParams.get("project"), projectId);
+                const selected = url.pathname.split("/").at(-2);
+                const entry = [...entries.values()].find((e) => e.userId === selected);
+                assert.ok(entry);
+                assert.ok(role === "owner" || selected === actor(role));
+                const visible = role === "owner" && mode !== "hidden-owner";
+                return respond([{ ...entry, hourlyRate: visible ? earned : null, costRate: visible ? cost : null }]);
+            }
+            case "timeEntries.get": return respond(entries.get(key));
+            case "timeEntries.delete":
+                assert.equal(entries.delete(key), true);
+                return respond(null);
+            default: assert.fail("unexpected operation");
+        }
+    });
+    const clients = Object.fromEntries(roleNames.map((role) => {
+        const client = createClockifyClient({ apiKey: "mock", fetch: send(role), retryPolicy: false, maxRetries: 0 });
+        if (mode !== "verify") return [role, client];
+        // Inject a synthetic prediction only, keeping all generated transport methods.
+        return [role, new Proxy(client, { get(target, key) {
+            if (key !== "workspace") return target[key];
+            return (id) => ({
+                reports: target.workspace(id).reports,
+                can: (_, { entity }) => ({ status: role === "owner" || entity.measure === "HIDE_AMOUNT" ? "supported" : "restricted" }),
+            });
+        } })];
+    }));
+    const run = () => execute({
+        workspaceId, prefix: "zz-sdk-test-20261213091550111-", workspace: structuredClone(workspace), clients,
+        project: projection.clean, mark(name, extra = {}) { marker = { case: name, ...extra }; },
+        calls: () => rows.length, last: () => rows.at(-1),
+    });
+    const clean = () => {
+        assert.equal(project, undefined);
+        assert.equal(entries.size, 0);
+        assert.ok(!/[abcd]{23}/.test(JSON.stringify(rows)));
+    };
+    return { rows, clean, run };
+}
+
+test("the short mixed entries compare 12 exact pairs with only the rounding flag varied", async () => {
+    const { run, clean, rows } = sandbox(undefined, undefined, "rounded");
+    assert.deepEqual(await run(), { reports: 24, entries: 2, seconds: 3150, billableSeconds: 1349 });
+    const reports = rows.filter((row) => row.action?.startsWith("reports."));
+    assert.equal(reports.length, 24);
+    for (let i = 0; i < reports.length; i += 2) {
+        const left = reports[i], right = reports[i + 1];
+        assert.equal(left.action, right.action);
+        assert.equal(left.request.body.rounding, false);
+        assert.deepEqual(right.request.body, { ...left.request.body, rounding: true });
+        assert.ok([left, right].every((row) => row.role === "owner" && row.case.startsWith("round-")));
+    }
+    clean();
+});
+
+test("the paired rounding probe refuses substituted queries, partial results and retries", async () => {
+    for (const mode of ["wrong-count", "retry", "wrong-row", "listeners", "changed", "wrong-billable-rate"]) {
+        const { run, clean } = sandbox(mode, undefined, "rounded");
+        await assert.rejects(run());
+        clean();
+    }
+    const { run, clean, rows } = sandbox(undefined, (wire) => { wire.dataSent.users.ids.push(actor("member")); }, "rounded");
+    await assert.rejects(run(), /unexpected_measure_filter/);
+    assert.ok(!rows.some((row) => row.action?.startsWith("reports.")));
+    clean();
+});
+
+test("nine owner comparisons preserve six observed billable differences and check the EARNED report each time", async () => {
+    const { run, clean, rows } = sandbox(undefined, undefined, true);
+    assert.deepEqual(await run(), { comparisons: 9, earnedChecks: 6, entries: 2, seconds: 7200, billableSeconds: 3600 });
+    assert.ok(rows.slice(1).every((row) => row.role === "owner" && row.case !== "probe"));
+    for (const kind of ["summary", "detailed", "weekly"]) {
+        for (const measure of ["EARNED", "COST", "PROFIT"]) {
+            const group = rows.filter((r) => r.case === "comparison-" + kind + "-" + measure.toLowerCase());
+            assert.deepEqual(group.map((r) => r.request.body?.amountShown ?? r.action),
+                [measure, "timeEntries.listForUser", ...(measure === "EARNED" ? [] : ["EARNED"])]);
+            assert.match(group.at(-1).observed, measure === "EARNED" ? /billable-3600/ : /delta-minus-3600-matches-earned/);
+        }
+    }
+    clean();
+});
+
+test("the comparison lane permits matching time without assuming a discrepancy or making a redundant request", async () => {
+    const { run, clean, rows } = sandbox("all-time", undefined, true);
+    assert.equal((await run()).earnedChecks, 0);
+    assert.equal(rows.filter((row) => row.action?.startsWith("reports.")).length, 9);
+    clean();
+});
+
+test("both recorded hours retain costs but only the billable hour has positive earnings", async () => {
+    for (const mode of ["wrong-nonbillable-rate", "wrong-billable-rate", "missing-nonbillable-cost"]) {
+        const { run, clean, rows } = sandbox(mode, undefined, true);
+        await assert.rejects(run(), /unconfirmed_measure_rates/);
+        assert.ok(rows.every((row) => !row.action?.startsWith("reports.")));
+        clean();
+    }
+});
+
+test("comparison refuses wrong time, prices, actors and controls without hidden retries", async () => {
+    for (const mode of ["missing", "wrong-count", "wrong-row", "no-price", "role", "hidden-owner", "listeners",
+        "changed-control", "refused-control", "changed", "retry"]) {
+        const { run, clean, rows } = sandbox(mode, undefined, true);
+        await assert.rejects(run());
+        assert.ok(!rows.some((row) => row.request?.body?.amountShown === "HIDE_AMOUNT"));
+        clean();
+    }
+});
+
+test("comparison rejects altered readers or report filters before dispatch and still removes its fixtures", async () => {
+    for (const tamper of [
+        (wire) => { wire.role = "member"; },
+        (wire) => { wire.dataSent.projects.ids.push("f".repeat(24)); },
+        (wire) => { wire.dataSent.rounding = true; },
+    ]) {
+        const { run, clean, rows } = sandbox(undefined, tamper, true);
+        await assert.rejects(run(), /unexpected_measure_(reader|filter)/);
+        assert.ok(!rows.some((row) => row.action?.startsWith("reports.")));
+        clean();
+    }
+});
+
+test("four own-entry readers and the owner reading the member get 60 explicit trials with no fallback", async () => {
+    const { rows, run, clean } = sandbox();
+    assert.deepEqual(await run(), { supported: 33, restricted: 27, unknown: 0, mismatches: 0 });
+    const probes = rows.filter((r) => r.case === "probe");
+    assert.equal(probes.length, 60);
+    assert.equal(rows.filter((r) => r.action === "timeEntries.create").length, 4);
+    assert.equal(rows.filter((r) => r.case === "entry-rates").length, 7);
+    for (const role of roleNames) {
+        for (const subject of role === "owner" ? ["self", "other"] : ["self"]) {
+            const selected = probes.filter((r) => r.role === role && r.entity.subject === subject);
+            assert.equal(selected.length, 12);
+            assert.equal(new Set(selected.map((r) => r.action + r.entity.measure)).size, 12);
+            const entry = rows.find((r) => r.action === "timeEntries.create" && r.role === (subject === "self" ? role : "member"));
+            for (const row of selected) {
+                assert.deepEqual(row.request.body.users.ids, [entry.response.userId]);
+                assert.deepEqual(row.request.body.projects.ids, [entry.response.projectId]);
+                if (row.status === 200) assert.match(row.observed, row.entity.measure === "EARNED" ? /billable-3600/ : /billable-0-/);
+            }
+        }
+    }
+    clean();
+});
+
+test("a changed billable result is observable and verification never emits training cases", async () => {
+    for (const mode of ["all-time", "verify"]) {
+        const { run, rows, clean } = sandbox(mode);
+        assert.equal((await run()).supported, 33);
+        const priced = rows.filter((r) => r.entity?.measure === "COST" && r.status === 200);
+        assert.equal(priced.length, 6);
+        if (mode === "all-time") assert.ok(priced.every((r) => r.observed.includes("billable-3600")));
+        else assert.equal(rows.filter((r) => r.case === "measure-verified").length, 60);
+        clean();
+    }
+});
+
+test("missing totals, absent prices and wrong detail IDs cannot establish support", async () => {
+    for (const mode of ["missing", "no-price", "wrong-row"]) {
+        const { run, rows, clean } = sandbox(mode);
+        const unknown = mode === "wrong-row" ? 11 : 6;
+        assert.equal((await run()).unknown, unknown);
+        assert.equal(rows.filter((r) => r.case === "unconfirmed-report").length, unknown);
+        clean();
+    }
+});
+
+test("disallow an extra reader, project, date, fallback or retry before report dispatch", async () => {
+    for (const tamper of [
+        (wire) => { wire.role = "member"; },
+        (wire) => { wire.dataSent.users.ids.push(actor("member")); },
+        (wire) => { wire.dataSent.projects.ids = []; },
+        (wire) => { wire.dataSent.dateRangeStart = "2026-01-01"; },
+        (wire) => { wire.dataSent.amountShown = "EARNED"; },
+        undefined,
+    ]) {
+        const { run, rows, clean } = sandbox(tamper ? undefined : "retry", tamper);
+        await assert.rejects(run());
+        assert.ok(rows.every((r) => !r.action?.startsWith("reports.")));
+        clean();
+    }
+});
+
+test("wrong identity, listeners, profile drift, unconfirmed owner rates and failed cleanup withhold all observations", async () => {
+    for (const mode of ["profile", "listeners", "role", "hidden-owner", "retained", "changed"]) {
+        const { rows, run, clean } = sandbox(mode);
+        await assert.rejects(run());
+        assert.ok(rows.every((r) => r.case !== "probe"));
+        if (!["retained", "changed"].includes(mode)) assert.ok(rows.every((r) => !r.action?.startsWith("reports.")));
+        if (mode !== "retained") clean();
+    }
+});

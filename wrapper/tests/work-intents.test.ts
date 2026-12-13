@@ -108,7 +108,8 @@ describe("workspace work intents", () => {
 
     it("checks the state of a project selected by ID before posting a manual entry", async () => {
         const baseline = CAPABILITY_PROFILES.find((profile) =>
-            profile.settings.lockTimeEntries === null && profile.settings.forceProjects === false)!;
+            profile.settings.lockTimeEntries === null && profile.settings.forceProjects === false &&
+            profile.settings.lockTimeZone === "America/Los_Angeles")!;
         const ws = (await workspace()).withContext({ ...baseline, role: "member" });
         mock.state.projects.find((row) => row.id === project.id)!.archived = true;
         await expect(ws.work.log({ project: { id: project.id }, duration: 60, start })).rejects.toMatchObject({

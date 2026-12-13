@@ -16,6 +16,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { CLEANUP_ENTITY_ORDER } from "./cleanup.mjs";
+import { dottedReceiptId, receiptBytes } from "./elevation-receipt-bytes.mjs";
 
 export const LIVE_LOCK_PATH = "/tmp/clockify115-live.lock";
 export const LIVE_LOCK_STALE_AFTER_MS = 15 * 60 * 1_000;
@@ -138,10 +139,47 @@ export function validateLiveEnvironment(
     return { apiKey, workspaceId };
 }
 
+// Multipart is opt-in. The finance lane rejects all files. A separate receipt
+// control accepts only the exact fixed test PNG on a non-billable create.
+export async function scopedRequestBody(request, workspaceId, allowExpenseForms = false) {
+    if (!request.body) return undefined;
+    const type = request.headers.get("content-type") ?? "";
+    if (type.startsWith("application/json")) return request.clone().json();
+    const reject = () => { throw new LiveProofError("live_route_outside_workspace"); };
+    const receipt = allowExpenseForms === "receipt";
+    if ((!receipt && allowExpenseForms !== true) || !type.startsWith("multipart/form-data;")) reject();
+    const root = "https://api.clockify.me/api/v1/workspaces/" + workspaceId + "/expenses";
+    const update = request.method === "PUT" && request.url.startsWith(root + "/") &&
+        CLOCKIFY_ID.test(request.url.slice(root.length + 1));
+    if (!update && !(request.method === "POST" && request.url === root)) reject();
+    const expected = new Set(["amount", "billable", "date", "categoryId", "userId", "notes"]);
+    if (receipt && update) reject();
+    if (receipt) expected.add("file");
+    if (update) expected.add("changeFields");
+    const form = await request.clone().formData().catch(reject);
+    for (const [key, value] of form) {
+        if (!expected.delete(key)) reject();
+        if (key === "file") {
+            if (typeof value === "string" || value.name !== "zz-sdk-test.png" || value.type !== "image/png" ||
+                value.size !== receiptBytes.length || !receiptBytes.equals(new Uint8Array(await value.arrayBuffer()))) reject();
+        } else if (typeof value !== "string") reject();
+    }
+    const data = Object.fromEntries(form);
+    if (expected.size || data.billable !== "false" || data.amount !== "1" ||
+        !CLOCKIFY_ID.test(data.userId) || !CLOCKIFY_ID.test(data.categoryId) ||
+        !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(data.date) ||
+        !/^zz-sdk-test-\d{17}-(owner|team-manager|project-manager|member)-(self|other)(-edit)?$/.test(data.notes) ||
+        (receipt && !/^zz-sdk-test-\d{17}-owner-self$/.test(data.notes)) ||
+        (update && data.changeFields !== "NOTES")) reject();
+    return { ...data, ...(receipt && { file: "zz-sdk-test.png" }), billable: false, amount: 1 };
+}
+
 /** Check the final wire request, including report routes, before dispatch. No account-wide routes or redirects. */
-export function workspaceOnlyFetch(workspaceId, send = fetch) {
+export function workspaceOnlyFetch(workspaceId, send = fetch, { allowExpenseForms = false } = {}) {
     if (!CLOCKIFY_ID.test(workspaceId)) throw new LiveProofError("live_workspace_invalid");
+    const audit = "https://auditlog-api.api.clockify.me";
     const prefixes = new Map([
+        [audit, "/v1"],
         ["https://api.clockify.me", "/api/v1"],
         ["https://reports.api.clockify.me", "/v1"],
     ]);
@@ -160,12 +198,13 @@ export function workspaceOnlyFetch(workspaceId, send = fetch) {
         const root = prefix + "/workspaces/" + workspaceId;
         if (url.pathname !== root && !url.pathname.startsWith(root + "/")) reject();
         const tail = url.pathname.slice(root.length);
-        if (!/^(?:\/[A-Za-z0-9_-]+)*$/.test(tail) || /\/workspaces?(?:\/|$)/i.test(tail)) reject();
+        if (url.origin === audit && (request.method !== "POST" || tail !== "/audit-log" || url.search)) reject();
+        const receiptPath = allowExpenseForms === "receipt" && request.method === "GET" && !url.search &&
+            url.origin === "https://api.clockify.me" && /^\/expenses\/[a-f0-9]{24}\/files\/[^/]+$/.test(tail) &&
+            dottedReceiptId(tail.split("/").at(-1));
+        if ((!receiptPath && !/^(?:\/[A-Za-z0-9_-]+)*$/.test(tail)) || /\/workspaces?(?:\/|$)/i.test(tail)) reject();
         for (const [key, value] of url.searchParams) checkField(key, value);
-        if (request.body) {
-            if (!request.headers.get("content-type")?.startsWith("application/json")) reject();
-            checkField("", await request.clone().json());
-        }
+        if (request.body) checkField("", await scopedRequestBody(request, workspaceId, allowExpenseForms));
         return send(request);
     };
 }

@@ -22,7 +22,24 @@ New here? Start with
 runnable script. Point `CLOCKIFY_BASE_URL` at a mock endpoint to run it
 with no live Clockify account.
 
-Run `node examples/capabilities.mjs` after building to count observed actions for the owner and a member offline.
+## Offline workspace examples
+
+From a clean checkout, prepare the SDK and Testkit at the repository root.
+
+```sh
+npm ci
+make sdk-codegen
+npm run build -w wrapper
+npm run build -w testkit
+```
+
+The following examples use local fixtures and redacted recordings. They need no API key.
+
+Run `node examples/capabilities.mjs` to count observed actions for the owner and a member offline.
+
+Run `node examples/lock-schedules.mjs` to check six recorded cutoffs in the local testkit. It counts requests for refused writes and logs one minute at each cutoff.
+
+Run `node examples/entry-fields.mjs` to count local refusals and timer warnings, then check that an explicit false checkbox survives a separate read for four roles.
 
 Run `node examples/intents.mjs` after building to measure a two-hour shift across a DST change and count project creates offline.
 
@@ -33,6 +50,8 @@ Run `node examples/testkit.mjs` after building to count seeded records and repla
 Run `node examples/sync.mjs` after building to measure duplicate webhook writes and repair a missed deletion in SQLite.
 
 Run `node examples/report-query.mjs` after building to replay three pages and compare all three report types against five recorded entries.
+
+Run `node examples/report-measures.mjs` to compare earned, cost, profit and rounded totals with the recorded entries. It uses replay only.
 
 Run `node examples/domain.mjs` after building to check a local work receipt and a fractional USD quote.
 

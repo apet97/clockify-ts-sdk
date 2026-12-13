@@ -1,0 +1,2022 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "capabilities-validation",
+  "recordedAt": "2026-12-13T07:07:15.267Z",
+  "settings": {
+    "profile-2cbdc586c4b5": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000003",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000004",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000005",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000006",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000007",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000008",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000009",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000010",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "listWorkspaceCustomFields",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "TIMEENTRY",
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-20261213070125871-entry-txt",
+          "description": null,
+          "type": "TXT",
+          "onlyAdminCanEdit": false,
+          "required": true,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY"
+        }
+      ],
+      "case": "entry-field-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress",
+        "query": {
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "findWorkspaceUsers",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users",
+        "query": {
+          "page-size": "200",
+          "include-roles": "true"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "WORKSPACE_OWN"
+            },
+            {
+              "role": "WORKSPACE_ADMIN"
+            }
+          ],
+          "customFields": []
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ],
+          "customFields": []
+        },
+        {
+          "id": "000000000000000000000004",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [],
+          "customFields": []
+        },
+        {
+          "id": "000000000000000000000009",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [],
+          "customFields": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [],
+          "customFields": []
+        },
+        {
+          "id": "000000000000000000000003",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ],
+          "customFields": []
+        },
+        {
+          "id": "000000000000000000000008",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ],
+          "customFields": []
+        },
+        {
+          "id": "000000000000000000000007",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ],
+          "customFields": []
+        }
+      ],
+      "case": "entry-field-roster",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "listWorkspaceCustomFields",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "TIMEENTRY",
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-20261213070125871-entry-txt",
+          "description": null,
+          "type": "TXT",
+          "onlyAdminCanEdit": false,
+          "required": true,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY"
+        }
+      ],
+      "case": "entry-field-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "ui-kiosk-off-required-checked"
+    },
+    {
+      "operationId": "listWorkspaceCustomFields",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "TIMEENTRY",
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-20261213070125871-entry-txt",
+          "description": null,
+          "type": "TXT",
+          "onlyAdminCanEdit": false,
+          "required": true,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY"
+        }
+      ],
+      "case": "entry-field-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {},
+        "body": {
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000011",
+              "sourceType": "WORKSPACE"
+            }
+          ],
+          "description": "zz-sdk-test-20261213070715267-owner-supplied",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000012",
+        "description": "zz-sdk-test-20261213070715267-owner-supplied",
+        "tagIds": null,
+        "userId": "000000000000000000000002",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-11-17T10:05:00Z",
+          "end": "2026-11-17T10:06:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR"
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "fieldTarget": "TIMEENTRY",
+        "fieldType": "TXT",
+        "customFieldSupplied": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "field-readback-confirmed"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000012",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000012",
+        "description": "zz-sdk-test-20261213070715267-owner-supplied",
+        "tagIds": null,
+        "userId": "000000000000000000000002",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "workspaceId": "000000000000000000000001",
+        "timeInterval": {
+          "start": "2026-11-17T10:05:00Z",
+          "end": "2026-11-17T10:06:00Z",
+          "duration": "PT1M"
+        },
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR",
+        "isLocked": false
+      },
+      "case": "entry-field-value-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000012",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213070715267-owner-supplied",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-owner-omitted",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "entry-field-attempt",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "fieldTarget": "TIMEENTRY",
+        "fieldType": "TXT",
+        "customFieldSupplied": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "field-reference-only"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-owner-manual",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "mode": "manual"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "omission-refused"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "in-progress": "true",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-owner-timer",
+          "start": "2026-12-13T07:06:22.000Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000013",
+        "description": "zz-sdk-test-20261213070715267-owner-timer",
+        "tagIds": null,
+        "userId": "000000000000000000000002",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-13T07:06:22Z",
+          "end": null,
+          "duration": null
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR"
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "mode": "timer"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "omission-accepted"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000013",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213070715267-owner-timer",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "in-progress": "true",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "listWorkspaceCustomFields",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "TIMEENTRY",
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-20261213070125871-entry-txt",
+          "description": null,
+          "type": "TXT",
+          "onlyAdminCanEdit": false,
+          "required": true,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY"
+        }
+      ],
+      "case": "entry-field-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+        "query": {},
+        "body": {
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000011",
+              "sourceType": "WORKSPACE"
+            }
+          ],
+          "description": "zz-sdk-test-20261213070715267-team-manager-supplied",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000014",
+        "description": "zz-sdk-test-20261213070715267-team-manager-supplied",
+        "tagIds": null,
+        "userId": "000000000000000000000008",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-11-17T10:05:00Z",
+          "end": "2026-11-17T10:06:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR"
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "fieldTarget": "TIMEENTRY",
+        "fieldType": "TXT",
+        "customFieldSupplied": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "field-readback-confirmed"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000014",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000014",
+        "description": "zz-sdk-test-20261213070715267-team-manager-supplied",
+        "tagIds": null,
+        "userId": "000000000000000000000008",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "workspaceId": "000000000000000000000001",
+        "timeInterval": {
+          "start": "2026-11-17T10:05:00Z",
+          "end": "2026-11-17T10:06:00Z",
+          "duration": "PT1M"
+        },
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR",
+        "isLocked": false
+      },
+      "case": "entry-field-value-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000014",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213070715267-team-manager-supplied",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-team-manager-omitted",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "entry-field-attempt",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "fieldTarget": "TIMEENTRY",
+        "fieldType": "TXT",
+        "customFieldSupplied": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "field-reference-only"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-team-manager-manual",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "mode": "manual"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "omission-refused"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+        "query": {
+          "in-progress": "true",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-team-manager-timer",
+          "start": "2026-12-13T07:06:34.000Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000015",
+        "description": "zz-sdk-test-20261213070715267-team-manager-timer",
+        "tagIds": null,
+        "userId": "000000000000000000000008",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-13T07:06:34Z",
+          "end": null,
+          "duration": null
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR"
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "mode": "timer"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "omission-accepted"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000015",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213070715267-team-manager-timer",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000008/time-entries",
+        "query": {
+          "in-progress": "true",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "listWorkspaceCustomFields",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "TIMEENTRY",
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-20261213070125871-entry-txt",
+          "description": null,
+          "type": "TXT",
+          "onlyAdminCanEdit": false,
+          "required": true,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY"
+        }
+      ],
+      "case": "entry-field-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000007/time-entries",
+        "query": {},
+        "body": {
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000011",
+              "sourceType": "WORKSPACE"
+            }
+          ],
+          "description": "zz-sdk-test-20261213070715267-project-manager-supplied",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000016",
+        "description": "zz-sdk-test-20261213070715267-project-manager-supplied",
+        "tagIds": null,
+        "userId": "000000000000000000000007",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-11-17T10:05:00Z",
+          "end": "2026-11-17T10:06:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR"
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "fieldTarget": "TIMEENTRY",
+        "fieldType": "TXT",
+        "customFieldSupplied": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "field-readback-confirmed"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000016",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000016",
+        "description": "zz-sdk-test-20261213070715267-project-manager-supplied",
+        "tagIds": null,
+        "userId": "000000000000000000000007",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "workspaceId": "000000000000000000000001",
+        "timeInterval": {
+          "start": "2026-11-17T10:05:00Z",
+          "end": "2026-11-17T10:06:00Z",
+          "duration": "PT1M"
+        },
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR",
+        "isLocked": false
+      },
+      "case": "entry-field-value-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000016",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000007/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213070715267-project-manager-supplied",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000007/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-project-manager-omitted",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "entry-field-attempt",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "fieldTarget": "TIMEENTRY",
+        "fieldType": "TXT",
+        "customFieldSupplied": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "field-reference-only"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-project-manager-manual",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "mode": "manual"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "omission-refused"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000007/time-entries",
+        "query": {
+          "in-progress": "true",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-project-manager-timer",
+          "start": "2026-12-13T07:06:46.000Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000017",
+        "description": "zz-sdk-test-20261213070715267-project-manager-timer",
+        "tagIds": null,
+        "userId": "000000000000000000000007",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-13T07:06:46Z",
+          "end": null,
+          "duration": null
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR"
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "mode": "timer"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "omission-accepted"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000017",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000007/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213070715267-project-manager-timer",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000007/time-entries",
+        "query": {
+          "in-progress": "true",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "listWorkspaceCustomFields",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "TIMEENTRY",
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-20261213070125871-entry-txt",
+          "description": null,
+          "type": "TXT",
+          "onlyAdminCanEdit": false,
+          "required": true,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY"
+        }
+      ],
+      "case": "entry-field-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {},
+        "body": {
+          "customFields": [
+            {
+              "customFieldId": "000000000000000000000011",
+              "sourceType": "WORKSPACE"
+            }
+          ],
+          "description": "zz-sdk-test-20261213070715267-member-supplied",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000018",
+        "description": "zz-sdk-test-20261213070715267-member-supplied",
+        "tagIds": null,
+        "userId": "000000000000000000000009",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-11-17T10:05:00Z",
+          "end": "2026-11-17T10:06:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR"
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "fieldTarget": "TIMEENTRY",
+        "fieldType": "TXT",
+        "customFieldSupplied": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "field-readback-confirmed"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "description": "zz-sdk-test-20261213070715267-member-supplied",
+        "tagIds": null,
+        "userId": "000000000000000000000009",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "workspaceId": "000000000000000000000001",
+        "timeInterval": {
+          "start": "2026-11-17T10:05:00Z",
+          "end": "2026-11-17T10:06:00Z",
+          "duration": "PT1M"
+        },
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR",
+        "isLocked": false
+      },
+      "case": "entry-field-value-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000018",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213070715267-member-supplied",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-member-omitted",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "entry-field-attempt",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "fieldTarget": "TIMEENTRY",
+        "fieldType": "TXT",
+        "customFieldSupplied": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "field-reference-only"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-member-manual",
+          "end": "2026-11-17T10:06:00Z",
+          "start": "2026-11-17T10:05:00Z"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "mode": "manual"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "omission-refused"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "in-progress": "true",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213070715267-member-timer",
+          "start": "2026-12-13T07:06:58.000Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000019",
+        "description": "zz-sdk-test-20261213070715267-member-timer",
+        "tagIds": null,
+        "userId": "000000000000000000000009",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-13T07:06:58Z",
+          "end": null,
+          "duration": null
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "customFieldValues": [
+          {
+            "customFieldId": "000000000000000000000011"
+          }
+        ],
+        "type": "REGULAR"
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "approved": false,
+        "locked": false,
+        "requiredCustomField": true,
+        "kiosk": false,
+        "task": false,
+        "project": false,
+        "mode": "timer"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "omission-accepted"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000019",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213070715267-member-timer",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-entry-cleanup",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "in-progress": "true",
+          "page-size": "2"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "listWorkspaceCustomFields",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/custom-fields",
+        "query": {
+          "entity-type": "TIMEENTRY",
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-20261213070125871-entry-txt",
+          "description": null,
+          "type": "TXT",
+          "onlyAdminCanEdit": false,
+          "required": true,
+          "status": "VISIBLE",
+          "entityType": "TIMEENTRY"
+        }
+      ],
+      "case": "entry-field-inventory",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/status/in-progress",
+        "query": {
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "entry-field-timer-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000003",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000004",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000005",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000006",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000007",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000008",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000009",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000010",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "entry-field-settings-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    }
+  ]
+}

@@ -1,0 +1,4087 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "capabilities",
+  "recordedAt": "2026-12-13T05:37:38.688Z",
+  "settings": {
+    "profile-2cbdc586c4b5": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000002",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findWorkspaceUsers",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users",
+        "query": {
+          "page-size": "200",
+          "include-roles": "true"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "WORKSPACE_OWN"
+            },
+            {
+              "role": "WORKSPACE_ADMIN"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000004",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000007",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000008",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000009",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000010",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        }
+      ],
+      "case": "entity-roster",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053738688-identity-owner",
+          "end": "2026-12-01T10:01:00Z",
+          "start": "2026-12-01T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000011",
+        "description": "zz-sdk-test-20261213053738688-identity-owner",
+        "tagIds": null,
+        "userId": "000000000000000000000003",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T10:00:00Z",
+          "end": "2026-12-01T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000011",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053738688-identity-team-manager",
+          "end": "2026-12-01T10:01:00Z",
+          "start": "2026-12-01T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000012",
+        "description": "zz-sdk-test-20261213053738688-identity-team-manager",
+        "tagIds": null,
+        "userId": "000000000000000000000009",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T10:00:00Z",
+          "end": "2026-12-01T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000012",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053738688-identity-project-manager",
+          "end": "2026-12-01T10:01:00Z",
+          "start": "2026-12-01T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000013",
+        "description": "zz-sdk-test-20261213053738688-identity-project-manager",
+        "tagIds": null,
+        "userId": "000000000000000000000010",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T10:00:00Z",
+          "end": "2026-12-01T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000013",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053738688-identity-member",
+          "end": "2026-12-01T10:01:00Z",
+          "start": "2026-12-01T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000014",
+        "description": "zz-sdk-test-20261213053738688-identity-member",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T10:00:00Z",
+          "end": "2026-12-01T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000014",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-1",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000015",
+        "description": "zz-sdk-test-20261213053738688-batch-owner-self-1",
+        "tagIds": null,
+        "userId": "000000000000000000000003",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-2",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000016",
+        "description": "zz-sdk-test-20261213053738688-batch-owner-self-2",
+        "tagIds": null,
+        "userId": "000000000000000000000003",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000015",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": true,
+          "timeEntryIds": [
+            "000000000000000000000015",
+            "000000000000000000000016"
+          ]
+        }
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "accepted-flag-not-exposed"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000015",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": false,
+          "timeEntryIds": [
+            "000000000000000000000015",
+            "000000000000000000000016"
+          ]
+        }
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "accepted-flag-not-exposed"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000016",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000015",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteMany",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000015",
+            "000000000000000000000016"
+          ]
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000015",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        },
+        {
+          "id": "000000000000000000000016",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "both-entries-absent-returned-2"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "batch-cleanup-confirmed"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-1",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000017",
+        "description": "zz-sdk-test-20261213053738688-batch-owner-other-1",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-2",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000018",
+        "description": "zz-sdk-test-20261213053738688-batch-owner-other-2",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000018",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000017",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": true,
+          "timeEntryIds": [
+            "000000000000000000000017",
+            "000000000000000000000018"
+          ]
+        }
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "accepted-flag-not-exposed"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000018",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000017",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": false,
+          "timeEntryIds": [
+            "000000000000000000000017",
+            "000000000000000000000018"
+          ]
+        }
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "accepted-flag-not-exposed"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000018",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000017",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteMany",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000017",
+            "000000000000000000000018"
+          ]
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000017",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        },
+        {
+          "id": "000000000000000000000018",
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "both-entries-absent-returned-2"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-owner-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "batch-cleanup-confirmed"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-1",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000019",
+        "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-1",
+        "tagIds": null,
+        "userId": "000000000000000000000009",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-2",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000020",
+        "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-2",
+        "tagIds": null,
+        "userId": "000000000000000000000009",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000020",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000009",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000019",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000009",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": true,
+          "timeEntryIds": [
+            "000000000000000000000019",
+            "000000000000000000000020"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000020",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000009",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000019",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000009",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": false,
+          "timeEntryIds": [
+            "000000000000000000000019",
+            "000000000000000000000020"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000020",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000009",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000019",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000009",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteMany",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000019",
+            "000000000000000000000020"
+          ]
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000009",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        },
+        {
+          "id": "000000000000000000000020",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000009",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "both-entries-absent-returned-2"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000009/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "batch-cleanup-confirmed"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-1",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000021",
+        "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-1",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-2",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000022",
+        "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-2",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000021",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": true,
+          "timeEntryIds": [
+            "000000000000000000000021",
+            "000000000000000000000022"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000021",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": false,
+          "timeEntryIds": [
+            "000000000000000000000021",
+            "000000000000000000000022"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000021",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteMany",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000021",
+            "000000000000000000000022"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000021",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000022",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000021",
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000022",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "batch-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000021",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "batch-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-team-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "batch-cleanup-confirmed"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-1",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000023",
+        "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-1",
+        "tagIds": null,
+        "userId": "000000000000000000000010",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-2",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000024",
+        "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-2",
+        "tagIds": null,
+        "userId": "000000000000000000000010",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000024",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000010",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000023",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000010",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": true,
+          "timeEntryIds": [
+            "000000000000000000000023",
+            "000000000000000000000024"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000024",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000010",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000023",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000010",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": false,
+          "timeEntryIds": [
+            "000000000000000000000023",
+            "000000000000000000000024"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000024",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000010",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000023",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000010",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteMany",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000023",
+            "000000000000000000000024"
+          ]
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000023",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000010",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        },
+        {
+          "id": "000000000000000000000024",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000010",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "both-entries-absent-returned-2"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000010/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "batch-cleanup-confirmed"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-1",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000025",
+        "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-1",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-2",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000026",
+        "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-2",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000026",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": true,
+          "timeEntryIds": [
+            "000000000000000000000025",
+            "000000000000000000000026"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000026",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": false,
+          "timeEntryIds": [
+            "000000000000000000000025",
+            "000000000000000000000026"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000026",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteMany",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000025",
+            "000000000000000000000026"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000026",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000026",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000025",
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000026",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "batch-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000025",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "batch-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-project-manager-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "batch-cleanup-confirmed"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-1",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000027",
+        "description": "zz-sdk-test-20261213053738688-batch-member-self-1",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-2",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000028",
+        "description": "zz-sdk-test-20261213053738688-batch-member-self-2",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000028",
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000027",
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": true,
+          "timeEntryIds": [
+            "000000000000000000000027",
+            "000000000000000000000028"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000028",
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000027",
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": false,
+          "timeEntryIds": [
+            "000000000000000000000027",
+            "000000000000000000000028"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000028",
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000027",
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteMany",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000027",
+            "000000000000000000000028"
+          ]
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000027",
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-1",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        },
+        {
+          "id": "000000000000000000000028",
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-2",
+          "tagIds": null,
+          "userId": "000000000000000000000006",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "workspaceId": "000000000000000000000001",
+          "isLocked": false,
+          "type": "REGULAR"
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "project": false,
+        "approved": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "both-entries-absent-returned-2"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000006/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-self-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "batch-cleanup-confirmed"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-1",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000029",
+        "description": "zz-sdk-test-20261213053738688-batch-member-other-1",
+        "tagIds": null,
+        "userId": "000000000000000000000003",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-2",
+          "end": "2026-12-01T11:01:00Z",
+          "start": "2026-12-01T11:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000030",
+        "description": "zz-sdk-test-20261213053738688-batch-member-other-2",
+        "tagIds": null,
+        "userId": "000000000000000000000003",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-01T11:00:00Z",
+          "end": "2026-12-01T11:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "batch-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000030",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000029",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": true,
+          "timeEntryIds": [
+            "000000000000000000000029",
+            "000000000000000000000030"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000030",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000029",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/invoiced",
+        "query": {},
+        "body": {
+          "invoiced": false,
+          "timeEntryIds": [
+            "000000000000000000000029",
+            "000000000000000000000030"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false,
+        "invoiced": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000030",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000029",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteMany",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "time-entry-ids": [
+            "000000000000000000000029",
+            "000000000000000000000030"
+          ]
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "project": false,
+        "approved": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "both-entries-preserved"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000030",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000029",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000030",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-2",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        },
+        {
+          "id": "000000000000000000000029",
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-1",
+          "tagIds": null,
+          "userId": "000000000000000000000003",
+          "billable": false,
+          "taskId": null,
+          "projectId": null,
+          "workspaceId": "000000000000000000000001",
+          "timeInterval": {
+            "start": "2026-12-01T11:00:00Z",
+            "end": "2026-12-01T11:01:00Z",
+            "duration": "PT1M"
+          },
+          "type": "REGULAR",
+          "isLocked": false
+        }
+      ],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000030",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "batch-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000029",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "batch-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000003/time-entries",
+        "query": {
+          "description": "zz-sdk-test-20261213053738688-batch-member-other-",
+          "page-size": "10"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "batch-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "batch-cleanup-confirmed"
+    }
+  ]
+}

@@ -9,22 +9,37 @@ const end = "2026-11-17T10:15:00Z";
 
 describe("a known required custom field in the workspace", () => {
     it.each(["owner", "team_manager", "project_manager", "member"] as const)(
-        "matches %s permissions and prevents both kinds of write",
+        "permits the observed %s timer starts but blocks completed writes in intents and plans",
         async (role) => {
             const mock = seedWorkspace({ role, scenarios: ["required-custom-fields"] });
             try {
                 const sdk = createClockifyClient({ apiKey: "mock", baseUrl: await mock.listen() });
                 const context = { requiredCustomField: true, kiosk: false };
                 const ws = (await sdk.workspace(mock.workspaceId).withSettings(role)).withContext({ region: "global", entity: context });
-                const own = { ...context, mode: "manual", subject: "self", approved: false, locked: false, task: false } as const;
+                const own = { ...context, subject: "self", approved: false, locked: false, task: false } as const;
                 const omitted = { ...own, project: false };
-                for (const entity of [omitted, { ...own, project: true, visibility: "public" as const, archived: false }]) {
-                    expect(ws.can("timeEntries.create", { entity })).toMatchObject({
+                for (const facts of [omitted, { ...own, project: true, visibility: "public" as const, archived: false }]) {
+                    const manual = { ...facts, mode: "manual" as const };
+                    expect(ws.can("timeEntries.create", { entity: manual })).toMatchObject({
                         status: "restricted", evidence: "observed", source: expect.stringMatching(/testkit-custom-fields-/),
                     });
-                    for (const extra of [{ mode: "timer" as const }, { kiosk: true }, { task: true }]) {
-                        expect(ws.can("timeEntries.create", { entity: { ...entity, ...extra } }).status).toBe("unknown");
+                    const timer = { ...facts, mode: "timer" as const };
+                    const source = facts.project ? "entry-field-measure-project-20261213070252690" : "entry-field-measure-20261213070151779";
+                    expect(ws.can("timeEntries.create", { entity: timer })).toMatchObject({
+                        status: "supported", evidence: "observed", source: expect.stringContaining(source),
+                    });
+                    for (const entry of [manual, timer]) {
+                        for (const extra of [{ kiosk: true }, { task: true }, { tag: true }]) {
+                            expect(ws.can("timeEntries.create", { entity: { ...entry, ...extra } }).status).toBe("unknown");
+                        }
                     }
+                    // Only a separate stop probe and its matching optional control establish this outcome.
+                    const stop = ws.can("timeEntries.updateForUser", { entity: { ...facts, running: true } });
+                    expect(stop).toMatchObject({
+                        status: "restricted", evidence: "observed",
+                        source: expect.stringMatching(/entry-field-measure-(project-)?stop-/),
+                    });
+                    expect(ws.can("timeEntries.updateForUser", { entity: { ...facts, running: true, task: true } }).status).toBe("unknown");
                 }
                 const before = mock.requests.length;
                 await expect(ws.work.log({ start, duration: "10m" })).rejects.toBeInstanceOf(IntentRefusedError);

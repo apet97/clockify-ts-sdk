@@ -32,9 +32,22 @@ export function checkFields(action: Action, context: WorkspaceContext, fields: P
     }
 }
 
-/** Original project probes had no task. Custom-field probes record its absence explicitly. */
-export function entryTask(present: boolean, requiredCustomField: boolean | undefined): Pick<CapabilityEntity, "task"> {
-    return present || requiredCustomField !== undefined ? { task: present } : {};
+/** Keep optional inputs distinct from missing required fields. Historical taskless
+ * observations omitted the task key unless testing a required custom field. */
+export function entryFields(
+    context: WorkspaceContext, entity: CapabilityEntity | undefined,
+    fields: { taskId?: unknown; tagIds?: unknown; description?: unknown },
+): Pick<CapabilityEntity, "task" | "tag" | "description"> {
+    const task = Boolean(fields.taskId);
+    const tag = Array.isArray(fields.tagIds) && fields.tagIds.length > 0;
+    const description = typeof fields.description === "string" && fields.description.trim().length > 0;
+    return {
+        ...((task || context.settings?.forceTasks === true || entity?.task !== undefined ||
+            entity?.requiredCustomField !== undefined) && { task }),
+        ...((tag || context.settings?.forceTags === true || entity?.tag !== undefined) && { tag }),
+        ...((context.settings?.forceDescription === true || entity?.description !== undefined ||
+            (fields.description !== undefined && !description)) && { description }),
+    };
 }
 
 export function checkPermission(action: Action, permission: Capability): string[] {
@@ -55,10 +68,23 @@ export function entryLock(context: WorkspaceContext, start: string): boolean | u
     return context.entity?.locked;
 }
 
+/** Use the matching refusal only as a local precaution for an unmeasured
+ * billable request. Never substitute its status for the actual permission. */
+export function billablePrecaution(
+    ws: Workspace, context: WorkspaceContext, action: Action, entity: CapabilityEntity, permission: Capability,
+): Capability | undefined {
+    if (entity.billable !== true || permission.status !== "unknown" ||
+        !(action === "timeEntries.create" || (action === "timeEntries.updateForUser" && entity.running))) return;
+    const { billable: _billable, ...control } = entity;
+    const observed = ws.can(action, { ...context, entity: control });
+    return observed.status === "restricted" ? observed : undefined;
+}
+
+/** Apply the same local safeguards to the exact permission shown on a plan item. */
 export function checkEntry(
     ws: Workspace, context: WorkspaceContext, action: Action, entity: CapabilityEntity,
+    permission = ws.can(action, { ...context, entity }),
 ): string[] {
-    const permission = ws.can(action, { ...context, entity });
     const warnings = checkPermission(action, permission);
     // A local safety policy, not a claim about an unobserved role or a plan exception.
     if (entity.locked && permission.status !== "supported") {
@@ -66,6 +92,12 @@ export function checkEntry(
     }
     if (entity.approved && permission.status !== "supported") {
         throw new IntentRefusedError(action, "This period is approved and permission is unknown.", "Check approval status.");
+    }
+    const control = billablePrecaution(ws, context, action, entity, permission);
+    if (control) {
+        const variant = action === "timeEntries.create" ? "request without the billable flag" : "nonbillable timer stop";
+        throw new IntentRefusedError(action,
+            "Permission for this billable entry is unknown. Clockify refused the corresponding " + variant + ".", control.recovery);
     }
     return warnings;
 }

@@ -48,6 +48,12 @@ export interface SeedWorkspaceOptions {
     profile?: SeedProfile;
     /** Fixture composition is synthetic. See the guide for measured write outcomes. */
     scenarios?: readonly ScenarioName[];
+    /** Select the visible TIMEENTRY fixture for the standalone required-custom-fields scenario. Defaults to TXT. */
+    customFieldType?: "TXT" | "NUMBER" | "LINK" | "DROPDOWN_SINGLE" | "DROPDOWN_MULTIPLE" | "CHECKBOX";
+    /** With the locked scenario, replay a recorded cutoff. It does not move with now. */
+    lockSchedule?: "fixed" | "weekly" | "monthly" | "older-than-months" | "older-than-weeks" | "older-than-days";
+    /** Opt into measured rounding for summary and detailed reports. Only rounding: true changes durations. */
+    reportRounding?: "nearest-10" | "nearest-15" | "up-15" | "down-15";
     /** ISO date or timestamp with an offset. Defaults to 2026-12-16T12:00:00Z. */
     now?: string;
     workspaceId?: SeedId<"workspace">;

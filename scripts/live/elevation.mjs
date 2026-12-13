@@ -2,15 +2,16 @@
 // ambient credentials, automatic retries or raw request/response logging.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { parseEnv } from "node:util";
+import { isDeepStrictEqual, parseEnv } from "node:util";
 
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 import { operations } from "@apet97/clockify115-sdk/operations";
 import { createRequestPacer } from "@apet97/clockify115-sdk/rate-limit";
 
 import { createRecorder, projectEvidence } from "../../testkit/cassettes.mjs";
+import { dottedReceiptId } from "./elevation-receipt-bytes.mjs";
 
-import { acquireLiveLock, releaseLiveLock, validateLiveEnvironment, workspaceOnlyFetch } from "./orchestrator.mjs";
+import { acquireLiveLock, releaseLiveLock, scopedRequestBody, validateLiveEnvironment, workspaceOnlyFetch } from "./orchestrator.mjs";
 
 const pin = "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51";
 const evidence = new URL("../../spec/evidence/", import.meta.url);
@@ -21,6 +22,23 @@ const roles = {
     member: "REGULAR_MEMBER_CLOCKIFY_API_KEY",
 };
 export const roleNames = Object.keys(roles);
+
+// Compare the same public switches the compiler consumes. Clockify can return
+// administrative pages and approval roles in a different order on each read.
+export function confirmSettings({ workspace, project = (value) => value }, after) {
+    function profile(raw) {
+        const settings = structuredClone(project(raw));
+        for (const list of [settings?.adminOnlyPages, settings?.approvalSettings?.approvalRoles]) {
+            if (Array.isArray(list) && list.every((item) => typeof item === "string")) list.sort();
+        }
+        return settings;
+    }
+    if (!workspace?.workspaceSettings || !after?.workspaceSettings || workspace.id !== after.id ||
+        workspace.featureSubscriptionType !== after.featureSubscriptionType ||
+        !isDeepStrictEqual(profile(workspace.workspaceSettings), profile(after.workspaceSettings))) {
+        throw new Error("settings_changed");
+    }
+}
 
 function config() {
     const env = parseEnv(readFileSync(new URL("../../.env.local", import.meta.url), "utf8"));
@@ -39,23 +57,37 @@ function config() {
 
 export { projectEvidence };
 
-function match(request) {
+export function elevationRoute(request, projectPath) {
     const url = new URL(request.url);
     for (const op of operations().values()) {
         if (op.method !== request.method || !op.path.startsWith("/workspaces/{workspaceId}")) continue;
         const route = url.origin + url.pathname;
         if (!route.startsWith(op.server + "/")) continue;
         const path = route.slice(op.server.length);
-        const pattern = op.path.replace(/\{[^}]+\}/g, "[a-f0-9]{24}");
-        if (new RegExp("^" + pattern + "$").test(path)) return { op, url, path };
+        const item = op.operationId === "deleteInvoiceItem";
+        const receipt = op.name === "expenses.downloadReceipt" && dottedReceiptId(path.split("/").at(-1));
+        const pattern = op.path.replace(/\{[^}]+\}/g, (key) =>
+            item && key === "{order}" ? "[1-9][0-9]{0,9}" :
+                receipt && key === "{fileId}" ? "[a-zA-Z0-9_.-]{39}" : "[a-f0-9]{24}");
+        if (!new RegExp("^" + pattern + "$").test(path)) continue;
+        if (!item) return { op, url, path: projectPath(path) };
+        // Only InvoiceItem.Order is numeric. Keep the projector strict for every other path.
+        const slash = path.lastIndexOf("/");
+        const order = Number(path.slice(slash + 1));
+        if (order > 2147483647) throw new Error("invalid_item_order");
+        return { op, url, path: projectPath(path.slice(0, slash)) + "/" + order };
     }
     throw new Error("unrecognized_operation");
 }
 
-export async function runElevation(feature, label, execute) {
+export async function runElevation(feature, label, execute, { beforeRequest } = {}) {
     if (!/^[a-z0-9-]+$/.test(feature) || !/^[a-z0-9-]+$/.test(label)) throw new Error("invalid_run_name");
     const { workspaceId, keys } = config();
-    const { clean, path, query: projectQuery } = projectEvidence(workspaceId, { reports: feature === "reports" || feature === "domain" });
+    const { clean, path, query: projectQuery } = projectEvidence(workspaceId, {
+        reports: feature === "reports" || feature === "domain" || label === "access" || label === "access-public-entry",
+    });
+    const allowExpenseForms = ["capabilities", "capabilities-validation"].includes(feature) &&
+        (label === "receipt" ? "receipt" : label === "finance");
     const recordings = new Map();
     const clock = new Date();
     const stamp = clock.toISOString().replace(/\D/g, "");
@@ -70,13 +102,27 @@ export async function runElevation(feature, label, execute) {
     let halted = false;
     const capture = (role) => workspaceOnlyFetch(workspaceId, async (request) => {
         if (halted) throw new Error("live_run_stopped");
-        const { op, url, path: route } = match(request);
+        const { op, url, path: route } = elevationRoute(request, path);
         if (request.headers.get("x-api-key") !== keys[role]) throw new Error("incorrect_role");
         const query = projectQuery(url.searchParams);
-        const body = request.body ? clean(await request.clone().json()) : undefined;
+        const dataSent = await scopedRequestBody(request, workspaceId, allowExpenseForms);
+        // A fixture can assert its final target IDs without receiving headers or
+        // access to the mutable Request/transport.
+        await beforeRequest?.({ role, op, url: new URL(url), dataSent: structuredClone(dataSent) });
+        const body = dataSent === undefined ? undefined : clean(dataSent);
+        if (allowExpenseForms && ["createExpense", "updateExpense"].includes(op.operationId)) {
+            body.categoryId = clean(dataSent.categoryId);
+            body.date = clean(dataSent.date);
+            if (allowExpenseForms === "receipt" && dataSent.file === "zz-sdk-test.png") body.file = dataSent.file;
+            if (dataSent.changeFields === "NOTES") body.changeFields = "NOTES";
+        }
+        if (allowExpenseForms && op.operationId === "addInvoiceItem" && dataSent.unitPrice === 0 && dataSent.quantity === 100) {
+            body.unitPrice = 0;
+            body.quantity = 100;
+        }
         const row = {
             operationId: op.operationId, role, plan, settings, method: op.method, path: op.path,
-            request: { path: path(route), query, ...(body === undefined ? {} : { body }) },
+            request: { path: route, query, ...(body === undefined ? {} : { body }) },
             status: null, response: null, ...observation, region: "global", tokenType: "apiKey",
         };
         run.rows.push(row);
@@ -89,7 +135,8 @@ export async function runElevation(feature, label, execute) {
         row.status = response.status;
         const lastPage = response.headers.get("Last-Page")?.trim().toLowerCase();
         if (lastPage === "true" || lastPage === "false") row.lastPage = lastPage === "true";
-        const data = await response.clone().json().catch(() => null);
+        const download = response.ok && ["expenses.downloadReceipt", "invoices.export"].includes(op.name);
+        const data = download ? null : await response.clone().json().catch(() => null);
         if (response.ok && op.name === "workspaces.get" && role === "owner") {
             if (data?.id !== workspaceId) throw new Error("unexpected_workspace");
             row.plan = plan = data.featureSubscriptionType ?? "unknown";
@@ -102,7 +149,7 @@ export async function runElevation(feature, label, execute) {
         if ([401, 402, 429].includes(response.status)) halted = true;
         console.info(role, op.name, row.status, row.code ?? "");
         return response;
-    });
+    }, { allowExpenseForms });
     const clients = Object.fromEntries(roleNames.map((role) => [role, createClockifyClient({
         apiKey: keys[role], fetch: capture(role), timeoutInSeconds: 30, retryPolicy: false, maxRetries: 0,
     })]));
@@ -111,7 +158,7 @@ export async function runElevation(feature, label, execute) {
         const workspace = await clients.owner.workspaces.get({ workspaceId });
         if (plan !== "TRIAL") throw new Error("trial_not_confirmed");
         await execute({
-            clients, workspaceId, workspace, prefix: "zz-sdk-test-" + stamp + "-",
+            clients, workspaceId, workspace, prefix: "zz-sdk-test-" + stamp + "-", project: clean,
             mark(name, extra = {}) { observation = { case: name, ...extra }; },
             recording: (role) => recordings.get(role)?.cassette(),
             calls: () => run.rows.length,

@@ -14,7 +14,7 @@ import { planDigest, snapshotJson } from "./plan-digest.js";
 import {
     finishMutation, inspectMutation, reserveMutation, type JournalRecord, type PlanJournal,
 } from "./plan-journal.js";
-import { preflight } from "./plan-preflight.js";
+import { planDependencies, preflight } from "./plan-preflight.js";
 
 function counts(items: readonly PlannedChange[]): PlanCounts {
     const creates = items.filter((item) => item.kind === "create").length;
@@ -152,13 +152,19 @@ export async function applyPlan(
 
     // Verify the whole outstanding diff before sending the first mutation. Never require a GET
     // of an already deleted record when resuming a partially committed batch.
+    const verify = new Map<PlannedChange, () => Promise<boolean>>();
     if (prior.size !== plan.items.length) {
         const { settings: _settings, historical: _historical, ...fresh } = context;
         const check = preflight(ws, await entryContext(ws, fresh));
+        // Remember journaled parents too, but only project writes that have yet to
+        // run. Resumed items must use the state now visible in the workspace.
+        const dependencies = planDependencies(ws);
         for (const item of plan.items) {
+            const parent = dependencies(item.change, item);
             if (prior.has(item)) continue;
+            if (parent) verify.set(item, parent.matches);
             const current = await confirmFresh(client, ws.workspaceId, item);
-            const permission = await check(item.change, current);
+            const permission = await check(item.change, current, parent !== undefined);
             if (permission.restriction !== undefined) {
                 throw new MutationPlanError("restricted", permission.restriction, item.change.key);
             }
@@ -178,6 +184,10 @@ export async function applyPlan(
             } else {
                 // Another writer or an earlier change in this plan could have invalidated a replacement.
                 if (index > 0 && item.kind !== "create") await confirmFresh(client, ws.workspaceId, item);
+                const confirmParent = verify.get(item);
+                if (confirmParent && !await confirmParent()) {
+                    throw new MutationPlanError("stale", "An earlier project or task edit could not be confirmed.", item.change.key);
+                }
                 outcome = await dispatch(client, ws.workspaceId, journal, item);
             }
         }

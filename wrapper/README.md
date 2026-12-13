@@ -12,6 +12,7 @@ absolute pointers:
 - API behavior the specification does not state: <https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md>
 - SDK Helper Cookbook: <https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md>
 - Runnable examples: <https://github.com/apet97/clockify-ts-sdk/tree/main/wrapper/examples>
+- [Offline workspace examples](https://github.com/apet97/clockify-ts-sdk/tree/main/examples#offline-workspace-examples)
 - Per-resource method docs: <https://github.com/apet97/clockify-ts-sdk/tree/main/wrapper/docs/resources>
 - Repo documentation index: <https://github.com/apet97/clockify-ts-sdk/tree/main/docs>
 - Changelog: <https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/CHANGELOG.md>
@@ -1168,6 +1169,24 @@ console.log(decision.status, decision.evidence, Object.keys(snapshot).length);
 
 Missing evidence returns `unknown`. Use `withContext` for an offline context and pass entity state when an action depends on it. The [capabilities guide](../docs/capabilities.md) covers settings, roles, historical cases and the [runnable example](../examples/capabilities.mjs).
 
+For a project entry, distinguish a taskless request from a task whose status is known. This example checks a completed time entry against the current settings without sending a write.
+
+```ts
+const permission = ws.can("timeEntries.create", {
+    entity: {
+        mode: "manual", subject: "self", approved: false, locked: false, project: true,
+        visibility: "public", archived: false, task: true, taskStatus: "ACTIVE",
+    },
+});
+console.log(permission.status, permission.reason, permission.source);
+```
+
+For measured private projects, also supply `projectMember`. On report requests the selected `measure` and `subject` can change the outcome. A different cutoff, missing task status or untested combination can leave the answer unknown.
+
+Clockify can return the same workspace settings for different manager permissions. For reads of another person’s time when `onlyAdminsSeeAllTimeEntries` is true, include the manager’s `managerEntryVisibility` (`"all"`, `"public"` or `"own"`) in `entity`. For billable edits when `onlyAdminsCanChangeBillableStatus` is true, use `managerBillableEdit` (`true` or `false`). Check each role in Roles & permissions. Omit those manager fields for the owner and regular member. The [visibility examples](../docs/capabilities.md#visibility-of-another-persons-entries) show why a direct lookup and a report can give different answers.
+
+From a checkout, `node scripts/capability-evidence.mjs tasks.update member` lists observed contexts and their source rows offline. The [workspace evidence guide](../docs/workspace-evidence.md) explains coverage and keeps historical observations separate. For required custom fields, [this example](../examples/entry-fields.mjs) shows how to check a missing value and preserve an explicit false.
+
 ## Workspace intents
 
 Bind the credential's role and timezone to log a local calendar date. A string refers to an exact name. Pass `{ id }` for an explicit identifier.
@@ -1218,7 +1237,7 @@ try {
 }
 ```
 
-See the [testkit guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) for redaction, offline replay, custom fields and evidence limits.
+The [testkit guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) covers redaction, offline replay, custom fields and evidence limits. Set `lockSchedule: "weekly"` with `scenarios: ["locked"]` to replay the captured December cutoff. Run [the six lock cases](../examples/lock-schedules.mjs) to check how many requests a refused entry sends.
 
 ## Workspace sync
 
@@ -1261,7 +1280,9 @@ const check = await week.reconcile("weekly");
 console.log(check.time, check.money, check.differences);
 ```
 
-`pages()` and `entries()` fetch on demand. The totals on a page cover the full query. Read `amounts.byCurrency` once and inspect `amounts.unknown` for unlabeled or conflicting data. Reconciliation compares visible entry durations and earned amounts. It leaves unavailable results unknown. See the [report guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/report-query.md).
+`pages()` and `entries()` fetch on demand. The totals on a page cover the full query. Read `amounts.byCurrency` once and inspect `amounts.unknown` for unlabeled or conflicting data. Reconciliation compares durations and the selected earned, cost or profit measure per currency. Missing rates can leave money unknown. A rounding difference can trigger a second report request with rounding disabled.
+
+Use `week.amounts("COST").reconcile("summary", { compareEarned: true })` to investigate zero billable time with an extra earnings request when the other time totals match. See the [report guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/report-query.md) and [offline comparison](../examples/report-measures.mjs).
 
 ## Domain types
 
@@ -1280,15 +1301,16 @@ const receipt = await ws.work.log({
 console.log(hourly, duration, receipt.returned.id);
 ```
 
-Use `parseId("project", value)` for unknown input. The ID check validates 24 hexadecimal characters. A bare intent string is a name, so pass a checked ID inside `{ id }`. The generated operations still accept their original inputs. See the [domain guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/domain.md) for precision, zero durations and report rounding.
+Use `parseId("project", value)` for unknown input. The ID check validates 24 hexadecimal characters, including the observed `group`, `template`, `sharedReport` and `approvalRequest` identifiers. Use `parseReceiptFileId(value)` for a dotted expense attachment key and `parsePaymentId(value)` for the alphanumeric payment IDs shown in the corrected spec. A bare intent string is a name, so pass a checked ID inside `{ id }`. The generated operations still accept their original inputs. See the [domain guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/domain.md) for precision, zero durations and report rounding.
 
 ## Operation catalog
 
 `@apet97/clockify115-sdk/operations` describes every operation of the API as data:
 method, path, host, effect, JSON schema of the input, and the MCP tool and CLI
 command that cover it. Use it to find an operation, check input before sending
-it, and call an operation chosen at run time. Importing `/operations` is the
-only way to load the catalog; nothing else in the SDK pulls it in.
+it, and call an operation chosen at run time. Import `/operations` to use
+the catalog directly. The workspace's `plan` and `apply` methods also load
+it on demand.
 
 ```typescript
 import { callOperation, findOperation, operationInputProblems, searchOperations } from "@apet97/clockify115-sdk/operations";
