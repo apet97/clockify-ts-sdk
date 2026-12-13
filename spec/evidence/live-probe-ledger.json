@@ -126,6 +126,38 @@
         "feature": "capabilities",
         "recordedAt": "2026-12-13T02:26:55.692Z",
         "calls": 83
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/intent-lock-20261213024449612.json",
+        "sha256": "072069a66c60388882320b52947e186f45f2560207e05ea0cf9a857946478875",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "intent",
+        "recordedAt": "2026-12-13T02:44:49.612Z",
+        "calls": 2
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/intent-normal-20261213024322531.json",
+        "sha256": "9103cd602015c4f28477893d180c78a4a3c55c6621f2d61d36898c29cb3a8b61",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "intent",
+        "recordedAt": "2026-12-13T02:43:22.531Z",
+        "calls": 36
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/intent-restore-20261213025029462.json",
+        "sha256": "cdbb0534382a961c9683b292a97403ab7060f15642038d1aad1f9d41a7797a48",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "intent",
+        "recordedAt": "2026-12-13T02:50:29.462Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/intent-restore-20261213025053454.json",
+        "sha256": "d17fb2343f50a37028daf070bcf7364c69da85371658cfb1b82dd13e8f3a78db",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "intent",
+        "recordedAt": "2026-12-13T02:50:53.454Z",
+        "calls": 1
       }
     ]
   }

@@ -268,3 +268,4 @@ export {
 export type { ClockifyApi as ClockifyRequestTypes } from "./requests.js";
 export type { Action, Capability, CapabilityContext, CapabilityEntity, CapabilitySnapshot, WorkspaceRole } from "./capabilities.js";
 export type { WorkspaceAccess } from "./workspace-access.js";
+export type { EnsureIntentReceipt, IntentCandidate, IntentRef, NamedIntents, ResolvedWork, WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopInput, WorkStopReceipt, WorkspaceContext } from "./intents.js";

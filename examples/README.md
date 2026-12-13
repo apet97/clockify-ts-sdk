@@ -24,6 +24,8 @@ with no live Clockify account.
 
 Run `node examples/capabilities.mjs` after building to count observed actions for the owner and a member offline.
 
+Run `node examples/intents.mjs` after building to measure a two-hour shift across a DST change and count project creates offline.
+
 ## Job → surface map
 
 SDK scripts are in `wrapper/examples/`. [`docs/recipes.md`](../docs/recipes.md) walks through
