@@ -22,6 +22,7 @@ const run = {
 
 test("a capture needs a pinned workspace, scoped operation and complete observation context", () => {
     assert.doesNotThrow(() => validateElevationCassette(run));
+    assert.doesNotThrow(() => validateElevationCassette({ ...run, rows: [{ ...row, lastPage: false }] }));
     assert.throws(() => validateElevationCassette({ ...run, workspaceIdSha256: "0".repeat(64) }), /fingerprint/);
     assert.throws(() => validateElevationCassette({ ...run, rows: [] }), /empty/);
     for (const patch of [
@@ -29,7 +30,7 @@ test("a capture needs a pinned workspace, scoped operation and complete observat
         { method: "POST" }, { operationId: "getWorkspaceInfo" }, { request: { ...request, path: "/user" } },
         { request: { ...request, path: request.path.replace(workspaceId, "000000000000000000000002") } },
         { operationId: "getCurrentUser", path: "/user", request: { path: "/user", query: {} } },
-        { status: null }, { status: 999 }, { request: { ...request, query: { page: 1 } } },
+        { status: null }, { status: 999 }, { lastPage: "true" }, { request: { ...request, query: { page: 1 } } },
     ]) assert.throws(() => validateElevationCassette({ ...run, rows: [{ ...row, ...patch }] }), /row 0/);
 });
 

@@ -1,0 +1,170 @@
+import { iterAll, type PaginatedRequest } from "../iter.js";
+import { looksLikeClockifyId } from "../resolve.js";
+import type { Workspace } from "../scoped-client.js";
+import type { SyncKind, SyncOptions, SyncRecord } from "../sync.js";
+import type { WebhookDelivery } from "../webhooks.js";
+
+import { isRecord } from "./is-record.js";
+import { canonical } from "./plan-digest.js";
+import { recordKey } from "./sync-storage.js";
+
+export interface RefreshScope {
+    readonly kind: "tags" | "clients" | "projects" | "users" | "tasks" | "timeEntries";
+    readonly parent?: string;
+    readonly id?: string;
+}
+
+// Whitelist the event names from webhook-events.ts. A notification is only an invalidation.
+// Never pass an ID from a webhook into a URL or apply fields from a possibly stale payload.
+const groups = new Map<string, RefreshScope["kind"]>();
+for (const [kind, events] of [
+    ["timeEntries", ["NEW_TIMER_STARTED", "TIMER_STOPPED", "NEW_TIME_ENTRY", "TIME_ENTRY_UPDATED",
+        "TIME_ENTRY_DELETED", "TIME_ENTRY_RESTORED", "TIME_ENTRY_SPLIT"]],
+    ["projects", ["NEW_PROJECT", "PROJECT_UPDATED", "PROJECT_DELETED"]],
+    ["tasks", ["NEW_TASK", "TASK_UPDATED", "TASK_DELETED"]],
+    ["clients", ["NEW_CLIENT", "CLIENT_UPDATED", "CLIENT_DELETED"]],
+    ["tags", ["NEW_TAG", "TAG_UPDATED", "TAG_DELETED"]],
+    ["users", ["USER_JOINED_WORKSPACE", "USER_DELETED_FROM_WORKSPACE", "USER_DEACTIVATED_ON_WORKSPACE",
+        "USER_ACTIVATED_ON_WORKSPACE", "USER_EMAIL_CHANGED", "USER_UPDATED", "USERS_INVITED_TO_WORKSPACE",
+        "LIMITED_USERS_ADDED_TO_WORKSPACE"]],
+] as const) {
+    for (const event of events) groups.set(event, kind);
+}
+
+export function scopeForDelivery(workspaceId: string, { event, payload }: WebhookDelivery): RefreshScope | undefined {
+    const kind = event && groups.get(event);
+    if (!kind) return undefined;
+    if (!isRecord(payload) || (payload.workspaceId !== undefined && payload.workspaceId !== workspaceId)) {
+        throw new TypeError("Invalid sync delivery or workspace.");
+    }
+    const parent = kind === "timeEntries" ? payload.userId : kind === "tasks" ? payload.projectId : undefined;
+    return { kind, ...(typeof parent === "string" && { parent }), ...(typeof payload.id === "string" && { id: payload.id }) };
+}
+
+type List = (request: PaginatedRequest) => PromiseLike<readonly unknown[]>;
+
+function isTextList(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((item: unknown) => typeof item === "string");
+}
+
+// Preserve multiplicity. Canonical ordering makes changes to the values visible even when
+// Clockify shuffles the rows of a role assignment list between two reads.
+function ordered(values: readonly unknown[]): unknown[] {
+    return values.map((value) => ({ value, key: canonical(value) }))
+        .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
+        .map(({ value }) => value);
+}
+
+function roleAssignments(roles: readonly unknown[]): unknown[] {
+    return ordered(roles.map((role) => {
+        if (!isRecord(role)) return role;
+        return Object.fromEntries(Object.entries(role).map(([key, value]) =>
+            [key, Array.isArray(value) ? ordered(value) : value]));
+    }));
+}
+
+function rowFor(workspaceId: string, kind: SyncKind, item: unknown, parent?: string): SyncRecord {
+    if (!isRecord(item) || typeof item.id !== "string" || !looksLikeClockifyId(item.id) || item.id.trim() !== item.id ||
+        (kind === "workspace" && item.id !== workspaceId) || (item.workspaceId !== undefined && item.workspaceId !== workspaceId) ||
+        (kind === "tasks" && item.projectId !== parent) || (kind === "timeEntries" && item.userId !== parent)) {
+        throw new TypeError("Unexpected " + kind + " record or parent outside the sync scope.");
+    }
+    const data = { ...item };
+    if (kind === "users") {
+        // Account preferences can refer to unrelated workspaces.
+        delete data.defaultWorkspace;
+        delete data.activeWorkspace;
+        if (Array.isArray(data.roles)) data.roles = roleAssignments(data.roles);
+    }
+    if (kind === "workspace") {
+        // See the sync-metadata captures for the unordered arrays in these settings.
+        if (isTextList(data.features)) data.features = [...data.features].sort();
+        if (isRecord(data.workspaceSettings)) {
+            const settings = { ...data.workspaceSettings };
+            for (const [key, value] of Object.entries(settings)) {
+                if ((key === "adminOnlyPages" || key === "workingDays") && isTextList(value)) {
+                    settings[key] = [...value].sort();
+                } else if (isRecord(value) && isTextList(value.approvalRoles)) {
+                    settings[key] = { ...value, approvalRoles: [...value.approvalRoles].sort() };
+                }
+            }
+            data.workspaceSettings = settings;
+        }
+    }
+    return { kind, id: item.id, data };
+}
+
+export async function refreshScope(
+    ws: Workspace, previous: readonly SyncRecord[], scope: RefreshScope | undefined, options: SyncOptions,
+): Promise<Map<string, SyncRecord>> {
+    const next = new Map(previous.map((record) => [recordKey(record), record]));
+    const full = !scope;
+    const clear = (kind: SyncKind, parent?: string) => {
+        for (const [key, row] of next) {
+            if (row.kind === kind && (parent === undefined || row.data[kind === "tasks" ? "projectId" : "userId"] === parent)) {
+                next.delete(key);
+            }
+        }
+    };
+    async function collect(kind: SyncKind, list: List, parent?: string) {
+        const seen = new Set<string>();
+        const iterator = iterAll<PaginatedRequest, unknown>(list, {}, {
+            ...options, onTruncated() { throw new RangeError("Incomplete " + kind + " scan at maxPages."); },
+        });
+        for await (const item of iterator) {
+            const row = rowFor(ws.workspaceId, kind, item, parent);
+            const key = recordKey(row);
+            const duplicate = next.get(key);
+            if (seen.has(key) || (duplicate && canonical(duplicate.data) !== canonical(row.data))) {
+                throw new Error("Inconsistent " + kind + " result across pages or filters.");
+            }
+            seen.add(key);
+            next.set(key, row);
+        }
+    }
+    async function tasks(projectId: string) {
+        for (const active of [true, false]) {
+            await collect("tasks", (page) => ws.tasks.list({ ...page, projectId, "is-active": active }), projectId);
+        }
+    }
+    async function entries(userId: string) {
+        await collect("timeEntries", (page) => ws.timeEntries.listForUser({ ...page, userId }), userId);
+    }
+    if (scope && (scope.kind === "timeEntries" || scope.kind === "tasks")) {
+        const task = scope.kind === "tasks";
+        const parents = task ? "projects" : "users";
+        const parent = scope.parent && next.get(parents + "/" + scope.parent);
+        const old = scope.id && next.get(scope.kind + "/" + scope.id);
+        if (parent && (!old || old.data[task ? "projectId" : "userId"] === parent.id)) {
+            clear(scope.kind, parent.id);
+            if (task) await tasks(parent.id);
+            else await entries(parent.id);
+            return next;
+        }
+        // Unknown or changed parents require rediscovery from the workspace.
+    }
+    if (full) {
+        const workspace = rowFor(ws.workspaceId, "workspace", await ws.workspaces.get());
+        next.set(recordKey(workspace), workspace);
+        clear("customFields");
+        await collect("customFields", (page) => ws.customFields.listForWorkspace(page));
+    }
+    for (const kind of ["clients", "tags", "projects"] as const) {
+        if (!full && scope.kind !== kind && !(kind === "projects" && scope.kind === "tasks")) continue;
+        clear(kind);
+        for (const archived of [false, true]) {
+            await collect(kind, (page) => ws[kind].list({ ...page, archived }));
+        }
+    }
+    if (full || scope.kind === "projects" || scope.kind === "tasks") {
+        clear("tasks");
+        for (const row of [...next.values()]) if (row.kind === "projects") await tasks(row.id);
+    }
+    if (full || scope.kind === "users" || scope.kind === "timeEntries") {
+        clear("users");
+        clear("timeEntries");
+        await collect("users", (page) => ws.users.list({ ...page, "include-roles": true, status: "ALL" }));
+        for (const row of [...next.values()]) if (row.kind === "users") await entries(row.id);
+    }
+    return next;
+}

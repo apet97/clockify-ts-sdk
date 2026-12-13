@@ -1,6 +1,6 @@
 {
   "name": "@apet97/clockify115-sdk",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Unofficial, community-built \u2014 not affiliated with CAKE.com or Clockify. TypeScript SDK for the Clockify API, generated locally from the canonical OpenAPI and wrapped with a publishable package layout.",
   "license": "MIT",
   "author": "Aleksandar Petkovi\u0107 <petkovic.aleksandar037@gmail.com>",
@@ -375,6 +375,36 @@
       "require": {
         "types": "./dist/cjs/plan.d.ts",
         "default": "./dist/cjs/plan.js"
+      }
+    },
+    "./sync": {
+      "import": {
+        "types": "./dist/esm/sync.d.ts",
+        "default": "./dist/esm/sync.js"
+      },
+      "require": {
+        "types": "./dist/cjs/sync.d.ts",
+        "default": "./dist/cjs/sync.js"
+      }
+    },
+    "./sync-sqlite": {
+      "import": {
+        "types": "./dist/esm/sync-sqlite.d.ts",
+        "default": "./dist/esm/sync-sqlite.js"
+      },
+      "require": {
+        "types": "./dist/cjs/sync-sqlite.d.ts",
+        "default": "./dist/cjs/sync-sqlite.js"
+      }
+    },
+    "./sync-postgres": {
+      "import": {
+        "types": "./dist/esm/sync-postgres.d.ts",
+        "default": "./dist/esm/sync-postgres.js"
+      },
+      "require": {
+        "types": "./dist/cjs/sync-postgres.d.ts",
+        "default": "./dist/cjs/sync-postgres.js"
       }
     }
   },

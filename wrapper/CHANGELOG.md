@@ -5,6 +5,12 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-13
+
+### Added
+
+- Added a workspace sync engine with webhook-driven refreshes, scheduled reconciliation and atomic revisions. Optional SQLite and PostgreSQL adapters use a caller-owned connection or pool.
+
 ## [0.7.0] — 2026-12-13
 
 ### Added

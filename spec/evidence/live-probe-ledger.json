@@ -176,6 +176,38 @@
         "calls": 111
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/sync-metadata-20261213034111408.json",
+        "sha256": "6129976de1713f6f79cbcc9164d94d64c0ba0957a135edb85693d7de400a4e4a",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "sync",
+        "recordedAt": "2026-12-13T03:41:11.408Z",
+        "calls": 6
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json",
+        "sha256": "227061d400427925abcde9a7d31d20e2a15ea36f239706aab64a79128bee6c39",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "sync",
+        "recordedAt": "2026-12-13T03:37:25.648Z",
+        "calls": 64
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/sync-stability-20261213033914031.json",
+        "sha256": "8c714dbf7568157280852a75b0d94bfaf9e5142af6326c1545e223c507406c91",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "sync",
+        "recordedAt": "2026-12-13T03:39:14.031Z",
+        "calls": 51
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/sync-stability-20261213034158890.json",
+        "sha256": "96bc6100f4076b444e54c42a0c87ec269ba97f87b97fa30606f72d1d22c7734f",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "sync",
+        "recordedAt": "2026-12-13T03:41:58.890Z",
+        "calls": 51
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/testkit-custom-fields-20261213031653502.json",
         "sha256": "38d39770fec31b9d1cf024c01941da54b0c543f347942c92a4833ff54c51bd44",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",

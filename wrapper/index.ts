@@ -270,3 +270,5 @@ export type { Action, Capability, CapabilityContext, CapabilityEntity, Capabilit
 export type { WorkspaceAccess } from "./workspace-access.js";
 export type { EnsureIntentReceipt, IntentCandidate, IntentRef, NamedIntents, ResolvedWork, WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopInput, WorkStopReceipt, WorkspaceContext } from "./intents.js";
 export type { ApplyOptions, ApplyResult, ChangeDiff, JournalRecord, PlanCounts, PlanJournal, PlanProgress, PlannedChange, WorkspaceChange, WorkspacePlan } from "./plan.js";
+export type { SyncKind, SyncKey, SyncRecord, SyncSnapshot, SyncBatch, SyncStorage, SyncOptions, SyncResult, ReconciliationOptions, ReconciliationSchedule, SyncWebhookOptions, SyncReceiver, WorkspaceSync } from "./sync.js";
+export type { SyncPostgresPool } from "./sync-postgres.js";

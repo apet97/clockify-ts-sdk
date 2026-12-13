@@ -87,6 +87,8 @@ export async function runElevation(feature, label, execute) {
         }
         const response = await (recordings.get(role) ?? pacer).fetch(request);
         row.status = response.status;
+        const lastPage = response.headers.get("Last-Page")?.trim().toLowerCase();
+        if (lastPage === "true" || lastPage === "false") row.lastPage = lastPage === "true";
         const data = await response.clone().json().catch(() => null);
         if (response.ok && op.name === "workspaces.get" && role === "owner") {
             if (data?.id !== workspaceId) throw new Error("unexpected_workspace");
