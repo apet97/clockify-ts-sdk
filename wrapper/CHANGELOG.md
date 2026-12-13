@@ -5,6 +5,13 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-13
+
+### Added
+
+- Build summary, detailed and weekly reports with `reportQuery(ws, period)` from `/report-query`. Filter, group and stream detailed pages or individual entries.
+- Read separate totals for each currency and compare report time and earnings to a fresh scan of matching entries. Diagnose differences with a control read when rounding is enabled.
+
 ## [0.8.0] — 2026-12-13
 
 ### Added

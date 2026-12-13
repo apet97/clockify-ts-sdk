@@ -272,3 +272,4 @@ export type { EnsureIntentReceipt, IntentCandidate, IntentRef, NamedIntents, Res
 export type { ApplyOptions, ApplyResult, ChangeDiff, JournalRecord, PlanCounts, PlanJournal, PlanProgress, PlannedChange, WorkspaceChange, WorkspacePlan } from "./plan.js";
 export type { SyncKind, SyncKey, SyncRecord, SyncSnapshot, SyncBatch, SyncStorage, SyncOptions, SyncResult, ReconciliationOptions, ReconciliationSchedule, SyncWebhookOptions, SyncReceiver, WorkspaceSync } from "./sync.js";
 export type { SyncPostgresPool } from "./sync-postgres.js";
+export type { ReportDateRange, ReportFilters, ReportMeasure, ReportKind, ReportTimeTotals, ReportResult, DetailedPage, ReportQuery, CurrencyAmounts, ReportAmountBreakdown, ReportAmountType, UnknownReportAmount, ReportPageOptions, ReportDifference, ReportReconciliation, ReportWarning } from "./report-query.js";

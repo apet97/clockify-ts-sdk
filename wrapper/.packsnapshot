@@ -68,6 +68,14 @@ dist/cjs/internal/redact-url.d.ts
 dist/cjs/internal/redact-url.js
 dist/cjs/internal/redirect-not-allowed-error.d.ts
 dist/cjs/internal/redirect-not-allowed-error.js
+dist/cjs/internal/report-entries.d.ts
+dist/cjs/internal/report-entries.js
+dist/cjs/internal/report-money.d.ts
+dist/cjs/internal/report-money.js
+dist/cjs/internal/report-pages.d.ts
+dist/cjs/internal/report-pages.js
+dist/cjs/internal/report-reconciliation.d.ts
+dist/cjs/internal/report-reconciliation.js
 dist/cjs/internal/routing.d.ts
 dist/cjs/internal/routing.js
 dist/cjs/internal/subdomain-label.d.ts
@@ -105,6 +113,8 @@ dist/cjs/plan.d.ts
 dist/cjs/plan.js
 dist/cjs/rate-limit.d.ts
 dist/cjs/rate-limit.js
+dist/cjs/report-query.d.ts
+dist/cjs/report-query.js
 dist/cjs/reports.d.ts
 dist/cjs/reports.js
 dist/cjs/request-options.d.ts
@@ -1631,6 +1641,14 @@ dist/esm/internal/redact-url.d.ts
 dist/esm/internal/redact-url.js
 dist/esm/internal/redirect-not-allowed-error.d.ts
 dist/esm/internal/redirect-not-allowed-error.js
+dist/esm/internal/report-entries.d.ts
+dist/esm/internal/report-entries.js
+dist/esm/internal/report-money.d.ts
+dist/esm/internal/report-money.js
+dist/esm/internal/report-pages.d.ts
+dist/esm/internal/report-pages.js
+dist/esm/internal/report-reconciliation.d.ts
+dist/esm/internal/report-reconciliation.js
 dist/esm/internal/routing.d.ts
 dist/esm/internal/routing.js
 dist/esm/internal/subdomain-label.d.ts
@@ -1667,6 +1685,8 @@ dist/esm/plan.d.ts
 dist/esm/plan.js
 dist/esm/rate-limit.d.ts
 dist/esm/rate-limit.js
+dist/esm/report-query.d.ts
+dist/esm/report-query.js
 dist/esm/reports.d.ts
 dist/esm/reports.js
 dist/esm/request-options.d.ts

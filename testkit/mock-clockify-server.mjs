@@ -661,6 +661,29 @@ function isoDuration(startIso, endIso) {
     return "PT" + (h ? h + "H" : "") + (m ? m + "M" : "") + (s || (!h && !m) ? s + "S" : "");
 }
 
+// Synthetic earned amounts for multiple-currencies only. The wire shapes come from
+// reports-shape-20261213035458398 and reports-rates-20261213035604129. Never combine
+// amounts across currencies or substitute a project's current rate for an unknown entry rate.
+function fixtureEarnings(rows, total) {
+    const pricedSeconds = new Map();
+    for (const row of rows) {
+        if (!row.currency) {
+            if (row.billable !== false) return {};
+            continue;
+        }
+        const units = (pricedSeconds.get(row.currency) ?? 0) + row.rate * row.timeInterval.duration;
+        if (!Number.isSafeInteger(units)) return {};
+        pricedSeconds.set(row.currency, units);
+    }
+    if (!pricedSeconds.size) return {};
+    const amountByCurrency = Array.from(pricedSeconds, ([currency, units]) => ({ currency, amount: units / 3600 }));
+    const one = amountByCurrency.length === 1 ? amountByCurrency[0] : undefined;
+    const amounts = [{ type: "EARNED", value: one?.amount, amountByCurrency }];
+    return total
+        ? { amounts, totalAmountByCurrency: amountByCurrency, totalAmount: one?.amount ?? null }
+        : { amounts, currency: one?.currency, amount: one?.amount };
+}
+
 function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = false, userTimeZone = "UTC", entryListWindow = "instant" }) {
     const role = roleProfile.role;
     const profile = roleProfile.profile ?? "a";
@@ -886,10 +909,13 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             user: state.users.filter((user) => user.id === item.userId).map((user) => ({ id: user.id, name: user.name, email: user.email, status: user.status }))[0] ?? null,
         };
     };
-    const reportRow = (item) => {
+    const reportRow = (item, earned) => {
         const projectRow = state.projects.find((row) => row.id === item.projectId);
         const taskRow = tasks.find((row) => row.id === item.taskId);
         const end = item.timeInterval.end ?? new Date().toISOString();
+        const duration = Math.round((Date.parse(end) - Date.parse(item.timeInterval.start)) / 1000);
+        const currency = item.hourlyRate?.currency;
+        const rate = item.billable ? item.hourlyRate?.amount : 0;
         return {
             _id: item.id,
             id: item.id,
@@ -909,7 +935,10 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             isLocked: false,
             approvalRequestId: null,
             type: "REGULAR",
-            timeInterval: { start: item.timeInterval.start, end: item.timeInterval.end, duration: Math.round((Date.parse(end) - Date.parse(item.timeInterval.start)) / 1000) },
+            timeInterval: { start: item.timeInterval.start, end: item.timeInterval.end, duration },
+            ...(earned && item.timeInterval.end && typeof item.billable === "boolean" && /^[A-Z]{3}$/.test(currency)
+                && Number.isSafeInteger(rate) && Number.isSafeInteger(rate * duration)
+                && { currency, rate, amount: rate * duration / 3600 }),
         };
     };
 
@@ -1467,9 +1496,22 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 const taskIds = body.tasks?.ids ?? [];
                 if (taskIds.length) rows = rows.filter((item) => taskIds.includes(item.taskId));
                 if (body.description) rows = rows.filter((item) => item.description.toLowerCase().includes(String(body.description).toLowerCase()));
-                const reportRows = rows.map(reportRow);
+                const multi = state.scenarios?.includes("multiple-currencies");
+                const earned = multi && (body.amountShown === undefined || body.amountShown === "EARNED");
+                if (multi && typeof body.billable === "boolean") rows = rows.filter((item) => item.billable === body.billable);
+                if (multi && body.tags?.contains === "CONTAINS" && body.tags.containedInTimeentry === "CONTAINS" && body.tags.ids?.length) {
+                    rows = rows.filter((item) => item.tagIds?.some((tag) => body.tags.ids.includes(tag)));
+                }
+                let reportRows = rows.map((item) => reportRow(item, earned));
+                if (multi && body.clients?.contains === "CONTAINS" && body.clients.ids?.length) {
+                    reportRows = reportRows.filter((item) => body.clients.ids.includes(item.clientId));
+                }
                 const totalTime = reportRows.reduce((sum, item) => sum + item.timeInterval.duration, 0);
-                const totals = [{ _id: "", totalTime, totalBillableTime: 0, entriesCount: reportRows.length, totalAmount: null, amounts: [] }];
+                const totalBillableTime = multi ? reportRows.reduce((sum, item) => sum + (item.billable ? item.timeInterval.duration : 0), 0) : 0;
+                const totals = [{
+                    _id: "", totalTime, totalBillableTime, entriesCount: reportRows.length, totalAmount: null, amounts: [],
+                    ...(earned && { numOfCurrencies: workspace.currencies.length, ...fixtureEarnings(reportRows, true) }),
+                }];
                 if (id === "detailed") {
                     const { page: number = 1, pageSize = 50 } = body.detailedFilter ?? {};
                     return { totals, timeentries: reportRows.slice((number - 1) * pageSize, number * pageSize) };
@@ -1481,12 +1523,13 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                     const buckets = new Map();
                     for (const item of items) {
                         const [key, name] = keyOf(item, groups[depth]);
-                        if (!buckets.has(key)) buckets.set(key, { _id: key, name, duration: 0, amount: 0, amounts: [], items: [] });
+                        if (!buckets.has(key)) buckets.set(key, { _id: key, name, duration: 0, amount: multi ? undefined : 0, amounts: [], items: [] });
                         const bucket = buckets.get(key);
                         bucket.duration += item.timeInterval.duration;
                         bucket.items.push(item);
                     }
                     return [...buckets.values()].map(({ items: inner, ...bucket }) => {
+                        if (earned) Object.assign(bucket, fixtureEarnings(inner, false));
                         const children = group(inner, depth + 1);
                         return children ? { ...bucket, children } : bucket;
                     });

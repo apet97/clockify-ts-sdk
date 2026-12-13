@@ -1,6 +1,6 @@
 {
   "name": "@apet97/clockify115-testkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Standalone, offline Clockify mock server, seed scenarios and cassette replay for Node.js tests. Unofficial and unaffiliated with CAKE.com.",
   "license": "MIT",
   "type": "module",

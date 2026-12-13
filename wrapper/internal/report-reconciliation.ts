@@ -1,0 +1,166 @@
+import type { ReportKind, ReportResult, ReportTimeTotals } from "../report-query.js";
+import type { ClockifyApi } from "../requests.js";
+
+import { parseDurationSeconds } from "./duration.js";
+import type { ReportAmountBreakdown } from "./report-money.js";
+
+type Outcome = "matched" | "different" | "unknown";
+export type ReportWarning = "running-entry" | "unknown-duration" | "unknown-billability" | "missing-rate"
+    | "missing-report-time" | "missing-report-amount" | "hidden-amounts" | "unsupported-measure"
+    | "rounding-enabled" | "unknown-cause" | "unsafe-amount";
+
+export interface ReportDifference {
+    readonly field: keyof ReportTimeTotals | "earned";
+    readonly currency?: string;
+    readonly reported: number;
+    readonly computed: number;
+    /** Report minus the independent calculation, always within one measure and currency. */
+    readonly delta: number;
+    /** Same report with rounding disabled, when available. */
+    readonly unrounded?: number;
+    readonly explanation: "matches-without-rounding" | "unknown";
+}
+
+export interface ReportReconciliation {
+    readonly kind: ReportKind;
+    readonly time: Outcome;
+    readonly money: Outcome;
+    readonly reported: ReportTimeTotals;
+    readonly amounts: ReportAmountBreakdown;
+    readonly computed: ReportTimeTotals & {
+        readonly entriesCount: number;
+        /** Unrounded, prorated billable rates in minor units, possibly fractional. */
+        readonly earned: readonly { currency: string; amount: number }[];
+    };
+    readonly differences: readonly ReportDifference[];
+    readonly warnings: readonly ReportWarning[];
+}
+
+function duration({ timeInterval: interval }: ClockifyApi.TimeEntry): number | undefined {
+    if (!interval.end) return;
+    if (interval.duration === "PT0S") return 0;
+    if (interval.duration) {
+        try { return parseDurationSeconds(interval.duration); }
+        catch { return; }
+    }
+    const seconds = (Date.parse(interval.end) - Date.parse(interval.start ?? "")) / 1000;
+    return Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : undefined;
+}
+
+async function compute(entries: AsyncIterable<ClockifyApi.TimeEntry>, warnings: Set<ReportWarning>, includeRates: boolean) {
+    let entriesCount = 0, seconds = 0, billableSeconds = 0;
+    // Preserve exact integer rate × seconds by currency. Divide once, even with many short entries.
+    const pricedSeconds = new Map<string, bigint>();
+    let timed = true, billableKnown = true, priced = true;
+    for await (const entry of entries) {
+        entriesCount++;
+        const elapsed = duration(entry);
+        if (elapsed === undefined) {
+            warnings.add(entry.timeInterval.end ? "unknown-duration" : "running-entry");
+            timed = false;
+        } else {
+            seconds += elapsed;
+        }
+        if (typeof entry.billable !== "boolean") {
+            warnings.add("unknown-billability");
+            billableKnown = priced = false;
+            continue;
+        }
+        if (!entry.billable) continue;
+        if (elapsed === undefined) {
+            billableKnown = priced = false;
+            continue;
+        }
+        billableSeconds += elapsed;
+        if (!includeRates) continue;
+        const { currency, amount } = entry.hourlyRate ?? {};
+        if (!currency || !/^[A-Z]{3}$/u.test(currency) || amount === undefined || !Number.isSafeInteger(amount)) {
+            warnings.add("missing-rate");
+            priced = false;
+            continue;
+        }
+        pricedSeconds.set(currency, (pricedSeconds.get(currency) ?? 0n) + BigInt(elapsed) * BigInt(amount));
+    }
+    const earned = [];
+    for (const [currency, units] of pricedSeconds) {
+        const amount = Number(units / 3600n) + Number(units % 3600n) / 3600;
+        if (!Number.isFinite(amount) || Math.abs(amount) > Number.MAX_SAFE_INTEGER) {
+            priced = false;
+            warnings.add("unsafe-amount");
+        } else {
+            earned.push({ currency, amount });
+        }
+    }
+    if (!Number.isSafeInteger(seconds)) throw new RangeError("Time entry total exceeds safe integer seconds.");
+    return {
+        priced,
+        computed: {
+            entriesCount, ...(timed && { seconds }), ...(billableKnown && { billableSeconds }),
+            earned: priced ? earned : [],
+        },
+    };
+}
+
+type Report = ReportResult<{ amountShown?: string; rounding?: boolean }, unknown>;
+
+export async function compareReport(
+    kind: ReportKind, report: Report, entries: AsyncIterable<ClockifyApi.TimeEntry>,
+    unrounded: () => Promise<Report>,
+): Promise<ReportReconciliation> {
+    const warnings = new Set<ReportWarning>();
+    const { totals: reported, amounts, request } = report;
+    const hidden = report.amountsHidden || request.amountShown === "HIDE_AMOUNT";
+    const { computed, priced } = await compute(entries, warnings, !hidden);
+    const discrepancies: Omit<ReportDifference, "explanation">[] = [];
+    if (request.rounding) warnings.add("rounding-enabled");
+    let time: Outcome = "matched";
+    for (const field of ["entriesCount", "seconds", "billableSeconds"] as const) {
+        const actual = reported[field], expected = computed[field];
+        if (actual === undefined) warnings.add("missing-report-time");
+        if (actual === undefined || expected === undefined) {
+            if (time === "matched") time = "unknown";
+        } else if (actual !== expected) {
+            time = "different";
+            discrepancies.push({ field, reported: actual, computed: expected, delta: actual - expected });
+        }
+    }
+
+    let money: Outcome = "unknown";
+    if (hidden) {
+        warnings.add("hidden-amounts");
+    } else if (request.amountShown && request.amountShown !== "EARNED") {
+        warnings.add("unsupported-measure");
+    } else if (!amounts.byCurrency.length || amounts.unknown.some((issue) => issue.type === "EARNED")) {
+        warnings.add("missing-report-amount");
+    } else if (priced) {
+        const remaining = new Map(computed.earned.map(({ currency, amount }) => [currency, amount]));
+        money = "matched";
+        for (const row of amounts.byCurrency) {
+            const actual = row.amounts.EARNED;
+            const expected = remaining.get(row.currency) ?? 0;
+            remaining.delete(row.currency);
+            if (actual === undefined) {
+                warnings.add("missing-report-amount");
+            } else if (actual !== expected) {
+                money = "different";
+                discrepancies.push({ field: "earned", currency: row.currency, reported: actual, computed: expected, delta: actual - expected });
+            }
+        }
+        if (remaining.size) warnings.add("missing-report-amount");
+        if (money === "matched" && warnings.has("missing-report-amount")) money = "unknown";
+    }
+    // A control read identifies the effect of turning off rounding without assuming any rounding rule.
+    const control = request.rounding && discrepancies.length ? await unrounded() : undefined;
+    const differences = discrepancies.map((difference): ReportDifference => {
+        const value = difference.field === "earned"
+            ? control?.amounts.byCurrency.find((row) => row.currency === difference.currency)?.amounts.EARNED
+            : control?.totals[difference.field];
+        const matches = value === difference.computed;
+        if (!matches) warnings.add("unknown-cause");
+        return {
+            ...difference, ...(value !== undefined && { unrounded: value }),
+            explanation: matches ? "matches-without-rounding" : "unknown",
+        };
+    });
+    return { kind, time, money, reported, amounts, computed, differences, warnings: [...warnings] };
+}
