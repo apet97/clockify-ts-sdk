@@ -1,0 +1,4123 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "capabilities",
+  "recordedAt": "2026-12-13T05:31:50.397Z",
+  "settings": {
+    "profile-2cbdc586c4b5": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000002",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findWorkspaceUsers",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users",
+        "query": {
+          "page-size": "200",
+          "include-roles": "true"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "WORKSPACE_ADMIN"
+            },
+            {
+              "role": "WORKSPACE_OWN"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000004",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000007",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000008",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000009",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000010",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        }
+      ],
+      "case": "identity-roles",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053150397-owner",
+          "end": "2026-12-13T05:22:51Z",
+          "start": "2026-12-13T05:21:51Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000011",
+        "description": "zz-sdk-test-20261213053150397-owner",
+        "tagIds": null,
+        "userId": "000000000000000000000003",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-13T05:21:51Z",
+          "end": "2026-12-13T05:22:51Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000011",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-identity",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053150397-team-manager",
+          "end": "2026-12-13T05:22:53Z",
+          "start": "2026-12-13T05:21:53Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000012",
+        "description": "zz-sdk-test-20261213053150397-team-manager",
+        "tagIds": null,
+        "userId": "000000000000000000000009",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-13T05:21:53Z",
+          "end": "2026-12-13T05:22:53Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000012",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-identity",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053150397-project-manager",
+          "end": "2026-12-13T05:22:55Z",
+          "start": "2026-12-13T05:21:55Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000013",
+        "description": "zz-sdk-test-20261213053150397-project-manager",
+        "tagIds": null,
+        "userId": "000000000000000000000010",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-13T05:21:55Z",
+          "end": "2026-12-13T05:22:55Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000013",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-identity",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213053150397-member",
+          "end": "2026-12-13T05:22:57Z",
+          "start": "2026-12-13T05:21:57Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000014",
+        "description": "zz-sdk-test-20261213053150397-member",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-12-13T05:21:57Z",
+          "end": "2026-12-13T05:22:57Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000014",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-identity",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-owner"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213053150397-owner",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000015",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-owner-edit"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213053150397-owner-edit",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "archiveExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000015/status",
+        "query": {},
+        "body": {
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213053150397-owner-edit",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000015",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addExpenseCategory",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-team-manager"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-team-manager"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000016",
+        "name": "zz-sdk-test-20261213053150397-team-manager",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpenseCategory",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000016",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-team-manager-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "archiveExpenseCategory",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000016/status",
+        "query": {},
+        "body": {
+          "archived": true
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "archiveExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000016/status",
+        "query": {},
+        "body": {
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000016",
+        "name": "zz-sdk-test-20261213053150397-team-manager",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-archived-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteExpenseCategory",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000016",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000016",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addExpenseCategory",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-project-manager"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-project-manager"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000017",
+        "name": "zz-sdk-test-20261213053150397-project-manager",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpenseCategory",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000017",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-project-manager-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "archiveExpenseCategory",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000017/status",
+        "query": {},
+        "body": {
+          "archived": true
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "archiveExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000017/status",
+        "query": {},
+        "body": {
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000017",
+        "name": "zz-sdk-test-20261213053150397-project-manager",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-archived-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteExpenseCategory",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000017",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000017",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addExpenseCategory",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-member"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-member"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213053150397-member",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpenseCategory",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000018",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-member-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "archiveExpenseCategory",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000018/status",
+        "query": {},
+        "body": {
+          "archived": true
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "archiveExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000018/status",
+        "query": {},
+        "body": {
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213053150397-member",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-archived-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteExpenseCategory",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000018",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000018",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-expenses"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000019",
+        "name": "zz-sdk-test-20261213053150397-expenses",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-expense-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:25Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000020",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000003",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000020",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000020",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000003",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000020",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:25Z",
+          "changeFields": "NOTES"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000020",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000003",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000020",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000006",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:29Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000021",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000006",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000021",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000021",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000006",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000021",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000006",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:29Z",
+          "changeFields": "NOTES"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000021",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000006",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000021",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createExpense",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000009",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:33Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 403
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 403
+    },
+    {
+      "operationId": "createExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000009",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:33Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000022",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000009",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "setup-expense",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000022",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000022",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000009",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpense",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000022",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000009",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:33Z",
+          "changeFields": "NOTES"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 403
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 403
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000022",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createExpense",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:38Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:38Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000023",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000003",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "setup-expense",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000023",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000023",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000003",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpense",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000023",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:38Z",
+          "changeFields": "NOTES"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000023",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000023",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-expense",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createExpense",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000010",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:44Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 403
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 403
+    },
+    {
+      "operationId": "createExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000010",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:44Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000024",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000010",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "setup-expense",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000024",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000024",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000010",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpense",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000024",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000010",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:44Z",
+          "changeFields": "NOTES"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 403
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 403
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000024",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createExpense",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:49Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:49Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000025",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000003",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "setup-expense",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000025",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000025",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000003",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpense",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000025",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:49Z",
+          "changeFields": "NOTES"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000025",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000025",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-expense",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createExpense",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000006",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:55Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 403
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 403
+    },
+    {
+      "operationId": "createExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000006",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:55Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000026",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000006",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "setup-expense",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000026",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000026",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000006",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpense",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000026",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000006",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:22:55Z",
+          "changeFields": "NOTES"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 403
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 403
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000026",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "subject": "self",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createExpense",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:23:00Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:23:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000027",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000003",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "setup-expense",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000027",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000027",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000003",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "locked": false
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateExpense",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000027",
+        "query": {},
+        "body": {
+          "amount": 1,
+          "billable": false,
+          "userId": "000000000000000000000003",
+          "categoryId": "000000000000000000000019",
+          "date": "2026-12-13T05:23:00Z",
+          "changeFields": "NOTES"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000027",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "subject": "other",
+        "billable": false,
+        "project": false,
+        "locked": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteExpense",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000027",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-expense",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "archiveExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000019/status",
+        "query": {},
+        "body": {
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000019",
+        "name": "zz-sdk-test-20261213053150397-expenses",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-expense-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteExpenseCategory",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories/000000000000000000000019",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-expense-category",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-drafts"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000028",
+        "name": "zz-sdk-test-20261213053150397-drafts",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-invoice-client",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000029",
+        "clientId": "000000000000000000000028",
+        "currency": "USD"
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoicePayments",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029/payments",
+        "query": {
+          "page-size": "5"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "exportInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029/export",
+        "query": {
+          "userLocale": "en-US"
+        }
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT",
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "nonempty-export-discarded"
+    },
+    {
+      "operationId": "duplicateInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029/duplicate",
+        "query": {}
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000030",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT",
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000030",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000030",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "verify-duplicate",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000030",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-duplicate",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "addInvoiceItem",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029/items",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053150397-owner-line",
+          "unitPrice": 0,
+          "quantity": 100
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoiceItem",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029/items/1",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000029",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addInvoice",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000031",
+        "clientId": "000000000000000000000028",
+        "currency": "USD"
+      },
+      "case": "setup-invoice",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getInvoicePayments",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031/payments",
+        "query": {
+          "page-size": "5"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "exportInvoice",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031/export",
+        "query": {
+          "userLocale": "en-US"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT",
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "duplicateInvoice",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031/duplicate",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT",
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "updateInvoice",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "addInvoiceItem",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031/items",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053150397-team-manager-line",
+          "unitPrice": 0,
+          "quantity": 100
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addInvoiceItem",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031/items",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053150397-team-manager-line",
+          "unitPrice": 0,
+          "quantity": 100
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "setup-invoice-item",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoiceItem",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031/items/1",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteInvoiceItem",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031/items/1",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "cleanup-invoice-item",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoice",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000031",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-invoice",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addInvoice",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000032",
+        "clientId": "000000000000000000000028",
+        "currency": "USD"
+      },
+      "case": "setup-invoice",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000032",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getInvoicePayments",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032/payments",
+        "query": {
+          "page-size": "5"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "exportInvoice",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032/export",
+        "query": {
+          "userLocale": "en-US"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT",
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "duplicateInvoice",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032/duplicate",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT",
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "updateInvoice",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000032",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "addInvoiceItem",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032/items",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053150397-project-manager-line",
+          "unitPrice": 0,
+          "quantity": 100
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addInvoiceItem",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032/items",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053150397-project-manager-line",
+          "unitPrice": 0,
+          "quantity": 100
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000032",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "setup-invoice-item",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000032",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoiceItem",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032/items/1",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteInvoiceItem",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032/items/1",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000032",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "cleanup-invoice-item",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000032",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoice",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000032",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000032",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-invoice",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addInvoice",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000033",
+        "clientId": "000000000000000000000028",
+        "currency": "USD"
+      },
+      "case": "setup-invoice",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getInvoicePayments",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033/payments",
+        "query": {
+          "page-size": "5"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "exportInvoice",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033/export",
+        "query": {
+          "userLocale": "en-US"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT",
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "duplicateInvoice",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033/duplicate",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT",
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "updateInvoice",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033",
+        "query": {},
+        "body": {
+          "clientId": "000000000000000000000028",
+          "currency": "USD"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "addInvoiceItem",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033/items",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053150397-member-line",
+          "unitPrice": 0,
+          "quantity": 100
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addInvoiceItem",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033/items",
+        "query": {},
+        "body": {
+          "description": "zz-sdk-test-20261213053150397-member-line",
+          "unitPrice": 0,
+          "quantity": 100
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "setup-invoice-item",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoiceItem",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033/items/1",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteInvoiceItem",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033/items/1",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "cleanup-invoice-item",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoice",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "invoiceStatus": "UNSENT"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getInvoiceById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "status": "UNSENT",
+        "amount": 0,
+        "currency": "USD",
+        "clientId": "000000000000000000000028",
+        "userId": "000000000000000000000003"
+      },
+      "case": "confirm-unsent",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "unsent-synthetic-invoice"
+    },
+    {
+      "operationId": "deleteInvoice",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000033",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-invoice",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000028",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053150397-drafts",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000028",
+        "name": "zz-sdk-test-20261213053150397-drafts",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-invoice-client",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000028",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000028",
+        "name": "zz-sdk-test-20261213053150397-drafts",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-invoice-client",
+      "region": "global",
+      "tokenType": "apiKey"
+    }
+  ]
+}

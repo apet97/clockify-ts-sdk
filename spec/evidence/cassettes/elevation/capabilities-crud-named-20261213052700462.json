@@ -1,0 +1,3640 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "capabilities",
+  "recordedAt": "2026-12-13T05:27:00.462Z",
+  "settings": {
+    "profile-2cbdc586c4b5": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000002",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findWorkspaceUsers",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users",
+        "query": {
+          "page-size": "200",
+          "include-roles": "true"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000003",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "WORKSPACE_OWN"
+            },
+            {
+              "role": "WORKSPACE_ADMIN"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000004",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000007",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000008",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000009",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000010",
+          "name": "Example",
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        }
+      ],
+      "case": "identity-roles",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213052700462-identity-owner",
+          "end": "2026-11-17T10:01:00Z",
+          "start": "2026-11-17T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000011",
+        "description": "zz-sdk-test-20261213052700462-identity-owner",
+        "tagIds": null,
+        "userId": "000000000000000000000003",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-11-17T10:00:00Z",
+          "end": "2026-11-17T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000011",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-identity",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213052700462-identity-team-manager",
+          "end": "2026-11-17T10:01:00Z",
+          "start": "2026-11-17T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000012",
+        "description": "zz-sdk-test-20261213052700462-identity-team-manager",
+        "tagIds": null,
+        "userId": "000000000000000000000009",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-11-17T10:00:00Z",
+          "end": "2026-11-17T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000012",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-identity",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213052700462-identity-project-manager",
+          "end": "2026-11-17T10:01:00Z",
+          "start": "2026-11-17T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000013",
+        "description": "zz-sdk-test-20261213052700462-identity-project-manager",
+        "tagIds": null,
+        "userId": "000000000000000000000010",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-11-17T10:00:00Z",
+          "end": "2026-11-17T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000013",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-identity",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries",
+        "query": {},
+        "body": {
+          "billable": false,
+          "description": "zz-sdk-test-20261213052700462-identity-member",
+          "end": "2026-11-17T10:01:00Z",
+          "start": "2026-11-17T10:00:00Z"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000014",
+        "description": "zz-sdk-test-20261213052700462-identity-member",
+        "tagIds": null,
+        "userId": "000000000000000000000006",
+        "billable": false,
+        "taskId": null,
+        "projectId": null,
+        "timeInterval": {
+          "start": "2026-11-17T10:00:00Z",
+          "end": "2026-11-17T10:01:00Z",
+          "duration": "PT1M"
+        },
+        "workspaceId": "000000000000000000000001",
+        "isLocked": false,
+        "type": "REGULAR"
+      },
+      "case": "identity-entry",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000014",
+        "query": {}
+      },
+      "status": 204,
+      "response": null,
+      "case": "cleanup-identity",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-clients-active"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000015",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000015",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-clients-active-edit",
+          "archived": false
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-active-edit",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000015",
+        "query": {}
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000015",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-clients-active-cleanup",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-active-cleanup",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000015",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-active-cleanup",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-clients-archived"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000016",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000016",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-clients-archived",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000016",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000016",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000016",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000016",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-clients-archived-edit",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000016",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-archived-edit",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000016",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000016",
+        "name": "zz-sdk-test-20261213052700462-owner-clients-archived-edit",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-tags-active"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000017",
+        "name": "zz-sdk-test-20261213052700462-owner-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000017",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000017",
+        "name": "zz-sdk-test-20261213052700462-owner-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000017",
+        "query": {},
+        "body": {
+          "archived": false,
+          "name": "zz-sdk-test-20261213052700462-owner-tags-active-edit"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000017",
+        "name": "zz-sdk-test-20261213052700462-owner-tags-active-edit",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000017",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000017",
+        "name": "zz-sdk-test-20261213052700462-owner-tags-active-edit",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-tags-archived"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213052700462-owner-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000018",
+        "query": {},
+        "body": {
+          "archived": true,
+          "name": "zz-sdk-test-20261213052700462-owner-tags-archived"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213052700462-owner-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000018",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213052700462-owner-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000018",
+        "query": {},
+        "body": {
+          "archived": true,
+          "name": "zz-sdk-test-20261213052700462-owner-tags-archived-edit"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213052700462-owner-tags-archived-edit",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000018",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000018",
+        "name": "zz-sdk-test-20261213052700462-owner-tags-archived-edit",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addNewGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-empty"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000019",
+        "name": "zz-sdk-test-20261213052700462-owner-empty",
+        "workspaceId": "000000000000000000000001",
+        "userIds": []
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-owner-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "name": "zz-sdk-test-20261213052700462-owner-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-owner-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "name": "zz-sdk-test-20261213052700462-owner-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "updateGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000019",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-owner-empty-edit"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000019",
+        "name": "zz-sdk-test-20261213052700462-owner-empty-edit",
+        "workspaceId": "000000000000000000000001",
+        "userIds": []
+      },
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-owner-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000019",
+          "name": "zz-sdk-test-20261213052700462-owner-empty-edit",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000019",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000019",
+        "name": "zz-sdk-test-20261213052700462-owner-empty-edit",
+        "workspaceId": "000000000000000000000001",
+        "userIds": []
+      },
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-clients-active"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-sdk-test-20261213052700462-team-manager-clients-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000020",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-sdk-test-20261213052700462-team-manager-clients-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000020",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-clients-active-edit",
+          "archived": false
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000020",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000020",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-clients-active-cleanup",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-sdk-test-20261213052700462-team-manager-clients-active-cleanup",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000020",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000020",
+        "name": "zz-sdk-test-20261213052700462-team-manager-clients-active-cleanup",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-clients-archived"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000021",
+        "name": "zz-sdk-test-20261213052700462-team-manager-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000021",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-clients-archived",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000021",
+        "name": "zz-sdk-test-20261213052700462-team-manager-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000021",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000021",
+        "name": "zz-sdk-test-20261213052700462-team-manager-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000021",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-clients-archived-edit",
+          "archived": true
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000021",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000021",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000021",
+        "name": "zz-sdk-test-20261213052700462-team-manager-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-tags-active"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000022",
+        "name": "zz-sdk-test-20261213052700462-team-manager-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000022",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000022",
+        "name": "zz-sdk-test-20261213052700462-team-manager-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000022",
+        "query": {},
+        "body": {
+          "archived": false,
+          "name": "zz-sdk-test-20261213052700462-team-manager-tags-active-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000022",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000022",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000022",
+        "name": "zz-sdk-test-20261213052700462-team-manager-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-tags-archived"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000023",
+        "name": "zz-sdk-test-20261213052700462-team-manager-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000023",
+        "query": {},
+        "body": {
+          "archived": true,
+          "name": "zz-sdk-test-20261213052700462-team-manager-tags-archived"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000023",
+        "name": "zz-sdk-test-20261213052700462-team-manager-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000023",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000023",
+        "name": "zz-sdk-test-20261213052700462-team-manager-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000023",
+        "query": {},
+        "body": {
+          "archived": true,
+          "name": "zz-sdk-test-20261213052700462-team-manager-tags-archived-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000023",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000023",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000023",
+        "name": "zz-sdk-test-20261213052700462-team-manager-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addNewGroup",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addNewGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000024",
+        "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+        "workspaceId": "000000000000000000000001",
+        "userIds": []
+      },
+      "case": "setup-group",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000024",
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000024",
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "updateGroup",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000024",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000024",
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteGroup",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000024",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000024",
+          "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000024",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000024",
+        "name": "zz-sdk-test-20261213052700462-team-manager-empty",
+        "workspaceId": "000000000000000000000001",
+        "userIds": []
+      },
+      "case": "cleanup-group",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-clients-active"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000025",
+        "name": "zz-sdk-test-20261213052700462-project-manager-clients-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000025",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000025",
+        "name": "zz-sdk-test-20261213052700462-project-manager-clients-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000025",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-clients-active-edit",
+          "archived": false
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000025",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000025",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-clients-active-cleanup",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000025",
+        "name": "zz-sdk-test-20261213052700462-project-manager-clients-active-cleanup",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000025",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000025",
+        "name": "zz-sdk-test-20261213052700462-project-manager-clients-active-cleanup",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-clients-archived"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000026",
+        "name": "zz-sdk-test-20261213052700462-project-manager-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000026",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-clients-archived",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000026",
+        "name": "zz-sdk-test-20261213052700462-project-manager-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000026",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000026",
+        "name": "zz-sdk-test-20261213052700462-project-manager-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000026",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-clients-archived-edit",
+          "archived": true
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000026",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000026",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000026",
+        "name": "zz-sdk-test-20261213052700462-project-manager-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-tags-active"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000027",
+        "name": "zz-sdk-test-20261213052700462-project-manager-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000027",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000027",
+        "name": "zz-sdk-test-20261213052700462-project-manager-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000027",
+        "query": {},
+        "body": {
+          "archived": false,
+          "name": "zz-sdk-test-20261213052700462-project-manager-tags-active-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000027",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000027",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000027",
+        "name": "zz-sdk-test-20261213052700462-project-manager-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-tags-archived"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000028",
+        "name": "zz-sdk-test-20261213052700462-project-manager-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000028",
+        "query": {},
+        "body": {
+          "archived": true,
+          "name": "zz-sdk-test-20261213052700462-project-manager-tags-archived"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000028",
+        "name": "zz-sdk-test-20261213052700462-project-manager-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000028",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000028",
+        "name": "zz-sdk-test-20261213052700462-project-manager-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000028",
+        "query": {},
+        "body": {
+          "archived": true,
+          "name": "zz-sdk-test-20261213052700462-project-manager-tags-archived-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000028",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000028",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000028",
+        "name": "zz-sdk-test-20261213052700462-project-manager-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addNewGroup",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addNewGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000029",
+        "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+        "workspaceId": "000000000000000000000001",
+        "userIds": []
+      },
+      "case": "setup-group",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000029",
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000029",
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "updateGroup",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000029",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000029",
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteGroup",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000029",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000029",
+          "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000029",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "name": "zz-sdk-test-20261213052700462-project-manager-empty",
+        "workspaceId": "000000000000000000000001",
+        "userIds": []
+      },
+      "case": "cleanup-group",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-clients-active"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000030",
+        "name": "zz-sdk-test-20261213052700462-member-clients-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000030",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000030",
+        "name": "zz-sdk-test-20261213052700462-member-clients-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000030",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-clients-active-edit",
+          "archived": false
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000030",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000030",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-clients-active-cleanup",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000030",
+        "name": "zz-sdk-test-20261213052700462-member-clients-active-cleanup",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000030",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000030",
+        "name": "zz-sdk-test-20261213052700462-member-clients-active-cleanup",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-clients-archived"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000031",
+        "name": "zz-sdk-test-20261213052700462-member-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000031",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-clients-archived",
+          "archived": true
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "name": "zz-sdk-test-20261213052700462-member-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000031",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "name": "zz-sdk-test-20261213052700462-member-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000031",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-clients-archived-edit",
+          "archived": true
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000031",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients/000000000000000000000031",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000031",
+        "name": "zz-sdk-test-20261213052700462-member-clients-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-tags-active"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000032",
+        "name": "zz-sdk-test-20261213052700462-member-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000032",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000032",
+        "name": "zz-sdk-test-20261213052700462-member-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000032",
+        "query": {},
+        "body": {
+          "archived": false,
+          "name": "zz-sdk-test-20261213052700462-member-tags-active-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000032",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000032",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000032",
+        "name": "zz-sdk-test-20261213052700462-member-tags-active",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-tags-archived"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000033",
+        "name": "zz-sdk-test-20261213052700462-member-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": false
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000033",
+        "query": {},
+        "body": {
+          "archived": true,
+          "name": "zz-sdk-test-20261213052700462-member-tags-archived"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "name": "zz-sdk-test-20261213052700462-member-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "setup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000033",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "name": "zz-sdk-test-20261213052700462-member-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000033",
+        "query": {},
+        "body": {
+          "archived": true,
+          "name": "zz-sdk-test-20261213052700462-member-tags-archived-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000033",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags/000000000000000000000033",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000033",
+        "name": "zz-sdk-test-20261213052700462-member-tags-archived",
+        "workspaceId": "000000000000000000000001",
+        "archived": true
+      },
+      "case": "cleanup-named",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "addNewGroup",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-empty"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {},
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "addNewGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-empty"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000034",
+        "name": "zz-sdk-test-20261213052700462-member-empty",
+        "workspaceId": "000000000000000000000001",
+        "userIds": []
+      },
+      "case": "setup-group",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-member-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000034",
+          "name": "zz-sdk-test-20261213052700462-member-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-member-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000034",
+          "name": "zz-sdk-test-20261213052700462-member-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "updateGroup",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000034",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213052700462-member-empty-edit"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-member-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000034",
+          "name": "zz-sdk-test-20261213052700462-member-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteGroup",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000034",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "empty": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-member-empty",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000034",
+          "name": "zz-sdk-test-20261213052700462-member-empty",
+          "workspaceId": "000000000000000000000001",
+          "userIds": []
+        }
+      ],
+      "case": "check-empty-group",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "deleteGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000034",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000034",
+        "name": "zz-sdk-test-20261213052700462-member-empty",
+        "workspaceId": "000000000000000000000001",
+        "userIds": []
+      },
+      "case": "cleanup-group",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-",
+          "archived": "false",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "cleanup-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-",
+          "archived": "true",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "cleanup-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-",
+          "archived": "false",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "cleanup-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-",
+          "archived": "true",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "cleanup-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213052700462-",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "cleanup-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    }
+  ]
+}

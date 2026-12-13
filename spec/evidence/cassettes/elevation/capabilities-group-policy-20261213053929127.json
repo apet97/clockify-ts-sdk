@@ -1,0 +1,2028 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "capabilities",
+  "recordedAt": "2026-12-13T05:39:29.127Z",
+  "settings": {
+    "profile-2cbdc586c4b5": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000003",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000004",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000005",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000006",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000007",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000008",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000009",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000010",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findWorkspaceUsers",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users",
+        "query": {
+          "page-size": "200",
+          "include-roles": "true"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000002",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "WORKSPACE_OWN"
+            },
+            {
+              "role": "WORKSPACE_ADMIN"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000005",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000004",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000009",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000006",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": []
+        },
+        {
+          "id": "000000000000000000000003",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000008",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "TEAM_MANAGER"
+            }
+          ]
+        },
+        {
+          "id": "000000000000000000000007",
+          "name": "Example",
+          "memberships": [],
+          "status": "ACTIVE",
+          "roles": [
+            {
+              "role": "PROJECT_MANAGER"
+            }
+          ]
+        }
+      ],
+      "case": "policy-owner",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "group-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "addNewGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-20261213053929127-nobody"
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000011",
+        "name": "zz-sdk-test-20261213053929127-nobody",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [],
+        "teamManagers": []
+      },
+      "case": "group-setup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ],
+      "case": "group-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "confirmed-empty-group"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ],
+      "case": "group-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "confirmed-empty-group"
+    },
+    {
+      "operationId": "createTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-owner",
+          "timeUnit": "DAYS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000012",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-owner",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000012",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000012",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-owner",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "verify-empty-policy",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "only-empty-group-no-accrual"
+    },
+    {
+      "operationId": "getTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000012",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000012",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-owner",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getBalancesForPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000012",
+        "query": {
+          "page-size": "5"
+        }
+      },
+      "status": 200,
+      "response": {},
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getBalanceAssignmentsForUserAndPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/user/000000000000000000000002/policy/000000000000000000000012",
+        "query": {}
+      },
+      "status": 200,
+      "response": [],
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false,
+        "subject": "self"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000012",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-owner-edited",
+          "toilSyncMethod": "IGNORE_NEW_USERS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000012",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-owner-edited",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "changeTimeOffPolicyStatus",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000012",
+        "query": {},
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000012",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-owner-edited",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": true,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000012",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ],
+      "case": "group-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "confirmed-empty-group"
+    },
+    {
+      "operationId": "createTimeOffPolicy",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-team-manager",
+          "timeUnit": "DAYS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-team-manager",
+          "timeUnit": "DAYS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000013",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-team-manager",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "setup-empty-policy",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000013",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000013",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-team-manager",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "verify-empty-policy",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "only-empty-group-no-accrual"
+    },
+    {
+      "operationId": "getTimeOffPolicy",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000013",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getBalancesForPolicy",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000013",
+        "query": {
+          "page-size": "5"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getBalanceAssignmentsForUserAndPolicy",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/user/000000000000000000000002/policy/000000000000000000000013",
+        "query": {}
+      },
+      "status": 200,
+      "response": [],
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false,
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateTimeOffPolicy",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000013",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-team-manager-edited",
+          "toilSyncMethod": "IGNORE_NEW_USERS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "changeTimeOffPolicyStatus",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000013",
+        "query": {},
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "changeTimeOffPolicyStatus",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000013",
+        "query": {},
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000013",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-team-manager",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": true,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "setup-archived-policy",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteTimeOffPolicy",
+      "role": "team_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000013",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000013",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-policy",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ],
+      "case": "group-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "confirmed-empty-group"
+    },
+    {
+      "operationId": "createTimeOffPolicy",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-project-manager",
+          "timeUnit": "DAYS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-project-manager",
+          "timeUnit": "DAYS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000014",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-project-manager",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "setup-empty-policy",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000014",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000014",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-project-manager",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "verify-empty-policy",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "only-empty-group-no-accrual"
+    },
+    {
+      "operationId": "getTimeOffPolicy",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000014",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getBalancesForPolicy",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000014",
+        "query": {
+          "page-size": "5"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getBalanceAssignmentsForUserAndPolicy",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/user/000000000000000000000002/policy/000000000000000000000014",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false,
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "updateTimeOffPolicy",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000014",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-project-manager-edited",
+          "toilSyncMethod": "IGNORE_NEW_USERS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "changeTimeOffPolicyStatus",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000014",
+        "query": {},
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "changeTimeOffPolicyStatus",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000014",
+        "query": {},
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000014",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-project-manager",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": true,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "setup-archived-policy",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteTimeOffPolicy",
+      "role": "project_manager",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000014",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000014",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-policy",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ],
+      "case": "group-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "confirmed-empty-group"
+    },
+    {
+      "operationId": "createTimeOffPolicy",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-member",
+          "timeUnit": "DAYS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-member",
+          "timeUnit": "DAYS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 201,
+      "response": {
+        "id": "000000000000000000000015",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-member",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "setup-empty-policy",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000015",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-member",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": false,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "verify-empty-policy",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "only-empty-group-no-accrual"
+    },
+    {
+      "operationId": "getTimeOffPolicy",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000015",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getBalancesForPolicy",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/policy/000000000000000000000015",
+        "query": {
+          "page-size": "5"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getBalanceAssignmentsForUserAndPolicy",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/balance/assignment/user/000000000000000000000002/policy/000000000000000000000015",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false,
+        "subject": "other"
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "updateTimeOffPolicy",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000015",
+        "query": {},
+        "body": {
+          "allowHalfDay": false,
+          "allowNegativeBalance": false,
+          "approve": {
+            "requiresApproval": false,
+            "specificMembers": false,
+            "teamManagers": false,
+            "userIds": []
+          },
+          "archived": false,
+          "everyoneIncludingNew": false,
+          "hasExpiration": false,
+          "name": "zz-sdk-test-20261213053929127-member-edited",
+          "toilSyncMethod": "IGNORE_NEW_USERS",
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000011"
+            ],
+            "status": "ACTIVE"
+          },
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          }
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "changeTimeOffPolicyStatus",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000015",
+        "query": {},
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": false
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "changeTimeOffPolicyStatus",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000015",
+        "query": {},
+        "body": {
+          "status": "ARCHIVED"
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000015",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-20261213053929127-member",
+        "allowNegativeBalance": false,
+        "allowHalfDay": false,
+        "archived": true,
+        "timeUnit": "DAYS",
+        "userIds": [],
+        "userGroupIds": [
+          "000000000000000000000011"
+        ],
+        "everyoneIncludingNew": false,
+        "approve": {
+          "requiresApproval": false,
+          "teamManagers": false,
+          "specificMembers": false,
+          "userIds": []
+        },
+        "projectId": null,
+        "automaticTimeEntryCreation": null
+      },
+      "case": "setup-archived-policy",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteTimeOffPolicy",
+      "role": "member",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000015",
+        "query": {}
+      },
+      "status": 403,
+      "response": {
+        "code": 501
+      },
+      "case": "probe",
+      "entity": {
+        "policyScope": "emptyGroup",
+        "archived": true
+      },
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "deleteTimeOffPolicy",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/time-off/policies/000000000000000000000015",
+        "query": {}
+      },
+      "status": 200,
+      "response": null,
+      "case": "cleanup-policy",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000011",
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "workspaceId": "000000000000000000000001",
+          "userIds": [],
+          "teamManagers": []
+        }
+      ],
+      "case": "group-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "confirmed-empty-group"
+    },
+    {
+      "operationId": "deleteGroup",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups/000000000000000000000011",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000011",
+        "name": "zz-sdk-test-20261213053929127-nobody",
+        "workspaceId": "000000000000000000000001",
+        "userIds": [],
+        "teamManagers": []
+      },
+      "case": "group-cleanup",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findAllGroupsOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user-groups",
+        "query": {
+          "name": "zz-sdk-test-20261213053929127-nobody",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "group-inventory",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "verified-group-absence"
+    }
+  ]
+}
