@@ -1,5 +1,6 @@
 import type { CapabilityEntity } from "../capabilities.js";
-import type { IntentCandidate, WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopReceipt } from "../intents.js";
+import type { NamedRecord } from "../ensure.js";
+import type { WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopReceipt } from "../intents.js";
 import { iterAll } from "../iter.js";
 import type { ClockifyApi } from "../requests.js";
 import type { Workspace } from "../scoped-client.js";
@@ -37,7 +38,7 @@ async function localZone(ws: Workspace, context: WorkspaceContext, input: WorkLo
     throw new RangeError("A local date requires a known IANA timeZone.");
 }
 
-const named = ({ id, name }: IntentCandidate) => ({ id, name });
+const named = ({ id, name }: NamedRecord) => ({ id, name });
 
 async function prepare(
     ws: Workspace, context: WorkspaceContext, input: WorkLogInput | WorkStartInput, interval: { start: string; end?: string },

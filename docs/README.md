@@ -11,6 +11,7 @@ Then:
 | Document | What it answers |
 |---|---|
 | [`capabilities.md`](./capabilities.md) | Check actions against measured roles and workspace settings. |
+| [`domain.md`](./domain.md) | Validate IDs, elapsed seconds and monetary units. |
 | [`report-query.md`](./report-query.md) | Query, stream and reconcile reports by currency. |
 | [`sync.md`](./sync.md) | Mirror eight collections and repair missed updates. |
 | [`testkit.md`](./testkit.md) | Seed local workspaces and replay redacted requests. |

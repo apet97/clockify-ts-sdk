@@ -1,12 +1,14 @@
 import { resolveInstant, startOfDayIn } from "../dates.js";
 
+import type { UnbrandedNumber, UnbrandedString } from "./domain-brand.js";
+import type { DurationSeconds } from "./domain-duration.js";
 import { parseDurationSeconds } from "./duration.js";
 import { localWallClock, wallClockFormatter } from "./wall-clock.js";
 
 const DAY_MS = 86_400_000;
 
 export interface WorkIntervalInput {
-    readonly duration: number | string;
+    readonly duration: DurationSeconds | UnbrandedNumber | UnbrandedString;
     readonly date?: string;
     readonly time?: string;
     readonly timeZone?: string;

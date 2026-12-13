@@ -12,8 +12,6 @@ export class IntentRefusedError extends Error {
 brandErrorClass(IntentRefusedError, "IntentRefusedError");
 
 export interface WorkspaceContext extends CapabilityContext {
-    /** Caller identity for running-timer checks and workspace-scoped timezone lookup. */
-    readonly userId?: string;
     /** Default IANA timezone for local dates. */
     readonly timeZone?: string;
 }

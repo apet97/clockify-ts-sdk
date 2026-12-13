@@ -151,8 +151,8 @@ export class Workspace {
     get balances(): ScopedResource<BalancesClient> {
         return this.scoped("balances");
     }
-    get clients(): ScopedResource<ClientsClient> & NamedIntents {
-        return this.named<ClientsClient>("client");
+    get clients(): ScopedResource<ClientsClient> & NamedIntents<"client"> {
+        return this.named<ClientsClient, "client">("client");
     }
     get customFields(): ScopedResource<CustomFieldsClient> {
         return this.scoped("customFields");
@@ -199,8 +199,8 @@ export class Workspace {
     get memberProfiles(): ScopedResource<MemberProfilesClient> {
         return this.scoped("memberProfiles");
     }
-    get projects(): ScopedResource<ProjectsClient> & NamedIntents {
-        return this.named<ProjectsClient>("project");
+    get projects(): ScopedResource<ProjectsClient> & NamedIntents<"project"> {
+        return this.named<ProjectsClient, "project">("project");
     }
     get reports(): ScopedResource<ReportsClient> {
         return this.scoped("reports");
@@ -215,8 +215,8 @@ export class Workspace {
     get sharedReports(): ScopedResource<SharedReportsClient> {
         return this.scoped("sharedReports");
     }
-    get tags(): ScopedResource<TagsClient> & NamedIntents {
-        return this.named<TagsClient>("tag");
+    get tags(): ScopedResource<TagsClient> & NamedIntents<"tag"> {
+        return this.named<TagsClient, "tag">("tag");
     }
     get tasks(): ScopedResource<TasksClient> {
         return this.scoped("tasks");
@@ -320,7 +320,7 @@ export class Workspace {
         return iterAll(list, { ...request, workspaceId: this.workspaceId }, options);
     }
 
-    private named<T extends object>(noun: "client" | "tag" | "project"): ScopedResource<T> & NamedIntents {
+    private named<T extends object, K extends "client" | "tag" | "project">(noun: K): ScopedResource<T> & NamedIntents<K> {
         const key = "intent:" + noun;
         if (!this.resourceCache.has(key)) {
             const resource = this.scoped<T>(noun + "s");
@@ -329,7 +329,7 @@ export class Workspace {
                 get: (target, prop, receiver) => prop === "ensure" ? ensure : Reflect.get(target, prop, receiver),
             }));
         }
-        return this.resourceCache.get(key) as ScopedResource<T> & NamedIntents;
+        return this.resourceCache.get(key) as ScopedResource<T> & NamedIntents<K>;
     }
 
     private scoped<T extends object>(name: string): ScopedResource<T> {

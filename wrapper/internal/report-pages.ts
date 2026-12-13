@@ -1,14 +1,15 @@
 import { RepeatedPageError } from "../iter.js";
 import { detailedEntries, type DetailedReportResponse, reportTotals } from "../reports.js";
 
+import type { UnbrandedNumber } from "./domain-brand.js";
 import { isRecord } from "./is-record.js";
 import { pageFingerprint } from "./page-fingerprint.js";
 
 export interface ReportPageOptions {
     /** Number of rows to request. Defaults to 50. The SDK accepts 1–1000, matching the MCP report tool. */
-    readonly pageSize?: number;
+    readonly pageSize?: UnbrandedNumber;
     /** Maximum requests, including any empty end probe. Incomplete scans throw instead of silently truncating. */
-    readonly maxPages?: number;
+    readonly maxPages?: UnbrandedNumber;
     /** Checked before each read and before yielding its result. */
     readonly signal?: AbortSignal;
 }

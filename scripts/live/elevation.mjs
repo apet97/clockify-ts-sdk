@@ -55,7 +55,7 @@ function match(request) {
 export async function runElevation(feature, label, execute) {
     if (!/^[a-z0-9-]+$/.test(feature) || !/^[a-z0-9-]+$/.test(label)) throw new Error("invalid_run_name");
     const { workspaceId, keys } = config();
-    const { clean, path, query: projectQuery } = projectEvidence(workspaceId, { reports: feature === "reports" });
+    const { clean, path, query: projectQuery } = projectEvidence(workspaceId, { reports: feature === "reports" || feature === "domain" });
     const recordings = new Map();
     const clock = new Date();
     const stamp = clock.toISOString().replace(/\D/g, "");

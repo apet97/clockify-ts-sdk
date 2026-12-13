@@ -5,6 +5,14 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-13
+
+### Added
+
+- Add `/domain` constructors and parsers for elapsed seconds, monetary units and 20 kinds of entity ID. Checked inputs catch cross-unit and cross-entity mistakes across the new workspace APIs.
+- Preserve fractional reported amounts, round explicitly and explain an observed difference between raw and earned subtotals without concealing the delta.
+- Compare actor and target user IDs against known capability cases. Missing or conflicting identity evidence yields `unknown`.
+
 ## [0.9.0] — 2026-12-13
 
 ### Added

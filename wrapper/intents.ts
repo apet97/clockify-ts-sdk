@@ -1,3 +1,5 @@
+import type { UnbrandedString } from "./internal/domain-brand.js";
+import type { IdInput } from "./internal/domain-ids.js";
 import type { EnsureIntentReceipt } from "./internal/intent-ensure.js";
 import type { IntentCandidate, IntentRef } from "./internal/intent-resolve.js";
 import type { WorkIntervalInput } from "./internal/intent-time.js";
@@ -7,14 +9,15 @@ export { IntentRefusedError, type WorkspaceContext } from "./internal/intent-gua
 export { IntentResolutionError, type IntentCandidate, type IntentRef } from "./internal/intent-resolve.js";
 export type { EnsureIntentReceipt } from "./internal/intent-ensure.js";
 
-export interface NamedIntents {
-    ensure(name: string): Promise<EnsureIntentReceipt>;
+type NamedKind = "project" | "client" | "tag";
+export interface NamedIntents<K extends NamedKind = NamedKind> {
+    ensure(name: UnbrandedString): Promise<EnsureIntentReceipt<K>>;
 }
 
 interface WorkFields {
-    readonly project?: IntentRef;
-    readonly task?: IntentRef;
-    readonly tags?: readonly IntentRef[];
+    readonly project?: IntentRef<"project">;
+    readonly task?: IntentRef<"task">;
+    readonly tags?: readonly IntentRef<"tag">[];
     readonly description?: string;
     readonly billable?: boolean;
 }
@@ -22,34 +25,46 @@ interface WorkFields {
 export interface WorkLogInput extends WorkFields, WorkIntervalInput {}
 
 export interface WorkStartInput extends WorkFields {
-    readonly userId?: string;
+    readonly userId?: IdInput<"user">;
     readonly start?: string;
 }
 
 export interface WorkStopInput {
-    readonly userId?: string;
+    readonly userId?: IdInput<"user">;
     readonly end?: string;
 }
 
 export interface ResolvedWork {
-    project?: IntentCandidate;
-    task?: IntentCandidate;
-    tags: IntentCandidate[];
+    project?: IntentCandidate<"project">;
+    task?: IntentCandidate<"task">;
+    tags: IntentCandidate<"tag">[];
     timeZone?: string;
-    userId?: string;
+    userId?: IdInput<"user">;
 }
+
+interface WorkLinks {
+    projectId?: IdInput<"project"> | null;
+    taskId?: IdInput<"task"> | null;
+    tagIds?: IdInput<"tag">[] | null;
+}
+
+type WorkEntry = ClockifyApi.TimeEntriesTimeEntry & WorkLinks & {
+    id?: IdInput<"timeEntry">;
+    userId?: IdInput<"user">;
+    workspaceId?: IdInput<"workspace">;
+};
 
 export interface WorkReceipt {
     resolved: ResolvedWork;
-    sent: { action: "timeEntries.create"; input: Omit<Extract<ClockifyApi.CreateTimeEntryRequest, { start?: string }>, "workspaceId"> & { start: string } };
-    returned: ClockifyApi.TimeEntriesTimeEntry;
+    sent: { action: "timeEntries.create"; input: Omit<Extract<ClockifyApi.CreateTimeEntryRequest, { start?: string }>, "workspaceId"> & WorkLinks & { start: string } };
+    returned: WorkEntry;
     warnings: string[];
 }
 
 export interface WorkStopReceipt {
-    resolved: { userId: string; timeEntryId?: string };
-    sent: { action: "timeEntries.updateForUser"; input: { userId: string; end: string } } | null;
-    returned: ClockifyApi.TimeEntriesTimeEntry | null;
+    resolved: { userId: IdInput<"user">; timeEntryId?: IdInput<"timeEntry"> };
+    sent: { action: "timeEntries.updateForUser"; input: { userId: IdInput<"user">; end: string } } | null;
+    returned: WorkEntry | null;
     warnings: string[];
 }
 

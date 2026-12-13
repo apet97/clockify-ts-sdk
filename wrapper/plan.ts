@@ -1,5 +1,7 @@
 import type { Capability } from "./capabilities.js";
-import type { ChangeDiff, WorkspaceChange } from "./internal/plan-diff.js";
+import type { UnbrandedNumber } from "./internal/domain-brand.js";
+import type { IdInput } from "./internal/domain-ids.js";
+import type { ChangeDiff, PlanEntityId, WorkspaceChange } from "./internal/plan-diff.js";
 import type { JournalRecord, PlanJournal } from "./internal/plan-journal.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 
@@ -17,20 +19,20 @@ export interface PlannedChange extends ChangeDiff {
 }
 
 export interface PlanCounts {
-    readonly creates: number;
-    readonly updates: number;
-    readonly deletes: number;
-    readonly mutations: number;
-    readonly unchanged: number;
-    readonly restricted: number;
+    readonly creates: UnbrandedNumber;
+    readonly updates: UnbrandedNumber;
+    readonly deletes: UnbrandedNumber;
+    readonly mutations: UnbrandedNumber;
+    readonly unchanged: UnbrandedNumber;
+    readonly restricted: UnbrandedNumber;
 }
 
 /** A JSON snapshot. Persist this along with a durable journal to resume after a process restart. */
 export interface WorkspacePlan {
     readonly version: 1;
     readonly id: string;
-    readonly workspaceId: string;
-    readonly userId?: string;
+    readonly workspaceId: IdInput<"workspace">;
+    readonly userId?: IdInput<"user">;
     readonly counts: PlanCounts;
     readonly items: readonly PlannedChange[];
 }
@@ -38,10 +40,10 @@ export interface WorkspacePlan {
 export interface PlanProgress {
     readonly key: string;
     readonly action: WorkspaceChange["action"];
-    readonly position: number;
-    readonly total: number;
+    readonly position: UnbrandedNumber;
+    readonly total: UnbrandedNumber;
     readonly status: "applied" | "skipped" | "unchanged" | "failed" | "reconcile";
-    readonly entityId?: string;
+    readonly entityId?: PlanEntityId;
     readonly journalKey: string;
     readonly record?: JournalRecord;
     readonly error?: unknown;
@@ -49,7 +51,7 @@ export interface PlanProgress {
 
 export interface ApplyOptions {
     /** The maximum number of business mutations in the reviewed plan, including completed items. */
-    readonly budget: number;
+    readonly budget: UnbrandedNumber;
     readonly journal?: PlanJournal;
     /** Called after journal finalization. Throwing stops the loop without discarding completed work. */
     readonly onProgress?: (item: PlanProgress) => void | Promise<void>;
@@ -57,9 +59,9 @@ export interface ApplyOptions {
 
 export interface ApplyResult {
     readonly complete: boolean;
-    readonly applied: number;
-    readonly skipped: number;
-    readonly unchanged: number;
+    readonly applied: UnbrandedNumber;
+    readonly skipped: UnbrandedNumber;
+    readonly unchanged: UnbrandedNumber;
     readonly results: readonly PlanProgress[];
 }
 

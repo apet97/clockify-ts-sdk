@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-13
+
+### Added
+
+- Preserve supplied workspace and user ID types in the seeder. Reject swapped SDK ID brands at compile time while continuing to accept ordinary string fixtures. No runtime dependency or behavior change.
+
 ## [0.2.0] — 2026-12-13
 
 ### Added

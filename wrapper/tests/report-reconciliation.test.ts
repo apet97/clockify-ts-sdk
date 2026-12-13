@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { durationSeconds, minorUnits } from "../domain.js";
 import { compareReport } from "../internal/report-reconciliation.js";
 import { reportQuery } from "../report-query.js";
 import type { ClockifyApi } from "../requests.js";
@@ -16,9 +17,9 @@ const entry: ClockifyApi.TimeEntry = {
 
 function reconcile(rows: ClockifyApi.TimeEntry[], amountShown?: "COST" | "HIDE_AMOUNT") {
     return compareReport("summary", {
-        totals: { entriesCount: rows.length, seconds: 3600, billableSeconds: 3600 }, request: amountShown ? { amountShown } : {},
+        totals: { entriesCount: rows.length, seconds: durationSeconds(3600), billableSeconds: durationSeconds(3600) }, request: amountShown ? { amountShown } : {},
         amountsHidden: false, data: {},
-        amounts: { mixed: false, unknown: [], byCurrency: [{ currency: "EUR", amounts: { EARNED: 1234 } }] },
+        amounts: { mixed: false, unknown: [], byCurrency: [{ currency: "EUR", amounts: { EARNED: minorUnits(1234) } }] },
     }, (async function* () { yield* rows; })(), () => { throw new Error("unexpected control read"); });
 }
 

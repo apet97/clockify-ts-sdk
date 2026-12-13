@@ -55,7 +55,7 @@ Choose summary (the default), detailed or weekly. The method obtains global repo
 
 Time and money each return `matched`, `different` or `unknown`. The comparison checks count, elapsed seconds, billable seconds and earned amounts. For each currency it accumulates the exact integer product of billable seconds and the entry's hourly rate, then divides by 3,600. The [rate probe](../spec/evidence/cassettes/elevation/reports-rates-20261213035604129.json) captured both list projections. Running timers, missing rates, hidden amounts, ambiguous totals and unsupported cost or profit comparisons can leave results unknown. A weekly null total is unknown. Money comparisons keep fractional amounts without tolerance or conversion.
 
-Each difference gives the reported value, computed value and signed delta. When rounding is enabled and a difference exists, the SDK asks for the same report with rounding disabled. `matches-without-rounding` records agreement on that read. Remaining causes are unknown. The workspace rounding algorithm is never inferred.
+Each difference gives the reported value, computed value and signed delta. When rounding is enabled and a difference exists, the SDK asks for the same report with rounding disabled. `matches-without-rounding` records agreement on that read. When the per-currency TOTAL matches the independent calculation and EARNED matches that value rounded to whole minor units, the comparison can report [matches-rounded-minor-units](./domain.md). The delta stays visible. Remaining causes are unknown. The workspace rounding algorithm is never inferred.
 
 ## Reproduce the live check
 

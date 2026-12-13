@@ -1,4 +1,5 @@
 import { createClockifyClient, isClockifyApiError, verifyClockifyWebhook } from "@apet97/clockify115-sdk";
+import { durationSeconds, majorToMinor, parseDuration, parseMajorUnits, roundDuration } from "@apet97/clockify115-sdk/domain";
 import { reportQuery } from "@apet97/clockify115-sdk/report-query";
 import { createSync } from "@apet97/clockify115-sdk/sync";
 import { describe, expect, it } from "vitest";
@@ -39,6 +40,11 @@ describe("@apet97/clockify115-sdk on Cloudflare Workers (nodejs_compat)", () => 
     const first = await pages.next();
     expect(first.value.amounts.byCurrency.map((row) => row.currency)).toEqual(["USD", "EUR"]);
     expect((await pages.next()).done).toBe(true);
+  });
+
+  it("converts major amounts and rounds elapsed time in workerd", () => {
+    expect(majorToMinor(parseMajorUnits("12.345"))).toBe(1235);
+    expect(roundDuration(parseDuration("PT1H7M30S"), durationSeconds(900))).toBe(4500);
   });
 
   it("surfaces upstream errors as ClockifyApiError", async () => {

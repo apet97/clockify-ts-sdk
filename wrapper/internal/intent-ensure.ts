@@ -2,14 +2,15 @@ import type { Action } from "../capabilities.js";
 import { ensureClient, ensureProject, ensureTag, type NamedRecord } from "../ensure.js";
 import type { Workspace } from "../scoped-client.js";
 
+import type { IdInput } from "./domain-ids.js";
 import { checkPermission } from "./intent-guard.js";
 import { listForEnsure } from "./intent-resolve.js";
 
-export interface EnsureIntentReceipt {
-    resolved: { id: string; name: string };
+export interface EnsureIntentReceipt<K extends keyof typeof targets = keyof typeof targets> {
+    resolved: { id: IdInput<K>; name: string };
     /** Only the caller that issued the POST records a sent request, including a rejected create followed by reuse. */
     sent: { action: Action; input: Record<string, unknown> } | null;
-    returned: NamedRecord;
+    returned: NamedRecord & { id: IdInput<K> };
     warnings: string[];
     created: boolean;
 }
@@ -21,12 +22,12 @@ const targets = {
 } as const;
 
 /** Resolve an active name, then check create permissions only when no unique existing record is available. */
-export async function ensureNamed(
+export async function ensureNamed<K extends keyof typeof targets>(
     ws: Workspace,
-    noun: keyof typeof targets,
+    noun: K,
     name: string,
     scopeKey: string,
-): Promise<EnsureIntentReceipt> {
+): Promise<EnsureIntentReceipt<K>> {
     const trimmed = name.trim();
     if (!trimmed) throw new TypeError(`A ${noun} name is required.`);
     const { resource, ensure } = targets[noun];

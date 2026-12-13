@@ -1,7 +1,8 @@
 import type { ReportKind, ReportResult, ReportTimeTotals } from "../report-query.js";
 import type { ClockifyApi } from "../requests.js";
 
-import { parseDurationSeconds } from "./duration.js";
+import { durationSeconds, parseDuration } from "./domain-duration.js";
+import { reportedMinorUnits, roundMinorUnits, type ReportedMinorUnits } from "./domain-money.js";
 import type { ReportAmountBreakdown } from "./report-money.js";
 
 type Outcome = "matched" | "different" | "unknown";
@@ -18,7 +19,7 @@ export interface ReportDifference {
     readonly delta: number;
     /** Same report with rounding disabled, when available. */
     readonly unrounded?: number;
-    readonly explanation: "matches-without-rounding" | "unknown";
+    readonly explanation: "matches-without-rounding" | "matches-rounded-minor-units" | "unknown";
 }
 
 export interface ReportReconciliation {
@@ -30,7 +31,7 @@ export interface ReportReconciliation {
     readonly computed: ReportTimeTotals & {
         readonly entriesCount: number;
         /** Unrounded, prorated billable rates in minor units, possibly fractional. */
-        readonly earned: readonly { currency: string; amount: number }[];
+        readonly earned: readonly { currency: string; amount: ReportedMinorUnits }[];
     };
     readonly differences: readonly ReportDifference[];
     readonly warnings: readonly ReportWarning[];
@@ -38,9 +39,8 @@ export interface ReportReconciliation {
 
 function duration({ timeInterval: interval }: ClockifyApi.TimeEntry): number | undefined {
     if (!interval.end) return;
-    if (interval.duration === "PT0S") return 0;
     if (interval.duration) {
-        try { return parseDurationSeconds(interval.duration); }
+        try { return parseDuration(interval.duration); }
         catch { return; }
     }
     const seconds = (Date.parse(interval.end) - Date.parse(interval.start ?? "")) / 1000;
@@ -88,14 +88,15 @@ async function compute(entries: AsyncIterable<ClockifyApi.TimeEntry>, warnings: 
             priced = false;
             warnings.add("unsafe-amount");
         } else {
-            earned.push({ currency, amount });
+            earned.push({ currency, amount: reportedMinorUnits(amount) });
         }
     }
     if (!Number.isSafeInteger(seconds)) throw new RangeError("Time entry total exceeds safe integer seconds.");
     return {
         priced,
         computed: {
-            entriesCount, ...(timed && { seconds }), ...(billableKnown && { billableSeconds }),
+            entriesCount, ...(timed && { seconds: durationSeconds(seconds) }),
+            ...(billableKnown && { billableSeconds: durationSeconds(billableSeconds) }),
             earned: priced ? earned : [],
         },
     };
@@ -155,12 +156,19 @@ export async function compareReport(
         const value = difference.field === "earned"
             ? control?.amounts.byCurrency.find((row) => row.currency === difference.currency)?.amounts.EARNED
             : control?.totals[difference.field];
-        const matches = value === difference.computed;
-        if (!matches) warnings.add("unknown-cause");
-        return {
-            ...difference, ...(value !== undefined && { unrounded: value }),
-            explanation: matches ? "matches-without-rounding" : "unknown",
-        };
+        // In domain-verify-20261213041224797 TOTAL preserved half a cent while
+        // EARNED matched explicit rounding. Describe the equality, never force it.
+        let explanation: ReportDifference["explanation"] = "unknown";
+        if (value === difference.computed) {
+            explanation = "matches-without-rounding";
+        } else if (difference.field === "earned" && request.amountShown === "EARNED") {
+            const total = amounts.byCurrency.find((row) => row.currency === difference.currency)?.amounts.TOTAL;
+            if (total !== undefined && total === difference.computed && roundMinorUnits(total) === difference.reported) {
+                explanation = "matches-rounded-minor-units";
+            }
+        }
+        if (explanation === "unknown") warnings.add("unknown-cause");
+        return { ...difference, ...(value !== undefined && { unrounded: value }), explanation };
     });
     return { kind, time, money, reported, amounts, computed, differences, warnings: [...warnings] };
 }

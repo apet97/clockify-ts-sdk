@@ -5,16 +5,18 @@ import { matchByName } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
 import { brandErrorClass } from "../src/errors/brand.js";
 
+import type { UnbrandedString } from "./domain-brand.js";
+import type { IdInput } from "./domain-ids.js";
 import { isRecord } from "./is-record.js";
 
 /** A string is always a name, including a name that looks like an ID. */
-export type IntentRef = string | { id: string } | { name: string };
+export type IntentRef<K extends Noun = Noun> = UnbrandedString | { id: IdInput<K> } | { name: UnbrandedString };
 
-export interface IntentCandidate {
-    readonly id: string;
+export interface IntentCandidate<K extends Noun = Noun> {
+    readonly id: IdInput<K>;
     readonly name: string;
-    readonly clientId?: string;
-    readonly projectId?: string;
+    readonly clientId?: IdInput<"client">;
+    readonly projectId?: IdInput<"project">;
 }
 
 interface EnsureLists {
@@ -110,7 +112,7 @@ async function collect<T extends NamedRecord>(ws: Workspace, noun: Noun, source:
 const clients = (ws: Workspace) => collect(ws, "client", ws.iterClients({ archived: false }, pages("client")));
 const tags = (ws: Workspace) => collect(ws, "tag", ws.iterTags({ archived: false }, pages("tag")));
 
-export async function resolveClientRef(ws: Workspace, ref: IntentRef): Promise<ClockifyApi.Client> {
+export async function resolveClientRef(ws: Workspace, ref: IntentRef<"client">): Promise<ClockifyApi.Client> {
     const wanted = query(ref);
     return requireOne("client", (await clients(ws)).filter((item) => !item.archived), wanted);
 }
@@ -182,7 +184,7 @@ async function tasksOf(ws: Workspace, project: ClockifyApi.Project, hydrated: bo
 }
 
 export async function resolveWorkRefs(ws: Workspace, input: {
-    project?: IntentRef; task?: IntentRef; tags?: readonly IntentRef[];
+    project?: IntentRef<"project">; task?: IntentRef<"task">; tags?: readonly IntentRef<"tag">[];
 }): Promise<{ project?: ClockifyApi.Project; task?: ClockifyApi.Task; tags: ClockifyApi.Tag[] }> {
     const projectRef = input.project === undefined ? undefined : query(input.project);
     const taskRef = input.task === undefined ? undefined : query(input.task);

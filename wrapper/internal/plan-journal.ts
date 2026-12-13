@@ -1,13 +1,15 @@
 import { brandErrorClass } from "../src/errors/brand.js";
 
+import type { UnbrandedNumber } from "./domain-brand.js";
 import { isRecord } from "./is-record.js";
+import type { PlanEntityId } from "./plan-diff.js";
 
 /** Small, payload-free mutation metadata. A pending mutation may already have reached Clockify. */
 export interface JournalRecord {
-    readonly revision: number;
+    readonly revision: UnbrandedNumber;
     readonly fingerprint: string;
     readonly state: "pending" | "committed" | "failed" | "reconcile";
-    readonly entityId?: string;
+    readonly entityId?: PlanEntityId;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface JournalRecord {
  */
 export interface PlanJournal {
     read(key: string): Promise<JournalRecord | undefined>;
-    compareAndSet(key: string, expectedRevision: number | undefined, next: JournalRecord): Promise<boolean>;
+    compareAndSet(key: string, expectedRevision: UnbrandedNumber | undefined, next: JournalRecord): Promise<boolean>;
 }
 
 const messages = {
@@ -68,7 +70,7 @@ export class MemoryPlanJournal implements PlanJournal {
         return Promise.resolve(current && { ...current });
     }
 
-    compareAndSet(key: string, expectedRevision: number | undefined, next: JournalRecord): Promise<boolean> {
+    compareAndSet(key: string, expectedRevision: UnbrandedNumber | undefined, next: JournalRecord): Promise<boolean> {
         // Keep the revision check and update synchronous. Snapshot before yielding to the caller.
         return new Promise((resolve) => {
             if (!text(key)) throw new PlanJournalError("invalid-record");
@@ -135,7 +137,7 @@ export async function reserveMutation(journal: PlanJournal, key: string, fingerp
 type FinalState = Exclude<JournalRecord["state"], "pending">;
 
 async function settle(
-    journal: PlanJournal, key: string, expected: JournalRecord, state: FinalState, entityId?: string,
+    journal: PlanJournal, key: string, expected: JournalRecord, state: FinalState, entityId?: PlanEntityId,
 ): Promise<JournalRecord> {
     const next = snapshot({ revision: expected.revision + 1, fingerprint: expected.fingerprint, state, entityId });
     const current = await inspectMutation(journal, key, expected.fingerprint);
@@ -148,7 +150,7 @@ async function settle(
 
 /** Use failed only for a definite rejection. An ambiguous outcome must go to reconcile. */
 export async function finishMutation(
-    journal: PlanJournal, key: string, pending: JournalRecord, state: FinalState, entityId?: string,
+    journal: PlanJournal, key: string, pending: JournalRecord, state: FinalState, entityId?: PlanEntityId,
 ): Promise<JournalRecord> {
     const expected = snapshot(pending);
     if (expected.state !== "pending" || !["committed", "failed", "reconcile"].includes(state)) {
@@ -163,7 +165,7 @@ export async function finishMutation(
  */
 export async function resolveMutation(
     journal: PlanJournal, key: string, expected: JournalRecord,
-    decision: { outcome: "applied"; entityId?: string } | { outcome: "not-applied" },
+    decision: { outcome: "applied"; entityId?: PlanEntityId } | { outcome: "not-applied" },
 ): Promise<JournalRecord> {
     const record = snapshot(expected);
     if (record.state !== "pending" && record.state !== "reconcile") throw new PlanJournalError("invalid-transition");
