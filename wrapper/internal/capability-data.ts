@@ -197,12 +197,13 @@ export const CAPABILITY_SOURCES: readonly string[] = [
     "spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json",
     "spec/evidence/cassettes/elevation/capabilities-required-20261213022331360.json",
     "spec/evidence/cassettes/elevation/capabilities-verify-20261213022655692.json",
+    "spec/evidence/cassettes/elevation/testkit-custom-fields-20261213032246937.json",
 ];
 // Both source and row are zero-based. A repeated observation links to its first occurrence.
 export const CAPABILITY_ROWS: readonly (readonly [
     action: OperationName, role: (typeof CAPABILITY_ROLES)[number], profile: number,
     entity: Readonly<Record<string, unknown>>, status: "supported" | "restricted",
-    source: number, row: number, reason?: "required-field" | "archived" | "locked" | "approved",
+    source: number, row: number, reason?: "required-field" | "required-custom-field" | "archived" | "locked" | "approved",
 ])[] = [
     ["timeEntries.create","owner",0,{"approved":false,"locked":false,"mode":"manual","project":false,"subject":"self"},"supported",0,2],
     ["timeEntries.create","owner",0,{"approved":false,"archived":false,"locked":false,"mode":"manual","project":true,"subject":"self","visibility":"public"},"supported",0,3],
@@ -360,6 +361,14 @@ export const CAPABILITY_ROWS: readonly (readonly [
     ["invoices.list","member",1,{},"restricted",5,61],
     ["invoiceSettings.get","member",1,{},"restricted",5,62],
     ["webhooks.list","member",1,{},"restricted",5,63],
+    ["timeEntries.create","owner",1,{"approved":false,"kiosk":false,"locked":false,"mode":"manual","project":false,"requiredCustomField":true,"subject":"self","task":false},"restricted",6,4,"required-custom-field"],
+    ["timeEntries.create","owner",1,{"approved":false,"archived":false,"kiosk":false,"locked":false,"mode":"manual","project":true,"requiredCustomField":true,"subject":"self","task":false,"visibility":"public"},"restricted",6,5,"required-custom-field"],
+    ["timeEntries.create","team_manager",1,{"approved":false,"kiosk":false,"locked":false,"mode":"manual","project":false,"requiredCustomField":true,"subject":"self","task":false},"restricted",6,6,"required-custom-field"],
+    ["timeEntries.create","team_manager",1,{"approved":false,"archived":false,"kiosk":false,"locked":false,"mode":"manual","project":true,"requiredCustomField":true,"subject":"self","task":false,"visibility":"public"},"restricted",6,7,"required-custom-field"],
+    ["timeEntries.create","project_manager",1,{"approved":false,"kiosk":false,"locked":false,"mode":"manual","project":false,"requiredCustomField":true,"subject":"self","task":false},"restricted",6,8,"required-custom-field"],
+    ["timeEntries.create","project_manager",1,{"approved":false,"archived":false,"kiosk":false,"locked":false,"mode":"manual","project":true,"requiredCustomField":true,"subject":"self","task":false,"visibility":"public"},"restricted",6,9,"required-custom-field"],
+    ["timeEntries.create","member",1,{"approved":false,"kiosk":false,"locked":false,"mode":"manual","project":false,"requiredCustomField":true,"subject":"self","task":false},"restricted",6,10,"required-custom-field"],
+    ["timeEntries.create","member",1,{"approved":false,"archived":false,"kiosk":false,"locked":false,"mode":"manual","project":true,"requiredCustomField":true,"subject":"self","task":false,"visibility":"public"},"restricted",6,11,"required-custom-field"],
 ];
 
 // spec/evidence/role-access-matrix.json, indexed by explicit profile and case only.

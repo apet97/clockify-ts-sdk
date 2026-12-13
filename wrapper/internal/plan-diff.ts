@@ -64,7 +64,7 @@ function checkEntity(entity: unknown): void {
         const valid = key === "subject" ? value === "self" || value === "other"
             : key === "mode" ? value === "manual" || value === "timer"
             : key === "visibility" ? value === "public" || value === "private"
-            : ["approved", "archived", "locked", "project", "managed"].includes(key) && typeof value === "boolean";
+            : ["approved", "archived", "locked", "project", "managed", "task", "kiosk", "requiredCustomField"].includes(key) && typeof value === "boolean";
         if (!valid) throw new TypeError(`Invalid entity field ${key}.`);
     }
 }

@@ -46,6 +46,10 @@ async function prepare(
     const entity: CapabilityEntity = {
         mode: interval.end ? "manual" : "timer", subject: "self", approved: context.entity?.approved ?? false,
         ...(locked !== undefined && { locked }), project: input.project !== undefined || input.task !== undefined,
+        ...(context.entity?.requiredCustomField !== undefined && {
+            requiredCustomField: context.entity.requiredCustomField, task: input.task !== undefined,
+            ...(context.entity.kiosk !== undefined && { kiosk: context.entity.kiosk }),
+        }),
     };
     if (locked || entity.approved) {
         // Avoid even a name lookup unless the full project state could unlock an observed exception.

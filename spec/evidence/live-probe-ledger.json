@@ -174,6 +174,70 @@
         "feature": "plan",
         "recordedAt": "2026-12-13T03:01:17.276Z",
         "calls": 111
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/testkit-custom-fields-20261213031653502.json",
+        "sha256": "38d39770fec31b9d1cf024c01941da54b0c543f347942c92a4833ff54c51bd44",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "testkit",
+        "recordedAt": "2026-12-13T03:16:53.502Z",
+        "calls": 7
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/testkit-custom-fields-20261213031932135.json",
+        "sha256": "e65f9ce925468d5b29f4707ce214a2fd64f6bfe6bcffd0f726ec72cebc8b4a16",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "testkit",
+        "recordedAt": "2026-12-13T03:19:32.135Z",
+        "calls": 7
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/testkit-custom-fields-20261213032002852.json",
+        "sha256": "11d7aa068b29ec8fe34bf489cbf7449df1ec49b9d85399acad73f84ffa163df6",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "testkit",
+        "recordedAt": "2026-12-13T03:20:02.852Z",
+        "calls": 4
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/testkit-custom-fields-20261213032032347.json",
+        "sha256": "4c3b14c5f19c6b2466c54fffdc2faff3216a8bdfdb14a9e6a8c4457c8b9b497a",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "testkit",
+        "recordedAt": "2026-12-13T03:20:32.347Z",
+        "calls": 7
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/testkit-custom-fields-20261213032141542.json",
+        "sha256": "74f86814e4076a2f2c4ccc7cdf59c66a3105ea06a1acfad16e5474a1ee54c58b",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "testkit",
+        "recordedAt": "2026-12-13T03:21:41.542Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/testkit-custom-fields-20261213032246937.json",
+        "sha256": "d31115dd2cf2eaafcb7148775103aeec85e51c63e84d1b7072fe114c5d63965c",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "testkit",
+        "recordedAt": "2026-12-13T03:22:46.937Z",
+        "calls": 16
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/testkit-roundtrip-20261213031415634.json",
+        "sha256": "d6d8e83140103cdcd304b1c1107d2634f8decae18af97aedaa36a172b87bea81",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "testkit",
+        "recordedAt": "2026-12-13T03:14:15.634Z",
+        "calls": 4
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/testkit-roundtrip-20261213031629901.json",
+        "sha256": "72339e2a29dfec675ccae56adb3b89f2d255d1b34e68fd4f550c38b20e839249",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "testkit",
+        "recordedAt": "2026-12-13T03:16:29.901Z",
+        "calls": 4
       }
     ]
   }

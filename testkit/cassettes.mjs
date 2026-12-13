@@ -1,0 +1,375 @@
+import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+
+const placeholder = "000000000000000000000001";
+const identifier = /^[a-f0-9]{24}$/i;
+const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const words = (list) => new Set(list.trim().split(/\s+/));
+
+function checkWorkspace(workspaceId) {
+    if (typeof workspaceId !== "string" || !identifier.test(workspaceId)) throw new TypeError("Expected a workspace ID.");
+}
+
+// Keep the projection used by scripts/live/elevation.mjs independent of any SDK build.
+// Never serialize a generic body, header map, error, URL or free-form label.
+const fields = words(
+    "id projectId userId workspaceId clientId tagIds taskId timeInterval start end duration description billable name " +
+    "archived approved locked status code isPublic public type featureSubscriptionType workspaceSettings " +
+    "adminOnlyPages forceProjects forceDescription forceTags forceTasks onlyAdminsCreateProject onlyAdminsCreateTag " +
+    "onlyAdminsCreateTask onlyAdminsSeeAllTimeEntries onlyAdminsSeeBillableRates onlyAdminsCanChangeBillableStatus " +
+    "lockTimeEntries lockTimeZone automaticLock approvalSettings approvalEnabled approvalPeriod approvalRoles " +
+    "entityCreationPermissions whoCanCreateProjectsAndClients whoCanCreateTags whoCanCreateTasks " +
+    "timeTrackingMode timeRoundingInReports weekStart currency currencies default approvalRequestId isLocked " +
+    "canManagerEditUsersTime onlyAdminsSeePublicProjectsEntries onlyAdminsSeeProjectStatus taskBillableEnabled " +
+    "taskRateEnabled invoicingEnabled expensesEnabled schedulingEnabled isCostRateActive timeApprovalEnabled " +
+    "isProjectPublicByDefault role roles userIds amount customFieldId required entityType",
+);
+const reportFields = words(
+    "page pageSize count requests statuses policyId amountShown amounts entriesCount totalBillableTime totalTime " +
+    "totals timeEntries timeentries dateRangeStart dateRangeEnd dateRangeType timeZone detailedFilter summaryFilter " +
+    "weeklyFilter sortColumn sortOrder groups group subgroup groupOne groupTwo groupThree users clients projects " +
+    "tags tasks ids contains rounding currencyCode currencyId",
+);
+const queryFields = words(
+    "page page-size pageSize limit size archived name description billable in-progress is-active include-roles " +
+    "start end project task tags project-required task-required hydrated strict-name-search clients users " +
+    "user-id project-id entity-type status statuses sort-column sort-order type types timeViewMode",
+);
+const allowedValues = words(
+    "ACTIVE DONE ALL INACTIVE PENDING APPROVED REJECTED DECLINED REGULAR BREAK TXT TIMEENTRY VISIBLE INVISIBLE " +
+    "OWNER WORKSPACE_OWN WORKSPACE_ADMIN TEAM_MANAGER PROJECT_MANAGER ADMIN MEMBER EVERYONE " +
+    "TRIAL FREE BASIC STANDARD PRO ENTERPRISE DEFAULT DAILY WEEKLY MONTHLY YEARLY " +
+    "MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY " +
+    "HIDE_AMOUNT HIDE_RATES SHOW_AMOUNT EARNED COST PROFIT TIME USER PROJECT TASK CLIENT TAG DATE " +
+    "DESCRIPTION DURATION ID ZONED_DATE NATURAL USER_DATE ASC DESC UTC",
+);
+
+function knownText(value, key) {
+    if (allowedValues.has(value) || value === "true" || value === "false") return true;
+    if (["code", "currency", "currencyCode"].includes(key) && /^[A-Z]{3}$/.test(value)) return true;
+    if (["page", "pageSize", "page-size", "size", "limit"].includes(key)) return /^\d{1,9}$/.test(value);
+    if (key === "duration") return /^P[0-9THMS.D]+$/.test(value);
+    if (key === "lockTimeZone" || key === "timeZone") {
+        try {
+            new Intl.DateTimeFormat("en", { timeZone: value });
+            return true;
+        } catch {
+            return false;
+        }
+    }
+    return /^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d))?$/.test(value);
+}
+
+/** A fresh projector assigns stable, synthetic IDs in first-seen order across one run. */
+export function projectEvidence(workspaceId, { reports = false } = {}) {
+    checkWorkspace(workspaceId);
+    const ids = new Map();
+    const id = (value) => {
+        if (!ids.has(value)) ids.set(value, String(ids.size + 1).padStart(24, "0"));
+        return ids.get(value);
+    };
+    id(workspaceId);
+    function clean(value, key = "") {
+        if (value === null || typeof value === "boolean") return value;
+        if (typeof value === "number") return Number.isFinite(value) ? value : null;
+        if (Array.isArray(value)) return value.map((v) => clean(v, key));
+        if (object(value)) {
+            return Object.fromEntries(Object.entries(value)
+                .filter(([k, v]) => fields.has(k) || (reports && (reportFields.has(k) || (k === "value" && key === "amounts" && typeof v === "number"))))
+                .map(([k, v]) => [k, clean(v, k)]));
+        }
+        if (typeof value !== "string") return null;
+        if (identifier.test(value)) return id(value);
+        if (key === "name" || key === "description") {
+            return /^zz-sdk-test-[a-z0-9-]+$/i.test(value) && !/[a-f0-9]{24}/i.test(value) ? value : "Example";
+        }
+        return knownText(value, key) ? value : "redacted";
+    }
+    const path = (s) => {
+        checkedPath(s, workspaceId);
+        return s.replace(/[0-9a-f]{24}/gi, id);
+    };
+    const query = (params) => queryObject(params, clean);
+    return { clean, path, query };
+}
+
+function queryObject(params, clean) {
+    const pairs = new Map();
+    for (const [key, text] of params) {
+        if (clean && !queryFields.has(key)) continue;
+        const value = clean ? clean(text, key) : text;
+        const previous = pairs.get(key);
+        pairs.set(key, previous === undefined ? value : [previous, value].flat());
+    }
+    return Object.fromEntries(pairs);
+}
+
+// Only literal workspace route segments from the operation catalog, or entity IDs.
+// Reject unrecognized components rather than recording arbitrary path text.
+const segments = words(
+    "addons webhooks approval-requests resubmit-entries-for-approval users clients cost-rate custom-fields " +
+    "entities created deleted updated expenses categories status files holidays in-period hourly-rate invoices " +
+    "info settings duplicate export items import payments limited-users member-profile projects from-template " +
+    "estimate memberships tasks template reports attendance detailed summary weekly scheduling assignments all " +
+    "totals publish recurring series user-filter copy shared-reports tags templates time-entries batch invoiced " +
+    "in-progress time-off balance assignment user policy policies requests user-groups custom-field value " +
+    "managers roles logs statuses",
+);
+
+function outside() {
+    throw new TypeError("Request outside the scoped Clockify routes.");
+}
+
+function checkedPath(path, workspaceId) {
+    const root = "/workspaces/" + workspaceId;
+    if (typeof path !== "string" || (path !== root && !path.startsWith(root + "/"))) outside();
+    const tail = path.slice(root.length).split("/").slice(1);
+    if (tail.some((part) => !segments.has(part) && !identifier.test(part))) outside();
+    return tail;
+}
+
+function routeOf(request, workspaceId) {
+    const url = new URL(request.url);
+    const local = ["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) && url.protocol === "http:";
+    const regular = url.origin === "https://api.clockify.me";
+    const reports = url.origin === "https://reports.api.clockify.me";
+    if (!(regular || reports || local) || url.hash || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(request.method)) outside();
+    const prefix = reports ? "/v1" : "/api/v1";
+    if (!url.pathname.startsWith(prefix + "/")) outside();
+    const tail = checkedPath(url.pathname.slice(prefix.length), workspaceId);
+    if (!local && reports !== ["reports", "shared-reports"].includes(tail[0])) outside();
+    return { path: url.pathname.slice(prefix.length), query: url.searchParams };
+}
+
+function checkScope(workspaceId, value, key = "", response = false) {
+    const reference = response ? /^workspaceId$/i : /workspace/i;
+    if (reference.test(key) && value !== workspaceId) outside();
+    if (value && typeof value === "object") {
+        for (const [child, v] of Object.entries(value)) checkScope(workspaceId, v, child, response);
+    }
+}
+
+async function inspect(input, init, workspaceId) {
+    let request;
+    try {
+        request = new Request(input, { ...init, redirect: "error" });
+    } catch {
+        throw new TypeError("Invalid cassette request.");
+    }
+    const { path, query } = routeOf(request, workspaceId);
+    for (const [key, value] of query) checkScope(workspaceId, value, key);
+    let body;
+    if (request.body) {
+        try {
+            body = await request.clone().json();
+        } catch {
+            throw new TypeError("Cassettes only support JSON request bodies.");
+        }
+        checkScope(workspaceId, body);
+    }
+    return { request, path, query, body };
+}
+
+// Also remove copied credential values if a server echoes them into otherwise allowed fields.
+function hiddenValues(headers) {
+    const hidden = new Set();
+    for (const [name, value] of headers) {
+        if (["content-type", "content-length", "last-page"].includes(name)) continue;
+        hidden.add(value);
+        if (/authorization|cookie/i.test(name)) {
+            for (const part of value.split(/[\s;,=]+/)) if (part) hidden.add(part);
+        }
+    }
+    return hidden;
+}
+
+function hideSensitive(hidden, value, key = "", sensitive = false) {
+    const blocked = sensitive || /header|apikey|token|authorization|signature|cookie|secret|password|privatekey|email/.test(
+        key.replace(/[^a-z0-9]/gi, "").toLowerCase(),
+    );
+    if (object(value) || Array.isArray(value)) {
+        for (const [k, v] of Object.entries(value)) hideSensitive(hidden, v, k, blocked);
+    } else if (blocked && typeof value === "string" && value) {
+        hidden.add(value);
+    }
+}
+
+function scrub(value, hidden) {
+    if (Array.isArray(value)) return value.map((item) => scrub(item, hidden));
+    if (object(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrub(v, hidden)]));
+    if (typeof value === "string") {
+        for (const secret of hidden) {
+            if (secret === value || (secret.length >= 6 && value.includes(secret))) return "redacted";
+        }
+    }
+    return value;
+}
+
+function metadata(options) {
+    const result = {};
+    for (const [key, values] of Object.entries({
+        role: ["owner", "team_manager", "project_manager", "member"],
+        plan: ["FREE", "TRIAL", "BASIC", "STANDARD", "PRO", "ENTERPRISE", "unknown"],
+    })) {
+        if (options[key] === undefined) continue;
+        if (!values.includes(options[key])) throw new TypeError("Unknown cassette metadata.");
+        result[key] = options[key];
+    }
+    return result;
+}
+
+/** Only an explicitly injected transport can perform I/O. Responses remain readable by the caller. */
+export function createRecorder(options) {
+    const { workspaceId, fetch: transport, feature = "testkit" } = options;
+    if (typeof transport !== "function") throw new TypeError("An explicit fetch transport is required.");
+    if (!["capabilities", "intent", "plan", "testkit", "sync", "reports", "domain"].includes(feature)) {
+        throw new TypeError("Unknown cassette feature.");
+    }
+    const { clean, path, query } = projectEvidence(workspaceId, { reports: true });
+    const context = metadata(options);
+    const workspaceIdSha256 = createHash("sha256").update(workspaceId).digest("hex");
+    const rows = [];
+    let busy = false;
+    async function record(input, init) {
+        if (busy) throw new Error("Record one cassette request at a time.");
+        busy = true;
+        try {
+            const call = await inspect(input, init, workspaceId);
+            const hidden = hiddenValues(call.request.headers);
+            for (const [k, value] of call.query) hideSensitive(hidden, value, k);
+            hideSensitive(hidden, call.body);
+            const request = { path: path(call.path), query: scrub(query(call.query), hidden) };
+            if (call.body !== undefined) request.body = scrub(clean(call.body), hidden);
+            const row = { ...context, method: call.request.method, request, status: null, response: null };
+            rows.push(row);
+            let response;
+            try {
+                response = await transport(call.request);
+                if (!(response instanceof Response) || response.redirected) throw new Error();
+            } catch {
+                throw new TypeError("Cassette transport failed.");
+            }
+            const data = await response.clone().json().catch(() => null);
+            checkScope(workspaceId, data, "", true);
+            if (call.path === "/workspaces/" + workspaceId && data?.id !== undefined && data.id !== workspaceId) outside();
+            row.status = response.status;
+            const last = response.headers.get("Last-Page")?.trim().toLowerCase();
+            if (last === "true" || last === "false") row.lastPage = last === "true";
+            for (const value of hiddenValues(response.headers)) hidden.add(value);
+            hideSensitive(hidden, data);
+            if (response.ok) row.response = scrub(clean(data), hidden);
+            else if (Number.isSafeInteger(data?.code)) row.response = { code: data.code };
+            return response;
+        } finally {
+            busy = false;
+        }
+    }
+    return {
+        fetch: record,
+        cassette() {
+            if (busy) throw new Error("Await the active cassette request first.");
+            return { schemaVersion: 1, workspaceIdSha256, feature, rows: structuredClone(rows) };
+        },
+    };
+}
+
+function invalid() {
+    throw new TypeError("Invalid or unsupported Clockify cassette.");
+}
+
+// The three original single-operation fixtures predate the catalog's current operation IDs.
+function legacyRow(cassette) {
+    if (!object(cassette.request)) invalid();
+    const { workspaceId, ...input } = cassette.request;
+    checkWorkspace(workspaceId);
+    const path = "/workspaces/" + workspaceId;
+    const row = { method: "GET", status: 200, response: cassette.response };
+    switch (cassette.operationId) {
+        case "getWorkspaceProjects": {
+            const query = Object.fromEntries(Object.entries(input).map(([k, v]) => [k, String(v)]));
+            return { ...row, request: { path: path + "/projects", query } };
+        }
+        case "getInvoice":
+            if (!identifier.test(input.invoiceId)) invalid();
+            return { ...row, request: { path: path + "/invoices/" + input.invoiceId, query: {} } };
+        case "getTimeOffRequests":
+            return { ...row, method: "POST", request: { path: path + "/time-off/requests", query: {}, body: input } };
+        default:
+            return invalid();
+    }
+}
+
+function workspaceAlias(value, from, to) {
+    if (from === to) return value;
+    if (value === from) return to;
+    if (Array.isArray(value)) return value.map((v) => workspaceAlias(v, from, to));
+    if (!object(value)) return value;
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, workspaceAlias(v, from, to)]));
+}
+
+function readRows(cassette) {
+    if (!object(cassette)) invalid();
+    let rows;
+    if ("rows" in cassette || "schemaVersion" in cassette) {
+        if (cassette.schemaVersion !== 1 || !Array.isArray(cassette.rows)) invalid();
+        rows = cassette.rows;
+    } else {
+        rows = [legacyRow(cassette)];
+    }
+    const recordedWorkspace = rows[0]?.request?.path?.split("/")?.[2] ?? placeholder;
+    checkWorkspace(recordedWorkspace);
+    const root = "/workspaces/" + recordedWorkspace;
+    for (const row of rows) {
+        const path = row?.request?.path;
+        if (!object(row) || typeof path !== "string" || (path !== root && !path.startsWith(root + "/")) ||
+            !object(row.request.query) || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(row.method) ||
+            !Object.hasOwn(row, "response") || row.response === undefined ||
+            (row.lastPage !== undefined && typeof row.lastPage !== "boolean") ||
+            (row.status === null ? row.response !== null : !Number.isInteger(row.status) || row.status < 200 || row.status > 599)) {
+            invalid();
+        }
+    }
+    return { rows: structuredClone(rows), recordedWorkspace };
+}
+
+/** Replay the exact projected requests in order. A mismatch never advances the cursor or reaches a transport. */
+export function createReplay(cassette, options = {}) {
+    const { rows, recordedWorkspace } = readRows(cassette);
+    const { workspaceId = recordedWorkspace } = options;
+    checkWorkspace(workspaceId);
+    let index = 0;
+    let busy = false;
+    async function replay(input, init) {
+        if (busy) throw new Error("Replay one cassette request at a time.");
+        const row = rows[index];
+        if (!row) throw new Error("Cassette exhausted.");
+        busy = true;
+        try {
+            const call = await inspect(input, init, workspaceId);
+            const request = {
+                path: call.path.replace("/workspaces/" + workspaceId, "/workspaces/" + recordedWorkspace),
+                query: workspaceAlias(queryObject(call.query), workspaceId, recordedWorkspace),
+            };
+            if (call.body !== undefined) request.body = workspaceAlias(call.body, workspaceId, recordedWorkspace);
+            if (call.request.method !== row.method || !isDeepStrictEqual(request, row.request)) {
+                throw new Error("Cassette request mismatch at row " + (index + 1) + ".");
+            }
+            index++;
+            if (row.status === null) throw new TypeError("Recorded transport failure.");
+            const headers = new Headers();
+            if (row.lastPage !== undefined) headers.set("Last-Page", String(row.lastPage));
+            const response = { status: row.status, headers };
+            if ([204, 205, 304].includes(row.status)) return new Response(null, response);
+            return Response.json(workspaceAlias(row.response, recordedWorkspace, workspaceId), response);
+        } finally {
+            busy = false;
+        }
+    }
+    return {
+        fetch: replay,
+        get remaining() { return rows.length - index; },
+        assertDone() {
+            if (index !== rows.length) throw new Error("Unconsumed cassette rows: " + (rows.length - index) + ".");
+        },
+    };
+}

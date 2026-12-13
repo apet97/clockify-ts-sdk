@@ -30,6 +30,8 @@ function canonical(value) {
 
 function outcome(action, row) {
     if (success(row.status)) return ["supported"];
+    if (action === "timeEntries.create" && row.observed === "omission-refused" && row.status === 400 &&
+        row.code === 501 && row.entity?.requiredCustomField === true) return ["restricted", "required-custom-field"];
     const entry = action.startsWith("timeEntries.");
     if (entry && row.status === 403 && row.code === 1003) return ["restricted", "locked"];
     if (entry && row.status === 403 && row.code === 4005) return ["restricted", "approved"];
@@ -83,9 +85,14 @@ export function compileCapabilities({ operations, matrix, captures }) {
     }
     const observations = new Map();
     for (const { cassette, run } of captures) {
-        if (run.feature !== "capabilities") continue;
+        const requiredField = run.feature === "testkit" && run.rows.some((row) =>
+            row.case === "custom-field-read" && row.observed === "ui-kiosk-off-required-checked" &&
+            row.status === 200 && Array.isArray(row.response) && row.response.some((field) =>
+                field.required === true && field.type === "TXT" && field.status === "VISIBLE" && field.entityType === "TIMEENTRY"));
+        if (run.feature !== "capabilities" && !requiredField) continue;
         for (const [index, row] of run.rows.entries()) {
-            if (row.case !== "probe" && row.case !== "settings-probe") continue;
+            if (requiredField ? !["required-field-public-project", "required-field-no-project"].includes(row.case)
+                : row.case !== "probe" && row.case !== "settings-probe") continue;
             const action = byId.get(row.operationId);
             if (!action || action !== byRoute.get(row.method + " " + row.path)) throw new Error("unknown probe operation");
             const { role, plan, region, tokenType } = row;
@@ -99,8 +106,11 @@ export function compileCapabilities({ operations, matrix, captures }) {
             if (action === "timeEntries.create" && row.request?.body) {
                 const body = row.request.body;
                 entity.mode = body.end ? "manual" : "timer";
+                if (requiredField) entity.task = Boolean(body.taskId);
                 if (body.projectId) {
-                    const project = run.rows.find((r) => r.case === "setup" && r.response?.id === body.projectId);
+                    const project = run.rows.find((r) => r.case === (requiredField ? "custom-field-project" : "setup") &&
+                        r.response?.id === body.projectId);
+                    if (requiredField && typeof project?.response?.archived === "boolean") entity.archived = project.response.archived;
                     if (typeof project?.response?.public !== "boolean") continue;
                     entity.visibility = project.response.public ? "public" : "private";
                 }
@@ -131,7 +141,7 @@ function registeredCaptures() {
     const snapshot = read(ledger);
     checkElevationEvidence();
     if (!read(ledger).equals(snapshot)) throw new Error("ledger changed while compiling capabilities");
-    return JSON.parse(snapshot).elevation.runs.filter((run) => run.feature === "capabilities").map(({ cassette, sha256 }) => {
+    return JSON.parse(snapshot).elevation.runs.filter((run) => ["capabilities", "testkit"].includes(run.feature)).map(({ cassette, sha256 }) => {
         const bytes = read(cassette);
         if (sha256Hex(bytes) !== sha256) throw new Error("capture changed while compiling capabilities");
         return { cassette, run: JSON.parse(bytes) };
@@ -163,7 +173,7 @@ ${lines(sources)}
 export const CAPABILITY_ROWS: readonly (readonly [
     action: OperationName, role: (typeof CAPABILITY_ROLES)[number], profile: number,
     entity: Readonly<Record<string, unknown>>, status: "supported" | "restricted",
-    source: number, row: number, reason?: "required-field" | "archived" | "locked" | "approved",
+    source: number, row: number, reason?: "required-field" | "required-custom-field" | "archived" | "locked" | "approved",
 ])[] = [
 ${lines(rows)}
 ];

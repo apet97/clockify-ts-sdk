@@ -11,7 +11,7 @@ import { createClockifyClient } from "@apet97/clockify115-sdk";
 import { resolveMutation } from "@apet97/clockify115-sdk/plan";
 
 import { openJournal } from "../examples/plan-journal.mjs";
-import { createMockClockifyServer, MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
+import { createMockClockifyServer, MOCK_ROLE_FIXTURES } from "../testkit/index.mjs";
 
 const workspaceId = "000000000000000000000001";
 const userId = "000000000000000000000002";

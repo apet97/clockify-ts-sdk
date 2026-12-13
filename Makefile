@@ -15,7 +15,7 @@
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
 	breaking-typecheck published-surface-diff \
 	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety lint-config \
-	mock-contract replay-fixtures cassettes-run fixture-mock-parity \
+	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
 	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality \
 	wrapper-gates cli-gates mcp-gates \
 	ci-contract release-scripts performance-budgets performance-receipt sandbox-key-health mock-clockify \
@@ -52,7 +52,7 @@ contract-gates: \
 	generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift \
 	generator-comparison live-evidence-tests \
-	mock-contract replay-fixtures cassettes-run fixture-mock-parity \
+	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run mcp-context-budget \
 	cli-contract cli-write-safety lint-config \
@@ -174,6 +174,14 @@ generator-comparison:
 
 mock-clockify:
 	node scripts/mock-clockify-server.mjs
+testkit-check:
+	node scripts/generate-testkit-fixtures.mjs --check
+	npm run build -w @apet97/clockify115-testkit
+	npm run lint -w @apet97/clockify115-testkit
+	npm run type-check -w @apet97/clockify115-testkit
+	npm test -w @apet97/clockify115-testkit
+	node scripts/testkit-consumer.mjs
+
 mock-contract:
 	node --import tsx --test scripts/behavior-parity/behavior-parity.test.mjs
 	node scripts/check-mock-clockify-contract.mjs
@@ -250,17 +258,20 @@ lint:
 	npm run lint -w @apet97/clockify115-sdk
 	npm run lint -w @apet97/clockify115-cli
 	npm run lint -w @apet97/clockify115-mcp
+	npm run lint -w @apet97/clockify115-testkit
 
 pack-snapshot:
 	npm run build
 	node scripts/pack-snapshot.mjs --pkg=wrapper
 	node scripts/pack-snapshot.mjs --pkg=cli
 	node scripts/pack-snapshot.mjs --pkg=mcp
+	node scripts/pack-snapshot.mjs --pkg=testkit
 
 pack-snapshot-check:
 	node scripts/pack-snapshot.mjs --pkg=wrapper --check
 	node scripts/pack-snapshot.mjs --pkg=cli --check
 	node scripts/pack-snapshot.mjs --pkg=mcp --check
+	node scripts/pack-snapshot.mjs --pkg=testkit --check
 
 pack-smoke:
 	node --test scripts/pack-consumer-smoke.test.mjs

@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createMockClockifyServer, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
+import { createMockClockifyServer, type MockClockifyServer } from "../../testkit/index.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { IntentRefusedError, IntentResolutionError } from "../intents.js";
 

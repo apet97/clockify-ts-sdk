@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const packages = new Set(["wrapper", "cli", "mcp"]);
+const packages = new Set(["wrapper", "cli", "mcp", "testkit"]);
 const args = process.argv.slice(2);
 const pkgArg = args.find((arg) => arg.startsWith("--pkg="));
 const pkg = pkgArg?.slice("--pkg=".length) || "wrapper";

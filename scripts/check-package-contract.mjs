@@ -13,7 +13,7 @@ const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), "ut
 const failures = [];
 
 const { packages } = readJson("scripts/contracts/package-contract.json");
-for (const id of ["wrapper", "cli", "mcp"]) {
+for (const id of ["wrapper", "cli", "mcp", "testkit"]) {
     const contract = packages.find((entry) => entry.id === id);
     const manifest = readJson(contract.manifest);
     const isRoot = id === "wrapper";
@@ -26,7 +26,7 @@ for (const id of ["wrapper", "cli", "mcp"]) {
         bugs: { url: `${REPOSITORY}/issues` },
         homepage: isRoot ? REPOSITORY : `${REPOSITORY}/tree/main/${id}`,
         publishConfig: { access: "public", provenance: true },
-        ...(isRoot ? { sideEffects: false } : {}),
+        ...(isRoot || id === "testkit" ? { sideEffects: false } : {}),
     };
     const check = (field, actual, expected) => {
         if (!isDeepStrictEqual(actual, expected)) {
