@@ -32,6 +32,8 @@ Run `node examples/testkit.mjs` after building to count seeded records and repla
 
 Run `node examples/sync.mjs` after building to measure duplicate webhook writes and repair a missed deletion in SQLite.
 
+Run `node examples/report-query.mjs` after building to replay three pages and compare all three report types against five recorded entries.
+
 ## Job → surface map
 
 SDK scripts are in `wrapper/examples/`. [`docs/recipes.md`](../docs/recipes.md) walks through

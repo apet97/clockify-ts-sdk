@@ -67,6 +67,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Plan and apply](#plan-and-apply)
 - [Workspace testkit](#workspace-testkit)
 - [Workspace sync](#workspace-sync)
+- [Report queries](#report-queries)
 - [Operation catalog](#operation-catalog)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
@@ -1240,6 +1241,26 @@ try {
 ```
 
 See the [sync guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/sync.md) for PostgreSQL, verified webhook delivery, scheduled repair, and visibility limits.
+
+## Report queries
+
+Build an immutable query from inclusive calendar dates and a time zone. Use `ws` from `client.workspace(workspaceId)`.
+
+```ts
+import { reportQuery } from "@apet97/clockify115-sdk/report-query";
+
+const week = reportQuery(ws, {
+    from: "2026-11-29", through: "2026-12-05", timeZone: "America/Los_Angeles",
+}).where({ users: [userId] }).groupBy("PROJECT", "USER");
+
+const { totals, amounts } = await week.summary();
+console.log(totals.seconds, amounts.byCurrency);
+for await (const row of week.entries({ pageSize: 100 })) console.log(row.timeInterval?.duration);
+const check = await week.reconcile("weekly");
+console.log(check.time, check.money, check.differences);
+```
+
+`pages()` and `entries()` fetch on demand. The totals on a page cover the full query. Read `amounts.byCurrency` once and inspect `amounts.unknown` for unlabeled or conflicting data. Reconciliation compares visible entry durations and earned amounts. It leaves unavailable results unknown. See the [report guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/report-query.md).
 
 ## Operation catalog
 

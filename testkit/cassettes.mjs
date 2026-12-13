@@ -28,7 +28,9 @@ const reportFields = words(
     "page pageSize count requests statuses policyId amountShown amounts entriesCount totalBillableTime totalTime " +
     "totals timeEntries timeentries dateRangeStart dateRangeEnd dateRangeType timeZone detailedFilter summaryFilter " +
     "weeklyFilter sortColumn sortOrder groups group subgroup groupOne groupTwo groupThree users clients projects " +
-    "tags tasks ids contains rounding currencyCode currencyId",
+    "tags tasks ids contains containedInTimeentry rounding currencyCode currencyId _id get_id totalAmount " +
+    "totalAmountByCurrency amountByCurrency numOfCurrencies hourlyRate costRate rate isDefault withoutDescription " +
+    "children totalsByDay days date since exportType weekStart billableAmount",
 );
 const queryFields = words(
     "page page-size pageSize limit size archived name description billable in-progress is-active include-roles " +
@@ -41,7 +43,8 @@ const allowedValues = words(
     "TRIAL FREE BASIC STANDARD PRO ENTERPRISE DEFAULT DAILY WEEKLY MONTHLY YEARLY " +
     "MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY " +
     "HIDE_AMOUNT HIDE_RATES SHOW_AMOUNT EARNED COST PROFIT TIME USER PROJECT TASK CLIENT TAG DATE " +
-    "DESCRIPTION DURATION ID ZONED_DATE NATURAL USER_DATE ASC DESC UTC",
+    "DESCRIPTION DURATION ID ZONED_DATE NATURAL USER_DATE ASC DESC UTC CONTAINS DOES_NOT_CONTAIN CONTAINS_ONLY " +
+    "JSON JSON_V1 ABSOLUTE ASCENDING DESCENDING GROUP TIMEENTRY MONTH WEEK AMOUNT BILLABILITY",
 );
 
 function knownText(value, key) {

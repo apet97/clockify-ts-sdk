@@ -1,0 +1,222 @@
+import { isExactWeeklyRange, startOfDayIn } from "./dates.js";
+import { matchingReportEntries } from "./internal/report-entries.js";
+import { reportAmounts, type ReportAmountBreakdown } from "./internal/report-money.js";
+import { reportPages, type ReportPageOptions } from "./internal/report-pages.js";
+import { compareReport, type ReportReconciliation } from "./internal/report-reconciliation.js";
+import {
+    detailedEntries, detailedFilter, HIDE_AMOUNT, runTimeReport, summaryFilter, weeklyFilter,
+    type TimeReportRun,
+} from "./reports.js";
+import type { ClockifyApi } from "./requests.js";
+import { looksLikeClockifyId } from "./resolve.js";
+import type { Workspace } from "./scoped-client.js";
+
+export { reportAmounts };
+export type { CurrencyAmounts, ReportAmountBreakdown, ReportAmountType, UnknownReportAmount } from "./internal/report-money.js";
+export type { ReportPageOptions };
+export type { ReportDifference, ReportReconciliation, ReportWarning } from "./internal/report-reconciliation.js";
+
+/** Inclusive local calendar days. The time zone is explicit even on a server running in UTC. */
+export interface ReportDateRange {
+    readonly from: string;
+    readonly through: string;
+    readonly timeZone: string;
+}
+
+export interface ReportFilters {
+    readonly users?: readonly string[];
+    readonly projects?: readonly string[];
+    readonly clients?: readonly string[];
+    readonly tasks?: readonly string[];
+    readonly tags?: readonly string[];
+    readonly billable?: boolean;
+    readonly description?: string;
+    readonly withoutDescription?: boolean;
+}
+
+export type ReportMeasure = "EARNED" | "COST" | "PROFIT" | "HIDE_AMOUNT";
+export type ReportKind = "summary" | "detailed" | "weekly";
+
+export interface ReportTimeTotals {
+    readonly entriesCount?: number;
+    readonly seconds?: number;
+    readonly billableSeconds?: number;
+}
+
+export interface ReportResult<Request, Data> extends TimeReportRun<Request, Data> {
+    readonly totals: ReportTimeTotals;
+    readonly amounts: ReportAmountBreakdown;
+}
+
+export interface DetailedPage {
+    readonly page?: number;
+    readonly pageSize?: number;
+    readonly sortColumn?: ClockifyApi.DetailedFilter["sortColumn"];
+    readonly signal?: AbortSignal;
+}
+
+type Summary = ReportResult<ClockifyApi.SummaryReportRequest, ClockifyApi.SummaryReportResponse>;
+type Detailed = ReportResult<ClockifyApi.DetailedReportRequest, ClockifyApi.DetailedReportResponse>;
+type Weekly = ReportResult<ClockifyApi.WeeklyReportRequest, ClockifyApi.WeeklyReportResponse>;
+type Group = ClockifyApi.SummaryGroup;
+type Groups = [Group] | [Group, Group] | [Group, Group, Group];
+
+export interface ReportQuery {
+    /** Merge filters, replacing any previous selection on the same field. */
+    where(filters: ReportFilters): ReportQuery;
+    timeZone(zone: string): ReportQuery;
+    /** One to three distinct summary groups. Default is PROJECT. */
+    groupBy(...groups: Groups): ReportQuery;
+    rounding(enabled: boolean): ReportQuery;
+    amounts(measure: ReportMeasure): ReportQuery;
+    summary(): Promise<Summary>;
+    detailed(options?: DetailedPage): Promise<Detailed>;
+    weekly(group?: ClockifyApi.WeeklyFilter["group"]): Promise<Weekly>;
+    pages(options?: ReportPageOptions): AsyncGenerator<Detailed, void, void>;
+    entries(options?: ReportPageOptions): AsyncGenerator<ClockifyApi.TimeEntryDto, void, void>;
+    /** Compare one report's global totals with a fresh read of matching time entries. */
+    reconcile(kind?: ReportKind): Promise<ReportReconciliation>;
+}
+
+interface QueryState {
+    readonly period: ReportDateRange;
+    readonly filters: ReportFilters;
+    readonly groups: Groups;
+    readonly round: boolean;
+    readonly measure?: ReportMeasure;
+}
+
+function reportWindow({ from, through, timeZone }: ReportDateRange) {
+    if (typeof timeZone !== "string" || !timeZone) throw new TypeError("Specify a report time zone.");
+    const start = startOfDayIn(from, timeZone);
+    startOfDayIn(through, timeZone);
+    if (through < from || through === "9999-12-31") throw new RangeError("Invalid report date range.");
+    const next = new Date(Date.parse(through) + 86_400_000).toISOString().slice(0, 10);
+    return { start, end: startOfDayIn(next, timeZone) };
+}
+
+const dimensions = ["users", "projects", "clients", "tasks", "tags"] as const;
+
+function checked(filters: ReportFilters): ReportFilters {
+    const result = { ...filters };
+    for (const key of dimensions) {
+        const ids = filters[key];
+        if (ids === undefined) continue;
+        if (!Array.isArray(ids) || !ids.length || ids.some((id) =>
+            typeof id !== "string" || id.trim() !== id || !looksLikeClockifyId(id))) {
+            throw new RangeError(`Provide at least one valid ID for ${key}.`);
+        }
+        result[key] = [...new Set(ids)];
+    }
+    if (filters.description !== undefined && (!filters.description.trim() || filters.withoutDescription)) {
+        throw new TypeError("Provide a nonempty description or use withoutDescription.");
+    }
+    return result;
+}
+
+function body(state: QueryState): Omit<ClockifyApi.SummaryReportRequest, "summaryFilter"> {
+    const { filters, period, measure } = state;
+    const { billable, description, withoutDescription } = filters;
+    // The reports endpoint interprets these wall times in timeZone, even with Z.
+    // See reports-shape-20261213035458398, cases utc, la-wall and la-instant.
+    const request: ReturnType<typeof body> = {
+        dateRangeStart: period.from + "T00:00:00.000Z", dateRangeEnd: period.through + "T23:59:59.999Z",
+        timeZone: period.timeZone, rounding: state.round,
+        ...(measure && { amountShown: measure }),
+        ...(billable !== undefined && { billable }),
+        ...(description !== undefined && { description }),
+        ...(withoutDescription !== undefined && { withoutDescription }),
+    };
+    for (const key of dimensions) {
+        const ids = filters[key];
+        if (ids) request[key] = {
+            ids: [...ids], contains: "CONTAINS", ...(key === "tags" && { containedInTimeentry: "CONTAINS" as const }),
+        };
+    }
+    return request;
+}
+
+function timeTotals(data: ClockifyApi.WeeklyReportResponse["totals"]): ReportTimeTotals {
+    const values = data?.filter((total) => total != null);
+    const total = values?.[0];
+    if (!total || values.length !== 1) return {};
+    const valid = (n: number | undefined): n is number => n !== undefined && Number.isSafeInteger(n) && n >= 0;
+    return {
+        ...(valid(total.entriesCount) && { entriesCount: total.entriesCount }),
+        ...(valid(total.totalTime) && { seconds: total.totalTime }),
+        ...(valid(total.totalBillableTime) && { billableSeconds: total.totalBillableTime }),
+    };
+}
+
+function result<Request, Data extends { totals?: (ClockifyApi.TimeEntryReportTotals | null)[] }>(
+    run: TimeReportRun<Request, Data>, rows?: readonly unknown[],
+): ReportResult<Request, Data> {
+    return { ...run, totals: timeTotals(run.data.totals), amounts: reportAmounts(run.data.totals, rows) };
+}
+
+function build(ws: Workspace, state: QueryState): ReportQuery {
+    const window = reportWindow(state.period);
+    const change = (patch: Partial<QueryState>) => build(ws, { ...state, ...patch });
+
+    async function summary(): Promise<Summary> {
+        const request = { ...body(state), summaryFilter: summaryFilter([...state.groups]) };
+        const run = await runTimeReport(request, (sent) => ws.reports.summary(sent));
+        return result(run, run.data.groupOne);
+    }
+    async function detailed({ page = 1, pageSize = 50, sortColumn, signal }: DetailedPage = {}): Promise<Detailed> {
+        if (!Number.isInteger(page) || page < 1 || page > 2_147_483_647) throw new RangeError("Invalid detailed report page.");
+        if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000) throw new RangeError("Expected pageSize from 1 to 1000.");
+        signal?.throwIfAborted();
+        const request = { ...body(state), detailedFilter: detailedFilter({ page, pageSize, ...(sortColumn && { sortColumn }) }) };
+        const run = await runTimeReport(request, (sent) => ws.reports.detailed(sent, signal ? { abortSignal: signal } : {}));
+        return result(run, detailedEntries(run.data));
+    }
+    async function weekly(group: ClockifyApi.WeeklyFilter["group"] = "USER"): Promise<Weekly> {
+        const request = { ...body(state), weeklyFilter: weeklyFilter(group) };
+        if (!isExactWeeklyRange(request.dateRangeStart, request.dateRangeEnd)) throw new RangeError("Weekly reports require seven calendar days.");
+        const run = await runTimeReport(request, (sent) => ws.reports.weekly(sent));
+        return result(run, run.data.groupOne);
+    }
+    function pages(options: ReportPageOptions = {}) {
+        let hidden: ReportQuery | undefined;
+        const { signal } = options;
+        return reportPages(async (page, pageSize) => {
+            const params = { page, pageSize, ...(signal && { signal }) };
+            if (hidden) return { ...await hidden.detailed(params), amountsHidden: true };
+            const pageResult = await detailed(params);
+            if (pageResult.amountsHidden) hidden = change({ measure: HIDE_AMOUNT });
+            return pageResult;
+        }, options);
+    }
+    return {
+        where: (filters) => change({ filters: checked({ ...state.filters, ...filters }) }),
+        timeZone: (zone) => change({ period: { ...state.period, timeZone: zone } }),
+        groupBy: (...groups) => {
+            if (groups.length < 1 || groups.length > 3 || new Set(groups).size !== groups.length) {
+                throw new RangeError("Choose one to three distinct summary groups.");
+            }
+            return change({ groups });
+        },
+        rounding: (round) => change({ round }),
+        amounts: (measure) => change({ measure }),
+        summary, detailed, weekly, pages,
+        async *entries(options) {
+            for await (const page of pages(options)) {
+                for (const entry of detailedEntries(page.data)) {
+                    options?.signal?.throwIfAborted();
+                    yield entry;
+                }
+            }
+        },
+        async reconcile(kind = "summary") {
+            const run = await ({ summary, detailed, weekly }[kind])();
+            return compareReport(kind, run, matchingReportEntries(ws, window, state.filters),
+                () => change({ round: false, ...(run.amountsHidden && { measure: HIDE_AMOUNT }) })[kind]());
+        },
+    };
+}
+
+/** Build a reusable query without making any requests. Each modifier returns a new query. */
+export function reportQuery(ws: Workspace, period: ReportDateRange): ReportQuery {
+    return build(ws, { period: { ...period }, filters: {}, round: false, groups: ["PROJECT"] });
+}

@@ -423,6 +423,10 @@
     ],
     "./sync-postgres": [
       "createPostgresAdapter"
+    ],
+    "./report-query": [
+      "reportQuery",
+      "reportAmounts"
     ]
   },
   "typeExports": {
@@ -488,6 +492,24 @@
     ],
     "./sync-postgres": [
       "SyncPostgresPool"
+    ],
+    "./report-query": [
+      "ReportDateRange",
+      "ReportFilters",
+      "ReportMeasure",
+      "ReportKind",
+      "ReportTimeTotals",
+      "ReportResult",
+      "DetailedPage",
+      "ReportQuery",
+      "CurrencyAmounts",
+      "ReportAmountBreakdown",
+      "ReportAmountType",
+      "UnknownReportAmount",
+      "ReportPageOptions",
+      "ReportDifference",
+      "ReportReconciliation",
+      "ReportWarning"
     ]
   }
 }

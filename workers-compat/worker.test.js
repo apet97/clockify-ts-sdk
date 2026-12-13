@@ -1,4 +1,5 @@
 import { createClockifyClient, isClockifyApiError, verifyClockifyWebhook } from "@apet97/clockify115-sdk";
+import { reportQuery } from "@apet97/clockify115-sdk/report-query";
 import { createSync } from "@apet97/clockify115-sdk/sync";
 import { describe, expect, it } from "vitest";
 
@@ -19,6 +20,25 @@ describe("@apet97/clockify115-sdk on Cloudflare Workers (nodejs_compat)", () => 
     expect(seen.headers.get("x-api-key")).toBe("workers-compat");
     expect(seen.headers.get("x-request-id")).toBeTruthy();
     expect(seen.headers.get("user-agent")).toContain("clockify115-sdk/");
+  });
+
+  it("streams reports with independent currency totals in workerd", async () => {
+    const client = createClockifyClient({
+      apiKey: "workers-compat",
+      fetch: () => Promise.resolve(Response.json({
+        totals: [{ entriesCount: 1, totalAmountByCurrency: [
+          { currency: "USD", amount: 100 }, { currency: "EUR", amount: 200 },
+        ] }],
+        timeentries: [{ _id: "row" }],
+      })),
+    });
+    const report = reportQuery(client.workspace("1".repeat(24)), {
+      from: "2026-03-08", through: "2026-03-08", timeZone: "America/Los_Angeles",
+    });
+    const pages = report.pages();
+    const first = await pages.next();
+    expect(first.value.amounts.byCurrency.map((row) => row.currency)).toEqual(["USD", "EUR"]);
+    expect((await pages.next()).done).toBe(true);
   });
 
   it("surfaces upstream errors as ClockifyApiError", async () => {

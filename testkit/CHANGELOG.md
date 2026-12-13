@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-13
+
+### Added
+
+- Record and replay report filters, weekly dates, rates and per-currency totals with fractional precision.
+- Calculate separate USD and EUR earnings on summary and detailed reports in the multiple-currencies scenario.
+
+### Fixed
+
+- Preserve the observed own-row restriction for a member using historical role profile d.
+
 ## [0.1.0] — 2026-12-13
 
 ### Added
