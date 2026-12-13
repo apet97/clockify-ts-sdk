@@ -396,6 +396,14 @@
       "operations",
       "OperationInputError",
       "searchOperations"
+    ],
+    "./workspace-access": [
+      "readWorkspaceAccess"
+    ],
+    "./capabilities": [
+      "capabilityActions",
+      "canPerform",
+      "capabilitySnapshot"
     ]
   },
   "typeExports": {
@@ -406,6 +414,17 @@
       "ClockifyApi",
       "ClockifyRequestBody",
       "AuditLogAction"
+    ],
+    "./workspace-access": [
+      "WorkspaceAccess"
+    ],
+    "./capabilities": [
+      "Action",
+      "Capability",
+      "CapabilityContext",
+      "CapabilityEntity",
+      "CapabilitySnapshot",
+      "WorkspaceRole"
     ]
   }
 }

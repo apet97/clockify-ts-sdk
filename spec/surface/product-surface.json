@@ -12,7 +12,7 @@
     "sdk": {
       "folder": "wrapper",
       "package": "@apet97/clockify115-sdk",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "node": ">=22.13.0",
       "files": [
         "dist",
@@ -22,6 +22,7 @@
       "publicExports": [
         ".",
         "./bulk",
+        "./capabilities",
         "./compose",
         "./composed-fetch",
         "./create-client",
@@ -50,7 +51,8 @@
         "./updates",
         "./webhook-events",
         "./webhooks",
-        "./with-response"
+        "./with-response",
+        "./workspace-access"
       ],
       "prepublishOnly": "npm run sync && npm run type-check && npm test && npm run clean && npm run build && npm run build:smoke && node ../scripts/pack-consumer-smoke.mjs --package=wrapper",
       "gates": [
@@ -66,7 +68,7 @@
       "package": "@apet97/clockify115-cli",
       "version": "0.2.0",
       "node": ">=22.13.0",
-      "sdkPeer": "^0.3.0",
+      "sdkPeer": "^0.3.0 || ^0.4.0",
       "bins": [
         "clk115",
         "clockify115"
@@ -90,7 +92,7 @@
       "package": "@apet97/clockify115-mcp",
       "version": "0.2.0",
       "node": ">=22.13.0",
-      "sdkPeer": "^0.3.0",
+      "sdkPeer": "^0.4.0",
       "bins": [
         "clockify115-mcp",
         "clockify115-mcp-admin",

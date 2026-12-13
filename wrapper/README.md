@@ -62,6 +62,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Operation receipts](#operation-receipts)
 - [Safe updates](#safe-updates)
 - [Lookups and the running timer](#lookups-and-the-running-timer)
+- [Workspace capabilities](#workspace-capabilities)
 - [Operation catalog](#operation-catalog)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
@@ -1147,6 +1148,19 @@ import { stopRunningEntry } from "@apet97/clockify115-sdk/timer";
 const stopped = await stopRunningEntry(client, { workspaceId, userId });
 console.log(stopped.running ? `stopped ${stopped.entry.id}` : "no timer was running");
 ```
+
+## Workspace capabilities
+
+Pass the known credential role to `withSettings` for one workspace read. Then check an action or take a snapshot locally.
+
+```ts
+const ws = await client.workspace(workspaceId).withSettings("member");
+const decision = ws.can("invoices.list");
+const snapshot = ws.capabilities();
+console.log(decision.status, decision.evidence, Object.keys(snapshot).length);
+```
+
+Missing evidence returns `unknown`. Use `withContext` for an offline context and pass entity state when an action depends on it. The [capabilities guide](../docs/capabilities.md) covers settings, roles, historical cases and the [runnable example](../examples/capabilities.mjs).
 
 ## Operation catalog
 

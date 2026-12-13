@@ -1,6 +1,6 @@
 {
   "name": "@apet97/clockify115-sdk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Unofficial, community-built \u2014 not affiliated with CAKE.com or Clockify. TypeScript SDK for the Clockify API, generated locally from the canonical OpenAPI and wrapped with a publishable package layout.",
   "license": "MIT",
   "author": "Aleksandar Petkovi\u0107 <petkovic.aleksandar037@gmail.com>",
@@ -336,6 +336,26 @@
         "types": "./dist/cjs/operations.d.ts",
         "default": "./dist/cjs/operations.js"
       }
+    },
+    "./workspace-access": {
+      "import": {
+        "types": "./dist/esm/workspace-access.d.ts",
+        "default": "./dist/esm/workspace-access.js"
+      },
+      "require": {
+        "types": "./dist/cjs/workspace-access.d.ts",
+        "default": "./dist/cjs/workspace-access.js"
+      }
+    },
+    "./capabilities": {
+      "import": {
+        "types": "./dist/esm/capabilities.d.ts",
+        "default": "./dist/esm/capabilities.js"
+      },
+      "require": {
+        "types": "./dist/cjs/capabilities.d.ts",
+        "default": "./dist/cjs/capabilities.js"
+      }
     }
   },
   "files": [
@@ -355,7 +375,7 @@
     "pretest": "node ../scripts/ensure-generated-sdk.mjs",
     "pretype-check": "node ../scripts/ensure-generated-sdk.mjs",
     "type-check": "node ../scripts/generate-package-versions.mjs && tsc -p tsconfig.json --noEmit",
-    "build": "node ../scripts/generate-package-versions.mjs && npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && bash scripts/finalize-cjs.sh",
+    "build": "node ../scripts/generate-capabilities.mjs --check && node ../scripts/generate-package-versions.mjs && npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && bash scripts/finalize-cjs.sh",
     "build:smoke": "node scripts/verify-dual-build.mjs && npm run type-check:breaking && npm run test:types",
     "docs": "node ../scripts/generate-package-versions.mjs && typedoc",
     "docs:resources": "tsx scripts/gen-resource-docs.ts",

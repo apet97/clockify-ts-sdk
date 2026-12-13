@@ -5,6 +5,10 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ## [Unreleased]
 
+### Changed
+
+- The SDK peer dependency accepts 0.3.x through 0.4.x.
+
 ## [0.2.0] — 2026-12-11
 
 ### Added

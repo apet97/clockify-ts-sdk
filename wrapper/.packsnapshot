@@ -2,6 +2,8 @@ LICENSE
 README.md
 dist/cjs/bulk.d.ts
 dist/cjs/bulk.js
+dist/cjs/capabilities.d.ts
+dist/cjs/capabilities.js
 dist/cjs/compose.d.ts
 dist/cjs/compose.js
 dist/cjs/composed-fetch.d.ts
@@ -28,6 +30,8 @@ dist/cjs/index.d.ts
 dist/cjs/index.js
 dist/cjs/internal/authenticated-boundary-fetch.d.ts
 dist/cjs/internal/authenticated-boundary-fetch.js
+dist/cjs/internal/capability-data.d.ts
+dist/cjs/internal/capability-data.js
 dist/cjs/internal/host-env.d.ts
 dist/cjs/internal/host-env.js
 dist/cjs/internal/invoice-taxes.d.ts
@@ -1519,8 +1523,12 @@ dist/cjs/webhooks.d.ts
 dist/cjs/webhooks.js
 dist/cjs/with-response.d.ts
 dist/cjs/with-response.js
+dist/cjs/workspace-access.d.ts
+dist/cjs/workspace-access.js
 dist/esm/bulk.d.ts
 dist/esm/bulk.js
+dist/esm/capabilities.d.ts
+dist/esm/capabilities.js
 dist/esm/compose.d.ts
 dist/esm/compose.js
 dist/esm/composed-fetch.d.ts
@@ -1547,6 +1555,8 @@ dist/esm/index.d.ts
 dist/esm/index.js
 dist/esm/internal/authenticated-boundary-fetch.d.ts
 dist/esm/internal/authenticated-boundary-fetch.js
+dist/esm/internal/capability-data.d.ts
+dist/esm/internal/capability-data.js
 dist/esm/internal/host-env.d.ts
 dist/esm/internal/host-env.js
 dist/esm/internal/invoice-taxes.d.ts
@@ -3037,4 +3047,6 @@ dist/esm/webhooks.d.ts
 dist/esm/webhooks.js
 dist/esm/with-response.d.ts
 dist/esm/with-response.js
+dist/esm/workspace-access.d.ts
+dist/esm/workspace-access.js
 package.json

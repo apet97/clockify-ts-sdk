@@ -1,3 +1,4 @@
+import { canPerform, capabilitySnapshot, type Action, type Capability, type CapabilityContext, type CapabilitySnapshot, type WorkspaceRole } from "./capabilities.js";
 import { ensureClient as ensureClientHelper, ensureProject as ensureProjectHelper, ensureTag as ensureTagHelper, type EnsureResult, type NamedRecord } from "./ensure.js";
 import { nameKey } from "./internal/name-key.js";
 import { warnOnce } from "./internal/warn-once.js";
@@ -72,9 +73,45 @@ export class Workspace {
     private readonly client: ClockifyApiClient;
     private readonly resourceCache = new Map<string, unknown>();
 
-    constructor(client: ClockifyApiClient, workspaceId: string) {
+    private context: CapabilityContext = {};
+
+    constructor(client: ClockifyApiClient, workspaceId: string, private readonly transport: Pick<CapabilityContext, "tokenType" | "region"> = {}) {
         this.client = client;
         this.workspaceId = workspaceId;
+    }
+
+    /** Bind an explicit permission context without making a network request. */
+    withContext(context: CapabilityContext): Workspace {
+        const bound = new Workspace(this.client, this.workspaceId, this.transport);
+        bound.context = { ...this.context, ...context };
+        return bound;
+    }
+
+    private permissionContext(context: CapabilityContext): CapabilityContext {
+        const merged = { ...this.context, ...context };
+        for (const key of ["region", "tokenType"] as const) {
+            if (this.transport[key] && merged[key] && this.transport[key] !== merged[key]) return {};
+        }
+        return { ...merged, ...this.transport };
+    }
+
+    /** Read only this workspace. The caller supplies the known role of the credential. */
+    async withSettings(role: WorkspaceRole): Promise<Workspace> {
+        const workspace = await this.workspaces.get();
+        if (workspace.id !== this.workspaceId || !workspace.featureSubscriptionType || !workspace.workspaceSettings) {
+            throw new Error("Workspace settings or plan could not be confirmed.");
+        }
+        return this.withContext({ role, plan: workspace.featureSubscriptionType, settings: workspace.workspaceSettings });
+    }
+
+    /** Predict a single operation locally. Missing evidence returns unknown. */
+    can(action: Action, context: CapabilityContext = {}): Capability {
+        return canPerform(action, this.permissionContext(context));
+    }
+
+    /** Get all action predictions without making requests. */
+    capabilities(context: CapabilityContext = {}): CapabilitySnapshot {
+        return capabilitySnapshot(this.permissionContext(context));
     }
 
     get approvals(): ScopedResource<ApprovalsClient> {
