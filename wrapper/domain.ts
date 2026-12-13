@@ -78,3 +78,4 @@ export {
     roundDuration,
     type DurationSeconds,
 } from "./internal/domain-duration.js";
+export { projectCurrency, projectTasks, type ProjectTask } from "./internal/domain-project.js";
