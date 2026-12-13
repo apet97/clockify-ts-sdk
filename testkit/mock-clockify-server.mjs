@@ -982,6 +982,12 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         const [resource, id, sub, subId] = rest;
         if (rest.length === 0) return method === "GET" ? answer("workspace.get", () => workspace) : unmeasured();
 
+        // Removed fixtures cannot answer a measured read or fall through to a generic list route.
+        if (state.scenarios && method === "GET" && id) {
+            if (resource === "projects" && !state.projects.some((row) => row.id === id)) return "not_found";
+            if (resource === "time-entries" && rest.length === 2 && !state.entries.some((row) => row.id === id)) return "not_found";
+        }
+
         // Read routes that each role was measured on once, in the starting state.
         if (method === "POST" && resource === "reports" && rest.length === 2 && id === "weekly") return answer("report.weekly_own", () => ({ totals: [], groupOne: [] }));
         if (method === "POST" && resource === "reports" && rest.length === 2 && id === "attendance") return answer("report.attendance", () => ({ totals: [], entities: [] }));
