@@ -21,6 +21,7 @@ function capture(label: string) {
         rows: {
             role: WorkspaceRole; plan: string; entity: NonNullable<CapabilityContext["entity"]>;
             settings: string; operationId: string; status: number; case: string;
+            request: { path: string }; response?: { id?: string; projectId?: string; status?: string };
         }[];
     };
 }
@@ -32,10 +33,18 @@ const ws = client.workspace("mock").withContext(context);
 describe("evidence-backed predictions", () => {
     it("predicts four-role outcomes against the second, independently executed run", () => {
         const run = capture("validation-holdout");
+        const task = run.rows.find((r) => r.case === "setup" && r.operationId === "addTaskOnProject")?.response;
+        expect(task).toMatchObject({ status: "ACTIVE" });
         const observed = new Map<string, Set<string>>();
         for (const row of run.rows.filter((item) => item.case === "probe")) {
             const op = findOperation(row.operationId)!;
-            const prediction = ws.can(op.name, { role: row.role, settings: run.settings[row.settings]!, entity: row.entity });
+            const params = { role: row.role, settings: run.settings[row.settings]!, entity: row.entity };
+            if (["tasks.update", "tasks.updateCostRate", "tasks.updateBillableRate"].includes(op.name)) {
+                expect(row.request.path).toContain(`/projects/${task!.projectId}/tasks/${task!.id}`);
+                expect(ws.can(op.name, params).status).toBe("unknown");
+                params.entity = { ...params.entity, taskStatus: "ACTIVE" };
+            }
+            const prediction = ws.can(op.name, params);
             expect(prediction.status).toBe(row.status === 403 ? "restricted" : row.status >= 200 && row.status < 300 ? "supported" : "unknown");
             expect(prediction.evidence).toBe("observed");
             expect(prediction.source).toMatch(/capabilities-(measure|verify)-/);
@@ -61,7 +70,9 @@ describe("evidence-backed predictions", () => {
             expect(snapshot["projects.create"].status).toBe("supported");
             expect(snapshot["tasks.update"].status).toBe("unknown");
             expect(snapshot["files.uploadImage"].status).toBe("unknown");
-            expect(bound.can("tasks.update", { entity: { archived: false, visibility: "public", managed: false } }).status).toBe("supported");
+            const entity = { archived: false, visibility: "public", managed: false } as const;
+            expect(bound.can("tasks.update", { entity }).status).toBe("unknown");
+            expect(bound.can("tasks.update", { entity: { ...entity, taskStatus: "ACTIVE" } }).status).toBe("supported");
             expect(mock.requests).toHaveLength(1);
         } finally {
             await mock.close();
@@ -79,8 +90,15 @@ describe("evidence-backed predictions", () => {
         expect(ws.can("timeEntries.create", past).reason).toMatch(/locked/);
         expect(ws.can("timeEntries.create", { ...past, role: "owner" }).status).toBe("supported");
         const archived = { ...own, project: true, visibility: "public", archived: true } as const;
-        expect(ws.can("timeEntries.create", { entity: archived }).reason).toMatch(/archived/);
-        expect(ws.can("timeEntries.create", { role: "owner", entity: archived }).status).toBe("supported");
+        // The early baseline's archive PUT made the project private. Only the
+        // later four-role comparison kept the archived project public.
+        const settings = Object.values(capture("entities-public-entries").settings)[0]!;
+        expect(ws.can("timeEntries.create", { settings, entity: archived }).reason).toMatch(/archived/);
+        expect(ws.can("timeEntries.create", { settings, role: "owner", entity: archived }).status).toBe("supported");
+        for (const role of ["owner", "member"] as const) {
+            expect(ws.can("timeEntries.create", { role, entity: archived }).status).toBe("unknown");
+            expect(ws.can("timeEntries.create", { role, entity: { ...archived, visibility: "private" } }).status).toBe("unknown");
+        }
         expect(ws.can("timeEntries.create", { entity: { ...own, approved: true } }).status).toBe("unknown");
     });
 

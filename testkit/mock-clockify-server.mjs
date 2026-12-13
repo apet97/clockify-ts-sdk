@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 
 export function createMockClockifyServer(options = {}) {
     const workspaceId = options.workspaceId ?? process.env.CLOCKIFY_MOCK_WORKSPACE_ID ?? "000000000000000000000001";
@@ -661,10 +662,49 @@ function isoDuration(startIso, endIso) {
     return "PT" + (h ? h + "H" : "") + (m ? m + "M" : "") + (s || (!h && !m) ? s + "S" : "");
 }
 
-// Synthetic earned amounts for multiple-currencies only. The wire shapes come from
+function fieldInstant(value) {
+    return typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
+}
+
+const fieldTimestamp = (value) => new Date(value).toISOString().replace(".000Z", "Z");
+const fieldStopTypes = new Set(["CHECKBOX", "TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE"]);
+
+// The entry-field controls use synthetic times, descriptions and field values.
+// Only an explicit WORKSPACE value on the per-user route was measured.
+function entryFieldInput(body, field, perUser) {
+    if (!body || !fieldInstant(body.start) || typeof body.description !== "string" || !body.description.trim() ||
+        Object.keys(body).some((key) => !["start", "end", "description", "projectId", "customFields"].includes(key))) return;
+    const timer = body.end === undefined;
+    const supplied = body.customFields !== undefined;
+    if (timer ? perUser || (!field.required && !fieldStopTypes.has(field.type)) :
+        !fieldInstant(body.end) || Date.parse(body.end) <= Date.parse(body.start)) return;
+    if (!supplied) return { timer, supplied };
+    if (!perUser || !field.required || !Array.isArray(body.customFields) || body.customFields.length !== 1) return;
+    const [item] = body.customFields;
+    if (item?.customFieldId !== field.id || item.sourceType !== "WORKSPACE" || Object.keys(item).length !== 3) return;
+    const { value } = item;
+    if (!fixtureFieldValue(field, value)) return;
+    return { timer, supplied, value };
+}
+
+// Only fixtures of the measured shape are accepted. This is not a general
+// validator for all values Clockify might accept on these routes.
+function fixtureFieldValue(field, value) {
+    switch (field.type) {
+        case "TXT": return typeof value === "string" && Boolean(value.trim());
+        case "NUMBER": return Number.isFinite(value);
+        case "LINK": return typeof value === "string" && URL.canParse(value) && new URL(value).protocol === "https:";
+        case "DROPDOWN_SINGLE": return typeof value === "string" && value === field.allowedValues?.[0];
+        case "DROPDOWN_MULTIPLE": return Array.isArray(value) && isDeepStrictEqual(value, field.allowedValues);
+        case "CHECKBOX": return typeof value === "boolean";
+        default: return false;
+    }
+}
+
+// Synthetic earned amounts for the pricing fixtures. The wire shapes come from
 // reports-shape-20261213035458398 and reports-rates-20261213035604129. Never combine
 // amounts across currencies or substitute a project's current rate for an unknown entry rate.
-function fixtureEarnings(rows, total) {
+function fixtureEarnings(rows, total, displayWhole) {
     const pricedSeconds = new Map();
     for (const row of rows) {
         if (!row.currency) {
@@ -678,10 +718,111 @@ function fixtureEarnings(rows, total) {
     if (!pricedSeconds.size) return {};
     const amountByCurrency = Array.from(pricedSeconds, ([currency, units]) => ({ currency, amount: units / 3600 }));
     const one = amountByCurrency.length === 1 ? amountByCurrency[0] : undefined;
-    const amounts = [{ type: "EARNED", value: one?.amount, amountByCurrency }];
+    // reports-rounding-nearest-15-20261213044720622 retains a fractional global total and
+    // rounds EARNED by currency. Sum the original rate-seconds before rounding a measure.
+    const displayed = displayWhole
+        ? amountByCurrency.map(({ currency, amount }) => ({ currency, amount: Math.round(amount) }))
+        : amountByCurrency;
+    const amounts = [{ type: "EARNED", value: one && (total ? one.amount : displayed[0].amount), amountByCurrency: displayed }];
     return total
         ? { amounts, totalAmountByCurrency: amountByCurrency, totalAmount: one?.amount ?? null }
         : { amounts, currency: one?.currency, amount: one?.amount };
+}
+
+// reports-measures-20261213050121455 and reports-measures-rounded-20261213091208931.
+// Only EARNED returned positive billable seconds. Keep the observations local
+// to the two measured owner fixtures with separate days and one USD project.
+function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
+    const { amountShown, dateRangeStart, dateRangeEnd, rounding } = body;
+    const projectId = body.projects?.ids?.[0];
+    const from = Date.parse(dateRangeStart), through = Date.parse(dateRangeEnd);
+    if (typeof projectId !== "string" || !projectId || typeof dateRangeStart !== "string" || typeof dateRangeEnd !== "string" ||
+        typeof rounding !== "boolean" || !(from < through) || workspace.currencies.length !== 1 || workspace.currencies[0].code !== "USD") return;
+    if (kind === "weekly" && (from % 86400000 || through - from !== 7 * 86400000 - 1)) return;
+    const { page, pageSize } = body.detailedFilter ?? {};
+    if (kind === "detailed" && (!Number.isInteger(page) || page < 1 || page > 2147483647 ||
+        !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000)) return;
+    const filters = {
+        summary: { groups: ["PROJECT"] }, detailed: { page, pageSize }, weekly: { group: "USER", subgroup: "TIME" },
+    };
+    if (!isDeepStrictEqual(body, {
+        amountShown, dateRangeStart, dateRangeEnd, timeZone: "UTC", rounding, [kind + "Filter"]: filters[kind],
+        users: { ids: [userId], contains: "CONTAINS" }, projects: { ids: [projectId], contains: "CONTAINS" },
+    })) return;
+    const project = state.projects.find((row) => row.id === projectId);
+    if (project?.public !== true || project.archived !== false || project.workspaceId !== workspace.id) return;
+    const entries = state.entries.filter((row) => row.userId === userId && row.projectId === projectId &&
+        Date.parse(row.timeInterval.start) >= from && Date.parse(row.timeInterval.start) < through);
+    const usd = (rate, amount) => rate?.currency === "USD" && rate.amount === amount;
+    if (entries.length !== 2 || entries[0].id === entries[1].id || entries[0].billable === entries[1].billable ||
+        entries.some((row) => row.workspaceId !== workspace.id || row.type !== "REGULAR" || row.isLocked !== false ||
+            row.taskId || row.tagIds?.length || row.approvalRequestId || typeof row.billable !== "boolean" ||
+            typeof row.timeInterval.end !== "string" ||
+            !usd(row.hourlyRate, row.billable ? 7200 : 0) || !usd(row.costRate, 4800))) return;
+    const seconds = (row) => (Date.parse(row.timeInterval.end) - Date.parse(row.timeInterval.start)) / 1000;
+    const full = !rounding && entries.every((row) => seconds(row) === 3600);
+    const short = state.reportRounding === "nearest-15" && entries.every((row) => seconds(row) === (row.billable ? 1349 : 1801));
+    if (!full && !short) return;
+    const dayOf = (row) => new Date(row.timeInterval.start).toISOString().slice(0, 10);
+    if (dayOf(entries[0]) === dayOf(entries[1])) return;
+
+    const hidden = amountShown === "HIDE_AMOUNT", earned = amountShown === "EARNED";
+    const round = rounding ? reportRounder(state.reportRounding) : undefined;
+    let aggregate = 0;
+    const rows = entries.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start)).map((entry) => {
+        const row = reportRow(entry, false, round);
+        row.currency = "USD";
+        row.tagIds = entry.tagIds ?? null;
+        row.timeInterval.timeZone = entry.timeInterval.timeZone;
+        // Preserve the observed scalar, including the fractional residue on
+        // unrounded PROFIT. The itemized amount and each detail row are whole.
+        const income = entry.hourlyRate.amount * row.timeInterval.duration / 3600;
+        const cost = entry.costRate.amount * row.timeInterval.duration / 3600;
+        const raw = amountShown === "COST" ? cost : amountShown === "PROFIT" ? income - cost : income;
+        aggregate += raw;
+        if (!hidden || kind === "weekly") row.amount = Math.round(raw);
+        if (!hidden) {
+            row.costRate = entry.costRate.amount;
+            // PROFIT carries a cost rate but no rate field.
+            if (amountShown !== "PROFIT") row.rate = earned ? entry.hourlyRate.amount : row.costRate;
+        }
+        return row;
+    });
+    const totalTime = rows.reduce((sum, row) => sum + row.timeInterval.duration, 0);
+    const totalBillableTime = earned ? rows.find((row) => row.billable).timeInterval.duration : 0;
+    const usdAmount = (amount) => [{ currency: "USD", amount }];
+    const amounts = (value) => hidden ? [] : [{ type: amountShown, value, amountByCurrency: usdAmount(Math.round(aggregate)) }];
+    const totals = [{
+        _id: "", totalTime, totalBillableTime, entriesCount: rows.length, amounts: amounts(aggregate), numOfCurrencies: 1,
+        totalAmount: hidden ? 0 : aggregate, totalAmountByCurrency: hidden ? {} : usdAmount(aggregate),
+    }];
+    if (kind === "detailed") return { totals, timeentries: rows.slice((page - 1) * pageSize, page * pageSize) };
+    const group = { duration: totalTime, amounts: amounts(Math.round(aggregate)) };
+    const projectGroup = { ...group, _id: projectId, name: project.name };
+    if (kind === "summary") return { totals, groupOne: [{ ...projectGroup, currency: "USD", ...(!hidden && { amount: aggregate }) }] };
+
+    // In both owner-only weekly captures, HIDE_AMOUNT cleared the totals but
+    // retained day and group amounts. The EARNED user days excluded nonbillable
+    // entries, while their project children and total durations included them.
+    const days = (user) => Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(from + index * 86400000).toISOString().slice(0, 10);
+        const row = rows.find((item) => dayOf(item) === date && (!user || !earned || item.billable));
+        return row ? { date, duration: row.timeInterval.duration, amount: row.amount, amountByCurrency: usdAmount(row.amount) }
+            : { date, duration: 0, amount: 0 };
+    });
+    return { totals, groupOne: [{
+        ...group, _id: userId, name: rows[0].userName, amount: aggregate, days: days(true),
+        children: [{ ...projectGroup, amount: aggregate, days: days(false) }],
+    }] };
+}
+
+// Round each finished row before grouping or paging, including rows that round to zero.
+// The seeder validates the profile. The workspace's enabled flag was false in the captures.
+function reportRounder(profile) {
+    const [mode, minutes] = profile.split("-");
+    const step = Number(minutes) * 60;
+    const round = { nearest: Math.round, up: Math.ceil, down: Math.floor }[mode];
+    return (seconds) => round(seconds / step) * step;
 }
 
 function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = false, userTimeZone = "UTC", entryListWindow = "instant" }) {
@@ -703,7 +844,10 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
     const at = (offsetDays, hour) => new Date(dayStart + offsetDays * 86400000 + hour * 3600000).toISOString().replace(/\.\d{3}Z$/, "Z");
     let counter = 0;
     const nextId = () => (++counter).toString(16).padStart(24, "f".repeat(8) + "0".repeat(16)).slice(-24);
-    const settings = mockWorkspaceSettings(profile);
+    const lockSnapshot = roleProfile.lockSnapshot;
+    const fieldControl = roleProfile.entryField;
+    const fieldTimers = new WeakMap();
+    const settings = lockSnapshot ? structuredClone(lockSnapshot) : mockWorkspaceSettings(profile);
     const workspace = {
         id: workspaceId,
         name: "Mock Workspace",
@@ -909,11 +1053,15 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             user: state.users.filter((user) => user.id === item.userId).map((user) => ({ id: user.id, name: user.name, email: user.email, status: user.status }))[0] ?? null,
         };
     };
-    const reportRow = (item, earned) => {
+    const reportRow = (item, earned, round) => {
         const projectRow = state.projects.find((row) => row.id === item.projectId);
         const taskRow = tasks.find((row) => row.id === item.taskId);
         const end = item.timeInterval.end ?? new Date().toISOString();
-        const duration = Math.round((Date.parse(end) - Date.parse(item.timeInterval.start)) / 1000);
+        const start = Date.parse(item.timeInterval.start);
+        const elapsed = Math.round((Date.parse(end) - start) / 1000);
+        const adjust = round && item.timeInterval.end && Number.isSafeInteger(elapsed) && elapsed >= 0;
+        const duration = adjust ? round(elapsed) : elapsed;
+        const reportedEnd = adjust ? new Date(start + duration * 1000).toISOString().replace(".000Z", "Z") : item.timeInterval.end;
         const currency = item.hourlyRate?.currency;
         const rate = item.billable ? item.hourlyRate?.amount : 0;
         return {
@@ -935,10 +1083,10 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             isLocked: false,
             approvalRequestId: null,
             type: "REGULAR",
-            timeInterval: { start: item.timeInterval.start, end: item.timeInterval.end, duration },
+            timeInterval: { start: item.timeInterval.start, end: reportedEnd, duration },
             ...(earned && item.timeInterval.end && typeof item.billable === "boolean" && /^[A-Z]{3}$/.test(currency)
                 && Number.isSafeInteger(rate) && Number.isSafeInteger(rate * duration)
-                && { currency, rate, amount: rate * duration / 3600 }),
+                && { currency, rate, amount: state.reportRounding ? Math.round(rate * duration / 3600) : rate * duration / 3600 }),
         };
     };
 
@@ -1018,7 +1166,10 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         }
 
         // Read routes that each role was measured on once, in the starting state.
-        if (method === "POST" && resource === "reports" && rest.length === 2 && id === "weekly") return answer("report.weekly_own", () => ({ totals: [], groupOne: [] }));
+        const measureFixture = state.reportRounding !== undefined && !state.scenarios?.includes("multiple-currencies");
+        if (method === "POST" && resource === "reports" && rest.length === 2 && id === "weekly" && !(measureFixture && owner)) {
+            return answer("report.weekly_own", () => ({ totals: [], groupOne: [] }));
+        }
         if (method === "POST" && resource === "reports" && rest.length === 2 && id === "attendance") return answer("report.attendance", () => ({ totals: [], entities: [] }));
         if (method === "POST" && resource === "reports" && rest.length === 3 && id === "expenses" && sub === "detailed") return answer("report.expenses_detailed", () => ({ totals: [], expenses: [] }));
         if (method === "GET" && resource === "holidays" && rest.length === 2 && id === "in-period") return answer("holidays.in_period_own", () => list(state.holidays));
@@ -1034,7 +1185,8 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         }
         if (method === "GET" && resource === "clients" && rest.length === 2 && state.clients.some((item) => item.id === id)) return answer("client.get", () => state.clients.find((item) => item.id === id));
         if (method === "GET" && resource === "projects" && rest.length === 3 && sub === "custom-fields" && kindOf(id) !== "hidden") {
-            const fields = state.scenarios?.includes("required-custom-fields") ? state.customFields.filter((item) => item.required) : [];
+            const fields = state.scenarios?.includes("required-custom-fields")
+                ? state.customFields.filter((item) => item.required || (fieldControl && item.id === FX.customField.id && kindOf(id) === "public")) : [];
             return answer("project.custom_fields_joined", () => list(fields));
         }
         if (method === "GET" && resource === "entities" && rest.length === 2 && id === "updated") return answer("entities.updated", () => list([]));
@@ -1307,13 +1459,88 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             }
         }
 
+        // capabilities-entry-field-measure[-project][-optional] in
+        // spec/evidence/cassettes/elevation. Keep unmeasured controls out of
+        // the generic owner mock, including changed or seeded running entries.
+        const unmeasuredField = () => {
+            res.mockDerived = "unmeasured_custom_field";
+            return "not_found";
+        };
+        const currentEntryField = (projectId) => {
+            const field = state.customFields.find((item) => item.id === FX.customField.id);
+            const project = state.projects.find((item) => item.id === projectId);
+            if (!field || url.search || workspace.featureSubscriptionType !== "TRIAL" ||
+                Object.entries(fieldControl.settings).some(([key, value]) => !isDeepStrictEqual(workspace.workspaceSettings[key], value)) ||
+                field.workspaceId !== workspaceId || field.type !== fieldControl.type || field.entityType !== "TIMEENTRY" ||
+                typeof field.required !== "boolean" || field.status !== "VISIBLE" || field.onlyAdminCanEdit ||
+                !isDeepStrictEqual(field.allowedValues, fieldControl.allowedValues) ||
+                (field.type === "CHECKBOX" ? field.workspaceDefaultValue !== null : field.workspaceDefaultValue != null) ||
+                field.projectDefaultValues?.length || state.customFields.some((item) => item !== field && item.entityType === "TIMEENTRY") ||
+                (projectId !== undefined && (project?.workspaceId !== workspaceId || project.public !== true || project.archived !== false))) return;
+            return field;
+        };
         const createEntry = async (ownerId) => {
             const body = await readBody(req);
+            if (fieldControl) {
+                const field = currentEntryField(body?.projectId);
+                const input = field && entryFieldInput(body, field, resource === "user");
+                if (!input || ownerId !== userId || (input.timer && state.entries.some((item) => !item.timeInterval.end))) return unmeasuredField();
+                if (field.required && !input.timer && !input.supplied) {
+                    const kind = field.type === "TXT" ? "text" : field.type.toLowerCase();
+                    return refuse(400, { code: 501 }, "entry.omitted_required_" + kind, "required_custom_field");
+                }
+                const record = entry(nextId(), body.description, ownerId, fieldTimestamp(body.start), input.timer ? null : fieldTimestamp(body.end),
+                    body.projectId ?? null, null);
+                record.tagIds = null;
+                record.customFieldValues = [{ customFieldId: field.id, ...(input.supplied && { value: input.value }) }];
+                if (input.timer) fieldTimers.set(record, { entry: structuredClone(record), required: field.required });
+                state.entries.push(record);
+                res.mockCase = input.timer ? (field.required ? "timer.omitted_required_field" : "timer.omitted_optional_field") :
+                    input.supplied ? "entry.supplied_required_field" : "entry.omitted_optional_field";
+                res.mockDerived = field.required ? "required_custom_field" : "optional_custom_field";
+                json(res, 201, record);
+                return "handled";
+            }
+            if (lockSnapshot) {
+                // The controls cover only described one-minute own entries on an
+                // active public project. Unmeasured requests must not fall through
+                // to the permissive owner mock or to the historical role matrix.
+                const project = state.projects.find((row) => row.id === body?.projectId);
+                const task = tasks.find((row) => row.id === body?.taskId);
+                const cutoff = Date.parse(lockSnapshot.lockTimeEntries);
+                const start = Date.parse(body?.start);
+                const end = Date.parse(body?.end);
+                if (resource !== "time-entries" || ownerId !== userId || url.search || workspace.featureSubscriptionType !== "TRIAL" ||
+                    !isDeepStrictEqual(workspace.workspaceSettings, lockSnapshot) ||
+                    project?.workspaceId !== workspaceId || project.public !== true || project.archived !== false ||
+                    (body.taskId !== undefined && (task?.projectId !== project.id || task.status !== "ACTIVE" ||
+                        (task.workspaceId !== undefined && task.workspaceId !== workspaceId))) ||
+                    typeof body.description !== "string" || !body.description.trim() ||
+                    Object.keys(body).some((k) => !["projectId", "taskId", "description", "start", "end"].includes(k)) ||
+                    ![-120000, 0, 120000].includes(start - cutoff) || end - start !== 60000 ||
+                    ![body.start, body.end].every((s) => typeof s === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(s))) {
+                    res.mockDerived = "unmeasured_lock_control";
+                    return "not_found";
+                }
+                const locked = start < cutoff;
+                const rule = lockSnapshot.automaticLock ? "automatic_lock" : "fixed_lock";
+                if (locked && !owner) return refuse(403, { code: 1003 }, "entry.create_locked", rule);
+                const isoInstant = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
+                const record = entry(nextId(), body.description, userId, isoInstant(start), isoInstant(end),
+                    project.id, body.taskId ?? null);
+                record.isLocked = locked;
+                record.tagIds = null;
+                state.entries.push(record);
+                res.mockCase = locked ? "entry.create_locked" : "entry.create_unlocked";
+                res.mockDerived = rule;
+                json(res, 201, record);
+                return "handled";
+            }
             const kind = body.projectId ? kindOf(body.projectId) : null;
             if (body.projectId && kind === null) return refuse(400, { message: "Project doesn't belong to Workspace", code: 501 }, null);
             const complete = body.end != null;
             // Opt-in elevation scenarios only. See capabilities-locked-20261213022453367 and
-            // capabilities-baseline-20261213022839566. Neither probe covered timers or delegated writes.
+            // capabilities-entities-public-entries-20261213055206598. Limit these rules to finished, unassigned own entries.
             const finishedOwn = ownerId === userId && complete && !body.taskId;
             const target = state.scenarios && body.projectId ? state.projects.find((row) => row.id === body.projectId) : null;
             const locked = state.scenarios?.includes("locked") && finishedOwn &&
@@ -1459,6 +1686,22 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 if (changes.length === 0 || changes.some(({ record }) => record?.userId !== userId)) return unmeasured();
                 return answer("entries.bulk_edit_own", () => changes.map(({ change, record }) => changeEntry(record, change)));
             }
+            if (method === "PATCH" && fieldControl) {
+                const body = await readBody(req);
+                const running = state.entries.filter((item) => !item.timeInterval.end);
+                const [timer] = running;
+                const started = fieldTimers.get(timer);
+                const field = currentEntryField(timer?.projectId ?? undefined);
+                if (id !== userId || running.length !== 1 || !started || !isDeepStrictEqual(started.entry, timer) ||
+                    !field || started.required !== field.required || !fieldStopTypes.has(field.type) ||
+                    !fieldInstant(body?.end) || Object.keys(body).length !== 1 ||
+                    Date.parse(body.end) <= Date.parse(timer.timeInterval.start)) return unmeasuredField();
+                if (field.required) return refuse(400, { code: 501 }, "timer.stop_omitted_required_field", "required_custom_field");
+                res.mockCase = "timer.stop_omitted_optional_field";
+                res.mockDerived = "optional_custom_field";
+                json(res, 200, changeEntry(timer, { end: fieldTimestamp(body.end) }));
+                return "handled";
+            }
             if (method === "PATCH" && id === userId) {
                 const running = state.entries.find((item) => item.userId === userId && !item.timeInterval.end);
                 const body = await readBody(req);
@@ -1476,7 +1719,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             return unmeasured();
         }
 
-        if (resource === "reports" && rest.length === 2 && method === "POST" && (id === "detailed" || id === "summary")) {
+        if (resource === "reports" && rest.length === 2 && method === "POST" && ["detailed", "summary", "weekly"].includes(id)) {
             const body = await readBody(req);
             // Kept on the served request, so that a check can read the period and grouping that were asked for.
             res.mockBody = body;
@@ -1485,33 +1728,49 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             const everyone = cases.get("report.detailed_everyone");
             const seesOthers = !everyone || !String(everyone.observed ?? "").includes("own_rows_only");
             const asksForAmounts = body.amountShown !== "HIDE_AMOUNT" && cases.has("report.summary_amounts");
-            const caseId = asksForAmounts ? "report.summary_amounts" : id === "summary" ? "report.summary_own" : ownOnly ? "report.detailed_own" : "report.detailed_everyone";
+            const caseId = id === "weekly" ? "report.weekly_own" : asksForAmounts ? "report.summary_amounts" :
+                id === "summary" ? "report.summary_own" : ownOnly ? "report.detailed_own" : "report.detailed_everyone";
+            const configured = state.reportRounding !== undefined;
+            if (measureFixture && cases.get(caseId)?.status === 200 &&
+                ["COST", "PROFIT", "EARNED", "HIDE_AMOUNT"].includes(body.amountShown)) {
+                const measured = owner && fixtureMeasure(body, id, workspace, userId, state, reportRow);
+                if (measured) return answer(caseId, () => measured, { derived: "owner_report_measure" });
+                if (body.amountShown === "COST" || body.amountShown === "PROFIT") {
+                    res.mockDerived = "unmeasured_report_measure";
+                    return "not_found";
+                }
+            }
+            if (id === "weekly") return answer(caseId, () => ({ totals: [], groupOne: [] }));
             return answer(caseId, () => {
+                const priced = configured || state.scenarios?.includes("multiple-currencies");
+                const round = configured && body.rounding === true ? reportRounder(state.reportRounding) : undefined;
                 let rows = state.entries.filter((item) => item.userId === userId || seesOthers);
                 if (ids.length) rows = rows.filter((item) => ids.includes(item.userId) === (body.users?.contains !== "DOES_NOT_CONTAIN"));
                 if (body.dateRangeStart) rows = rows.filter((item) => Date.parse(item.timeInterval.start) >= Date.parse(body.dateRangeStart));
-                if (body.dateRangeEnd) rows = rows.filter((item) => Date.parse(item.timeInterval.start) <= Date.parse(body.dateRangeEnd));
+                if (body.dateRangeEnd) {
+                    const end = Date.parse(body.dateRangeEnd);
+                    rows = rows.filter((item) => configured ? Date.parse(item.timeInterval.start) < end : Date.parse(item.timeInterval.start) <= end);
+                }
                 const projectIds = body.projects?.ids ?? [];
                 if (projectIds.length) rows = rows.filter((item) => projectIds.includes(item.projectId));
                 const taskIds = body.tasks?.ids ?? [];
                 if (taskIds.length) rows = rows.filter((item) => taskIds.includes(item.taskId));
                 if (body.description) rows = rows.filter((item) => item.description.toLowerCase().includes(String(body.description).toLowerCase()));
-                const multi = state.scenarios?.includes("multiple-currencies");
-                const earned = multi && (body.amountShown === undefined || body.amountShown === "EARNED");
-                if (multi && body.withoutDescription === true) rows = rows.filter((item) => item.description === "");
-                if (multi && typeof body.billable === "boolean") rows = rows.filter((item) => item.billable === body.billable);
-                if (multi && body.tags?.contains === "CONTAINS" && body.tags.containedInTimeentry === "CONTAINS" && body.tags.ids?.length) {
+                const earned = priced && (body.amountShown === undefined || body.amountShown === "EARNED");
+                if (priced && body.withoutDescription === true) rows = rows.filter((item) => item.description === "");
+                if (priced && typeof body.billable === "boolean") rows = rows.filter((item) => item.billable === body.billable);
+                if (priced && body.tags?.contains === "CONTAINS" && body.tags.containedInTimeentry === "CONTAINS" && body.tags.ids?.length) {
                     rows = rows.filter((item) => item.tagIds?.some((tag) => body.tags.ids.includes(tag)));
                 }
-                let reportRows = rows.map((item) => reportRow(item, earned));
-                if (multi && body.clients?.contains === "CONTAINS" && body.clients.ids?.length) {
+                let reportRows = rows.map((item) => reportRow(item, earned, round));
+                if (priced && body.clients?.contains === "CONTAINS" && body.clients.ids?.length) {
                     reportRows = reportRows.filter((item) => body.clients.ids.includes(item.clientId));
                 }
                 const totalTime = reportRows.reduce((sum, item) => sum + item.timeInterval.duration, 0);
-                const totalBillableTime = multi ? reportRows.reduce((sum, item) => sum + (item.billable ? item.timeInterval.duration : 0), 0) : 0;
+                const totalBillableTime = priced ? reportRows.reduce((sum, item) => sum + (item.billable ? item.timeInterval.duration : 0), 0) : 0;
                 const totals = [{
                     _id: "", totalTime, totalBillableTime, entriesCount: reportRows.length, totalAmount: null, amounts: [],
-                    ...(earned && { numOfCurrencies: workspace.currencies.length, ...fixtureEarnings(reportRows, true) }),
+                    ...(earned && { numOfCurrencies: workspace.currencies.length, ...fixtureEarnings(reportRows, true, configured) }),
                 }];
                 if (id === "detailed") {
                     const { page: number = 1, pageSize = 50 } = body.detailedFilter ?? {};
@@ -1524,13 +1783,13 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                     const buckets = new Map();
                     for (const item of items) {
                         const [key, name] = keyOf(item, groups[depth]);
-                        if (!buckets.has(key)) buckets.set(key, { _id: key, name, duration: 0, amount: multi ? undefined : 0, amounts: [], items: [] });
+                        if (!buckets.has(key)) buckets.set(key, { _id: key, name, duration: 0, amount: priced ? undefined : 0, amounts: [], items: [] });
                         const bucket = buckets.get(key);
                         bucket.duration += item.timeInterval.duration;
                         bucket.items.push(item);
                     }
                     return [...buckets.values()].map(({ items: inner, ...bucket }) => {
-                        if (earned) Object.assign(bucket, fixtureEarnings(inner, false));
+                        if (earned) Object.assign(bucket, fixtureEarnings(inner, false, configured));
                         const children = group(inner, depth + 1);
                         return children ? { ...bucket, children } : bucket;
                     });

@@ -10,6 +10,7 @@ const constructors = {
     addon: ids.addonId, assignment: ids.assignmentId, balanceAssignment: ids.balanceAssignmentId,
     category: ids.categoryId, expense: ids.expenseId, file: ids.fileId, holiday: ids.holidayId,
     invoice: ids.invoiceId, policy: ids.policyId, request: ids.requestId, webhook: ids.webhookId, currency: ids.currencyId,
+    group: ids.groupId, template: ids.templateId, sharedReport: ids.sharedReportId, approvalRequest: ids.approvalRequestId,
 } satisfies { [K in ids.EntityKind]: (value: string) => ids.EntityId<K> };
 
 const kinds = Object.keys(constructors) as ids.EntityKind[];
@@ -17,6 +18,31 @@ const hexDigit = fc.constantFrom(...Array.from("0123456789abcdefABCDEF"));
 const rawId = fc.string({ unit: hexDigit, minLength: 24, maxLength: 24 });
 
 describe("Clockify entity IDs", () => {
+    it("keeps both corrected invoice payment examples intact without widening hexadecimal IDs", () => {
+        // spec/corrected/clockify.corrected.openapi.yaml PaymentId and InvoicePaymentsResponse
+        const path = "56p687e29ae1f428e7ebe456";
+        const response = "78a687e29ae1f428e7ebe303";
+        expect(ids.paymentId(path)).toBe(path);
+        expect(ids.parsePaymentId(JSON.parse(JSON.stringify(response)))).toBe(response);
+        expect(() => ids.invoiceId(path)).toThrow(TypeError);
+        for (const value of [null, undefined, {}, 123, path.slice(1), path + "0", ...["\n", "/", ".", "?", "%", " ", "１"]
+            .map((part) => path.slice(0, -1) + part)]) {
+            expect(() => ids.parsePaymentId(value)).toThrow(TypeError);
+        }
+    });
+
+    it("distinguishes dotted expense receipt keys from ordinary file IDs and rejects path fragments", () => {
+        const value = "x".repeat(35) + ".png";
+        expect(ids.parseReceiptFileId(value)).toBe(value);
+        expect(ids.receiptFileId(value)).toBe(value);
+        expect(() => ids.fileId(value)).toThrow(TypeError);
+        for (const input of [null, undefined, {}, "0".repeat(24), "a".repeat(39), value.slice(1),
+            "." + value.slice(1), value.slice(0, -1) + ".", value.slice(0, -1) + "\n",
+            ...["/", "\\", "?", "#", "%", "."].map((c) => value.slice(0, 34) + c + value.slice(35))]) {
+            expect(() => ids.parseReceiptFileId(input)).toThrow(TypeError);
+        }
+    });
+
     it("keeps testkit identifiers usable as ordinary keys across a JSON round trip", () => {
         const { workspaceId, userId, fixtures, state } = seedWorkspace({ scenarios: ["required-custom-fields"] });
         const wire = {

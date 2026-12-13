@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-13
+
+- Replay six observed lock schedules and four report rounding profiles through the workspace seeder.
+- Match the owner's summary, detailed and weekly amounts for two recorded USD entry pairs. Keep the rounded currency amounts and fractional totals separate.
+- Select text, number, link, checkbox or either dropdown type for the standalone required-field scenario. Replay four-role omissions and saved per-user values. Preserve the difference between false and a missing value.
+- Preserve report measures and workspace settings in cassettes. Support scoped expense forms, invoice line numbers, repeated entry IDs and webhook operations. Leave file content and signing values out of the recordings.
+- Verify offline replay of the expanded workspace recordings, including failed requests.
+
 ## [0.3.0] — 2026-12-13
 
 ### Added

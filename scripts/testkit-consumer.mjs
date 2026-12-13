@@ -77,6 +77,17 @@ for (const format of ["mjs", "cjs"]) {
         const response = await fetch(url + "/workspaces/" + mock.workspaceId, { redirect: "error" });
         assert.equal(response.status, 200);
         assert.equal((await response.json()).id, mock.workspaceId);
+
+        const locked = kit.seedWorkspace({ role: "member", scenarios: ["locked"], lockSchedule: "weekly" });
+        t.after(() => locked.close());
+        const endpoint = await locked.listen() + "/workspaces/" + locked.workspaceId;
+        const snapshot = await (await fetch(endpoint, { redirect: "error" })).json();
+        assert.equal(snapshot.workspaceSettings.automaticLock.type, "WEEKLY");
+        assert.equal(snapshot.workspaceSettings.lockTimeEntries, "2026-12-07T08:00:00Z");
+        const currency = kit.seedWorkspace({ scenarios: ["multiple-currencies"], reportRounding: "nearest-10" });
+        t.after(() => currency.close());
+        assert.deepEqual(currency.workspace.currencies.map((v) => v.code).sort(), ["EUR", "USD"]);
+        assert.equal(currency.state.reportRounding, "nearest-10");
     });
 }
 `);
@@ -90,6 +101,10 @@ import type { MockClockifyServer } from "${name}/server";
 import type { SeededWorkspace } from "${name}/scenarios";
 import { createReplay } from "${name}/cassettes";
 const mock = kit.seedWorkspace();
+const weekly = kit.seedWorkspace({ role: "member", scenarios: ["locked"], lockSchedule: "weekly" });
+const rounded = kit.seedWorkspace({ reportRounding: "nearest-10" });
+// @ts-expect-error Only the recorded rounding profiles are available.
+kit.seedWorkspace({ reportRounding: "nearest-37" });
 const seeded: SeededWorkspace = mock;
 const server: MockClockifyServer = seeded;
 const replay: typeof kit.createReplay = createReplay;

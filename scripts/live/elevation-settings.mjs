@@ -50,7 +50,9 @@ await runElevation("capabilities", label, async ({ clients, workspace, workspace
         }
         if (label === "baseline") {
             mark("setup");
-            await owner.projects.update({ projectId: project.id, name: project.name, archived: true });
+            const closed = await owner.projects.update({ projectId: project.id, name: project.name, isPublic: true, archived: true });
+            if (closed?.id !== project.id || closed.workspaceId !== workspaceId || closed.public !== true ||
+                closed.archived !== true) throw new Error("unverified_public_archive");
             project.archived = true;
             for (const role of roleNames) {
                 await check(role, past, { subject: "self", locked: false, approved: false, project: true, archived: true }, project.id);

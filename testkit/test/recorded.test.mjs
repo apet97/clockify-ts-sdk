@@ -14,9 +14,11 @@ test("every registered elevation cassette reproduces status, page boundaries and
         const playback = createReplay(tape);
         assert.equal(playback.remaining, run.calls);
         for (const { method, request, response, status, lastPage } of tape.rows) {
-            const host = /\/(?:shared-)?reports\//.test(request.path)
-                ? "https://reports.api.clockify.me/v1"
-                : "https://api.clockify.me/api/v1";
+            const host = request.path.endsWith("/audit-log")
+                ? "https://auditlog-api.api.clockify.me/v1"
+                : /\/(?:shared-)?reports(?:\/|$)/.test(request.path)
+                    ? "https://reports.api.clockify.me/v1"
+                    : "https://api.clockify.me/api/v1";
             const url = new URL(host + request.path);
             for (const [key, values] of Object.entries(request.query)) {
                 for (const value of [values].flat()) url.searchParams.append(key, value);

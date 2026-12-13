@@ -6,6 +6,7 @@ const kinds = [
     "workspace", "project", "user", "client", "tag", "task", "timeEntry", "customField",
     "addon", "assignment", "balanceAssignment", "category", "expense", "file", "holiday",
     "invoice", "policy", "request", "webhook", "currency",
+    "group", "template", "sharedReport", "approvalRequest",
 ] as const;
 
 /** Entity names follow the corresponding path parameters, including requestId for time off. */
@@ -48,6 +49,14 @@ export type PolicyId = EntityId<"policy">;
 export type RequestId = EntityId<"request">;
 export type WebhookId = EntityId<"webhook">;
 export type CurrencyId = EntityId<"currency">;
+export type GroupId = EntityId<"group">;
+export type TemplateId = EntityId<"template">;
+export type SharedReportId = EntityId<"sharedReport">;
+export type ApprovalRequestId = EntityId<"approvalRequest">;
+/** Invoice payment identifier, distinct from the invoice itself. */
+export type PaymentId = Identifier<"payment">;
+/** A dotted attachment key from an expense, distinct from a hexadecimal file ID. */
+export type ReceiptFileId = Identifier<"receiptFile">;
 
 export function workspaceId(value: UnbrandedString): WorkspaceId { return parseId("workspace", value); }
 export function projectId(value: UnbrandedString): ProjectId { return parseId("project", value); }
@@ -70,3 +79,32 @@ export function policyId(value: UnbrandedString): PolicyId { return parseId("pol
 export function requestId(value: UnbrandedString): RequestId { return parseId("request", value); }
 export function webhookId(value: UnbrandedString): WebhookId { return parseId("webhook", value); }
 export function currencyId(value: UnbrandedString): CurrencyId { return parseId("currency", value); }
+export function groupId(value: UnbrandedString): GroupId { return parseId("group", value); }
+export function templateId(value: UnbrandedString): TemplateId { return parseId("template", value); }
+export function sharedReportId(value: UnbrandedString): SharedReportId { return parseId("sharedReport", value); }
+export function approvalRequestId(value: UnbrandedString): ApprovalRequestId { return parseId("approvalRequest", value); }
+
+/**
+ * Local format check for the corrected OpenAPI PaymentId path and
+ * InvoicePaymentsResponse examples. The path example includes a nonhex letter.
+ * Other forms remain unverified. This check never contacts an invoice service.
+ */
+export function parsePaymentId(value: unknown): PaymentId {
+    if (typeof value !== "string" || value.length !== 24 || /[^A-Za-z0-9]/.test(value)) {
+        throw new TypeError("Expected a 24-character alphanumeric invoice payment ID.");
+    }
+    return value as PaymentId;
+}
+
+export function paymentId(value: UnbrandedString): PaymentId { return parsePaymentId(value); }
+
+/** Accept only the observed 39-character dotted receipt format. Never accept path separators. */
+export function parseReceiptFileId(value: unknown): ReceiptFileId {
+    if (typeof value !== "string" || value.length !== 39 || !value.includes(".") ||
+        value.split(".").some((part) => !part || /[^a-zA-Z0-9_-]/.test(part))) {
+        throw new TypeError("Expected a 39-character dotted expense receipt file ID.");
+    }
+    return value as ReceiptFileId;
+}
+
+export function receiptFileId(value: UnbrandedString): ReceiptFileId { return parseReceiptFileId(value); }

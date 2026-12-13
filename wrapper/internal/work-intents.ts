@@ -7,7 +7,9 @@ import type { Workspace } from "../scoped-client.js";
 import type { ClockifyApiClient } from "../src/index.js";
 import { findRunningEntry } from "../timer.js";
 
-import { checkEntry, checkFields, entryContext, entryLock, entryTask, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
+import {
+    billablePrecaution, checkEntry, checkFields, entryContext, entryFields, entryLock, IntentRefusedError, type WorkspaceContext,
+} from "./intent-guard.js";
 import { resolveWorkRefs } from "./intent-resolve.js";
 import { explicitInstant, workInterval } from "./intent-time.js";
 
@@ -44,11 +46,15 @@ async function prepare(
     ws: Workspace, context: WorkspaceContext, input: WorkLogInput | WorkStartInput, interval: { start: string; end?: string },
 ): Promise<Omit<WorkReceipt, "returned">> {
     const locked = entryLock(context, interval.start);
+    // The request decides billability. A stale hint must not grant a
+    // billable exception or hide an explicit true flag from preflight.
+    const { billable: _hint, ...facts } = context.entity ?? {};
     const entity: CapabilityEntity = {
-        ...context.entity,
+        ...facts,
+        ...(input.billable === true && { billable: true }),
         mode: interval.end ? "manual" : "timer", subject: "self", approved: context.entity?.approved ?? false,
         ...(locked !== undefined && { locked }), project: input.project !== undefined || input.task !== undefined,
-        ...entryTask(input.task !== undefined, context.entity?.requiredCustomField),
+        ...entryFields(context, context.entity, { taskId: input.task, tagIds: input.tags, description: input.description }),
     };
     if (locked || entity.approved) {
         // Avoid even a name lookup unless the full project state could unlock an observed exception.
@@ -68,11 +74,27 @@ async function prepare(
         ...(input.billable !== undefined && { billable: input.billable }),
     };
     checkFields(create, context, body);
-    const warnings = checkEntry(ws, context, create, {
+    if (entity.taskStatus !== undefined && entity.taskStatus !== task?.status) {
+        throw new IntentRefusedError(create, "The resolved task does not match the supplied task status.");
+    }
+    const measured: CapabilityEntity = {
         ...entity,
+        ...(task?.status === "ACTIVE" && { taskStatus: task.status }),
         ...(typeof project?.public === "boolean" && { visibility: project.public ? "public" : "private" }),
         ...(typeof project?.archived === "boolean" && { archived: project.archived }),
-    });
+    };
+    const warnings = checkEntry(ws, context, create, measured);
+    if (!interval.end && measured.requiredCustomField === true) {
+        // Starting a timer and ending it without a value are different controls.
+        const { mode: _mode, ...timer } = measured;
+        const running = { ...timer, running: true };
+        const finish = ws.can(stop, { ...context, entity: running });
+        if (finish.status === "restricted") {
+            warnings.push("Clockify refused to stop this kind of timer without the required custom field. Complete it before stopping.");
+        } else if (billablePrecaution(ws, context, stop, running, finish)) {
+            warnings.push("The SDK will withhold a stop while the required custom field is missing. Permission for a billable timer stop is unknown.");
+        }
+    }
     const resolved = {
         ...(project && { project: named(project) }),
         ...(task && { task: { ...named(task), projectId: task.projectId } }),
@@ -113,10 +135,18 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             const bound = await entryContext(ws, context());
             checkFields(stop, bound, current);
             const locked = current.isLocked || entryLock(bound, start);
+            const { billable: _hint, ...facts } = bound.entity ?? {};
             const warnings = checkEntry(ws, bound, stop, {
-                ...bound.entity,
-                subject: "self", mode: "timer", ...(locked !== undefined && { locked }),
-                ...entryTask(Boolean(current.taskId), bound.entity?.requiredCustomField),
+                ...facts,
+                ...(current.billable === true && { billable: true }),
+                // A saved value, including false, rules out the omission control.
+                // Never infer that it belongs to a particular field from the value.
+                ...(bound.entity?.requiredCustomField !== undefined &&
+                    current.customFieldValues?.some((field) => field.value != null) && { customFieldSupplied: true }),
+                subject: "self", running: true, project: Boolean(current.projectId),
+                ...(locked !== undefined && { locked }),
+                ...(bound.entity?.approved === undefined && current.approvalRequestId === null && { approved: false }),
+                ...entryFields(bound, bound.entity, current),
             });
             const request = { userId, end };
             const returned = await ws.timeEntries.updateForUser(request);

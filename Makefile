@@ -191,7 +191,7 @@ replay-fixtures:
 	node --import tsx scripts/check-replay-fixtures.mjs
 cassettes-run:
 	node --import tsx scripts/check-cassettes.mjs
-	node --test scripts/live/elevation-evidence.test.mjs scripts/live/workspace-only.test.mjs scripts/generate-capabilities.test.mjs
+	node --test scripts/live/elevation-*.test.mjs scripts/live/workspace-only.test.mjs scripts/generate-capabilities.test.mjs
 	node scripts/live/elevation-evidence.mjs
 fixture-mock-parity:
 	node scripts/check-fixture-mock-parity.mjs

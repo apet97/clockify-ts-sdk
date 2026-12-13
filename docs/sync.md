@@ -1,6 +1,6 @@
 # Workspace sync
 
-Mirror the records visible to one workspace credential. Run `npm run build` followed by `node examples/sync.mjs` to [try it offline](../examples/sync.mjs). The example writes 24 local records, processes two deliveries for the same tag, and repairs a missed deletion. It requires no API key.
+Mirror the records visible to one workspace credential. Follow the [offline setup](../examples/README.md#offline-workspace-examples) and run `node examples/sync.mjs` to [try it offline](../examples/sync.mjs). The example writes 24 local records, processes two deliveries for the same tag, and repairs a missed deletion. It requires no API key.
 
 ## First scan
 
@@ -65,7 +65,7 @@ const receiver = sync.webhooks({
 // For a Node server, call receiver.node(request, response).
 ```
 
-The engine uses the SDK's [webhook receiver](../wrapper/webhooks.ts). Configure a dedicated endpoint and token for each workspace. Some [event shapes](../wrapper/webhook-events.ts) omit the workspace ID. A conflicting workspace ID is rejected. The receiver exposes signature-checked `fetch`, `node` and `receive`. It treats events as signals to refresh a collection. It never applies payload fields directly. A first delivery can initialize the mirror.
+The engine uses the SDK's [webhook receiver](../wrapper/webhooks.ts). Configure a dedicated endpoint and token for each workspace. Some [event shapes](../wrapper/webhook-events.ts) omit the workspace ID. A conflicting workspace ID is rejected. The receiver checks the expected token in `fetch`, `node` and `receive`. It treats events as signals to refresh a collection. It never applies payload fields directly. A first delivery can initialize the mirror.
 
 - Entry and timer events refresh the known user's entries. Task events refresh the known project's tasks. Unknown or changed parents trigger a broader scan.
 - User events refresh the roster and its entries. Project events refresh projects and tasks. Client and tag events refresh their corresponding collections.
@@ -89,6 +89,10 @@ await schedule.stop();
 
 ## Evidence and verification
 
-The [SQLite capture](../spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json) covers 332 records, including 300 entries. A duplicate tag notification did not publish another revision. A delayed delete notification preserved the live rename. Reconciliation repaired an omitted entry creation and tag deletion. A separate entry read confirmed the repaired fields. Both test records were removed. Deliveries were simulated locally through the verified receiver. No hosted webhook endpoint was registered.
+The [SQLite capture](../spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json) covers 332 records, including 300 entries. A duplicate tag notification did not publish another revision. A delayed delete notification preserved the live rename. Reconciliation repaired an omitted entry creation and tag deletion. A separate entry read confirmed the repaired fields. Both test records were removed. This run simulated deliveries locally through the receiver.
 
-The [first read comparison](../spec/evidence/cassettes/elevation/sync-stability-20261213033914031.json) and [metadata probe](../spec/evidence/cassettes/elevation/sync-metadata-20261213034111408.json) isolated ordering changes. The [subsequent comparison](../spec/evidence/cassettes/elevation/sync-stability-20261213034158890.json) produced zero changes. The [offline replay test](../wrapper/tests/sync-replay.test.ts) consumes the original 64 requests. The local [PostgreSQL test](../scripts/sync-postgres.test.mjs) uses a disposable loopback Docker container and the repository's existing development driver. After building the SDK and caching the image pinned in that script, run `node scripts/sync-postgres.test.mjs --docker`. The test covers concurrent commits, consistent reads, rollback, duplicate delivery and missed-delete repair.
+The [PostgreSQL run](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213051338138.json) received one live `NEW_TAG` callback through a temporary HTTPS relay. The [receiver](../scripts/live/elevation-receiver.mjs) verified the token, event, tag ID and name. Sync fetched the tags from Clockify and committed the new tag. Clockify recorded `SUCCEEDED`, HTTP 200 and zero retries. The [probe](../scripts/live/elevation-delivery.mjs) then removed the subscription and deleted the tag. A fresh engine on the same database found the stored tag with `await reopened.snapshot()`. Calling `await reopened.reconcile()` removed it and brought the count back to 332.
+
+That check covers one event type with the owner key. In an [earlier attempt](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213050547452.json), Clockify reported `RETRYING` and the receiver saw no verified callback. On the [next attempt](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213050943766.json), the tag persisted but the status query timed out. Check both the delivery history and the database when investigating a missed update.
+
+The [first read comparison](../spec/evidence/cassettes/elevation/sync-stability-20261213033914031.json) and [metadata probe](../spec/evidence/cassettes/elevation/sync-metadata-20261213034111408.json) isolated ordering changes. The [subsequent comparison](../spec/evidence/cassettes/elevation/sync-stability-20261213034158890.json) produced zero changes. The [offline replay test](../wrapper/tests/sync-replay.test.ts) consumes the original 64 requests. The local [PostgreSQL test](../scripts/sync-postgres.test.mjs) uses a disposable loopback Docker container and the repository's existing development driver. After building the SDK and caching the image pinned in its [isolation helper](../scripts/lib/isolate-sync-postgres.mjs), run `node scripts/sync-postgres.test.mjs --docker`. The test covers concurrent commits, consistent reads, rollback, duplicate delivery and missed-delete repair.

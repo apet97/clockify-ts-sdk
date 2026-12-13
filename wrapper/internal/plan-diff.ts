@@ -93,14 +93,47 @@ function identifier(value: unknown, field: string): void {
     }
 }
 
+// Every capability dimension must survive a journal round trip. Reject unknown
+// keys and values before preparing a request, even for JSON plans from disk.
+const flag = [true, false] as const;
+const entityValues = {
+    subject: ["self", "other"], mode: ["manual", "timer"], taskStatus: ["ACTIVE", "DONE"],
+    visibility: ["public", "private"], measure: ["HIDE_AMOUNT", "COST", "EARNED", "PROFIT"],
+    invoiceStatus: ["UNSENT"], approvalState: ["APPROVED", "PENDING", "WITHDRAWN_APPROVAL"],
+    policyScope: ["none", "emptyGroup"], fieldTarget: ["TIMEENTRY", "USER"], webhookEvent: ["NEW_TAG"],
+    fieldStatus: ["INACTIVE", "VISIBLE"],
+    managerEntryVisibility: ["all", "public", "own"],
+    teamManagerCreation: flag, managerBillableEdit: flag, customFieldSupplied: flag, customFieldChecked: flag, changesBillable: flag,
+    approved: flag, archived: flag, locked: flag, project: flag, managed: flag, task: flag, kiosk: flag,
+    requiredCustomField: flag, tag: flag, description: flag, projectMember: flag, running: flag,
+    billable: flag, invoiced: flag, empty: flag, template: flag, unchanged: flag, fieldOverride: flag,
+    recurring: flag, published: flag, notifyUsers: flag, groupOnly: flag, receipt: flag, onlyAdminCanEdit: flag,
+} as const satisfies { [K in Exclude<keyof CapabilityEntity, "userId" | "changes" | "fieldType" | "checkboxDefault">]-?: readonly NonNullable<CapabilityEntity[K]>[] };
+
 function checkEntity(entity: unknown): void {
     if (!isRecord(entity)) throw new TypeError("Expected an entity context.");
     for (const [key, value] of Object.entries(entity)) {
-        const valid = key === "subject" ? value === "self" || value === "other"
-            : key === "mode" ? value === "manual" || value === "timer"
-            : key === "visibility" ? value === "public" || value === "private"
-            : ["approved", "archived", "locked", "project", "managed", "task", "kiosk", "requiredCustomField"].includes(key) && typeof value === "boolean";
-        if (!valid) throw new TypeError(`Invalid entity field ${key}.`);
+        if (key === "checkboxDefault" && (value === null || typeof value === "boolean")) continue;
+        if (key === "userId") {
+            identifier(value, key);
+            continue;
+        }
+        if (key === "changes") {
+            const query = operations().get("entityChangesExperimental.listCreated")?.input.properties?.query;
+            const allowed = query?.properties?.type?.items?.enum;
+            if (Array.isArray(value) ? value.length < 2 || !Array.from<unknown>(value).every((item) => allowed?.includes(item))
+                : !allowed?.includes(value)) throw new TypeError("Invalid entity field changes.");
+            continue;
+        }
+        if (key === "fieldType") {
+            const body = operations().get("customFields.createForWorkspace")?.input.properties?.body;
+            if (!body?.properties?.type?.enum?.includes(value)) throw new TypeError("Invalid entity field fieldType.");
+            continue;
+        }
+        if (!Object.hasOwn(entityValues, key) ||
+            !entityValues[key as keyof typeof entityValues].some((option) => option === value)) {
+            throw new TypeError(`Invalid entity field ${key}.`);
+        }
     }
 }
 

@@ -23,6 +23,7 @@ await runElevation(verify ? "capabilities-validation" : "capabilities", label, a
         projects.set(base.id, base.name);
         const p = { projectId: base.id };
         const task = await owner.tasks.create({ ...p, name: prefix + "target" });
+        if (task.projectId !== base.id || task.status !== "ACTIVE") throw new Error("unexpected_target_task");
         const t = { ...p, taskId: task.id };
         for (const role of roleNames) {
             mark("identity-entry");
@@ -68,10 +69,12 @@ await runElevation(verify ? "capabilities-validation" : "capabilities", label, a
             const renamed = await probe("projects.update", target, () => ws.projects.update({ ...p, name: name + "-renamed", isPublic: true }));
             if (renamed) projects.set(base.id, renamed.name);
             await probe("tasks.create", target, () => ws.tasks.create({ ...p, name }));
-            await probe("tasks.update", target, () => ws.tasks.update({ ...t, name: name + "-task" }));
+            const taskTarget = { ...target, taskStatus: task.status };
+            const updated = await probe("tasks.update", taskTarget, () => ws.tasks.update({ ...t, name: name + "-task" }));
+            if (updated && (updated.id !== task.id || updated.status !== task.status)) throw new Error("target_task_changed");
             const amount = 100 + roleNames.indexOf(role);
-            await probe("tasks.updateCostRate", target, () => ws.tasks.updateCostRate({ ...t, amount }));
-            await probe("tasks.updateBillableRate", target, () => ws.tasks.updateBillableRate({ ...t, amount }));
+            await probe("tasks.updateCostRate", taskTarget, () => ws.tasks.updateCostRate({ ...t, amount }));
+            await probe("tasks.updateBillableRate", taskTarget, () => ws.tasks.updateBillableRate({ ...t, amount }));
             const rates = { ...p, userId: identities.owner.userId, amount };
             const member = { ...target, subject: role === "owner" ? "self" : "other" };
             await probe("projects.updateUserCostRate", member, () => ws.projects.updateUserCostRate(rates));

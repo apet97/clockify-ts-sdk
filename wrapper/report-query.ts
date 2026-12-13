@@ -77,8 +77,12 @@ export interface ReportQuery {
     weekly(group?: ClockifyApi.WeeklyFilter["group"]): Promise<Weekly>;
     pages(options?: ReportPageOptions): AsyncGenerator<Detailed, void, void>;
     entries(options?: ReportPageOptions): AsyncGenerator<ClockifyApi.TimeEntryDto, void, void>;
-    /** Compare one report's global totals with a fresh read of matching time entries. */
-    reconcile(kind?: ReportKind): Promise<ReportReconciliation>;
+    /**
+     * Compare global totals with a fresh read of matching entries. Opt into one additional
+     * EARNED report to check zero billable time on an otherwise comparable COST or PROFIT
+     * report. Explicit amount requests propagate permission errors.
+     */
+    reconcile(kind?: ReportKind, options?: { readonly compareEarned?: boolean }): Promise<ReportReconciliation>;
 }
 
 interface QueryState {
@@ -211,10 +215,11 @@ function build(ws: Workspace, state: QueryState): ReportQuery {
                 }
             }
         },
-        async reconcile(kind = "summary") {
+        async reconcile(kind = "summary", options) {
+            const earned = options?.compareEarned === true ? () => change({ measure: "EARNED" })[kind]() : undefined;
             const run = await ({ summary, detailed, weekly }[kind])();
             return compareReport(kind, run, matchingReportEntries(ws, window, state.filters),
-                () => change({ round: false, ...(run.amountsHidden && { measure: HIDE_AMOUNT }) })[kind]());
+                () => change({ round: false, ...(run.amountsHidden && { measure: HIDE_AMOUNT }) })[kind](), earned);
         },
     };
 }

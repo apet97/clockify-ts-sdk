@@ -10,11 +10,12 @@ Then:
 
 | Document | What it answers |
 |---|---|
-| [`capabilities.md`](./capabilities.md) | Check actions against measured roles and workspace settings. |
+| [`capabilities.md`](./capabilities.md) | Check actions against measured roles, project membership, task state and workspace settings. |
+| [`workspace-evidence.md`](./workspace-evidence.md) | Find the exact recorded contexts for an action and understand the coverage limits. |
 | [`domain.md`](./domain.md) | Validate IDs, elapsed seconds and monetary units. |
-| [`report-query.md`](./report-query.md) | Query, stream and reconcile reports by currency. |
+| [`report-query.md`](./report-query.md) | Query and stream reports, then compare earned, cost, profit and rounded totals per currency. |
 | [`sync.md`](./sync.md) | Mirror eight collections and repair missed updates. |
-| [`testkit.md`](./testkit.md) | Seed local workspaces and replay redacted requests. |
+| [`testkit.md`](./testkit.md) | Seed local workspaces with measured lock and rounding rules and replay redacted requests. |
 | [`plan.md`](./plan.md) | Review a diff and resume a journaled import. |
 | [`intents.md`](./intents.md) | Log time, run timers and ensure named records with receipts. |
 | [`api-behavior.md`](./api-behavior.md) | What the Clockify API does that its documentation does not say, and the helper that handles it. |

@@ -24,7 +24,13 @@ Each item carries the prior record, proposed request and changed field names. Ac
 
 ## Review and execution
 
-Inspect the diff and use a budget you have chosen independently. Each planned mutation counts once, including committed changes on resume. Unchanged items and reads cost zero. A plan over budget or with a known restriction stops before its first write. An unknown capability is visible for review and can be attempted. Supply known entity state on the change, such as `entity: { approved: true }`, for checks that need information beyond the record. An enabled approval feature does not establish approval of an individual entry.
+Running entries and entries without a verifiable end have separate risks. The [completed-entry controls](../spec/evidence/cassettes/elevation/capabilities-time-entries-20261213052308810.json) apply only to completed entries. When the original interval is incomplete or a replacement would omit its end, the plan cannot assume the observed update or deletion permission. An unsafe replacement can still fail validation.
+
+For a new time entry linked to a task, supply both IDs. Planning and applying each read the task under its project and check the current status. Changes sharing a task reuse that read within one pass. The SDK refuses a locked entry without a known exception. It will not use an observation for a taskless entry to authorize a task. For an existing entry, bind the actor's `userId` so preflight can compare it with the owner on the fetched record.
+
+Inspect the diff and use a budget you have chosen independently. Each planned mutation counts once, including committed changes on resume. Unchanged items and reads cost zero. A plan over budget or with a known restriction stops before its first write. Supply known entity state on the change, such as `entity: { approved: true }`, for checks that need information beyond the record. An enabled approval feature does not establish approval of an individual entry.
+
+An unknown capability stays visible for review. Check `item.restriction` as well. Local safeguards can block an unmeasured change. For example, an earlier project archive, visibility edit or task status change can affect a later entry. The planner checks the proposed state and refuses to proceed if permission in that state is unknown. Apply verifies the affected project or task again before writing the dependent item. A resume checks the current state of completed dependencies. See the [plan tests](../wrapper/tests/testkit-plan-entry-state.test.ts).
 
 ```ts
 const result = await ws.apply(plan, {
@@ -58,5 +64,9 @@ if (row?.status === "reconcile" && row.record && verifiedEntryId) {
 Use `{ outcome: "not-applied" }` only after confirming the write never took effect. Leave an inconclusive outcome unresolved. A new apply skips committed changes and can continue after a decision.
 
 ## Verification
+
+For a completed, projectless entry, the planner reads the current `billable` value and compares it with the full replacement. It derives `changesBillable`, including when loading a serialized plan. Neither a stale flag nor a claimed actor overrides a verified owner and body. Supply the caller's ID and the known approval state. When member edits are disabled, the two manager roles also need `entity.managerBillableEdit` from the role settings. See the [billable controls](./capabilities.md#billable-status-on-an-existing-entry).
+
+Fresh comparisons with [all roles enabled](../spec/evidence/cassettes/elevation/capabilities-validation-billable-everyone-20261213082450108.json), [member edits disabled](../spec/evidence/cassettes/elevation/capabilities-validation-billable-managers-20261213082326614.json), [only the owner enabled](../spec/evidence/cassettes/elevation/capabilities-validation-billable-admins-only-20261213082216657.json) and [initially billable entries](../spec/evidence/cassettes/elevation/capabilities-validation-billable-from-true-20261213091401505.json) matched all 32 edit predictions. The [plan tests](../wrapper/tests/testkit-plan-billable.test.ts) replay the 28 accepted replacements and check that the four restricted plans stop before dispatch. Two owner replays use an earlier read of the same untagged entry, because the second read changed `tagIds` from `null` to `[]`. The tests check both representations.
 
 The [live import](../spec/evidence/cassettes/elevation/plan-resume-20261213030117276.json) refused a budget of 51, paused after 17 of 52 entries and reopened the SQLite journal. The remaining 35 writes produced 52 distinct entries. Reapplying the completed plan sent zero requests. All 52 were removed. A [second run](../spec/evidence/cassettes/elevation/plan-mixed-20261213030408880.json) verified one update, one deletion and one unchanged entry. [Offline child-process tests](../scripts/plan-recovery.test.mjs) exercise actual process exits both after a commit and after server acceptance before the response reaches the SDK.
