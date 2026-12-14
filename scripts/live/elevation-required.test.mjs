@@ -4,7 +4,7 @@ import test from "node:test";
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
-import { probeRequired } from "./elevation-required.mjs";
+import { probeRequired, recordRequired } from "./elevation-required.mjs";
 import { workspaceOnlyFetch } from "./orchestrator.mjs";
 
 const workspaceId = "a".repeat(24);
@@ -32,7 +32,8 @@ function sandbox({ profile, after, fault } = {}) {
     }));
     const project = projectEvidence(workspaceId);
     const rows = [{ case: "workspace", response: project.clean(workspace) }];
-    const pending = new Set();
+    const pending = new Map();
+    let reads = 0;
     const issued = [];
     let marker;
     let archived = false;
@@ -82,7 +83,7 @@ function sandbox({ profile, after, fault } = {}) {
             if (fault === "wrong-role") entry.userId = users.at(-1).id;
             if (fault === "wrong-time") entry.timeInterval.end = entry.timeInterval.start;
             issued.push(entry.id);
-            pending.add(entry.id);
+            pending.set(entry.id, entry);
             return reply(entry, 201);
         }
         assert.equal(role, "owner");
@@ -94,9 +95,18 @@ function sandbox({ profile, after, fault } = {}) {
                 return reply({ id: projectId, name: body.name, workspaceId, public: true, archived: false }, 201);
             case "tasks.create": return reply({ id: taskId, projectId, status: "ACTIVE" }, 201);
             case "tags.create": return reply({ id: tagId, workspaceId, name: body.name, archived: false }, 201);
+            case "timeEntries.get": {
+                const entry = pending.get(key);
+                assert.ok(entry);
+                if (fault === "lag" && ++reads === 1) return reply({ code: 501 }, 400);
+                if (fault === "wrong-owner-view") return reply({ ...entry, userId: users.at(-1).id });
+                return reply({ ...entry, description: entry.description ?? "" });
+            }
             case "timeEntries.delete":
                 assert.ok(pending.delete(key));
                 return reply(null);
+            case "webhooks.list":
+                return reply({ webhooks: [], workspaceWebhookCount: fault === "incomplete-hooks" ? 1 : 0 });
             case "workspaces.get":
                 assert.equal(pending.size, 0);
                 assert.ok(!rows.some((r) => r.case === "settings-probe"));
@@ -125,6 +135,9 @@ function sandbox({ profile, after, fault } = {}) {
     };
     return {
         rows, run: (mode, kioskOff = false) => probeRequired(ctx, mode, { kioskOff }),
+        supplement: () => probeRequired({ ...ctx, observations: () => ({ feature: "capabilities-validation" }) },
+            "baseline", { supplement: true }),
+        standalone: mode => recordRequired(ctx, mode, true),
         probes: () => rows.filter((r) => r.case === "settings-probe"),
         cleaned() {
             assert.equal(pending.size, 0);
@@ -133,6 +146,23 @@ function sandbox({ profile, after, fault } = {}) {
         },
     };
 }
+
+test("a standalone measurement verifies the kiosk setting and listeners before any fixtures", async () => {
+    const profile = { ...required, kioskEnabled: false };
+    const valid = sandbox({ profile });
+    await valid.standalone("all");
+    assert.equal(valid.rows[0].observed, "ui-kiosk-off");
+    assert.ok(roleNames.every(role => valid.probes().some(r => r.role === role && r.status === 201)));
+    valid.cleaned();
+    for (const scenario of [
+        { profile: required }, { profile: { ...profile, kioskEnabled: true } },
+        { profile, fault: "incomplete-hooks" }, { profile, after: { forceProjects: false } },
+    ]) {
+        const { rows, standalone } = sandbox(scenario);
+        await assert.rejects(standalone("all"), /unexpected_kiosk_control|webhook_inventory_incomplete|settings_changed/);
+        assert.ok(!rows.some(r => r.action === "projects.create"));
+    }
+});
 
 test("the mixed project profiles cover every named omission for each role", async () => {
     for (const [mode, task, tag, description] of [
@@ -261,4 +291,21 @@ test("a tag cleanup error still removes the disposable project and withholds evi
     await assert.rejects(run("baseline"), (error) => error.statusCode === 503);
     assert.equal(probes().length, 0);
     cleaned();
+});
+
+test("a delayed owner read can confirm a held-out entry without repeating a write", async () => {
+    const { supplement, cleaned, rows } = sandbox({ fault: "lag" });
+    await supplement();
+    cleaned();
+    const writes = rows.filter(row => row.action === "timeEntries.create");
+    assert.equal(new Set(writes.map(r => r.response.id)).size, writes.length);
+    assert.equal(rows.filter(row => row.action === "timeEntries.get").length, writes.length + 1);
+    assert.ok(writes.every(row => row.case === "probe"));
+    assert.ok(rows.some(row => row.role === "member" && row.action === "timeEntries.create" && !row.body.description));
+});
+
+test("a different user on owner readback blocks removal and promotion", async () => {
+    const { supplement, rows } = sandbox({ fault: "wrong-owner-view" });
+    await assert.rejects(supplement(), /changed_cleanup_entry/);
+    assert.ok(!rows.some(row => row.action === "timeEntries.delete" || row.case === "probe"));
 });

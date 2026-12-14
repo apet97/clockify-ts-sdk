@@ -17,7 +17,7 @@ for (const role of MOCK_ROLES) {
             requiredCustomField: true, checkboxDefault: field.workspaceDefaultValue,
         };
         const ws = (await client.workspace(workspaceId(mock.workspaceId)).withSettings(role))
-            .withContext({ userId: actor, region: "global", entity });
+            .withContext({ userId: actor, recordedSettings: "0.11", entity });
         const start = "2026-11-17T10:05:00Z", end = "2026-11-17T10:06:00Z";
         const before = mock.requests.length;
         await assert.rejects(ws.work.log({ start, duration: "1m", description: "Missing field" }), IntentRefusedError);

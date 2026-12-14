@@ -5,6 +5,42 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-14
+
+### Breaking changes
+
+- `Capability` requires `match` in every result, including local plan preflight failures. Update mocks and stored results. The match lists compared, ignored and blocking settings and explains the plan used.
+- Replacing a known user ID or overriding the role on a workspace bound by `withSettings` drops the previous role's workspace settings, user ID and caller-specific entity facts. Pass a fresh view and identity for the new role. Planning and applying under a different bound user ID or role now reject with `scope`. Refreshing with a different role or known ID also rejects with `scope`. Work and ensure intents, including `ensureProject`, `ensureTag` and `ensureClient`, reject with `IntentRefusedError`. Use the intended caller’s client. Explicit local comparisons that bind both a role and user ID also clear the previous caller's settings and entity facts on a role or ID change. A team manager or member with an additional project manager grant can no longer receive a single-role task deletion refusal.
+- For a manager listing workspace timers under restricted visibility, supply `entity.managerEntryVisibility`. Under restricted creation policies, supply `entity.teamManagerCreation` for related team manager client reads, template changes and task edits.
+- `Capability` is a discriminated union. Use `evidence` to distinguish documented plan restrictions, recorded outcomes, role inferences and missing evidence. The unused `requiredRole` field has been removed.
+- `inferred` can now return `restricted` with reason `role_permission_unavailable`. Supply only a single known role. Users with combined roles or additional grants should omit the role. Inspect `source` for the documented rule and `match.corroboratingCase` for the underlying refusal.
+- For roles other than team manager, creation can now return an inferred grant or refusal without `teamManagerCreation`. Both values must have produced the same result in a controlled pair. Inspect `match.creationControls` for both recordings.
+- `canPerform`, workspace lookups and snapshots now use trial observations on Pro and eligible Enterprise actions. They ignore regional hosting differences and settings proven irrelevant for that action. A conflicting region or credential on a bound client still yields `unknown`.
+- New switches absent from the recording schema block observed matches. `match.blockedSettings` lists them, including unfamiliar fields on a lock schedule. `match.omittedMetadata` names excluded identifying and display data present on a workspace.
+- Conflicting region or token overrides prevent planning and applying (`scope`) and work and ensure intents (`IntentRefusedError`). The same applies to historical cases, except a name-only client or tag ensure can still replay an isolated named case. Historical requests with verified paid features can return a documented plan restriction.
+- Partial workspace responses can now return `unknown` where 0.11 ignored the missing fields. For replay of the old 30-field recordings, pass `recordedSettings: "0.11"` or copy the context from `scripts/capability-evidence.mjs`. `withSettings()` clears this replay marker and any named historical case. `match.unrecordedSettings` lists the paths absent from these older cases.
+- For a team manager writing another person's time or expenses when `canManagerEditUsersTime` is on, supply `entity.managedUser`. Missing workspace switches cannot stand in for a manager's visibility or billable edit choice.
+- A plan can reuse `entity.managedUser` from workspace context only for the same confirmed target `entity.userId`. Supply management facts per change for other people.
+- A single-role member or project manager can receive an inferred refusal for creating or editing someone else's time. Supply `subject: "other"` or both IDs. The rule does not cover an unspecified target.
+- Member billable entry creation can now be refused during preflight. When `onlyAdminsCanChangeBillableStatus` is on, supply `entity.managerBillableEdit` for a manager creating a billable entry as well as for edits.
+- Plan exclusions can now return `restricted` with `evidence: "documented"` even without a role or settings. Check `reason === "plan_feature_unavailable"`, `requiredPlan`, `requiredFeatures` and `recovery`. Local preflight can now prevent these writes.
+- Plan preflight no longer reuses bare project or unassigned task controls for projects containing tasks or for assigned tasks. Work intents also flag permission for assigned tasks as unknown.
+- Entry plan preflight checks linked task status and assignment before relying on an observed task-specific permission. It keeps task and tag replacements and removals distinct from retaining those values. The capability stays unknown when the replacement lacks a matching control. Required-field checks still reject a missing value before a write.
+- Project preflight uses explicit visibility changes when checking the plan. An existing public project no longer supplies permission evidence for making it private. Name-only creation and `projects.ensure` use a separate `usesProjectDefault` case. A direct `projects.create` lookup with an empty entity still describes an explicit public request.
+- Name-only ensure calls and regular work logs discard unrelated paid feature hints. Plan preflight checks billable changes even on linked entries and project moves. An unconfirmed target still permits documented checks independent of identity.
+
+### Added
+
+- Warn in `ws.work.stop()` when the response omits the end time or saves a different whole second. The receipt retains both the requested and returned intervals.
+- Distinguish timer stops that kept the requested interval from Compact duration stops that saved two minutes for 65 or 66 seconds. The latter stay `unknown` despite HTTP 200.
+- Correct the `manual_time_tracking_disabled` guidance to allow for current timer stops and role-specific edits.
+- Distinguish current-second and 65-second backdated timer starts on a public project with an active task and tag. Under Force timer, use `entity.timerStart` only for those measured cases. A 4030 refusal under that switch has its own explanation.
+- Accept data center prefixes alongside the routing names in capability contexts. Link every ignored setting to a controlled comparison and every plan rule to a documented source.
+- Link settings that changed an outcome to the measured pair in `match.relevantSettings`. Expose the empty add-on webhook control through `addonFilter: "zero-id"`.
+- Use the caller's own recorded creation policy when it differs from the owner's. Inspect `match.callerSettingsSource` for the supporting workspace read. Compare the three `adminOnlyPages` switches independently.
+- Generate a settings table for every operation. Keep validation captures and the trial audit service's four HTTP 401 responses out of permission evidence.
+- Supply optional request facts such as `requestedVisibility`, `budget`, `assignedRole`, `costRate`, `exportType` and `approvalType` for feature-specific plan checks. Workspace plans derive write requirements from changed fields and nested project requests.
+
 ### Documentation
 
 - Add a searchable behavior reference to the SDK site. Compare role outcomes for each operation, inspect the workspace settings and follow links to the redacted recordings.

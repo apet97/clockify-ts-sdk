@@ -105,7 +105,7 @@ describe("reviewing a workspace plan", () => {
     it("flags exact role restrictions, required fields and approved rows, refusing the whole plan", async () => {
         const { ws } = await setup();
         const profile = CAPABILITY_PROFILES.find((p) => p.settings.lockTimeEntries !== null)!;
-        const member = ws.withContext({ settings: profile.settings, role: "member", plan: profile.plan });
+        const member = ws.withContext({ ...profile, role: "member" });
         const plan = await member.plan([create(), { ...update, entity: { approved: true } }]);
         expect(plan.counts.restricted).toBe(2);
         expect(plan.items[0]?.capability).toMatchObject({ status: "restricted", evidence: "observed" });

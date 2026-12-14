@@ -7,14 +7,26 @@ import type { Workspace } from "../scoped-client.js";
 import type { ClockifyApiClient } from "../src/index.js";
 import { findRunningEntry } from "../timer.js";
 
+import { unconfirmedCapability } from "./capability-result.js";
 import {
-    billablePrecaution, checkEntry, checkFields, entryContext, entryFields, entryLock, IntentRefusedError, type WorkspaceContext,
+    assignedTask, billablePrecaution, checkEntry, checkFields, entryContext, entryFields, entryLock, IntentRefusedError, type WorkspaceContext,
 } from "./intent-guard.js";
 import { resolveWorkRefs } from "./intent-resolve.js";
 import { explicitInstant, workInterval } from "./intent-time.js";
 
 const create = "timeEntries.create";
 const stop = "timeEntries.updateForUser";
+
+function checkStopTime(returned: WorkStopReceipt["returned"], end: string, warnings: string[]) {
+    const saved = returned?.timeInterval?.end;
+    // Clockify routinely truncates milliseconds. A Compact timer
+    // can move into a different second or minute even on HTTP 200.
+    if (!saved || !Number.isFinite(Date.parse(saved))) {
+        warnings.push("Clockify did not confirm the timer end time. Check the entry before retrying.");
+    } else if (Math.floor(Date.parse(saved) / 1000) !== Math.floor(Date.parse(end) / 1000)) {
+        warnings.push("Clockify saved a different end time. Compare the returned interval with the requested stop.");
+    }
+}
 
 function caller(context: WorkspaceContext, userId?: string): string {
     const id = userId ?? context.userId;
@@ -48,7 +60,7 @@ async function prepare(
     const locked = entryLock(context, interval.start);
     // The request decides billability. A stale hint must not grant a
     // billable exception or hide an explicit true flag from preflight.
-    const { billable: _hint, ...facts } = context.entity ?? {};
+    const { billable: _hint, entryType: _type, timerStart: _timerStart, ...facts } = context.entity ?? {};
     const entity: CapabilityEntity = {
         ...facts,
         ...(input.billable === true && { billable: true }),
@@ -83,12 +95,18 @@ async function prepare(
         ...(typeof project?.public === "boolean" && { visibility: project.public ? "public" : "private" }),
         ...(typeof project?.archived === "boolean" && { archived: project.archived }),
     };
-    const warnings = checkEntry(ws, context, create, measured);
+    const permission = (action: typeof create | typeof stop, entity: CapabilityEntity) => {
+        const decision = ws.can(action, { ...context, entity });
+        return assignedTask(task) && decision.evidence !== "documented"
+            ? unconfirmedCapability(context, "Only tasks without user or group assignments were observed for this entry.")
+            : decision;
+    };
+    const warnings = checkEntry(ws, context, create, measured, permission(create, measured));
     if (!interval.end && measured.requiredCustomField === true) {
         // Starting a timer and ending it without a value are different controls.
         const { mode: _mode, ...timer } = measured;
         const running = { ...timer, running: true };
-        const finish = ws.can(stop, { ...context, entity: running });
+        const finish = permission(stop, running);
         if (finish.status === "restricted") {
             warnings.push("Clockify refused to stop this kind of timer without the required custom field. Complete it before stopping.");
         } else if (billablePrecaution(ws, context, stop, running, finish)) {
@@ -103,20 +121,22 @@ async function prepare(
     return { resolved, sent: { action: create, input: body }, warnings };
 }
 
-export function workIntents(ws: Workspace, client: ClockifyApiClient, context: () => WorkspaceContext): WorkIntents {
+export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (action: typeof create | typeof stop) => WorkspaceContext): WorkIntents {
     const running = (userId: string) => findRunningEntry(client, { workspaceId: ws.workspaceId, userId });
     return {
         async log(input) {
-            const timeZone = await localZone(ws, context(), input);
+            const scope = context(create);
+            const timeZone = await localZone(ws, scope, input);
             const interval = workInterval({ ...input, ...(timeZone && { timeZone }) });
-            const receipt = await prepare(ws, await entryContext(ws, context()), input, interval);
+            const receipt = await prepare(ws, await entryContext(ws, scope), input, interval);
             if (timeZone) receipt.resolved.timeZone = timeZone;
             return { ...receipt, returned: await ws.timeEntries.create(receipt.sent.input) };
         },
         async start(input = {}) {
-            const userId = caller(context(), input.userId);
+            const scope = context(create);
+            const userId = caller(scope, input.userId);
             const start = input.start === undefined ? new Date().toISOString() : explicitInstant(input.start);
-            const receipt = await prepare(ws, await entryContext(ws, context()), input, { start });
+            const receipt = await prepare(ws, await entryContext(ws, scope), input, { start });
             if (await running(userId)) {
                 throw new IntentRefusedError(create, "A timer is already running.", "Stop the existing timer first.");
             }
@@ -124,7 +144,8 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             return { ...receipt, returned: await ws.timeEntries.create(receipt.sent.input) };
         },
         async stop(input = {}): Promise<WorkStopReceipt> {
-            const userId = caller(context(), input.userId);
+            const scope = context(stop);
+            const userId = caller(scope, input.userId);
             const end = input.end === undefined ? new Date().toISOString() : explicitInstant(input.end);
             const current = await running(userId);
             if (!current) return { resolved: { userId }, sent: null, returned: null, warnings: ["No timer was running."] };
@@ -132,7 +153,7 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             if (!start || !(Date.parse(start) < Date.parse(end))) {
                 throw new IntentRefusedError(stop, "The stop time must be after the timer start.");
             }
-            const bound = await entryContext(ws, context());
+            const bound = await entryContext(ws, scope);
             checkFields(stop, bound, current);
             const locked = current.isLocked || entryLock(bound, start);
             const { billable: _hint, ...facts } = bound.entity ?? {};
@@ -150,6 +171,7 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             });
             const request = { userId, end };
             const returned = await ws.timeEntries.updateForUser(request);
+            checkStopTime(returned, end, warnings);
             return {
                 resolved: { userId, timeEntryId: current.id },
                 sent: { action: stop, input: request }, returned, warnings,

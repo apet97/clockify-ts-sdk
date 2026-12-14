@@ -23,7 +23,7 @@ describe.each(schedules)("the %s workspace lock", (lockSchedule, cutoff) => {
         onTestFinished(() => mock.close());
         const sdk = createClockifyClient({ apiKey: "offline", baseUrl: await mock.listen() });
         const ws = (await sdk.workspace(mock.workspaceId).withSettings(role)).withContext({
-            region: "global", entity: { taskStatus: "ACTIVE" },
+            recordedSettings: "0.11", region: "global", entity: { taskStatus: "ACTIVE" },
         });
         const before = new Date(Date.parse(cutoff) - 120000).toISOString();
         const input = {

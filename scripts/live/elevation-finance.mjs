@@ -1,3 +1,4 @@
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -77,8 +78,9 @@ function measure(ctx, role, verify, counts) {
 
 // A refused creation never substitutes for a later read, edit, archive or delete.
 // The owner provides a separate fixture for the refused operation's successors.
-async function category({ workspaceId, mark }, owner, probe, name) {
+async function category({ workspaceId, mark }, owner, probe, name, canSeed) {
     const created = await probe("expenseCategories.create", {}, { name });
+    if (!created.ok && !canSeed) return false;
     mark("setup-category");
     const target = created.ok ? created.data : await owner.expenseCategories.create({ name });
     const categoryId = createdId(target, workspaceId);
@@ -92,6 +94,9 @@ async function category({ workspaceId, mark }, owner, probe, name) {
         const record = result.ok ? result.data : await owner.expenseCategories.archive({ categoryId, archived: true });
         archived = record?.id === categoryId && record.archived === true;
         if (!archived) throw new Error("category_archive_unconfirmed");
+        // An immediate delete returned 400 after a successful archived=true
+        // response. Delay the first dispatch, never retry an actor observation.
+        await wait(1000);
         deleted = (await probe("expenseCategories.delete", { archived }, { categoryId })).ok;
     } finally {
         if (!deleted) {
@@ -100,20 +105,34 @@ async function category({ workspaceId, mark }, owner, probe, name) {
             await owner.expenseCategories.delete({ categoryId });
         }
     }
+    return true;
 }
 
-async function expense({ workspaceId, mark }, owner, probe, categoryId, userId, name, subject) {
+async function expense({ workspaceId, mark, last }, owner, probe, categoryId, userId, name, subject, canSeed) {
     const notes = name + "-" + subject;
     const form = { amount: 1, billable: false, categoryId, userId, notes, date: dateAt(-600000) };
     const context = { subject, billable: false, project: false };
     const created = await probe("expenses.create", context, form);
+    if (!created.ok && !canSeed) return false;
     mark("setup-expense");
     const row = created.ok ? created.data : await owner.expenses.create(form);
     const expenseId = createdId(row, workspaceId);
     let deleted = false;
     try {
-        const target = typeof row.billable === "boolean" && typeof row.locked === "boolean"
-            ? row : await owner.expenses.get({ expenseId });
+        // Confirm the exact fixture is readable before measuring the actor.
+        // Never retry the measured GET, even when the actor is the owner.
+        let target;
+        for (const delay of [0, 500, 1500]) {
+            if (delay) await wait(delay);
+            try {
+                target = await owner.expenses.get({ expenseId });
+                break;
+            } catch (error) {
+                if (![400, 404].includes(error?.statusCode) || last().status !== error.statusCode ||
+                    last().code !== 501) throw error;
+            }
+        }
+        if (!target) throw new Error("expense_not_visible");
         if (target.id !== expenseId || target.categoryId !== categoryId || target.userId !== userId ||
             target.billable !== false || target.projectId || target.taskId) throw new Error("unexpected_expense");
         const entity = { ...context, ...(typeof target.locked === "boolean" && { locked: target.locked }) };
@@ -126,31 +145,62 @@ async function expense({ workspaceId, mark }, owner, probe, categoryId, userId, 
             await owner.expenses.delete({ expenseId });
         }
     }
+    return true;
 }
 
-async function draft({ workspaceId, mark, last }, owner, probe, header, description) {
+async function draft({ workspaceId, mark, last }, owner, probe, header, description, state) {
     const created = await probe("invoices.create", {}, header);
+    if (!created.ok && !state.drafts) return false;
     mark("setup-invoice");
     const invoice = created.ok ? created.data : await owner.invoices.create(header);
     const invoiceId = createdId(invoice, workspaceId);
     const ref = { invoiceId };
     let deleted = false;
-    let unsafe = false;
-    async function confirm() {
+    // A draft returned by POST can briefly be absent from GET. Retry only
+    // this first owner setup read of that exact ID. A failed confirmation
+    // leaves both the unverified draft and its client available for review.
+    async function initialRead(target) {
+        for (const delay of [0, 500, 1500, 3000]) {
+            if (delay) await wait(delay);
+            try {
+                return await owner.invoices.get(target);
+            } catch (error) {
+                if (delay === 3000 || ![400, 404].includes(error?.statusCode) || last().code !== 501) {
+                    state.unsafe = true;
+                    throw error;
+                }
+            }
+        }
+    }
+    async function confirm(initial = false) {
         mark("confirm-unsent");
-        const current = await owner.invoices.get(ref);
+        const current = initial ? await initialRead(ref) : await owner.invoices.get(ref);
         if (current.id !== invoiceId || current.number !== header.number || current.clientId !== header.clientId ||
             current.status !== "UNSENT" || (current.paid ?? 0) !== 0 || current.containsImportedTimes || current.containsImportedExpenses) {
-            unsafe = true;
+            state.unsafe = true;
             throw new Error("unexpected_invoice_state");
         }
         last().observed = "unsent-synthetic-invoice";
         return current;
     }
     try {
-        await confirm();
+        await confirm(true);
         await probe("invoices.get", unsent, ref);
-        await probe("invoicePayments.list", unsent, { ...ref, "page-size": 5 });
+        const payments = await probe("invoicePayments.list", unsent, { ...ref, "page-size": 5 });
+        if (payments.ok) {
+            const row = last();
+            const empty = Array.isArray(payments.data) && payments.data.length === 0;
+            row.response = empty ? [] : null;
+            if (Array.isArray(payments.data) && payments.data.length) {
+                // An actual payment contradicts a new disposable draft. Leave
+                // the invoice and its client untouched for manual inspection.
+                state.unsafe = true;
+                throw new Error("unexpected_invoice_payments");
+            }
+            // Only the owner's own ordinary draft can qualify a later batch
+            // for the independent empty-import and unchanged-status controls.
+            if (row.role === "owner") state.paymentsConfirmed = row.status === 200 && empty && row.lastPage === true;
+        }
         const emptyDraft = { ...unsent, empty: true };
         const exported = await probe("invoices.export", emptyDraft, { ...ref, userLocale: "en-US" });
         if (exported.ok) {
@@ -162,7 +212,7 @@ async function draft({ workspaceId, mark, last }, owner, probe, header, descript
             const clone = { invoiceId: createdId(copy.data, workspaceId) };
             if (clone.invoiceId === invoiceId) throw new Error("duplicate_returned_source");
             mark("verify-duplicate");
-            const current = await owner.invoices.get(clone);
+            const current = await initialRead(clone);
             if (current.id !== clone.invoiceId || current.clientId !== header.clientId || current.status !== "UNSENT" ||
                 (current.paid ?? 0) !== 0 || current.containsImportedTimes || current.containsImportedExpenses ||
                 current.items?.length) throw new Error("unexpected_duplicate_state");
@@ -177,15 +227,25 @@ async function draft({ workspaceId, mark, last }, owner, probe, header, descript
             description, applyTaxes: "NONE", itemType: "Service", quantity: 1, unitPrice: 0,
         }) };
         const added = await probe("invoiceItems.create", unsent, item);
+        let accepted = added.ok;
         if (!added.ok && last().role !== "owner" && last().status === 403) {
             mark("setup-invoice-item");
             try {
                 await owner.invoiceItems.create(item);
+                accepted = true;
             } catch (error) {
                 if (![400, 403, 404, 409, 422].includes(error?.statusCode)) throw error;
             }
         }
-        const current = await confirm();
+        let current = await confirm();
+        // A successful line POST may be followed by a stale empty draft.
+        // Only repeat the owner's exact draft check. The line is never
+        // added twice, and we never guess which order to delete.
+        for (const delay of [500, 1500]) {
+            if (!accepted || !Array.isArray(current.items) || current.items.length) break;
+            await wait(delay);
+            current = await confirm();
+        }
         if (!added.ok && !current.items?.length) {
             // No paid line or guessed order as a fallback. There is no delete observation.
             last().observed = "unsent-no-zero-price-line";
@@ -203,36 +263,52 @@ async function draft({ workspaceId, mark, last }, owner, probe, header, descript
         }
         deleted = (await probe("invoices.delete", unsent, ref)).ok;
     } finally {
-        if (!deleted && !unsafe) {
+        if (!deleted && !state.unsafe) {
             await confirm();
             mark("cleanup-invoice");
             await owner.invoices.delete(ref);
         }
     }
+    return true;
 }
 
 export async function measureFinance(ctx, verify = false) {
-    const { clients, workspaceId, workspace, prefix, mark } = ctx;
-    const owner = clients.owner.workspace(workspaceId);
+    const { clients, workspaceId, workspace } = ctx;
     const settings = workspace.workspaceSettings;
     if (settings.lockTimeEntries || settings.automaticLock) throw new Error("unexpected_lock");
-    const ids = await actors(ctx, owner);
+    const ids = await actors(ctx, clients.owner.workspace(workspaceId));
+    return (await measureFinanceForActors(ctx, ids, verify)).counts;
+}
+
+// When a feature is switched off, test each role's create independently.
+// A failed owner create cannot supply a verified target for dependent probes.
+export async function measureFinanceForActors(ctx, ids, verify = false) {
+    const { clients, workspaceId, workspace, prefix } = ctx;
+    const owner = clients.owner.workspace(workspaceId);
     const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
     const probes = new Map(roleNames.map((role) => [role, measure(ctx, role, verify, counts)]));
-    for (const [role, probe] of probes) await category(ctx, owner, probe, prefix + label(role));
-    mark("setup-expense-category");
-    const categoryId = createdId(await owner.expenseCategories.create({ name: prefix + "expenses" }), workspaceId);
-    try {
-        for (const [role, probe] of probes) {
-            const name = prefix + label(role);
-            await expense(ctx, owner, probe, categoryId, ids.get(role), name, "self");
-            await expense(ctx, owner, probe, categoryId, ids.get(role === "owner" ? "member" : "owner"), name, "other");
+    if (ctx.explicitManagers) {
+        if (ctx.observations().feature !== "capabilities-validation" || !workspace.workspaceSettings.expensesEnabled) {
+            throw new Error("unexpected_manager_profile");
         }
-    } finally {
-        mark("cleanup-expense-category");
-        await owner.expenseCategories.archive({ categoryId, archived: true });
-        await owner.expenseCategories.delete({ categoryId });
+        probes.delete("member");
+        return { counts, receipts: await measureExpenses(ctx, owner, probes, ids) };
     }
+    let categories = false, receipts = false;
+    for (const [role, probe] of probes) {
+        const ready = await category(ctx, owner, probe, prefix + label(role), categories);
+        if (role === "owner") categories = ready;
+    }
+    if (categories) receipts = await measureExpenses(ctx, owner, probes, ids);
+    const { drafts, paymentsConfirmed } = await measureDrafts(ctx, owner, probes);
+    console.info("Finance observations", counts);
+    if (counts.mismatches) throw new Error("finance_predictions_changed");
+    return { counts, receipts, drafts, paymentsConfirmed };
+}
+
+async function measureDrafts(ctx, owner, probes) {
+    const { workspace, workspaceId, prefix, mark } = ctx;
+    const state = { drafts: false, paymentsConfirmed: false, unsafe: false };
     const currency = workspace.hourlyRate?.currency;
     if (!/^[A-Z]{3}$/.test(currency)) throw new Error("workspace_currency_unconfirmed");
     mark("setup-invoice-client");
@@ -240,18 +316,87 @@ export async function measureFinance(ctx, verify = false) {
     const clientId = createdId(await owner.clients.create({ name }), workspaceId);
     try {
         for (const [role, probe] of probes) {
-            await draft(ctx, owner, probe, {
+            const ready = await draft(ctx, owner, probe, {
                 clientId, currency, number: prefix + label(role), issuedDate: dateAt(-600000), dueDate: dateAt(604800000),
-            }, prefix + label(role) + "-line");
+            }, prefix + label(role) + "-line", state);
+            if (role === "owner") state.drafts = ready;
         }
     } finally {
-        mark("cleanup-invoice-client");
-        await owner.clients.update({ clientId, name, archived: true });
-        await owner.clients.delete({ clientId });
+        if (!state.unsafe) {
+            mark("cleanup-invoice-client");
+            const closed = await owner.clients.update({ clientId, name, archived: true });
+            if (closed?.id !== clientId || closed.workspaceId !== workspaceId ||
+                closed.name !== name || closed.archived !== true) throw new Error("invoice_client_not_archived");
+            await owner.clients.delete({ clientId });
+        }
     }
-    console.info("Finance observations", counts);
-    if (counts.mismatches) throw new Error("finance_predictions_changed");
-    return counts;
+    return state;
+}
+
+// A missing zero-price line prevents a measured DELETE. Repeat just the
+// four draft controls on new fixtures under the same workspace settings.
+export async function confirmDraftAccess(ctx) {
+    if (ctx.observations().feature !== "capabilities" || ctx.workspace.workspaceSettings.invoicingEnabled !== true) {
+        throw new Error("unexpected_draft_control");
+    }
+    const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
+    const probes = new Map(roleNames.map((role) => [role, measure(ctx, role, false, counts)]));
+    const owner = ctx.clients.owner.workspace(ctx.workspaceId);
+    await measureDrafts(ctx, owner, probes);
+    if (counts.unknown || counts.supported + counts.restricted !== 36) throw new Error("incomplete_draft_comparison");
+}
+
+export async function confirmCategoryAccess(ctx) {
+    if (ctx.observations().feature !== "capabilities" || !ctx.workspace.workspaceSettings.expensesEnabled) {
+        throw new Error("unexpected_category_control");
+    }
+    const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
+    const owner = ctx.clients.owner.workspace(ctx.workspaceId);
+    for (const role of roleNames) {
+        const probe = measure(ctx, role, false, counts);
+        if (!await category(ctx, owner, probe, ctx.prefix + label(role), role !== "owner") ||
+            counts.unknown) throw new Error("unconfirmed_category_comparison");
+    }
+    if (counts.supported + counts.restricted !== 16) throw new Error("incomplete_category_comparison");
+}
+
+// A fresh, four-role control for inconclusive expense measurements.
+export async function confirmExpenseAccess(ctx) {
+    if (!ctx.workspace.workspaceSettings.expensesEnabled || ctx.observations().feature !== "capabilities") {
+        throw new Error("unexpected_expense_control");
+    }
+    const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
+    const probes = new Map(roleNames.map((role) => [role, measure(ctx, role, false, counts)]));
+    const owner = ctx.clients.owner.workspace(ctx.workspaceId);
+    if (!await measureExpenses(ctx, owner, probes, new Map(Object.entries(ctx.ids))) || counts.unknown ||
+        counts.supported + counts.restricted !== 32) throw new Error("unconfirmed_expense_comparison");
+}
+
+async function measureExpenses(ctx, owner, probes, ids) {
+    const { prefix, mark, workspaceId } = ctx;
+    let self = false, other = false;
+    mark("setup-expense-category");
+    const categoryId = createdId(await owner.expenseCategories.create({ name: prefix + "expenses" }), workspaceId);
+    try {
+        for (const [role, probe] of probes) {
+            const name = prefix + label(role);
+            // For a non-owner's self case, the owner must be able to seed
+            // another person's record. Its counterpart targets the owner.
+            const mine = await expense(ctx, owner, probe, categoryId, ids.get(role), name, "self", other);
+            const theirs = await expense(ctx, owner, probe, categoryId,
+                ids.get(role === "owner" ? "member" : "owner"), name, "other", self);
+            if (role === "owner") {
+                self = mine;
+                other = theirs;
+            }
+        }
+    } finally {
+        mark("cleanup-expense-category");
+        await owner.expenseCategories.archive({ categoryId, archived: true });
+        await wait(1000);
+        await owner.expenseCategories.delete({ categoryId });
+    }
+    return self;
 }
 
 const importAction = "invoiceItems.import";
@@ -301,7 +446,7 @@ export function createEmptyFinanceProbe(verify = false) {
             pending = undefined;
         }
     }
-    return { beforeRequest, execute: (ctx) => emptyFinance(ctx, dispatch, verify) };
+    return { beforeRequest, dispatch, execute: (ctx, ids) => emptyFinance(ctx, dispatch, verify, ids) };
 }
 
 function checkEmptyDraft(invoice, header, invoiceId, row) {
@@ -319,17 +464,17 @@ function checkEmptyDraft(invoice, header, invoiceId, row) {
     row.observed = "unsent-zero-lines-no-imports";
 }
 
-async function emptyFinance(ctx, dispatch, verify) {
+async function emptyFinance(ctx, dispatch, verify, batchActors) {
     const { clients, workspaceId, workspace, prefix, mark, last, calls } = ctx;
     const settings = workspace.workspaceSettings;
     const currency = workspace.hourlyRate?.currency;
     if (!validId(workspaceId) || !/^zz-sdk-test-\d{17}-$/.test(prefix) || !/^[A-Z]{3}$/.test(currency) ||
-        settings.lockTimeEntries !== null || settings.automaticLock !== null ||
-        ["forceProjects", "forceTasks", "forceTags"].some((key) => settings[key] !== false)) {
+        (!batchActors && (settings.lockTimeEntries !== null || settings.automaticLock !== null ||
+            ["forceProjects", "forceTasks", "forceTags"].some((key) => settings[key] !== false)))) {
         throw new Error("unexpected_empty_invoice_scope");
     }
     const owner = clients.owner.workspace(workspaceId);
-    const ids = await actors(ctx, owner);
+    const ids = batchActors ?? await actors(ctx, owner);
     const clientName = prefix + "empty-client", projectName = prefix + "empty-project";
     const issued = new Set(), observations = [];
     const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
@@ -385,7 +530,8 @@ async function emptyFinance(ctx, dispatch, verify) {
     for (const role of roleNames) {
         await confirmClient();
         await confirmProject();
-        const header = { clientId, currency, number: prefix + label(role), issuedDate: dateAt(-600000), dueDate: dateAt(604800000) };
+        const number = prefix + (batchActors ? "empty-" : "") + label(role);
+        const header = { clientId, currency, number, issuedDate: dateAt(-600000), dueDate: dateAt(604800000) };
         mark("create-empty-draft");
         const invoiceId = createdId(await owner.invoices.create(header), workspaceId);
         if (issued.has(invoiceId) || [projectId, clientId].includes(invoiceId)) throw new Error("unexpected_draft_id");

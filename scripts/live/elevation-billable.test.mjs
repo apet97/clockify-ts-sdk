@@ -29,7 +29,7 @@ function sandbox({ adminsOnly = false, verify = false, mode = "", tamper, initia
     const rows = [], predictions = [];
     const { execute, beforeRequest } = createBillableProbe({ adminsOnly, verify, initial });
     const projection = projectEvidence(workspaceId);
-    let marker = { case: "workspace" };
+    let marker = { case: "workspace" }, stale;
     function clientFor(role) {
         const fetch = workspaceOnlyFetch(workspaceId, async (request) => {
             const { op, url, path } = elevationRoute(request, projection.path);
@@ -71,6 +71,11 @@ function sandbox({ adminsOnly = false, verify = false, mode = "", tamper, initia
                     const description = url.searchParams.get("description");
                     assert.ok(description.startsWith(prefix + "billable-"));
                     row.lastPage = mode !== "partial-check";
+                    if (stale) {
+                        const previous = stale;
+                        stale = undefined;
+                        return reply([previous]);
+                    }
                     return reply([...entries.values()].filter((item) => item.userId === userId && item.description.includes(description)));
                 }
                 case "timeEntries.create": {
@@ -127,6 +132,7 @@ function sandbox({ adminsOnly = false, verify = false, mode = "", tamper, initia
                 }
                 case "timeEntries.delete":
                     assert.notEqual(target, preexisting.id);
+                    if (mode === "delayed-cleanup" && entries.get(target).userId === actors.team_manager.id) stale = entries.get(target);
                     if (mode !== "retained") assert.ok(entries.delete(target));
                     return reply(null, 204);
                 default: assert.fail("unexpected operation");
@@ -259,6 +265,17 @@ test("lost writes, changed actors and inconsistent responses clean up without pr
         }
         clean();
     }
+});
+
+test("a transient post-deletion result for the same billable entry needs only a fresh list", async () => {
+    const { run, rows, clean } = sandbox({ mode: "delayed-cleanup" });
+    assert.equal((await run()).unknown, 0);
+    const removed = rows.filter(row => row.method === "DELETE");
+    assert.equal(removed.length, 4);
+    const after = rows.indexOf(removed[1]) + 1;
+    assert.equal(rows[after].response.length, 1);
+    assert.deepEqual(rows[after + 1].response, []);
+    clean();
 });
 
 test("an altered or ineffective cleanup cannot produce a successful measurement", async () => {

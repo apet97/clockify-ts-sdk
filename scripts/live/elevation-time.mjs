@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { operations } from "@apet97/clockify115-sdk/operations";
 import { runningEntryOf } from "@apet97/clockify115-sdk/timer";
 
+import { referenceSection } from "./capability-reference.mjs";
 import { failRun, roleNames, runElevation } from "./elevation.mjs";
 
 const id = (x) => typeof x === "string" && /^[0-9a-f]{24}$/.test(x);
@@ -13,16 +14,24 @@ const state = (subject) => ({ subject, approved: false, locked: false, project: 
 const interval = { start: "2026-11-17T10:00:00Z", end: "2026-11-17T10:01:00Z" };
 const refused = new Set([400, 403, 404, 409, 422]);
 
-export async function probeTime(context, mode = "all") {
+export async function probeTime(context, mode = "all", supplement) {
     const { workspaceId, workspace, clients, prefix, mark, last, calls } = context;
     const settings = workspace.workspaceSettings;
+    if (supplement && referenceSection(context) !== "entries" && context.observations?.().feature !== "capabilities-validation") {
+        throw new Error("expected_held_out_capture");
+    }
     if (!["all", "--entries", "--timers"].includes(mode) || settings.lockTimeEntries !== null ||
-        settings.automaticLock !== null || ["forceProjects", "forceTasks", "forceTags", "forceDescription"]
+        settings.automaticLock !== null || (!supplement && settings.forceDescription !== false) ||
+        ["forceProjects", "forceTasks", "forceTags"]
             .some((key) => settings[key] !== false)) throw new Error("unlocked_baseline_required");
-    const api = (role) => clients[role].workspace(workspaceId).timeEntries;
+    // The validation sweep reuses the project-timer guard, including its
+    // one-use checks on the final PATCH and single-item bulk PUT bodies.
+    const send = (role, method, input) => supplement
+        ? supplement.send(role, "timeEntries." + method, input)
+        : clients[role].workspace(workspaceId).timeEntries[method](input);
     const owner = clients.owner.workspace(workspaceId);
-    const actors = new Map();
-    const issued = new Set();
+    const actors = supplement?.actors ?? new Map();
+    const issued = new Set([workspaceId, ...actors.values()]);
     const pending = new Set();
     const counts = { probes: 0, accepted: 0, forbidden: 0, other: 0, timersSkipped: 0 };
     let serial = 0;
@@ -48,7 +57,7 @@ export async function probeTime(context, mode = "all") {
     async function cleanup() {
         mark("cleanup");
         for (const timeEntryId of pending) {
-            await owner.timeEntries.delete({ timeEntryId });
+            await send("owner", "delete", { timeEntryId });
             pending.delete(timeEntryId);
         }
     }
@@ -56,11 +65,14 @@ export async function probeTime(context, mode = "all") {
     async function measure(role, method, entity, request, validate) {
         const before = calls();
         const operation = operations().get("timeEntries." + method);
+        if (supplement && method === "update" && role.endsWith("_manager") && settings.onlyAdminsCanChangeBillableStatus) {
+            entity = { ...entity, managerBillableEdit: context.managerBillableEdit };
+        }
         mark("entry-attempt", { entity });
         let result;
         let failure;
         try {
-            result = await api(role)[method](request);
+            result = await send(role, method, request);
         } catch (error) {
             if (!refused.has(error?.statusCode)) throw error;
             failure = error;
@@ -79,13 +91,11 @@ export async function probeTime(context, mode = "all") {
         return !failure;
     }
 
-    mark("time-roster");
-    const roster = await owner.users.list({ "include-roles": true, "page-size": 200 });
-    for (const role of roleNames) {
+    async function identify(role, roster) {
         mark("identity-entry");
         const description = name();
         try {
-            const who = own(await api(role).create({ ...interval, description }), description);
+            const who = own(await send(role, "create", { ...interval, description }), description);
             const roles = roster.find((user) => user.id === who.userId)?.roles;
             if (!Array.isArray(roles) || (role === "member" ? roles.length !== 0 : !roles.some((r) => r.role === asRole[role])) ||
                 [...actors.values()].includes(who.userId)) throw new Error("incorrect_role_assignment");
@@ -93,6 +103,11 @@ export async function probeTime(context, mode = "all") {
         } finally {
             await cleanup();
         }
+    }
+    if (!supplement) {
+        mark("time-roster");
+        const roster = await owner.users.list({ "include-roles": true, "page-size": 200 });
+        for (const role of roleNames) await identify(role, roster);
     }
 
     async function completed(role, target, entity) {
@@ -109,11 +124,20 @@ export async function probeTime(context, mode = "all") {
             mark("entry-setup");
             const original = name();
             try {
-                const source = own(await api(target).create({ ...interval, description: original }), original, userId);
+                const setup = { ...interval, description: original };
+                let source;
+                if (supplement && method === "update" && target === role) {
+                    // The legacy baseline also measured an untagged manual
+                    // self POST, with no role-specific manager switches.
+                    await measure(role, "create", { ...state("self"), mode: "manual" }, setup,
+                        (entry) => { source = own(entry, original, userId); });
+                    if (!source) throw new Error("missing_validation_source");
+                } else source = own(await send(target, "create", setup), original, userId);
                 const timeEntryId = source.id;
                 const check = (entry) => confirm(entry, userId, timeEntryId);
                 if (method === "delete") {
-                    await measure(role, "get", entity, { timeEntryId }, check);
+                    // The sweep has already checked both projectless reads.
+                    if (!supplement) await measure(role, "get", entity, { timeEntryId }, check);
                     if (await measure(role, method, entity, { timeEntryId })) pending.delete(timeEntryId);
                 } else if (method === "duplicate") {
                     await measure(role, method, entity, { userId, timeEntryId }, (result) => {
@@ -143,8 +167,8 @@ export async function probeTime(context, mode = "all") {
         const userId = actors.get(target);
         const current = async () => {
             mark("timer-check");
-            const rows = await api(target).listForUser({ userId, "in-progress": true, "page-size": 2 });
-            if (!Array.isArray(rows) || last().lastPage === false) return undefined;
+            const rows = await send(target, "listForUser", { userId, "in-progress": true, "page-size": 2 });
+            if (!Array.isArray(rows) || last().lastPage === false || (supplement && last().lastPage !== true)) return undefined;
             if (!rows.length) return null;
             return rows.length === 1 ? runningEntryOf(rows, userId) : undefined;
         };
@@ -156,9 +180,14 @@ export async function probeTime(context, mode = "all") {
         const description = name();
         let started;
         try {
-            const accepted = await measure(target, "create", { ...state("self"), mode: "timer" }, { start, description },
-                (entry) => { started = own(entry, description, userId, true); });
-            if (!accepted) return;
+            if (supplement && target !== role) {
+                mark("entry-setup");
+                started = own(await send(target, "create", { start, description }), description, userId, true);
+            } else {
+                const accepted = await measure(target, "create", { ...state("self"), mode: "timer" }, { start, description },
+                    (entry) => { started = own(entry, description, userId, true); });
+                if (!accepted) return;
+            }
             // PATCH addresses a user, not an entry. Re-read through the target's own credential
             // immediately before dispatch. Any unrelated or ambiguous timer blocks the PATCH.
             const active = await current();
@@ -183,6 +212,7 @@ export async function probeTime(context, mode = "all") {
             if (mode !== "--entries") await timer(role, target, entity);
         }
     }
+    if (supplement && counts.timersSkipped) throw new Error("incomplete_validation_timers");
     console.info(counts);
     return counts;
 }

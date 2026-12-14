@@ -847,7 +847,8 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
     const lockSnapshot = roleProfile.lockSnapshot;
     const fieldControl = roleProfile.entryField;
     const fieldTimers = new WeakMap();
-    const settings = lockSnapshot ? structuredClone(lockSnapshot) : mockWorkspaceSettings(profile);
+    const recordedSettings = lockSnapshot ?? roleProfile.scenarioSettings;
+    const settings = recordedSettings ? structuredClone(recordedSettings) : mockWorkspaceSettings(profile);
     const workspace = {
         id: workspaceId,
         name: "Mock Workspace",

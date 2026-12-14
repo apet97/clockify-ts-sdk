@@ -32,7 +32,12 @@ Each call clones its own data. Names and generated IDs repeat across fresh seeds
 
 For a completed entry include a description and no task. To supply a value, use the per-user route with the caller’s ID and `customFields: [{ customFieldId, sourceType: "WORKSPACE", value }]`. The sample choices are `"Alpha"` for single-select and `["Alpha", "Beta"]` for multi-select. Checkboxes accept booleans, including `false`. Links are never fetched. A synthetic HTTP 404 marked `unmeasured_custom_field` means the request falls outside the fixture.
 
-Composed scenarios are synthetic. The mock covers a subset of the catalog. Use the SDK capability table for observed outcomes and avoid using a fixture to assert production permissions. A custom host requires an explicit `region: "global"` to compare with global observations.
+For a recording with the 30-field SDK 0.11 settings format, bind the replay explicitly with
+`(await ws.withSettings(role)).withContext({ recordedSettings: "0.11" })`. This also applies
+to the earlier archived, locked and required-field fixtures. Leave the marker out of live lookups.
+See [workspace capabilities](./capabilities.md) for how partial responses affect decisions.
+
+Composed scenarios are synthetic. The mock covers a subset of the catalog. Use the SDK capability table for observed outcomes and avoid using a fixture to assert production permissions. A custom host needs no region hint for capability lookups. An explicit routing region must agree with a bound regional client.
 
 For the measured one-minute lock controls, use `seedWorkspace({ role: "member", scenarios: ["locked"], lockSchedule: "weekly" })`. The API returns the recorded instant in `workspaceSettings.lockTimeEntries`. Choose `fixed`, `weekly`, `monthly`, `older-than-months`, `older-than-weeks` or `older-than-days`. The last three use six units. The cutoffs stay fixed even if you change `now`. The [offline example](../examples/lock-schedules.mjs) uses these fixtures to check local refusals and the exact boundary.
 

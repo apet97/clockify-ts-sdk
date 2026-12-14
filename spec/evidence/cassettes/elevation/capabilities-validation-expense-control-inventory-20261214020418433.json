@@ -1,0 +1,922 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "capabilities-validation",
+  "recordedAt": "2026-12-14T02:04:18.433Z",
+  "settings": {
+    "profile-cc91bf0c2ae0": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true,
+      "activeBillableHours": true,
+      "canManagerLaunchKiosk": false,
+      "canSeeTimeSheet": false,
+      "canSeeTracker": true,
+      "decimalFormat": false,
+      "defaultBillableProjects": true,
+      "favoriteEntriesEnabled": true,
+      "highResolutionScreenshots": false,
+      "kioskAutologinEnabled": false,
+      "kioskEnabled": false,
+      "kioskPhotoCaptureEnabled": false,
+      "kioskProjectsAndTasksEnabled": false,
+      "locationsEnabled": false,
+      "multiFactorEnabled": false,
+      "onlyAdminsSeeDashboard": false,
+      "projectFavorites": true,
+      "projectPickerSpecialFilter": false,
+      "screenshotsEnabled": false,
+      "trackTimeDownToSecond": true,
+      "whitelistedForAggregateView": true,
+      "auditLogSettings": {
+        "auditEnabled": false,
+        "timeEntryAuditing": true,
+        "projectAuditing": false,
+        "clientAuditing": false,
+        "tagAuditing": false,
+        "expensesAuditing": false
+      },
+      "breakSettings": {
+        "breaksEnabled": true
+      },
+      "schedulingSettings": {
+        "enabled": true,
+        "everyoneCanSeeAllAssignments": false,
+        "canSeeBillableAndCostAmount": false,
+        "whoCanCreateAssignments": "ADMINS"
+      },
+      "timeOff": {
+        "active": true,
+        "regularUserCanSeeOtherUsersTimeOff": false
+      },
+      "expenseApprovalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "round": {
+        "round": "Round to nearest",
+        "minutes": "15"
+      },
+      "currencyFormat": "CURRENCY_VALUE",
+      "durationFormat": "FULL",
+      "numberFormat": "COMMA_PERIOD",
+      "overtimeCalculationPeriod": "DAILY",
+      "timeViewMode": "TIME_SENSITIVE_VIEW",
+      "kioskAuthType": null,
+      "workingDays": [
+        "FRIDAY",
+        "MONDAY",
+        "THURSDAY",
+        "TUESDAY",
+        "WEDNESDAY"
+      ],
+      "workCapacity": "PT8H"
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000003",
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000004",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000005",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000006",
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000007",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000008",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000009",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000010",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true,
+          "activeBillableHours": true,
+          "canManagerLaunchKiosk": false,
+          "canSeeTimeSheet": false,
+          "canSeeTracker": true,
+          "decimalFormat": false,
+          "defaultBillableProjects": true,
+          "favoriteEntriesEnabled": true,
+          "highResolutionScreenshots": false,
+          "kioskAutologinEnabled": false,
+          "kioskEnabled": false,
+          "kioskPhotoCaptureEnabled": false,
+          "kioskProjectsAndTasksEnabled": false,
+          "locationsEnabled": false,
+          "multiFactorEnabled": false,
+          "onlyAdminsSeeDashboard": false,
+          "projectFavorites": true,
+          "projectPickerSpecialFilter": false,
+          "screenshotsEnabled": false,
+          "trackTimeDownToSecond": true,
+          "whitelistedForAggregateView": true,
+          "auditLogSettings": {
+            "auditEnabled": false,
+            "timeEntryAuditing": true,
+            "projectAuditing": false,
+            "clientAuditing": false,
+            "tagAuditing": false,
+            "expensesAuditing": false
+          },
+          "breakSettings": {
+            "breaksEnabled": true
+          },
+          "schedulingSettings": {
+            "enabled": true,
+            "everyoneCanSeeAllAssignments": false,
+            "canSeeBillableAndCostAmount": false,
+            "whoCanCreateAssignments": "ADMINS"
+          },
+          "timeOff": {
+            "active": true,
+            "regularUserCanSeeOtherUsersTimeOff": false
+          },
+          "expenseApprovalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "round": {
+            "round": "Round to nearest",
+            "minutes": "15"
+          },
+          "currencyFormat": "CURRENCY_VALUE",
+          "durationFormat": "FULL",
+          "numberFormat": "COMMA_PERIOD",
+          "overtimeCalculationPeriod": "DAILY",
+          "timeViewMode": "TIME_SENSITIVE_VIEW",
+          "kioskAuthType": null,
+          "workingDays": [
+            "FRIDAY",
+            "MONDAY",
+            "THURSDAY",
+            "TUESDAY",
+            "WEDNESDAY"
+          ],
+          "workCapacity": "PT8H"
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000011",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWebhooksOnWorkspace",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/webhooks",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "workspaceWebhookCount": 0,
+        "webhooks": []
+      },
+      "case": "recovery-listeners",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findWorkspaceUsers",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users",
+        "query": {
+          "status": "ALL",
+          "page-size": "200",
+          "include-roles": "true"
+        }
+      },
+      "status": 200,
+      "response": null,
+      "case": "recovery-roster",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getExpenseCategories",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {
+          "page-size": "200",
+          "archived": "false",
+          "name": "zz-sdk-test-20261214014829798-"
+        }
+      },
+      "status": 200,
+      "response": {
+        "categories": [
+          {
+            "id": "000000000000000000000012",
+            "name": "zz-sdk-test-20261214014829798-expenses",
+            "workspaceId": "000000000000000000000001",
+            "archived": false
+          },
+          {
+            "id": "000000000000000000000013",
+            "name": "zz-sdk-test-20261214014829798-member",
+            "workspaceId": "000000000000000000000001",
+            "archived": false
+          },
+          {
+            "id": "000000000000000000000014",
+            "name": "zz-sdk-test-20261214014829798-owner",
+            "workspaceId": "000000000000000000000001",
+            "archived": false
+          },
+          {
+            "id": "000000000000000000000015",
+            "name": "zz-sdk-test-20261214014829798-project-manager",
+            "workspaceId": "000000000000000000000001",
+            "archived": false
+          },
+          {
+            "id": "000000000000000000000016",
+            "name": "zz-sdk-test-20261214014829798-receipt",
+            "workspaceId": "000000000000000000000001",
+            "archived": false
+          },
+          {
+            "id": "000000000000000000000017",
+            "name": "zz-sdk-test-20261214014829798-team-manager",
+            "workspaceId": "000000000000000000000001",
+            "archived": false
+          }
+        ],
+        "count": 6
+      },
+      "case": "recovery-categories",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getExpenseCategories",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/categories",
+        "query": {
+          "page-size": "200",
+          "archived": "true",
+          "name": "zz-sdk-test-20261214014829798-"
+        }
+      },
+      "status": 200,
+      "response": {
+        "categories": [
+          {
+            "id": "000000000000000000000018",
+            "name": "zz-sdk-test-20261214014829798-member-delete",
+            "workspaceId": "000000000000000000000001",
+            "archived": true
+          },
+          {
+            "id": "000000000000000000000019",
+            "name": "zz-sdk-test-20261214014829798-owner-delete",
+            "workspaceId": "000000000000000000000001",
+            "archived": true
+          },
+          {
+            "id": "000000000000000000000020",
+            "name": "zz-sdk-test-20261214014829798-project-manager-delete",
+            "workspaceId": "000000000000000000000001",
+            "archived": true
+          },
+          {
+            "id": "000000000000000000000021",
+            "name": "zz-sdk-test-20261214014829798-team-manager-delete",
+            "workspaceId": "000000000000000000000001",
+            "archived": true
+          }
+        ],
+        "count": 4
+      },
+      "case": "recovery-categories",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceExpenses",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {
+          "page-size": "200",
+          "user-id": "000000000000000000000002"
+        }
+      },
+      "status": 200,
+      "response": {
+        "expenses": [
+          {
+            "id": "000000000000000000000022"
+          },
+          {
+            "id": "000000000000000000000023"
+          },
+          {
+            "id": "000000000000000000000024"
+          },
+          {
+            "id": "000000000000000000000025"
+          },
+          {
+            "id": "000000000000000000000026"
+          }
+        ]
+      },
+      "case": "recovery-expense-list",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceExpenses",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {
+          "page-size": "200",
+          "user-id": "000000000000000000000005"
+        }
+      },
+      "status": 200,
+      "response": {
+        "expenses": []
+      },
+      "case": "recovery-expense-list",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceExpenses",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {
+          "page-size": "200",
+          "user-id": "000000000000000000000004"
+        }
+      },
+      "status": 200,
+      "response": {
+        "expenses": []
+      },
+      "case": "recovery-expense-list",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceExpenses",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {
+          "page-size": "200",
+          "user-id": "000000000000000000000009"
+        }
+      },
+      "status": 200,
+      "response": {
+        "expenses": [
+          {
+            "id": "000000000000000000000027"
+          },
+          {
+            "id": "000000000000000000000028"
+          }
+        ]
+      },
+      "case": "recovery-expense-list",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceExpenses",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {
+          "page-size": "200",
+          "user-id": "000000000000000000000006"
+        }
+      },
+      "status": 200,
+      "response": {
+        "expenses": []
+      },
+      "case": "recovery-expense-list",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceExpenses",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {
+          "page-size": "200",
+          "user-id": "000000000000000000000003"
+        }
+      },
+      "status": 200,
+      "response": {
+        "expenses": []
+      },
+      "case": "recovery-expense-list",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceExpenses",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {
+          "page-size": "200",
+          "user-id": "000000000000000000000010"
+        }
+      },
+      "status": 200,
+      "response": {
+        "expenses": []
+      },
+      "case": "recovery-expense-list",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceExpenses",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {
+          "page-size": "200",
+          "user-id": "000000000000000000000008"
+        }
+      },
+      "status": 200,
+      "response": {
+        "expenses": [
+          {
+            "id": "000000000000000000000029"
+          }
+        ]
+      },
+      "case": "recovery-expense-list",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspaceExpenses",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses",
+        "query": {
+          "page-size": "200",
+          "user-id": "000000000000000000000007"
+        }
+      },
+      "status": 200,
+      "response": {
+        "expenses": [
+          {
+            "id": "000000000000000000000030"
+          }
+        ]
+      },
+      "case": "recovery-expense-list",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000022",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000022",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000002",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "fileId": "000000000000000000000031",
+        "locked": false
+      },
+      "case": "recovery-expense-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000023",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000023",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000002",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "fileId": null,
+        "locked": false
+      },
+      "case": "recovery-expense-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000024",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000024",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000002",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "fileId": null,
+        "locked": false
+      },
+      "case": "recovery-expense-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000025",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000025",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000002",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "fileId": null,
+        "locked": false
+      },
+      "case": "recovery-expense-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000026",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000026",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000002",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "fileId": null,
+        "locked": false
+      },
+      "case": "recovery-expense-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000027",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000027",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000009",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "fileId": null,
+        "locked": false
+      },
+      "case": "recovery-expense-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000028",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000028",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000009",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "fileId": null,
+        "locked": false
+      },
+      "case": "recovery-expense-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000029",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000029",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000008",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "fileId": null,
+        "locked": false
+      },
+      "case": "recovery-expense-check",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getExpenseById",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-cc91bf0c2ae0",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/expenses/000000000000000000000030",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000030",
+        "workspaceId": "000000000000000000000001",
+        "userId": "000000000000000000000007",
+        "projectId": null,
+        "taskId": null,
+        "billable": false,
+        "fileId": null,
+        "locked": false
+      },
+      "case": "recovery-expense-check",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "confirmed-expense-controls"
+    }
+  ]
+}

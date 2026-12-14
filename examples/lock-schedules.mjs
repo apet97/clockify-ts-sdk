@@ -8,7 +8,7 @@ for (const lockSchedule of ["fixed", "weekly", "monthly", "older-than-months", "
     const mock = seedWorkspace({ role: "member", scenarios: ["locked"], lockSchedule });
     try {
         const sdk = createClockifyClient({ baseUrl: await mock.listen(), apiKey: "offline" });
-        const ws = (await sdk.workspace(mock.workspaceId).withSettings("member")).withContext({ region: "global" });
+        const ws = (await sdk.workspace(mock.workspaceId).withSettings("member")).withContext({ recordedSettings: "0.11" });
         const cutoff = mock.workspace.workspaceSettings.lockTimeEntries;
         const input = { project: { id: mock.fixtures.projects.public.id }, description: "Cutoff control", duration: 60 };
         const prior = mock.requests.length;

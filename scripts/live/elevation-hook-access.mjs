@@ -1,3 +1,4 @@
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -13,6 +14,20 @@ import { openReceiver } from "./elevation-receiver.mjs";
 const event = { webhookEvent: "NEW_TAG" };
 const validId = (id) => typeof id === "string" && id.length === 24 && looksLikeClockifyId(id);
 
+// An empty history page exceeded 80 seconds during the duration comparison.
+// Profile D had no HTTP response at 180 seconds. Extend only this GET's
+// deadline. A timeout never counts as a permission decision.
+function historyOptions(method) {
+    return method === "getWebhookEventStatusesWithLatestLog" ? { timeoutInSeconds: 285 } : undefined;
+}
+
+function hookFacts(ctx, subject) {
+    const entity = { ...event, subject };
+    if (!ctx.explicitManagers || subject !== "other") return entity;
+    if (ctx.managerEntryVisibility !== "all") throw new Error("unconfirmed_manager_visibility");
+    return { ...entity, managerEntryVisibility: "all" };
+}
+
 function measure(ctx, role, verify, counts) {
     const { clients, workspaceId, workspace, mark, last, calls } = ctx;
     const ws = clients[role].workspace(workspaceId);
@@ -25,7 +40,7 @@ function measure(ctx, role, verify, counts) {
         mark("hook-attempt", { entity });
         let data;
         try {
-            data = await ws.webhooks[method](input);
+            data = await ws.webhooks[method](input, historyOptions(method));
         } catch (error) {
             if (![400, 403, 404, 409, 422].includes(error?.statusCode)) throw error;
         }
@@ -43,9 +58,21 @@ function measure(ctx, role, verify, counts) {
     };
 }
 
-async function inventory(ctx, owner) {
+async function inventory(ctx, owner, afterDeletion = false) {
     ctx.mark("hook-inventory");
-    return checkedHookInventory(await owner.webhooks.list(), ctx.workspaceId);
+    const before = ctx.calls();
+    try {
+        return checkedHookInventory(await owner.webhooks.list(), ctx.workspaceId);
+    } catch (error) {
+        // A list immediately after DELETE returned 404/501 once. Absence
+        // still requires a complete, successful listing on the same scope.
+        const row = ctx.last();
+        if (!afterDeletion || error?.statusCode !== 404 || ctx.calls() !== before + 1 ||
+            row.role !== "owner" || row.operationId !== operations().get("webhooks.list").operationId ||
+            row.status !== 404 || row.code !== 501) throw error;
+        await wait(500);
+        return checkedHookInventory(await owner.webhooks.list(), ctx.workspaceId);
+    }
 }
 
 // Never touch an existing registration, including on an ambiguous POST or PUT.
@@ -66,7 +93,7 @@ async function exercise(ctx, owner, role, probe, url, baseline, used) {
     }
     async function visible(expectedName, absent = false) {
         for (let i = 0; i < 5; i++) {
-            const hooks = await inventory(ctx, owner);
+            const hooks = await inventory(ctx, owner, absent && i === 0);
             const additions = hooks.filter((h) => !baseline.has(h.id));
             if (hooks.length !== baseline.size + additions.length || additions.length > 1) {
                 throw new Error("webhook_inventory_changed");
@@ -98,7 +125,7 @@ async function exercise(ctx, owner, role, probe, url, baseline, used) {
         }
         webhookId = target.id;
         const current = await visible(name);
-        const entity = { ...event, subject: created.ok ? "self" : "other" };
+        const entity = hookFacts(ctx, created.ok ? "self" : "other");
         await probe("get", entity, { webhookId }, (h) => check(h, name));
         const update = webhookUpdate.body({ ...form, triggerSource: current.triggerSource ?? [] }, { name: revised });
         const edited = await probe("update", entity, { webhookId, ...update }, (h) => check(h, revised));
@@ -144,6 +171,7 @@ export async function probeHookAccess(ctx, receive, verify = false) {
     try {
         const url = receiverUrl(ctx, listener, original);
         for (const role of roleNames) {
+            if (ctx.explicitManagers && !role.endsWith("_manager")) continue;
             await exercise(ctx, owner, role, measure(ctx, role, verify, counts), url, baseline, used);
         }
     } finally {
@@ -187,8 +215,7 @@ export function createHookRotationProbe(receive, verify = false) {
         }[method];
         pending = { role, action: "webhooks." + method, method: verb, url: base + "/webhooks" + path, body: structuredClone(body) };
         try {
-            // Empty status pages sometimes took longer than the 30-second harness timeout.
-            const options = method === "getWebhookEventStatusesWithLatestLog" ? { timeoutInSeconds: 80 } : undefined;
+            const options = historyOptions(method);
             const result = await ctx.clients[role].workspace(ctx.workspaceId).webhooks[method](input ?? { webhookId }, options);
             if (pending) throw new Error("missing_hook_wire_check");
             return result;
@@ -226,6 +253,7 @@ async function rotateDisposable(ctx, receive, dispatch, verify) {
     try {
         const url = receiverUrl(ctx, listener, original);
         for (const role of roleNames) {
+            if (ctx.explicitManagers && !role.endsWith("_manager")) continue;
             const name = prefix.slice(0, 27) + "-" + roleNames.indexOf(role) + "r";
             const form = { name, url, ...event, triggerSourceType: "WORKSPACE_ID", triggerSource: [] };
             let webhookId;
@@ -241,7 +269,7 @@ async function rotateDisposable(ctx, receive, dispatch, verify) {
             }
             async function visible(absent = false) {
                 for (let i = 0; i < 5; i++) {
-                    const hooks = await inventory(ctx, owner);
+                    const hooks = await inventory(ctx, owner, absent && i === 0);
                     if (hooks.length > 1) throw new Error("webhook_inventory_changed");
                     if (hooks.length) check(hooks[0]);
                     if (hooks.length === (absent ? 0 : 1)) return hooks[0];
@@ -289,7 +317,7 @@ async function rotateDisposable(ctx, receive, dispatch, verify) {
                 if (initial.authToken !== created.authToken) throw new Error("hook_changed_before_request");
                 // The roster can change while reading statuses and logs. Require this hook alone.
                 await visible();
-                const entity = { ...event, subject: role === "owner" ? "self" : "other" };
+                const entity = hookFacts(ctx, role === "owner" ? "self" : "other");
                 const predicted = verify && clients[role].workspace(workspaceId).can(rotation, {
                     role, settings: workspace.workspaceSettings, plan: workspace.featureSubscriptionType, entity,
                 });

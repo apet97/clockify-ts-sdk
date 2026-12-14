@@ -48,7 +48,11 @@ function sandbox(mode, tamper, comparison = false) {
     workspace.workspaceSettings.approvalSettings.approvalRoles.reverse();
     if (mode === "profile") workspace.workspaceSettings.forceProjects = true;
     const rounded = comparison === "rounded";
-    const { execute, beforeRequest } = comparison ? createComparisonMeasureProbe({ rounded }) : createSubjectMeasureProbe(mode === "verify");
+    const supplement = mode?.startsWith("held-out");
+    let delayed = false;
+    if (supplement) workspace.workspaceSettings.isProjectPublicByDefault = false;
+    const { execute, beforeRequest } = comparison ? createComparisonMeasureProbe({ rounded }) :
+        createSubjectMeasureProbe(mode === "verify", { supplement });
     const projection = projectEvidence(workspaceId, { reports: true });
     const rows = [{ case: "workspace" }], entries = new Map();
     let project, marker;
@@ -70,11 +74,28 @@ function sandbox(mode, tamper, comparison = false) {
             return Response.json(value, { status });
         };
         const key = url.pathname.split("/").at(-1);
+        if (row.case === "measure-source-total") {
+            assert.equal(role, "owner");
+            assert.equal(op.name, "reports.detailed");
+            assert.equal(dataSent.amountShown, "EARNED");
+            assert.equal(dataSent.users, undefined);
+            assert.deepEqual(dataSent.projects, { ids: [projectId], contains: "CONTAINS" });
+            const timeentries = [...entries.values()].map(entry => ({
+                ...entry, _id: entry.id, type: "REGULAR", isLocked: false,
+                timeInterval: { ...entry.timeInterval, duration: 3600 },
+            }));
+            if (mode === "held-out-substitution" && rows.filter(r => r.case === "measure-source-total").length === 2) {
+                timeentries[0].userId = actor("member");
+            }
+            return respond({ timeentries, totals: [{ totalTime: entries.size * 3600,
+                totalBillableTime: entries.size * 3600, entriesCount: entries.size }] });
+        }
         if (op.name.startsWith("reports.")) {
             const selected = dataSent.users.ids[0];
             assert.deepEqual(dataSent.projects, { ids: [projectId], contains: "CONTAINS" });
             assert.deepEqual(dataSent.users, { ids: [selected], contains: "CONTAINS" });
-            assert.ok(selected === actor(role) || (role === "owner" && selected === actor("member")));
+            if (supplement && role !== "owner" && selected !== actor(role)) assert.equal(selected, actor("owner"));
+            else assert.ok(selected === actor(role) || (role === "owner" && selected === actor("member")));
             assert.equal(dataSent.rounding, rounded && row.case.endsWith("-on"));
             assert.equal(dataSent.timeZone, "UTC");
             assert.equal(dataSent.dateRangeStart, "2026-11-29T00:00:00.000Z");
@@ -124,7 +145,19 @@ function sandbox(mode, tamper, comparison = false) {
                 return respond(project, 201);
             case "projects.get":
                 assert.equal(key, projectId);
-                return respond({ ...project, duration: entries.size ? "PT1H" : "PT0S" });
+                if (entries.size === 1 && !delayed && ["held-out-stalled", "held-out-substitution"].includes(mode)) {
+                    return respond({ ...project, duration: "PT0S" });
+                }
+                if (entries.size > 1 && mode === "held-out-stalled") delayed = true;
+                if (entries.size === 2 && !delayed && mode === "held-out-late") {
+                    delayed = true;
+                    return respond({ ...project, duration: "PT1H" });
+                }
+                if (mode === "held-out-wrong" && entries.size === 1) return respond({ ...project, duration: "PT-2H" });
+                if (mode === "held-out-unstable" && entries.size === 1 && row.case === "measure-total-confirm") {
+                    return respond({ ...project, duration: "PT0S" });
+                }
+                return respond({ ...project, duration: entries.size ? "PT" + entries.size + "H" : "PT0S" });
             case "projects.update":
                 assert.equal(entries.size, 0);
                 assert.equal(key, projectId);
@@ -193,6 +226,7 @@ function sandbox(mode, tamper, comparison = false) {
         workspaceId, prefix: "zz-sdk-test-20261213091550111-", workspace: structuredClone(workspace), clients,
         project: projection.clean, mark(name, extra = {}) { marker = { case: name, ...extra }; },
         calls: () => rows.length, last: () => rows.at(-1),
+        ...(supplement && { observations: () => ({ feature: "capabilities-validation" }) }),
     });
     const clean = () => {
         assert.equal(project, undefined);
@@ -352,4 +386,69 @@ test("wrong identity, listeners, profile drift, unconfirmed owner rates and fail
         if (!["retained", "changed"].includes(mode)) assert.ok(rows.every((r) => !r.action?.startsWith("reports.")));
         if (mode !== "retained") clean();
     }
+});
+
+
+test("the held-out report panel includes every subject, measure, report type and actor", async () => {
+    const { run, rows, clean } = sandbox("held-out");
+    await run();
+    const probes = rows.filter((row) => row.case === "probe");
+    assert.equal(probes.length, 96);
+    for (const role of roleNames) for (const subject of ["self", "other"]) {
+        const calls = probes.filter((row) => row.role === role && row.entity.subject === subject);
+        assert.equal(new Set(calls.map((r) => r.action + r.entity.measure)).size, 12);
+        for (const row of calls) {
+            const own = rows.find((r) => r.action === "timeEntries.create" && r.role === role);
+            assert.equal(row.request.body.users.ids[0] === own.response.userId, subject === "self");
+        }
+    }
+    clean();
+});
+
+test("wait for the previous aggregate to change without repeating a write or a report", async () => {
+    const { run, rows, clean } = sandbox("held-out-late");
+    await run();
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 4);
+    assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 4);
+    assert.equal(rows.filter(row => row.case === "probe").length, 96);
+    assert.deepEqual(rows.filter(row => row.action === "projects.get").map(row => row.response.duration),
+        ["PT0S", "PT1H", "PT1H", "PT1H", "PT2H", "PT2H", "PT3H", "PT3H", "PT4H", "PT4H",
+            "PT3H", "PT3H", "PT2H", "PT2H", "PT1H", "PT1H", "PT0S", "PT0S", "PT0S"]);
+    clean();
+});
+
+test("a foreign total ends the measurement and still removes the verified entry", async () => {
+    const { run, rows, clean } = sandbox("held-out-wrong");
+    await assert.rejects(run(), /changed_measure_project/);
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 1);
+    assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 1);
+    assert.ok(!rows.some(row => row.action?.startsWith("reports.")));
+    clean();
+});
+
+test("a report total that changes again before the next write cannot confirm setup", async () => {
+    const { run, rows, clean } = sandbox("held-out-unstable");
+    await assert.rejects(run(), /unstable_measure_total/);
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 1);
+    assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 1);
+    assert.ok(!rows.some(row => row.action?.startsWith("reports.")));
+    clean();
+});
+
+test("a stalled project total is checked against the saved entry and two billable totals", async () => {
+    const { run, rows, clean } = sandbox("held-out-stalled");
+    await run();
+    assert.equal(rows.filter(row => row.case === "measure-source-total").length, 2);
+    assert.equal(rows.filter(row => row.case === "probe").length, 96);
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 4);
+    clean();
+});
+
+test("a second report for another user cannot confirm the fixture even if its seconds agree", async () => {
+    const { run, rows, clean } = sandbox("held-out-substitution");
+    await assert.rejects(run(), /changed_measure_source/);
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 1);
+    assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 1);
+    assert.equal(rows.filter(row => row.case === "probe").length, 0);
+    clean();
 });

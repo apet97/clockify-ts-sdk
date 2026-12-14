@@ -4,7 +4,7 @@ import test from "node:test";
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
-import { createEmptyFinanceProbe, measureFinance } from "./elevation-finance.mjs";
+import { confirmCategoryAccess, confirmDraftAccess, confirmExpenseAccess, createEmptyFinanceProbe, measureFinance } from "./elevation-finance.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
 const workspaceId = "a".repeat(24);
@@ -107,10 +107,26 @@ function sandbox(mode) {
                 assert.ok(store.has(request.categoryId));
                 return add({ ...request, locked: false });
             case "expenses.get":
-            case "invoices.get": return response(target);
+                if (["expense-lag", "expense-lag-400"].includes(mode) && rows.filter((r) => r.name === op.name).length === 1) {
+                    row.code = 501;
+                    return response({ code: 501 }, mode === "expense-lag" ? 404 : 400);
+                }
+                return response(target);
+            case "invoices.get":
+                if (mode === "read-lag" && rows.filter(r => r.name === op.name).length === 1) {
+                    row.code = 501;
+                    return response({ code: 501 }, 400);
+                }
+                if (mode === "read-denied") return response({ code: 501 }, 403);
+                if (mode === "line-lag" && rows.at(-2)?.case === "setup-invoice-item" &&
+                    rows.filter(r => r.case === "setup-invoice-item").length === 3) {
+                    return response({ ...target, items: [] });
+                }
+                return response(target);
             case "invoicePayments.list":
                 assert.equal(r.method, "GET");
                 assert.equal(target.status, "UNSENT");
+                if (mode === "payment") return response([{ id: id() }]);
                 return response([]);
             case "invoices.export":
                 assert.equal(url.searchParams.get("userLocale"), "en-US");
@@ -123,6 +139,8 @@ function sandbox(mode) {
                 assert.equal(request.changeFields, "NOTES");
                 return response(Object.assign(target, request));
             case "clients.update":
+                if (mode === "archive-pending") return response(target);
+                return response(Object.assign(target, request));
             case "expenseCategories.archive":
             case "expenseCategories.update":
             case "invoices.update": return response(Object.assign(target, request));
@@ -155,7 +173,7 @@ function sandbox(mode) {
         apiKey: "synthetic", fetch: send(role), retryPolicy: false,
     })]));
     return {
-        rows, store,
+        rows, store, ids,
         context: {
             clients, workspaceId, prefix, workspace: { workspaceSettings: {}, hourlyRate: { currency: "EUR" } },
             mark(name, extra = {}) { marker = { case: name, ...extra }; },
@@ -163,6 +181,38 @@ function sandbox(mode) {
         },
     };
 }
+
+test("an isolated category comparison confirms all four roles and cleans up without creating expenses", async () => {
+    const { context, rows, store } = sandbox();
+    context.workspace.workspaceSettings.expensesEnabled = true;
+    const control = { ...context, observations: () => ({ feature: "capabilities" }) };
+    await assert.rejects(confirmCategoryAccess({ ...control, observations: () => ({ feature: "capabilities-validation" }) }),
+        /unexpected_category_control/);
+    assert.equal(rows.length, 0);
+    await confirmCategoryAccess(control);
+    assert.ok(rows.every(row => row.name.startsWith("expenseCategories.")));
+    for (const role of roleNames) {
+        assert.deepEqual(rows.filter(r => r.case === "probe" && r.role === role).map(r => r.name.split(".")[1]),
+            ["create", "update", "archive", "delete"]);
+    }
+    assert.equal(store.size, 0);
+});
+
+for (const [mode, status] of [["expense-lag", 404], ["expense-lag-400", 400]])
+test("a stale setup expense read never repeats a measured request or a write (" + status + ")", async () => {
+    const { context, rows, store, ids } = sandbox(mode);
+    context.workspace.workspaceSettings.expensesEnabled = true;
+    const control = { ...context, ids, observations: () => ({ feature: "capabilities" }) };
+    await confirmExpenseAccess(control);
+    const reads = rows.filter((r) => r.name === "expenses.get");
+    assert.deepEqual(reads.slice(0, 3).map((r) => [r.case, r.status]),
+        [["setup-expense", status], ["setup-expense", 200], ["probe", 200]]);
+    assert.equal(reads.filter((r) => r.case === "probe").length, 8);
+    assert.equal(rows.filter((r) => r.name === "expenses.create" && r.status === 201).length, 8);
+    assert.equal(store.size, 0);
+    await assert.rejects(confirmExpenseAccess({ ...control, observations: () => ({ feature: "capabilities-validation" }) }),
+        /unexpected_expense_control/);
+});
 
 test("each role exercises all 17 actions, even after refusals, and 400 stays unknown", async () => {
     const { context, rows, store } = sandbox("bad-request");
@@ -182,10 +232,62 @@ test("each role exercises all 17 actions, even after refusals, and 400 stays unk
     }
 });
 
+test("a 200 response showing an active client prevents deletion after draft disposal", async () => {
+    const { context, rows, store } = sandbox("archive-pending");
+    await assert.rejects(measureFinance(context), /invoice_client_not_archived/);
+    assert.equal(rows.at(-1).name, "clients.update");
+    assert.equal(store.size, 1);
+    assert.equal([...store.values()][0].archived, false);
+});
+
+test("a missing first owner read never repeats invoice creation or a measured call", async () => {
+    const { context, rows, store } = sandbox("read-lag");
+    await measureFinance(context);
+    const calls = rows.filter(r => r.name.startsWith("invoices."));
+    assert.deepEqual(calls.slice(0, 4).map(r => [r.name, r.status, r.case]), [
+        ["invoices.create", 201, "probe"], ["invoices.get", 400, "confirm-unsent"],
+        ["invoices.get", 200, "confirm-unsent"], ["invoices.get", 200, "probe"],
+    ]);
+    assert.equal(calls.filter(r => r.name === "invoices.create" && r.status === 201).length, 4);
+    assert.equal(calls.filter(r => r.name === "invoices.get" && r.case === "probe").length, 4);
+    assert.equal(store.size, 0);
+});
+
+test("an owner denial prevents a retry and leaves the client attached to the unverified invoice", async () => {
+    const { context, rows, store } = sandbox("read-denied");
+    await assert.rejects(measureFinance(context), { statusCode: 403 });
+    assert.equal(rows.at(-1).name, "invoices.get");
+    assert.equal(rows.filter(r => r.name === "invoices.get").length, 1);
+    assert.equal(store.size, 2);
+});
+
 test("a non-draft response blocks any invoice mutation", async () => {
     const { context, rows } = sandbox("sent");
     await assert.rejects(measureFinance(context), /unexpected_invoice_state/);
     assert.deepEqual(rows.filter((r) => r.name.startsWith("invoice")).map((r) => r.name), ["invoices.create", "invoices.get"]);
+});
+
+test("a payment on a newly created draft stops the batch without touching the invoice or its client", async () => {
+    const { context, rows, store } = sandbox("payment");
+    await assert.rejects(measureFinance(context), /unexpected_invoice_payments/);
+    assert.equal(rows.at(-1).name, "invoicePayments.list");
+    assert.equal(rows.at(-1).response, null);
+    assert.equal(store.size, 2);
+});
+
+test("a stale empty draft after line creation needs another confirmed read before the member delete", async () => {
+    const { context, rows, store } = sandbox("line-lag");
+    context.workspace.workspaceSettings.invoicingEnabled = true;
+    await confirmDraftAccess({ ...context, observations: () => ({ feature: "capabilities" }) });
+    const index = rows.findLastIndex(row => row.case === "setup-invoice-item");
+    assert.deepEqual(rows.slice(index + 1, index + 4).map(row => [row.role, row.name]), [
+        ["owner", "invoices.get"], ["owner", "invoices.get"], ["member", "invoiceItems.delete"],
+    ]);
+    assert.equal(rows.filter(r => r.name === "invoiceItems.create" && r.role === "owner").length, 4);
+    assert.equal(rows.filter(r => r.name === "invoiceItems.delete" && r.case === "probe").length, 4);
+    assert.equal(store.size, 0);
+    await assert.rejects(confirmDraftAccess({ ...context, observations: () => ({ feature: "capabilities-validation" }) }),
+        /unexpected_draft_control/);
 });
 
 test("a refused zero-price line never escalates to a priced line or a fabricated delete", async () => {

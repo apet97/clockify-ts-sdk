@@ -1,4 +1,5 @@
 // The deprecated templates resource is separate from project templates. No assignments or time-entry writes.
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 import { parseId } from "@apet97/clockify115-sdk/domain";
@@ -21,10 +22,19 @@ function retainEmpty(record, projected) {
 async function withProject(ctx, owner, ownerId, run) {
     const { workspaceId, prefix, mark, last } = ctx;
     const name = prefix + "source";
-    async function absent() {
+    async function absent(deletedId) {
         mark("template-project-absence");
         for (const archived of [false, true]) {
-            const matches = await owner.projects.list({ name, archived, "page-size": 1 });
+            const read = () => owner.projects.list({ name, archived, "page-size": 1 });
+            let matches = await read();
+            // After a confirmed DELETE the just-archived fixture can still appear
+            // once. Only recheck that exact single result, never repeat the write.
+            if (deletedId && archived && last().lastPage === true && Array.isArray(matches) && matches.length === 1 &&
+                matches[0]?.id === deletedId && matches[0].workspaceId === workspaceId &&
+                matches[0].name === name && matches[0].archived === true) {
+                await wait(1000);
+                matches = await read();
+            }
             if (!empty(matches) || last().lastPage === false) throw new Error("template_project_present");
         }
     }
@@ -59,13 +69,15 @@ async function withProject(ctx, owner, ownerId, run) {
     if (archived?.id !== projectId || archived.name !== name || archived.workspaceId !== workspaceId ||
         archived.archived !== true) throw new Error("template_project_archive_unconfirmed");
     await owner.projects.delete(ref);
-    await absent();
+    await absent(projectId);
     return result;
 }
 
-export async function probeTemplates(ctx, mode) {
+export async function probeTemplates(ctx, mode, actors = roleNames) {
     const { clients, workspaceId, prefix, mark, last } = ctx;
     if (mode !== undefined && mode !== "--project") throw new Error("invalid_template_mode");
+    if (!Array.isArray(actors) || !actors.length || new Set(actors).size !== actors.length ||
+        actors.some((role) => !roleNames.includes(role))) throw new Error("invalid_template_actors");
     if (!/^zz-sdk-test-\d{17}-$/.test(prefix) || !valid(workspaceId)) throw new Error("invalid_template_scope");
     const owner = clients.owner.workspace(workspaceId);
     mark("template-roster");
@@ -75,21 +87,21 @@ export async function probeTemplates(ctx, mode) {
     if (mode === "--project") {
         const owners = roster.filter((user) => user.roles?.some((r) => r.role === "WORKSPACE_OWN"));
         if (owners.length !== 1 || !valid(owners[0].id)) throw new Error("unverified_project_owner");
-        result = await withProject(ctx, owner, owners[0].id, (projectId) => observe(ctx, roster, projectId));
-    } else result = await observe(ctx, roster);
+        result = await withProject(ctx, owner, owners[0].id, (projectId) => observe(ctx, roster, actors, projectId));
+    } else result = await observe(ctx, roster, actors);
     // Only promote verified cases once the templates and any shared project are confirmed absent.
     for (const row of result.observations) row.case = "probe";
     console.info("Template observations", result.counts);
     return result.counts;
 }
 
-async function observe({ clients, workspaceId, prefix, mark, calls, last }, roster, projectId) {
+async function observe({ clients, workspaceId, prefix, mark, calls, last }, roster, roles, projectId) {
     const issued = new Set(), actors = new Set();
     const entity = projectId ? { empty: false, project: true, visibility: "public", archived: false } : { empty: true };
     const observations = [];
     const counts = { probes: 0, accepted: 0, forbidden: 0, other: 0, removed: 0 };
 
-    for (const role of roleNames) {
+    for (const role of roles) {
         const templates = clients[role].workspace(workspaceId).templateDeprecated;
         const name = prefix + role.replace("_", "-");
         const renamed = name + "-edit";

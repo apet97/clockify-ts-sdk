@@ -34,9 +34,9 @@ function batch(role: "member" | "owner" = "member") {
             }
             state.writes.push(request.method);
             if (path === prefix + "/projects/" + projectId + "/tasks/" + taskId && request.method === "PUT") {
-                const { status } = await request.json() as { status: string };
-                if (!state.ignore) task.status = status;
-                return Response.json({ ...task, status });
+                const body = await request.json() as Record<string, unknown>;
+                if (!state.ignore) Object.assign(task, body);
+                return Response.json({ ...task, ...body });
             }
             if (path === prefix + "/projects/" + projectId && request.method === "PUT") {
                 if (!state.ignore) Object.assign(project, { archived: true });
@@ -48,7 +48,7 @@ function batch(role: "member" | "owner" = "member") {
             throw new Error("Unexpected request " + path);
         },
     });
-    const ws = sdk.workspace(mock.workspaceId).withContext({ role, userId });
+    const ws = sdk.workspace(mock.workspaceId).withContext({ recordedSettings: "0.11", role, userId });
     const entity = { managed: role === "owner" };
     const update = (status: "ACTIVE" | "DONE") => ({
         key: "change", action: "tasks.update", path: { projectId, taskId }, patch: { status }, entity,
@@ -59,6 +59,72 @@ function batch(role: "member" | "owner" = "member") {
 }
 
 describe("a time entry depending on an earlier change in the same plan", () => {
+    it("detects paid fields in the request, including zero rates and task budgets", async () => {
+        const { ws, state, archive, log, update } = batch("owner");
+        state.plan = "BASIC";
+        const plan = await ws.plan([
+            { key: "cost", action: "projects.create", body: { name: "Budget", costRate: { amount: 0 } },
+                entity: { costRate: false } },
+            { ...archive, key: "rate", patch: { costRate: { amount: 5 } } },
+            { key: "task", action: "tasks.create", path: { projectId: log.body.projectId },
+                body: { name: "Budget task", budgetEstimate: 0 } },
+            { ...update("DONE"), key: "billable", patch: { billable: true } },
+            { key: "base", action: "projects.create", body: { name: "Ordinary", billable: false },
+                entity: { costRate: true, taskRate: true } },
+        ]);
+        expect(plan.items.map(({ capability }) => capability.requiredPlan)).toEqual(
+            ["PRO", "PRO", "PRO", "STANDARD", undefined],
+        );
+        expect(plan.items[4]?.capability.status).toBe("unknown");
+        await expect(ws.apply(plan, { budget: 5 })).rejects.toMatchObject({ code: "restricted", key: "cost" });
+        expect(state.writes).toEqual([]);
+    });
+
+    it("reports a plan exclusion for a requested break even without a measured role case", async () => {
+        const { ws, state } = batch("member");
+        state.plan = "FREE";
+        const plan = await ws.plan([
+            { key: "break", action, body: { ...interval, type: "BREAK" }, entity: { entryType: "REGULAR" } },
+            { key: "regular", action, body: interval, entity: { entryType: "BREAK" } },
+        ]);
+        expect(plan.items[0]?.capability).toMatchObject({ status: "restricted", evidence: "documented",
+            requiredPlan: "BASIC", requiredFeatures: ["time-tracking", "breaks"] });
+        expect(plan.items[1]?.capability.status).toBe("unknown");
+        expect(state.writes).toEqual([]);
+    });
+
+    it("keeps name-only project creation separate from a stale private visibility hint", async () => {
+        const { ws, state } = batch("owner");
+        state.plan = "FREE";
+        const plan = await ws.withContext({ entity: { visibility: "private" } }).plan([
+            { key: "create", action: "projects.create", body: { name: "Just a name" } },
+            { key: "empty", action: "projects.create", body: { name: "No estimate", estimate: {}, memberships: [{}] } },
+        ]);
+        expect(plan.items).toHaveLength(2);
+        for (const item of plan.items) {
+            expect(item.capability.status).toBe("unknown");
+            expect(item.restriction).toBeUndefined();
+        }
+        expect(state.writes).toEqual([]);
+    });
+
+    it("uses the requested project visibility for Free even with a stale public hint", async () => {
+        const { ws, state, archive } = batch("owner");
+        state.plan = "FREE";
+        const plan = await ws.plan([
+            { key: "create", action: "projects.create", body: { name: "Proposed", isPublic: false },
+                entity: { visibility: "public" } },
+            { ...archive, key: "change", patch: { isPublic: false } },
+        ]);
+        for (const item of plan.items) {
+            expect(item.capability).toMatchObject({ status: "restricted", evidence: "documented",
+                reason: "plan_feature_unavailable", requiredPlan: "BASIC" });
+            expect(item.restriction).toBeDefined();
+        }
+        await expect(ws.apply(plan, { budget: 2 })).rejects.toMatchObject({ code: "restricted", key: "create" });
+        expect(state.writes).toEqual([]);
+    });
+
     it("sees the planned task closure, refusing the whole batch before the first write", async () => {
         const { ws, state, log, update } = batch();
         const plan = await ws.plan([update("DONE"), log]);
@@ -66,6 +132,63 @@ describe("a time entry depending on an earlier change in the same plan", () => {
         expect(plan.items[1]?.capability.source).toMatch(/capabilities-entities-public-entries-/);
         await expect(ws.apply(plan, { budget: 2 })).rejects.toMatchObject({ code: "restricted", key: "linked" });
         expect(state.writes).toEqual([]);
+    });
+
+    it.each([{ assigneeId: "d".repeat(24) }, { assigneeIds: [userId] }, { userGroupIds: ["c".repeat(24)] }])(
+        "withholds the unassigned task prediction for %o and preserves the plan exclusion", async (assignment) => {
+            const { ws, state, task, log } = batch();
+            Object.assign(task, assignment);
+            const plan = await ws.plan([{ ...log, entity: { taskStatus: "ACTIVE" } }]);
+            expect(plan.items[0]?.capability).toMatchObject({
+                status: "unknown", evidence: "none", reason: expect.stringMatching(/assignment/i),
+            });
+            state.plan = "FREE";
+            const paid = await ws.plan([{ ...log, body: { ...log.body, billable: true } }]);
+            expect(paid.items[0]?.capability).toMatchObject({
+                status: "restricted", evidence: "documented", requiredPlan: "BASIC",
+            });
+            expect(state.writes).toEqual([]);
+        },
+    );
+
+    it("keeps the member deletion limit even on an assigned task", async () => {
+        const { ws, task, update, state } = batch();
+        Object.assign(task, { assigneeIds: [userId] });
+        const plan = await ws.plan([{ key: "remove", action: "tasks.delete", path: update("ACTIVE").path }]);
+        expect(plan.items[0]?.capability).toMatchObject({
+            status: "restricted", evidence: "inferred", reason: "role_permission_unavailable",
+        });
+        expect(plan.counts.restricted).toBe(1);
+        expect(state.writes).toEqual([]);
+    });
+
+    it("withholds a dependent entry when the plan assigns the task or reopens an assigned task", async () => {
+        const { ws, state, task, log, update } = batch();
+        const assigned = await ws.plan([{ ...update("ACTIVE"), patch: { assigneeIds: ["c".repeat(24)] } }, log]);
+        Object.assign(task, { status: "DONE", userGroupIds: ["d".repeat(24)] });
+        const reopened = await ws.plan([update("ACTIVE"), log]);
+        for (const plan of [assigned, reopened]) {
+            expect(plan.items[1]?.capability).toMatchObject({ status: "unknown", evidence: "none" });
+            expect(plan.items[1]?.restriction).toMatch(/earlier change/i);
+            await expect(ws.apply(plan, { budget: 2 })).rejects.toMatchObject({ code: "restricted", key: "linked" });
+        }
+        expect(state.writes).toEqual([]);
+    });
+
+    it.each([false, true])("checks that the earlier group removal took effect before logging, ignored %s", async (ignore) => {
+        const { ws, state, task, log, update } = batch();
+        task.userGroupIds = ["c".repeat(24)];
+        const plan = await ws.plan([{ ...update("ACTIVE"), patch: { userGroupIds: [] } }, log]);
+        expect(plan.items[1]?.capability.status).toBe("supported");
+        state.ignore = ignore;
+        const apply = ws.apply(plan, { budget: 2 });
+        if (ignore) {
+            await expect(apply).rejects.toMatchObject({ code: "stale", key: "linked" });
+            expect(state.writes).toEqual(["PUT"]);
+        } else {
+            await expect(apply).resolves.toMatchObject({ complete: true, applied: 2 });
+            expect(state.writes).toEqual(["PUT", "POST"]);
+        }
     });
 
     it("can reopen a task and resume from the recorded edit without sending a second PUT", async () => {
@@ -152,8 +275,8 @@ describe("a time entry depending on an earlier change in the same plan", () => {
 
 // Seed the measured workspace profile and serve only its scoped reads. The task can
 // change between planning and applying without a real write or a network request.
-async function fixture(locked = false, timeInterval: unknown = interval) {
-    const mock = seedWorkspace({ role: "member", scenarios: [locked ? "locked" : "archived"], userId });
+async function fixture(locked = false, timeInterval: unknown = interval, role: "member" | "owner" = "member") {
+    const mock = seedWorkspace({ role, scenarios: [locked ? "locked" : "archived"], userId });
     const projectId = mock.fixtures.projects.public.id;
     const taskId = mock.fixtures.tasks.public.id;
     const project = mock.state.projects.find((row) => row.id === projectId)!;
@@ -185,7 +308,7 @@ async function fixture(locked = false, timeInterval: unknown = interval) {
             throw new Error("Unexpected request " + path);
         },
     });
-    const ws = await sdk.workspace(mock.workspaceId).withSettings("member");
+    const ws = (await sdk.workspace(mock.workspaceId).withSettings(role)).withContext({ recordedSettings: "0.11" });
     const body = { ...interval, projectId, taskId };
     return { ws, body, task, state, timeEntryId: entry.id };
 }
@@ -232,8 +355,7 @@ describe("planning writes against the current time entry and task state", () => 
     });
 
     it.each([false, true])("does not extend the locked owner exception to breaks or billable entries, project %s", async (project) => {
-        const { ws, body } = await fixture(true);
-        const owner = ws.withContext({ role: "owner" });
+        const { ws: owner, body } = await fixture(true, interval, "owner");
         const regular = { ...interval, ...(project && { projectId: body.projectId }) };
         const plan = await owner.plan([
             { key: "measured", action, body: regular, entity: { billable: true } },

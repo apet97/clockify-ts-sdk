@@ -23,7 +23,7 @@ function capture(name: string) {
 async function bind(workspace: Observation, role: WorkspaceRole) {
     const replay = createReplay({ schemaVersion: 1, rows: [workspace] });
     const sdk = createClockifyClient({ apiKey: "offline", retryPolicy: false, fetch: replay.fetch });
-    const ws = await sdk.workspace(workspace.request.path.split("/").at(-1)!).withSettings(role);
+    const ws = (await sdk.workspace(workspace.request.path.split("/").at(-1)!).withSettings(role)).withContext({ recordedSettings: "0.11" });
     replay.assertDone();
     return ws;
 }
@@ -59,7 +59,17 @@ describe("creation settings from the workspace and the separate Team manager swi
                     ? { archived: false, visibility: "public", managed: role === "owner" } : {};
                 const entity = { ...target, teamManagerCreation: enabled };
                 expect(row.entity).toEqual(entity);
-                expect(ws.can(action, { entity: target })).toMatchObject(unknown);
+                const withoutManagerChoice = ws.can(action, { entity: target });
+                if (role === "team_manager") expect(withoutManagerChoice).toMatchObject(unknown);
+                else {
+                    expect(withoutManagerChoice).toMatchObject({
+                        evidence: "inferred", status: row.status === 201 ? "supported" : "restricted",
+                    });
+                    const pair = withoutManagerChoice.match.creationControls!;
+                    expect(pair.enabled).toContain("/capabilities-creation-");
+                    expect(pair.disabled).toContain("/capabilities-creation-");
+                    expect(pair.enabled).not.toBe(pair.disabled);
+                }
                 const actual = ws.can(action, { entity });
                 expect(actual).toMatchObject({ status: row.status === 201 ? "supported" : "restricted", evidence: "observed" });
                 if (actual.status === "supported") accepted++;

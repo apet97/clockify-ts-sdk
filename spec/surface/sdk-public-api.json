@@ -488,6 +488,8 @@
       "Capability",
       "CapabilityContext",
       "CapabilityEntity",
+      "CapabilityMatch",
+      "CapabilityPlan",
       "CapabilitySnapshot",
       "WorkspaceRole"
     ],

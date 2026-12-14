@@ -14,7 +14,7 @@ function sandbox(mode) {
         [{ role: role === "owner" ? "WORKSPACE_OWN" : role.toUpperCase() }] }));
     const { clean, path, query } = projectEvidence(workspaceId);
     const rows = [], records = new Map();
-    let label, project;
+    let label, project, stale;
     const clients = Object.fromEntries(roleNames.map((role, i) => [role, createClockifyClient({
         apiKey: "synthetic", retryPolicy: false, maxRetries: 0,
         fetch: async (request) => {
@@ -39,6 +39,12 @@ function sandbox(mode) {
                 const name = prefix + "source";
                 if (op.name === "projects.list") {
                     assert.equal(url.searchParams.get("name"), name);
+                    row.lastPage = true;
+                    if (stale && url.searchParams.get("archived") === "true") {
+                        const result = reply([stale]);
+                        stale = undefined;
+                        return result;
+                    }
                     return reply(project && String(project.archived) === url.searchParams.get("archived") ? [project] : []);
                 }
                 if (op.name === "projects.create") {
@@ -67,6 +73,8 @@ function sandbox(mode) {
                 assert.equal(op.name, "projects.delete");
                 assert.equal(project.archived, true);
                 const result = reply(project);
+                if (mode === "project-lag") stale = project;
+                if (mode === "wrong-result") stale = { ...project, id: id(79) };
                 if (mode !== "project-leak") project = undefined;
                 return result;
             }
@@ -189,6 +197,17 @@ test("one public owner project supplies four exact project-only templates, inclu
         for (const row of probes) assert.deepEqual(row.entity, { empty: false, project: true, visibility: "public", archived: false });
         if (mode === "ids-only") assert.equal(rows.filter((row) => row.case === "template-confirm-list").length, 8);
     }
+});
+
+test("project cleanup confirms a stale archived list without repeating the deletion", async () => {
+    const { context, rows } = sandbox("project-lag");
+    await probeTemplates(context, "--project");
+    assert.equal(rows.filter(r => r.operationId === "deleteProject").length, 1);
+    assert.deepEqual(rows.filter(r => r.case === "template-project-absence").map(r => r.response.length),
+        [0, 0, 0, 1, 0]);
+    const wrong = sandbox("wrong-result");
+    await assert.rejects(probeTemplates(wrong.context, "--project"), /template_project_present/);
+    assert.ok(wrong.rows.every(row => row.case !== "probe"));
 });
 
 test("project mode refuses extra work, other people and unrelated links before mutating their targets", async () => {

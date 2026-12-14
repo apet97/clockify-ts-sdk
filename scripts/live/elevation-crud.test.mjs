@@ -8,7 +8,7 @@ import { probeCrud } from "./elevation-crud.mjs";
 import { roleNames } from "./elevation.mjs";
 
 // These synthetic responses test target isolation and cleanup logic, not API permissions.
-function sandbox({ populated = false, linked = false, leak = false, badRole = false, scoped } = {}) {
+function sandbox({ populated = false, linked = false, leak = false, badRole = false, scoped, unavailable = [] } = {}) {
     let serial = 0;
     const id = () => (++serial).toString(16).padStart(24, "0");
     const workspaceId = id();
@@ -101,6 +101,10 @@ function sandbox({ populated = false, linked = false, leak = false, badRole = fa
             if (["setMembers", "updateMemberships"].includes(method)) {
                 target.memberships.push({ userId: body.userGroups.ids[0], membershipStatus: "ACTIVE" });
                 return reply(target);
+            }
+            if (op.name === "projects.get" && unavailable.length) {
+                const status = unavailable.shift();
+                return reply({ code: status === 400 ? 501 : status }, status);
             }
             if (method === "get") return reply(target);
             if (method === "updateTemplate") {
@@ -261,4 +265,22 @@ test("explicit INACTIVE reads find a field hidden from default lists and detect 
     const stale = sandbox({ scoped: "filtered", leak: true });
     await assert.rejects(probeCrud(stale.ctx, "scoped-project-field"), /cleanup_unconfirmed/);
     assert.ok(stale.rows.every((row) => row.case !== "probe"));
+});
+
+test("a delayed field source can be checked again without repeating any measured action", async () => {
+    const { ctx, rows, stores } = sandbox({ scoped: "accepted", unavailable: [404, 400] });
+    const result = await probeCrud(ctx, "scoped-project-field");
+    assert.equal(result.probes, 4);
+    assert.equal(stores.projects.size, 0);
+    assert.equal(rows.filter(row => row.action === "projects.create").length, 4);
+    assert.equal(rows.filter(row => row.case === "probe").length, 4);
+    assert.deepEqual(rows.filter(row => row.case === "verify-field-project").slice(0, 3).map(row => row.status), [404, 400, 200]);
+});
+
+test("a denied source check aborts field setup without a retry", async () => {
+    const { ctx, rows, stores } = sandbox({ scoped: "accepted", unavailable: [403] });
+    await assert.rejects(probeCrud(ctx, "scoped-project-field"));
+    assert.equal(stores.projects.size, 0);
+    assert.equal(rows.filter(row => row.case === "verify-field-project").length, 1);
+    assert.equal(rows.filter(row => row.case === "probe").length, 0);
 });

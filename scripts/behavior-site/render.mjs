@@ -59,7 +59,8 @@ function index({ version, operations, settings }) {
         select("kind", "All evidence", { measured: "Recorded cases", historical: "Historical scenarios", quirk: "Known quirks", missing: "No full context" }), "operation");
     const rows = byAction.map(op => {
         const kinds = [op.cases.length ? "measured" : "missing", op.historical.length && "historical", op.quirks.length && "quirk"].filter(Boolean);
-        const label = op.cases.length ? count(op.cases.length, "case") : op.historical.length ? "Historical only" : "No cases";
+        const label = op.cases.length ? count(op.cases.length, "case") :
+            op.planDenial ? "Plan limit" : op.historical.length ? "Historical only" : "No cases";
         return `<a data-item data-method="${html(op.method)}" data-kind="${kinds.join(" ")}" data-query="${html(op.operationId)}" class="line" href="./${segment(op.action)}/">
 <span class="action">${html(op.action)}</span>${method(op)}<code>${html(op.path)}</code>
 <span class="evidence${op.cases.length ? "" : " muted"}">${label}</span><span class="go" aria-hidden="true">→</span></a>`;
@@ -77,6 +78,7 @@ function facts(value) {
         `<div><dt>${html(key)}</dt><dd>${hex(fact)}</dd></div>`).join("")}</dl>`;
 }
 function renderCases(op, names) {
+    if (!op.cases.length && op.planDenial) return "";
     if (!op.cases.length) return '<p class="notice">No recorded case with full workspace settings. This leaves the operation unverified for a specific workspace.</p>';
     const profiles = sorted(op.cases.map(c => c.settingsId));
     const toolbar = filters("Find a field, value or reason",
@@ -88,11 +90,12 @@ function renderCases(op, names) {
     const items = rows.map(c => `<tr data-item data-role="${html(c.role)}" data-status="${html(c.status)}" data-profile="${html(c.settingsId)}">
 <td data-label="Role">${html(roles[c.role])}</td>
 <td data-label="Workspace"><a href="../settings/${segment(c.settingsId)}/">${html(names[c.settingsId])}</a>
-<small>${html(c.plan)} · ${html(c.region)}</small></td>
+<small>${html(c.plan)} · ${html(c.region)}</small>
+${c.caller ? `<small><a href="${source(c.caller.url)}">Caller settings ↗</a></small><small>Owner policy <code>${html(c.ownerPolicy)}</code></small>` : ""}</td>
 <td data-label="Entity">${facts(c.entity)}</td>
-<td data-label="Outcome"><a class="result ${html(c.status)}" href="${source(c.source.url)}" aria-label="${html(c.status)}, open recording row ${html(c.source.row)}">${html(c.status)} ↗</a><small>HTTP ${html(c.http)}</small>
+<td data-label="Outcome"><a class="result ${html(c.status)}" href="${source(c.source.url)}" aria-label="${html(c.status)}, open recording row ${html(c.source.row)}">${html(c.status)} ↗</a><small>HTTP ${html(c.http)} · row ${html(c.source.row)}</small>
 ${c.reason ? `<small>${html(c.reason)}</small>` : ""}</td></tr>`).join("\n");
-    return `<h2>Recorded cases</h2><p>Open a profile for the exact settings. Each result links to the request made with that role’s API key. A successful call can still return a filtered view of the data.</p>
+    return `<h2>Recorded cases</h2><p>Open a profile for the exact settings. Each result links to the request made with that role’s API key. Row numbers start at zero. A caller profile shows the same request with the settings that role could read. A successful call can still return a filtered view of the data.</p>
 ${toolbar}<table><thead><tr><th>Role</th><th>Settings</th><th>Entity facts</th><th>Recording</th></tr></thead><tbody>${items}</tbody></table>`;
 }
 function history(op) {
@@ -109,6 +112,58 @@ ${[...groups.values()].map(group => {
         }).join("")}</dl></article>`;
     }).join("")}`;
 }
+function creationControls(creation) {
+    if (!creation) return "";
+    const items = creation.controls.map(c =>
+        `<li>${html(roles[c.role])} · <code>${html(c.policy)}</code> · <strong>${html(c.status)}</strong>
+${facts(c.entity)}
+<a href="${source(c.disabled.url)}">Grant off ↗</a> · <a href="${source(c.enabled.url)}">Grant on ↗</a></li>`).join("");
+    return `<details><summary>Team manager creation grant</summary>
+<p>For a team manager, check the separate creation grant when creation is restricted.
+For the roles below both positions gave the same result under the measured conditions.
+The <a href="${source(creation.url)}">creation rule ↗</a> also requires a matching observation.</p>
+<ul class="controls">${items}</ul></details>`;
+}
+function comparisonPath(field, pairs) {
+    const name = `<code>${html(field)}</code>`;
+    if (!pairs) return name;
+    const observation = ({ value, http, source: link, savedSeconds }) => {
+        const duration = savedSeconds === undefined ? "" : ` · saved ${html(savedSeconds)} s`;
+        return `<a href="${source(link.url)}">${hex(value)} · HTTP ${html(http)}${duration} · row ${link.row} ↗</a>`;
+    };
+    const items = pairs.map(({ role, observations }) =>
+        `<li><strong>${html(roles[role])}</strong>${observations.map(observation).join("")}</li>`);
+    return `<details class="pair"><summary>${name}</summary><ul>${items.join("")}</ul></details>`;
+}
+function rules({ requirement, planDenial, limits, comparison, creation }) {
+    if (!requirement) return "";
+    const features = row => row.features.map(f => html(f.replaceAll("-", " "))).join(", ");
+    const minimum = requirement.plan === "FREE" ? "No paid minimum established" :
+        requirement.plan === "ENTERPRISE" ? "ENTERPRISE only" : html(requirement.plan) + " or higher";
+    const conditions = (requirement.when ?? []).map(c =>
+        `<li><code>${html(c.field)} = ${hex(c.value)}</code> requires ${html(c.plan)} for ${features(c)}.</li>`).join("");
+    const planResponses = planDenial ? `<p>Clockify refused these trial requests because the
+<a href="${source(planDenial.url)}">audit log requires Enterprise ↗</a>.
+Role access on Enterprise remains unverified.</p>
+<ul>${planDenial.responses.map(({ role, plan, http, source: link }) =>
+        `<li><a href="${source(link.url)}">${html(roles[role])} · ${html(plan)} · HTTP ${html(http)} ↗</a></li>`).join("")}</ul>` : "";
+    const exclusions = limits ? `<p>The <a href="${source(limits.url)}">documented role rule ↗</a> restricts these roles${limits.subject === "other" ? " for another person’s time only" : ""} when they have no additional grants. Each link opens a recorded denial.</p>
+<ul>${limits.roles.map(({ actor, source: receipt }) => `<li><a href="${source(receipt.url)}">${html(roles[actor])} · HTTP 403 ↗</a></li>`).join("")}</ul>
+<p>${html(limits.recovery)}</p>` : "";
+    const { relevant, irrelevant, untested } = comparison;
+    const paths = (label, fields) => fields.length ? `<dt>${label}</dt>
+<dd>${fields.map(field => comparisonPath(field, comparison.pairs?.[field])).join(" ")}</dd>` : "";
+    return `<section class="rules"><h2>Plan and permissions</h2>
+<p><strong>${minimum}</strong> for ${features(requirement)}. <a href="${source(requirement.url)}">Plan evidence ↗</a></p>
+${conditions ? `<ul>${conditions}</ul>` : ""}
+${planResponses}
+<p>Meeting a plan requirement alone does not establish access. Trial includes Pro features. Region controls routing.</p>
+${exclusions}
+<details><summary>Settings · ${relevant.length} relevant · ${irrelevant.length} irrelevant · ${untested.length} untested</summary>
+<p>For an observed answer, relevant and untested settings must match a recording. Only settings with a controlled comparison across all four roles can be ignored. Open a tested setting to compare the two recorded requests for each role shown. <a href="${source(comparison.url)}">Comparison evidence ↗</a></p>
+<dl>${paths("Relevant", relevant)}${paths("Irrelevant", irrelevant)}${paths("Untested", untested)}</dl>
+</details>${creationControls(creation)}</section>`;
+}
 function detail(version, op, names) {
     const quirks = op.quirks.length ? `<aside><h2>Known quirks</h2><ul>${op.quirks.map(q =>
         `<li>${html(q.text)} <a href="${source(q.url)}">Recording ↗</a></li>`).join("")}</ul></aside>` : "";
@@ -116,10 +171,10 @@ function detail(version, op, names) {
 <h1 class="op">${html(op.action)}</h1>
 <div class="endpoint">${method(op)}<code>${html(op.path)}</code></div>
 <p>${html(op.summary)}</p><p class="operation-id">Operation ID <code>${html(op.operationId)}</code></p>
-${quirks}${renderCases(op,names)}${history(op)}
+${rules(op)}${quirks}${renderCases(op,names)}${history(op)}
 <p class="notice">For a workspace decision, check <a href="${github}/blob/main/docs/capabilities.md">ws.can</a> with the caller’s current settings. Missing evidence leaves a question open.</p>`);
 }
-function profilePage({version, settings, operations}, id, reference, names) {
+function profilePage({version, settings, operations, recordedSettings}, id, reference, names) {
     const normal = settings[reference];
     const current = settings[id];
     const keys = sorted([...Object.keys(current), ...Object.keys(normal)]);
@@ -137,6 +192,7 @@ ${compare ? `<td data-label="Reference">${value(normal,key)}</td>` : ""}</tr>`).
         : "This is the most frequently recorded settings profile. The other profiles use it for comparison.";
     return page(names[id],version,"../../",`<a class="back" href="../../">← All operations</a>
 <h1>${html(names[id])}</h1><code>${html(id)}</code><p>${lead} An unrecorded setting has no known value for that profile.</p>
+${recordedSettings?.[id] ? `<p class="notice">To replay this older recording, include <code>recordedSettings: "${html(recordedSettings[id])}"</code> in the lookup context. Omit this field for current workspaces.</p>` : ""}
 <details><summary>${count(measured.length, "operation")} measured here</summary><div class="profile-actions">${links.join(" ")}</div></details>
 ${filters("Find a workspace setting", compare ? select("kind","All settings",{changed:"Differences only",same:"Same value"}) : "", "setting")}
 <table class="settings"><thead><tr><th>Setting</th><th>${html(names[id])}</th>${compare ? `<th>${html(names[reference])}</th>` : ""}</tr></thead><tbody>${rows}</tbody></table>`);

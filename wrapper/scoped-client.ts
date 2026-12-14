@@ -1,14 +1,17 @@
 import { canPerform, capabilitySnapshot, type Action, type Capability, type CapabilityContext, type CapabilitySnapshot, type WorkspaceRole } from "./capabilities.js";
 import { ensureClient as ensureClientHelper, ensureProject as ensureProjectHelper, ensureTag as ensureTagHelper, type EnsureResult, type NamedRecord } from "./ensure.js";
 import type { NamedIntents, WorkIntents, WorkspaceContext } from "./intents.js";
+import { expandedSettings, transportConflict, type LookupContext } from "./internal/capability-result.js";
 import { ensureNamed } from "./internal/intent-ensure.js";
+import { IntentRefusedError } from "./internal/intent-guard.js";
 import { nameKey } from "./internal/name-key.js";
 import { snapshotJson } from "./internal/plan-digest.js";
 import { journalFor, type PlanJournal } from "./internal/plan-journal.js";
+import { regionName } from "./internal/routing.js";
 import { warnOnce } from "./internal/warn-once.js";
 import { workIntents } from "./internal/work-intents.js";
 import { iterAll, type IterOptions } from "./iter.js";
-import type { ApplyOptions, ApplyResult, WorkspaceChange, WorkspacePlan } from "./plan.js";
+import { MutationPlanError, type ApplyOptions, type ApplyResult, type WorkspaceChange, type WorkspacePlan } from "./plan.js";
 import type { ApprovalsClient } from "./src/api/resources/approvals/client/Client.js";
 import type { AuditLogReportClient } from "./src/api/resources/auditLogReport/client/Client.js";
 import type { BalanceAssignmentClient } from "./src/api/resources/balanceAssignment/client/Client.js";
@@ -80,38 +83,81 @@ export class Workspace {
     private readonly resourceCache = new Map<string, unknown>();
 
     private context: WorkspaceContext = {};
+    private credentialRole: WorkspaceRole | undefined;
+    private credentialActor: WorkspaceContext["userId"];
     readonly work: WorkIntents;
     readonly planJournal: PlanJournal;
 
     constructor(client: ClockifyApiClient, workspaceId: string, private readonly transport: Pick<CapabilityContext, "tokenType" | "region"> = {}) {
         this.client = client;
         this.workspaceId = workspaceId;
-        this.work = workIntents(this, client, () => this.context);
+        this.work = workIntents(this, client, (action) => this.writeContext(action));
         this.planJournal = journalFor(client);
+    }
+
+    private mergedContext(context: WorkspaceContext, refresh = false): WorkspaceContext {
+        let merged = { ...this.context, ...context };
+        // Clockify can return EVERYONE to a manager and ADMINS to a member
+        // in the same workspace. Don't transfer a credential's view to a
+        // different caller. Explicit offline contexts can model a policy.
+        // Team managers with identical settings can manage different people.
+        const newActor = this.context.userId !== undefined && merged.userId !== this.context.userId;
+        const identified = this.credentialRole || (this.context.role && (refresh || this.context.userId !== undefined));
+        if (newActor || (identified && merged.role !== this.context.role)) {
+            const { settings: _settings, userId: _actor, recordedSettings: _replay, entity, ...rest } = this.context;
+            // Keep the target's ID, but reassess its relationship to the new caller.
+            const {
+                subject: _subject, managed: _managed, managedUser: _managedUser, projectMember: _membership,
+                teamManagerCreation: _creation, managerBillableEdit: _billable, managerEntryVisibility: _visibility,
+                ...target
+            } = entity ?? {};
+            merged = { ...rest, ...(entity && { entity: target }), ...context };
+        }
+        // Keep explicit replay across comparisons of old recordings only.
+        // A current profile ends replay, including for later partial reads.
+        if (merged.recordedSettings && expandedSettings(merged.settings)) delete merged.recordedSettings;
+        return merged;
     }
 
     /** Bind an explicit permission context without making a network request. */
     withContext(context: WorkspaceContext): Workspace {
         const bound = new Workspace(this.client, this.workspaceId, this.transport);
-        bound.context = { ...this.context, ...context };
+        bound.context = this.mergedContext(context);
+        bound.credentialRole = this.credentialRole;
+        bound.credentialActor = this.credentialActor ??
+            (this.credentialRole && this.credentialRole === bound.context.role ? bound.context.userId : undefined);
         return bound;
     }
 
-    private permissionContext(context: CapabilityContext): CapabilityContext {
-        const merged = { ...this.context, ...context };
-        for (const key of ["region", "tokenType"] as const) {
-            if (this.transport[key] && merged[key] && this.transport[key] !== merged[key]) return {};
+    private permissionContext(context: CapabilityContext): LookupContext {
+        const merged = this.mergedContext(context);
+        const { region, tokenType } = this.transport;
+        if (region && merged.region && regionName(region) !== regionName(merged.region)) {
+            return { ...merged, [transportConflict]: "region" };
+        }
+        if (tokenType && merged.tokenType && tokenType !== merged.tokenType) {
+            return { ...merged, [transportConflict]: "tokenType" };
         }
         return { ...merged, ...this.transport };
     }
 
     /** Read only this workspace. The caller supplies the known role of the credential. */
     async withSettings(role: WorkspaceRole): Promise<Workspace> {
+        if ((this.credentialRole && this.credentialRole !== role) ||
+            (this.credentialActor !== undefined && this.credentialActor !== this.context.userId)) {
+            throw new MutationPlanError("scope", "Use the intended caller's client to refresh settings.");
+        }
         const workspace = await this.workspaces.get();
         if (workspace.id !== this.workspaceId || !workspace.featureSubscriptionType || !workspace.workspaceSettings) {
             throw new Error("Workspace settings or plan could not be confirmed.");
         }
-        return this.withContext({ role, plan: workspace.featureSubscriptionType, settings: workspace.workspaceSettings });
+        const bound = new Workspace(this.client, this.workspaceId, this.transport);
+        const merged = this.mergedContext({ role, plan: workspace.featureSubscriptionType, settings: workspace.workspaceSettings }, true);
+        const { recordedSettings: _projection, historical: _historical, ...current } = merged;
+        bound.context = current;
+        bound.credentialRole = role;
+        bound.credentialActor = this.credentialActor ?? current.userId;
+        return bound;
     }
 
     /** Predict a single operation locally. Missing evidence returns unknown. */
@@ -124,11 +170,32 @@ export class Workspace {
         return capabilitySnapshot(this.permissionContext(context));
     }
 
+    private writeContext(action?: Action, namedReplay = false): WorkspaceContext {
+        // Refreshes and writes use the original client, even when can() is
+        // comparing a different role with its own explicit settings.
+        if ((this.credentialRole && this.context.role !== this.credentialRole) ||
+            (this.credentialActor !== undefined && this.credentialActor !== this.context.userId)) {
+            const reason = "The selected role or user differs from the caller bound by withSettings().";
+            if (action) throw new IntentRefusedError(action, reason, "Use the intended caller's client and settings.");
+            throw new MutationPlanError("scope", reason);
+        }
+        const conflict = this.permissionContext({})[transportConflict];
+        const replay = this.context.historical &&
+            (!namedReplay || this.context.settings !== undefined || this.context.entity !== undefined);
+        if (conflict || replay) {
+            const reason = conflict ? "The selected " + conflict + " conflicts with the bound client."
+                : "A historical lookup cannot supply the current write context.";
+            if (action) throw new IntentRefusedError(action, reason, "Use the client's current workspace settings.");
+            throw new MutationPlanError("scope", reason);
+        }
+        return this.context;
+    }
+
     /** Compute a serializable workspace diff. No mutations are sent. */
     async plan(changes: readonly WorkspaceChange[]): Promise<WorkspacePlan> {
         const snapshot = snapshotJson(changes);
         const { buildPlan } = await import("./internal/plan-engine.js");
-        return buildPlan(this, this.client, this.context, snapshot);
+        return buildPlan(this, this.client, this.writeContext(), snapshot);
     }
 
     /** Apply a reviewed plan serially, persisting each outcome before reporting progress. */
@@ -136,7 +203,7 @@ export class Workspace {
         const snapshot = snapshotJson(plan);
         const config = { ...options };
         const { applyPlan } = await import("./internal/plan-engine.js");
-        return applyPlan(this, this.client, this.context, snapshot, config);
+        return applyPlan(this, this.client, this.writeContext(), snapshot, config);
     }
 
     get approvals(): ScopedResource<ApprovalsClient> {
@@ -266,7 +333,8 @@ export class Workspace {
         return out;
     }
 
-    ensureTag(name: string): Promise<EnsureResult<NamedRecord>> {
+    async ensureTag(name: string): Promise<EnsureResult<NamedRecord>> {
+        this.writeContext("tags.create");
         const workspaceId = this.workspaceId;
         return ensureTagHelper<NamedRecord>({
             name,
@@ -276,7 +344,8 @@ export class Workspace {
         });
     }
 
-    ensureProject(name: string): Promise<EnsureResult<NamedRecord>> {
+    async ensureProject(name: string): Promise<EnsureResult<NamedRecord>> {
+        this.writeContext("projects.create");
         const workspaceId = this.workspaceId;
         return ensureProjectHelper<NamedRecord>({
             name,
@@ -286,7 +355,8 @@ export class Workspace {
         });
     }
 
-    ensureClient(name: string): Promise<EnsureResult<NamedRecord>> {
+    async ensureClient(name: string): Promise<EnsureResult<NamedRecord>> {
+        this.writeContext("clients.create");
         const workspaceId = this.workspaceId;
         return ensureClientHelper<NamedRecord>({
             name,
@@ -324,7 +394,8 @@ export class Workspace {
         const key = "intent:" + noun;
         if (!this.resourceCache.has(key)) {
             const resource = this.scoped<T>(noun + "s");
-            const ensure = (name: string) => ensureNamed(this, noun, name, this.flightKey(key, name));
+            const ensure = async (name: string) =>
+                ensureNamed(this, noun, name, this.flightKey(key, name), this.writeContext(`${noun}s.create`, noun !== "project").entity);
             this.resourceCache.set(key, new Proxy(resource, {
                 get: (target, prop, receiver) => prop === "ensure" ? ensure : Reflect.get(target, prop, receiver),
             }));

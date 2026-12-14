@@ -80,6 +80,8 @@ function sandbox(mode, scenario = "owner-only") {
                 const items = [...records.values()].map((item) => structuredClone(item));
                 if (scenario === "incomplete") row.lastPage = false;
                 if (items.length) {
+                    if (scenario === "late" && rows.at(-2)?.action === "holidays.create" &&
+                        rows.filter(r => r.action === "holidays.create").length === 1) return reply([]);
                     const [item] = items;
                     if (scenario === "group") item.userGroupIds = [id()];
                     if (scenario === "extra-group") item.userGroupIds.push(id());
@@ -216,6 +218,15 @@ for (const mode of ["--holidays", "--reports", "--group-holiday"]) {
         }
     });
 }
+
+test("a delayed holiday requires a fresh list and the same empty group before editing", async () => {
+    const { ctx, rows, records } = sandbox("--group-holiday", "late");
+    await probeCalendar(ctx, "--group-holiday");
+    const index = rows.findIndex(row => row.action === "holidays.create");
+    assert.deepEqual(rows.slice(index, index + 5).map(row => row.action),
+        ["holidays.create", "holidays.list", "holidays.list", "userGroups.list", "holidays.update"]);
+    assert.equal(records.size, 0);
+});
 
 test("a sparse holiday write requires an explicit disabled flag on the independent owner read", async () => {
     const { ctx, rows } = sandbox("--group-holiday", "sparse");

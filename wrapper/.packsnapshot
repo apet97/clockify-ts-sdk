@@ -36,6 +36,8 @@ dist/cjs/internal/authenticated-boundary-fetch.d.ts
 dist/cjs/internal/authenticated-boundary-fetch.js
 dist/cjs/internal/capability-data.d.ts
 dist/cjs/internal/capability-data.js
+dist/cjs/internal/capability-result.d.ts
+dist/cjs/internal/capability-result.js
 dist/cjs/internal/domain-brand.d.ts
 dist/cjs/internal/domain-brand.js
 dist/cjs/internal/domain-duration.d.ts
@@ -1619,6 +1621,8 @@ dist/esm/internal/authenticated-boundary-fetch.d.ts
 dist/esm/internal/authenticated-boundary-fetch.js
 dist/esm/internal/capability-data.d.ts
 dist/esm/internal/capability-data.js
+dist/esm/internal/capability-result.d.ts
+dist/esm/internal/capability-result.js
 dist/esm/internal/domain-brand.d.ts
 dist/esm/internal/domain-brand.js
 dist/esm/internal/domain-duration.d.ts

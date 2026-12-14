@@ -32,8 +32,9 @@ Clockify can change any of this without notice.
   accessible to add-ons. Which families is an observation, not a contract: webhooks, custom-field changes and
   `GET /workspaces` were refused, and an add-on was also reported creating a webhook. `mapAddonTokenRestriction` tells
   this apart from a bad token.
-- Reports and the audit log have their own hosts. The SDK routes each operation. Only the global profile is confirmed
-  live; a regional one must be acknowledged as unconfirmed.
+- Reports and the audit log have their own hosts. The SDK routes each operation. Only the global routing
+  profile was tested live. Acknowledge unconfirmed routing when using a regional client. The
+  [permission lookup](./capabilities.md) uses the same role evidence across hosting regions.
 - No endpoint answers with a redirect, so the SDK follows none.
 - A base URL with `?` or `#` is refused, because every path appended to it would end up behind that character.
 
@@ -45,9 +46,10 @@ Clockify can change any of this without notice.
   Workspace", not 404. `classifyClockifyError` says `not_found`.
 - An endpoint that the plan does not include can answer 401 or 403 with `Wrong subscription plan` instead of 402.
   `classifyClockifyError` says `feature_unavailable`, and only when that text is a line of its own.
-- 403 is not always a missing role. Code 4030: the workspace forces the timer, so no write may set `end` or edit
-  `start`. Code 1003: the time entry is in a locked period. Code 1006: the expense is. Code 4005: the time entry is in
-  an approved period, for every role (see [Approvals](#approvals)). Code 501: rates are switched off.
+- HTTP 403 can also indicate a workspace setting. Code 4030 means [Force timer](./capabilities.md#force-timer)
+  blocked that request. Current timers could still be stopped. Code 1003 indicates a locked time entry and 1006
+  a locked expense. Code 4005 indicates an approved period (see [Approvals](#approvals)). Code 501 can occur
+  with disabled rates and with other refusals.
 - 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
 - There is no idempotency key; the header is accepted and ignored.
   A write that times out may have been applied, so the SDK does not repeat one by itself. So may a write whose
@@ -116,6 +118,15 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `automaticTimeEntryCreation` in the update.
 - An update of a client can archive its projects and finish their tasks (`archive-projects`, `mark-tasks-as-done`).
 - `projects.updateMemberships` replaces the whole list. A member you leave out loses access.
+- When the owner created a time entry field with `required: true`, both the POST response and the next
+  workspace list showed `required: false`. The owner then sent a PUT with `required: true` and the next
+  list confirmed the change. Check both steps before assuming the field is mandatory.
+  This held for [text](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-txt-20261214003755291.json#L18-L21),
+  [number](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-number-20261214004549933.json#L18-L21),
+  [link](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-link-20261214004744347.json#L18-L21),
+  [single choice](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-single-20261214005050537.json#L18-L21),
+  [multiple choice](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-multiple-20261214005246888.json#L18-L21)
+  and [checkbox](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005736608.json#L18-L21).
 - The PATCH of a project's custom field takes only `defaultValue` and `status`. The allowed values belong to the
   workspace's field.
 
@@ -135,7 +146,20 @@ PUT accepts, and applies only your change. A record without a field that the liv
   stores nothing.
 - A create without `start` starts a timer at the server's time.
 - An entry can be created on an archived project.
+- A project total can disagree with its entries. In a [duplicate comparison](./workspace-evidence.md#visibility-after-a-write)
+  all 16 deletions returned 204, but the project went from four minutes to minus four minutes.
+  A [second duplicate comparison](../spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-task-inventory-20261214135147242.json)
+  found no matching entries for any of nine users while the project showed minus five minutes.
+  In a [separate report comparison](../spec/evidence/cassettes/elevation/capabilities-validation-c-measure-project-restored-20261214132232726.json)
+  four one-hour entries were removed and the project later reported minus four hours.
+  In [profile D](./workspace-evidence.md#profile-d), even waiting for the expected total after
+  each write left a project showing minus one hour after the fourth deletion. The owner checked
+  all ten users and found no entries for the project. The [later report check](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214165827872.json)
+  saw zero on every project read, even while the owner’s detailed reports showed four hours.
+  Check the individual entries and the project total before declaring cleanup complete.
 - Milliseconds of `start` and `end` are cut off.
+- Check the end time in a successful stop response. With [Compact duration](./capabilities.md#timer-duration),
+  Clockify returned a two-minute interval for 65- and 66-second requests.
 - `timeEntries.updateForUser` with an `end` stops the running timer. `findRunningEntry` and `stopRunningEntry` look only
   at one user, because the workspace-wide list answers 403 to members where only admins see all time entries.
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
@@ -270,6 +294,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 ## People and roles
 
+- Two keys on one workspace can receive different creation permissions from `GET /workspaces/{workspaceId}`.
+  On the [task comparison](./capabilities.md#creation-switches), a Project manager saw
+  `onlyAdminsCreateTask: false` and still received 403 creating a task on an unmanaged public project.
+  Call `await client.workspace(workspaceId).withSettings(role)` with the acting key and include the actual project relationship.
 - The members of a group come from `POST /users/info` with a `userGroups` filter. `listGroupMembers` reads every page.
 - `PUT /workspaces/{workspaceId}/users/{userId}` with the status the member already has answers the owner 400 with
   code 501 and "Membership status already ACTIVE". `clockify_users_set_status` reports it as unchanged.
