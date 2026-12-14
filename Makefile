@@ -181,6 +181,8 @@ testkit-check:
 	npm run type-check -w @apet97/clockify115-testkit
 	npm test -w @apet97/clockify115-testkit
 	node scripts/testkit-consumer.mjs
+	node --test scripts/emulator-agreement.test.mjs
+	node scripts/emulator-agreement.mjs --check
 
 mock-contract:
 	node --import tsx --test scripts/behavior-parity/behavior-parity.test.mjs

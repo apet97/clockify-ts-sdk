@@ -2,11 +2,13 @@
 
 ## [Unreleased]
 
-- The locked, archived and required-custom-fields scenarios now return their recorded settings without extra defaults from the older role matrix. A partial mixture of the two profiles cannot establish permissions with SDK 0.12.
+## [0.5.0] — 2026-12-14
+
 - Add `createClockifyEmulator` and the `/emulator` export for isolated HTTP tests through injected fetch or a loopback server. The standalone package bundles the SDK permission matcher with checked HTTP outcomes and evidence references.
 - Model required entry fields, measured lock cutoffs, billable edits, project visibility, empty groups and private summary reports. Unmeasured requests stop with an explicit emulator response.
 - Advance a virtual clock to exercise delayed reads, quota windows and local `NEW_TAG` deliveries. Inspect timing bounds separately from configured delays.
 - Publish an [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md) with coverage, HTTP outcomes and write field comparisons for recorded requests.
+- The locked, archived and required-custom-fields scenarios now return their recorded settings without extra defaults from the older role matrix. A partial mixture of the two profiles cannot establish permissions with SDK 0.12.
 
 ## [0.4.0] — 2026-12-13
 
