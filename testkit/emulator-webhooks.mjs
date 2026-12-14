@@ -38,6 +38,12 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
         (body.url === undefined || (typeof body.url === "string" && URL.canParse(body.url) && new URL(body.url).protocol === "https:"));
 }
 
+// Subscription and delivery switches are server-managed. The measured
+// rename changed no switch and only covered a fully enabled webhook.
+export function enabledWebhook(hook) {
+    return hook?.enabled === true && hook.deliveryEnabled === true && hook.planEnabled === true;
+}
+
 // Delivery is entirely local. Hook URLs are data. No URL is ever fetched.
 export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebhook, webhookRetryMs = [34000] }) {
     if (onWebhook !== undefined && typeof onWebhook !== "function") throw new TypeError("Expected an onWebhook handler.");
@@ -50,7 +56,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
     // permission without supplying a usable signature for local delivery.
     const subscribed = hook => hook?.workspaceId === workspaceId && hook.webhookEvent === "NEW_TAG" &&
         hook.triggerSourceType === "WORKSPACE_ID" && Array.isArray(hook.triggerSource) && !hook.triggerSource.length &&
-        hook.enabled === true && hook.deliveryEnabled === true && hook.planEnabled === true &&
+        enabledWebhook(hook) &&
         typeof hook.authToken === "string" && hook.authToken.trim() && hook.authToken !== "redacted";
     function newTag(tag) {
         for (const target of state.webhooks) {
@@ -134,13 +140,13 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
             return null;
         };
         if (verb === "create" || verb === "update") {
-            if (!body.triggerSource || !body.url) return;
+            if (!body.triggerSource || !body.url || (original && !enabledWebhook(original))) return;
             return () => {
                 const hook = {
                     ...original, id: original?.id ?? nextId(), userId: original?.userId ?? callerId, workspaceId, name: body.name,
                     authToken: original?.authToken ?? "testkit-" + nextId(), url: body.url,
                     webhookEvent: "NEW_TAG", triggerSource: [], triggerSourceType: "WORKSPACE_ID",
-                    enabled: true, deliveryEnabled: true, planEnabled: true,
+                    ...(!original && { enabled: true, deliveryEnabled: true, planEnabled: true }),
                 };
                 if (original) hooks[index] = hook;
                 else hooks.push(hook);

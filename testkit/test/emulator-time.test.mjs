@@ -85,6 +85,28 @@ const hookInput = {
     triggerSourceType: "WORKSPACE_ID", triggerSource: [],
 };
 
+test("a rename cannot enable a disabled or incompletely recorded webhook", async () => {
+    const calls = [];
+    const e = createClockifyEmulator({ rateLimit: false, onWebhook: async event => {
+        calls.push(event);
+        return new Response();
+    } });
+    const hook = await sample(e, "/webhooks", "POST", hookInput);
+    const path = "/webhooks/" + hook.id;
+    for (const field of ["enabled", "deliveryEnabled", "planEnabled"]) {
+        for (const flag of [false, undefined]) {
+            const seed = { ...hook, [field]: flag };
+            if (flag === undefined) delete seed[field];
+            e.state.webhooks[0] = structuredClone(seed);
+            assert.equal((await request(e, path, "PUT", { ...hookInput, name: "New name" })).status, 501);
+            assert.deepEqual(e.state.webhooks[0], seed);
+            await sample(e, "/tags", "POST", { name: field + "-" + flag });
+            await e.advance(0);
+            assert.equal(calls.length, 0);
+        }
+    }
+});
+
 test("unsupported requests stay unknown on both sides of a quota boundary", async () => {
     const rateLimit = { limit: 1, windowMs: 1000 };
     const e = createClockifyEmulator({ rateLimit });

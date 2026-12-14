@@ -47,6 +47,10 @@ Use the same marker with `predictClockifyResponse` for a compact context. Leave 
 
 Supply separate role controls in `scope` when needed. These include `teamManagerCreation`, `managerBillableEdit`, `managerEntryVisibility` and `managedUser`. The local fixture starts with `kiosk: false`. Never infer a missing manager grant from a role name. The original seed data supplies an active public project and a task on it. The emulator starts with two completed entries without projects and no visible custom fields.
 
+Supply an active local roster record for a time entry on another user's behalf.
+A deleted account, inactive membership or a target ID that belongs to another workspace
+has no matching control. The emulator leaves the entry list unchanged.
+
 For a team manager writing another person's time or expense, bind the relationship to the target with `scope: { userId: targetId, managedUser: true }`. Use `false` for a confirmed unassigned target. The outer `userId` still identifies the caller. The emulator checks the binding against the requested user or the saved entry or expense. A supplied assignment list must agree and identify active users directly. A different target, a conflicting roster or an ambiguous group assignment leaves the request unknown.
 
 - Set `forceProjects`, `forceTasks`, `forceTags` and `forceDescription` on the settings copy. The [field controls](./capabilities.md) exercised required tasks together with required projects. Use `scenarios: ["required-custom-fields"]` and a `customFieldType` for one visible field. A timer can start with a missing value and fail when stopped. The failed stop leaves the original timer running.
@@ -71,6 +75,13 @@ The project probes created tasks separately and left them unassigned. A project 
 Project durations sum completed entries in the local state, including zero after the last deletion. Supply the complete entry set in `seed.entries` when checking a project total. Where the member project status controls are available, `onlyAdminsSeeProjectStatus: true` hides the duration on member project reads, project creates and individual task reads and writes. The measured task list was empty, so a populated list in that case gets an unknown result.
 
 Weekly report admission uses the measured seven-day range with an inclusive end to the millisecond. A one-day weekly request can fail despite identical role and project facts. Use the request predictor to check the range as well as access.
+
+Use whole UTC seconds for entry starts, manual ends and replacement intervals.
+Both `Z` and `.000Z` forms are accepted. A [recorded timer stop](../spec/evidence/cassettes/elevation/intent-normal-20261213024322531.json)
+saved a fractional end at the beginning of that second. The emulator applies this conversion
+only to a stop that still yields a positive duration. Impossible dates and intervals that
+would collapse to zero seconds return the local unknown result. The [Compact stop
+controls](./capabilities.md#timer-duration) are outside the measured exact writes.
 
 The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
 
@@ -362,7 +373,9 @@ Register `NEW_TAG` with the workspace webhook route and pass `onWebhook(request)
 
 After creating a tag, call `await local.advance(0)` to deliver its original payload. Each attempt carries the local hook token, `Clockify-Webhook-Event-Type` and a fresh `Idempotency-Key`. A missing handler behaves like an unreachable receiver. A failed attempt schedules one retry after 34 seconds by default, the low end of the [reported range](./api-behavior.md#webhooks). Configure a sequence such as `webhookRetryMs: [100, 500]`, or use an empty array to disable retries. The schedule is synthetic. Inspect `local.events` for individual attempts and the webhook status and log routes for the latest outcome.
 
-Only enabled workspace subscriptions with a local token can queue deliveries. A redacted seed cannot supply that token. Deleting a hook cancels pending deliveries and retries immediately. If the handler deletes the hook during delivery, the emulator records that attempt and schedules no retry.
+Only enabled workspace subscriptions with a local token can queue deliveries.
+A rename requires `enabled`, `deliveryEnabled` and `planEnabled` to be true on the saved hook.
+An omitted or disabled switch leaves the rename unmodeled. A redacted seed cannot supply that token. Deleting a hook cancels pending deliveries and retries immediately. If the handler deletes the hook during delivery, the emulator records that attempt and schedules no retry.
 
 The local log and status routes show one latest attempt per event for [seven days](./api-behavior.md#webhooks) on the virtual clock. The emulator measures that window from the latest attempt. Older events remain in `local.events` for inspection.
 

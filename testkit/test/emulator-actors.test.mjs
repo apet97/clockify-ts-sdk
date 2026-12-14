@@ -45,6 +45,29 @@ test("two local callers share records and time, with separate roles, settings an
     assert.equal((await (await e.fetch(route)).json()).workspaceSettings.forceDescription, e.settings.forceDescription);
 });
 
+test("time for another user requires an active target in the local workspace", async () => {
+    const e = createClockifyEmulator();
+    const id = e.fixtures.otherUserId;
+    const user = e.state.users.find(row => row.id === id);
+    const path = url(e) + "/user/" + id + "/time-entries";
+    const original = structuredClone(e.state.entries);
+    const assignment = { membershipType: "WORKSPACE", targetId: e.workspaceId, userId: id };
+    for (const state of [
+        { status: "DELETED" },
+        { status: "ACTIVE", memberships: [{ ...assignment, membershipStatus: "INACTIVE" }] },
+        { status: "ACTIVE", memberships: [{ ...assignment, membershipStatus: "ACTIVE", userId: e.userId }] },
+    ]) {
+        Object.assign(user, state);
+        const response = await e.fetch(path, { method: "POST", body });
+        assert.equal(response.status, 501);
+        assert.deepEqual(e.state.entries, original);
+    }
+    user.memberships = [{ ...assignment, membershipStatus: "ACTIVE" }];
+    const saved = await e.fetch(path, { method: "POST", body });
+    assert.equal(saved.status, 201);
+    assert.equal((await saved.json()).userId, id);
+});
+
 test("only a known active assignment can drive a second caller, even when the roster changes", async () => {
     const e = createClockifyEmulator();
     const id = e.fixtures.otherUserId;

@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
-import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
-import { assignedTask, conflictingCaller, outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
+import { entrySecond, fixtureFieldValue, fieldInstant as finiteInstant, utcInstant } from "./entry-shapes.mjs";
+import { assignedTask, conflictingCaller, outsideTaskControls, rosterAssignment, timerStartAt } from "./emulator-controls.mjs";
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
@@ -12,7 +12,7 @@ import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
 import { expenseFacts } from "./emulator-expenses.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
-import { modeledWebhookInput } from "./emulator-webhooks.mjs";
+import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
 
 let compiled;
 function model() {
@@ -177,10 +177,10 @@ function creationGrant(action, settings, scope) {
     return {};
 }
 
-function confirmedRelationship({ scope, seed, userId }, targetId) {
+function confirmedRelationship({ scope, seed, userId, workspaceId }, targetId) {
     if (typeof scope.managedUser !== "boolean" || !nonempty(targetId) || scope.userId !== targetId) return false;
     if (seed.groups?.some(group => group.id === targetId) ||
-        (seed.users?.some(user => user.id === targetId) && byId(seed, "users", targetId)?.status !== "ACTIVE")) return false;
+        (seed.users?.some(user => user.id === targetId) && !rosterAssignment(seed.users, targetId, workspaceId))) return false;
     const manager = byId(seed, "users", userId)?.roles?.find(binding => binding.role === "TEAM_MANAGER");
     // An explicit per-user fact can accompany a projection with no assignment
     // list. If a list is present, reject contradictions and ambiguous groups.
@@ -188,7 +188,7 @@ function confirmedRelationship({ scope, seed, userId }, targetId) {
     const direct = manager.entities;
     if (!Array.isArray(direct) || !direct.every(item => nonempty(item?.id) &&
         (item.type === undefined || item.type === "USER") && (item.entityType === undefined || item.entityType === "USER") &&
-        byId(seed, "users", item.id)?.status === "ACTIVE" && !seed.groups?.some(group => group.id === item.id))) return false;
+        rosterAssignment(seed.users ?? [], item.id, workspaceId) && !seed.groups?.some(group => group.id === item.id))) return false;
     return direct.some(item => item.id === targetId) === scope.managedUser;
 }
 
@@ -308,9 +308,14 @@ function entryFacts(action, entry, body, ctx) {
     const bulk = action === "timeEntries.startTimer";
     const read = action === "timeEntries.get" || action === "timeEntries.getMultipleTimeEntries";
     const interval = create || forUser ? entry : entry?.timeInterval;
-    if (!finiteInstant(interval?.start) || (interval.end != null && (!finiteInstant(interval.end) ||
+    if (!entrySecond(interval?.start) || (interval.end != null && (!entrySecond(interval.end) ||
         Date.parse(interval.end) <= Date.parse(interval.start)))) return;
-    if (stop && (interval.end || !finiteInstant(body.end) || Date.parse(body.end) <= Date.parse(interval.start))) return;
+    // The recorded normal intent stop snapped a fractional end down to
+    // the second. A collapsed interval has no positive-duration control.
+    if (stop && (interval.end || !utcInstant(body.end) ||
+        Math.floor(Date.parse(body.end) / 1000) * 1000 <= Date.parse(interval.start))) return;
+    if ((update || bulk) && (!entrySecond(body.start) || !entrySecond(body.end) ||
+        Date.parse(body.end) <= Date.parse(body.start))) return;
     if (!create && !stop && !interval.end) return;
     if ((entry.type && entry.type !== "REGULAR") || (body.type !== undefined && body.type !== "REGULAR")) return;
     const owner = create ? "self" : subject(userId, entry.userId);
@@ -332,8 +337,7 @@ function entryFacts(action, entry, body, ctx) {
     if (create) facts.mode = interval.end ? "manual" : "timer";
     if (stop) facts.running = true;
     if (update || bulk) {
-        if (!finiteInstant(body.start) || !finiteInstant(body.end) || Date.parse(body.end) <= Date.parse(body.start) ||
-            (Date.parse(body.start) < Date.parse(settings.lockTimeEntries)) !== locked ||
+        if ((Date.parse(body.start) < Date.parse(settings.lockTimeEntries)) !== locked ||
             isApproved({ ...body, userId: entry.userId }, seed)) return;
     }
     const missingProject = create && !entry.projectId && Boolean(entry.taskId) &&
@@ -439,6 +443,8 @@ function timeFacts(action, params, query, body, ctx) {
         return managerFacts(entity, ctx);
     }
     if (action === "timeEntries.create" || action === "timeEntries.createForUser") {
+        if (action === "timeEntries.createForUser" && params.userId !== userId &&
+            !rosterAssignment(seed.users ?? [], params.userId, params.workspaceId)) return;
         if (Object.keys(body).some((key) => !["start", "end", "description", "type", "billable", "projectId",
             "taskId", "tagIds", "customFields"].includes(key))) return;
         if ((body.billable !== undefined && typeof body.billable !== "boolean") ||
@@ -530,11 +536,7 @@ const page = { page: positive, "page-size": size };
 const named = { ...page, name: nonempty };
 const searchable = { ...named, "strict-name-search": flag };
 const singleId = value => nonempty(value) && !value.includes(",");
-export function listInstant(value) {
-    if (!finiteInstant(value) || !value.endsWith("Z")) return false;
-    const stamp = new Date(value).toISOString();
-    return value === stamp || value === stamp.replace(".000Z", "Z");
-}
+export const listInstant = utcInstant;
 // UserDtoV1.status is the account state. The status query selects
 // MembershipDtoV1.membershipStatus on the requested workspace instead.
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
@@ -682,7 +684,7 @@ function requestFacts({ action, params }, request, ctx) {
         if (verb === "list") return {};
         if (verb === "create") return { webhookEvent: body.webhookEvent };
         const hook = byId(seed, "webhooks", params.webhookId);
-        if (!hook?.webhookEvent || !subject(userId, hook.userId)) return;
+        if (!hook?.webhookEvent || !subject(userId, hook.userId) || (verb === "update" && !enabledWebhook(hook))) return;
         return { webhookEvent: hook.webhookEvent, subject: subject(userId, hook.userId) };
     }
     if (resource === "expenses") {
@@ -744,7 +746,7 @@ export function predictClockifyRequest(request, options) {
         }
         return unknown("No matching owner control for this field, operation and workspace.", action);
     }
-    const entity = requestFacts(route, request, { role, userId, settings, recordedSettings, seed, scope, now: options.now });
+    const entity = requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope, now: options.now });
     if (!entity) {
         // An action-wide plan requirement is independent of the local
         // fixture. This carries upgrade advice, never a made-up HTTP code.

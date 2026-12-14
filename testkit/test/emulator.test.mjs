@@ -300,6 +300,26 @@ test("each required control blocks an omitted field without storing an entry", a
     }
 });
 
+test("an unmeasured date or collapsed interval leaves entries and running timers intact", async () => {
+    const e = createClockifyEmulator();
+    const original = structuredClone(e.state.entries);
+    for (const body of [
+        { ...minute, start: "2026-02-30T09:00:00Z", end: "2026-02-30T09:01:00Z" },
+        { ...minute, start: "2026-12-01T10:00:00.100Z", end: "2026-12-01T10:00:00.900Z" },
+        { ...minute, start: "2026-11-30T24:00:00Z" },
+    ]) {
+        assert.equal((await submit(e, "/time-entries", body)).status, 501);
+        assert.deepEqual(e.state.entries, original);
+    }
+    const timer = await json(submit(e, "/time-entries", { start: minute.start, description: minute.description }), 201);
+    const user = "/user/" + e.userId + "/time-entries";
+    assert.equal((await submit(e, user, { end: "2026-12-01T10:00:00.900Z" }, "PATCH")).status, 501);
+    assert.equal(e.state.entries.find(row => row.id === timer.id).timeInterval.end, null);
+    const stopped = await json(submit(e, user, { end: "2026-12-01T10:01:00.665Z" }, "PATCH"), 200);
+    assert.equal(stopped.timeInterval.end, minute.end);
+    assert.equal(stopped.timeInterval.duration, "PT1M");
+});
+
 test("a required custom value blocks completion, leaves the running entry intact and accepts explicit false", async () => {
     const e = createClockifyEmulator({ role: "member", scenarios: ["required-custom-fields"], customFieldType: "CHECKBOX" });
     const user = "/user/" + e.userId + "/time-entries";
@@ -363,10 +383,14 @@ test("a single completed bulk edit replaces the original without starting a time
     const input = { id: original.id, ...minute, description: "Finished", billable: false };
     const own = "/user/" + e.userId + "/time-entries";
     const before = structuredClone(e.state.entries);
-    for (const unmeasured of [[null], [input, input], [{ ...input, tagIds: [e.fixtures.tag.id] }]]) {
+    for (const unmeasured of [[null], [input, input], [{ ...input, tagIds: [e.fixtures.tag.id] }],
+        [{ ...input, end: "2026-12-01T10:00:00.900Z" }], [{ ...input, end: "2027-02-30T10:00:00Z" }]]) {
         assert.equal((await submit(e, own, unmeasured, "PUT")).status, 501);
         assert.deepEqual(e.state.entries, before);
     }
+    const replacement = { ...minute, billable: false, end: "2026-12-01T10:00:00.900Z" };
+    assert.equal((await submit(e, "/time-entries/" + original.id, replacement, "PUT")).status, 501);
+    assert.deepEqual(e.state.entries, before);
     const [updated] = await json(submit(e, own, [input], "PUT"), 200);
     assert.equal(updated.id, original.id);
     assert.equal(updated.description, "Finished");

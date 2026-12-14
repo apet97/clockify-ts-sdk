@@ -16,6 +16,19 @@ export function fieldInstant(value) {
     return typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
 }
 
+// UTC strings which survive a round trip unchanged. Date.parse alone
+// accepts dates such as February 30 and clock values such as 24:00.
+export function utcInstant(value) {
+    if (!fieldInstant(value) || !value.endsWith("Z")) return false;
+    const stamp = new Date(value).toISOString();
+    return value === stamp || value === stamp.replace(".000Z", "Z");
+}
+
+// Entry starts and completed replacements were recorded in whole UTC seconds.
+export function entrySecond(value) {
+    return utcInstant(value) && Date.parse(value) % 1000 === 0;
+}
+
 // Only fixtures of the measured shape are accepted. This is not a general
 // validator for all values Clockify might accept on these routes.
 export function fixtureFieldValue(field, value) {
