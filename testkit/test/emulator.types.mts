@@ -1,5 +1,5 @@
 import {
-    createClockifyEmulator, emulatorEvidence, emulatorSettings, predictClockifyRequest,
+    createClockifyEmulator, emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse,
     type ClockifyEmulator, type EmulatorPrediction,
 } from "../index.mjs";
 import { parseReadAfterWrite, type ReadAfterWriteSample } from "../emulator.mjs";
@@ -23,6 +23,18 @@ const timing: readonly ReadAfterWriteSample[] = parseReadAfterWrite({});
 const sources: readonly string[] = emulatorEvidence().timing.map(({ file }) => file);
 void [transport, http, timing, sources];
 
+const replay = { recordedSettings: "0.11" } as const;
+const recorded = createClockifyEmulator({ ...replay, settings: emulatorSettings(replay), role: "member" });
+const format: "0.11" | undefined = recorded.recordedSettings;
+const context = { ...replay, settings: recorded.settings, workspaceId: recorded.workspaceId, role: recorded.role };
+predictClockifyRequest({ method: "GET", path: "/workspaces/" + context.workspaceId + "/tags" }, context);
+predictClockifyResponse("tags.list", { ...context, tokenType: "apiKey", plan: "TRIAL" });
+void format;
+
+// @ts-expect-error Current workspace settings need no recording marker.
+createClockifyEmulator({ recordedSettings: "0.12" });
+// @ts-expect-error A boolean cannot identify a recording format.
+emulatorSettings({ recordedSettings: true });
 // @ts-expect-error An unsupported actor cannot stand in for an observed role.
 createClockifyEmulator({ role: "administrator" });
 // @ts-expect-error Delays are scoped to measured resources.

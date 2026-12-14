@@ -1,5 +1,5 @@
 import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
-import { roleMatrix, lockProfile } from "./fixtures.mjs";
+import { roleMatrix } from "./fixtures.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { modeledWebhookInput } from "./emulator-webhooks.mjs";
 
@@ -22,7 +22,7 @@ function model() {
         const parts = path.split("/").slice(1);
         return { method, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
     }).sort((a, b) => b.literals - a.literals);
-    compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls };
+    compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls, profiles: data.profiles };
     return compiled;
 }
 
@@ -35,9 +35,20 @@ export function measuredProjectVisibility(source, setting) {
     if (receipt && receipt.setting === setting) return receipt.public;
 }
 
-// The post-lock profile retained its lock time zone even after the lock was removed.
-export function emulatorSettings() {
-    return { ...structuredClone(lockProfile), lockTimeEntries: null };
+// Only a built-in fixture knows its recording format. A caller's 30 keys
+// might be an incomplete modern workspace, even if their values all match.
+export function emulatorProfile({ settings, recordedSettings }, lock) {
+    if (recordedSettings !== undefined && recordedSettings !== "0.11") throw new TypeError("Unknown settings recording format.");
+    if (settings !== undefined) return { settings: structuredClone(settings), recordedSettings };
+    const { compact, current } = model().profiles;
+    if (lock || recordedSettings || !current) {
+        return { settings: structuredClone(lock ?? compact), recordedSettings: "0.11" };
+    }
+    return { settings: structuredClone(current) };
+}
+
+export function emulatorSettings({ recordedSettings } = {}) {
+    return emulatorProfile({ recordedSettings }).settings;
 }
 
 function unknown(reason, action) {
@@ -47,6 +58,9 @@ function unknown(reason, action) {
 /** Permission and status only. Do not manufacture an HTTP response for a documented plan rule. */
 export function predictClockifyResponse(action, context) {
     if (!plain(context)) return unknown("Supply a capability context.", action);
+    if (context.recordedSettings !== undefined && context.recordedSettings !== "0.11") {
+        return unknown("Unknown settings recording format.", action);
+    }
     const { canPerform, outcomes } = model();
     const decision = canPerform(action, context);
     const { source, evidence } = decision;
@@ -551,7 +565,7 @@ export function predictClockifyRequest(request, options) {
     if (!route) return unknown("No matching operation in the catalog.");
     const { action, params } = route;
     if (!plain(options)) return unknown("Supply a workspace context.", action);
-    const { role, plan = "TRIAL", settings, userId, workspaceId, region = "global", tokenType = "apiKey",
+    const { role, plan = "TRIAL", settings, recordedSettings, userId, workspaceId, region = "global", tokenType = "apiKey",
         seed = {}, scope = {} } = options;
     if (!workspaceId || workspaceId !== params.workspaceId || !nonempty(role) || !plain(settings) || !plain(seed) || !plain(scope)) {
         return unknown("The workspace, role or settings are missing or inconsistent.", action);
@@ -580,5 +594,5 @@ export function predictClockifyRequest(request, options) {
         settings.onlyAdminsCanChangeBillableStatus && typeof scope.managerBillableEdit === "boolean") {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
-    return { ...predictClockifyResponse(action, { role, plan, settings, userId, region, tokenType, entity }), entity };
+    return { ...predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity }), entity };
 }

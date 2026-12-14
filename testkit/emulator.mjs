@@ -1,7 +1,8 @@
-import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorSettings } from "./emulator-admission.mjs";
+import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile } from "./emulator-admission.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
+import { lockProfile } from "./fixtures.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
 
 export { emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "./emulator-admission.mjs";
@@ -129,8 +130,10 @@ export function createClockifyEmulator(options = {}) {
         scenarios, lockSchedule, customFieldType,
     }, listener(dispatch));
     const { workspaceId, userId, workspace, requests } = mock;
-    const settings = options.settings === undefined ? (scenarios.includes("locked") ?
-        workspace.workspaceSettings : emulatorSettings()) : structuredClone(options.settings);
+    // The unscheduled mock has extra synthetic fields. Use the exact fixed
+    // lock receipt instead, just as the named schedule fixtures do.
+    const lock = scenarios.includes("locked") ? (lockSchedule ? workspace.workspaceSettings : lockProfile) : undefined;
+    const { settings, recordedSettings } = emulatorProfile(options, lock);
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
     workspace.workspaceSettings = settings;
     workspace.featureSubscriptionType = plan;
@@ -148,7 +151,7 @@ export function createClockifyEmulator(options = {}) {
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible };
     const scope = { kiosk: false, ...options.scope };
-    const identity = { role, userId, workspaceId, plan, tokenType, region, settings, scope };
+    const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
 
     function dispatch(method, url, text) {
         let body;
@@ -206,7 +209,7 @@ export function createClockifyEmulator(options = {}) {
     }
 
     return {
-        ...mock, role, settings, scope, events: hooks.events, rateLimit: budget.policy,
+        ...mock, role, settings, ...(recordedSettings && { recordedSettings }), scope, events: hooks.events, rateLimit: budget.policy,
         now: clock.now, advance: clock.advance, fetch: localFetch,
     };
 }

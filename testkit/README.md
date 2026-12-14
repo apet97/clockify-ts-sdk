@@ -30,6 +30,8 @@ assert.equal((await local.fetch(item, { method: "DELETE" })).status, 403);
 
 Pass `local.fetch` to the SDK or call `await local.listen()` for a loopback base URL. The 250 ms delay above is a test choice. Each emulator has its own state, clock, quota and queue of local webhook deliveries. Requests with insufficient evidence or unsupported state transitions receive a synthetic HTTP 501 with `X-Clockify-Emulator: unknown`. They do not change local records.
 
+`emulatorSettings()` returns a fresh copy of the recorded unlocked workspace. Builds with the 0.12 matcher use the full 64-field snapshot. Supply the caller's own `workspaceSettings` as `settings` to replace it. Only for a compact SDK 0.11 recording, also pass `recordedSettings: "0.11"` on the options or predictor context. The built-in `locked` scenario selects the matching compact recording automatically when no settings are supplied.
+
 See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#emulate-a-workspace), [SDK example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/emulator.mjs) and [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md). The report distinguishes agreement on measured requests from coverage of all recorded attempts.
 
 ## Run a test without a key

@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import test from "node:test";
+
+import { createClockifyEmulator, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "../emulator.mjs";
+
+const capture = name => new URL("../../spec/evidence/cassettes/elevation/capabilities-" + name + ".json", import.meta.url);
+const workspace = file => JSON.parse(readFileSync(file, "utf8")).rows[0].response.workspaceSettings;
+const compact = workspace(capture("baseline-20261213022839566"));
+const expanded = capture("sweep-full-baseline-20261214001756817");
+const current = existsSync(expanded) ? workspace(expanded) : undefined;
+const replay = { recordedSettings: "0.11" };
+const actor = { role: "member", tokenType: "apiKey", plan: "TRIAL", region: "global", workspaceId: "example" };
+const request = { method: "GET", path: "/workspaces/example/tags" };
+const post = (e, path, body) => e.fetch("/workspaces/" + e.workspaceId + path, { method: "POST", body: JSON.stringify(body) });
+
+test("the emulator returns isolated copies of its exact unlocked workspace receipt", async () => {
+    const e = createClockifyEmulator(actor);
+    const settings = emulatorSettings();
+    assert.deepEqual(settings, current ?? compact);
+    assert.equal(e.recordedSettings, current ? undefined : "0.11");
+    assert.deepEqual(e.settings, settings);
+    const read = await e.fetch("/workspaces/example");
+    assert.equal(read.status, 200);
+    assert.deepEqual((await read.json()).workspaceSettings, settings);
+    settings.approvalSettings.approvalRoles.length = 0;
+    assert.deepEqual(e.settings, current ?? compact);
+    assert.deepEqual(emulatorSettings(), current ?? compact);
+    assert.equal((await e.fetch(request.path)).status, 200);
+});
+
+test("the compact replay marker travels separately through both predictors and the local transport", async () => {
+    const settings = emulatorSettings(replay);
+    assert.deepEqual(settings, compact);
+    assert.equal(Object.hasOwn(settings, "recordedSettings"), false);
+    const context = { ...actor, settings, ...replay };
+    const direct = predictClockifyResponse("tags.list", context);
+    assert.equal(direct.http, 200);
+    assert.equal(predictClockifyRequest(request, context).source, direct.source);
+    for (const e of [createClockifyEmulator({ ...actor, ...replay }), createClockifyEmulator(context)]) {
+        assert.equal(e.recordedSettings, "0.11");
+        assert.deepEqual(e.settings, compact);
+        assert.equal((await e.fetch(request.path)).status, 200);
+        assert.equal(e.requests[0].source, direct.source);
+    }
+    const raw = { ...actor, settings: structuredClone(compact) };
+    const unmarked = createClockifyEmulator(raw);
+    assert.equal(unmarked.recordedSettings, undefined);
+    // In a 0.11-only checkout the compact recording is the native DTO.
+    // A current matcher must never silently replay the same partial input.
+    assert.equal(predictClockifyResponse("tags.list", raw).status, current ? "unknown" : "supported");
+    assert.equal(predictClockifyRequest(request, raw).http, current ? null : 200);
+    assert.equal((await unmarked.fetch(request.path)).status, current ? 501 : 200);
+    if (current) {
+        assert.ok(direct.match.unrecordedSettings.includes("timeOff.active"));
+        const mixed = { ...context, settings: { ...compact, timeOff: current.timeOff } };
+        assert.equal(predictClockifyResponse("tags.list", mixed).status, "unknown");
+        assert.equal(predictClockifyRequest(request, mixed).http, null);
+        const expandedResponse = predictClockifyResponse("tags.list", { ...context, settings: current });
+        assert.equal(expandedResponse.http, 200);
+        assert.equal(expandedResponse.match.unrecordedSettings, undefined);
+    }
+});
+
+test("missing settings and incomplete projections cannot borrow a recorded answer", async () => {
+    assert.equal(predictClockifyResponse("tags.list", actor).status, "unknown");
+    assert.equal(predictClockifyRequest(request, actor).status, "unknown");
+    for (const context of [{ ...actor, settings: emulatorSettings() }, { ...actor, ...replay, settings: emulatorSettings(replay) }]) {
+        delete context.settings.lockTimeZone;
+        assert.equal(predictClockifyResponse("tags.list", context).status, "unknown");
+        assert.equal(predictClockifyRequest(request, context).http, null);
+        assert.equal((await createClockifyEmulator(context).fetch(request.path)).status, 501);
+    }
+    assert.throws(() => createClockifyEmulator({ recordedSettings: "future" }), /recording format/);
+    assert.throws(() => emulatorSettings({ recordedSettings: true }), /recording format/);
+});
+
+test("the fixed and automatic lock seeds use compact receipts only until replaced by caller settings", async () => {
+    for (const [lockSchedule, file] of [
+        [undefined, "fields-locked-20261213060628963"], ["fixed", "fields-locked-20261213060628963"],
+        ["weekly", "fields-automatic-20261213060811925"], ["monthly", "fields-automatic-20261213060919425"],
+        ["older-than-months", "fields-automatic-20261213061021103"], ["older-than-weeks", "fields-automatic-20261213061119060"],
+        ["older-than-days", "fields-automatic-20261213061220658"],
+    ]) {
+        const options = { ...actor, scenarios: ["locked"], lockSchedule };
+        const e = createClockifyEmulator(options);
+        assert.equal(e.recordedSettings, "0.11");
+        const run = JSON.parse(readFileSync(capture(file), "utf8"));
+        const receipt = run.rows.find(r => r.role === "member" && r.case === "settings-probe" && r.entity.locked && !r.entity.task);
+        assert.deepEqual(e.settings, run.settings[receipt.settings]);
+        const entry = { ...receipt.request.body, projectId: e.fixtures.projects.public.id };
+        const refusal = await post(e, "/time-entries", entry);
+        assert.equal(refusal.status, receipt.status);
+        assert.equal((await refusal.json()).code, 1003);
+        const supplied = createClockifyEmulator({ ...options, settings: e.settings });
+        assert.equal(supplied.recordedSettings, undefined);
+        assert.equal((await post(supplied, "/time-entries", entry)).status, current ? 501 : 403);
+        const unlocked = createClockifyEmulator({ ...options, settings: emulatorSettings() });
+        assert.equal(unlocked.settings.lockTimeEntries, null);
+        assert.equal((await post(unlocked, "/time-entries", entry)).status, 201);
+    }
+});
+
+test("a missing member display setting cannot invent duration or default visibility on a write", async () => {
+    for (const key of ["onlyAdminsSeeProjectStatus", "isProjectPublicByDefault"]) {
+        const settings = emulatorSettings();
+        delete settings[key];
+        const e = createClockifyEmulator({ ...actor, settings });
+        const before = structuredClone(e.state.projects);
+        assert.equal((await post(e, "/projects", { name: "Missing display setting" })).status, 501);
+        assert.deepEqual(e.state.projects, before);
+    }
+    // The current controls prove expenses do not affect this operation.
+    const settings = emulatorSettings();
+    delete settings.expensesEnabled;
+    const e = createClockifyEmulator({ ...actor, settings });
+    assert.equal((await post(e, "/projects", { name: "Unrelated switch", isPublic: true })).status, current ? 201 : 501);
+});

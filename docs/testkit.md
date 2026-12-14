@@ -24,7 +24,28 @@ assert.equal(local.requests.at(-1).kind, "observed");
 
 Each instance represents one API caller in one workspace. It defaults to an owner on the measured trial profile, with an API key as the credential type. No key is read. Pass `fetch: local.fetch` to the SDK. For an HTTP-only client, use the URL returned by `await local.listen()` and close it with `await local.close()` in a finally block. The [end-to-end example](../examples/emulator.mjs) uses an injected fetch and the SDK webhook receiver.
 
-`emulatorSettings()` returns a fresh copy of the [unlocked settings](../spec/evidence/cassettes/elevation/capabilities-baseline-20261213022839566.json). A supplied `settings` object replaces the whole snapshot. Supply separate role controls in `scope` when needed. These include `teamManagerCreation`, `managerBillableEdit`, `managerEntryVisibility` and `managedUser`. The local fixture starts with `kiosk: false`. Never infer a missing manager grant from a role name. The original seed data supplies an active public project and a task on it. The emulator starts with two completed entries without projects and no visible custom fields.
+`emulatorSettings()` returns a fresh copy of the same unlocked workspace used by default. The 0.12 matcher uses the [registered](../spec/evidence/live-probe-ledger.json) 64-field `capabilities-sweep-full-baseline-20261214001756817.json` snapshot. A checkout with only SDK 0.11 evidence uses its [30-field snapshot](../spec/evidence/cassettes/elevation/capabilities-baseline-20261213022839566.json).
+
+Pass the caller’s own `workspaceSettings` as `settings` to replace the snapshot. The emulator never fills gaps from its defaults. The matcher can ignore a missing setting when recorded comparisons establish that it does not affect permission. The local reply may still need that field. For example, a name-only project create needs a measured default visibility, and a member’s project duration needs the project status visibility switch. If either value is needed and missing, the transport returns a local 501 and leaves the project unchanged.
+
+For a compact SDK 0.11 receipt, pass the format separately. The marker belongs on the emulator options or prediction context. It stays out of the HTTP workspace response.
+
+```js
+import { createClockifyEmulator, emulatorSettings, predictClockifyRequest } from "@apet97/clockify115-testkit/emulator";
+
+const replay = { recordedSettings: "0.11" };
+const settings = emulatorSettings(replay);
+const local = createClockifyEmulator({ ...replay, role: "member", settings });
+const request = { method: "GET", path: "/workspaces/" + local.workspaceId + "/tags" };
+const prediction = predictClockifyRequest(request, {
+    ...replay, role: local.role, workspaceId: local.workspaceId, settings,
+});
+console.log(prediction.http);
+```
+
+Use the same marker with `predictClockifyResponse` for a compact context. Leave it out for current workspace reads. An unmarked partial response cannot select the legacy projection in SDK 0.12. Expanded settings take precedence even if a marker is present. Built-in lock scenarios select their recorded compact snapshot and expose `local.recordedSettings`. Replacing their settings also replaces this choice of recording format. The offline agreement benchmark checks the earlier owner snapshot’s recorder digest and exact legacy keys before marking a replay. A caller’s own earlier read must also have the compact shape to keep that marker.
+
+Supply separate role controls in `scope` when needed. These include `teamManagerCreation`, `managerBillableEdit`, `managerEntryVisibility` and `managedUser`. The local fixture starts with `kiosk: false`. Never infer a missing manager grant from a role name. The original seed data supplies an active public project and a task on it. The emulator starts with two completed entries without projects and no visible custom fields.
 
 - Set `forceProjects`, `forceTasks`, `forceTags` and `forceDescription` on the settings copy. The [field controls](./capabilities.md) exercised required tasks together with required projects. Use `scenarios: ["required-custom-fields"]` and a `customFieldType` for one visible field. A timer can start with a missing value and fail when stopped. The failed stop leaves the original timer running.
 - Use `scenarios: ["locked"], lockSchedule: "weekly"` or another [recorded lock schedule](#select-a-workspace). The emulator applies the workspace cutoff to the original entries, additional `seed.entries` and new writes. An entry that starts at the cutoff is unlocked. Advancing the local clock never recalculates a historical cutoff.

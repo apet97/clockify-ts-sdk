@@ -8,6 +8,8 @@ type UserId = NonNullable<SeedWorkspaceOptions["userId"]>;
 export interface EmulatorContext {
     readonly role?: SeedRole;
     readonly plan?: string;
+    /** Opt in only for a 30-field SDK 0.11 recording. Leave unset for workspace responses. */
+    readonly recordedSettings?: "0.11";
     readonly settings?: Readonly<EmulatorRow>;
     readonly userId?: UserId;
     readonly region?: string;
@@ -94,7 +96,8 @@ export interface EmulatorWireRequest {
 
 /** Derive a decision only from the request, workspace and known records. */
 export function predictClockifyRequest(request: EmulatorWireRequest, context: EmulatorRequestContext): EmulatorPrediction;
-export function emulatorSettings(): EmulatorRow;
+/** Return a fresh unlocked snapshot. The recording format is separate from the settings object. */
+export function emulatorSettings(options?: Pick<EmulatorContext, "recordedSettings">): EmulatorRow;
 export interface ReadAfterWriteSample {
     readonly resource: EmulatorResource;
     readonly createRow: number;
@@ -144,6 +147,8 @@ export interface EmulatorEvent {
 export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role" | "requests"> {
     readonly role: SeedRole;
     readonly settings: EmulatorRow;
+    /** Forward with settings when replaying a built-in lock fixture in a predictor. */
+    readonly recordedSettings?: "0.11";
     readonly scope: EmulatorScope;
     readonly state: SeededWorkspace["state"] & {
         tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[]; groups: EmulatorRow[]; sharedReports: EmulatorRow[];

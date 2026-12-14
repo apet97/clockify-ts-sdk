@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { checkFiles, checkProvenance, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
@@ -6,6 +7,7 @@ import { compareRecording, observedSupport, operationIndex } from "./emulator-ag
 import { recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
 
 const folder = "spec/evidence/cassettes/elevation/";
+const compactRun = JSON.parse(readFileSync(new URL("../" + folder + "capabilities-baseline-20261213022839566.json", import.meta.url)));
 const training = folder + "capabilities-baseline-1.json";
 const source = training + "#rows/1";
 const workspaceId = "1".padStart(24, "0"), actor = "2".padStart(24, "0"), project = "3".padStart(24, "0");
@@ -149,6 +151,47 @@ test("wire fields are checked even when HTTP matches, with no fabricated redacte
     assert.equal(rows[2].results.fields, false);
     assert.deepEqual(rows[2].differingFields, ["public"]);
     assert.equal(JSON.stringify(rows).includes("secret fixture name"), false);
+});
+
+test("only verified compact receipts opt in to replay across entity, wire and transport predictions", async () => {
+    const label = compactRun.rows[0].settings;
+    const compact = compactRun.settings[label];
+    const actorSettings = { ...compact, onlyAdminsSeeAllTimeEntries: true };
+    const actorRead = call("workspaces.get", { role: "member", response: {
+        id: workspaceId, featureSubscriptionType: "TRIAL", workspaceSettings: actorSettings,
+    } });
+    const list = call("projects.list");
+    const rows = [snapshot, roster, { ...list, entity: {} }, list, actorRead, { ...list, role: "member" },
+        { ...actorRead, response: { ...actorRead.response, workspaceSettings: { ...actorSettings, timeOff: { active: false } } } },
+        { ...list, role: "member" }].map(row => ({ ...row, settings: label }));
+    const seen = [];
+    const note = (route, context) => {
+        seen.push([route, context.recordedSettings, context.settings.onlyAdminsSeeAllTimeEntries]);
+        return abstain;
+    };
+    const model = {
+        predictClockifyRequest(request, context) {
+            return request.path.endsWith("/projects") ? note("request", context) : abstain;
+        },
+        predictClockifyResponse: (_, context) => note("entity", context),
+        createClockifyEmulator(context) { note("transport", context); return noTransport(); },
+    };
+    for (const settings of [compact, { ...compact, forceTags: true }, largeProfile]) {
+        const run = { schemaVersion: compactRun.schemaVersion, rows, settings: { [label]: settings } };
+        // The incoming GET carries the response whose profile we are testing.
+        rows[0] = { ...rows[0], response: { ...rows[0].response, workspaceSettings: settings } };
+        seen.length = 0;
+        await Array.fromAsync(compareRecording({ run, model, actionFor }));
+        if (settings !== compact) {
+            assert.ok(seen.length && seen.every(([, marker]) => marker === undefined));
+            continue;
+        }
+        assert.deepEqual(seen, [
+            ["entity", "0.11", false], ["transport", "0.11", false],
+            ["request", "0.11", false], ["transport", "0.11", false],
+            ["request", "0.11", true], ["request", undefined, true],
+        ]);
+    }
 });
 
 test("only prior caller settings from this workspace and profile adjust actor-specific flags", async () => {
@@ -468,6 +511,7 @@ test("the timing experiment independently queries both clocks at dispatch and re
     const fake = { createClockifyEmulator(options) {
         assert.equal(options.role, "owner");
         assert.equal(options.rateLimit, false);
+        assert.equal(options.recordedSettings, undefined);
         let clock = 1_000;
         const measured = options.readAfterWrite === "upper-bound";
         return {
@@ -496,6 +540,27 @@ test("the timing experiment independently queries both clocks at dispatch and re
     assert.equal(report.projects.upperBound.atDispatch, 1);
     assert.equal(report.projects.upperBound.atReceipt, 2);
     assert.equal(JSON.stringify([...times]).includes("transient name"), false);
+});
+
+test("both visibility simulations use the prior compact workspace recording, never the built-in default", async () => {
+    const settings = compactRun.rows[0].settings;
+    const post = call("projects.create", { settings, case: "visibility-create", status: 201, response: { id: project },
+        observed: { sentMs: 10, receivedMs: 20 } });
+    const get = call("projects.get", { settings, case: "visibility-read", response: { id: project },
+        observed: { sentMs: 25, receivedMs: 31 } });
+    const run = { schemaVersion: compactRun.schemaVersion, feature: "testkit-timing", settings: compactRun.settings,
+        rows: [{ ...snapshot, settings, response: compactRun.rows[0].response }, post, get] };
+    const seen = [];
+    const model = { createClockifyEmulator(options) {
+        seen.push([options.readAfterWrite, options.recordedSettings]);
+        assert.deepEqual(options.settings, compactRun.settings[settings]);
+        return { now: () => 0, async advance() {}, async fetch(_, init) {
+            return Response.json({ id: "local" }, { status: init ? 201 : 200 });
+        } };
+    } };
+    await visibilityTrial(model, run, actionFor);
+    assert.deepEqual(seen, [[undefined, "0.11"], ["upper-bound", "0.11"]]);
+    await assert.rejects(visibilityTrial(model, { ...run, settings: {} }, actionFor), /invalid visibility/);
 });
 
 test("timing measurements follow the newly generated project ID for each simulator's task", async () => {

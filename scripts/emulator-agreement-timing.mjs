@@ -1,5 +1,7 @@
 // Exercise real emulator POST/GET pairs with virtual time. The default and
 // calibrated experiments are separate from the stateless HTTP benchmark.
+import { recordedProfile } from "./emulator-agreement-recordings.mjs";
+
 const actor = "9000".padStart(24, "0");
 const modes = ["immediate", "upperBound"];
 const zero = () => ({ compared: 0, atDispatch: 0, atReceipt: 0, compatible: 0 });
@@ -57,7 +59,8 @@ export async function visibilityTrial(model, run, actionFor) {
     const { role, plan, region, tokenType } = workspace;
     const workspaceId = workspace.request.path.split("/")[2];
     valid(/^0{20}\d{4}$/.test(workspaceId));
-    const options = { role, plan, region, tokenType, workspaceId, userId: actor, settings: run.settings[workspace.settings] };
+    const options = { role, plan, region, tokenType, workspaceId, userId: actor, ...recordedProfile(run, workspace.settings) };
+    valid(options.settings && Object.keys(options.settings).length);
     const engines = { immediate: simulation(model, options, false), upperBound: simulation(model, options, true) };
     let resource;
     let previous = 0;

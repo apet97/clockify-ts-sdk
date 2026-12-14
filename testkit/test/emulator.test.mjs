@@ -92,13 +92,15 @@ test("an audit-log request retains the SDK plan decision without turning a 401 i
 });
 
 test("team manager creation uses the independent UI grant and no refusal creates a record", async () => {
+    // This combination of all three restrictions was recorded by SDK 0.11.
+    const replay = { recordedSettings: "0.11" };
     const settings = {
-        ...emulatorSettings(), onlyAdminsCreateProject: true, onlyAdminsCreateTask: true, onlyAdminsCreateTag: true,
+        ...emulatorSettings(replay), onlyAdminsCreateProject: true, onlyAdminsCreateTask: true, onlyAdminsCreateTag: true,
         entityCreationPermissions: {
             whoCanCreateProjectsAndClients: "ADMINS", whoCanCreateTags: "ADMINS", whoCanCreateTasks: "ADMINS",
         },
     };
-    const e = createClockifyEmulator({ role: "team_manager", settings, scope: { teamManagerCreation: false } });
+    const e = createClockifyEmulator({ ...replay, role: "team_manager", settings, scope: { teamManagerCreation: false } });
     const before = structuredClone(e.state.tags);
     assert.equal((await submit(e, "/tags", { name: "QA" })).status, 403);
     assert.deepEqual(e.state.tags, before);
@@ -165,8 +167,9 @@ test("project visibility follows the recorded request variant and the caller's w
     const actors = new Set();
     for (const { file } of sources) {
         const run = JSON.parse(readFileSync(new URL("../../" + file, import.meta.url)));
+        const replay = file.endsWith("capabilities-measure-20261213022107426.json") ? { recordedSettings: "0.11" } : {};
         for (const row of run.rows.filter((r) => r.case === "probe" && r.operationId === "createProject")) {
-            const e = createClockifyEmulator({ role: row.role, settings: run.settings[row.settings] });
+            const e = createClockifyEmulator({ ...replay, role: row.role, settings: run.settings[row.settings] });
             const response = await submit(e, "/projects", { ...row.request.body, name: "Visibility check" });
             assert.equal(response.status, row.status);
             actors.add(row.role);

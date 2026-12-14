@@ -64,9 +64,10 @@ test("private report control transcripts preserve the actor, recipient lists and
     const roles = new Set();
     for (const { file } of sources) {
         const run = JSON.parse(readFileSync(new URL("../../" + file, import.meta.url)));
+        const replay = file.endsWith("capabilities-calendar-reports-20261213054612296.json") ? { recordedSettings: "0.11" } : {};
         for (const row of run.rows.filter((r) => r.case === "probe" && r.method === "POST" && r.path.endsWith("/shared-reports"))) {
             roles.add(row.role);
-            const e = createClockifyEmulator({ role: row.role, settings: run.settings[row.settings] });
+            const e = createClockifyEmulator({ ...replay, role: row.role, settings: run.settings[row.settings] });
             const base = "/shared-reports";
             const created = await request(e, "POST", base, row.request.body);
             assert.equal(created.status, row.status);

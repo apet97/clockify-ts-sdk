@@ -5,6 +5,7 @@
 ## [0.5.0] — 2026-12-14
 
 - Add `createClockifyEmulator` and the `/emulator` export for isolated HTTP tests through injected fetch or a loopback server. The standalone package bundles the SDK permission matcher with checked HTTP outcomes and evidence references.
+- Use the full recorded workspace by default with the 0.12 matcher. Replay compact SDK 0.11 settings with `recordedSettings: "0.11"`. Built-in lock controls carry their own recording format.
 - Model required entry fields, measured lock cutoffs, billable edits, project visibility, empty groups and private summary reports. Unmeasured requests stop with an explicit emulator response.
 - Advance a virtual clock to exercise delayed reads, quota windows and local `NEW_TAG` deliveries. Inspect timing bounds separately from configured delays.
 - Filter the seven-day webhook log by response time and delivery status. Unsupported requests leave the local quota untouched, and measured lock cutoffs apply to seeded entries as well as writes.

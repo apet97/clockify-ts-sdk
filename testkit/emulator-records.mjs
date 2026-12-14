@@ -33,7 +33,10 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     // The member-status-off controls hid duration on the member's project
     // GET, list and create and on individual task GET, create and update.
     // Keep the underlying totals intact for future reads.
-    const hidden = role === "member" && ctx.workspace.workspaceSettings.onlyAdminsSeeProjectStatus === true;
+    const statusSetting = ctx.workspace.workspaceSettings.onlyAdminsSeeProjectStatus;
+    const hidden = role === "member" && statusSetting === true;
+    // Permission can match without this flag. A duration projection cannot.
+    const missingStatus = role === "member" && (projects || tasks) && typeof statusSetting !== "boolean";
     const present = (row) => row && hidden && (projects || tasks) ? { ...row, duration: null } : row;
     if (verb === "list") {
         let rows = view.read(table);
@@ -41,9 +44,10 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
             project.memberships?.some((m) => m.userId === userId && m.membershipStatus === "ACTIVE"));
         if (projects) rows = rows.map((row) => present(withDuration(row)));
         if (tasks) rows = rows.filter((task) => task.projectId === params.projectId);
-        if (hidden && tasks && rows.length) return; // The measured task list was empty.
+        if ((missingStatus || (hidden && tasks)) && rows.length) return; // The measured hidden task list was empty.
         return page(listed(rows, query));
     }
+    if (missingStatus) return;
     if (verb === "get") {
         const row = find(view.read(table), id);
         return row ? present(projects ? withDuration(row) : row) : ctx.notVisible;

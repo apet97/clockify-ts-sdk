@@ -1,11 +1,28 @@
 // Translate recordings into public testkit inputs. No row under test, case
 // outcome, operation ID, fixture name or evidence pointer goes to the model.
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+
+import { lockProfile } from "../testkit/fixtures.mjs";
 
 const ok = (status) => status >= 200 && status < 300;
 const record = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const id = (x) => typeof x === "string" && /^0{20}\d{4}$/.test(x);
 const roles = ["owner", "team_manager", "project_manager", "member"];
+const compactKeys = Object.keys(lockProfile);
+const compact = (settings) => record(settings) && Object.keys(settings).length === compactKeys.length &&
+    compactKeys.every(key => Object.hasOwn(settings, key));
+
+// Only the registered recorder may identify a legacy snapshot. Check the
+// exact projection and the recorder's profile digest, never just a key count.
+export function recordedProfile(run, label) {
+    const settings = run.settings[label];
+    if (run.schemaVersion === 1 && compact(settings) &&
+        label === "profile-" + createHash("sha256").update(JSON.stringify(settings)).digest("hex").slice(0, 12)) {
+        return { settings, recordedSettings: "0.11" };
+    }
+    return { settings };
+}
 const entityKeys = new Set([
     "addonFilter", "approvalState", "approved", "archived", "billable", "changes", "changesBillable",
     "checkboxDefault", "customFieldChecked", "customFieldSupplied", "description", "empty", "fieldOverride",
@@ -83,7 +100,7 @@ function timerRead(state, row, entry) {
     return entry;
 }
 
-function remember(state, action, row, settings) {
+function remember(state, action, row, run) {
     const { response, role, status, entity, request } = row;
     if (role === "team_manager" && typeof entity?.teamManagerCreation === "boolean" &&
         ["projects.create", "tasks.create"].includes(action)) {
@@ -99,7 +116,7 @@ function remember(state, action, row, settings) {
                 state.callerSettings.clear();
                 state.switches.clear();
             }
-            state.workspace = { settings, plan: row.plan, label: row.settings, workspaceId };
+            state.workspace = { ...recordedProfile(run, row.settings), plan: row.plan, label: row.settings, workspaceId };
         } else if (same) {
             // The owner and this actor can receive different values for
             // the same workspace flag. Use a complete, prior response by
@@ -107,7 +124,7 @@ function remember(state, action, row, settings) {
             const own = response?.workspaceSettings;
             state.callerSettings.delete(role);
             if (status === 200 && response?.id === workspaceId && response.featureSubscriptionType === row.plan &&
-                record(own) && Object.keys(settings).every((key) => Object.hasOwn(own, key)) &&
+                record(own) && Object.keys(current.settings).every((key) => Object.hasOwn(own, key)) &&
                 !JSON.stringify(own).includes('"redacted"')) state.callerSettings.set(role, own);
         }
         return;
@@ -361,7 +378,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             const workspace = state.workspace;
             if (!workspace || !workspace.settings || !Object.keys(workspace.settings).length) {
                 yield skip("no-prior-workspace-snapshot");
-                remember(state, action, row, run.settings[row.settings]);
+                remember(state, action, row, run);
                 continue;
             }
             const { plan } = workspace;
@@ -385,13 +402,14 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             }
             const userId = state.actor.get(role);
             const seed = Object.fromEntries(Object.entries(state.seed).map(([k, values]) => [k, [...values.values()]]));
-            const context = { role, plan, settings, region, tokenType };
+            const context = { role, plan, settings, region, tokenType,
+                ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
             const wire = { ...context, workspaceId, userId, seed, scope: { kiosk: settings.kioskEnabled } };
             if (kind === "entity") {
                 const entity = entityFor(state, action, row, settings, request);
                 if (!entity) {
                     yield skip("missing-or-conflicting-request-facts");
-                    remember(state, action, row, run.settings[row.settings]);
+                    remember(state, action, row, run);
                     continue;
                 }
                 prediction = model.predictClockifyResponse(action, { ...context, entity });
@@ -409,7 +427,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 prediction = model.predictClockifyRequest(request, wire);
             }
             trial = await transport(model, action, request, wire);
-            remember(state, action, row, run.settings[row.settings]);
+            remember(state, action, row, run);
         }
         if (!["supported", "restricted", "unknown"].includes(prediction.status) ||
             (prediction.action && prediction.action !== action)) throw new Error("invalid benchmark prediction");

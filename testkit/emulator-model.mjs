@@ -3,10 +3,15 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { isDeepStrictEqual } from "node:util";
 import { parseReadAfterWrite } from "./emulator-timing.mjs";
 
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url));
 const digest = (file) => createHash("sha256").update(file).digest("hex");
+const baselines = new Map([
+    ["spec/evidence/cassettes/elevation/capabilities-baseline-20261213022839566.json", "compact"],
+    ["spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001756817.json", "current"],
+]);
 
 export function loadEmulatorModel() {
     const { require: load } = createRequire(import.meta.url)("tsx/cjs/api");
@@ -29,6 +34,7 @@ export function loadEmulatorModel() {
         for (const [, verdict, file, offset] of observations) indices[file].push({ action, role, verdict, offset });
     }
     const outcomes = files.map(() => []);
+    const profiles = {};
     // Keep at most one parsed recording in memory during a build.
     for (const [index, file] of files.entries()) {
         const run = registered.get(file);
@@ -39,6 +45,22 @@ export function loadEmulatorModel() {
         if (digest(bytes) !== run.sha256) throw new Error("Changed emulator recording " + file);
         sources.push({ file, sha256: run.sha256 });
         const { rows, settings } = JSON.parse(bytes);
+        // Only ship unlocked defaults verified against a training workspace
+        // receipt. Never fill additional fields from another settings run.
+        const baseline = baselines.get(file);
+        if (baseline) {
+            const first = rows[0];
+            const snapshot = settings[first.settings];
+            const profile = sdk.CAPABILITY_PROFILES.find((p) => isDeepStrictEqual(p.settings, snapshot));
+            if (first.role !== "owner" || first.status !== 200 || first.method !== "GET" ||
+                first.path !== "/workspaces/{workspaceId}" || first.plan !== "TRIAL" ||
+                !isDeepStrictEqual(first.response?.workspaceSettings, snapshot) ||
+                !profile || snapshot.lockTimeEntries !== null || snapshot.automaticLock !== null ||
+                Object.keys(snapshot).length !== (baseline === "compact" ? 30 : 64)) {
+                throw new Error("Unverified emulator settings " + file);
+            }
+            profiles[baseline] = snapshot;
+        }
         for (const { action, role, verdict, offset } of indices[index]) {
             const row = rows[offset];
             if (row.role !== role || row.operationId !== actions[action] || !Number.isInteger(row.status) ||
@@ -59,6 +81,9 @@ export function loadEmulatorModel() {
             outcomes[index].push(receipt);
         }
     }
+    if (!profiles.compact || (sdk.ADDITIONAL_SETTINGS && !profiles.current)) {
+        throw new Error("Missing recorded emulator settings.");
+    }
     const timing = [];
     for (const { cassette: file, feature, sha256 } of registered.values()) {
         if (feature !== "testkit-timing") continue;
@@ -72,5 +97,5 @@ export function loadEmulatorModel() {
     // possible omission. Its controls also distinguish tags on the timer.
     const entryControls = cases.some(([action, , third, fourth]) =>
         action === "timeEntries.update" && (Array.isArray(fourth) ? third : fourth).kiosk === false);
-    return { canPerform, files, data: { routes, outcomes, evidence, entryControls } };
+    return { canPerform, files, data: { routes, outcomes, evidence, entryControls, profiles } };
 }
