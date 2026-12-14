@@ -22,7 +22,7 @@ assert.equal((await create({ ...minute, description: "Estimate" })).status, 201)
 assert.equal(local.requests.at(-1).kind, "observed");
 ```
 
-Each instance represents one API caller in one workspace. It defaults to an owner on the measured trial profile, with an API key as the credential type. No key is read. Pass `fetch: local.fetch` to the SDK. For an HTTP-only client, use the URL returned by `await local.listen()` and close it with `await local.close()` in a finally block. The [end-to-end example](../examples/emulator.mjs) uses an injected fetch and the SDK webhook receiver.
+Each instance represents an isolated workspace with a primary caller. It defaults to an owner on the measured trial profile, with an API key as the credential type. No key is read. Pass `fetch: local.fetch` to the SDK. For an HTTP-only client, use the URL returned by `await local.listen()` and close it with `await local.close()` in a finally block. The [end-to-end example](../examples/emulator.mjs) uses an injected fetch and the SDK webhook receiver.
 
 `emulatorSettings()` returns a fresh copy of the same unlocked workspace used by default. The 0.12 matcher uses the [registered](../spec/evidence/live-probe-ledger.json) 64-field `capabilities-sweep-full-baseline-20261214001756817.json` snapshot. A checkout with only SDK 0.11 evidence uses its [30-field snapshot](../spec/evidence/cassettes/elevation/capabilities-baseline-20261213022839566.json).
 
@@ -125,11 +125,45 @@ The caller’s role, billable rate visibility and whether they own the report ma
 
 Read the `X-Clockify-Emulator` response header or `local.requests.at(-1).kind`. An `observed` result uses a recorded HTTP outcome. A `synthetic` result comes from a clock control. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
 
+### Use multiple callers
+
+Use `asUser` to bind another active member of the local roster. Each caller has a
+separate SDK transport, request budget and record of confirmed entry reads. They share
+workspace records, the clock, webhook deliveries and the request log. Read the `role`
+and `userId` fields of a log entry to identify the caller.
+
+```js
+import assert from "node:assert/strict";
+import { createClockifyEmulator, emulatorSettings } from "@apet97/clockify115-testkit/emulator";
+
+const owner = createClockifyEmulator();
+const member = owner.asUser(owner.fixtures.otherUserId, { settings: emulatorSettings() });
+const path = "/workspaces/" + owner.workspaceId + "/time-entries";
+const created = await member.fetch(path, {
+    method: "POST",
+    body: JSON.stringify({
+        start: "2026-12-01T08:00:00Z", end: "2026-12-01T08:00:30Z", billable: false, description: "Review",
+    }),
+});
+assert.equal(created.status, 201);
+const { id } = await created.json();
+const read = await owner.fetch(path + "/" + id);
+assert.equal(read.status, 200);
+assert.equal((await read.json()).userId, member.userId);
+```
+
+The example uses the same settings for both actors. When a role has a different
+view, pass that caller’s settings and any required `scope` to `asUser`. A role comes
+from an active, named roster entry with an explicit roles list. An empty list identifies
+a member. Unknown or mixed assignments fail at binding time. A changed assignment or a
+new binding with different settings invalidates the old transport. The loopback server
+always uses the primary caller.
+
 ### Clock, quotas and visibility
 
 Call `local.now()` for epoch milliseconds and `await local.advance(ms)` to advance by a nonnegative integer. Wall time and real sleeps have no effect. The default [request counts](./api-behavior.md#errors-and-limits) are 30 per hour for Free, 20 per second for Trial through Pro and 50 per second for Enterprise or an add-on token. A quota setting grants no permissions.
 
-One emulator uses one rolling window. Modeled replies, including permission refusals and read delays, consume a slot. An unsupported request always returns the local 501 and consumes no slot, even when the quota is exhausted. An over-budget modeled request returns a synthetic 429 before it can change state or queue a webhook. Set `rateLimit: false` for a long functional test, or pass `rateLimit: { limit: 2, windowMs: 1000 }` to force the boundary. The window, charging rules and 429 body are local simulation choices.
+Each local user has one rolling window. Rebinding a user preserves the budget. Modeled replies, including permission refusals and read delays, consume a slot. An unsupported request always returns the local 501 and consumes no slot, even when the quota is exhausted. An over-budget modeled request returns a synthetic 429 before it can change state or queue a webhook. Set `rateLimit: false` for a long functional test, or pass `rateLimit: { limit: 2, windowMs: 1000 }` to force the boundary. The window, charging rules and 429 body are local simulation choices.
 
 Writes normally become visible immediately. Set `visibilityDelayMs: { clients: 1000, tags: 250 }` for a deterministic stress test. Independent overrides also work on `projects`, `tasks` and `timeEntries`. With an override, direct and list reads see the previous version through a create, change or delete until the configured delay expires. A newly created record that has not appeared yet returns a synthetic 400 with code 501. The [external migration report](./api-behavior.md#errors-and-limits) describes a transient miss up to a second after client creation. Its figures are separate from the local measurements.
 
@@ -138,6 +172,11 @@ The [agreement report](./emulator-agreement.md) lists every completed timed expe
 Some [interrupted runs](../spec/evidence/live-probe-ledger.json) had an immediate failed read after a successful create. Those untimed requests provide no duration estimate. The [example](../examples/emulator.mjs) prints the registered timing sources for the installed model.
 
 For a package with [stamped visibility recordings](./emulator-agreement.md), set `readAfterWrite: "upper-bound"` to test waiting until the last possible point in each observed interval. Each resource cycles through its own measured create samples in recording order. A miss the emulator inserts before that point is synthetic. The mode affects creates only. Explicit per-resource delays take precedence. The option fails when the package has no completed timing run.
+
+`readAfterWrite: "actor-upper-bound"` uses a separate cycle of measured entry delays
+for each writing role. The reader in those recordings was the owner. The simulator
+applies that delay to its shared read view for every caller. Other resource types use
+the owner series. This option needs a build with the four-writer recording.
 
 `emulatorEvidence().timing` links each capture to its samples and zero-based row numbers. `parseReadAfterWrite(recording)` checks a completed capture and extracts the same intervals. The lower bound is zero if the first GET found the new record. Otherwise it is the dispatch time of the last missed GET minus the receipt time of the POST. The upper bound is the receipt time of the first confirmed GET minus the receipt time of the POST. The observations cannot identify an exact server propagation delay or a probability distribution.
 

@@ -66,3 +66,12 @@ accepts<typeof workspaceId>(branded.workspace.id);
 accepts<typeof user>(createClockifyEmulator({ workspaceId }).userId);
 // @ts-expect-error A branded user ID cannot identify the workspace.
 createClockifyEmulator({ workspaceId: user });
+
+const another = emulator.asUser("another", { settings: emulator.settings, scope: { managerEntryVisibility: "own" } });
+const anotherTransport: typeof globalThis.fetch = another.fetch;
+const actorId: "another" = another.userId;
+void [anotherTransport, actorId];
+// @ts-expect-error Each user needs settings as seen by that caller.
+emulator.asUser("another", {});
+// @ts-expect-error The role comes from the seeded roster.
+emulator.asUser("another", { settings: {}, role: "owner" });

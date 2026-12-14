@@ -143,3 +143,12 @@ test("a different settings profile requires its own target confirmation", async 
     assert.equal((await e.fetch(request.path)).status, modern ? 200 : 501);
     assert.equal((await remove()).status, modern ? 204 : 501);
 });
+
+test("a member read cannot confirm an owner delete", async () => {
+    const { e, entry, request, remove } = linkedTarget();
+    const member = e.asUser(entry.userId, { settings: e.settings });
+    assert.equal((await member.fetch(request.path)).status, 200);
+    assert.equal((await remove()).status, 501);
+    assert.equal((await e.fetch(request.path)).status, 200);
+    assert.equal((await remove()).status, modern ? 204 : 501);
+});

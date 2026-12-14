@@ -180,7 +180,7 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         if (!current) return;
         return () => {
             const copy = { ...structuredClone(current), id: nextId() };
-            view.write("entries", copy.id, copy);
+            view.write("entries", copy.id, copy, ctx.role);
             return copy;
         };
     }
@@ -219,7 +219,7 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
     };
     return () => {
         record.id = current?.id ?? nextId();
-        view.write("entries", record.id, record);
+        view.write("entries", record.id, record, ctx.role);
         return record;
     };
 }
@@ -245,7 +245,7 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     if (table === "reports") return report(input, ctx, headers, measuredReport(prediction.source));
     if (table === "sharedReports") return sharedReport(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
-    if (table === "webhooks") return hooks.handle(verb, params, body, query, page);
+    if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": return workspace;
         case "users.list": return page(state.users);

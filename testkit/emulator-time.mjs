@@ -70,11 +70,13 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = []) {
             delayed.set(table, { delay, rows: structuredClone(state[table]) });
         }
     }
-    for (const { resource, upperBoundMs } of samples) {
+    for (const { resource, upperBoundMs, writer } of samples) {
         if (Object.hasOwn(visibilityDelayMs, resource)) continue;
         const table = resource === "timeEntries" ? "entries" : resource;
-        if (!measured.has(table)) measured.set(table, { delays: [], hidden: new Set(), cursor: 0 });
-        measured.get(table).delays.push(upperBoundMs);
+        if (!measured.has(table)) measured.set(table, { series: new Map(), hidden: new Set() });
+        const { series } = measured.get(table);
+        if (!series.has(writer)) series.set(writer, { delays: [], cursor: 0 });
+        series.get(writer).delays.push(upperBoundMs);
     }
     function read(table) {
         const trace = measured.get(table);
@@ -88,12 +90,13 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = []) {
         } else if (next) rows[index] = next;
         else rows.splice(index, 1);
     }
-    function write(table, id, next) {
+    function write(table, id, next, writer) {
         // Only creation was timed. Subsequent changes to a pending record
         // cannot make it visible early or bring a deleted row back to life.
         const trace = measured.get(table);
-        if (trace && next && !state[table].some((row) => row.id === id)) {
-            const delay = trace.delays[trace.cursor++ % trace.delays.length];
+        const sample = trace?.series.get(writer) ?? trace?.series.get(undefined);
+        if (sample && next && !state[table].some((row) => row.id === id)) {
+            const delay = sample.delays[sample.cursor++ % sample.delays.length];
             if (delay) {
                 trace.hidden.add(id);
                 clock.schedule(delay, () => trace.hidden.delete(id));

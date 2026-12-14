@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile } from "./emulator-admission.mjs";
 import { rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
+import { actorMatches } from "./emulator-controls.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { lockProfile } from "./fixtures.mjs";
@@ -148,14 +149,16 @@ export function createClockifyEmulator(options = {}) {
     if (options.entryReceipt?.entry?.id) {
         entryReceipts.set(options.entryReceipt.entry.id, structuredClone(options.entryReceipt));
     }
-    let receiptSettings = entryReceipts.size ? structuredClone(settings) : undefined;
     const nextId = uniqueIds(state);
     const clock = createClock(now);
     const budget = limiter(clock, plan, tokenType, options.rateLimit);
-    const measured = options.readAfterWrite === "upper-bound";
-    const samples = measured ? emulatorEvidence().timing.flatMap((capture) => capture.samples) : [];
-    if (options.readAfterWrite !== undefined && (!measured || !samples.length)) {
-        throw new TypeError("Use upper-bound with a testkit that includes a completed visibility measurement.");
+    const actors = options.readAfterWrite === "actor-upper-bound";
+    const measured = actors || options.readAfterWrite === "upper-bound";
+    const samples = measured ? emulatorEvidence().timing.flatMap((capture) => capture.samples).filter(sample =>
+        sample.resource !== "timeEntries" || Boolean(sample.writer) === actors) : [];
+    if (options.readAfterWrite !== undefined && (!measured || !samples.length ||
+        (actors && !samples.some(sample => sample.writer)))) {
+        throw new TypeError("Use upper-bound or actor-upper-bound with a testkit that includes the requested completed visibility measurement.");
     }
     const view = replica(clock, state, options.visibilityDelayMs, samples);
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId,
@@ -163,8 +166,59 @@ export function createClockifyEmulator(options = {}) {
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
+    const primary = { identity, local, budget, entryReceipts,
+        receiptSettings: entryReceipts.size ? structuredClone(settings) : undefined };
+    const users = new Map([[userId, primary]]);
 
-    function dispatch(method, url, text) {
+    function roleOf(id) {
+        const found = state.users.filter(row => row.id === id);
+        if (!id || found.length !== 1) return;
+        const [actor] = found;
+        if ((actor.workspaceId !== undefined && actor.workspaceId !== workspaceId) ||
+            !Array.isArray(actor.roles) || actor.roles.some(binding =>
+                binding?.workspaceId !== undefined && binding.workspaceId !== workspaceId)) return;
+        return ["member", "team_manager", "project_manager", "owner"].find(name => actorMatches(actor, name));
+    }
+
+    // The caller comes from the local roster, never request headers. Bind
+    // the caller's settings separately and keep a single quota per user.
+    function asUser(id, options) {
+        const role = roleOf(id);
+        if (!role || (role === "owner" && identity.role === "owner" && id !== identity.userId)) {
+            throw new TypeError("Expected an active local user with one known workspace role.");
+        }
+        const settings = options?.settings;
+        if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+            throw new TypeError("Supply the workspace settings visible to the local user.");
+        }
+        const scope = { kiosk: false, ...options.scope };
+        const previous = users.get(id);
+        if (id === identity.userId) {
+            if (role !== identity.role || !isDeepStrictEqual(settings, identity.settings) ||
+                !isDeepStrictEqual(scope, identity.scope)) throw new TypeError("Conflicting primary caller.");
+            return { role, userId: id, fetch: (input, init) => localFetch(input, init) };
+        }
+        if (previous?.identity.role === role && isDeepStrictEqual(previous.identity.settings, settings) &&
+            isDeepStrictEqual(previous.identity.scope, scope)) {
+            return { role, userId: id, fetch: (input, init) => localFetch(input, init, previous) };
+        }
+        const profile = structuredClone({ settings, scope });
+        const context = { ...identity, ...profile, userId: id, role };
+        const actor = {
+            identity: context, entryReceipts: new Map(),
+            budget: previous?.budget ?? limiter(clock, plan, tokenType, budget.policy),
+            local: { ...local, userId: id, role, workspace: { ...workspace, workspaceSettings: profile.settings } },
+        };
+        users.set(id, actor);
+        return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
+    }
+
+    function dispatch(method, url, text, actor = primary) {
+        const { identity, local, budget, entryReceipts } = actor;
+        const { role, userId, settings } = identity;
+        if (actor !== primary && (users.get(userId) !== actor || roleOf(userId) !== role)) {
+            return unknown("The local actor or role changed. Bind the caller again.");
+        }
         let body;
         try {
             if (text) body = JSON.parse(text);
@@ -185,9 +239,9 @@ export function createClockifyEmulator(options = {}) {
                 seed[table] = visible.concat(state[table].filter((r) => !ids.has(r.id)));
             }
         }
-        if (receiptSettings && !isDeepStrictEqual(receiptSettings, settings)) {
+        if (actor.receiptSettings && !isDeepStrictEqual(actor.receiptSettings, settings)) {
             entryReceipts.clear();
-            receiptSettings = undefined;
+            actor.receiptSettings = undefined;
         }
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const prediction = predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
@@ -209,30 +263,36 @@ export function createClockifyEmulator(options = {}) {
             if (response === notVisible) result = json(400, { code: 501, message: "Record doesn't belong to Workspace" }, {}, "synthetic");
             else {
                 result = json(http, response, headers, "observed");
+                if (method !== "GET" && route.action.startsWith("timeEntries.")) {
+                    // One caller's edit can invalidate someone else's confirmed target.
+                    const touched = [route.params.timeEntryId,
+                        ...(Array.isArray(response) ? response : [response]).map(item => item?.id)];
+                    for (const other of users.values()) {
+                        for (const id of touched) if (id) other.entryReceipts.delete(id);
+                    }
+                }
                 rememberEntryReceipt(entryReceipts, route.action, method, http, response, route.params);
-                if (route.action === "timeEntries.delete") entryReceipts.delete(route.params.timeEntryId);
-                if (route.action === "timeEntries.deleteMany") for (const row of response) entryReceipts.delete(row.id);
-                if (entryReceipts.size && !receiptSettings) receiptSettings = structuredClone(settings);
+                if (entryReceipts.size && !actor.receiptSettings) actor.receiptSettings = structuredClone(settings);
             }
         }
         if (requests.length >= 10000) requests.shift();
-        requests.push({ method, path: request.path, status: result.status, action: route.action,
+        requests.push({ method, role, userId, path: request.path, status: result.status, action: route.action,
             at: clock.now(), kind: result.headers.get(marker), ...(source && { source }),
             ...(prediction.entryReceiptSource && { entryReceiptSource: prediction.entryReceiptSource }) });
         return result;
     }
 
-    async function localFetch(input, init) {
+    async function localFetch(input, init, actor = primary) {
         const request = new Request(typeof input === "string" ? new URL(input, origin) : input, init);
         request.signal.throwIfAborted();
         const text = await request.text();
         request.signal.throwIfAborted();
         if (Buffer.byteLength(text) > 1048576) return unknown("Body too large.");
-        return dispatch(request.method, new URL(request.url), text);
+        return dispatch(request.method, new URL(request.url), text, actor);
     }
 
     return {
         ...mock, role, settings, ...(recordedSettings && { recordedSettings }), scope, events: hooks.events, rateLimit: budget.policy,
-        now: clock.now, advance: clock.advance, fetch: localFetch,
+        now: clock.now, advance: clock.advance, fetch: (input, init) => localFetch(input, init), asUser,
     };
 }

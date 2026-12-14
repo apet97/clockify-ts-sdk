@@ -110,6 +110,8 @@ export function predictClockifyRequest(request: EmulatorWireRequest, context: Em
 export function emulatorSettings(options?: Pick<EmulatorContext, "recordedSettings">): EmulatorRow;
 export interface ReadAfterWriteSample {
     readonly resource: EmulatorResource;
+    /** Actor-mode series distinguish each writer. The reader was the owner. */
+    readonly writer?: SeedRole;
     readonly createRow: number;
     readonly readRow: number;
     /** The last unconfirmed GET's dispatch minus POST receipt, or zero. */
@@ -138,7 +140,7 @@ export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>
     /** Synthetic read lag. Writes change authoritative state immediately. */
     readonly visibilityDelayMs?: Partial<Record<EmulatorResource, number>>;
     /** Cycle recorded upper bounds for creates. An explicit resource delay takes precedence. */
-    readonly readAfterWrite?: "upper-bound";
+    readonly readAfterWrite?: "upper-bound" | "actor-upper-bound";
     /** Defaults to the documented quota for one caller. */
     readonly rateLimit?: boolean | EmulatorRateLimit;
     /** Local receiver only. Hook URLs are never contacted. */
@@ -165,7 +167,7 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
         tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[]; groups: EmulatorRow[]; sharedReports: EmulatorRow[];
     };
     readonly requests: Array<MockRequest & {
-        action: string; at: number; kind: "observed" | "unknown" | "synthetic"; source?: string;
+        action: string; at: number; role: SeedRole; userId: UserId; kind: "observed" | "unknown" | "synthetic"; source?: string;
         entryReceiptSource?: string;
     }>;
     readonly events: readonly EmulatorEvent[];
@@ -174,6 +176,12 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     now(): number;
     /** Advance the virtual clock and run all due local deliveries in order. */
     advance(ms: number): Promise<void>;
+    /** Bind a local roster member using the settings visible to that caller. */
+    asUser<U extends UserId>(userId: U, options: Pick<EmulatorRequestContext, "settings" | "scope">): {
+        readonly role: SeedRole;
+        readonly userId: U;
+        readonly fetch: typeof globalThis.fetch;
+    };
     readonly fetch: typeof globalThis.fetch;
 }
 

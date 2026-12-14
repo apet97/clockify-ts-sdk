@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { fieldInstant } from "./entry-shapes.mjs";
 
 // These are two specific request timestamps relative to the client's clock.
@@ -44,4 +45,20 @@ export function outsideTaskControls(action, params, { body, query }, { tasks = [
         ...[body?.timeEntryIds, query?.["time-entry-ids"]].flat()].filter(Boolean));
     return entries.some(entry => linked(entry) && (ids.has(entry.id) ||
         (action === "timeEntries.updateForUser" && entry.userId === params.userId && entry.timeInterval?.end === null)));
+}
+
+export const activeRosterUser = user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
+    typeof user.name === "string" && user.name.trim().length > 0 && user.name !== "redacted";
+
+export function actorMatches(actor, role) {
+    if (!activeRosterUser(actor)) return false;
+    const roles = actor.roles.map((binding) => binding?.role);
+    // The standalone seeder names its owner role OWNER. Roster recordings
+    // use WORKSPACE_OWN. Both explicitly include WORKSPACE_ADMIN.
+    if (role === "owner") return roles.length === 2 && roles.includes("WORKSPACE_ADMIN") &&
+        (roles.includes("WORKSPACE_OWN") || roles.includes("OWNER"));
+    if (role === "member") return roles.length === 0;
+    if (role === "project_manager") return isDeepStrictEqual(roles, ["PROJECT_MANAGER"]);
+    if (role === "team_manager") return isDeepStrictEqual(roles, ["TEAM_MANAGER"]);
+    return false;
 }

@@ -1,6 +1,7 @@
 // These are the one-minute controls from capability-core and capability-manager.
 // A permission answer alone cannot determine the shape or contents of a report.
 import { isDeepStrictEqual } from "node:util";
+import { actorMatches, activeRosterUser } from "./emulator-controls.mjs";
 
 const day = 86_400_000;
 const tuesday = Date.parse("2026-12-01T00:00:00Z");
@@ -10,7 +11,6 @@ const utc = (value, expected) => value === expected || value === expected.replac
 const measures = ["HIDE_AMOUNT", "EARNED", "COST", "PROFIT"];
 const text = (value) => typeof value === "string" && value.trim().length > 0 && value !== "redacted";
 const zero = (rate) => rate?.currency === "USD" && rate.amount === 0;
-const active = (user) => user?.status === "ACTIVE" && Array.isArray(user.roles) && text(user.name);
 
 function controlInput(verb, body, settings, role) {
     if (!["summary", "detailed", "weekly"].includes(verb) || !body ||
@@ -75,23 +75,10 @@ export function reportControl(verb, row, settings) {
     return input.visible ? "visible" : "masked";
 }
 
-function actorMatches(actor, role) {
-    if (!active(actor)) return false;
-    const roles = actor.roles.map((binding) => binding?.role);
-    // The standalone seeder names its owner role OWNER. Roster recordings
-    // use WORKSPACE_OWN. Both explicitly include WORKSPACE_ADMIN.
-    if (role === "owner") return roles.length === 2 && roles.includes("WORKSPACE_ADMIN") &&
-        (roles.includes("WORKSPACE_OWN") || roles.includes("OWNER"));
-    if (role === "member") return roles.length === 0;
-    if (role === "project_manager") return isDeepStrictEqual(roles, ["PROJECT_MANAGER"]);
-    if (role === "team_manager") return isDeepStrictEqual(roles, ["TEAM_MANAGER"]);
-    return false;
-}
-
 function fixture(input, { view, state, userId, role, workspaceId, workspace }) {
     const user = state.users.find((u) => u.id === input.userId);
     const actor = state.users.find((u) => u.id === userId);
-    if (!actorMatches(actor, role) || !active(user) || workspace.currencies?.length !== 1 ||
+    if (!actorMatches(actor, role) || !activeRosterUser(user) || workspace.currencies?.length !== 1 ||
         workspace.currencies[0].code !== "USD" || workspace.currencies[0].isDefault !== true) return;
     const rows = view.read("entries").filter((entry) => entry.userId === input.userId &&
         (!input.projectId || entry.projectId === input.projectId) &&

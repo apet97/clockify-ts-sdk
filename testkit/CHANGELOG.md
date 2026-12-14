@@ -10,6 +10,7 @@
 - Return summary, detailed and weekly reports for the measured one-minute UTC entry. Preserve hidden amounts and require explicit zero USD entry rates for visible measures.
 - Use the virtual clock for the two recorded Force timer starts. Keep other start ages, assigned tasks and project requests with nested tasks outside the measured controls.
 - Distinguish omitted and explicit billability for complete manual entries. Support measured owner deletions after a successful read or edit and expose both evidence references.
+- Share a local workspace across roster roles with `asUser`. Keep request limits and confirmed reads separate. Use `readAfterWrite: "actor-upper-bound"` for entry timing samples by writing role.
 - Advance a virtual clock to exercise delayed reads, quota windows and local `NEW_TAG` deliveries. Inspect timing bounds separately from configured delays.
 - Filter the seven-day webhook log by response time and delivery status. Unsupported requests leave the local quota untouched, and measured lock cutoffs apply to seeded entries as well as writes.
 - Publish an [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md) with coverage, HTTP outcomes and response field comparisons for recorded requests.

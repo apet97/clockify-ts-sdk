@@ -112,7 +112,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
         }), true);
     }
 
-    function handle(verb, { webhookId }, body, query, page) {
+    function handle(verb, { webhookId }, body, query, page, callerId = userId) {
         const hooks = state.webhooks;
         if (verb === "list") return { workspaceWebhookCount: hooks.length, webhooks: hooks };
         const index = hooks.findIndex((hook) => hook.id === webhookId);
@@ -127,7 +127,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
             if (!body.triggerSource || !body.url) return;
             return () => {
                 const hook = {
-                    ...original, id: original?.id ?? nextId(), userId, workspaceId, name: body.name,
+                    ...original, id: original?.id ?? nextId(), userId: original?.userId ?? callerId, workspaceId, name: body.name,
                     authToken: original?.authToken ?? "testkit-" + nextId(), url: body.url,
                     webhookEvent: "NEW_TAG", triggerSource: [], triggerSourceType: "WORKSPACE_ID",
                     enabled: true, deliveryEnabled: true, planEnabled: true,
