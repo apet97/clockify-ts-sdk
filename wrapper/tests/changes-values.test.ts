@@ -5,7 +5,7 @@ import { expect, it, onTestFinished } from "vitest";
 import { createSQLiteChangeStore } from "../changes.js";
 import { createClockifyClient } from "../create-client.js";
 
-import { message, token } from "./changes-fixtures.js";
+import { collect, message, token } from "./changes-fixtures.js";
 
 const workspaceId = "a".repeat(24);
 const other = "e".repeat(24);
@@ -112,4 +112,29 @@ it("retains sparse list observations and rejects account preferences returned by
     const replay = ws.changes({ storage: adapter, mode: "replay" });
     await expect(replay.snapshot()).rejects.toThrow(/users/);
     await expect(replay.next()).rejects.toThrow(/users/);
+});
+
+it("rejects key-order-only updates on replay and resumes at the same cursor after repair", async () => {
+    const { ws } = fixture();
+    const storage = store();
+    const writer = ws.changes({ storage });
+    const { cursor, total } = await writer.reconcile();
+    await writer.close();
+    const initial = (await storage.read(workspaceId, null, total)).changes.find(row => row.kind === "tags");
+    if (initial?.type !== "created") throw new Error("Missing initial tag.");
+    const head = { ...cursor, sequence: cursor.sequence + 1 };
+    const reordered = {
+        ...initial, cursor: head, source: "reconcile" as const, revision: 2, type: "updated" as const,
+        before: initial.after, after: { archived: false, name: tag.name, workspaceId, id: tag.id },
+    };
+    const adapter = { ...storage, read: () => Promise.resolve({ head, changes: [reordered] }) };
+    await expect(ws.changes({ storage: adapter, after: cursor, mode: "replay" }).next()).rejects.toThrow(/unchanged/);
+    await expect(storage.commit(workspaceId, cursor, [reordered])).rejects.toThrow(/unchanged/);
+    expect((await storage.load(workspaceId)).cursor).toEqual(cursor);
+
+    const renamed = { ...reordered, after: { ...reordered.after, name: "Renamed" } };
+    expect(await storage.commit(workspaceId, cursor, [renamed])).toBe(true);
+    expect(await storage.commit(workspaceId, cursor, [renamed])).toBe(false);
+    const replay = ws.changes({ storage, after: cursor, mode: "replay" });
+    expect(await collect(replay)).toEqual([renamed]);
 });

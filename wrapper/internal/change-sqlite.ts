@@ -120,9 +120,6 @@ export function createSQLiteChangeStore(db: DatabaseSync, scope: string): SQLite
                             !prior || canonical(JSON.parse(String(prior.data))) !== canonical(before)) {
                             throw new TypeError("Change does not match the stored record.");
                         }
-                        if (before !== null && after !== null && canonical(before) === canonical(after)) {
-                            throw new TypeError("An unchanged record cannot advance the change log.");
-                        }
                     }
                     if (after === null) remove.run(stream, kind, id);
                     else upsert.run(stream, kind, id, JSON.stringify(after));

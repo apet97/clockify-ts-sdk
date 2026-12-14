@@ -34,7 +34,7 @@ The feed checks required fields before publication and when reading from storage
 | `type` | `before` | `after` | Observation |
 |---|---|---|---|
 | `created` | `null` | Current | First seen in this mirror, including the initial scan. |
-| `updated` | Previous | Current | Normalized values changed. |
+| `updated` | Previous | Current | Normalized values changed. Replay rejects an update that only reordered JSON object keys. |
 | `removed` | Previous | `null` | A completed read of the relevant scope no longer returned the row. |
 
 Each change identifies the workspace, collection and record by `workspaceId`, `kind` and `id`. Its `source` is `initial`, `webhook` or `reconcile`. Use `source === "initial"` to separate the opening snapshot from later arrivals.

@@ -4,7 +4,7 @@ import type { SyncRecord } from "../sync.js";
 
 import { validateChangeData } from "./change-value.js";
 import { isRecord } from "./is-record.js";
-import { snapshotJson } from "./plan-digest.js";
+import { canonical, snapshotJson } from "./plan-digest.js";
 import { recordKey, validateRows, validateSnapshot } from "./sync-storage.js";
 
 const reasons = {
@@ -82,6 +82,9 @@ function checkChanges(
         }
         if (row.before !== null) checkData(workspaceId, row, row.before);
         if (row.after !== null) checkData(workspaceId, row, row.after);
+        if (row.type === "updated" && canonical(row.before) === canonical(row.after)) {
+            throw new TypeError("An unchanged record cannot advance the change log.");
+        }
         // A contiguous sequence alone cannot detect reordered or duplicated keys.
         // Only compare adjacent records we actually have, never infer a pruned key.
         if (row.revision > sequence || (previous && (row.revision === previous.revision
