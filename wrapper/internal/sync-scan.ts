@@ -2,6 +2,7 @@ import { iterAll, type PaginatedRequest } from "../iter.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
 import { HttpResponsePromise } from "../src/core/fetcher/HttpResponsePromise.js";
+import type { RawResponse } from "../src/core/fetcher/RawResponse.js";
 import type { SyncKey, SyncKind, SyncOptions, SyncRecord } from "../sync.js";
 import type { WebhookDelivery } from "../webhooks.js";
 
@@ -44,11 +45,20 @@ export function scopeForDelivery(workspaceId: string, { event, payload }: Webhoo
 
 type List = (request: PaginatedRequest) => HttpResponsePromise<readonly unknown[]>;
 
+// A partial response may contain well-formed JSON or even a complete
+// record. Treat absence as removal only after a full representation.
+function checkComplete(kind: SyncKind, response: RawResponse) {
+    if (response.status !== 200 || response.headers.has("Content-Range")) {
+        throw new RangeError("Incomplete " + kind + " response.");
+    }
+}
+
 // An ordinary iterator may stop at an empty page. A mirror would treat every
 // unseen row as removed, so do not publish when the server indicates more data.
 function checkedListPage(kind: SyncKind, list: List, page: PaginatedRequest) {
     return HttpResponsePromise.fromPromise(list(page).withRawResponse().then((response) => {
         const { data, rawResponse } = response;
+        checkComplete(kind, rawResponse);
         if (!Array.isArray(data)) throw new TypeError("Invalid " + kind + " list.");
         const last = rawResponse.headers.get("Last-Page")?.trim().toLowerCase();
         if ((last === "false" && data.length === 0) ||
@@ -203,7 +213,9 @@ export async function refreshScope(
         // Unknown or changed parents require rediscovery from the workspace.
     }
     if (full) {
-        const workspace = rowFor(ws.workspaceId, "workspace", await ws.workspaces.get({}, requestOptions));
+        const { data, rawResponse } = await ws.workspaces.get({}, requestOptions).withRawResponse();
+        checkComplete("workspace", rawResponse);
+        const workspace = rowFor(ws.workspaceId, "workspace", data);
         next.set(recordKey(workspace), workspace);
         clear("customFields");
         await collect("customFields", (page) => ws.customFields.listForWorkspace(page, requestOptions));

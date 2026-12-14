@@ -167,6 +167,36 @@ describe("durable change history", () => {
         }]);
     });
 
+    it.each(["partial-list", "range-only", "partial-workspace"] as const)(
+        "does not infer removals or updates from a %s response", async fault => {
+            let incomplete = false;
+            const { ws, mock, storage } = await setup({ seed: { tags: [{ name: "Blue" }, { name: "Green" }] } },
+                async (input, init) => {
+                    const url = new URL(new Request(input, init).url);
+                    if (incomplete && fault === "partial-workspace" && url.pathname.endsWith("/" + mock.workspaceId)) {
+                        return Response.json({ ...mock.workspace, name: "Truncated" }, { status: 206 });
+                    }
+                    if (incomplete && fault !== "partial-workspace" && url.pathname.endsWith("/tags") &&
+                        url.searchParams.get("archived") === "false") {
+                        return Response.json(mock.state.tags.slice(0, 1), {
+                            status: fault === "range-only" ? 200 : 206, headers: { "Content-Range": "items 0-0/3" },
+                        });
+                    }
+                    return fetch(input, init);
+                });
+            const feed = ws.changes({ storage });
+            const baseline = await feed.reconcile();
+            const before = await feed.snapshot();
+            expect(before.records.filter(row => row.kind === "tags")).toHaveLength(3);
+            incomplete = true;
+            await expect(feed.reconcile()).rejects.toThrow(/incomplete/i);
+            expect(await feed.snapshot()).toEqual(before);
+            await feed.close();
+            incomplete = false;
+            expect(await collect(ws.changes({ storage, after: baseline.cursor, mode: "once" }))).toEqual([]);
+        },
+    );
+
     it("retains the previous head on an incomplete page until a successful scan after restart", async () => {
         let fault: "false" | "invalid" | "oversized" | undefined;
         const { ws, mock } = await setup({ seed: { tags: [{ name: "two" }, { name: "three" }] } }, async (input, init) => {
