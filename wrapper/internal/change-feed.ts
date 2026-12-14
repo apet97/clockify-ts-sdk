@@ -6,6 +6,7 @@ import type { SyncRecord } from "../sync.js";
 import { createWebhookReceiver } from "../webhooks.js";
 
 import { type ChangeOrder, checkedPage, checkedSnapshot, checkPosition, cursorOf, volatileStorage } from "./change-storage.js";
+import { validateChangeData } from "./change-value.js";
 import { parseId } from "./domain-ids.js";
 import { snapshotJson } from "./plan-digest.js";
 import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery } from "./sync-scan.js";
@@ -19,6 +20,8 @@ function publication(
 ): readonly RecordChange[] {
     const { upserts, removed } = diff(next, before.records);
     if (!upserts.length && !removed.length) return [];
+    // Reject a malformed success before any storage adapter sees the batch.
+    for (const { kind, data } of upserts) validateChangeData(kind, data);
     const stream = before.cursor?.stream ?? globalThis.crypto.randomUUID();
     let sequence = before.cursor?.sequence ?? 0;
     const keys = [...upserts, ...removed].map(recordKey).sort();

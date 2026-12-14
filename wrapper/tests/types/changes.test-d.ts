@@ -17,13 +17,28 @@ test("change delivery narrows both the collection and transition", () => {
         if (change.kind === "tags" && change.type === "removed") {
             expectTypeOf(change.after).toEqualTypeOf<null>();
             expectTypeOf(change.before.archived).toEqualTypeOf<boolean>();
+            expectTypeOf(change.before.name).toEqualTypeOf<string>();
             // @ts-expect-error A project property does not exist on the tag.
             void change.before.clientId;
         }
         if (change.kind === "users" && change.type === "created") {
             expectTypeOf(change.before).toEqualTypeOf<null>();
+            expectTypeOf(change.after.email).toEqualTypeOf<string | undefined>();
             // @ts-expect-error User account preferences outside this workspace are omitted.
             void change.after.activeWorkspace;
+        }
+        if (change.kind === "projects" && change.type === "updated") {
+            expectTypeOf(change.before.color).toEqualTypeOf<string | undefined>();
+            expectTypeOf(change.after.template).toEqualTypeOf<boolean | undefined>();
+            expectTypeOf(change.after.duration).toEqualTypeOf<string | null | undefined>();
+            expectTypeOf<null>().toExtend<typeof change.after.hourlyRate>();
+            expectTypeOf<null>().toExtend<typeof change.after.costRate>();
+        }
+        if (change.kind === "tasks" && change.type === "created") {
+            expectTypeOf(change.after.duration).toEqualTypeOf<string | null | undefined>();
+        }
+        if (change.kind === "customFields" && change.type === "created") {
+            expectTypeOf(change.after.description).toEqualTypeOf<string | null | undefined>();
         }
     };
     expectTypeOf(consume).toExtend<(change: RecordChange<"projects">) => void>();

@@ -13,22 +13,27 @@ export interface ChangeCursor {
     readonly sequence: UnbrandedNumber;
 }
 
+// The sync recording retains names and status but omits email, project
+// color and the template flag. Never manufacture those fields on replay.
+type Projected<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+type NullableFields<T, K extends keyof T> = { [P in keyof T]: P extends K ? T[P] | null : T[P] };
+
 interface Collections {
     workspace: ClockifyApi.Workspace;
-    users: Omit<ClockifyApi.UserDtoV1, "activeWorkspace" | "defaultWorkspace">;
-    projects: ClockifyApi.Project;
+    users: Projected<Omit<ClockifyApi.UserDtoV1, "activeWorkspace" | "defaultWorkspace">, "email">;
+    projects: NullableFields<Projected<ClockifyApi.Project, "color" | "template">, "duration" | "costRate" | "hourlyRate">;
     clients: ClockifyApi.Client;
     tags: ClockifyApi.Tag;
-    tasks: ClockifyApi.Task;
+    tasks: NullableFields<ClockifyApi.Task, "duration">;
     timeEntries: ClockifyApi.TimeEntry;
-    customFields: ClockifyApi.CustomField;
+    customFields: NullableFields<ClockifyApi.CustomField, "description">;
 }
 
 type Immutable<T> = T extends object ? { readonly [P in keyof T]: Immutable<T[P]> } : T;
 type Value<K extends SyncKind> = Immutable<Collections[K]> & { readonly id: SyncKey<K>["id"] };
 
 /**
- * One observed transition. Narrow by kind for the Clockify list type, then by type for the available values.
+ * One observed transition. Narrow by kind for the Clockify list projection, then by type for the available values.
  * A removal only establishes that a record left the visible scope of a complete scan.
  */
 export type RecordChange<K extends SyncKind = SyncKind> = {

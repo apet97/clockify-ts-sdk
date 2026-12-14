@@ -1,8 +1,8 @@
 import type { ChangeCursor, ChangePage, ChangeSnapshot, ChangeStorage, RecordChange } from "../changes.js";
-import { looksLikeClockifyId } from "../resolve.js";
 import { brandErrorClass } from "../src/errors/brand.js";
 import type { SyncRecord } from "../sync.js";
 
+import { validateChangeData } from "./change-value.js";
 import { isRecord } from "./is-record.js";
 import { snapshotJson } from "./plan-digest.js";
 import { recordKey, validateRows, validateSnapshot } from "./sync-storage.js";
@@ -43,10 +43,6 @@ export function checkPosition(after: ChangeCursor | null, head: ChangeCursor | n
     if (sequence < floor) throw new ChangeCursorError("expired");
 }
 
-function checkRecordId(id: string) {
-    if (id.length !== 24 || !looksLikeClockifyId(id)) throw new TypeError("Invalid stored record ID.");
-}
-
 export function checkedSnapshot(workspaceId: string, value: ChangeSnapshot): ChangeSnapshot {
     const { revision, records } = validateSnapshot(workspaceId, value);
     const cursor = value.cursor === null ? null : cursorOf(value.cursor);
@@ -55,13 +51,14 @@ export function checkedSnapshot(workspaceId: string, value: ChangeSnapshot): Cha
         throw new TypeError("Invalid change snapshot or cursor.");
     }
     // Stored parent IDs can become path parameters during a scoped refresh.
-    for (const row of records) checkRecordId(row.id);
+    for (const { kind, data } of records) validateChangeData(kind, data);
     return { revision, records, cursor };
 }
 
 function checkData(workspaceId: string, change: RecordChange, data: unknown) {
     if (!isRecord(data)) throw new TypeError("Invalid change data.");
     validateRows(workspaceId, [{ kind: change.kind, id: change.id, data }], []);
+    validateChangeData(change.kind, data);
 }
 
 export type ChangeOrder = Pick<RecordChange, "revision" | "kind" | "id">;
@@ -73,7 +70,6 @@ function checkChanges(
     let sequence = after?.sequence ?? 0;
     for (const row of rows) {
         const cursor = cursorOf(row.cursor);
-        checkRecordId(row.id);
         stream ??= cursor.stream;
         if (stream !== cursor.stream || ++sequence !== cursor.sequence) throw new ChangeCursorError("gap");
         if (row.workspaceId !== workspaceId || !Number.isSafeInteger(row.revision) || row.revision < 1 ||
