@@ -17,6 +17,10 @@ const routes = [
     ["projects.list", "GET", "/projects"],
     ["projects.get", "GET", "/projects/{projectId}"],
     ["projects.delete", "DELETE", "/projects/{projectId}"],
+    ["userGroups.create", "POST", "/user-groups"],
+    ["sharedReports.list", "GET", "/shared-reports"],
+    ["sharedReports.create", "POST", "/shared-reports"],
+    ["sharedReports.delete", "DELETE", "/shared-reports/{sharedReportId}"],
     ["timeEntries.create", "POST", "/time-entries"],
     ["timeEntries.update", "PUT", "/time-entries/{timeEntryId}"],
     ["timeEntries.listForUser", "GET", "/user/{userId}/time-entries"],
@@ -37,7 +41,7 @@ const largeProfile = { forceDescription: false,
 function call(action, overrides = {}) {
     const { method, path, operationId } = routes.find(route => route.operationId === action);
     const request = { path: path.replace("{workspaceId}", workspaceId).replace("{projectId}", project)
-        .replace("{userId}", actor), query: {} };
+        .replace("{userId}", actor).replace("{sharedReportId}", project), query: {} };
     return { method, path, operationId, request, settings: "before", plan: "TRIAL", role: "owner",
         region: "global", tokenType: "apiKey", case: "probe", status: 200, response: null, ...overrides };
 }
@@ -145,6 +149,78 @@ test("wire fields are checked even when HTTP matches, with no fabricated redacte
     assert.equal(rows[2].results.fields, false);
     assert.deepEqual(rows[2].differingFields, ["public"]);
     assert.equal(JSON.stringify(rows).includes("secret fixture name"), false);
+});
+
+test("only prior caller settings from this workspace and profile adjust actor-specific flags", async () => {
+    const role = "team_manager";
+    const seen = [];
+    const check = call("projects.list", { role });
+    const effective = { ...largeProfile, setting1: false };
+    const caller = (workspaceSettings = effective, id = workspaceId) =>
+        call("workspaces.get", { role, response: { id, featureSubscriptionType: "TRIAL", workspaceSettings } });
+    await collect([snapshot, check, caller(), check, { ...check, role: "member" }, snapshot, check,
+        caller({ setting1: false }), check, caller(effective, project), check, caller(), check,
+        { ...snapshot, settings: "after" }, { ...check, settings: "after" }, snapshot, check],
+    { model: {
+        predictClockifyRequest(request, context) {
+            if (request.path.endsWith("/projects")) seen.push(context.settings.setting1);
+            if (context.role === role && !request.path.endsWith("/projects")) seen.push("prior:" + context.settings.setting1);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen, [true, "prior:true", false, true, false, "prior:false", true,
+        "prior:true", true, "prior:true", false, true, true]);
+});
+
+test("a sparse report list never supplies ownership and never erases a confirmed creator", async () => {
+    const sparse = { id: project, name: "Synthetic", type: "SUMMARY", isPublic: false,
+        visibleToUsers: [], visibleToUserGroups: [] };
+    const list = call("sharedReports.list", { response: { count: 1, reports: [sparse] } });
+    const create = call("sharedReports.create", { response: {
+        ...sparse, workspaceId, userId: actor, visibleToUsers: null, visibleToUserGroups: null,
+    } });
+    create.request.body = { isPublic: false };
+    const seen = [];
+    await collect([snapshot, list, create, list, call("sharedReports.delete", { status: 204 }), list], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, context) {
+            seen.push([context.userId, context.seed.sharedReports.map((r) => r.userId)]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen, [[undefined, []], [undefined, []], [actor, [actor]], [actor, [actor]], [actor, []]]);
+});
+
+test("a successful group receipt with an unexpected member fails the field comparison", async () => {
+    const create = call("userGroups.create", { status: 201, response: { workspaceId, userIds: [] } });
+    const rows = await collect([snapshot, roster, create], { model: {
+        createClockifyEmulator: () => ({
+            requests: [{ action: "userGroups.create", source }],
+            fetch: async () => Response.json({ workspaceId, userIds: [actor] },
+                { status: 201, headers: { "X-Clockify-Emulator": "observed" } }),
+        }),
+    } });
+    assert.equal(rows[2].results.transport, true);
+    assert.equal(rows[2].results.fields, false);
+    assert.deepEqual(rows[2].differingFields, ["userIds"]);
+});
+
+test("the wire input distinguishes private creation from project defaults and detects contradictory labels", async () => {
+    const create = (body, entity = {}) => {
+        const row = call("projects.create", { status: 201, entity });
+        row.request.body = { name: "Synthetic", ...body };
+        return row;
+    };
+    const seen = [];
+    const rows = await collect([snapshot, create({}), create({ isPublic: false }), create({ isPublic: true }),
+        create({ isPublic: true }, { usesProjectDefault: true })], { model: {
+        predictClockifyResponse(action, context) {
+            seen.push(context.entity);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen, [{ usesProjectDefault: true }, { visibility: "private" }, {}]);
+    assert.equal(rows.at(-1).results.http, "missing-or-conflicting-request-facts");
 });
 
 test("explicit request facts include required fields and reject contradictions or injected answers", async () => {
@@ -333,6 +409,13 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
     assert.equal(updateDocumentation(rendered, report), rendered);
     checkFiles([["docs", rendered]], () => rendered);
     assert.throws(() => checkFiles([["docs", rendered]], () => text), /stale/);
+    const timing = { compared: 1, compatible: 1 };
+    const calibrated = updateDocumentation(text, { ...report, visibilitySources: [folder + "timed.json"], visibility: {
+        clients: { creates: 1, misses: 0, reads: 1, firstReceiptMinMs: 10, firstReceiptMaxMs: 10,
+            immediate: timing, upperBound: timing },
+    } });
+    assert.ok(calibrated.includes("](../" + folder + "timed.json)"));
+    assert.match(calibrated, /each lower bound is zero/);
 });
 
 test("five held-out profiles include manager, audit, interrupted and disputed attempts only as scored rows", () => {

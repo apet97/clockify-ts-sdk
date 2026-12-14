@@ -237,7 +237,9 @@ async function benchmark(model, selected) {
         }
         counter.finish();
     }
-    return { schemaVersion: 1, inputSha256, modelSources: evidence.sources.length, supplemental, visibility, ...card.result };
+    const visibilitySources = evidence.timing.map(({ file }) => file);
+    return { schemaVersion: 1, inputSha256, modelSources: evidence.sources.length, supplemental, visibility,
+        ...(visibilitySources.length && { visibilitySources }), ...card.result };
 }
 
 const rate = (numerator, denominator) => !denominator ? "—" :
@@ -247,7 +249,8 @@ const agreement = ({ matched, compared }) => rate(matched, compared);
 const countLabel = (n, name, suffix = "s") => n.toLocaleString("en-US") + " " + name + (n === 1 ? "" : suffix);
 const first = "<!-- emulator-agreement:start -->";
 const last = "<!-- emulator-agreement:end -->";
-export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, omitted, visibility = {} }) {
+export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, omitted, visibility = {},
+    visibilitySources = [] }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
@@ -294,7 +297,9 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         }
     }
     if (Object.keys(visibility).length) {
-        table.push("", "The visibility trial compares each simulated read at dispatch and receipt. " +
+        const links = visibilitySources.map((file, i) => "[capture " + (i + 1) + "](../" + file + ")");
+        const source = links.length ? " using " + links.join(", ") : "";
+        table.push("", "The visibility trial compares each simulated read at dispatch and receipt" + source + ". " +
             "The table shows how often either endpoint agreed with the recorded visibility.", "",
             "| Resource | Creates | Reads | Live misses | First successful reply after POST | Default | Calibrated upper bound |",
             "|---|---:|---:|---:|---:|---:|---:|");
@@ -303,6 +308,12 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
                 rate(g.immediate.compatible, g.immediate.compared),
                 rate(g.upperBound.compatible, g.upperBound.compared)].join(" | ") + " |");
         }
+        const samples = Object.values(visibility);
+        const firstReads = samples.every((g) => g.misses === 0) ?
+            "Every first GET succeeded, so each lower bound is zero. " : "";
+        table.push("", firstReads + "The upper bounds include client pacing and network time. " +
+            "The delayed mode uses these same samples for calibration. " +
+            "Its synthetic misses do not estimate how often the live service will miss.");
     }
     table.push("", "The older manifest lists " + supplemental.manifest.records["live-success"] +
         " successful operations. Its campaign receipt summarizes the same work and counts " +

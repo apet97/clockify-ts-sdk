@@ -1,5 +1,5 @@
 import { formatDuration, isoDuration } from "./entry-shapes.mjs";
-import { measuredProjectVisibility } from "./emulator-admission.mjs";
+import { measuredProjectVisibility, privateSummary } from "./emulator-admission.mjs";
 
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
@@ -28,7 +28,7 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     const { state, view, nextId, workspaceId, userId, hooks, role } = ctx;
     const tasks = table === "tasks";
     const projects = table === "projects";
-    const id = params.taskId ?? params.projectId ?? params.tagId ?? params.clientId;
+    const id = params.taskId ?? params.projectId ?? params.tagId ?? params.clientId ?? params.groupId;
     const withDuration = (row) => ({ ...row, duration: projectDuration(row.id, view.read("entries")) });
     // The member-status-off controls hid duration on the member's project
     // GET, list and create and on individual task GET, create and update.
@@ -74,6 +74,9 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         record.duration ??= "PT0S";
         // The task controls inherit the last verified project rate flag.
         record.billable ??= find(state.projects, params.projectId)?.billable;
+    } else if (table === "groups") {
+        record.workspaceId = workspaceId;
+        record.userIds = [];
     } else {
         record.workspaceId = workspaceId;
         record.archived = body.archived ?? (table === "tags" ? false : Boolean(current?.archived));
@@ -89,6 +92,36 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     view.write(table, record.id, record);
     if (table === "tags" && verb === "create") hooks.newTag(record);
     return present(record);
+}
+
+function sharedReport({ verb, params, body, page }, { state, userId, workspaceId, nextId }) {
+    const reports = state.sharedReports;
+    if (verb === "list") {
+        if (!reports.every(privateSummary)) return;
+        const own = reports.filter((row) => row.userId === userId);
+        // The sparse list returned empty arrays. The detailed writes
+        // returned null for those same two unassigned audiences.
+        const items = page(own.map(({ id, name, type, isPublic }) => ({
+            id, name, type, isPublic, visibleToUsers: [], visibleToUserGroups: [],
+        })));
+        if (items) return { reports: items, count: own.length };
+        return;
+    }
+    const index = reports.findIndex((row) => row.id === params.sharedReportId);
+    if (verb === "delete" && index >= 0) {
+        reports.splice(index, 1);
+        return null;
+    }
+    if (reports.some((row) => row.name === body.name)) return;
+    if (verb === "update" && index >= 0) {
+        reports[index] = { ...reports[index], name: body.name, visibleToUsers: null, visibleToUserGroups: null };
+        return reports[index];
+    }
+    if (verb !== "create") return;
+    const result = { id: nextId(), workspaceId, userId, name: body.name, type: "SUMMARY",
+        isPublic: false, visibleToUsers: null, visibleToUserGroups: null };
+    reports.push(result);
+    return result;
 }
 
 function entries({ verb, params, body, query, page, entity }, ctx) {
@@ -176,7 +209,7 @@ export function applyRequest(route, request, prediction, ctx, headers) {
     const { state, hooks, workspace } = ctx;
     function page(rows, zeroBased = false) {
         const offset = Number(query.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
-        const size = Math.min(200, Number(query["page-size"] ?? query.size ?? 50));
+        const size = Math.min(200, Number(query["page-size"] ?? query.pageSize ?? query.size ?? 50));
         if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) || size < 1) return;
         const start = offset * size;
         headers["Last-Page"] = String(start + size >= rows.length);
@@ -184,13 +217,14 @@ export function applyRequest(route, request, prediction, ctx, headers) {
     }
     const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.source };
     if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
+    if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
+    if (table === "sharedReports") return sharedReport(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page);
     switch (action) {
         case "workspaces.get": return workspace;
         case "users.list": return page(state.users);
         case "customFields.listForWorkspace": return state.customFields;
-        case "userGroups.list": return page(state.groups);
         case "holidays.list": return state.holidays;
         case "expenseCategories.list": return page(state.expenseCategories);
         case "timeOffPolicies.list": return page(state.policies);

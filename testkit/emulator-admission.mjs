@@ -77,6 +77,7 @@ export function matchRoute(request) {
 
 const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
+const only = (value, keys) => plain(value) && Object.keys(value).every((key) => keys.includes(key));
 const missing = "The request or seed lacks a verified target or falls outside a recorded control.";
 function byId(seed, table, id) {
     if (!nonempty(id)) return;
@@ -374,8 +375,49 @@ function timeFacts(action, params, query, body, ctx) {
     return facts[0];
 }
 
+function emptyGroup(group) {
+    return Array.isArray(group?.userIds) && group.userIds.length === 0 &&
+        (group.teamManagers == null || (Array.isArray(group.teamManagers) && !group.teamManagers.length));
+}
+
+function groupFacts(verb, params, query, body, seed) {
+    if (verb === "list") {
+        if (query.name === undefined) return {};
+        if (!nonempty(query.name)) return;
+        const targets = seed.groups?.filter((group) => group.name === query.name) ?? [];
+        if (!targets.length) return {};
+        if (targets.length === 1 && emptyGroup(targets[0])) return { empty: true };
+        return;
+    }
+    if (!["create", "update", "delete"].includes(verb)) return;
+    if (verb !== "delete" && (!only(body, ["name"]) || !nonempty(body.name) ||
+        seed.groups?.some((group) => group.name === body.name))) return;
+    if (verb === "create") return {};
+    if (emptyGroup(byId(seed, "groups", params.groupId))) return { empty: true };
+}
+
+// The calendar controls created private summaries with no recipients.
+// Neither a missing audience nor a public link establishes that constraint.
+export function privateSummary(report) {
+    return only(report, ["id", "name", "userId", "workspaceId", "isPublic", "type", "visibleToUsers", "visibleToUserGroups"]) &&
+        report.type === "SUMMARY" && report.isPublic === false && nonempty(report.userId) &&
+        [report.visibleToUsers, report.visibleToUserGroups].every((value) =>
+            value === null || (Array.isArray(value) && value.length === 0));
+}
+
+function summaryInput(body) {
+    const { filter } = body;
+    return only(body, ["name", "isPublic", "type", "filter"]) &&
+        nonempty(body.name) && body.type === "SUMMARY" && body.isPublic === false &&
+        only(filter, ["exportType", "dateRangeStart", "dateRangeEnd", "summaryFilter"]) &&
+        filter.exportType === "JSON_V1" && finiteInstant(filter.dateRangeStart) && finiteInstant(filter.dateRangeEnd) &&
+        Date.parse(filter.dateRangeEnd) - Date.parse(filter.dateRangeStart) === 7 * 86400000 &&
+        only(filter.summaryFilter, ["groups"]) && Array.isArray(filter.summaryFilter.groups) &&
+        filter.summaryFilter.groups.length === 1 && filter.summaryFilter.groups[0] === "USER";
+}
+
 const simpleReads = new Set([
-    "workspaces.get", "users.list", "users.filterWorkspaceUsers", "userGroups.list", "projects.list", "clients.list", "tags.list",
+    "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
     "customFields.listForWorkspace", "webhooks.list", "expenses.list", "expenseCategories.list",
     "invoices.list", "invoices.filter", "invoiceSettings.get", "timeOff.list", "timeOffPolicies.list", "holidays.list",
     "sharedReports.list", "templateDeprecated.getTemplates", "reports.attendance", "expenseReport.generateDetailedReportV1",
@@ -389,6 +431,16 @@ function requestFacts({ action, params }, request, ctx) {
     if (simpleReads.has(action)) return {};
     if (action.startsWith("timeEntries.")) return timeFacts(action, params, query, body, ctx);
     const [resource, verb] = action.split(".");
+    if (resource === "userGroups") return groupFacts(verb, params, query, body, seed);
+    if (resource === "sharedReports") {
+        if (verb !== "delete" && !summaryInput(body)) return;
+        if (verb === "create") return { visibility: "private" };
+        const target = byId(seed, "sharedReports", params.sharedReportId);
+        if (!privateSummary(target)) return;
+        const actor = subject(userId, target.userId);
+        if (actor) return managerFacts({ visibility: "private", subject: actor }, ctx);
+        return;
+    }
     if (resource === "entityChangesExperimental") return query.type ? { changes: query.type } : undefined;
     if (action === "approvals.list") return { approvalState: query.status };
     if (["memberProfiles.get", "users.findUserTeamManagers", "balances.getForUser", "scheduling.getUserCapacity",
@@ -503,7 +555,7 @@ export function predictClockifyRequest(request, options) {
     }
     for (const [key, rows] of Object.entries(seed)) {
         if (!["users", "entries", "projects", "tasks", "tags", "clients", "invoices", "expenses", "approvals",
-            "webhooks", "customFields", "expenseCategories"].includes(key)) continue;
+            "webhooks", "customFields", "expenseCategories", "sharedReports", "groups"].includes(key)) continue;
         if (!Array.isArray(rows) || rows.some((row) => !plain(row) ||
             (row.workspaceId != null && row.workspaceId !== workspaceId))) {
             return unknown("A seed record is invalid or belongs to another workspace.", action);

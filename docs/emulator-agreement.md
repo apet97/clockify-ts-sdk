@@ -7,24 +7,24 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
 | Historical role matrix | 1,211 | 1,125/1,211 (92.90%) | 1,125/1,125 (100.00%) | 1,125/1,125 (100.00%) | 365/365 (100.00%) |
-| Training pool | 9,350 | 7,162/9,350 (76.60%) | 7,162/7,162 (100.00%) | 7,005/7,005 (100.00%) | 1,224/1,224 (100.00%) |
-| Held-out recordings | 1,305 | 1,114/1,305 (85.36%) | 1,114/1,114 (100.00%) | 1,110/1,110 (100.00%) | 279/279 (100.00%) |
+| Training pool | 9,350 | 7,190/9,350 (76.90%) | 7,190/7,190 (100.00%) | 7,033/7,033 (100.00%) | 1,224/1,224 (100.00%) |
+| Held-out recordings | 1,305 | 1,116/1,305 (85.52%) | 1,116/1,116 (100.00%) | 1,112/1,112 (100.00%) | 279/279 (100.00%) |
 | Other recordings | 545 | 510/545 (93.58%) | 510/510 (100.00%) | 510/510 (100.00%) | — |
-| **All rows** | 12,411 | 9,911/12,411 (79.86%) | 9,911/9,911 (100.00%) | 9,750/9,750 (100.00%) | 1,868/1,868 (100.00%) |
+| **All rows** | 12,411 | 9,941/12,411 (80.10%) | 9,941/9,941 (100.00%) | 9,780/9,780 (100.00%) | 1,868/1,868 (100.00%) |
 
-Across all rows, the model matched HTTP on **9,911/12,411 (79.86%)**. Support was comparable on 9,750/12,411 (78.56%).
+Across all rows, the model matched HTTP on **9,941/12,411 (80.10%)**. Support was comparable on 9,780/12,411 (78.80%).
 
-Of 12,381 recorded HTTP replies, 2,470 had no HTTP prediction. A further 30 rows had no reply or a missing prerequisite.
+Of 12,381 recorded HTTP replies, 2,440 had no HTTP prediction. A further 30 rows had no reply or a missing prerequisite.
 
 Among the abstentions, the weekly report predictor lacked a verified actor for 12 rows.
 
 | In-memory fetch | HTTP coverage | Exact HTTP | Write response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 4,810/9,350 (51.44%) | 4,810/4,810 (100.00%) | 984/984 (100.00%) |
-| Held-out recordings | 598/1,305 (45.82%) | 598/598 (100.00%) | 116/116 (100.00%) |
+| Training pool | 4,897/9,350 (52.37%) | 4,897/4,897 (100.00%) | 1,003/1,003 (100.00%) |
+| Held-out recordings | 604/1,305 (46.28%) | 604/604 (100.00%) | 117/117 (100.00%) |
 | Other recordings | 382/545 (70.09%) | 382/382 (100.00%) | 80/80 (100.00%) |
-| **All rows** | 5,790/12,411 (46.65%) | 5,790/5,790 (100.00%) | 1,180/1,180 (100.00%) |
+| **All rows** | 5,883/12,411 (47.40%) | 5,883/5,883 (100.00%) | 1,200/1,200 (100.00%) |
 
 The older manifest lists 134 successful operations. Its campaign receipt summarizes the same work and counts 2 deferred probe failures. The differential receipt lists 18 checked and 26 skipped operations. The repository also contains 5 golden fixtures and 3 replay examples.
 
@@ -36,13 +36,15 @@ The historical matrix and training pool measure consistency with known examples.
 
 The held-out row includes every validation attempt, including interrupted or superseded runs, setup requests and report-subject verification. A labeled sweep profile tests a new settings combination across the primary run, supplements, manager settings and audit checks. The benchmark rejects held-out files in the emulator's declared evidence, compiled settings comparisons or an answer's source.
 
+Workspace settings come from an earlier owner read. When the same caller previously read a complete settings response on this profile, the benchmark uses that response for their own requests. Rate visibility can vary by actor. Changing workspace, plan or profile clears all caller overrides.
+
 ## What the scores measure
 
 - **Exact HTTP** compares the predicted status with the recorded number. Historical rows use the role, original profile and named scenario. Workspace probes use settings, role and the recorded pre-request entity facts. For requests without a labeled target, the emulator derives context from the redacted request and earlier verified state. Dated weekly reports always use the request predictor for HTTP because the permission question omits the date range. The permission answer remains separately scored.
 - **Support or restriction** measures whether the operation was accepted. A 2xx reply counts as accepted except for unconfirmed probes. A 403 counts as restricted. A 400 needs a named entry refusal, and a 401 needs a controlled audit-log denial. Other failures remain unclassified. A successful list request alone says nothing about which rows were visible.
 - **Numeric error code** compares the application code where both sides provided one. A matching status can still have the wrong code.
 - **In-memory fetch** sends the projected request through a fresh emulator when the actor's identity is established. It measures exact HTTP again through the public transport. A local 501 for an unmodeled request and other synthetic replies are abstentions.
-- **Write response fields** compares the [fixed field sets](../scripts/emulator-agreement-recordings.mjs) retained on successful creates, duplicates, updates and bulk entry deletions. All comparable fields on a write must match. These include archive and visibility flags, task status, billing flags, entry links, custom field references, duration and interval boundaries. Bulk replies match by existing target ID regardless of order. Timestamps compare by instant. Redacted placeholders and newly generated IDs are excluded.
+- **Write response fields** compares the [fixed field sets](../scripts/emulator-agreement-recordings.mjs) retained on successful creates, duplicates, updates and bulk entry deletions. All comparable fields on a write must match. These include archive and visibility flags, creator membership, group members, private report audiences, task status, billing flags, entry links, custom field references, duration and interval boundaries. Bulk replies match by existing target ID regardless of order. Timestamps compare by instant. Redacted placeholders and newly generated IDs are excluded.
 
 ## Evidence limits
 

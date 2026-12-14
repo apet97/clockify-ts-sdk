@@ -43,6 +43,14 @@ Weekly report admission uses the measured seven-day range with an inclusive end 
 
 The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
 
+### Empty groups and private reports
+
+The emulator models name-only group creation, listing, renaming and removal. Supply an empty `userIds` array in `seed.groups` for a known empty group. An assigned user or a team manager blocks the measured empty-group controls. Membership changes are outside this model.
+
+The [private report controls](../scripts/live/elevation-calendar.mjs) cover seven-day `SUMMARY` reports grouped by `USER`, with `exportType: "JSON_V1"` and `isPublic: false`. Send only `name`, `type`, `isPublic` and `filter`. Use the workspace routes to create, list, rename or delete these reports. The recorded create and update replies used null for both audience lists. The list route used empty arrays and omitted the creator and workspace IDs.
+
+The caller’s role, billable rate visibility and whether they own the report matter. Use the caller’s own workspace settings because a manager may receive a different value for `onlyAdminsSeeBillableRates` than the owner. For tests against another user’s report, supply `seed.sharedReports` with its creator’s `userId`, private status and both empty audience lists. The model never shares a report, retrieves a public link or contacts a recipient. See the [four-role tests](../testkit/test/emulator-sharing.test.mjs) for complete request bodies and the recorded permissions available in this version.
+
 Read the `X-Clockify-Emulator` response header or `local.requests.at(-1).kind`. An `observed` result uses a recorded HTTP outcome. A `synthetic` result comes from a clock control. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
 
 ### Clock, quotas and visibility
@@ -51,7 +59,7 @@ Call `local.now()` for epoch milliseconds and `await local.advance(ms)` to advan
 
 Writes normally become visible immediately. Set `visibilityDelayMs: { clients: 1000, tags: 250 }` for a deterministic stress test. Independent overrides also work on `projects`, `tasks` and `timeEntries`. With an override, direct and list reads see the previous version through a create, change or delete until the configured delay expires. A newly created record that has not appeared yet returns a synthetic 400 with code 501. The [external migration report](./api-behavior.md#errors-and-limits) describes a transient miss up to a second after client creation. Its figures are separate from the local measurements.
 
-The first [timed experiment](./emulator-agreement.md) checked 12 new records per resource. **All 60 first GETs succeeded.** Each lower bound was zero, which allows immediate visibility. From the POST receipt to the GET receipt, observed intervals were 86–184 ms for clients, 121–187 ms for tags, 101–169 ms for projects, 120–183 ms for tasks and 73–151 ms for time entries. These intervals include client pacing and network time.
+The [agreement report](./emulator-agreement.md) lists every completed timed experiment available to this build. For each resource it reports the number of creates, missed reads and the range of first successful read times. A successful first GET is consistent with immediate visibility. The interval from the POST receipt to the GET receipt includes client pacing and network time.
 
 Some [interrupted runs](../spec/evidence/live-probe-ledger.json) had an immediate failed read after a successful create. Those untimed requests provide no duration estimate. The [example](../examples/emulator.mjs) prints the registered timing sources for the installed model.
 

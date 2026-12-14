@@ -13,7 +13,7 @@ const entityKeys = new Set([
     "managed", "managedUser", "managerBillableEdit", "managerEntryVisibility", "measure", "mode", "notifyUsers",
     "onlyAdminCanEdit", "policyScope", "project", "projectMember", "published", "receipt", "recurring",
     "requiredCustomField", "running", "subject", "tag", "task", "taskStatus", "teamManagerCreation", "template",
-    "unchanged", "visibility", "webhookEvent",
+    "unchanged", "usesProjectDefault", "visibility", "webhookEvent",
 ]);
 const requests = new Set(["timeEntries.create", "timeEntries.createForUser", "timeEntries.update",
     "timeEntries.startTimer", "timeEntries.updateForUser"]);
@@ -43,14 +43,14 @@ const collections = new Map([
     ["projects", "projects"], ["clients", "clients"], ["tags", "tags"], ["tasks", "tasks"],
     ["timeEntries", "entries"], ["users", "users"], ["expenses", "expenses"], ["invoices", "invoices"],
     ["customFields", "customFields"], ["webhooks", "webhooks"], ["approvals", "approvals"],
-    ["expenseCategories", "expenseCategories"],
+    ["expenseCategories", "expenseCategories"], ["userGroups", "groups"], ["sharedReports", "sharedReports"],
 ]);
 
 // The recorder assigns new placeholders in each file. Never carry an identity,
 // setting, manager override or seed across a file boundary.
 function memory() {
     return {
-        actor: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
+        actor: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
         workspace: undefined,
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
@@ -90,14 +90,36 @@ function remember(state, action, row, settings) {
         state.switches.set(row.settings + "/" + action.split(".")[0], entity.teamManagerCreation);
     }
     if (!ok(status)) return;
-    if (action === "workspaces.get" && role === "owner") {
-        state.workspace = { settings, plan: row.plan, label: row.settings };
+    if (action === "workspaces.get") {
+        const workspaceId = request.path.split("/")[2];
+        const current = state.workspace;
+        const same = current && current.workspaceId === workspaceId && current.plan === row.plan && current.label === row.settings;
+        if (role === "owner") {
+            if (!same) {
+                state.callerSettings.clear();
+                state.switches.clear();
+            }
+            state.workspace = { settings, plan: row.plan, label: row.settings, workspaceId };
+        } else if (same) {
+            // The owner and this actor can receive different values for
+            // the same workspace flag. Use a complete, prior response by
+            // this caller only, never a later verification or another role.
+            const own = response?.workspaceSettings;
+            state.callerSettings.delete(role);
+            if (status === 200 && response?.id === workspaceId && response.featureSubscriptionType === row.plan &&
+                record(own) && Object.keys(settings).every((key) => Object.hasOwn(own, key)) &&
+                !JSON.stringify(own).includes('"redacted"')) state.callerSettings.set(role, own);
+        }
         return;
     }
     const [family, verb] = action.split(".");
     const objects = state.seed[collections.get(family)];
     if (!objects) return;
     if (action === "timeEntries.create") rememberActor(state, role, response?.userId);
+    if (action === "sharedReports.create" && request.body?.isPublic === false && response?.isPublic === false &&
+        response.type === "SUMMARY" && response.workspaceId === request.path.split("/")[2]) {
+        rememberActor(state, role, response.userId);
+    }
     if (action === "users.list" && Array.isArray(response)) {
         const owners = response.filter((user) => user.roles?.some((binding) => binding.role === "WORKSPACE_OWN"));
         if (owners.length === 1) rememberActor(state, "owner", owners[0].id);
@@ -112,11 +134,21 @@ function remember(state, action, row, settings) {
         for (const key of request.query["time-entry-ids"] ?? []) remove(key);
         return;
     }
-    const data = action === "webhooks.list" ? response?.webhooks : response;
+    const data = action === "webhooks.list" ? response?.webhooks :
+        action === "sharedReports.list" ? response?.reports : response;
     for (const item of Array.isArray(data) ? data : [data]) {
         // A lagging list response must not reintroduce a confirmed deletion
         // into the authoritative local state for a later write.
         if (!id(item?.id) || state.deleted.has(family + "/" + item.id)) continue;
+        if (action === "sharedReports.list") {
+            // The list omits creator and workspace. A prior matching
+            // receipt is the only proof of ownership for later writes.
+            const prior = objects.get(item.id);
+            if (!prior || prior.workspaceId !== request.path.split("/")[2] ||
+                !id(prior.userId) || (item.userId != null && item.userId !== prior.userId)) continue;
+            objects.set(item.id, { ...prior, ...item });
+            continue;
+        }
         if (family === "timeEntries") {
             if (!item.timeInterval || !id(item.userId)) continue;
             if (["create", "createForUser", "update"].includes(verb)) {
@@ -158,6 +190,12 @@ function entityFor(state, action, { entity, role, settings: label }, settings, r
     }
     const { body, path, query } = request;
     const target = path.split("/").at(-1);
+    if (action === "projects.create" && body?.name) {
+        if (body.isPublic === undefined && !complete("usesProjectDefault", true)) return;
+        if (body.isPublic === false && !complete("visibility", "private")) return;
+        if (body.isPublic !== undefined && result.usesProjectDefault === true) return;
+        if (body.isPublic === true && result.visibility === "private") return;
+    }
     if (["tasks.update", "tasks.updateCostRate", "tasks.updateBillableRate"].includes(action)) {
         const task = state.seed.tasks.get(path.split("/")[6]);
         if (task && task.projectId === path.split("/")[4] && task.status && !complete("taskStatus", task.status)) return;
@@ -201,6 +239,8 @@ const mutationFields = {
     timeEntries: ["userId", "description", "type", "billable", "projectId", "taskId", "tagIds", "isLocked",
         "timeInterval.start", "timeInterval.end", "timeInterval.duration", "customFieldValues"],
     webhooks: ["webhookEvent", "triggerSourceType", "enabled", "deliveryEnabled", "planEnabled"],
+    userGroups: ["name", "workspaceId", "userIds"],
+    sharedReports: ["name", "type", "workspaceId", "userId", "isPublic", "visibleToUsers", "visibleToUserGroups"],
 };
 // Re-execute independent, single-request trials on the public in-memory
 // transport. No preloaded response, request index, case, or target outcome.
@@ -241,12 +281,13 @@ function fieldDifferences(action, predicted, observed) {
     const [family, verb] = action.split(".");
     if (!["create", "createForUser", "duplicate", "update", "updateForUser", "updateToken"].includes(verb) ||
         !record(observed)) return;
-    const names = mutationFields[family];
+    const names = action === "projects.create" ? [...mutationFields.projects, "memberships"] : mutationFields[family];
     if (!names) return;
     const read = (item, key) => {
         const value = key.split(".").reduce((parent, part) => parent?.[part], item);
         if (["timeInterval.start", "timeInterval.end"].includes(key) && value != null) return Date.parse(value);
         if (key === "customFieldValues" && Array.isArray(value)) return value.map(field => field?.customFieldId);
+        if (key === "memberships" && Array.isArray(value)) return value.map(m => [m.userId, m.membershipStatus]);
         return value;
     };
     const fields = names.filter((key) => {
@@ -323,9 +364,10 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 remember(state, action, row, run.settings[row.settings]);
                 continue;
             }
-            const { plan, settings } = workspace;
+            const { plan } = workspace;
+            const settings = state.callerSettings.get(role) ?? workspace.settings;
             if ((action !== "workspaces.get" || role !== "owner") &&
-                (plan !== row.plan || workspace.label !== row.settings)) {
+                (plan !== row.plan || workspace.label !== row.settings || workspace.workspaceId !== row.request.path.split("/")[2])) {
                 yield skip("unverified-workspace-change");
                 continue;
             }
