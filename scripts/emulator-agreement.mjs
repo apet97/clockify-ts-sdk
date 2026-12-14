@@ -345,20 +345,26 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
     if (Object.keys(visibility).length) {
         const links = visibilitySources.map((file, i) => "[capture " + (i + 1) + "](../" + file + ")");
         const source = links.length ? " using " + links.join(", ") : "";
+        const actors = Object.keys(visibility).some(key => key.startsWith("timeEntries/"));
         table.push("", "The visibility trial compares each simulated read at dispatch and receipt" + source + ". " +
-            "The table shows how often either endpoint agreed with the recorded visibility.", "",
-            "| Resource | Creates | Reads | Live misses | First successful reply after POST | Default | Calibrated upper bound |",
+            "The table shows how often either endpoint agreed with the recorded visibility." +
+            (actors ? " The owner read every entry. Each writer has a separate calibration series in the four-role run." : ""), "",
+            "| " + (actors ? "Resource and writer" : "Resource") +
+                " | Creates | Reads | Live misses | First successful reply after POST | Default | Calibrated upper bound |",
             "|---|---:|---:|---:|---:|---:|---:|");
         for (const [name, g] of Object.entries(visibility).sort()) {
-            table.push("| " + [name, g.creates, g.reads, g.misses, g.firstReceiptMinMs + "–" + g.firstReceiptMaxMs + " ms",
+            const label = actors && name === "timeEntries" ? "timeEntries (original owner run)" : name.replace("/", " / ");
+            table.push("| " + [label, g.creates, g.reads, g.misses, g.firstReceiptMinMs + "–" + g.firstReceiptMaxMs + " ms",
                 rate(g.immediate.compatible, g.immediate.compared),
                 rate(g.upperBound.compatible, g.upperBound.compared)].join(" | ") + " |");
         }
         const samples = Object.values(visibility);
         const firstReads = samples.every((g) => g.misses === 0) ?
-            "Every first GET succeeded, so each lower bound is zero. " : "";
+            "Every first GET succeeded, so each lower bound is zero. " :
+            "The last missed GET's dispatch gives a lower bound of elapsed time since POST receipt. " +
+            "A first-attempt success has a zero lower bound. ";
         table.push("", firstReads + "The upper bounds include client pacing and network time. " +
-            "The delayed mode uses these same samples for calibration. " +
+            "Each recording starts a fresh emulator at the first delay in each calibration series. " +
             "Its synthetic misses do not estimate how often the live service will miss.");
     }
     table.push("", "The older manifest lists " + supplemental.manifest.records["live-success"] +

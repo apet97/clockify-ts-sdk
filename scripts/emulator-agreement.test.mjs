@@ -5,6 +5,7 @@ import test from "node:test";
 import { checkFiles, checkProvenance, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
 import { compareRecording, entryReceipts, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
 import { recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
+import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
 
 const folder = "spec/evidence/cassettes/elevation/";
 const compactRun = JSON.parse(readFileSync(new URL("../" + folder + "capabilities-baseline-20261213022839566.json", import.meta.url)));
@@ -15,6 +16,7 @@ const root = "/workspaces/{workspaceId}";
 const routes = [
     ["workspaces.get", "GET", ""],
     ["users.list", "GET", "/users"],
+    ["webhooks.list", "GET", "/webhooks"],
     ["projects.create", "POST", "/projects"],
     ["projects.list", "GET", "/projects"],
     ["projects.get", "GET", "/projects/{projectId}"],
@@ -782,4 +784,111 @@ test("timing measurements follow the newly generated project ID for each simulat
     const trials = await visibilityTrial(model, run, actionFor);
     assert.equal(trials.size, 2);
     assert.equal(links, 2);
+});
+
+test("owner reads follow generated IDs across four local writers with independent timing totals", async () => {
+    const run = actorTiming();
+    const posts = run.rows.filter(row => row.case === "visibility-create");
+    const recordedIds = new Set(posts.map(row => row.response.userId));
+    let writes = 0, reads = 0;
+    // Neither engine may seed the local writer from a future POST receipt
+    // or choose when to check visibility from the GET outcome.
+    for (const [row, ready] of [[run.rows[3], () => writes >= 2], [run.rows[4], () => reads >= 4]]) {
+        for (const field of ["response", "status"]) {
+            const value = row[field];
+            Object.defineProperty(row, field, { get() { assert.ok(ready()); return value; } });
+        }
+    }
+    const modes = [];
+    const model = { createClockifyEmulator(options) {
+        modes.push(options.readAfterWrite);
+        assert.equal(options.role, "owner");
+        assert.equal(options.rateLimit, false);
+        const { users } = options.seed;
+        assert.deepEqual(users.map(user => user.roles), [[{ role: "TEAM_MANAGER" }], [{ role: "PROJECT_MANAGER" }], []]);
+        assert.ok(users.every(user => user.status === "ACTIVE"));
+        const local = [options.userId, ...users.map(user => user.id)];
+        assert.equal(new Set(local).size, 4);
+        assert.ok(local.every(id => !recordedIds.has(id)));
+        let index = 0, now = 0, target, visibleAt;
+        function post(userId, path, init) {
+            assert.equal(init.method, "POST");
+            assert.equal(path, posts[index].request.path);
+            assert.equal(userId, local[index % 4]);
+            const body = JSON.parse(init.body);
+            assert.deepEqual(body, posts[index].request.body);
+            target = { id: "local-" + index, userId, description: body.description };
+            visibleAt = now + (options.readAfterWrite ? index === 1 ? 24 : 8 : 0);
+            index++;
+            writes++;
+            return Response.json(target, { status: 201 });
+        }
+        return {
+            now: () => now, advance(ms) { now += ms; },
+            asUser(id, { settings }) {
+                assert.notEqual(id, options.userId);
+                assert.deepEqual(settings, run.settings.profile);
+                return { fetch: (path, init) => post(id, path, init) };
+            },
+            fetch(path, init) {
+                if (init) return post(options.userId, path, init);
+                reads++;
+                assert.ok(path.endsWith("/" + target.id));
+                return now >= visibleAt ? Response.json(target) : Response.json({ code: 501 }, { status: 400 });
+            },
+        };
+    } };
+    const trials = await visibilityTrial(model, run, actionFor);
+    assert.deepEqual(modes, [undefined, "actor-upper-bound"]);
+    assert.equal(writes, 160);
+    assert.equal(reads, 328);
+    const visibility = {};
+    const owner = { ...trials.get(4) };
+    delete owner.writer;
+    recordVisibility(visibility, new Map([[0, owner]]));
+    recordVisibility(visibility, trials);
+    assert.equal(visibility.timeEntries.creates, 1);
+    for (const role of ["owner", "team_manager", "project_manager", "member"]) {
+        const group = visibility["timeEntries/" + role];
+        assert.equal(group.creates, 20);
+        assert.equal(group.immediate.compatible, 20);
+        assert.equal(group.upperBound.compatible, role === "team_manager" ? 22 : 20);
+    }
+    const rendered = updateDocumentation("<!-- emulator-agreement:start -->\n<!-- emulator-agreement:end -->", {
+        ...scorecard().result, visibility, visibilitySources: [folder + "timed.json"],
+        supplemental: { manifest: { records: {} }, campaign: { deferred: 0 }, differential: { checked: 0, skipped: 0 },
+            fixtures: [], replayExamples: [] },
+    });
+    assert.ok(rendered.includes("timeEntries / team_manager | 20 | 22 | 2 | 8–24 ms"));
+    assert.ok(rendered.includes("timeEntries (original owner run) | 1 | 1 | 0"));
+    assert.ok(rendered.includes("last missed GET"));
+    assert.ok(rendered.includes("fresh emulator at the first delay"));
+});
+
+test("actor measurements require a complete roster and never substitute owner for an unsupported actor", async () => {
+    const run = actorTiming();
+    let creates = 0;
+    const model = { createClockifyEmulator({ userId }) {
+        let entry;
+        return {
+            now: () => 0, advance() {},
+            fetch(_, init) {
+                if (init) {
+                    const { description } = JSON.parse(init.body);
+                    entry = { id: "local-" + creates++, userId, description };
+                }
+                return Response.json(entry, { status: init ? 201 : 200 });
+            },
+        };
+    } };
+    run.rows[2].lastPage = false;
+    await assert.rejects(visibilityTrial(model, run, actionFor), /invalid visibility/);
+    assert.equal(creates, 0);
+    run.rows[2].lastPage = true;
+    const report = {};
+    recordVisibility(report, await visibilityTrial(model, run, actionFor));
+    assert.equal(creates, 40);
+    assert.equal(report["timeEntries/owner"].immediate.compared, 20);
+    assert.equal(report["timeEntries/team_manager"].immediate.compared, 0);
+    assert.equal(report["timeEntries/member"].upperBound.compared, 0);
 });

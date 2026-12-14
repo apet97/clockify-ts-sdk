@@ -4,6 +4,7 @@ import test from "node:test";
 
 import { createClockifyEmulator, emulatorEvidence, parseReadAfterWrite } from "../emulator.mjs";
 import { createClock, replica } from "../emulator-time.mjs";
+import { actorTiming } from "./actor-timing-fixture.mjs";
 
 function timing() {
     const workspaceId = "a".repeat(24);
@@ -58,6 +59,66 @@ test("an interrupted run, another actor, a different target or a refusal cannot 
     }
 });
 
+test("owner reads of four distinct writers keep independent bounds and no account identifiers", () => {
+    const run = actorTiming();
+    const samples = parseReadAfterWrite(run);
+    assert.equal(samples.length, 80);
+    assert.deepEqual(samples.slice(0, 4).map(sample => sample.writer),
+        ["owner", "team_manager", "project_manager", "member"]);
+    assert.deepEqual(samples[1], {
+        resource: "timeEntries", writer: "team_manager", createRow: 6, readRow: 9,
+        lowerBoundMs: 12, upperBoundMs: 24,
+        misses: [{ row: 7, status: 400, lowerBoundMs: 4 }, { row: 8, status: 404, lowerBoundMs: 12 }],
+    });
+    assert.equal(samples.filter(s => s.writer === "owner").length, 20);
+    assert.doesNotMatch(JSON.stringify(samples), /zz-sdk|[a-f0-9]{24}/);
+});
+
+test("an incomplete roster, reused writer, wrong target or unverified cleanup invalidates the actor series", () => {
+    for (const corrupt of [
+        rows => rows.splice(2, 1),
+        rows => { rows[2].response = []; },
+        rows => { rows[2].lastPage = false; },
+        rows => { rows[2].request.query["include-roles"] = "false"; },
+        rows => { rows[6].role = "member"; },
+        rows => { rows[6].response.userId = rows[9].response.userId = rows[3].response.userId; },
+        rows => { rows[17].response.userId = rows[18].response.userId = "b".repeat(24); },
+        rows => { rows[3].response.id = rows[3].response.userId; },
+        rows => { rows[4].response.billable = true; },
+        rows => { rows[4].response.timeInterval.end = rows[4].response.timeInterval.start; },
+        rows => { rows[4].response.timeInterval.duration = "PT60S"; },
+        rows => { rows[5].request.path = rows[10].request.path; },
+        rows => { rows[5].status = 200; },
+        rows => { rows[6].request.body.userId = rows[6].response.userId; },
+        rows => { rows[7].role = "team_manager"; },
+        rows => { rows[7].code = 502; },
+        rows => { rows[9].response.userId = rows[3].response.userId; },
+        rows => { rows[10].role = "team_manager"; },
+        rows => { rows[10].settings = "changed"; },
+        rows => { rows[11].plan = "PRO"; },
+        rows => { rows[12].region = "use2"; },
+        rows => { rows.at(-1).response.workspaceSettings.forceDescription = true; },
+        rows => rows.splice(-5, 3),
+        rows => rows.pop(),
+    ]) {
+        const run = actorTiming();
+        corrupt(run.rows);
+        assert.throws(() => parseReadAfterWrite(run), TypeError);
+    }
+});
+
+test("two writers' overlapping entry writes advance only their own timing series", async () => {
+    const clock = createClock("2026-12-13T12:00:00Z");
+    const view = replica(clock, { entries: [] }, {}, parseReadAfterWrite(actorTiming()));
+    view.write("entries", "slow", { id: "slow" }, "team_manager");
+    view.write("entries", "first", { id: "first" }, "owner");
+    view.write("entries", "second", { id: "second" }, "team_manager");
+    await clock.advance(8);
+    assert.deepEqual(view.read("entries").map(row => row.id), ["first", "second"]);
+    await clock.advance(16);
+    assert.deepEqual(view.read("entries").map(row => row.id), ["slow", "first", "second"]);
+});
+
 test("create samples cycle independently, and a delayed creation can never resurrect a deleted row", async () => {
     const clock = createClock("2026-12-13T12:00:00Z");
     const data = { tags: [], clients: [] };
@@ -93,17 +154,35 @@ test("the package exposes registered timing receipts separately from permissions
         assert.ok(capture.samples.length > 0);
         assert.ok(capture.samples.every((sample) => sample.lowerBoundMs <= sample.upperBoundMs));
     }
+    if (!measures.some(capture => capture.samples.some(sample => sample.writer))) {
+        assert.throws(() => createClockifyEmulator({ readAfterWrite: "actor-upper-bound" }), /completed visibility/);
+    }
     if (!completed.length) {
         assert.throws(() => createClockifyEmulator({ readAfterWrite: "upper-bound" }), /completed visibility/);
         return;
     }
-    const e = createClockifyEmulator({ readAfterWrite: "upper-bound", rateLimit: false });
+    const users = ["team_manager", "project_manager", "member"].map((role, i) => ({
+        id: String(401 + i).padStart(24, "0"), name: role, status: "ACTIVE",
+        roles: role === "member" ? [] : [{ role: role.toUpperCase() }],
+    }));
+    // In contrast to the fresh-engine benchmark, keep a single cycle per
+    // mode to prove every registered delay is used, even across recordings.
+    const engines = new Map();
     for (const capture of measures) {
         const { rows } = JSON.parse(readFileSync(new URL("../../" + capture.file, import.meta.url)));
+        const actors = rows[2].case === "visibility-roster";
+        const mode = actors ? "actor-upper-bound" : "upper-bound";
+        if (!engines.has(mode)) engines.set(mode, createClockifyEmulator({
+            readAfterWrite: mode, rateLimit: false, ...(actors && { seed: { users } }),
+        }));
+        const e = engines.get(mode);
         let parentId;
-        for (const { resource, createRow, upperBoundMs } of capture.samples) {
+        for (const { resource, createRow, upperBoundMs, writer } of capture.samples) {
+            assert.equal(writer, actors ? rows[createRow].role : undefined);
+            const userId = actors && writer !== "owner" ? users.find(user => user.name === writer).id : e.userId;
+            const caller = userId === e.userId ? e : e.asUser(userId, { settings: e.settings });
             const path = rows[createRow].path.replace("{workspaceId}", e.workspaceId).replace("{projectId}", parentId);
-            const created = await e.fetch(path, { method: "POST", body: JSON.stringify(rows[createRow].request.body) });
+            const created = await caller.fetch(path, { method: "POST", body: JSON.stringify(rows[createRow].request.body) });
             assert.equal(created.status, 201);
             const { id } = await created.json();
             if (resource === "projects") parentId = id;
@@ -117,7 +196,9 @@ test("the package exposes registered timing receipts separately from permissions
             }
             const visible = await read();
             assert.equal(visible.status, 200);
-            assert.equal((await visible.json()).id, id);
+            const result = await visible.json();
+            assert.equal(result.id, id);
+            if (actors) assert.equal(result.userId, userId);
         }
     }
 });
