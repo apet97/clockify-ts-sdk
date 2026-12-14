@@ -3,22 +3,42 @@
   "purpose": "Structural manifest of every registered MCP tool, built by runtime-introspecting buildServer(ctx). Source of truth for tool-set discovery in gate scripts.",
   "generator": "mcp/scripts/generate-tool-manifest.mjs",
   "summary": {
-    "totalTools": 165,
+    "totalTools": 167,
     "workflowTools": 25,
-    "domainTools": 140,
-    "discoveryOnlyTools": 140,
-    "destructiveTools": 25,
-    "guardedTools": 73,
+    "domainTools": 142,
+    "discoveryOnlyTools": 142,
+    "destructiveTools": 26,
+    "guardedTools": 74,
     "riskDistribution": {
-      "read": 66,
+      "read": 67,
       "routine_write": 25,
       "business_write": 42,
       "external_side_effect": 5,
       "privileged": 3,
-      "destructive": 24
+      "destructive": 25
     }
   },
   "tools": [
+    {
+      "name": "clockify_apply_plan",
+      "title": "Apply SDK plan",
+      "group": "domain",
+      "discoveryOnly": true,
+      "risk": "destructive",
+      "confirmation": "preview_token",
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "destructiveHint": true
+    },
     {
       "name": "clockify_approvals_list",
       "title": "List approval requests",
@@ -142,6 +162,26 @@
     {
       "name": "clockify_audit_log_search",
       "title": "Search the workspace audit log",
+      "group": "domain",
+      "discoveryOnly": true,
+      "risk": "read",
+      "confirmation": "none",
+      "ui": {
+        "visibility": [
+          "model"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "destructiveHint": false
+    },
+    {
+      "name": "clockify_can",
+      "title": "Check permission",
       "group": "domain",
       "discoveryOnly": true,
       "risk": "read",
@@ -1461,7 +1501,7 @@
     },
     {
       "name": "clockify_plan_change",
-      "title": "Plan a change (read-only)",
+      "title": "Plan a change",
       "group": "workflow",
       "discoveryOnly": false,
       "risk": "read",

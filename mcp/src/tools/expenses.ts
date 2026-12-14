@@ -164,7 +164,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         {
             title: "Create an expense",
             description:
-                "Create a workspace expense from amount, category, project, and date; defaults the user to the API-key owner. The amount is in MAJOR currency units (19.99 = $19.99), not cents.",
+                "Create an expense by category, project and date. Amount in MAJOR units (19.99 = $19.99). Defaults to the caller.",
             inputSchema: {
                 amount: zNumberLike(
                     z

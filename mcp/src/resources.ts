@@ -44,6 +44,12 @@ Common paths:
 - "Start focus work": clockify_status -> clockify_create_work_package -> clockify_start_work.
 - "Clean up a timesheet": clockify_status -> clockify_review_day -> clockify_fix_entry.
 - "Prepare admin writes": clockify_status -> workflow tool with dry_run:true -> repeat with confirm_token.
+
+SDK permissions and changes
+
+- Search for clockify_can to check a dotted operation such as projects.create with the current user's actual workspace settings. An unknown answer leaves access undecided.
+- Pass a goal to clockify_plan_change for offline suggestions. For an actual diff, pass changes instead. For example, [{"key":"design","action":"tags.create","body":{"name":"Design"}}].
+- Use the returned next action to preview clockify_apply_plan with the same changes, plan_id and budget. Confirm once after review. A partial result requires checking the affected records before planning more changes.
 `,
     },
     {

@@ -209,7 +209,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project memberships",
             description:
-                "Replace project memberships with verified workspace users and optional verified user groups. Destructive: this is a full replace, so every current member or group you omit loses access to the project. Rate amounts are integer minor units.",
+                "Replace project memberships with verified users and groups. Omitted users and groups lose access. Use integer minor units for rates.",
             inputSchema: {
                 projectId: z.string().min(1),
                 memberships: z.array(PROJECT_MEMBERSHIP_SCHEMA).min(1),
@@ -445,7 +445,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Set a project member's rate",
             description:
-                "Set a user's hourly (billable) or cost rate ON a specific project. Amount is in MAJOR units (e.g. 75 = $75.00); Clockify stores integer minor units. The member must already be on the project.",
+                "Set an existing project member's hourly or cost rate in MAJOR units (75 = $75.00), stored as integer minor units.",
             inputSchema: {
                 projectId: z.string().min(1),
                 userId: z.string().min(1),
@@ -508,7 +508,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "List project templates",
             description:
-                "List the workspace's project templates — the same projects endpoint filtered to `is-template`. A new project can be created from a template id.",
+                "List project templates using the projects endpoint with is-template. Use a template project's ID to create a new project.",
             inputSchema: {
                 name: z.string().optional().describe("Filter templates by name substring."),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
@@ -539,7 +539,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Mark a project as a template",
             description:
-                "Turn an existing project into a reusable template, or turn that flag back off. This does not copy the project; it flags the project itself, so the project keeps its own time entries and members.",
+                "Set or clear an existing project's template flag without copying its entries or members.",
             inputSchema: {
                 projectId: z.string().min(1).describe("Project id (24-hex) or exact project name."),
                 isTemplate: z.boolean().describe("true marks it a template; false clears the flag."),
@@ -586,7 +586,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project budget and time estimates",
             description:
-                "Set a project's budget estimate (minor units) and/or time estimate (ISO-8601 duration, for example PT40H). Send only the estimate you want to change; each one you send REPLACES that estimate's current settings.",
+                "Set project budget (minor units) or time estimate (ISO-8601, e.g. PT40H) or both. Each supplied estimate REPLACES its settings.",
             inputSchema: {
                 projectId: z.string().min(1).describe("Project id (24-hex) or exact project name."),
                 budgetEstimate: zNumberLike(z.number().int().min(0))

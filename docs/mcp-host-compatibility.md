@@ -14,7 +14,7 @@ For local stdio, install the MCP package and make `clockify115-mcp` available to
 | ChatGPT connectors | Remote only | Cannot present a custom API key | Workspace approval freezes tools and inputs | not supported |
 | OpenAI Responses API | Remote only | MCP tool with headers | Imports the list up front; can filter or defer | vendor-documented, not tested here |
 
-The two "Tested here" notes below cover only the steps explicitly named. Host-managed discovery is independent of this server's stable lean list of 25 tools. Select `CLOCKIFY_MCP_TOOLS=full` for 165 direct tools or `lean,group:reports` for the five direct report tools alongside lean. In lean mode, call `clockify_tools_search` and invoke the returned target through `clockify_tools_read` or `clockify_tools_write`.
+The two "Tested here" notes below cover only the steps explicitly named. Host-managed discovery is independent of this server's stable lean list of 25 tools. Select `CLOCKIFY_MCP_TOOLS=full` for 167 direct tools or `lean,group:reports` for the five direct report tools alongside lean. In lean mode, call `clockify_tools_search` and invoke the returned target through `clockify_tools_read` or `clockify_tools_write`.
 
 ## Claude Code
 

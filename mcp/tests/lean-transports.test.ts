@@ -120,6 +120,7 @@ function example(schema: Schema, field = "", defs = schema.$defs): unknown {
     if (schema.format === "email") return "person@example.com";
     if (schema.format === "date-time") return "2026-06-01T09:00:00Z";
     if (/date|^start$|^end$|^from$|^to$/i.test(field)) return "2026-06-01T09:00:00Z";
+    if (field === "plan_id") return "a".repeat(64);
     if (field === "currency") return "USD";
     return "fixture";
 }

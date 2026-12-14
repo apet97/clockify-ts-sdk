@@ -1,3 +1,4 @@
+import { readPage } from "@apet97/clockify115-sdk/iter";
 import { readWorkspaceRoles, type WorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 
 import { accessReport, type AccessReport } from "../capability-report.js";
@@ -9,11 +10,11 @@ export async function readAccessReport(ctx: Context, user: { id: string; email?:
     const { access, settings } = await diagnosticAccess(ctx.workspaceAccess);
     let roles: WorkspaceCaller["roles"] = "unknown";
     try {
-        const users = await ctx.client.users.list({
+        const { data: users, partial } = await readPage(ctx.client.users.list({
             workspaceId: ctx.workspaceId, ...(user.email && { email: user.email }),
             "include-roles": true, "page-size": 50,
-        });
-        roles = readWorkspaceRoles(users, ctx.workspaceId, user.id);
+        }));
+        if (!partial) roles = readWorkspaceRoles(users, ctx.workspaceId, user.id);
     } catch (err) {
         if (isForbidden(err)) roles = "hidden";
     }

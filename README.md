@@ -12,7 +12,7 @@ entries, or resume an import after a crash. Start with a [read-only SDK call](#s
 |---|---|
 | [`@apet97/clockify115-sdk`](./wrapper/README.md) | Typed requests and responses for all 175 Clockify API operations in the [catalog](./docs/openapi-operations.md), plus workspace workflows. |
 | [`@apet97/clockify115-cli`](./cli/README.md) | 84 CLI commands for timers, projects, reports, invoices, batch jobs and more. |
-| [`@apet97/clockify115-mcp`](./mcp/README.md) | 165 MCP tools for agents, with a read-only mode and previews for sensitive changes. |
+| [`@apet97/clockify115-mcp`](./mcp/README.md) | 167 MCP tools for agents, with a read-only mode and previews for sensitive changes. |
 | [`@apet97/clockify115-testkit`](./testkit/README.md) | A Clockify emulator with a virtual clock, seeded workspaces, a local HTTP server and cassette replay. |
 
 > This is an unofficial, community-built project. It is not affiliated with, endorsed by or
@@ -144,10 +144,15 @@ With the same environment variables, try these read-only commands.
 ```sh
 npm install --global @apet97/clockify115-cli
 clk115 status
+clk115 can projects.create --json
 clk115 projects list --limit 5 --json
 clk115 reports summary --period this_month
 clk115 operations show timeEntries.create
 ```
+
+Use `clk115 plan @changes.json` for a read-only preview of a [batch](./docs/plan.md).
+Save the full JSON privately. `clk115 apply` checks the plan, a mutation budget and a
+persistent journal before writing.
 
 The [CLI guide](./cli/README.md) covers profiles, timers, batches and table, JSON, NDJSON and
 CSV output. On macOS or Linux with Secret Service, `clk115 auth login` can store the key in
@@ -167,6 +172,10 @@ Ask the agent to call `clockify_status`, then find a workflow with `clockify_too
 By default the server lists a small set of tools and makes the rest discoverable through search.
 With writes enabled, routine changes can run in one call. Business, privileged and destructive
 writes require a preview with `dry_run: true` and a second call with the returned `confirm_token`.
+
+Use `clockify_can` to inspect the same evidence as `clk115 can`. Pass `changes` to
+`clockify_plan_change` for an SDK diff. Review the values and any unknown permissions
+before previewing `clockify_apply_plan`. A free-text goal gives offline suggestions only.
 
 The [MCP guide](./mcp/README.md) covers the Claude Desktop bundle and tool catalog.
 See the [host guide](./docs/mcp-host-compatibility.md) for Codex, Cursor and VS Code,

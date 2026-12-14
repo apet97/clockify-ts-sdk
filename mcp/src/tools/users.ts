@@ -298,7 +298,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             title: "Set a workspace member's rate",
             description:
-                "Set a user's workspace-level hourly (billable) or cost rate — the Team-section rate that applies across the workspace. Amount is in MAJOR units (e.g. 75 = $75.00); Clockify stores integer minor units.",
+                "Set a user's workspace hourly or cost rate in MAJOR units (75 = $75.00), stored as integer minor units.",
             inputSchema: {
                 userId: z.string().min(1),
                 rateKind: z
@@ -437,7 +437,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             title: "Read workspace settings",
             description:
-                "Read the pinned workspace's own record, including its settings block — time-tracking rules, rounding, defaults, and feature toggles. Read-only: there is no matching write tool. Use it to explain why a write was rejected before retrying.",
+                "Read settings for the pinned workspace, including tracking rules, rounding, defaults and features. Check before retrying a refused write.",
             inputSchema: {},
             idempotent: true,
         },

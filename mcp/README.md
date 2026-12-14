@@ -12,7 +12,7 @@ This checkout ships MCP `2026-07-28`, the remote HTTP/admin service, and the
 Reports App. Remote mode is self-hosted. An internet-facing API-key deployment needs a TLS proxy with per-IP rate limiting.
 Operators can also use an existing OAuth issuer with PostgreSQL.
 
-This package ships 165 tools: 25 workflow, orientation and discovery tools plus 140
+This package ships 167 tools: 25 workflow, orientation and discovery tools plus 142
 domain tools. The default list stays fixed. Use a listed workflow directly, or
 call `clockify_tools_search` with a task and invoke the returned entry point.
 The full curated catalog is available with `CLOCKIFY_MCP_TOOLS=full`.
@@ -268,7 +268,7 @@ the local behavior.
 | `clockify_tools_search` | Search by task or exact name for schemas, risk, confirmation and execution routes. |
 | `clockify_tools_read` | Execute a read-only target by name. |
 | `clockify_tools_write` | Execute a write using its own authorization and confirmation protocol. |
-| `clockify_plan_change` | Explain which tools a change will use, in order, before mutating (read-only). |
+| `clockify_plan_change` | Suggest steps offline or review SDK changes and their permission checks. |
 | `clockify_docs_search` | Search compact SDK/CLI/MCP guidance for agents (read-only). |
 | `clockify_operation_guide` | Map a task, operation, or tool to recommended paths (read-only). |
 | `clockify_sdk_snippet` | Return a compact SDK, CLI, or MCP snippet for a task (read-only). |
@@ -290,6 +290,61 @@ the local behavior.
 <!-- END generated:mcp-workflow-tools -->
 
 ## Workflow Examples
+
+### Check access and review a batch
+
+Use `clockify_tools_search` for `clockify_can` or `clockify_apply_plan`. In lean mode the returned
+entry point wraps the arguments below. In full mode call the tools directly.
+
+`clockify_can` accepts a dotted operation such as `projects.create` and optional `entity` facts.
+It reads the signed-in caller, workspace and visible roles. It returns the SDK decision, grade,
+sources and match details without calling the requested operation. A hidden or combined role can
+leave the answer unknown. A known plan exclusion still applies. `clockify_status` and
+`clockify_doctor` use the same engine for a set of common examples. Check the entity and evidence
+on each statement. Cached switches are for display only.
+
+Use `clockify_plan_change` with a free-text `goal` to choose tools offline. For a real diff,
+supply `changes` instead. This example reads the workspace without writing.
+
+```json
+{
+  "name": "clockify_plan_change",
+  "arguments": {
+    "changes": [
+      { "key": "project-71", "action": "projects.create", "body": { "name": "Handover", "isPublic": true } },
+      { "key": "tag-44", "action": "tags.create", "body": { "name": "Review" } }
+    ]
+  }
+}
+```
+
+The [SDK planner](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md) supports create,
+update and delete on projects, tasks, clients, tags and completed time entries. Use a stable key
+for each intended change. An update takes a record `path` and a `patch`. A deletion needs its path.
+A task creation also needs its parent project in `path`. An unknown permission remains uncertain.
+Review the proposed values and resolve restrictions before continuing.
+
+1. Inspect `data.plan_id`, the caller, the diffs and the number of mutations. A restricted batch has no apply step.
+2. Preview `clockify_apply_plan` with the same `changes`, `plan_id`, your chosen `budget` and `dry_run: true`.
+   The budget covers the entire plan. The suggested action uses the mutation count.
+3. Review the preview, then replace `dry_run` with the one-use `confirm_token`. The server checks the
+   caller, diff, tool policy and SDK restrictions again. Replan if a record changed.
+4. If execution stops, inspect `plan.results` and `changed` in the error. A `reconcile` step may have
+   taken effect. Read the affected records before making a new plan.
+
+The SDK's in-memory journal belongs to the current client. Another process or a new client, including
+a stateless request, can have a new journal. Confirmation tokens prevent reusing one preview.
+For restartable jobs use [CLI apply](https://github.com/apet97/clockify-ts-sdk/blob/main/cli/README.md#review-and-apply-changes)
+with a persistent journal. Keep plans and previews private because they contain workspace data.
+
+### Resolve work by name
+
+CLI and MCP name lookups use the SDK's intent resolver. An exact ID can avoid a name search.
+If a task list is closed, the resolver checks the parent project's tasks. A name seen only in
+time-entry history produces a clarification. Verify and pass the task ID to proceed. An incomplete
+or ambiguous search cannot authorize creating or modifying a record.
+
+### Create work objects
 
 Create reusable work objects:
 
@@ -504,7 +559,8 @@ verb-phrases (`clockify_log_work`, `clockify_review_day`,
 `clockify_create_work_package`) so an agent picks them by intent.
 **Domain tools** follow `clockify_<group>_<action>`
 (`clockify_projects_create`, `clockify_entries_delete`) to mirror the
-underlying Clockify resource.
+underlying Clockify resource. The workspace group also exposes `clockify_can` and
+`clockify_apply_plan` for SDK operations spanning resources.
 
 ## Domain Tools
 
@@ -531,7 +587,7 @@ underlying Clockify resource.
 | `approvals` | 6 | list, submit, submit with type, submit for user with type, update state, resubmit |
 | `audit_log` | 1 | search |
 | `entity_changes` | 1 | list (experimental, changeType-routed) |
-| `workspace` | 1 | settings (read-only) |
+| `workspace` | 3 | settings, clockify_can (read-only), clockify_apply_plan (confirmation required) |
 <!-- END generated:mcp-domain-tools -->
 
 ## Result Envelope
@@ -667,7 +723,7 @@ clockify115-mcp <<<'{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' 
   | jq '.result.tools | length'
 ```
 
-The default list contains 25 advertised tools. Full mode lists all 165.
+The default list contains 25 advertised tools. Full mode lists all 167.
 Direct and delegated confirmation tokens are interchangeable for the same
 target, workspace and arguments within the same confirmation store.
 

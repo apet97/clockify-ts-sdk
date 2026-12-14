@@ -91,7 +91,14 @@ export interface Clarification {
     candidates?: EntityRef[];
 }
 
+export interface PlanProgressSummary {
+    plan_id: string;
+    complete: false;
+    results: ReadonlyArray<{ key: string; action: string; status: string; entityId?: string }>;
+}
+
 export interface ErrorEnvelope {
+    plan?: PlanProgressSummary;
     changed?: ChangeSet;
     ok: false;
     action: string;
@@ -214,7 +221,7 @@ export function createdRefs(type: string, rows: unknown): EntityRef[] {
 }
 
 export class PartialWorkflowError extends Error {
-    constructor(message: string, cause: unknown, readonly changed: ChangeSet | undefined) {
+    constructor(message: string, cause: unknown, readonly changed: ChangeSet | undefined, readonly plan?: PlanProgressSummary) {
         super(message, { cause });
     }
 }
@@ -329,6 +336,7 @@ export function errorResult(
     }
     const changed = cleanChangeSet(partial?.changed);
     if (changed) envelope.changed = changed;
+    if (partial?.plan) envelope.plan = partial.plan;
     if (!acknowledged && writeOutcome.getStore()?.needsVerification) {
         // A read-back the tool named is that verification, so it stays; any other action could repeat the write.
         const { tool, args } = envelope.recovery ?? {};

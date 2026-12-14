@@ -13,7 +13,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const outputPath = path.resolve(here, "..", "..", "spec", "surface", "mcp-tool-schemas.json");
 const args = new Set(process.argv.slice(2));
 
-const EXPECTED_TOOL_COUNT = 165;
+const EXPECTED_TOOL_COUNT = 167;
 
 async function listPublicTools() {
     const server = buildServer(fakeContext(), {

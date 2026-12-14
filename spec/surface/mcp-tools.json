@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "summary": {
-    "totalTools": 165,
+    "totalTools": 167,
     "workflowTools": 25,
-    "domainTools": 140,
-    "discoveryOnlyTools": 140
+    "domainTools": 142,
+    "discoveryOnlyTools": 142
   },
   "workflowTools": [
     {
@@ -33,7 +33,7 @@
     },
     {
       "tool": "clockify_plan_change",
-      "purpose": "Explain which tools a change will use, in order, before mutating (read-only)."
+      "purpose": "Suggest steps offline or review SDK changes and their permission checks."
     },
     {
       "tool": "clockify_docs_search",
@@ -211,8 +211,8 @@
     },
     {
       "resourceGroup": "workspace",
-      "count": 1,
-      "tools": "settings (read-only)"
+      "count": 3,
+      "tools": "settings, clockify_can (read-only), clockify_apply_plan (confirmation required)"
     }
   ]
 }

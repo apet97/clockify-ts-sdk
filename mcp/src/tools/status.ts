@@ -1,6 +1,7 @@
 import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
 import type { McpServer } from "@modelcontextprotocol/server";
 
+import type { AccessReport } from "../capability-report.js";
 import type { Context } from "../client.js";
 import { failureHint } from "../diagnose.js";
 import { httpCredentialSource } from "../http-context.js";
@@ -16,6 +17,28 @@ function statusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
         return { ...base, hint: `${base.hint} For first-time setup, get the clockify-getting-started prompt.` };
     }
     return base;
+}
+
+/** Keep orientation small. Doctor includes all checks and setting explanations.
+ * An undecided example is guidance only and has no permission source. */
+function statusAccess(report: AccessReport) {
+    const { role, roles, admin, plan, settings, requiredFields } = report;
+    const common = report.statements.filter(({ action, entity }) =>
+        action === "projects.create" || action === "tasks.create" || action === "invoices.list" ||
+        action === "sharedReports.create" || action === "timeEntries.createForUser" ||
+        (action === "timeEntries.create" && entity?.mode === "manual") ||
+        (action === "approvals.updateStatus" && entity?.approvalType === "TIMESHEET"));
+    return {
+        role, roles, admin, ...(plan && { plan }), ...(settings && { settings }), requiredFields,
+        limits: report.limits.map(({ setting, where, state }) => ({ setting, where, state })),
+        can: common.filter(s => s.state === "allowed").map(s => s.text),
+        cannot: common.filter(s => s.state === "denied").map(s => s.text),
+        statements: common.map(({ action, state, evidence, text, source, entity, reason }) => ({
+            action, state, evidence, text,
+            ...(evidence !== "none" && { source, ...(entity && { entity }), ...(reason && { reason }) }),
+        })),
+        details: "clockify_doctor",
+    };
 }
 
 export function registerStatusTool(server: McpServer, ctx: Context): void {
@@ -43,7 +66,7 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
                     },
                     runningEntry: running,
                     time: { now: new Date().toISOString(), ...(user.settings?.timeZone ? { timeZone: user.settings.timeZone } : {}) },
-                    ...(access ? { access } : {}),
+                    ...(access ? { access: statusAccess(access) } : {}),
                 },
                 entryRateMeta(running ? [running] : undefined),
                 {

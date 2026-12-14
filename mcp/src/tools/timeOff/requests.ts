@@ -295,7 +295,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
         {
             title: "Request time off for another user",
             description:
-                "Submit a time-off request on behalf of another workspace user. Use clockify_request_time_off for your own request. The period shape is policy-unit dependent: a DAYS-unit policy wants start plus days, an HOURS-unit policy wants start plus end.",
+                "Request time off for another user. DAYS requires start and days, HOURS requires start and end. For yourself use clockify_request_time_off.",
             inputSchema: {
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),
                 userId: z.string().min(1).describe("Workspace user id, exact name, email, or `me`."),

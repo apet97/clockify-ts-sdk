@@ -86,7 +86,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     .string()
                     .min(1)
                     .optional()
-                    .describe("RFC3339 timestamp for the start of the period."),
+                    .describe("Period start (RFC3339)."),
             },
         },
         {
@@ -174,7 +174,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 periodStart: z
                     .string()
                     .min(1)
-                    .describe("RFC3339 timestamp for the start of the period."),
+                    .describe("Period start (RFC3339)."),
                 type: z.enum(APPROVAL_SELF_TYPES).default("TIMESHEET"),
             },
         },
@@ -212,7 +212,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 periodStart: z
                     .string()
                     .min(1)
-                    .describe("RFC3339 timestamp for the start of the period."),
+                    .describe("Period start (RFC3339)."),
             },
         },
         {
@@ -249,7 +249,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 periodStart: z
                     .string()
                     .min(1)
-                    .describe("RFC3339 timestamp for the start of the period."),
+                    .describe("Period start (RFC3339)."),
             },
         },
         {

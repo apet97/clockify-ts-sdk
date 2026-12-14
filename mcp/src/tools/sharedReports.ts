@@ -130,7 +130,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         {
             title: "Create a shared report",
             description:
-                "Create a shared report from a name, report type and report filter. Private sharing depends on rate visibility. Check sharing permissions before requesting a public link.",
+                "Create a shared report. Private sharing depends on rate visibility. Check access before publishing a public link.",
             inputSchema: {
                 name: z.string().min(1),
                 type: z.enum(SHARED_REPORT_TYPES),

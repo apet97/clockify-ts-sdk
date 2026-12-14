@@ -86,7 +86,7 @@ const customFieldFilterSchema = z
 const wallClockZone = z
     .string()
     .optional()
-    .describe("IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.");
+    .describe("IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.");
 
 const commonReportExtraSchema = z
     .object({
@@ -188,10 +188,10 @@ const detailedFilterSchema = z
         auditFilter: z
             .object({
                 duration: zNumberLike(z.number()).optional().describe(
-                    "Threshold in seconds for strictly shorter or at least this duration.",
+                    "Duration threshold in seconds.",
                 ),
                 durationShorter: z.boolean().optional().describe(
-                    "With duration, true selects strictly shorter entries and false selects entries at least as long. Omit to leave the direction unspecified.",
+                    "With duration, true means strictly shorter, false means at least as long. Omit for no direction.",
                 ),
                 withoutProject: z.boolean().optional(),
                 withoutTask: z.boolean().optional(),
@@ -485,7 +485,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         {
             title: "Weekly report",
             description:
-                "Weekly totals over exactly seven wall-clock days. Date-only end bounds accept day seven inclusive or day eight exclusive. Timestamps accept T/t, 1–9 fractional digits and optional uppercase Z. Amounts are minor units (cents).",
+                "Seven local days. End on day 7 inclusive or 8 exclusive. Timestamps allow T/t, up to 9 fractional digits and optional Z. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportCore,
                 weeklyFilter: weeklyFilterSchema,

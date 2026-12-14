@@ -97,7 +97,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     page,
                     "page-size": 200,
                 }),
-            { pageSize: 200 },
+            { pageSize: 200, requireComplete: true },
         );
         return rows.map((r) => ({
             id: r.id ?? "",
@@ -152,7 +152,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         {
             title: "List scheduling assignments per project",
             description:
-                "Scheduling assignment totals grouped by project. start and end are required. Pass a projectId for one project's totals (a dedicated GET endpoint); otherwise the all-projects search.",
+                "Group assignment totals by project between required start and end. Supply projectId for one project or omit for all.",
             inputSchema: {
                 projectId: z
                     .string()
@@ -480,7 +480,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         {
             title: "Copy a scheduling assignment",
             description:
-                "Copy the selected occurrence or series scope to a target user, resolving that user before preview. This operation does not fetch or change the source project, dates, or hours.",
+                "Copy the occurrence or series to a user resolved before preview. Leaves source project, dates and hours unchanged.",
             inputSchema: {
                 assignmentId: z.string().min(1).describe("Source scheduling assignment ID."),
                 userId: z

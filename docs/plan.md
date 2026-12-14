@@ -4,8 +4,10 @@ Use a stable key from each source row. Planning validates the entire list before
 
 ```ts
 import type { WorkspaceChange } from "@apet97/clockify115-sdk/plan";
+import { loadWorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 
-const ws = (await client.workspace(workspaceId).withSettings("member")).withContext({ userId });
+const caller = await loadWorkspaceCaller(client, workspaceId);
+const ws = client.workspace(workspaceId).withContext(caller.context);
 const changes: WorkspaceChange[] = [
     { key: "hours-42", action: "timeEntries.create", body: {
         projectId, start: "2026-03-10T09:00:00Z", end: "2026-03-10T10:00:00Z", description: "Planning",
@@ -21,6 +23,24 @@ console.log(plan.counts);
 ```
 
 Each item carries the prior record, proposed request and changed field names. Actions combine `timeEntries`, `projects`, `clients`, `tags` or `tasks` with `.create`, `.update` or `.delete`. A create takes a generated body. Supply a task's parent project in `path`. Entry creates require a start and end instant. Updates take a path and patch, using the SDK's safe replacement helpers. A delete takes the record path. No implicit archival or cascading action is added by the planner. Use one change per existing record. Plans require plain JSON data. Omit unset fields.
+
+For JSON input, `parseWorkspaceChanges(value)` from `/plan` validates the array and returns a
+frozen copy before you select a workspace. Planning then checks for repeated keys, duplicate
+targets and unsafe replacements. Caller discovery uses fresh workspace and role reads. If roles
+are hidden or mixed, the SDK can still enforce plan restrictions.
+
+## Review from the CLI or MCP
+
+The [CLI](../cli/README.md#review-and-apply-changes) takes the same array in
+`clk115 plan @changes.json` and writes the full SDK snapshot by default. Review it privately,
+then pass it to `clk115 apply @plan.json --budget 3 --journal changes.sqlite`. Keep the same
+journal across attempts. A failed or uncertain result has a nonzero exit code.
+
+The [MCP server](../mcp/README.md#check-access-and-review-a-batch) accepts the array as
+`clockify_plan_change.changes`. It returns the proposed fields, counts and plan ID. Preview and
+confirm `clockify_apply_plan` with the exact changes and budget. The server reconstructs the
+SDK plan and compares the digest at each stage. Its client-local journal does not persist across
+restarts. Check the recorded progress before planning any outstanding work.
 
 ## Review and execution
 

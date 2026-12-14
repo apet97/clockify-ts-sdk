@@ -671,7 +671,7 @@ result, it takes that route. Where none does, the error names the web-app settin
 
 | Situation | What the server does |
 |---|---|
-| The role and its limits are unknown | `clockify_status` and `clockify_doctor` use the SDK’s capability engine. Each statement includes the action, example entity where relevant, state, evidence grade and source. Only decided statements enter `can` or `cannot`. A cached workspace can still explain the switches. It cannot justify a permission decision. |
+| The role and its limits are unknown | `clockify_status` shows common examples from the SDK. `clockify_doctor` shows the full set of examples. Only decided statements enter `can` or `cannot`, with an evidence grade and source in `statements`. `clockify_can` explains a specific action, including missing settings when the result is unknown. Cached switches give context only. |
 | A task is named and the task list is closed (Access projects information off) | The workflow tools and `clockify_tasks_list` read the tasks from the project instead. `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_stop_work`, `clockify_fix_entry` and `clockify_create_work_package` take the task by name as before. |
 | No route can look the name up | The error code is [`role_access_restricted`](./error-codes.md). The recovery names the switch, where it is, who can change it, what was tried, and says to pass the ID. |
 | A required field is missing from a finished entry | `clockify_log_work` and `clockify_fix_entry` stop before the write with `invalid_request` and name the field and the setting, Time entry required fields. |

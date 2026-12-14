@@ -95,6 +95,8 @@ export const TOOL_RISK_BY_NAME = {
     clockify_member_profile_get: "read",
     clockify_member_profile_update: "routine_write",
     clockify_operation_guide: "read",
+    clockify_apply_plan: "destructive",
+    clockify_can: "read",
     clockify_plan_change: "read",
     clockify_project_custom_fields_list: "read",
     clockify_project_custom_fields_remove: "destructive",
