@@ -204,8 +204,8 @@ export const CLOCKIFY_ERROR_CODES = [
             "cli",
             "mcp"
         ],
-        "meaning": "The workspace enforces Force timer (timeTrackingMode STOPWATCH_ONLY): Clockify answers HTTP 403 with body code 4030 (\"Manual time tracking disabled on … workspace\") to any write that sets `end`, edits `start`, or duplicates an entry, for every role.",
-        "recovery": "Start a running timer (omit `end`) and stop it when the work ends instead of logging a finished or duplicated entry; do not retry the same manual write. A workspace admin can turn off Force timer to allow manual entries.",
+        "meaning": "Clockify returned HTTP 403 with code 4030 because Force timer (`STOPWATCH_ONLY`) blocked this request. The restriction depends on the operation, start time and role.",
+        "recovery": "Start a running timer for new work by sending the current time as `start` and omitting `end`. Stop it when work ends. A backdated timer can also fail. Ask a workspace admin about correcting past entries.",
         "reachable": true
     },
     {
