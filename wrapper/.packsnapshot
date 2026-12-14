@@ -4,6 +4,8 @@ dist/cjs/bulk.d.ts
 dist/cjs/bulk.js
 dist/cjs/capabilities.d.ts
 dist/cjs/capabilities.js
+dist/cjs/changes.d.ts
+dist/cjs/changes.js
 dist/cjs/compose.d.ts
 dist/cjs/compose.js
 dist/cjs/composed-fetch.d.ts
@@ -38,6 +40,14 @@ dist/cjs/internal/capability-data.d.ts
 dist/cjs/internal/capability-data.js
 dist/cjs/internal/capability-result.d.ts
 dist/cjs/internal/capability-result.js
+dist/cjs/internal/change-feed.d.ts
+dist/cjs/internal/change-feed.js
+dist/cjs/internal/change-sqlite.d.ts
+dist/cjs/internal/change-sqlite.js
+dist/cjs/internal/change-storage.d.ts
+dist/cjs/internal/change-storage.js
+dist/cjs/internal/change-value.d.ts
+dist/cjs/internal/change-value.js
 dist/cjs/internal/domain-brand.d.ts
 dist/cjs/internal/domain-brand.js
 dist/cjs/internal/domain-duration.d.ts
@@ -90,6 +100,8 @@ dist/cjs/internal/report-reconciliation.d.ts
 dist/cjs/internal/report-reconciliation.js
 dist/cjs/internal/routing.d.ts
 dist/cjs/internal/routing.js
+dist/cjs/internal/sqlite-transaction.d.ts
+dist/cjs/internal/sqlite-transaction.js
 dist/cjs/internal/subdomain-label.d.ts
 dist/cjs/internal/subdomain-label.js
 dist/cjs/internal/sync-scan.d.ts
@@ -1589,6 +1601,8 @@ dist/esm/bulk.d.ts
 dist/esm/bulk.js
 dist/esm/capabilities.d.ts
 dist/esm/capabilities.js
+dist/esm/changes.d.ts
+dist/esm/changes.js
 dist/esm/compose.d.ts
 dist/esm/compose.js
 dist/esm/composed-fetch.d.ts
@@ -1623,6 +1637,14 @@ dist/esm/internal/capability-data.d.ts
 dist/esm/internal/capability-data.js
 dist/esm/internal/capability-result.d.ts
 dist/esm/internal/capability-result.js
+dist/esm/internal/change-feed.d.ts
+dist/esm/internal/change-feed.js
+dist/esm/internal/change-sqlite.d.ts
+dist/esm/internal/change-sqlite.js
+dist/esm/internal/change-storage.d.ts
+dist/esm/internal/change-storage.js
+dist/esm/internal/change-value.d.ts
+dist/esm/internal/change-value.js
 dist/esm/internal/domain-brand.d.ts
 dist/esm/internal/domain-brand.js
 dist/esm/internal/domain-duration.d.ts
@@ -1675,6 +1697,8 @@ dist/esm/internal/report-reconciliation.d.ts
 dist/esm/internal/report-reconciliation.js
 dist/esm/internal/routing.d.ts
 dist/esm/internal/routing.js
+dist/esm/internal/sqlite-transaction.d.ts
+dist/esm/internal/sqlite-transaction.js
 dist/esm/internal/subdomain-label.d.ts
 dist/esm/internal/subdomain-label.js
 dist/esm/internal/sync-scan.d.ts

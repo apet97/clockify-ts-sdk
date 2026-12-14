@@ -212,6 +212,7 @@ examples-run:
 	node --test scripts/run-mock-examples.test.mjs
 	node scripts/run-mock-examples.mjs
 	node --import tsx --test examples/expenses-date.test.mjs
+	node --test examples/emulator-changes.test.mjs
 snippet-compile:
 	node scripts/check-snippet-compile.mjs
 	node scripts/check-sdk-readme-samples.mjs

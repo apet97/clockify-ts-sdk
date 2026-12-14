@@ -51,6 +51,10 @@ Run [`node examples/emulator.mjs`](./emulator.mjs) to deliver a tag event to the
 
 Run `node examples/sync.mjs` after building to measure duplicate webhook writes and repair a missed deletion in SQLite.
 
+Run [`node examples/changes.mjs`](./changes.mjs) to checkpoint a tag count, restart midway through a change log and recover a missed removal.
+
+Run [`node examples/emulator-changes.mjs`](./emulator-changes.mjs) with the SDK and testkit built to deliver a local tag webhook, reconcile a rename and deletion, and replay the events from SQLite.
+
 Run `node examples/report-query.mjs` after building to replay three pages and compare all three report types against five recorded entries.
 
 Run `node examples/report-measures.mjs` to compare earned, cost, profit and rounded totals with the recorded entries. It uses replay only.

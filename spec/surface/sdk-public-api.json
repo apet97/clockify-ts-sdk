@@ -424,6 +424,10 @@
     "./sync-postgres": [
       "createPostgresAdapter"
     ],
+    "./changes": [
+      "createSQLiteChangeStore",
+      "ChangeCursorError"
+    ],
     "./report-query": [
       "reportQuery",
       "reportAmounts"
@@ -536,6 +540,18 @@
     ],
     "./sync-postgres": [
       "SyncPostgresPool"
+    ],
+    "./changes": [
+      "ChangeCursor",
+      "RecordChange",
+      "ChangeSnapshot",
+      "ChangeCheckpoint",
+      "ChangePage",
+      "ChangeStorage",
+      "SQLiteChangeStore",
+      "ChangeFeedOptions",
+      "ChangeWebhookOptions",
+      "ChangeFeed"
     ],
     "./report-query": [
       "ReportDateRange",

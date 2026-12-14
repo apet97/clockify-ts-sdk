@@ -1,8 +1,7 @@
 import type { UnbrandedNumber } from "./internal/domain-brand.js";
 import type { IdInput } from "./internal/domain-ids.js";
-import { canonical } from "./internal/plan-digest.js";
-import { refreshScope, type RefreshScope, scopeForDelivery } from "./internal/sync-scan.js";
-import { recordKey, validateBatch, validateSnapshot } from "./internal/sync-storage.js";
+import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery } from "./internal/sync-scan.js";
+import { validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { Workspace } from "./scoped-client.js";
 import { createWebhookReceiver, type WebhookReceiver, type WebhookReceiverOptions } from "./webhooks.js";
 
@@ -96,23 +95,6 @@ export interface WorkspaceSync {
     schedule(options: ReconciliationOptions): ReconciliationSchedule;
 }
 
-function diff(next: Map<string, SyncRecord>, previous: readonly SyncRecord[]) {
-    const created: SyncKey[] = [];
-    const updated: SyncKey[] = [];
-    const removed: SyncKey[] = [];
-    const upserts: SyncRecord[] = [];
-    const old = new Map(previous.map((row) => [recordKey(row), row]));
-    for (const [key, row] of next) {
-        const before = old.get(key);
-        old.delete(key);
-        if (before === row || (before && canonical(before.data) === canonical(row.data))) continue;
-        (before ? updated : created).push({ kind: row.kind, id: row.id });
-        upserts.push(row);
-    }
-    for (const { kind, id } of old.values()) removed.push({ kind, id });
-    return { created, updated, removed, upserts };
-}
-
 function schedule(reconcile: WorkspaceSync["reconcile"], options: ReconciliationOptions): ReconciliationSchedule {
     const { intervalMs, onResult, onError } = options;
     if (!Number.isSafeInteger(intervalMs) || intervalMs < 1 || intervalMs > 2_147_483_647 || typeof onError !== "function") {
@@ -141,12 +123,7 @@ function schedule(reconcile: WorkspaceSync["reconcile"], options: Reconciliation
 /** Mirror the records visible to one workspace credential. No requests or timers start at construction. */
 export function createSync(ws: Workspace, storage: SyncStorage, options: SyncOptions = {}): WorkspaceSync {
     const { workspaceId } = ws;
-    const { pageSize = 200, maxPages } = options;
-    if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200 ||
-        (maxPages !== undefined && (!Number.isSafeInteger(maxPages) || maxPages < 1))) {
-        throw new RangeError("Expected pageSize 1–200 and an optional positive maxPages.");
-    }
-    const scanOptions = { pageSize, ...(maxPages !== undefined && { maxPages }) };
+    const scanOptions = scanLimits(options);
     const snapshot = async () => validateSnapshot(workspaceId, await storage.load(workspaceId));
 
     // One queue per engine, with optimistic locking between engines or processes.

@@ -1,7 +1,9 @@
 import { canPerform, capabilitySnapshot, type Action, type Capability, type CapabilityContext, type CapabilitySnapshot, type WorkspaceRole } from "./capabilities.js";
+import type { ChangeFeed, ChangeFeedOptions } from "./changes.js";
 import { ensureClient as ensureClientHelper, ensureProject as ensureProjectHelper, ensureTag as ensureTagHelper, type EnsureResult, type NamedRecord } from "./ensure.js";
 import type { NamedIntents, WorkIntents, WorkspaceContext } from "./intents.js";
 import { expandedSettings, transportConflict, type LookupContext } from "./internal/capability-result.js";
+import { createChangeFeed } from "./internal/change-feed.js";
 import { ensureNamed } from "./internal/intent-ensure.js";
 import { IntentRefusedError } from "./internal/intent-guard.js";
 import { nameKey } from "./internal/name-key.js";
@@ -189,6 +191,11 @@ export class Workspace {
             throw new MutationPlanError("scope", reason);
         }
         return this.context;
+    }
+
+    /** Follow ordered changes from verified webhook refreshes and reconciliation. Starts on demand. */
+    changes(options: ChangeFeedOptions = {}): ChangeFeed {
+        return createChangeFeed(this, options);
     }
 
     /** Compute a serializable workspace diff. No mutations are sent. */

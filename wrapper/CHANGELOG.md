@@ -5,6 +5,17 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-14
+
+### Added
+
+- Follow ordered, typed changes to eight workspace collections with `ws.changes()`. Verified webhooks trigger fresh reads and reconciliation repairs missed updates. Repeated observations of unchanged records produce no events.
+- Resume after an individual change with a durable cursor. `createSQLiteChangeStore` from `/changes` commits the mirror and history together, supports offline replay and lets consumers prune acknowledged history.
+
+### Fixed
+
+- Reject partial workspace and list reads during sync and change-feed refreshes. The scanner also rejects records that contradict an archive or task status filter. A non-200 response or a `Content-Range` header leaves the previous mirror intact.
+
 ## [0.12.0] — 2026-12-14
 
 ### Breaking changes

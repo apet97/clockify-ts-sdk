@@ -66,6 +66,7 @@ The [TypeScript examples](./wrapper/examples/README.md) also cover
 | Review an import | [`ws.plan()`](./docs/plan.md) shows the diff without writing. `ws.apply()` takes a mutation budget and records outcomes. Use a durable journal to resume across restarts. |
 | Check time and money | [Report queries](./docs/report-query.md) stream entries, check elapsed time and compare earnings, cost and profit within each currency. [Domain types](./docs/domain.md) distinguish IDs, durations and monetary units. |
 | Test an integration | [Emulate a workspace](./docs/testkit.md#emulate-a-workspace) with role restrictions, delayed reads and webhook retries. Check [agreement against live recordings](./docs/emulator-agreement.md). |
+| React to changes | [Stream changes with `ws.changes()`](./docs/changes.md), save a cursor and recover after a missed webhook. |
 | Keep a local copy | [Workspace sync](./docs/sync.md) mirrors eight collections in SQLite or PostgreSQL. Verified webhooks trigger refreshes and reconciliation repairs missed changes. |
 
 Browse the [SDK cookbook](./docs/cookbook.md) for short recipes or follow a complete
@@ -112,6 +113,8 @@ npm run build -w wrapper
 npm run build -w testkit
 node examples/plan.mjs
 node examples/emulator.mjs
+node examples/changes.mjs
+node examples/emulator-changes.mjs
 node examples/report-measures.mjs
 node scripts/capability-evidence.mjs projects.create member
 ```
@@ -122,6 +125,9 @@ node scripts/capability-evidence.mjs projects.create member
 - The [emulator example](./examples/emulator.mjs) receives a webhook before a tag is readable,
   advances the clock and checks a required description. The [searchable report](https://apet97.github.io/clockify-ts-sdk/behavior/emulator/)
   shows where the testkit agreed with Clockify and links to the requests that differed.
+- The [change feed example](./examples/changes.mjs) closes SQLite after one event and resumes from
+  its cursor. The [emulator version](./examples/emulator-changes.mjs) receives a tag creation by
+  webhook and discovers the rename and deletion during reconciliation.
 - The [report example](./examples/report-measures.mjs) replays the time discrepancy above,
   a two-currency report and four rounding configurations.
 - The [evidence lookup](./scripts/capability-evidence.mjs) prints recorded contexts and source
