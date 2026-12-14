@@ -140,3 +140,13 @@ deliveries publish one creation. A later reconciliation picks up the rename
 without a notification. Resuming from the creation cursor returns only that rename.
 
 The [offline replay test](../wrapper/tests/changes-replay.test.ts) consumes all 64 requests from the [recorded sync run](../spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json). The recording ends after reading the original user's empty entry list. The test then uses [nine synthetic responses](../wrapper/tests/sync-replay-fixture.ts) for the extra roster and entry checks. After 332 initial records, it observes a creation, a rename, two repairs in one revision and a final removal. Duplicate delivery adds no change. These delivery hints were simulated. The [storage tests](../wrapper/tests/changes-storage.test.ts) cover restart, contention and rollback locally.
+
+To check recovery after missed deliveries and reopening SQLite, build the SDK and run
+`node scripts/check-change-recovery.mjs` on Node 22.13 or later. The
+[recovery check](../scripts/check-change-recovery.mjs) applies the same 80 rounds
+of tag edits to the emulator and to the local mock server with five-item pages.
+A separate reader uses the saved cursor to rebuild the tag names from changes
+alone. After every round it compares those names with the successful writes.
+Every fourth round omits all notifications. Every fifth round closes and
+reopens SQLite before the reader resumes. Multiple edits between observations
+can produce one visible change.
