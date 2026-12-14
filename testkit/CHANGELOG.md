@@ -6,6 +6,7 @@
 
 - Add `createClockifyEmulator` and the `/emulator` export for isolated HTTP tests through injected fetch or a loopback server. The standalone package bundles the SDK permission matcher with checked HTTP outcomes and evidence references.
 - Use the full recorded workspace by default with the 0.12 matcher. Replay compact SDK 0.11 settings with `recordedSettings: "0.11"`. Built-in lock controls carry their own recording format.
+- Identify the bound local caller with a synthetic `GET /user` response on both transports.
 - Model required entry fields, measured lock cutoffs, billable edits, project visibility, empty groups and private summary reports. Unmeasured requests stop with an explicit emulator response.
 - Model a self-assigned draft on a public project, including hours, billability, single-occurrence copies and deletion.
 - Apply supported [list filters](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#filter-local-lists) before pagination. Separate a user's account state from their workspace membership. Decline ambiguous or incomplete projections.

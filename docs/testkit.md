@@ -294,7 +294,12 @@ The [private report controls](../scripts/live/elevation-calendar.mjs) cover seve
 
 The caller’s role, billable rate visibility and whether they own the report matter. Use the caller’s own workspace settings because a manager may receive a different value for `onlyAdminsSeeBillableRates` than the owner. For tests against another user’s report, supply `seed.sharedReports` with its creator’s `userId`, private status and both empty audience lists. The model never shares a report, retrieves a public link or contacts a recipient. See the [four-role tests](../testkit/test/emulator-sharing.test.mjs) for complete request bodies and the recorded permissions available in this version.
 
-Read the `X-Clockify-Emulator` response header. Recognized operations with a valid caller also record the marker in `local.requests`. An `observed` result uses a recorded HTTP outcome. A `synthetic` result comes from a clock control. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
+Read the `X-Clockify-Emulator` response header. Recognized operations with a valid caller also record the marker in `local.requests`. An `observed` result uses a recorded HTTP outcome. A `synthetic` result comes from a clock control or the local caller identity. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
+
+A plain `GET /user` returns the bound local caller’s ID and any seeded name and email.
+This synthetic reply consumes one request. The workspace roster supplies roles separately.
+The emulator rejects other query variants. The predictor does not use the local identity
+as a recorded response or as evidence of a permission.
 
 ### Use multiple callers
 

@@ -30,6 +30,9 @@ assert.equal((await local.fetch(item, { method: "DELETE" })).status, 403);
 
 Pass `local.fetch` to the SDK or call `await local.listen()` for a loopback base URL. The 250 ms delay above is a test choice. Each emulator has its own state, clock, quota and queue of local webhook deliveries. Requests with insufficient evidence or unsupported state transitions receive a synthetic HTTP 501 with `X-Clockify-Emulator: unknown`. They do not change local records.
 
+Use `GET /user` to identify the bound caller. The ID, name and email come from the local roster.
+This synthetic reply has no permission evidence. A workspace role still needs a separate check.
+
 Use `local.asUser(local.fixtures.otherUserId, { settings: local.settings })`
 to get a second caller’s fetch against the same records and clock. Supply that caller’s
 own settings if they differ. Role assignments come from the local roster. Each user

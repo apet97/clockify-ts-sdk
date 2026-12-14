@@ -420,3 +420,28 @@ test("paired invoice and delete operations verify both IDs and preserve the entr
         assert.deepEqual(e.state.entries, before.filter((item) => !ids.includes(item.id)));
     }
 });
+
+test("a local caller can identify itself on either transport without a permission prediction", async (t) => {
+    const e = createClockifyEmulator({ seed: { users: [{ id: "editor", name: "Editor", status: "ACTIVE", roles: [] }] },
+        rateLimit: { limit: 1, windowMs: 1000 } });
+    t.after(() => e.close());
+    const base = await e.listen();
+    const member = e.asUser("editor", { settings: e.settings });
+    assert.equal((await member.fetch("/user?include-accounts=true")).status, 501);
+    assert.equal((await e.fetch("/workspaces")).status, 501);
+    const current = await member.fetch("/user");
+    assert.equal(current.headers.get("X-Clockify-Emulator"), "synthetic");
+    assert.deepEqual(await json(current, 200), { id: member.userId, name: "Editor" });
+    assert.equal((await member.fetch("/user")).status, 429);
+    const primary = await json(fetch(base + "/user"), 200);
+    assert.equal(primary.id, e.userId);
+    assert.ok(primary.email);
+    assert.equal(primary.roles, undefined);
+    assert.equal(e.requests.at(-1).kind, "synthetic");
+    assert.equal(e.requests.at(-1).source, undefined);
+    assert.equal(predictClockifyRequest({ method: "GET", path: "/user" },
+        { userId: e.userId, workspaceId: e.workspaceId, settings: e.settings, role: e.role, plan: "TRIAL" }).http, null);
+    await e.advance(1000);
+    e.state.users.find(row => row.id === member.userId).status = "INACTIVE";
+    assert.equal((await member.fetch("/user")).status, 501);
+});

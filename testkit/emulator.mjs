@@ -229,7 +229,9 @@ export function createClockifyEmulator(options = {}) {
     async function dispatch(method, url, bytes, contentType, actor = primary, signal) {
         const request = { method, path: url.pathname, query: queryObject(url.searchParams) };
         const route = matchRoute(request);
-        if (!route || route.params.workspaceId !== workspaceId) return unknown("Unknown operation or workspace.");
+        const self = route?.action === "users.getCurrentUser" && method === "GET" &&
+            !bytes.length && !Object.keys(request.query).length;
+        if (!route || (!self && route.params.workspaceId !== workspaceId)) return unknown("Unknown operation or workspace.");
         try {
             if (route.action === "expenses.create" || route.action === "expenses.update") {
                 request.body = await expenseForm(bytes, contentType);
@@ -246,6 +248,20 @@ export function createClockifyEmulator(options = {}) {
         const { role, userId, settings } = identity;
         if (users.get(userId) !== actor || !valid(actor, assignment(userId))) {
             return unknown("The local actor or role changed. Bind the caller again.");
+        }
+        const finish = (reply, evidence) => {
+            if (requests.length >= 10000) requests.shift();
+            requests.push({ method, role, userId, path: request.path, status: reply.status, action: route.action,
+                at: clock.now(), kind: reply.headers.get(marker), ...(evidence?.source && { source: evidence.source }),
+                ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }) });
+            return reply;
+        };
+        const quota = () => json(429, { code: 429, message: "Too many requests!" }, {}, "synthetic");
+        if (self) {
+            // A local identity lets clients bind a caller before their first
+            // workspace read. It is not evidence of any workspace permission.
+            const { id, name, email } = state.users.find(row => row.id === userId);
+            return finish(budget.allow() ? json(200, { id, name, email }, {}, "synthetic") : quota());
         }
         const seed = { ...state };
         // A delayed delete can still be visible. Use the last readable entity
@@ -265,7 +281,7 @@ export function createClockifyEmulator(options = {}) {
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const prediction = predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
         let result;
-        const { http, status, reason, code, source } = prediction;
+        const { http, status, reason, code } = prediction;
         // Unsupported projections abstain even when the quota is exhausted.
         // Only commit a prepared mutation after charging its modeled reply.
         const headers = {};
@@ -275,7 +291,7 @@ export function createClockifyEmulator(options = {}) {
         else if (status !== "restricted" && prepared === undefined) {
             result = unknown("No modeled response body or state transition for this request.");
         }
-        else if (!budget.allow()) result = json(429, { code: 429, message: "Too many requests!" }, {}, "synthetic");
+        else if (!budget.allow()) result = quota();
         else if (status === "restricted") result = json(http, { code, message: reason }, {}, "observed");
         else {
             const response = typeof prepared === "function" ? prepared() : prepared;
@@ -293,11 +309,7 @@ export function createClockifyEmulator(options = {}) {
                 if (entryReceipts.size && !actor.receiptSettings) actor.receiptSettings = structuredClone(settings);
             }
         }
-        if (requests.length >= 10000) requests.shift();
-        requests.push({ method, role, userId, path: request.path, status: result.status, action: route.action,
-            at: clock.now(), kind: result.headers.get(marker), ...(source && { source }),
-            ...(prediction.entryReceiptSource && { entryReceiptSource: prediction.entryReceiptSource }) });
-        return result;
+        return finish(result, prediction);
     }
 
     async function localFetch(input, init, actor = primary) {
