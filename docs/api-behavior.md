@@ -148,7 +148,15 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - An entry can be created on an archived project.
 - A project total can disagree with its entries. In a [duplicate comparison](./workspace-evidence.md#visibility-after-a-write)
   all 16 deletions returned 204, but the project went from four minutes to minus four minutes.
-  Verify the individual entries before using a project total to decide whether cleanup succeeded.
+  A [second duplicate comparison](../spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-task-inventory-20261214135147242.json)
+  found no matching entries for any of nine users while the project showed minus five minutes.
+  In a [separate report comparison](../spec/evidence/cassettes/elevation/capabilities-validation-c-measure-project-restored-20261214132232726.json)
+  four one-hour entries were removed and the project later reported minus four hours.
+  In [profile D](./workspace-evidence.md#profile-d), even waiting for the expected total after
+  each write left a project showing minus one hour after the fourth deletion. The owner checked
+  all ten users and found no entries for the project. The [later report check](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214165827872.json)
+  saw zero on every project read, even while the owner’s detailed reports showed four hours.
+  Check the individual entries and the project total before declaring cleanup complete.
 - Milliseconds of `start` and `end` are cut off.
 - Check the end time in a successful stop response. With [Compact duration](./capabilities.md#timer-duration),
   Clockify returned a two-minute interval for 65- and 66-second requests.
