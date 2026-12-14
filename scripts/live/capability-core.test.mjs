@@ -41,7 +41,8 @@ function sandbox(mode, switchKey, testClock) {
         onlyAdminsCreateProject: false, onlyAdminsSeeAllTimeEntries: false,
     });
     const timerMode = switchKey === "timeTrackingMode";
-    let now = Date.parse("2026-12-14T10:00:00Z");
+    const recordedAt = "2026-12-14T10:00:00Z";
+    let now = Date.parse(recordedAt);
     if (timerMode) {
         const file = "../../spec/evidence/cassettes/elevation/capabilities-sweep-reference-start-20261214001644316.json";
         workspaceSettings = JSON.parse(readFileSync(new URL(file, import.meta.url))).rows[0].response.workspaceSettings;
@@ -217,7 +218,7 @@ function sandbox(mode, switchKey, testClock) {
             }
             if (method === "get" && delayedTemplate && target?.id === delayedTemplate && staleTemplateReads > 0) {
                 staleTemplateReads--;
-                return reply({ ...target, template: true });
+                return reply({ ...target, template: !mode.endsWith("-enable") });
             }
             if (timerMode && op.name === "invoiceSettings.get") return reply({});
             if (op.name === "tags.get" && row.case === "core-tag-confirm") {
@@ -247,6 +248,10 @@ function sandbox(mode, switchKey, testClock) {
                 return reply(null, 204);
             }
             if (method === "updateTemplate") {
+                if (body.isTemplate && !delayedTemplate && ["late-enable", "missing-enable"].includes(mode)) {
+                    delayedTemplate = project.id;
+                    staleTemplateReads = mode === "late-enable" ? 2 : 3;
+                }
                 if (!body.isTemplate && !delayedTemplate && ["stale-template", "unchanged-template"].includes(mode)) {
                     delayedTemplate = project.id;
                     staleTemplateReads = mode === "stale-template" ? 1 : 2;
@@ -268,7 +273,7 @@ function sandbox(mode, switchKey, testClock) {
     const ctx = { clients, workspace, workspaceId, ids, users, prefix: "zz-sdk-test-20261213090909000-",
         teamManagerCreation: false, managerEntryVisibility: "public", kiosk: false,
         project: (value) => value?.forceProjects !== undefined ? structuredClone(value) : projection.clean(value),
-        observations: () => structuredClone({ rows, feature: mode === "clock-verify" ? "capabilities-validation" : "capabilities",
+        observations: () => structuredClone({ rows, recordedAt, feature: mode === "clock-verify" ? "capabilities-validation" : "capabilities",
             settings: profiles }),
         setGuard(value) { guard = value; }, mark(name, data) { marker = { case: name, ...data }; },
         calls: () => rows.length, last: () => rows.at(-1) };
@@ -913,6 +918,23 @@ test("owner setup waits for the same new project after missing reads", async () 
     assert.ok(reads.every(r => r.role === "owner" && r.action === "projects.get" &&
         r.request.path.endsWith("/" + rows[first - 1].response.id)));
     clean();
+});
+
+test("a template source must become visible before cloning and never needs a repeated enabling write", async () => {
+    for (const mode of ["late-enable", "missing-enable"]) {
+        const { run, rows, clean } = sandbox(mode);
+        if (mode === "late-enable") await run();
+        else await assert.rejects(run(), /unexpected_core_fixture/);
+        const enable = rows.findIndex(r => r.action === "projects.updateTemplate" && r.response?.template);
+        assert.ok(enable > 0);
+        const id = rows[enable].response.id;
+        const reads = rows.slice(enable + 1, enable + 4);
+        assert.ok(reads.every(r => r.action === "projects.get" && r.role === "owner" && r.response.id === id));
+        assert.deepEqual(reads.map(r => r.response.template), [false, false, mode === "late-enable"]);
+        assert.equal(rows.filter(r => r.action === "projects.updateTemplate" && r.response.id === id && r.response.template).length, 1);
+        assert.equal(rows.some(r => r.action === "projects.createFromTemplate"), mode === "late-enable");
+        clean();
+    }
 });
 
 test("a template flag can lag its clear without a second update or an unverified membership probe", async () => {

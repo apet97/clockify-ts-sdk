@@ -351,9 +351,18 @@ async function templateAndMembership(ctx, role, group) {
         await projectFixture(ctx, label + "-" + method.toLowerCase(), async (ref, read) => {
             if (method === "setMembers") {
                 const enable = { ...ref, isTemplate: true };
-                await probe(role, "projects.updateTemplate", enable, { ...state, template: false });
-                if (!ok(ctx.last())) await owner.projects.updateTemplate(enable);
-                check(await read(), { template: true });
+                const result = await probe(role, "projects.updateTemplate", enable, { ...state, template: false });
+                const enabled = ok(ctx.last()) ? result : await owner.projects.updateTemplate(enable);
+                check(enabled, { id: ref.projectId, workspaceId: ctx.workspaceId, template: true });
+                // D returned the new flag on PATCH, then the old flag twice.
+                // Check the same verified project again. Never repeat the edit.
+                let source = await read();
+                for (const delay of [1000, 3000]) {
+                    if (source.template !== false) break;
+                    await wait(delay);
+                    source = await read();
+                }
+                check(source, { template: true });
                 const name = label + "-clone";
                 const clone = await probe(role, "projects.createFromTemplate", {
                     name, templateProjectId: ref.projectId, isPublic: true,
