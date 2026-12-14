@@ -55,6 +55,7 @@ const routes = [
     ["reports.weekly", "POST", "/reports/weekly"],
     ["auditLogReport.search", "POST", "/audit-log"],
     ["tasks.create", "POST", "/projects/{projectId}/tasks"],
+    ["tasks.list", "GET", "/projects/{projectId}/tasks"],
     ["tasks.get", "GET", "/projects/{projectId}/tasks/{taskId}"],
 ].map(([name, method, path]) => ({ sdk: "client." + name, method, path: root + path, operationId: name }));
 const actionFor = operationIndex(routes);
@@ -319,6 +320,63 @@ async function compareBody(action, observed, predicted) {
     assert.equal(check.results.transport, true);
     return check;
 }
+
+test("a correct GET status can conceal a different project or task duration", async () => {
+    const owner = call("workspaces.get", { response: { ...snapshot.response, featureSubscriptionType: "TRIAL" } });
+    const taskId = "4".padStart(24, "0");
+    const create = call("projects.create", { status: 201,
+        response: { id: project, workspaceId, public: true, name: "New", duration: "PT0S" } });
+    create.request.body = { name: "New", isPublic: true };
+    const add = call("tasks.create", { status: 201,
+        response: { id: taskId, projectId: project, status: "ACTIVE", name: "Testing", duration: "PT0S" } });
+    add.request.body = { name: "Testing" };
+    const projectTotal = call("projects.get", { response: { id: project, duration: "PT4M" } });
+    const taskTotal = call("tasks.get", { response: { id: taskId, projectId: project, duration: "PT1M" } });
+    taskTotal.request.path = taskTotal.request.path.replace("{taskId}", taskId);
+    const code = { headers: { "X-Clockify-Emulator": "observed" } };
+    let reply = { id: taskId, duration: "PT0S" };
+    const model = { createClockifyEmulator: () => {
+        const requests = [];
+        return { requests, fetch: async path => {
+            if (!path.endsWith(project) && !path.endsWith(taskId)) return noTransport().fetch();
+            const task = path.endsWith(taskId);
+            requests.push({ action: task ? "tasks.get" : "projects.get", source });
+            return Response.json(task ? reply : { id: project, duration: "PT0S" }, code);
+        } };
+    } };
+    const rows = await collect([owner, roster, create, add, projectTotal, taskTotal], { model });
+    for (const item of rows.slice(-2)) {
+        assert.equal(item.results.transport, true);
+        assert.equal(item.results.fields, false);
+        assert.deepEqual(item.differingFields, ["duration"]);
+    }
+    // A projected null does not erase a confirmed total. Replay with a transport
+    // that reads the last known task, without access to the current GET result.
+    const listed = call("tasks.list", { response: [{ ...add.response, duration: null }] });
+    const seeded = { createClockifyEmulator: ({ seed }) => {
+        const requests = [];
+        return { requests, fetch: async path => {
+            if (!path.endsWith(taskId)) return noTransport().fetch();
+            requests.push({ action: "tasks.get", source });
+            return Response.json(seed.tasks[0], code);
+        } };
+    } };
+    const projected = await collect([owner, roster, create, add, listed, { ...taskTotal, response: add.response }],
+        { model: seeded });
+    assert.equal(projected.at(-1).results.fields, true);
+    reply = { id: taskId, duration: null };
+    const hidden = await collect([owner, roster, create, add, { ...taskTotal,
+        response: { id: taskId, projectId: project, duration: null } }], { model });
+    assert.equal(hidden.at(-1).results.fields, true);
+    reply = { id: project, duration: "PT1M" };
+    const wrong = await collect([owner, roster, create, add, taskTotal], { model });
+    assert.deepEqual(wrong.at(-1).differingFields, ["id"]);
+    const unknown = await collect([owner, roster, projectTotal], { model });
+    assert.equal(typeof unknown.at(-1).results.fields, "string");
+    const masked = await collect([owner, roster, create, { ...projectTotal,
+        response: { id: project, duration: "redacted" } }], { model });
+    assert.equal(typeof masked.at(-1).results.fields, "string");
+});
 
 test("field agreement detects edits of the wrong target without comparing fresh IDs", async () => {
     const wrong = "4".padStart(24, "0");

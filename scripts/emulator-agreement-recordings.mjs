@@ -195,7 +195,9 @@ function remember(state, action, row, run, index) {
                 (!compact(raw) || profile.recordedSettings === "0.11");
             if (!confirmed) state.entryReceipts.clear();
             state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, confirmed,
-                currencyId: singleUsd ? response.currencies[0].id : undefined, createdClients: new Set() };
+                currencyId: singleUsd ? response.currencies[0].id : undefined, createdClients: new Set(),
+                createdProjects: same && confirmed ? current.createdProjects : new Set(),
+                createdTasks: same && confirmed ? current.createdTasks : new Map() };
         } else if (same) {
             // The owner and this actor can receive different values for
             // the same workspace flag. Use a complete, prior response by
@@ -209,6 +211,21 @@ function remember(state, action, row, run, index) {
         return;
     }
     const [family, verb] = action.split(".");
+    // A prior GET of an existing project cannot establish a complete
+    // time history. Start comparing totals only for new local targets.
+    if (status === 201 && state.workspace?.confirmed && id(response?.id) &&
+        typeof response.name === "string" && response.name && !["redacted", "Example"].includes(response.name) &&
+        response.name === request.body?.name) {
+        const { workspaceId, createdProjects, createdTasks } = state.workspace;
+        const root = "/workspaces/" + workspaceId + "/projects";
+        if (action === "projects.create" && request.path === root && response.workspaceId === workspaceId) {
+            createdProjects.add(response.id);
+        }
+        if (action === "tasks.create" && createdProjects.has(response.projectId) &&
+            request.path === root + "/" + response.projectId + "/tasks") {
+            createdTasks.set(response.id, response.projectId);
+        }
+    }
     if (action === "clients.create" && role === "owner" && status === 201 && id(response?.id) &&
         state.workspace && response.workspaceId === state.workspace.workspaceId && response.archived === false &&
         typeof response.name === "string" && response.name === request.body?.name) state.workspace.createdClients.add(response.id);
@@ -316,11 +333,19 @@ function remember(state, action, row, run, index) {
             }
         }
         if (family === "tasks") {
+            // Null in a list is a projection of an untimed task. It does not
+            // overwrite the last detail duration from the same project.
+            const prior = objects.get(item.id);
+            if (verb === "list" && item.duration === null && prior?.duration === "PT0S" &&
+                item.projectId === prior.projectId) {
+                objects.set(item.id, { ...item, duration: prior.duration });
+            } else objects.set(item.id, item);
             // Redaction can omit assignees. After an assignment request,
             // absence from a later DTO cannot prove the task is open again.
             if (assignedTask(request.body) || assignedTask(item)) state.unverifiedTasks.add(item.id);
             else if (item.assigneeId === null && [item.assigneeIds, item.userGroupIds].every(ids =>
                 Array.isArray(ids) && !ids.length)) state.unverifiedTasks.delete(item.id);
+            continue;
         }
         objects.set(item.id, action === "timeEntries.listForUser" ? timerRead(state, row, item) : item);
     }
@@ -599,13 +624,27 @@ async function transport(model, action, request, context, workspace, pathParams)
     if (kind !== "observed") return { reason: "synthetic-transport" };
     const requestLog = emulator.requests.at(-1);
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
-    const compareBody = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany" ||
+    const { projectId, taskId } = pathParams;
+    const totalTarget = action === "projects.get" && workspace.createdProjects.has(projectId) &&
+        context.seed.projects.some(item => item.id === projectId) ? projectId :
+        action === "tasks.get" && workspace.createdTasks.get(taskId) === projectId &&
+        context.seed.tasks.some(item => item.id === taskId && item.projectId === projectId) ? taskId : undefined;
+    const compareBody = totalTarget || ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany" ||
         action === "expenseCategories.list" || action.startsWith("customFields.") ||
         action === "expenses.get" || action.startsWith("scheduling.") || drafts.has(action);
     const text = ok(response.status) && compareBody ? await response.text() : "";
-    return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null,
+    return { http: response.status, source: requestLog.source, totalTarget, body: text ? JSON.parse(text) : null,
         entryReceiptSource: requestLog.entryReceiptSource,
         lastPage: response.headers.get("Last-Page") };
+}
+
+function durationDifferences({ totalTarget, body }, { response }) {
+    if (!id(response?.id) || (response.duration !== null &&
+        (typeof response.duration !== "string" || !/^PT[0-9HMS.]+$/.test(response.duration)))) return;
+    const differences = [];
+    if (response.id !== totalTarget || body?.id !== totalTarget) differences.push("id");
+    if (body?.duration !== response.duration) differences.push("duration");
+    return differences;
 }
 
 function invoiceDifferences(action, trial, row) {
@@ -878,7 +917,8 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             else if (kind === "request" && !prediction.entity) unmodeled = "unmodeled-request-or-target";
             else unmodeled = "no-matching-context";
         }
-        if (ok(row.status) && trial.http) trial.differences = reports.has(action) ?
+        if (trial.totalTarget && ok(row.status) && ok(trial.http)) trial.differences = durationDifferences(trial, row);
+        else if (ok(row.status) && trial.http) trial.differences = reports.has(action) ?
             reportDifferences(action, trial, row) : drafts.has(action) ?
                 invoiceDifferences(action, trial, row) : fieldDifferences(action, trial.body, row.response);
         yield {

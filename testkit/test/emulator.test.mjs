@@ -18,6 +18,17 @@ const json = async (response, expected) => {
     return result.json();
 };
 
+test("a new task has a zero duration on create and detail, but null in the list", async () => {
+    const local = createClockifyEmulator();
+    const path = "/projects/" + local.fixtures.projects.public.id + "/tasks";
+    const task = await json(submit(local, path, { name: "Planning" }), 201);
+    assert.equal(task.duration, "PT0S");
+    const listed = await json(get(local, path + "?page-size=50"), 200);
+    assert.equal(listed.find(row => row.id === task.id).duration, null);
+    const detail = await json(get(local, path + "/" + task.id), 200);
+    assert.equal(detail.duration, "PT0S");
+});
+
 test("assigned tasks cannot borrow an unassigned request or nested project control", async () => {
     const e = createClockifyEmulator();
     const projectId = e.fixtures.projects.public.id;

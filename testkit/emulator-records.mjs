@@ -104,7 +104,10 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         if (projects && role !== "owner") rows = rows.filter((project) => project.public ||
             project.memberships?.some((m) => m.userId === userId && m.membershipStatus === "ACTIVE"));
         if (projects) rows = rows.map((row) => present(withDuration(row)));
-        if (tasks) rows = rows.filter((task) => task.projectId === params.projectId);
+        // An untimed task shows PT0S on create and detail, but null in lists.
+        // Keep the stored value intact for a later GET.
+        if (tasks) rows = rows.filter((task) => task.projectId === params.projectId)
+            .map((task) => task.duration === "PT0S" ? { ...task, duration: null } : task);
         if ((missingStatus || (hidden && tasks)) && rows.length) return; // The measured hidden task list was empty.
         rows = listed(rows, query);
         if (!rows) return;
