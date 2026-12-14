@@ -109,6 +109,11 @@ Use `{ outcome: "not-applied" }` only after confirming the write never took effe
 
 ## Verification
 
+After `npm run build`, run `make workflow-parity` to [compare all three clients](../scripts/check-workflow-parity.mjs)
+on one local emulator. The test checks complete permission answers, compares the plan ID,
+runs an MCP preview and confirmation, then applies a second SDK plan through the CLI.
+A fresh CLI process reopens the journal and makes no additional write.
+
 For a completed, projectless entry, the planner reads the current `billable` value and compares it with the full replacement. It derives `changesBillable`, including when loading a serialized plan. Neither a stale flag nor a claimed actor overrides a verified owner and body. Supply the caller's ID and the known approval state. When member edits are disabled, the two manager roles also need `entity.managerBillableEdit` from the role settings. See the [billable controls](./capabilities.md#billable-status-on-an-existing-entry).
 
 Fresh comparisons with [all roles enabled](../spec/evidence/cassettes/elevation/capabilities-validation-billable-everyone-20261213082450108.json), [member edits disabled](../spec/evidence/cassettes/elevation/capabilities-validation-billable-managers-20261213082326614.json), [only the owner enabled](../spec/evidence/cassettes/elevation/capabilities-validation-billable-admins-only-20261213082216657.json) and [initially billable entries](../spec/evidence/cassettes/elevation/capabilities-validation-billable-from-true-20261213091401505.json) matched all 32 edit predictions. The [plan tests](../wrapper/tests/testkit-plan-billable.test.ts) replay the 28 accepted replacements and check that the four restricted plans stop before dispatch. Two owner replays use an earlier read of the same untagged entry, because the second read changed `tagIds` from `null` to `[]`. The tests check both representations.
