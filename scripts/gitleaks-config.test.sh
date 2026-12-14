@@ -48,6 +48,10 @@ mkdir -p "${work}/spec/evidence"
 printf '{"h": "%s"}\n' "${hex}" >"${work}/spec/evidence/live-evidence-currentness.json"
 expect "digest inside an attestation file is quiet" quiet "${work}/spec/evidence/live-evidence-currentness.json"
 
+mkdir -p "${work}/docs"
+printf '{"h": "%s"}\n' "${hex}" >"${work}/docs/live-evidence-currentness.json"
+expect "digest in the historical attestation path is quiet" quiet "${work}/docs/live-evidence-currentness.json"
+
 printf 'CLOCKIFY_API_KEY=%s\n' "${hex}" >"${work}/leak.env"
 expect "same digest as a credential elsewhere is reported" reported "${work}/leak.env"
 

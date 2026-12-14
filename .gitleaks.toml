@@ -28,6 +28,10 @@ paths = [
     # fixed templates of hashes and timestamps. No code path puts a credential
     # in them.
     '''spec/evidence/live-evidence-currentness\.json''',
+    # Historical location of the same generated digest manifest. The file was
+    # moved under spec/evidence; gitleaks scans old commits too, so retain the
+    # narrow path exclusion for its former location.
+    '''docs/live-evidence-currentness\.json''',
     '''spec/evidence/live-evidence-campaign-receipt\.json''',
     '''spec/evidence/live-evidence-manifest\.json''',
     # Negative-test fixtures. That suite asserts the MCPB bundler REFUSES to
