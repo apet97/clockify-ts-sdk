@@ -130,7 +130,7 @@ function appendSeed(mock, seed) {
 export function seedWorkspace({
     role, profile = "a", scenarios = [], reportRounding, lockSchedule, customFieldType,
     now = "2026-12-16T12:00:00Z", workspaceId = id("1"), userId = id("2"), seed = {},
-} = {}) {
+} = {}, listener) {
     const rounding = roundingProfiles.get(reportRounding);
     if (reportRounding !== undefined && !rounding) throw new TypeError("Unknown report rounding profile.");
     if (!Array.isArray(scenarios) || scenarios.some((name) => !SCENARIO_NAMES.includes(name))) {
@@ -178,7 +178,7 @@ export function seedWorkspace({
         workspaceId, userId, roleProfile: { role, profile, now, matrix, lockSnapshot: snapshot, entryField, scenarioSettings },
         exactLastPage: true,
         userTimeZone: dst ? "America/Los_Angeles" : "UTC", entryListWindow: dst ? "user_wall_clock" : "instant",
-    });
+    }, listener);
     const { state, workspace } = mock;
     state.scenarios = Object.freeze([...selected]);
     const own = state.entries.find((row) => row.id === FX.entries.own.id);

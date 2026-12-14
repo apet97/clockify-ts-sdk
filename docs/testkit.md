@@ -2,6 +2,63 @@
 
 Build with `npm run build -w testkit` and run `node examples/testkit.mjs`. The [example](../examples/testkit.mjs) records one request against a loopback server, closes the listener, replays the request, and checks that no rows remain. See the [package README](../testkit/README.md) to install the tarball in a separate project.
 
+## Emulate a workspace
+
+Use `createClockifyEmulator` for tests that change a workspace and inspect it again. Use `seedWorkspace` for the original named scenarios and `createReplay` to replay a specific recording in order. The [agreement report](./emulator-agreement.md) measures the emulator against the [role matrix](../spec/evidence/role-access-matrix.json) and the [registered recordings](../spec/evidence/live-probe-ledger.json). It counts unanswered requests in coverage and separates held-out results from agreement with training data.
+
+```js
+import assert from "node:assert/strict";
+import { createClockifyEmulator, emulatorSettings } from "@apet97/clockify115-testkit/emulator";
+
+const local = createClockifyEmulator({
+    role: "member",
+    settings: { ...emulatorSettings(), forceDescription: true },
+});
+const entries = "/workspaces/" + local.workspaceId + "/time-entries";
+const minute = { start: "2026-12-01T09:00:00Z", end: "2026-12-01T09:01:00Z" };
+const create = (input) => local.fetch(entries, { method: "POST", body: JSON.stringify(input) });
+assert.equal((await create(minute)).status, 400);
+assert.equal((await create({ ...minute, description: "Estimate" })).status, 201);
+assert.equal(local.requests.at(-1).kind, "observed");
+```
+
+Each instance represents one API caller in one workspace. It defaults to an owner on the measured trial profile, with an API key as the credential type. No key is read. Pass `fetch: local.fetch` to the SDK. For an HTTP-only client, use the URL returned by `await local.listen()` and close it with `await local.close()` in a finally block. The [end-to-end example](../examples/emulator.mjs) uses an injected fetch and the SDK webhook receiver.
+
+`emulatorSettings()` returns a fresh copy of the [unlocked settings](../spec/evidence/cassettes/elevation/capabilities-baseline-20261213022839566.json). A supplied `settings` object replaces the whole snapshot. Supply separate role controls in `scope` when needed. These include `teamManagerCreation`, `managerBillableEdit`, `managerEntryVisibility` and `managedUser`. The local fixture starts with `kiosk: false`. Never infer a missing manager grant from a role name. The original seed data supplies an active public project and a task on it. The emulator starts with two completed entries without projects and no visible custom fields.
+
+- Set `forceProjects`, `forceTasks`, `forceTags` and `forceDescription` on the settings copy. The [field controls](./capabilities.md) exercised required tasks together with required projects. Use `scenarios: ["required-custom-fields"]` and a `customFieldType` for one visible field. A timer can start with a missing value and fail when stopped. The failed stop leaves the original timer running.
+- Use `scenarios: ["locked"], lockSchedule: "weekly"` or another [recorded lock schedule](#select-a-workspace). The emulator compares the entry start with the recorded cutoff. Advancing the local clock never recalculates a historical cutoff.
+- With `scenarios: ["approved"]`, read `local.fixtures.entries.other.id`. All four roles could read the [approved, billable project task entry](../spec/evidence/cassettes/elevation/capabilities-approved-entry-20261213052620101.json). An unchanged PUT was refused. A changed description falls outside that control.
+- For a decision without changing state, call `predictClockifyResponse(action, context)` with the SDK’s [capability context](./capabilities.md). For a wire request, use `predictClockifyRequest({ method, path, query, body }, { role, settings, workspaceId, userId, seed, scope })`. The path contains actual fixture IDs. The predictor derives facts from the input and known local records. Supply the original profile and case for a historical permission lookup, separately from current workspace settings.
+
+The predictors return `status`, `http`, `code` and a source when available. They preserve the bundled SDK's match details and recovery advice. A null HTTP status means the model lacks an observed HTTP answer. Even a documented plan restriction does not establish a particular server status. `emulatorEvidence().sources` lists recording paths and SHA-256 digests. The packaged model needs no repository checkout, live connection or external SDK installation.
+
+The HTTP transport models resource creation, reading, editing and deletion for measured clients, tags, projects and tasks. It also supports selected completed entry, timer, batch, workspace, user, approval-related entry, list and webhook requests. Generated IDs, fixture data and simulated response bodies are local. A supported permission alone cannot supply an unmeasured response body or transition.
+
+Project creation requires an explicit `isPublic: true` in the observed request. Only the owner's public project setups measured an explicit `billable` flag. Project durations sum completed entries in the local state, including zero after the last deletion. Supply the complete entry set in `seed.entries` when checking a project total. Where the member project status controls are available, `onlyAdminsSeeProjectStatus: true` hides the duration on member project reads, project creates and individual task reads and writes. The measured task list was empty, so a populated list in that case gets an unknown result.
+
+Weekly report admission uses the measured seven-day range with an inclusive end to the millisecond. A one-day weekly request can fail despite identical role and project facts. Use the request predictor to check the range as well as access.
+
+The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
+
+Read the `X-Clockify-Emulator` response header or `local.requests.at(-1).kind`. An `observed` result uses a recorded HTTP outcome. A `synthetic` result comes from a clock control. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
+
+### Clock, quotas and visibility
+
+Call `local.now()` for epoch milliseconds and `await local.advance(ms)` to advance by a nonnegative integer. Wall time and real sleeps have no effect. The default [request counts](./api-behavior.md#errors-and-limits) are 30 per hour for Free, 20 per second for Trial through Pro and 50 per second for Enterprise or an add-on token. A quota setting grants no permissions. One emulator uses one rolling window for modeled requests. A request over budget returns a synthetic 429 before mutation. Set `rateLimit: false` for a long functional test, or pass `rateLimit: { limit: 2, windowMs: 1000 }` to force the boundary. The window algorithm and response body are test choices.
+
+Writes normally become visible immediately. Set `visibilityDelayMs: { clients: 1000, tags: 250 }` for a deterministic stress test. Independent overrides also work on `projects`, `tasks` and `timeEntries`. With an override, direct and list reads see the previous version through a create, change or delete until the configured delay expires. A newly created record that has not appeared yet returns a synthetic 400 with code 501. The [external migration report](./api-behavior.md#errors-and-limits) describes a transient miss up to a second after client creation. Its figures are separate from the local measurements.
+
+For a package with [stamped visibility recordings](./emulator-agreement.md), set `readAfterWrite: "upper-bound"`. Each resource cycles through its own measured create samples in recording order. The mode affects creates only. Explicit per-resource delays take precedence. The option fails when the package has no completed timing run.
+
+`emulatorEvidence().timing` links each capture to its samples and zero-based row numbers. `parseReadAfterWrite(recording)` checks a completed capture and extracts the same intervals. The lower bound is zero if the first GET found the new record. Otherwise it is the dispatch time of the last missed GET minus the receipt time of the POST. The upper bound is the receipt time of the first confirmed GET minus the receipt time of the POST. That includes pacing, network travel and response handling. Replaying the upper bound exercises a conservative wait. The observations cannot identify an exact server propagation delay or a probability distribution.
+
+### Local webhooks
+
+Register `NEW_TAG` with the workspace webhook route and pass `onWebhook(request)` to the emulator. The handler receives a local Request and returns a Response. The registered URL remains inert. The [delivery recording](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213051338138.json) confirms this event, its payload and one successful status. The [retry recording](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213050547452.json) includes a RETRYING status.
+
+After creating a tag, call `await local.advance(0)` to deliver its original payload. Each attempt carries the local hook token, `Clockify-Webhook-Event-Type` and a fresh `Idempotency-Key`. A missing handler behaves like an unreachable receiver. A failed attempt schedules one retry after 34 seconds by default, the low end of the [reported range](./api-behavior.md#webhooks). Configure a sequence such as `webhookRetryMs: [100, 500]`, or use an empty array to disable retries. The schedule is synthetic. Inspect `local.events` for individual attempts and the webhook status and log routes for the latest outcome. Deleting a hook cancels queued deliveries.
+
 ## Select a workspace
 
 ```ts

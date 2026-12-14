@@ -1,0 +1,296 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import {
+    createClockifyEmulator, emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse,
+} from "../index.mjs";
+
+const minute = { start: "2026-12-01T10:00:00Z", end: "2026-12-01T10:01:00Z", description: "Evidence review" };
+const path = (e, resource) => "/workspaces/" + e.workspaceId + resource;
+const submit = (e, resource, body, method = "POST") =>
+    e.fetch(path(e, resource), { method, ...(body !== undefined && { body: JSON.stringify(body) }) });
+const get = (e, resource) => e.fetch(path(e, resource));
+const json = async (response, expected) => {
+    const result = await response;
+    assert.equal(result.status, expected, await result.clone().text());
+    return result.json();
+};
+
+test("the admission model identifies its registered sources without shipping request bodies", () => {
+    const receipt = emulatorEvidence();
+    const ledger = JSON.parse(readFileSync(new URL("../../spec/evidence/live-probe-ledger.json", import.meta.url)));
+    const byName = new Map(ledger.elevation.runs.map((run) => [run.cassette, run]));
+    assert.ok(receipt.cases > 0 && receipt.historicalScenarios > 0);
+    for (const { file, sha256 } of receipt.sources) {
+        if (!file.endsWith("role-access-matrix.json")) {
+            const run = byName.get(file);
+            assert.ok(run && !run.feature.includes("validation"));
+            assert.doesNotMatch(file, /holdout|reports-measures-subjects-verify/);
+            assert.equal(run.sha256, sha256);
+        }
+        const bytes = readFileSync(new URL("../../" + file, import.meta.url));
+        assert.equal(createHash("sha256").update(bytes).digest("hex"), sha256);
+    }
+    receipt.sources.length = 0;
+    assert.ok(emulatorEvidence().sources.length > 0);
+    const context = { role: "member", plan: "TRIAL", tokenType: "apiKey", region: "global",
+        historical: { profile: "a", case: "entry.delete_in_approved_week" } };
+    const blocked = predictClockifyResponse("timeEntries.delete", context);
+    assert.equal(blocked.http, 403);
+    assert.equal(blocked.code, 4005);
+    assert.match(blocked.source, /role-access-matrix\.json#a\/member\/entry.delete_in_approved_week$/);
+    assert.equal(predictClockifyResponse("timeEntries.delete", { ...context, settings: emulatorSettings() }).http, null);
+});
+
+test("admission requires the role, settings, target state and operation to agree", () => {
+    const input = { method: "DELETE", path: "/workspaces/work/projects/source/tasks/first" };
+    const local = { role: "owner", userId: "owner-id", workspaceId: "work", settings: emulatorSettings(), seed: {
+        projects: [{ id: "source", archived: false, public: true }],
+        tasks: [{ id: "first", projectId: "source", status: "ACTIVE" }],
+    } };
+    const denied = predictClockifyRequest(input, local);
+    assert.equal(denied.action, "tasks.delete");
+    assert.equal(denied.http, 400);
+    assert.equal(denied.code, 501);
+    assert.match(denied.reason, /active task/i);
+    assert.equal(predictClockifyRequest(input, { ...local, role: "member" }).http, 403);
+    local.seed.tasks[0].status = "DONE";
+    assert.equal(predictClockifyRequest(input, local).http, 200);
+    for (const changed of [{ seed: {} }, { workspaceId: "elsewhere" }, { role: "missing" }, { settings: {} }]) {
+        const result = predictClockifyRequest(input, { ...local, ...changed });
+        assert.equal(result.status, "unknown");
+        assert.equal(result.http, null);
+    }
+    local.seed.tasks[0].projectId = "elsewhere";
+    assert.equal(predictClockifyRequest(input, local).status, "unknown");
+});
+
+test("an incomplete weekly request cannot borrow a full report's permission result", () => {
+    const entity = { role: "owner", userId: "actor", workspaceId: "work", settings: emulatorSettings(),
+        seed: { projects: [{ id: "public", archived: false, public: true }] } };
+    const body = { users: { ids: ["actor"] }, projects: { contains: "CONTAINS", ids: ["public"] },
+        amountShown: "HIDE_AMOUNT", dateRangeStart: "2026-12-06T00:00:00Z", dateRangeEnd: "2026-12-06T23:59:59.999Z" };
+    const request = { method: "POST", path: "/workspaces/work/reports/weekly", body };
+    assert.equal(predictClockifyRequest(request, entity).http, null);
+    body.dateRangeEnd = "2026-12-12T23:59:59.999Z";
+    assert.equal(predictClockifyRequest(request, entity).http, 200);
+});
+
+test("team manager creation uses the independent UI grant and no refusal creates a record", async () => {
+    const settings = {
+        ...emulatorSettings(), onlyAdminsCreateProject: true, onlyAdminsCreateTask: true, onlyAdminsCreateTag: true,
+        entityCreationPermissions: {
+            whoCanCreateProjectsAndClients: "ADMINS", whoCanCreateTags: "ADMINS", whoCanCreateTasks: "ADMINS",
+        },
+    };
+    const e = createClockifyEmulator({ role: "team_manager", settings, scope: { teamManagerCreation: false } });
+    const before = structuredClone(e.state.tags);
+    assert.equal((await submit(e, "/tags", { name: "QA" })).status, 403);
+    assert.deepEqual(e.state.tags, before);
+    e.scope.teamManagerCreation = true;
+    const tag = await json(submit(e, "/tags", { name: "QA" }), 201);
+    assert.equal(tag.name, "QA");
+    assert.equal(e.state.tags.length, before.length + 1);
+    assert.equal(e.requests[0].kind, "observed");
+    assert.notEqual(e.requests[0].source, e.requests[1].source);
+});
+
+test("unknown operations, incomplete settings and unmeasured writes never reach a permissive mock", async () => {
+    const e = createClockifyEmulator({ settings: {} });
+    const initial = structuredClone(e.state);
+    for (const response of [
+        await submit(e, "/projects", { name: "Example" }),
+        await e.fetch("/workspaces/elsewhere/tags", { method: "POST", body: JSON.stringify({ name: "Example" }) }),
+        await e.fetch("/workspaces/" + e.workspaceId + "/users", { method: "POST", body: "{}" }),
+        await e.fetch("/not-a-route", { headers: { "x-mock-status": "200" } }),
+    ]) {
+        assert.equal(response.status, 501);
+        assert.equal(response.headers.get("X-Clockify-Emulator"), "unknown");
+    }
+    assert.deepEqual(e.state, initial);
+});
+
+test("loopback and injected fetch share the same state and role restrictions", async (t) => {
+    const e = createClockifyEmulator({ role: "member" });
+    t.after(() => e.close());
+    const base = await e.listen();
+    const created = await json(fetch(base + path(e, "/tags"), {
+        method: "POST", body: JSON.stringify({ name: "Referenced" }),
+    }), 201);
+    const route = "/tags/" + created.id;
+    assert.deepEqual(await json(get(e, route), 200), created);
+    const denied = await fetch(base + path(e, route), { method: "DELETE", headers: { "x-mock-status": "204" } });
+    assert.equal(denied.status, 403);
+    assert.equal((await json(get(e, route), 200)).name, "Referenced");
+    assert.deepEqual(e.requests.map((r) => r.status), [201, 200, 403, 200]);
+});
+
+test("archive and completion are separate transitions and a task inherits its project’s billable flag", async () => {
+    const e = createClockifyEmulator();
+    const project = await json(submit(e, "/projects", { isPublic: true, name: "Migration" }), 201);
+    assert.equal(project.template, false);
+    const projectPath = "/projects/" + project.id;
+    const task = await json(submit(e, projectPath + "/tasks", { name: "Audit" }), 201);
+    assert.equal(task.billable, true);
+    const taskPath = projectPath + "/tasks/" + task.id;
+    assert.equal((await submit(e, taskPath, undefined, "DELETE")).status, 400);
+    const done = await json(submit(e, taskPath, { name: task.name, status: "DONE" }, "PUT"), 200);
+    assert.deepEqual(await json(submit(e, taskPath, undefined, "DELETE"), 200), done);
+    assert.equal((await submit(e, projectPath, undefined, "DELETE")).status, 400);
+    const archived = await json(submit(e, projectPath, { isPublic: true, name: project.name, archived: true }, "PUT"), 200);
+    assert.equal(archived.public, true);
+    assert.equal(archived.billable, false);
+    assert.deepEqual(await json(submit(e, projectPath, undefined, "DELETE"), 200), archived);
+    assert.equal(e.state.projects.some((p) => p.id === project.id), false);
+});
+
+test("project totals drop stale cached durations and count local completed entries only", async () => {
+    const project = { id: "local", name: "Review", archived: false, public: true, duration: "PT2H" };
+    const e = createClockifyEmulator({ seed: { projects: [project] } });
+    const path = "/projects/local";
+    assert.equal((await json(get(e, path), 200)).duration, "PT0S");
+    await json(submit(e, "/time-entries", { ...minute, projectId: project.id }), 201);
+    assert.equal((await json(get(e, path), 200)).duration, "PT1M");
+    const body = { name: "After review", isPublic: true, archived: false };
+    assert.equal((await json(submit(e, path, body, "PUT"), 200)).duration, "PT1M");
+    assert.equal(project.duration, "PT2H");
+});
+
+test("an owner can create a nonbillable public project and its task inherits that value", async () => {
+    const e = createClockifyEmulator();
+    const body = { name: "Volunteer", billable: false, isPublic: true };
+    const project = await json(submit(e, "/projects", body), 201);
+    assert.equal(project.billable, false);
+    const task = await json(submit(e, "/projects/" + project.id + "/tasks", { name: "Outreach" }), 201);
+    assert.equal(task.billable, false);
+    const member = createClockifyEmulator({ role: "member" });
+    const before = member.state.projects.length;
+    assert.equal((await submit(member, "/projects", body)).status, 501);
+    assert.equal(member.state.projects.length, before);
+});
+
+test("an approved entry is readable, an unchanged replacement is refused and an unmeasured edit abstains", async () => {
+    for (const role of ["owner", "team_manager", "project_manager", "member"]) {
+        const e = createClockifyEmulator({ role, scenarios: ["approved"] });
+        const route = "/time-entries/" + e.fixtures.entries.other.id;
+        const original = await json(get(e, route), 200);
+        assert.notEqual(original.userId, e.userId);
+        const { description, billable, projectId, taskId, tagIds, type, timeInterval: { start, end } } = original;
+        const same = { description, billable, projectId, taskId, tagIds, type, start, end };
+        const refusal = await json(submit(e, route, same, "PUT"), 403);
+        assert.equal(refusal.code, role === "owner" ? 4005 : 501);
+        const changed = await json(submit(e, route, { ...same, description: "Different" }, "PUT"), 501);
+        assert.equal(changed.code, "emulator_unknown");
+        assert.deepEqual(await json(get(e, route), 200), original);
+    }
+});
+
+test("each required control blocks an omitted field without storing an entry", async () => {
+    for (const role of ["owner", "team_manager", "project_manager", "member"]) {
+        for (const key of ["forceDescription", "forceTags", "forceProjects", "forceTasks"]) {
+            const settings = { ...emulatorSettings(), [key]: true };
+            if (key === "forceTasks") settings.forceProjects = true;
+            const e = createClockifyEmulator({ role, settings });
+            const entry = { ...minute };
+            if (key === "forceDescription") delete entry.description;
+            if (key === "forceTasks") entry.projectId = e.fixtures.projects.public.id;
+            const before = e.state.entries.length;
+            const error = await json(submit(e, "/time-entries", entry), 400);
+            assert.equal(error.code, 501);
+            assert.equal(e.state.entries.length, before);
+            if (key === "forceDescription") entry.description = "Now complete";
+            if (key === "forceTags") entry.tagIds = [e.fixtures.tag.id];
+            if (key === "forceProjects") entry.projectId = e.fixtures.projects.public.id;
+            if (key === "forceTasks") entry.taskId = e.fixtures.tasks.public.id;
+            const created = await json(submit(e, "/time-entries", entry), 201);
+            assert.equal(created.timeInterval.duration, "PT1M");
+            assert.equal(e.state.entries.length, before + 1);
+        }
+    }
+});
+
+test("a required custom value blocks completion, leaves the running entry intact and accepts explicit false", async () => {
+    const e = createClockifyEmulator({ role: "member", scenarios: ["required-custom-fields"], customFieldType: "CHECKBOX" });
+    const user = "/user/" + e.userId + "/time-entries";
+    const input = { ...minute, customFields: [
+        { sourceType: "WORKSPACE", customFieldId: e.state.customFields[0].id, value: false },
+    ] };
+    assert.equal((await submit(e, user, minute)).status, 400);
+    const saved = await json(submit(e, user, input), 201);
+    assert.equal(saved.customFieldValues[0].value, false);
+    const timer = await json(submit(e, "/time-entries", { start: minute.start, description: "Still open" }), 201);
+    assert.equal(timer.timeInterval.end, null);
+    assert.deepEqual(timer.customFieldValues, [{ customFieldId: e.state.customFields[0].id }]);
+    assert.equal((await submit(e, user, { end: minute.end }, "PATCH")).status, 400);
+    assert.equal(e.state.entries.find((row) => row.id === timer.id).timeInterval.end, null);
+});
+
+test("automatic locking checks the captured cutoff, even after advancing the local clock", async () => {
+    const now = "2026-12-16T00:00:00Z";
+    for (const role of ["owner", "team_manager", "project_manager", "member"]) {
+        const e = createClockifyEmulator({ role, now, scenarios: ["locked"], lockSchedule: "weekly" });
+        const before = { ...minute, start: "2026-12-07T07:58:00Z", end: "2026-12-07T07:59:00Z",
+            projectId: e.fixtures.projects.public.id };
+        const response = await json(submit(e, "/time-entries", before), role === "owner" ? 201 : 403);
+        if (role === "owner") assert.equal(response.isLocked, true);
+        else assert.equal(response.code, 1003);
+        await e.advance(86400000);
+        const at = { ...before, start: "2026-12-07T08:00:00Z", end: "2026-12-07T08:01:00Z" };
+        assert.equal((await json(submit(e, "/time-entries", at), 201)).isLocked, false);
+    }
+});
+
+test("an explicit billable change and a description edit exercise different permission controls", async () => {
+    const settings = { ...emulatorSettings(), onlyAdminsCanChangeBillableStatus: true };
+    const e = createClockifyEmulator({ role: "member", settings });
+    const id = e.fixtures.entries.own.id;
+    const original = e.state.entries.find((row) => row.id === id);
+    const input = { description: "Updated", start: original.timeInterval.start, end: original.timeInterval.end, billable: false };
+    const path = "/time-entries/" + id;
+    const saved = await json(submit(e, path, input, "PUT"), 200);
+    assert.equal(saved.description, "Updated");
+    assert.equal((await submit(e, path, { ...input, billable: true }, "PUT")).status, 400);
+    assert.equal(e.state.entries.find((row) => row.id === id).billable, false);
+});
+
+test("a single completed bulk edit replaces the original without starting a timer", async () => {
+    const e = createClockifyEmulator({ role: "member" });
+    const original = await json(submit(e, "/time-entries", minute), 201);
+    const input = { id: original.id, ...minute, description: "Finished", billable: false };
+    const own = "/user/" + e.userId + "/time-entries";
+    const before = structuredClone(e.state.entries);
+    for (const unmeasured of [[null], [input, input], [{ ...input, tagIds: [e.fixtures.tag.id] }]]) {
+        assert.equal((await submit(e, own, unmeasured, "PUT")).status, 501);
+        assert.deepEqual(e.state.entries, before);
+    }
+    const [updated] = await json(submit(e, own, [input], "PUT"), 200);
+    assert.equal(updated.id, original.id);
+    assert.equal(updated.description, "Finished");
+    assert.deepEqual(updated.tagIds, []);
+    assert.equal(updated.timeInterval.duration, "PT1M");
+    assert.equal(e.state.entries.length, before.length);
+    assert.deepEqual(await json(get(e, "/time-entries/" + original.id), 200), updated);
+});
+
+test("paired invoice and delete operations verify both IDs and preserve the entries on refusal", async () => {
+    for (const role of ["owner", "member"]) {
+        const e = createClockifyEmulator({ role });
+        const entries = await Promise.all(["First", "Second"].map((description) =>
+            json(submit(e, "/time-entries", { ...minute, description }), 201)));
+        const ids = entries.map((entry) => entry.id);
+        const before = structuredClone(e.state.entries);
+        const own = "/user/" + e.userId + "/time-entries?time-entry-ids=";
+        const remove = (pair) => submit(e, own + pair.join("&time-entry-ids="), undefined, "DELETE");
+        for (const invalid of [[ids[0], ids[0]], [ids[0], "other"], [ids[0]]]) {
+            assert.equal((await remove(invalid)).status, 501);
+        }
+        const mark = await submit(e, "/time-entries/invoiced", { invoiced: false, timeEntryIds: ids }, "PATCH");
+        assert.equal(mark.status, role === "owner" ? 200 : 403);
+        assert.deepEqual(e.state.entries, before);
+        const removed = await json(remove(ids), 200);
+        assert.deepEqual(removed.map((entry) => entry.id).sort(), ids.sort());
+        assert.deepEqual(e.state.entries, before.filter((item) => !ids.includes(item.id)));
+    }
+});

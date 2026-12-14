@@ -1,0 +1,199 @@
+import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorSettings } from "./emulator-admission.mjs";
+import { applyRequest } from "./emulator-records.mjs";
+import { createClock, limiter, replica } from "./emulator-time.mjs";
+import { webhookQueue } from "./emulator-webhooks.mjs";
+import { seedWorkspace } from "./scenarios.mjs";
+
+export { emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "./emulator-admission.mjs";
+export { parseReadAfterWrite } from "./emulator-timing.mjs";
+
+const origin = "https://api.clockify.me";
+const marker = "X-Clockify-Emulator";
+const notVisible = Symbol("not visible yet");
+
+function json(status, data, headers, kind) {
+    return new Response(data == null || status === 204 ? null : JSON.stringify(data), {
+        status, headers: { ...headers, "Content-Type": "application/json", [marker]: kind },
+    });
+}
+
+function unknown(reason) {
+    return json(501, { code: "emulator_unknown", message: reason ?? "No measured response for this request." }, {}, "unknown");
+}
+
+function queryObject(params) {
+    return Object.fromEntries([...new Set(params.keys())].map((key) => {
+        const list = params.getAll(key);
+        return [key, list.length === 1 ? list[0] : list];
+    }));
+}
+
+// Both transports share this dispatch path. Never follow a URL or forward HTTP
+// headers to another computer. Request bodies are limited to 1 MiB of JSON.
+function listener(dispatch) {
+    return async (req, res) => {
+        let response;
+        try {
+            const chunks = [];
+            let size = 0;
+            for await (const chunk of req) {
+                size += chunk.length;
+                if (size <= 1048576) chunks.push(chunk);
+            }
+            response = size > 1048576 ? unknown("Body too large.") :
+                await dispatch(req.method, new URL(req.url, origin), Buffer.concat(chunks).toString("utf8"));
+        } catch {
+            response = unknown("The request could not be processed.");
+        }
+        res.writeHead(response.status, Object.fromEntries(response.headers));
+        res.end(Buffer.from(await response.arrayBuffer()));
+    };
+}
+
+function dataTables(mock, seed, scenarios) {
+    const { state, tasks, expenses, fixtures, workspaceId } = mock;
+    state.tasks = tasks;
+    state.expenses = expenses;
+    // A single optional custom field changes the evidence shape. Do not turn
+    // the legacy placeholder into an implicit field in a clean workspace.
+    if (!scenarios.includes("required-custom-fields")) {
+        state.customFields = state.customFields.filter((f) => f.id !== fixtures.customField.id);
+    }
+    for (const entry of state.entries) {
+        if ([fixtures.entries.own.id, fixtures.entries.other.id].includes(entry.id)) {
+            entry.taskId = null;
+            entry.projectId = null;
+        }
+    }
+    if (scenarios.includes("approved")) {
+        // capabilities-approved-entry exercised an unchanged replacement
+        // of a different user's approved, billable entry on a project task.
+        const target = state.entries.find((entry) => entry.id === fixtures.entries.other.id);
+        target.projectId = fixtures.projects.public.id;
+        target.taskId = fixtures.tasks.public.id;
+        target.billable = true;
+        const approval = state.approvals.find((row) => row.status?.state === "APPROVED");
+        approval.owner.userId = target.userId;
+        approval.owner.userName = state.users.find((user) => user.id === target.userId)?.name;
+    }
+    for (const [key, list] of Object.entries(seed)) {
+        if (!["users", "approvals", "expenses", "invoices", "webhooks"].includes(key) || !Array.isArray(list)) {
+            throw new TypeError("Unknown or invalid emulator seed " + key);
+        }
+        const ids = new Set();
+        for (const row of structuredClone(list)) {
+            if (typeof row.id !== "string" || !row.id || ids.has(row.id) ||
+                (row.workspaceId !== undefined && row.workspaceId !== workspaceId)) {
+                throw new TypeError("Invalid local " + key + " record.");
+            }
+            ids.add(row.id);
+            const index = state[key].findIndex((item) => item.id === row.id);
+            if (index < 0) state[key].push(row);
+            else state[key][index] = row;
+        }
+    }
+    return state;
+}
+
+function uniqueIds(state) {
+    const taken = new Set(Object.values(state).filter(Array.isArray).flatMap((list) => list.map((r) => r.id)));
+    let counter = 0;
+    return () => {
+        let id;
+        do id = "e9" + (++counter).toString(16).padStart(22, "0");
+        while (taken.has(id));
+        taken.add(id);
+        return id;
+    };
+}
+
+/** Offline transport and optional loopback server backed by one isolated workspace. */
+export function createClockifyEmulator(options = {}) {
+    const { role = "owner", plan = "TRIAL", region = "global", tokenType = "apiKey",
+        now = "2026-12-16T12:00:00Z", seed = {}, scenarios = [], lockSchedule, customFieldType } = options;
+    if (!Array.isArray(scenarios) || scenarios.some((item) => !["locked", "approved", "archived", "required-custom-fields"].includes(item))) {
+        throw new TypeError("Choose an emulator scenario or use seedWorkspace for historical fixtures.");
+    }
+    const { clients, tags, projects, tasks, entries, customFields, ...extra } = seed;
+    const base = Object.fromEntries(Object.entries({ clients, tags, projects, tasks, entries, customFields })
+        .filter(([, list]) => list !== undefined));
+    const mock = seedWorkspace({
+        role, now, workspaceId: options.workspaceId, userId: options.userId, seed: base,
+        scenarios, lockSchedule, customFieldType,
+    }, listener(dispatch));
+    const { workspaceId, userId, workspace, requests } = mock;
+    const settings = options.settings === undefined ? (scenarios.includes("locked") ?
+        workspace.workspaceSettings : emulatorSettings()) : structuredClone(options.settings);
+    if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
+    workspace.workspaceSettings = settings;
+    workspace.featureSubscriptionType = plan;
+    const state = dataTables(mock, extra, scenarios);
+    const nextId = uniqueIds(state);
+    const clock = createClock(now);
+    const budget = limiter(clock, plan, tokenType, options.rateLimit);
+    const measured = options.readAfterWrite === "upper-bound";
+    const samples = measured ? emulatorEvidence().timing.flatMap((capture) => capture.samples) : [];
+    if (options.readAfterWrite !== undefined && (!measured || !samples.length)) {
+        throw new TypeError("Use upper-bound with a testkit that includes a completed visibility measurement.");
+    }
+    const view = replica(clock, state, options.visibilityDelayMs, samples);
+    const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId,
+        onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
+    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible };
+    const scope = { kiosk: false, ...options.scope };
+    const identity = { role, userId, workspaceId, plan, tokenType, region, settings, scope };
+
+    function dispatch(method, url, text) {
+        let body;
+        try {
+            if (text) body = JSON.parse(text);
+        } catch {
+            return unknown("Only JSON request bodies are modeled.");
+        }
+        const request = { method, path: url.pathname, query: queryObject(url.searchParams), body };
+        const route = matchRoute(request);
+        if (!route || route.params.workspaceId !== workspaceId) return unknown("Unknown operation or workspace.");
+        const seed = { ...state };
+        // A delayed delete can still be visible. Use the last readable entity
+        // for access checks, or the current record for a not-yet-visible create.
+        if (method === "GET") {
+            for (const table of ["clients", "tags", "projects", "tasks", "entries"]) {
+                const visible = view.read(table);
+                if (visible === state[table]) continue;
+                const ids = new Set(visible.map((r) => r.id));
+                seed[table] = visible.concat(state[table].filter((r) => !ids.has(r.id)));
+            }
+        }
+        const prediction = predictClockifyRequest(request, { ...identity, seed });
+        let result;
+        const { http, status, reason, code, source } = prediction;
+        if (http === null) result = unknown(reason);
+        else if (!budget.allow()) result = json(429, { code: 429, message: "Too many requests!" }, {}, "synthetic");
+        else if (status === "restricted") result = json(http, { code, message: reason }, {}, "observed");
+        else {
+            const headers = {};
+            const response = applyRequest(route, request, prediction, local, headers);
+            if (response === notVisible) result = json(400, { code: 501, message: "Record doesn't belong to Workspace" }, {}, "synthetic");
+            else if (response === undefined) result = unknown("No modeled response body or state transition for this request.");
+            else result = json(http, response, headers, "observed");
+        }
+        if (requests.length >= 10000) requests.shift();
+        requests.push({ method, path: request.path, status: result.status, action: route.action,
+            at: clock.now(), kind: result.headers.get(marker), ...(source && { source }) });
+        return result;
+    }
+
+    async function localFetch(input, init) {
+        const request = new Request(typeof input === "string" ? new URL(input, origin) : input, init);
+        request.signal.throwIfAborted();
+        const text = await request.text();
+        request.signal.throwIfAborted();
+        if (Buffer.byteLength(text) > 1048576) return unknown("Body too large.");
+        return dispatch(request.method, new URL(request.url), text);
+    }
+
+    return {
+        ...mock, role, settings, scope, events: hooks.events, rateLimit: budget.policy,
+        now: clock.now, advance: clock.advance, fetch: localFetch,
+    };
+}

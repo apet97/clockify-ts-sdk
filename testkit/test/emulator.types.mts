@@ -1,0 +1,38 @@
+import {
+    createClockifyEmulator, emulatorEvidence, emulatorSettings, predictClockifyRequest,
+    type ClockifyEmulator, type EmulatorPrediction,
+} from "../index.mjs";
+import { parseReadAfterWrite, type ReadAfterWriteSample } from "../emulator.mjs";
+
+const workspace = "demo";
+const emulator: ClockifyEmulator = createClockifyEmulator({
+    workspaceId: workspace, userId: "actor", role: "team_manager",
+    scope: { managerBillableEdit: false, managedUser: true, managerEntryVisibility: "all" },
+    settings: { ...emulatorSettings(), forceProjects: true },
+    seed: { projects: [{ id: "public", archived: false, public: true }] },
+    rateLimit: { limit: 1, windowMs: 1000 }, visibilityDelayMs: { projects: 200 },
+    onWebhook: async (request) => new Response(await request.text()),
+});
+const transport: typeof globalThis.fetch = emulator.fetch;
+const call: EmulatorPrediction = predictClockifyRequest(
+    { method: "GET", path: "/workspaces/" + workspace + "/projects/public" },
+    { workspaceId: workspace, role: emulator.role, settings: emulator.settings, scope: emulator.scope },
+);
+const http: number | null = call.http;
+const timing: readonly ReadAfterWriteSample[] = parseReadAfterWrite({});
+const sources: readonly string[] = emulatorEvidence().timing.map(({ file }) => file);
+void [transport, http, timing, sources];
+
+// @ts-expect-error An unsupported actor cannot stand in for an observed role.
+createClockifyEmulator({ role: "administrator" });
+// @ts-expect-error Delays are scoped to measured resources.
+createClockifyEmulator({ visibilityDelayMs: { invoices: 50 } });
+// @ts-expect-error The receiver must return a Response.
+createClockifyEmulator({ onWebhook: () => true });
+// @ts-expect-error Unknown evidence has no HTTP status.
+const requiredHttp: number = call.http;
+void requiredHttp;
+
+declare const user: string & { readonly "@apet97/clockify115/id": "user" };
+// @ts-expect-error A branded user ID cannot identify the workspace.
+createClockifyEmulator({ workspaceId: user });

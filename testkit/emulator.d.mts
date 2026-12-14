@@ -1,0 +1,156 @@
+import type { SeedRole, SeedWorkspaceOptions, SeededWorkspace, WorkspaceSeed } from "./scenarios.mjs";
+import type { MockRequest } from "./mock-clockify-server.mjs";
+
+type EmulatorRow = Record<string, unknown>;
+type WorkspaceId = NonNullable<SeedWorkspaceOptions["workspaceId"]>;
+type UserId = NonNullable<SeedWorkspaceOptions["userId"]>;
+
+export interface EmulatorContext {
+    readonly role?: SeedRole;
+    readonly plan?: string;
+    readonly settings?: Readonly<EmulatorRow>;
+    readonly userId?: UserId;
+    readonly region?: string;
+    readonly tokenType?: "apiKey" | "addonToken";
+    readonly entity?: object;
+    readonly historical?: { readonly profile: string; readonly case: string };
+}
+
+export interface EmulatorPrediction {
+    readonly action?: string;
+    readonly entity?: Readonly<EmulatorRow>;
+    readonly status: "supported" | "restricted" | "unknown";
+    /** Null when an observed HTTP result is unavailable. */
+    readonly http: number | null;
+    readonly code: number | null;
+    readonly evidence: "observed" | "documented" | "inferred" | "none";
+    readonly source?: string;
+    readonly reason?: string;
+    readonly recovery?: string;
+    readonly requiredRole?: SeedRole;
+    readonly requiredPlan?: string;
+    readonly requiredFeatures?: readonly string[];
+    /** Available when the bundled SDK matcher explains the settings comparison. */
+    readonly match?: {
+        readonly plan: {
+            readonly supplied: string | null;
+            readonly normalized: string | null;
+            readonly recorded?: string;
+            readonly source?: string;
+            readonly recordedSource?: string;
+            readonly inheritanceSource?: string;
+        };
+        readonly recordedCase?: string;
+        readonly corroboratingCase?: string;
+        readonly callerSettingsSource?: string;
+        readonly ownerCreationPolicy?: string;
+        readonly creationControls?: { readonly disabled: string; readonly enabled: string };
+        readonly matchedSettings: readonly string[];
+        readonly ignoredSettings: Readonly<Record<string, string>>;
+        readonly relevantSettings: Readonly<Record<string, string>>;
+        readonly blockedSettings: readonly string[];
+        readonly unrecordedSettings?: readonly string[];
+    };
+}
+
+/** No state change, quota charge, request dispatch or simulated body. */
+export function predictClockifyResponse(action: string, context: EmulatorContext): EmulatorPrediction;
+
+export interface EmulatorScope {
+    kiosk?: boolean;
+    managerBillableEdit?: boolean;
+    managerEntryVisibility?: "all" | "public" | "own";
+    managedUser?: boolean;
+    teamManagerCreation?: boolean;
+}
+
+export interface EmulatorSeed extends WorkspaceSeed {
+    readonly users?: readonly (EmulatorRow & { id: UserId })[];
+    readonly approvals?: readonly (EmulatorRow & { id: string })[];
+    readonly expenses?: readonly (EmulatorRow & { id: string })[];
+    readonly invoices?: readonly (EmulatorRow & { id: string })[];
+    readonly webhooks?: readonly (EmulatorRow & { id: string })[];
+}
+
+export interface EmulatorRequestContext extends Omit<EmulatorContext, "entity" | "historical"> {
+    readonly role: SeedRole;
+    readonly settings: Readonly<EmulatorRow>;
+    readonly workspaceId: WorkspaceId;
+    readonly scope?: EmulatorScope;
+    readonly seed?: EmulatorSeed;
+}
+
+export interface EmulatorWireRequest {
+    readonly method: string;
+    readonly path: string;
+    readonly query?: Readonly<Record<string, string | readonly string[]>>;
+    readonly body?: unknown;
+}
+
+/** Derive a decision only from the request, workspace and known records. */
+export function predictClockifyRequest(request: EmulatorWireRequest, context: EmulatorRequestContext): EmulatorPrediction;
+export function emulatorSettings(): EmulatorRow;
+export interface ReadAfterWriteSample {
+    readonly resource: EmulatorResource;
+    readonly createRow: number;
+    readonly readRow: number;
+    /** The last unconfirmed GET's dispatch minus POST receipt, or zero. */
+    readonly lowerBoundMs: number;
+    /** GET receipt minus POST receipt, including pacing and network time. */
+    readonly upperBoundMs: number;
+    readonly misses: readonly { readonly row: number; readonly status: 400 | 404; readonly lowerBoundMs: number }[];
+}
+export function parseReadAfterWrite(recording: unknown): readonly ReadAfterWriteSample[];
+export function emulatorEvidence(): {
+    readonly sources: readonly { readonly file: string; readonly sha256: string }[];
+    readonly timing: readonly { readonly file: string; readonly sha256: string; readonly samples: readonly ReadAfterWriteSample[] }[];
+    readonly cases: number;
+    readonly historicalScenarios: number;
+};
+
+export type EmulatorResource = "projects" | "clients" | "tags" | "tasks" | "timeEntries";
+export interface EmulatorRateLimit {
+    readonly limit: number;
+    readonly windowMs: number;
+}
+export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>,
+    Pick<SeedWorkspaceOptions, "now" | "lockSchedule" | "customFieldType"> {
+    readonly scenarios?: readonly ("locked" | "approved" | "archived" | "required-custom-fields")[];
+    /** Synthetic read lag. Writes change authoritative state immediately. */
+    readonly visibilityDelayMs?: Partial<Record<EmulatorResource, number>>;
+    /** Cycle recorded upper bounds for creates. An explicit resource delay takes precedence. */
+    readonly readAfterWrite?: "upper-bound";
+    /** Defaults to the documented quota for one caller. */
+    readonly rateLimit?: boolean | EmulatorRateLimit;
+    /** Local receiver only. Hook URLs are never contacted. */
+    readonly onWebhook?: (request: Request) => Response | Promise<Response>;
+    /** A delay for each retry after a failed attempt. An empty list disables retries. */
+    readonly webhookRetryMs?: readonly number[];
+}
+
+export interface EmulatorEvent {
+    readonly id: string;
+    readonly webhookId: string;
+    readonly requestBody: string;
+    readonly status: "PENDING" | "SUCCEEDED" | "RETRYING" | "FAILED" | "CANCELLED";
+    readonly attempts: readonly { readonly id: string; readonly at: number; readonly statusCode: number }[];
+}
+
+export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role" | "requests"> {
+    readonly role: SeedRole;
+    readonly settings: EmulatorRow;
+    readonly scope: EmulatorScope;
+    readonly state: SeededWorkspace["state"] & { tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[] };
+    readonly requests: Array<MockRequest & {
+        action: string; at: number; kind: "observed" | "unknown" | "synthetic"; source?: string;
+    }>;
+    readonly events: readonly EmulatorEvent[];
+    readonly rateLimit: EmulatorRateLimit | false;
+    /** Epoch milliseconds on the local deterministic clock. */
+    now(): number;
+    /** Advance the virtual clock and run all due local deliveries in order. */
+    advance(ms: number): Promise<void>;
+    readonly fetch: typeof globalThis.fetch;
+}
+
+export function createClockifyEmulator(options?: ClockifyEmulatorOptions): ClockifyEmulator;

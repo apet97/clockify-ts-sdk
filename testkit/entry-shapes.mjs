@@ -1,0 +1,31 @@
+import { isDeepStrictEqual } from "node:util";
+
+export function isoDuration(startIso, endIso) {
+    const seconds = Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 1000));
+    return formatDuration(seconds);
+}
+
+export function formatDuration(seconds) {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    return "PT" + (h ? h + "H" : "") + (m ? m + "M" : "") + (s || (!h && !m) ? s + "S" : "");
+}
+
+export function fieldInstant(value) {
+    return typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
+}
+
+// Only fixtures of the measured shape are accepted. This is not a general
+// validator for all values Clockify might accept on these routes.
+export function fixtureFieldValue(field, value) {
+    switch (field.type) {
+        case "TXT": return typeof value === "string" && Boolean(value.trim());
+        case "NUMBER": return Number.isFinite(value);
+        case "LINK": return typeof value === "string" && URL.canParse(value) && new URL(value).protocol === "https:";
+        case "DROPDOWN_SINGLE": return typeof value === "string" && value === field.allowedValues?.[0];
+        case "DROPDOWN_MULTIPLE": return Array.isArray(value) && isDeepStrictEqual(value, field.allowedValues);
+        case "CHECKBOX": return typeof value === "boolean";
+        default: return false;
+    }
+}

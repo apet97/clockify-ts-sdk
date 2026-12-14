@@ -1,0 +1,502 @@
+import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
+import { roleMatrix, lockProfile } from "./fixtures.mjs";
+import { loadEmulatorModel } from "./emulator-model.mjs";
+
+let compiled;
+function model() {
+    if (compiled) return compiled;
+    const { canPerform, files, data } = loadEmulatorModel();
+    const outcomes = new Map();
+    for (const [i, rows] of data.outcomes.entries()) {
+        for (const [offset, http, code] of rows) outcomes.set(files[i] + "#rows/" + offset, [http, code]);
+    }
+    for (const row of roleMatrix.rows) {
+        if (row.status !== 403 && !(row.status >= 200 && row.status < 300)) continue;
+        const source = "spec/evidence/role-access-matrix.json#" + [row.profile, row.role, row.case].join("/");
+        outcomes.set(source, [row.status, row.code ?? null]);
+    }
+    const routes = data.routes.map(([method, path, action]) => {
+        const parts = path.split("/").slice(1);
+        return { method, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
+    }).sort((a, b) => b.literals - a.literals);
+    compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls };
+    return compiled;
+}
+
+export function emulatorEvidence() {
+    return structuredClone(model().evidence);
+}
+
+// The post-lock profile retained its lock time zone even after the lock was removed.
+export function emulatorSettings() {
+    return { ...structuredClone(lockProfile), lockTimeEntries: null };
+}
+
+function unknown(reason, action) {
+    return { ...(action && { action }), status: "unknown", evidence: "none", http: null, code: null, reason };
+}
+
+/** Permission and status only. Do not manufacture an HTTP response for a documented plan rule. */
+export function predictClockifyResponse(action, context) {
+    if (!plain(context)) return unknown("Supply a capability context.", action);
+    const { canPerform, outcomes } = model();
+    const decision = canPerform(action, context);
+    const { source, evidence } = decision;
+    const [http, code] = evidence === "observed" && outcomes.has(source) ? outcomes.get(source) : [null, null];
+    return { action, ...decision, http, code };
+}
+
+function parsePath(path) {
+    if (typeof path !== "string" || !path.startsWith("/") || /[?#\\]/.test(path)) return;
+    try {
+        const parts = path.replace(/^\/api\/v1\//, "/").split("/").slice(1).map(decodeURIComponent);
+        if (parts.every((p) => p && p !== "." && p !== ".." && !/[\/\\]/.test(p))) return parts;
+    } catch { /* Invalid escape in a caller-supplied path. */ }
+}
+
+export function matchRoute(request) {
+    const parts = parsePath(request?.path);
+    if (!parts) return;
+    for (const route of model().routes) {
+        if (route.method !== request.method || route.parts.length !== parts.length) continue;
+        const params = {};
+        if (route.parts.every((part, i) => {
+            if (!part.startsWith("{")) return parts[i] === part;
+            params[part.slice(1, -1)] = parts[i];
+            return true;
+        })) return { action: route.action, params };
+    }
+}
+
+const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
+const missing = "The request or seed lacks a verified target or falls outside a recorded control.";
+function byId(seed, table, id) {
+    if (!nonempty(id)) return;
+    const candidates = seed[table]?.filter((row) => row.id === id);
+    if (candidates?.length === 1) return candidates[0];
+}
+function subject(actor, target) {
+    if (!nonempty(actor) || !nonempty(target)) return;
+    if (actor === target) return "self";
+    if (actor.toLowerCase() !== target.toLowerCase()) return "other";
+}
+
+function projectFacts(project, { userId, role, seed }, management = true) {
+    if (typeof project?.public !== "boolean" || typeof project.archived !== "boolean") return;
+    const facts = { visibility: project.public ? "public" : "private", archived: project.archived };
+    if (management) {
+        if (role === "owner") facts.managed = true;
+        else if (typeof project.managed === "boolean") facts.managed = project.managed;
+        else if (role === "project_manager") {
+            const roles = byId(seed, "users", userId)?.roles;
+            const manager = Array.isArray(roles) && roles.find((r) => r?.role === "PROJECT_MANAGER");
+            if (!Array.isArray(manager?.entities)) return;
+            facts.managed = manager.entities.some((r) => r?.id === project.id);
+        } else facts.managed = false;
+    }
+    if (!project.public) {
+        if (typeof project.projectMember === "boolean") facts.projectMember = project.projectMember;
+        else {
+            if (!userId || !Array.isArray(project.memberships)) return;
+            facts.projectMember = project.memberships.some((m) => m?.userId === userId && m.membershipStatus === "ACTIVE");
+        }
+    }
+    return facts;
+}
+
+function creationGrant(action, settings, scope) {
+    const key = action === "tasks.create" ? "onlyAdminsCreateTask" :
+        action === "tags.create" ? "onlyAdminsCreateTag" : "onlyAdminsCreateProject";
+    if (settings?.[key] && typeof scope.teamManagerCreation === "boolean") {
+        return { teamManagerCreation: scope.teamManagerCreation };
+    }
+    return {};
+}
+
+function managerFacts(facts, ctx, write = false) {
+    if (facts.subject !== "other" || !ctx.role?.endsWith("_manager")) return facts;
+    if (ctx.settings.onlyAdminsSeeAllTimeEntries || ctx.scope.managerEntryVisibility !== undefined) {
+        if (!ctx.scope.managerEntryVisibility) return;
+        facts.managerEntryVisibility = ctx.scope.managerEntryVisibility;
+    }
+    if (write && ctx.role === "team_manager" && typeof ctx.scope.managedUser === "boolean") {
+        facts.managedUser = ctx.scope.managedUser;
+    }
+    return facts;
+}
+
+function customFieldFacts(field, action, entry, ctx) {
+    if (field.entityType !== "TIMEENTRY" || field.status !== "VISIBLE" || typeof field.required !== "boolean" ||
+        ctx.scope.kiosk !== false || entry.taskId || entry.tagIds?.length || !nonempty(entry.description) ||
+        !["TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX"].includes(field.type)) return;
+    const facts = { requiredCustomField: field.required, kiosk: false, task: false };
+    if (field.type !== "TXT" || action === "timeEntries.createForUser") {
+        facts.fieldType = field.type;
+        facts.fieldTarget = field.entityType;
+    }
+    if (field.type === "CHECKBOX") {
+        if (field.workspaceDefaultValue !== null) return;
+        facts.checkboxDefault = null;
+    }
+    const supplied = entry.customFields;
+    if (action !== "timeEntries.createForUser") return supplied === undefined ? facts : undefined;
+    if (supplied === undefined) return { ...facts, customFieldSupplied: false };
+    if (!Array.isArray(supplied) || supplied.length !== 1 || supplied[0]?.customFieldId !== field.id ||
+        supplied[0].sourceType !== "WORKSPACE") return;
+    const { value } = supplied[0];
+    if (!fixtureFieldValue(field, value)) return;
+    if (field.type === "CHECKBOX") facts.customFieldChecked = value;
+    return { ...facts, customFieldSupplied: true };
+}
+
+export function isApproved(entry, seed) {
+    const start = Date.parse(entry.start ?? entry.timeInterval?.start);
+    return entry.approved === true || entry.approvalStatus === "APPROVED" || Boolean(seed.approvals?.some((a) =>
+        a.status?.state === "APPROVED" && a.type !== "EXPENSE" && a.owner?.userId === entry.userId &&
+        Date.parse(a.dateRange?.start) <= start && start <= Date.parse(a.dateRange?.end)));
+}
+
+function attachments(entry, seed) {
+    if (entry.tagIds != null && (!Array.isArray(entry.tagIds) || entry.tagIds.length > 1 ||
+        entry.tagIds.some((id) => byId(seed, "tags", id)?.archived !== false))) return;
+    const facts = { task: Boolean(entry.taskId), tag: Boolean(entry.tagIds?.length) };
+    if (entry.taskId) {
+        const task = byId(seed, "tasks", entry.taskId);
+        if (!entry.projectId || !task?.status || task.projectId !== entry.projectId) return;
+        facts.taskStatus = task.status;
+    }
+    return facts;
+}
+
+// An omission in a PUT is a fact about the submitted replacement. The
+// original target in these controls was a fully populated, active entry.
+function controlledEntry(action, entry, body, ctx, base, links) {
+    const { seed, settings, scope } = ctx;
+    const update = action === "timeEntries.update" || action === "timeEntries.startTimer";
+    const duplicate = action === "timeEntries.duplicate";
+    const target = update ? body : entry;
+    const description = nonempty(target.description);
+    const project = Boolean(target.projectId);
+    if (entry.billable || target.billable || target.customFields || base.locked) return;
+    if (update) {
+        if (!links.task || !links.tag || links.taskStatus !== "ACTIVE" || !nonempty(entry.description) ||
+            (target.projectId && target.projectId !== entry.projectId) || (target.taskId && target.taskId !== entry.taskId) ||
+            (target.tagIds?.length && target.tagIds[0] !== entry.tagIds[0])) return;
+        const original = byId(seed, "projects", entry.projectId);
+        if (!original?.public || original.archived !== false) return;
+    }
+    const submitted = update ? attachments(target, seed) : links;
+    if (!submitted) return;
+    const facts = { ...base, project, ...submitted };
+    if (project) {
+        const project = projectFacts(byId(seed, "projects", target.projectId), ctx, false);
+        if (project?.visibility !== "public" || project.archived) return;
+        Object.assign(facts, project);
+    }
+    const complete = submitted.tag && submitted.task && description;
+    if (action === "timeEntries.delete" || action === "timeEntries.deleteMany" ||
+        action === "timeEntries.markInvoiced" || duplicate) {
+        if (!complete && duplicate) facts.description = description;
+    } else if (base.subject === "other" || (complete && (facts.running || facts.mode === "timer"))) {
+        if (!complete) return;
+        if (settings.forceDescription) facts.description = true;
+    } else {
+        if (scope.kiosk !== false) return;
+        Object.assign(facts, { description, kiosk: false });
+    }
+    return managerFacts(facts, ctx, true);
+}
+
+function entryFacts(action, entry, body, ctx) {
+    const { seed, settings, userId, scope, role } = ctx;
+    const create = action === "timeEntries.create";
+    const forUser = action === "timeEntries.createForUser";
+    const stop = action === "timeEntries.updateForUser";
+    const update = action === "timeEntries.update";
+    const bulk = action === "timeEntries.startTimer";
+    const read = action === "timeEntries.get" || action === "timeEntries.getMultipleTimeEntries";
+    const interval = create || forUser ? entry : entry?.timeInterval;
+    if (!finiteInstant(interval?.start) || (interval.end != null && (!finiteInstant(interval.end) ||
+        Date.parse(interval.end) <= Date.parse(interval.start)))) return;
+    if (stop && (interval.end || !finiteInstant(body.end) || Date.parse(body.end) <= Date.parse(interval.start))) return;
+    if (!create && !stop && !interval.end) return;
+    if ((entry.type && entry.type !== "REGULAR") || (body.type !== undefined && body.type !== "REGULAR")) return;
+    const owner = create ? "self" : subject(userId, entry.userId);
+    if (!owner) return;
+    const locked = entry.isLocked === true || Date.parse(interval.start) < Date.parse(settings.lockTimeEntries);
+    const facts = { subject: owner, approved: isApproved(entry, seed), locked, project: Boolean(entry.projectId) };
+    if (facts.approved) {
+        if (update) {
+            const same = body.projectId === entry.projectId && body.taskId === entry.taskId &&
+                body.billable === entry.billable && body.description === entry.description &&
+                Date.parse(body.start) === Date.parse(interval.start) && Date.parse(body.end) === Date.parse(interval.end) &&
+                JSON.stringify(body.tagIds ?? []) === JSON.stringify(entry.tagIds ?? []) &&
+                (body.type ?? "REGULAR") === (entry.type ?? "REGULAR") && !body.customFields;
+            if (!same) return;
+            facts.unchanged = true;
+        }
+        return { ...facts, task: Boolean(entry.taskId), billable: entry.billable };
+    }
+    if (create) facts.mode = interval.end ? "manual" : "timer";
+    if (stop) facts.running = true;
+    if (update || bulk) {
+        if (!finiteInstant(body.start) || !finiteInstant(body.end) || Date.parse(body.end) <= Date.parse(body.start) ||
+            (Date.parse(body.start) < Date.parse(settings.lockTimeEntries)) !== locked ||
+            isApproved({ ...body, userId: entry.userId }, seed)) return;
+    }
+    const links = attachments(entry, seed);
+    if (!links) return;
+    const fields = seed.customFields?.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE") ?? [];
+    const fieldControl = fields.length && (create || stop || forUser);
+    if (fields.length && (update || bulk || action === "timeEntries.duplicate")) return;
+    if (model().entryControls && !fields.length && (
+        ((forUser || update || bulk || action === "timeEntries.delete" || action === "timeEntries.deleteMany" ||
+            action === "timeEntries.markInvoiced") && (links.task || links.tag)) ||
+        ((create || stop) && (links.tag || (settings.forceTags && links.task)) && !locked) ||
+        (action === "timeEntries.duplicate" && (links.task || links.tag || settings.forceTags || settings.forceTasks ||
+            settings.forceProjects || settings.forceDescription))
+    )) return controlledEntry(action, entry, body, ctx, facts, links);
+    if (entry.projectId) {
+        const managed = !create && !stop && !read && !fieldControl;
+        const project = projectFacts(byId(seed, "projects", entry.projectId), ctx, managed);
+        if (!project) return;
+        Object.assign(facts, project);
+        if (managed) delete facts.project;
+    }
+    if (fieldControl) {
+        if (fields.length !== 1) return;
+        const field = customFieldFacts(fields[0], action, entry, ctx);
+        return field && { ...facts, ...field };
+    }
+    if (entry.customFields || ((create || forUser) && entry.customFieldValues)) return;
+    if (create || stop) {
+        if (links.task || settings.forceTasks) facts.task = links.task;
+        if (links.task) facts.taskStatus = links.taskStatus;
+        if (links.tag || settings.forceTags) facts.tag = links.tag;
+        if (create && (settings.forceDescription || !nonempty(entry.description))) facts.description = nonempty(entry.description);
+        if (settings.forceTags || settings.forceDescription) {
+            if (scope.kiosk !== false) return;
+            facts.kiosk = false;
+        }
+        if (entry.billable === true) {
+            facts.billable = true;
+            if (settings.onlyAdminsCanChangeBillableStatus && role?.endsWith("_manager")) {
+                if (typeof scope.managerBillableEdit !== "boolean") return;
+                facts.managerBillableEdit = scope.managerBillableEdit;
+            }
+        }
+    } else if (update && !entry.projectId && owner === "self" && typeof body.billable === "boolean") {
+        if (typeof entry.billable !== "boolean") return;
+        facts.billable = entry.billable;
+        facts.changesBillable = body.billable !== entry.billable;
+        if (settings.onlyAdminsCanChangeBillableStatus && role?.endsWith("_manager")) {
+            if (typeof scope.managerBillableEdit !== "boolean") return;
+            facts.managerBillableEdit = scope.managerBillableEdit;
+        }
+    } else if ((!read && (links.task || links.tag)) || (forUser && entry.billable === true)) return;
+    if ((update || bulk) && ((entry.projectId ?? null) !== (body.projectId ?? null) ||
+        body.taskId || body.tagIds?.length || body.customFields)) return;
+    return managerFacts(facts, ctx, !read);
+}
+
+function timeFacts(action, params, query, body, ctx) {
+    const { userId, seed } = ctx;
+    if (action === "timeEntries.listInProgress") {
+        if (ctx.role.endsWith("_manager") &&
+            (ctx.settings.onlyAdminsSeeAllTimeEntries || ctx.scope.managerEntryVisibility !== undefined)) {
+            if (!ctx.scope.managerEntryVisibility) return;
+            return { managerEntryVisibility: ctx.scope.managerEntryVisibility };
+        }
+        return {};
+    }
+    if (action === "timeEntries.listForUser") {
+        const target = subject(userId, params.userId);
+        if (!target) return;
+        const entity = { subject: target };
+        if (query.project) {
+            const project = projectFacts(byId(seed, "projects", query.project), ctx, false);
+            if (!project) return;
+            Object.assign(entity, project, { project: true });
+        }
+        return managerFacts(entity, ctx);
+    }
+    if (action === "timeEntries.create" || action === "timeEntries.createForUser") {
+        if (Object.keys(body).some((key) => !["start", "end", "description", "type", "billable", "projectId",
+            "taskId", "tagIds", "customFields"].includes(key))) return;
+        if ((body.billable !== undefined && typeof body.billable !== "boolean") ||
+            (body.description !== undefined && typeof body.description !== "string") ||
+            (body.projectId != null && !nonempty(body.projectId)) || (body.taskId != null && !nonempty(body.taskId))) return;
+        if (!body.end && seed.entries?.some((r) => r.userId === userId && r.timeInterval?.end == null)) return;
+        return entryFacts(action, { ...body, userId: params.userId ?? userId }, body, ctx);
+    }
+    if (action === "timeEntries.updateForUser") {
+        const timers = seed.entries?.filter((e) => e.userId === params.userId && e.timeInterval?.end === null);
+        if (timers?.length !== 1 || Object.keys(body).some((k) => k !== "end")) return;
+        return entryFacts(action, timers[0], body, ctx);
+    }
+    // The catalog's startTimer is a bulk edit. Only one completed target
+    // was ever submitted. Its schema does not accept a replacement tag list.
+    const bulk = action === "timeEntries.startTimer";
+    const pair = action === "timeEntries.deleteMany" || action === "timeEntries.markInvoiced";
+    if (bulk && (!Array.isArray(body) || body.length !== 1 || !plain(body[0]) || body[0].billable !== false ||
+        Object.keys(body[0]).some((key) => !["id", "start", "end", "description", "billable", "projectId", "taskId"].includes(key)))) return;
+    const ids = action === "timeEntries.deleteMany" ? query["time-entry-ids"] : bulk ? [body[0].id] :
+        params.timeEntryId ? [params.timeEntryId] : body.timeEntryIds;
+    if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length) return;
+    const targets = ids.map((id) => byId(seed, "entries", id));
+    if (targets.some((r) => !r || (params.userId && params.userId !== r.userId))) return;
+    if (bulk && targets[0].billable !== false) return;
+    if (pair && (targets.length !== 2 || targets.some((r) => r.userId !== targets[0].userId ||
+        r.projectId !== targets[0].projectId || r.taskId !== targets[0].taskId ||
+        JSON.stringify(r.tagIds ?? []) !== JSON.stringify(targets[0].tagIds ?? []) || !nonempty(r.description) ||
+        r.invoiceId || r.invoiced || r.billable !== false))) return;
+    if (action === "timeEntries.markInvoiced" && (typeof body.invoiced !== "boolean" ||
+        Object.keys(body).some((key) => !["timeEntryIds", "invoiced"].includes(key)))) return;
+    const facts = targets.map((r) => entryFacts(action, r, bulk ? body[0] : body, ctx));
+    if (!facts[0] || facts.some((r) => JSON.stringify(r) !== JSON.stringify(facts[0]))) return;
+    if (action === "timeEntries.markInvoiced") return { ...facts[0], invoiced: body.invoiced };
+    return facts[0];
+}
+
+const simpleReads = new Set([
+    "workspaces.get", "users.list", "users.filterWorkspaceUsers", "userGroups.list", "projects.list", "clients.list", "tags.list",
+    "customFields.listForWorkspace", "webhooks.list", "expenses.list", "expenseCategories.list",
+    "invoices.list", "invoices.filter", "invoiceSettings.get", "timeOff.list", "timeOffPolicies.list", "holidays.list",
+    "sharedReports.list", "templateDeprecated.getTemplates", "reports.attendance", "expenseReport.generateDetailedReportV1",
+    "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
+]);
+
+function requestFacts({ action, params }, request, ctx) {
+    const { seed, settings, scope, userId } = ctx;
+    const { query = {}, body = {} } = request;
+    if (!plain(query) || (!plain(body) && !(action === "timeEntries.startTimer" && Array.isArray(body)))) return;
+    if (simpleReads.has(action)) return {};
+    if (action.startsWith("timeEntries.")) return timeFacts(action, params, query, body, ctx);
+    const [resource, verb] = action.split(".");
+    if (resource === "entityChangesExperimental") return query.type ? { changes: query.type } : undefined;
+    if (action === "approvals.list") return { approvalState: query.status };
+    if (["memberProfiles.get", "users.findUserTeamManagers", "balances.getForUser", "scheduling.getUserCapacity",
+        "holidays.listInPeriod"].includes(action)) {
+        const target = subject(userId, params.userId ?? query["assigned-to"] ?? userId);
+        return target ? managerFacts({ subject: target }, ctx) : undefined;
+    }
+    if (["tags.create", "clients.create", "projects.create"].includes(action)) {
+        if (!nonempty(body.name) || (action === "projects.create" && body.isPublic !== true) || body.hourlyRate || body.costRate ||
+            body.memberships || body.userGroups || body.currencyId || body.tasks) return;
+        if (action === "projects.create" && body.billable !== undefined &&
+            (ctx.role !== "owner" || typeof body.billable !== "boolean")) return;
+        return creationGrant(action, settings, scope);
+    }
+    if (["clients", "tags", "expenseCategories"].includes(resource)) {
+        if (action === "expenseCategories.create") return nonempty(body.name) ? {} : undefined;
+        const id = params.tagId ?? params.clientId ?? params.categoryId ?? params.expenseCategoryId;
+        const record = byId(seed, resource, id);
+        if (verb === "update" && !nonempty(body.name)) return;
+        return typeof record?.archived === "boolean" ? { archived: record.archived } : undefined;
+    }
+    if (params.projectId && ["projects", "tasks", "customFields", "scheduling"].includes(resource)) {
+        const project = byId(seed, "projects", params.projectId);
+        const facts = projectFacts(project, ctx);
+        if (!facts) return;
+        if (resource === "tasks") {
+            if (verb === "create") {
+                const grant = creationGrant(action, settings, scope);
+                if (!nonempty(body.name) || !grant) return;
+                return { ...facts, ...grant };
+            }
+            if (verb === "list") return facts;
+            const task = byId(seed, "tasks", params.taskId);
+            if (!task?.status || task.projectId !== project.id) return;
+            return { ...facts, taskStatus: task.status };
+        }
+        if (resource === "projects") {
+            if (verb === "update" && (!nonempty(body.name) || body.hourlyRate || body.costRate ||
+                body.memberships || (body.isPublic != null && body.isPublic !== project.public))) return;
+            if (verb === "updateTemplate") return { ...facts, template: project.template };
+            if (params.userId) return { ...facts, subject: subject(userId, params.userId) };
+            if (!["get", "update", "delete", "updateEstimate"].includes(verb)) return;
+        }
+        if (resource === "customFields" && action !== "customFields.listForProject") return;
+        return facts;
+    }
+    if (resource === "reports") {
+        // The same permission facts gave 400s for a one-day weekly range.
+        // Only the full seven-day requests established admission here.
+        if (verb === "weekly" && (!finiteInstant(body.dateRangeStart) || !finiteInstant(body.dateRangeEnd) ||
+            Date.parse(body.dateRangeEnd) - Date.parse(body.dateRangeStart) !== 7 * 86400000 - 1)) return;
+        if (body.users?.ids?.length !== 1 || (body.users.contains && body.users.contains !== "CONTAINS")) return;
+        const target = subject(userId, body.users.ids[0]);
+        if (!target || !body.amountShown) return;
+        const facts = { subject: target, measure: body.amountShown };
+        if (body.projects) {
+            if (body.projects?.ids?.length !== 1 || body.projects.contains !== "CONTAINS") return;
+            const project = projectFacts(byId(seed, "projects", body.projects.ids[0]), ctx, false);
+            if (!project) return;
+            if (body.description) Object.assign(facts, project, { project: true });
+            else if (project.visibility === "public" && !project.archived) facts.visibility = "public";
+            else return;
+        }
+        return managerFacts(facts, ctx);
+    }
+    if (resource === "webhooks") {
+        if (verb === "create") return { webhookEvent: body.webhookEvent };
+        const hook = byId(seed, "webhooks", params.webhookId);
+        if (!hook?.webhookEvent || !subject(userId, hook.userId)) return;
+        return { webhookEvent: hook.webhookEvent, subject: subject(userId, hook.userId) };
+    }
+    if (resource === "expenses") {
+        const target = verb === "create" ? body : byId(seed, "expenses", params.expenseId);
+        if (typeof target?.billable !== "boolean" || !subject(userId, target.userId)) return;
+        const facts = { subject: subject(userId, target.userId), billable: target.billable, project: Boolean(target.projectId) };
+        if (verb === "downloadReceipt") {
+            if (!target.fileId || target.fileId !== params.fileId) return;
+            facts.receipt = true;
+        } else if (verb !== "create") facts.locked = target.locked;
+        return managerFacts(facts, ctx, ["create", "update", "delete"].includes(verb));
+    }
+    if (params.invoiceId) {
+        const invoice = byId(seed, "invoices", params.invoiceId);
+        if (invoice?.status !== "UNSENT") return;
+        const facts = { invoiceStatus: invoice.status };
+        if (["duplicate", "export", "updateStatus", "import"].includes(verb)) {
+            if (!Array.isArray(invoice.items)) return;
+            facts.empty = !invoice.items.length;
+        }
+        if (verb === "updateStatus") facts.unchanged = body.invoiceStatus === invoice.status;
+        return facts;
+    }
+}
+
+/** Derive entity facts from an HTTP-shaped request and already-known local records. */
+export function predictClockifyRequest(request, options) {
+    const route = matchRoute(request);
+    if (!route) return unknown("No matching operation in the catalog.");
+    const { action, params } = route;
+    if (!plain(options)) return unknown("Supply a workspace context.", action);
+    const { role, plan = "TRIAL", settings, userId, workspaceId, region = "global", tokenType = "apiKey",
+        seed = {}, scope = {} } = options;
+    if (!workspaceId || workspaceId !== params.workspaceId || !nonempty(role) || !plain(settings) || !plain(seed) || !plain(scope)) {
+        return unknown("The workspace, role or settings are missing or inconsistent.", action);
+    }
+    for (const [key, rows] of Object.entries(seed)) {
+        if (!["users", "entries", "projects", "tasks", "tags", "clients", "invoices", "expenses", "approvals",
+            "webhooks", "customFields", "expenseCategories"].includes(key)) continue;
+        if (!Array.isArray(rows) || rows.some((row) => !plain(row) ||
+            (row.workspaceId != null && row.workspaceId !== workspaceId))) {
+            return unknown("A seed record is invalid or belongs to another workspace.", action);
+        }
+    }
+    const entity = requestFacts(route, request, { role, userId, settings, seed, scope });
+    if (!entity) return unknown(missing, action);
+    const linked = { "tasks.update": "onlyAdminsCreateTask", "clients.get": "onlyAdminsCreateProject",
+        "projects.updateTemplate": "onlyAdminsCreateProject" }[action];
+    if (role === "team_manager" && linked && settings[linked] && typeof scope.teamManagerCreation === "boolean") {
+        entity.teamManagerCreation = scope.teamManagerCreation;
+    }
+    if (role.endsWith("_manager") && action === "timeEntries.update" &&
+        settings.onlyAdminsCanChangeBillableStatus && typeof scope.managerBillableEdit === "boolean") {
+        entity.managerBillableEdit = scope.managerBillableEdit;
+    }
+    return { ...predictClockifyResponse(action, { role, plan, settings, userId, region, tokenType, entity }), entity };
+}

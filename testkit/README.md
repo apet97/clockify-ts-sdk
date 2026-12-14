@@ -1,14 +1,36 @@
 # Clockify115 Testkit
 
-Seed a local Clockify workspace or replay a redacted HTTP capture. The package runs on Node.js 22.13 or newer, ships ESM and CommonJS with TypeScript declarations, and has no runtime dependencies. It is unofficial and unaffiliated with CAKE.com.
+Emulate a local Clockify workspace, seed a historical role scenario or replay a redacted HTTP capture. The package runs on Node.js 22.13 or newer, ships ESM and CommonJS with TypeScript declarations, and has no runtime dependencies. It is unofficial and unaffiliated with CAKE.com.
 
-Download the [release tarball](https://github.com/apet97/clockify-ts-sdk/releases/tag/clockify115-testkit-v0.4.0) and install it as a development dependency.
+Build a package with the emulator from the repository root.
 
 ```sh
-npm install --save-dev ./apet97-clockify115-testkit-0.4.0.tgz
+npm ci
+npm pack -w testkit
 ```
 
-To make the same package from a source checkout, run `npm ci` and `npm pack -w testkit` at the repository root. Copy the resulting tarball to the consuming project before running the install command.
+Copy the resulting tarball to the consuming project and install it with `npm install --save-dev ./apet97-clockify115-testkit-*.tgz`. The [0.4.0 release](https://github.com/apet97/clockify-ts-sdk/releases/tag/clockify115-testkit-v0.4.0) supports the historical scenarios and replay. It predates the emulator.
+
+## Emulate a workspace
+
+```js
+import assert from "node:assert/strict";
+import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
+
+const local = createClockifyEmulator({ role: "member", visibilityDelayMs: { tags: 250 } });
+const url = "/workspaces/" + local.workspaceId + "/tags";
+const created = await local.fetch(url, { method: "POST", body: JSON.stringify({ name: "Research" }) });
+assert.equal(created.status, 201);
+const item = url + "/" + (await created.json()).id;
+assert.equal((await local.fetch(item)).status, 400);
+await local.advance(250);
+assert.equal((await local.fetch(item)).status, 200);
+assert.equal((await local.fetch(item, { method: "DELETE" })).status, 403);
+```
+
+Pass `local.fetch` to the SDK or call `await local.listen()` for a loopback base URL. The 250 ms delay above is a test choice. Each emulator has its own state, clock, quota and queue of local webhook deliveries. Requests with insufficient evidence or unsupported state transitions receive a synthetic HTTP 501 with `X-Clockify-Emulator: unknown`. They do not change local records.
+
+See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#emulate-a-workspace), [SDK example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/emulator.mjs) and [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md). The report distinguishes agreement on measured requests from coverage of all recorded attempts.
 
 ## Run a test without a key
 
@@ -65,4 +87,4 @@ For one-minute boundary checks, combine `scenarios: ["locked"]` with a `lockSche
 
 The [owner report fixture](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) covers 36 recorded USD results across summary, detailed and weekly reports. It includes two pairs of billable and nonbillable entries and the measured limits of `HIDE_AMOUNT`.
 
-The root module re-exports `/scenarios`, `/server` and `/cassettes`. See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) for coverage and limitations.
+The root module re-exports `/emulator`, `/scenarios`, `/server` and `/cassettes`. See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) for coverage and limitations.

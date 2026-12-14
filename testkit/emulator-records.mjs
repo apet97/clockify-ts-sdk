@@ -1,0 +1,194 @@
+import { formatDuration, isoDuration } from "./entry-shapes.mjs";
+
+const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
+const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
+const find = (rows, id) => rows.find((row) => row.id === id);
+
+function projectDuration(projectId, entries) {
+    const completed = entries.filter((r) => r.projectId === projectId && r.timeInterval?.end);
+    const elapsed = completed.reduce((total, row) => total +
+        Date.parse(row.timeInterval.end) - Date.parse(row.timeInterval.start), 0);
+    return Number.isFinite(elapsed) && elapsed >= 0 ? formatDuration(Math.floor(elapsed / 1000)) : undefined;
+}
+
+function listed(rows, query) {
+    if (query.archived === "true" || query.archived === "false") {
+        rows = rows.filter((r) => r.archived === (query.archived === "true"));
+    }
+    if (typeof query.name === "string") {
+        const needle = query.name.toLowerCase();
+        rows = rows.filter((r) => query["strict-name-search"] === "true" ?
+            r.name?.toLowerCase() === needle : r.name?.toLowerCase().includes(needle));
+    }
+    return rows;
+}
+
+function namedRecord({ table, verb, params, body, query, page }, ctx) {
+    const { state, view, nextId, workspaceId, userId, hooks, role } = ctx;
+    const tasks = table === "tasks";
+    const projects = table === "projects";
+    const id = params.taskId ?? params.projectId ?? params.tagId ?? params.clientId;
+    const withDuration = (row) => ({ ...row, duration: projectDuration(row.id, view.read("entries")) });
+    // The member-status-off controls hid duration on the member's project
+    // GET, list and create and on individual task GET, create and update.
+    // Keep the underlying totals intact for future reads.
+    const hidden = role === "member" && ctx.workspace.workspaceSettings.onlyAdminsSeeProjectStatus === true;
+    const present = (row) => row && hidden && (projects || tasks) ? { ...row, duration: null } : row;
+    if (verb === "list") {
+        let rows = view.read(table);
+        if (projects && role !== "owner") rows = rows.filter((project) => project.public ||
+            project.memberships?.some((m) => m.userId === userId && m.membershipStatus === "ACTIVE"));
+        if (projects) rows = rows.map((row) => present(withDuration(row)));
+        if (tasks) rows = rows.filter((task) => task.projectId === params.projectId);
+        if (hidden && tasks && rows.length) return; // The measured task list was empty.
+        return page(listed(rows, query));
+    }
+    if (verb === "get") {
+        const row = find(view.read(table), id);
+        return row ? present(projects ? withDuration(row) : row) : ctx.notVisible;
+    }
+    const current = !tasks || params.taskId ? find(state[table], id) : undefined;
+    if (verb === "delete" && current) {
+        view.write(table, id, null);
+        return current;
+    }
+    if (verb !== "create" && verb !== "update") return;
+    const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
+    if (projects && !current && role === "owner") fields.push("billable");
+    if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
+        (body.archived !== undefined && typeof body.archived !== "boolean") ||
+        (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
+        (body.status !== undefined && !["ACTIVE", "DONE"].includes(body.status))) return;
+    if (state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
+        row.name?.toLowerCase() === body.name.toLowerCase())) return;
+    const record = { ...current, id: current?.id ?? nextId(), name: body.name };
+    if (tasks) {
+        record.projectId = params.projectId;
+        record.status = body.status ?? current?.status ?? "ACTIVE";
+        record.duration ??= "PT0S";
+        // The task controls inherit the last verified project rate flag.
+        record.billable ??= find(state.projects, params.projectId)?.billable;
+    } else {
+        record.workspaceId = workspaceId;
+        record.archived = body.archived ?? (table === "tags" ? false : Boolean(current?.archived));
+        if (projects) {
+            record.public = body.isPublic ?? (current ? false : ctx.workspace.workspaceSettings.isProjectPublicByDefault);
+            record.memberships ??= [];
+            record.duration = projectDuration(record.id, state.entries);
+            record.template ??= false;
+            record.billable = body.billable ?? !current;
+            record.clientId ??= "";
+        }
+    }
+    view.write(table, record.id, record);
+    if (table === "tags" && verb === "create") hooks.newTag(record);
+    return present(record);
+}
+
+function entries({ verb, params, body, query, page, entity }, ctx) {
+    const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
+    const { timeEntryId: id } = params;
+    const visible = view.read("entries");
+    if (verb === "get") return find(visible, id) ?? notVisible;
+    if (verb === "listInProgress") return page(visible.filter((entry) => !entry.timeInterval.end));
+    if (verb === "listForUser") {
+        let rows = visible.filter((r) => r.userId === params.userId);
+        if (query.project) rows = rows.filter((e) => e.projectId === query.project);
+        if (query["in-progress"] !== undefined) rows = rows.filter((e) => !e.timeInterval.end === (query["in-progress"] === "true"));
+        if (query.start) rows = rows.filter((r) => Date.parse(r.timeInterval.start) >= Date.parse(query.start));
+        if (query.end) rows = rows.filter((r) => Date.parse(r.timeInterval.start) <= Date.parse(query.end));
+        if (typeof query.description === "string") rows = rows.filter((r) => r.description?.includes(query.description));
+        rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
+        return page(rows);
+    }
+    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id));
+    // The PATCH was accepted and both records survived. The follow-up
+    // reads did not expose the invoiced flag, so don't add one to the DTO.
+    if (verb === "markInvoiced") return null;
+    if (verb === "startTimer") {
+        const [{ id: timeEntryId, ...input }] = body;
+        const row = entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: [] }, entity }, ctx);
+        return row && [row];
+    }
+    const current = find(state.entries, id);
+    if (verb === "delete") {
+        if (!current) return;
+        view.write("entries", id, null);
+        return null;
+    }
+    if (verb === "deleteMany") {
+        const rows = query["time-entry-ids"].map((key) => find(state.entries, key));
+        if (rows.some((r) => !r)) return;
+        for (const row of rows) view.write("entries", row.id, null);
+        return rows;
+    }
+    if (verb === "duplicate") {
+        if (!current) return;
+        const copy = { ...structuredClone(current), id: nextId() };
+        view.write("entries", copy.id, copy);
+        return copy;
+    }
+    if (verb === "updateForUser") {
+        const timer = state.entries.find((e) => e.userId === params.userId && e.timeInterval?.end === null);
+        if (!timer) return;
+        const { start } = timer.timeInterval;
+        const end = stamp(body.end);
+        const updated = { ...timer, timeInterval: { start, end, duration: isoDuration(start, end) } };
+        view.write("entries", timer.id, updated);
+        return updated;
+    }
+    if (!["create", "createForUser", "update"].includes(verb)) return;
+    if (!only(body, ["start", "end", "type", "billable", "description", "projectId", "taskId", "tagIds", "customFields"]) ||
+        (body.description !== undefined && typeof body.description !== "string") ||
+        (body.billable !== undefined && typeof body.billable !== "boolean") ||
+        (body.tagIds != null && (!Array.isArray(body.tagIds) ||
+            body.tagIds.some((key) => find(state.tags, key)?.archived !== false)))) return;
+    if (body.taskId && find(state.tasks, body.taskId)?.projectId !== body.projectId) return;
+    if (verb === "createForUser" && !find(state.users, params.userId)) return;
+    const start = stamp(body.start);
+    const end = body.end ? stamp(body.end) : null;
+    const record = {
+        id: current?.id ?? nextId(), userId: current?.userId ?? params.userId ?? userId, workspaceId,
+        description: body.description ?? null, billable: body.billable ?? false, type: "REGULAR",
+        projectId: body.projectId ?? null, taskId: body.taskId ?? null,
+        // The owner PUTs returned [] for omitted tags, other roles returned null.
+        tagIds: body.tagIds ?? (verb === "update" && ctx.role === "owner" ? [] : null),
+        timeInterval: { start, end, duration: end ? isoDuration(start, end) : null }, isLocked: entity.locked,
+        // The omission controls returned a field reference without a value.
+        customFieldValues: body.customFields ?? (entity.requiredCustomField === undefined ? [] :
+            state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
+                .map((f) => ({ customFieldId: f.id }))),
+    };
+    view.write("entries", record.id, record);
+    return record;
+}
+
+export function applyRequest(route, request, prediction, ctx, headers) {
+    const { params, action } = route;
+    const [table, verb] = action.split(".");
+    const { body = {}, query = {} } = request;
+    const { state, hooks, workspace } = ctx;
+    function page(rows, zeroBased = false) {
+        const offset = Number(query.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
+        const size = Math.min(200, Number(query["page-size"] ?? query.size ?? 50));
+        if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) || size < 1) return;
+        const start = offset * size;
+        headers["Last-Page"] = String(start + size >= rows.length);
+        return rows.slice(start, start + size);
+    }
+    const input = { table, verb, params, query, body, page, entity: prediction.entity };
+    if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
+    if (table === "timeEntries") return entries(input, ctx);
+    if (table === "webhooks") return hooks.handle(verb, params, body, query, page);
+    switch (action) {
+        case "workspaces.get": return workspace;
+        case "users.list": return page(state.users);
+        case "customFields.listForWorkspace": return state.customFields;
+        case "userGroups.list": return page(state.groups);
+        case "holidays.list": return state.holidays;
+        case "expenseCategories.list": return page(state.expenseCategories);
+        case "timeOffPolicies.list": return page(state.policies);
+        case "invoices.list": return page(state.invoices);
+        case "invoices.get": return find(state.invoices, params.invoiceId);
+    }
+}

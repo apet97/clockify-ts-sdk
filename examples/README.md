@@ -47,6 +47,8 @@ Run `node examples/plan.mjs` after building to reopen a saved plan and count ski
 
 Run `node examples/testkit.mjs` after building to count seeded records and replay a request after closing the server.
 
+Run [`node examples/emulator.mjs`](./emulator.mjs) to deliver a tag event to the SDK’s local webhook receiver, check a delayed read and exercise a required description.
+
 Run `node examples/sync.mjs` after building to measure duplicate webhook writes and repair a missed deletion in SQLite.
 
 Run `node examples/report-query.mjs` after building to replay three pages and compare all three report types against five recorded entries.

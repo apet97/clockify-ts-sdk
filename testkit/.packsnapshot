@@ -5,6 +5,12 @@ dist/cassettes.cjs
 dist/cassettes.d.cts
 dist/cassettes.d.mts
 dist/cassettes.mjs
+dist/emulator.cjs
+dist/emulator.d.cts
+dist/emulator.d.mts
+dist/emulator.mjs
+dist/entry-shapes.cjs
+dist/entry-shapes.mjs
 dist/fixtures.cjs
 dist/fixtures.mjs
 dist/index.cjs
