@@ -14,7 +14,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Fixed
 
-- Reject partial workspace and list reads during sync and change-feed refreshes. A non-200 response or a `Content-Range` header leaves the previous mirror intact.
+- Reject partial workspace and list reads during sync and change-feed refreshes. The scanner also rejects records that contradict an archive or task status filter. A non-200 response or a `Content-Range` header leaves the previous mirror intact.
 
 ## [0.12.0] — 2026-12-14
 

@@ -164,8 +164,10 @@ export async function refreshScope(
     const clear = (kind: SyncKind) => {
         for (const [key, row] of next) if (row.kind === kind) next.delete(key);
     };
-    async function collect(kind: SyncKind, list: List, parent?: string, into = next) {
-        const seen = new Set<string>();
+    async function collect(
+        kind: SyncKind, list: List, parent?: string, into = next,
+        filter?: readonly ["archived", boolean] | readonly ["status", "ACTIVE" | "DONE"],
+    ) {
         const iterator = iterAll<PaginatedRequest, unknown>((page) => {
             signal?.throwIfAborted();
             return checkedListPage(kind, list, page);
@@ -175,17 +177,21 @@ export async function refreshScope(
         for await (const item of iterator) {
             const row = rowFor(ws.workspaceId, kind, item, parent);
             const key = recordKey(row);
-            const duplicate = into.get(key);
-            if (seen.has(key) || (duplicate && canonical(duplicate.data) !== canonical(row.data))) {
+            // An endpoint repeating the active page for the archived filter
+            // would make every previously archived record look deleted.
+            if (filter && row.data[filter[0]] !== filter[1]) {
+                throw new Error("Inconsistent " + kind + " response for the " + filter[0] + " filter.");
+            }
+            if (into.has(key)) {
                 throw new Error("Inconsistent " + kind + " result across pages or filters.");
             }
-            seen.add(key);
             into.set(key, row);
         }
     }
     async function tasks(projectId: string, into = next) {
         for (const active of [true, false]) {
-            await collect("tasks", (page) => ws.tasks.list({ ...page, projectId, "is-active": active }, requestOptions), projectId, into);
+            await collect("tasks", (page) => ws.tasks.list({ ...page, projectId, "is-active": active }, requestOptions),
+                projectId, into, ["status", active ? "ACTIVE" : "DONE"]);
         }
     }
     async function entries(userId: string, into = next) {
@@ -225,7 +231,8 @@ export async function refreshScope(
         if (!full && scope.kind !== kind && !(kind === "projects" && scope.kind === "tasks")) continue;
         clear(kind);
         for (const archived of [false, true]) {
-            await collect(kind, (page) => ws[kind].list({ ...page, archived }, requestOptions));
+            await collect(kind, (page) => ws[kind].list({ ...page, archived }, requestOptions), undefined, next,
+                ["archived", archived]);
         }
     }
     if (full || scope.kind === "projects" || scope.kind === "tasks") {

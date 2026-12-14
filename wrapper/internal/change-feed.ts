@@ -148,6 +148,7 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
 
     let through: ChangeCursor | null | undefined;
     let backlog: number | undefined;
+    let lastHead: ChangeCursor | null = null;
     let buffer: readonly RecordChange[] = [];
     let previousPageEnd: ChangeOrder | undefined;
     let index = 0;
@@ -177,6 +178,10 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
             const limit = through ? Math.min(readSize, through.sequence - (position?.sequence ?? 0)) : readSize;
             const stored = await storage.read(workspaceId, position, limit);
             const page = checkedPage(workspaceId, position, limit, stored, previousPageEnd);
+            // A page cannot revoke the tail promised by an earlier read.
+            // Keep the startup target fixed even as new events arrive.
+            checkPosition(lastHead, page.head);
+            lastHead = page.head;
             backlog ??= page.head?.sequence ?? 0;
             if (mode === "replay" && through === undefined) through = page.head;
             if (through) checkPosition(through, page.head);

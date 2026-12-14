@@ -201,6 +201,53 @@ describe("durable change history", () => {
         },
     );
 
+    it.each(["tags", "clients", "projects", "tasks"] as const)(
+        "does not remove records when the %s endpoint repeats a different filter's page", async kind => {
+            let repeat = false;
+            const { ws, storage } = await setup({ scenarios: ["archived"] }, async (input, init) => {
+                const req = new Request(input, init);
+                const url = new URL(req.url);
+                if (repeat && url.pathname.endsWith("/" + kind)) {
+                    if (kind === "tasks") url.searchParams.set("is-active", "true");
+                    else url.searchParams.set("archived", "false");
+                    return fetch(url, { headers: req.headers });
+                }
+                return fetch(req);
+            });
+            const feed = ws.changes({ storage });
+            const initial = await feed.reconcile();
+            const before = await feed.snapshot();
+            repeat = true;
+            await expect(feed.reconcile()).rejects.toThrow(/inconsistent|filter/i);
+            expect(await feed.snapshot()).toEqual(before);
+            await feed.close();
+            repeat = false;
+            expect(await collect(ws.changes({ storage, after: initial.cursor, mode: "once" }))).toEqual([]);
+        },
+    );
+
+    it("stops following a shrinking log before requesting the same missing page again", async () => {
+        const seed = { tags: Array.from({ length: 150 }, (_, i) => ({ name: `tag ${i}` })) };
+        const { ws, storage } = await setup({ seed });
+        const writer = ws.changes({ storage });
+        await writer.reconcile();
+        await writer.close();
+        let reads = 0;
+        const reader = ws.changes({
+            mode: "follow", intervalMs: false,
+            storage: {
+                ...storage,
+                async read(workspaceId, after, limit) {
+                    if (++reads === 1) return storage.read(workspaceId, after, limit);
+                    if (reads > 2) throw new Error("Repeated a read after losing history");
+                    return { head: after, changes: [] };
+                },
+            },
+        });
+        await expect(collect(reader)).rejects.toMatchObject({ reason: "ahead" });
+        expect(reads).toBe(2);
+    });
+
     it("retains the previous head on an incomplete page until a successful scan after restart", async () => {
         let fault: "false" | "invalid" | "oversized" | undefined;
         const { ws, mock } = await setup({ seed: { tags: [{ name: "two" }, { name: "three" }] } }, async (input, init) => {
