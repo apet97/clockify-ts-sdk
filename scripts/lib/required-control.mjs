@@ -11,6 +11,42 @@ function settingsSnapshot(settings) {
     return copy;
 }
 
+// A training batch can seed duplicates, turn on the task requirement,
+// measure new entries and then restore the project-only policy. Only use
+// that inner panel when its own owner reads and both transitions agree.
+function taskPanel(run, row, settings) {
+    const { rows } = run;
+    const original = rows[0];
+    if (original?.case !== "workspace") return;
+    if (original.settings === row.settings) return rows;
+    const baseline = run.settings?.[original.settings];
+    if (baseline?.forceProjects !== true || baseline.forceTasks !== false || baseline.kioskEnabled !== false ||
+        !equal(settings, { ...baseline, forceTasks: true })) return;
+
+    function unique(name) {
+        const at = rows.findIndex(r => r.case === name);
+        return at === rows.findLastIndex(r => r.case === name) ? at : -1;
+    }
+    const enabled = unique("requirement-enabled");
+    const owner = unique("field-roster") - 1;
+    const end = unique("field-settings-check");
+    const measured = unique("module-measured");
+    const restored = unique("module-restored");
+    const order = [0, enabled, owner, rows.indexOf(row), end, measured, restored, rows.length - 1];
+    if (!order.every((n, i) => i === 0 || n > order[i - 1]) ||
+        rows[owner].case !== "probe" || rows.at(-1).case !== "module-final") return;
+    const workspaceId = original.response?.id;
+    for (const i of [0, enabled, owner, end, measured, restored, rows.length - 1]) {
+        const read = rows[i];
+        const expected = i >= enabled && i < restored ? row.settings : original.settings;
+        if (read.role !== "owner" || read.operationId !== "getWorkspaceInfo" || read.status !== 200 ||
+            read.tokenType !== row.tokenType || read.plan !== row.plan || read.settings !== expected ||
+            read.response?.id !== workspaceId || read.response.featureSubscriptionType !== row.plan ||
+            !equal(settingsSnapshot(read.response.workspaceSettings), settingsSnapshot(run.settings[expected]))) return;
+    }
+    return rows.slice(owner, end + 1);
+}
+
 // elevation-required.mjs measures all four combinations of projectId and
 // taskId. The task-only 400 has no named cause. Link it to the successful
 // control for the compiler's conflict check without attributing a cause.
@@ -19,12 +55,13 @@ export function requiredControl(row, entity, run) {
         !Object.hasOwn(roles, row.role) || row.plan !== "TRIAL" || row.tokenType !== "apiKey" || row.region !== "global" ||
         row.observed !== undefined || row.status !== 400 || row.code !== 501 || row.entity?.project !== false ||
         row.entity?.task !== true || !equal(entity, { ...row.entity, mode: "manual" })) return;
-    const { rows } = run;
     const settings = run.settings?.[row.settings];
+    const rows = taskPanel(run, row, settings);
+    if (!rows) return;
     const first = rows[0];
     const last = rows.find((r) => r.case === "field-settings-check");
     const workspaceId = first?.response?.id;
-    if (!id(workspaceId) || first.case !== "workspace" || first.settings !== row.settings ||
+    if (!id(workspaceId) || first.settings !== row.settings ||
         !last || rows.indexOf(last) <= rows.indexOf(row) || ![first, last].every((r) =>
             r.role === "owner" && r.operationId === "getWorkspaceInfo" && r.status === 200 &&
             r.response?.id === workspaceId && r.response.featureSubscriptionType === row.plan &&

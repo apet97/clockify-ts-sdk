@@ -5,7 +5,8 @@ import test from "node:test";
 import { tsImport } from "tsx/esm/api";
 
 import { capabilityEvidence } from "./capability-evidence.mjs";
-import { compileCapabilities, registeredCapabilities } from "./generate-capabilities.mjs";
+import { addCallerViews, compileCapabilities, registeredCapabilities } from "./generate-capabilities.mjs";
+import { settingValues } from "./lib/capability-settings.mjs";
 
 const read = (name) => JSON.parse(readFileSync(new URL("../spec/" + name, import.meta.url)));
 const { operations } = read("surface/operation-parity.json");
@@ -21,6 +22,96 @@ const capture = (cassette, rows, settings = { base }) => ({
     cassette, run: { feature: "capabilities", rows, settings },
 });
 const compile = (...captures) => compileCapabilities({ operations, matrix, captures });
+
+test("the compiler rejects a timer dispatch measured before the run opened", () => {
+    const fixture = capture("timer-control", [{
+        ...entry, entity: { ...entry.entity, mode: "timer", timerStart: "current" },
+        request: { body: { start: "2026-12-14T00:18:06Z" } }, observed: { startOffsetMs: 240 },
+    }]);
+    fixture.run.recordedAt = "2026-12-14T00:18:06.111Z";
+    assert.equal(compile(fixture).rows.length, 1);
+    fixture.run.recordedAt = "2026-12-14T00:19:56.817Z";
+    assert.throws(() => compile(fixture), /unconfirmed timer start control/);
+});
+
+test("a public result does not turn a name-only POST into an explicit public request", () => {
+    const project = { ...entry, operationId: "createProject", path: "/workspaces/{workspaceId}/projects",
+        settings: "base", response: { public: true } };
+    const omitted = { ...project, entity: { usesProjectDefault: true }, request: { body: { name: "Ordinary" } } };
+    const hidden = { ...project, entity: { visibility: "private" }, request: { body: { name: "Private", isPublic: false } },
+        response: { public: false } };
+    const rows = (row) => compile(capture("creation-control", [row])).rows;
+    assert.deepEqual(rows(omitted)[0][3], { usesProjectDefault: true });
+    assert.deepEqual(rows(hidden)[0][3], { visibility: "private" });
+    assert.equal(rows({ ...hidden, status: 403, response: null })[0][4], "restricted");
+    for (const invalid of [
+        { ...omitted, entity: {} }, { ...hidden, entity: {} }, { ...hidden, request: omitted.request },
+        { ...omitted, request: hidden.request }, { ...hidden, response: { public: true } },
+        { ...omitted, response: {} }, { ...omitted, request: { body: { name: "Ordinary", isPublic: true } } },
+        { ...omitted, entity: { visibility: "public", usesProjectDefault: true } },
+    ]) assert.deepEqual(rows(invalid), []);
+});
+
+test("held-out labels and validation features independently prevent training", () => {
+    const mislabeled = capture("cassettes/elevation/capabilities-sweep-holdout-a-20261214100000000.json", [entry]);
+    const validation = capture("ordinary-name", [entry]);
+    validation.run.feature = "capabilities-validation";
+    const result = compile(mislabeled, validation, capture("capabilities-validation-sweep-holdout-a.json", [entry]));
+    assert.deepEqual(result.rows, []);
+    assert.deepEqual(result.profiles, []);
+    assert.deepEqual(result.settings.sources, []);
+});
+
+test("caller-specific permissions need the same role and unchanged owner settings on both sides", () => {
+    const cassette = "evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214031244350.json";
+    const sample = { cassette, run: read(cassette) };
+    const data = compile(sample);
+    const member = (d) => d.rows.filter(([action, role]) => role === "member" && action === "clients.get");
+    const replay = (change) => {
+        const current = structuredClone(data), copy = structuredClone(sample);
+        change?.(copy);
+        addCallerViews(current, [copy]);
+        assert.deepEqual(current.settings, data.settings);
+        return member(current);
+    };
+    assert.equal(member(data).length, 1);
+    assert.equal(replay().length, 2);
+    const own = (r) => r.rows.find((row) => row.operationId === "getWorkspaceInfo" && row.role === "member");
+    for (const change of [
+        ({ run }) => { run.feature = "capabilities-validation"; },
+        ({ run }) => { run.rows.at(-1).response.workspaceSettings.forceTags = true; },
+        ({ run }) => { own(run).role = "team_manager"; },
+        ({ run }) => { own(run).response.id = "different"; },
+        ({ run }) => { own(run).status = 403; },
+        ({ run }) => { own(run).response.workspaceSettings.forceTags = true; },
+    ]) assert.deepEqual(replay(change), member(data));
+});
+
+test("a named billable POST refusal needs the paired save, empty check and two independent successes", () => {
+    const sample = (name) => {
+        const cassette = "evidence/cassettes/elevation/capabilities-sweep-" + name + ".json";
+        return { cassette, run: read(cassette) };
+    };
+    const enabled = sample("reference-billable-20261214003704051");
+    const disabled = sample("member-billable-off-20261214032900249");
+    function restricted(...examples) {
+        return compile(...examples).rows.some(([action, role, , entity, result]) =>
+            action === "timeEntries.create" && role === "member" && entity.billable === true && result === "restricted");
+    }
+    assert.equal(restricted(enabled, disabled), true);
+    assert.equal(restricted(disabled), false);
+    for (const change of [
+        (rows, i) => { rows[i].observed = "billable-create-unconfirmed"; },
+        (rows, i) => { rows[i + 1].response = [{ id: "created" }]; },
+        (rows, i) => { rows[i - 5].request.body.billable = true; },
+        (rows, i) => { rows[i - 4].response.billable = true; },
+        (rows) => { rows.find((r) => r.role === "owner" && r.observed === "billable-create-confirmed").status = 400; },
+    ]) {
+        const copy = structuredClone(disabled);
+        change(copy.run.rows, copy.run.rows.findIndex((r) => r.observed === "billable-create-refused"));
+        assert.equal(restricted(enabled, copy), false);
+    }
+});
 
 test("billable validation refusals require unchanged readbacks and independent successful controls", () => {
     const sample = (label) => {
@@ -112,13 +203,70 @@ test("the offline viewer's contexts reproduce the recorded role, status and sour
             if (!records.has(file)) records.set(file, read(file.slice("spec/".length)).rows);
             const wire = records.get(file)[Number(index)];
             assert.equal(wire.role, context.role);
+            assert.equal(prediction.match.callerSettingsSource, result.callerSettingsSource);
+            if (result.callerSettingsSource) {
+                const [actorFile, readIndex] = result.callerSettingsSource.split("#rows/");
+                assert.equal(actorFile, file);
+                const ownRead = records.get(file)[Number(readIndex)];
+                assert.equal(ownRead.role, context.role);
+                assert.equal(ownRead.operationId, "getWorkspaceInfo");
+                assert.equal(ownRead.status, 200);
+                assert.equal(ownRead.settings, wire.settings);
+                assert.deepEqual(ownRead.response.workspaceSettings, context.settings);
+            }
             assert.equal(wire.plan, context.plan);
             assert.equal(wire.status >= 200 && wire.status < 300 ? "supported" : "restricted", status);
             assert.equal(operations.find((op) => op.operationId === wire.operationId)?.sdk, "client." + action);
-            for (const key of Object.keys(context.settings)) {
+            // Keep the original whole-field deletion checks, including
+            // nested policy groups, and also omit each policy individually.
+            const paths = Object.keys(settingValues(context.settings));
+            for (const key of new Set([...Object.keys(context.settings), ...paths])) {
                 const settings = { ...context.settings };
-                delete settings[key];
-                assert.equal(canPerform(action, { ...context, settings }).status, "unknown", source + " missing " + key);
+                const [parent, child] = key.split(".");
+                if (parent === "adminOnlyPages" && child) {
+                    // The DTO encodes three switches as a set. Omitting an
+                    // element means false. Omit the whole array below for
+                    // missing data, and exercise each bit separately here.
+                    const pages = settings.adminOnlyPages;
+                    settings.adminOnlyPages = pages.includes(child) ? pages.filter((p) => p !== child) : [...pages, child];
+                    const changed = canPerform(action, { ...context, settings });
+                    if (prediction.match.ignoredSettings[key]) {
+                        assert.equal(changed.status, status, source + " proved " + key + " irrelevant");
+                        assert.equal(changed.match.ignoredSettings[key], prediction.match.ignoredSettings[key]);
+                    } else if (changed.evidence === "observed") {
+                        assert.notEqual(changed.source, source);
+                        assert.ok(changed.match.matchedSettings.includes(key));
+                    } else assert.ok(changed.match.blockedSettings.includes(key));
+                    continue;
+                }
+                if (child) {
+                    settings[parent] = { ...settings[parent] };
+                    delete settings[parent][child];
+                } else delete settings[parent];
+                const absent = canPerform(action, { ...context, settings });
+                const compared = paths.includes(key) ? [key] : paths.filter((path) => path.startsWith(key + "."));
+                assert.ok(compared.length);
+                const required = compared.filter((path) => !prediction.match.ignoredSettings[path]);
+                if (!required.length) {
+                    assert.equal(absent.status, status, source + " proved " + key + " irrelevant");
+                    for (const path of compared) {
+                        assert.equal(absent.match.ignoredSettings[path], prediction.match.ignoredSettings[path]);
+                        assert.ok(!absent.match.matchedSettings.includes(path));
+                    }
+                } else {
+                    const limit = data.roleLimits[action];
+                    const denial = (!limit?.subject || limit.subject === context.entity.subject) && limit?.cases[context.role];
+                    if (denial) {
+                        assert.equal(absent.status, "restricted", source);
+                        assert.equal(absent.evidence, "inferred", source);
+                        assert.equal(absent.source, limit.source, source);
+                        assert.equal(absent.match.corroboratingCase, denial, source);
+                    } else {
+                        assert.equal(absent.status, "unknown", source + " missing " + key);
+                    }
+                    assert.equal(absent.match.recordedCase, undefined, source);
+                    assert.deepEqual(absent.match.blockedSettings, required.sort(), source);
+                }
             }
             count++;
         }
@@ -130,6 +278,27 @@ test("the offline viewer's contexts reproduce the recorded role, status and sour
     for (const args of [["projects"], ["projects.create", "any"], ["projects.create", "member", "extra"]]) {
         assert.throws(() => capabilityEvidence(data, args), TypeError);
     }
+});
+
+test("a successful response without the other user's seeded entry cannot establish access", async () => {
+    const { canPerform } = await tsImport("../wrapper/capabilities.ts", import.meta.url);
+    const { runs } = read("evidence/live-probe-ledger.json").elevation;
+    const reports = new Set();
+    for (const { feature, cassette } of runs) {
+        if (feature !== "capabilities" || !cassette.includes("/capabilities-sweep-")) continue;
+        const run = read(cassette.slice("spec/".length));
+        for (const row of run.rows) {
+            if (row.observed !== "fixture-not-visible" || row.entity?.subject !== "other") continue;
+            const { role, tokenType, plan, region, entity } = row;
+            const action = operations.find((op) => op.operationId === row.operationId).sdk.slice("client.".length);
+            const result = canPerform(action, { role, tokenType, plan, region, entity, settings: run.settings[row.settings] });
+            assert.equal(row.status, 200);
+            assert.equal(result.status, "unknown", cassette + " " + action + " " + role);
+            assert.equal(result.source, undefined);
+            if (action.startsWith("reports.")) reports.add(action);
+        }
+    }
+    for (const name of ["reports.detailed", "reports.summary", "reports.weekly"]) assert.ok(reports.has(name));
 });
 
 test("the action list agrees with all 175 names, and historical cases require a separate lookup", async () => {
@@ -321,6 +490,101 @@ test("an entry refusal needs both successful controls and the confirmed task on 
     assert.equal(target(compile(differentProfile, b)), undefined);
 });
 
+test("a manager's target requires the same confirmed assignment before and after each write", () => {
+    const cassette = "evidence/cassettes/elevation/capabilities-sweep-reference-managed-20261214020604807.json";
+    const run = read(cassette);
+    const decisions = (capture) => compile({ cassette, run: capture }).rows.filter((r) =>
+        r[1] === "team_manager" && r[3].managedUser !== undefined);
+    const rows = decisions(run);
+    assert.equal(rows.length, 8);
+    assert.ok(rows.every((r) => r[3].subject === "other" && r[3].managedUser && r[4] === "restricted"));
+    const index = rows.find((r) => r[0] === "timeEntries.createForUser")[6];
+    const user = run.rows[index].request.path.split("/")[4];
+    const controls = run.rows.flatMap((r, i) => r.case === "managed-relationship" &&
+        r.request.path.endsWith("/users/" + user + "/managers") ? [i] : []);
+    assert.equal(controls.length, 2);
+    for (const control of controls) {
+        const incomplete = structuredClone(run);
+        incomplete.rows[control].lastPage = false;
+        assert.deepEqual(decisions(incomplete), []);
+        const changed = structuredClone(run);
+        changed.rows[control].response = [];
+        assert.deepEqual(decisions(changed), []);
+    }
+    const mislabeled = structuredClone(run);
+    mislabeled.rows[index].entity.managedUser = false;
+    assert.equal(decisions(mislabeled).length, 7);
+    const wrongUser = structuredClone(run);
+    wrongUser.rows[index].request.path = wrongUser.rows[index].request.path.replace(user, "000000000000000000009999");
+    assert.equal(decisions(wrongUser).length, 7);
+});
+
+test("an unassigned member needs complete roster, relationship and fixture receipts", () => {
+    const cassette = "evidence/cassettes/elevation/capabilities-sweep-reference-unmanaged-20261214021942758.json";
+    const run = read(cassette);
+    const decisions = (capture) => compile({ cassette, run: capture }).rows.filter((r) =>
+        r[1] === "team_manager" && r[3].managedUser === false);
+    const rows = decisions(run);
+    assert.equal(rows.length, 8);
+    assert.ok(rows.every((r) => r[3].subject === "other" && r[4] === "restricted"));
+    const index = rows.find((r) => r[0] === "timeEntries.createForUser")[6];
+    const user = run.rows[index].request.path.split("/")[4];
+    const without = (edit) => {
+        const copy = structuredClone(run);
+        edit(copy.rows);
+        return decisions(copy);
+    };
+    for (const [i, row] of run.rows.entries()) {
+        if (row.case === "managed-roster") {
+            assert.deepEqual(without((r) => r.splice(i, 1)), []);
+            assert.deepEqual(without((r) => { r[i].lastPage = false; }), []);
+            assert.deepEqual(without((r) => { r[i].response.find((u) => u.id === user).status = "INACTIVE"; }), []);
+        }
+        if (row.case === "managed-relationship" && row.request.path.endsWith("/users/" + user + "/managers")) {
+            assert.deepEqual(without((r) => { r[i].response = [{ id: "000000000000000000009999" }]; }), []);
+        }
+    }
+    const remaining = without((r) => {
+        const seed = r.find((s) => s.case === "managed-seed" && s.request.path.endsWith("/expenses"));
+        seed.response.userId = "000000000000000000009999";
+    });
+    assert.ok(remaining.some((r) => r[0] === "expenses.create"));
+    assert.ok(!remaining.some((r) => ["expenses.update", "expenses.delete"].includes(r[0])));
+});
+
+test("a generic cost error requires the same successful query and both local seeded controls", () => {
+    function report(label) {
+        const cassette = "evidence/cassettes/elevation/capabilities-sweep-" + label + ".json";
+        const run = read(cassette);
+        run.rows = run.rows.filter((row) => row.case !== "probe" || row.response?.timeInterval ||
+            (row.operationId === "generateSummaryReport" && row.role === "owner" &&
+                row.entity.subject === "self" && !row.entity.project && row.entity.measure !== "PROFIT"));
+        return { cassette, run };
+    }
+    const on = report("full-baseline-20261214001756817");
+    const off = report("cost-rates-off-20261214011217437");
+    const cost = (...runs) => compile(...runs).rows.filter(([name, , , entity]) =>
+        name === "reports.summary" && entity.measure === "COST").map((row) => row[4]).sort();
+    assert.deepEqual(cost(off), []);
+    assert.deepEqual(cost(off, on), ["restricted", "supported"]);
+    const byMeasure = ({ run }, measure) => run.rows.find((row) => row.entity?.measure === measure);
+    const differentRequest = structuredClone(on);
+    byMeasure(differentRequest, "COST").request.body.rounding = true;
+    assert.deepEqual(cost(differentRequest, off), ["supported"]);
+    for (const corrupt of [
+        (run) => { byMeasure(run, "HIDE_AMOUNT").response.totals[0].entriesCount = 0; },
+        (run) => { byMeasure(run, "EARNED").response.totals[0].totalTime++; },
+        (run) => { byMeasure(run, "EARNED").request.body.dateRangeEnd = "2026-12-02T00:00:00.000Z"; },
+        (run) => { byMeasure(run, "EARNED").role = "member"; },
+        (run) => { byMeasure(run, "COST").code = 404; },
+        (run) => { Object.values(run.run.settings)[0].forceProjects = true; },
+    ]) {
+        const copy = structuredClone(off);
+        corrupt(copy);
+        assert.deepEqual(cost(on, copy), ["supported"]);
+    }
+});
+
 test("report authorization is specific to the requested monetary measure and target", () => {
     const cassette = "evidence/cassettes/elevation/reports-measures-20261213050121455.json";
     const run = read(cassette);
@@ -388,6 +652,14 @@ test("missing UI switches or a lost checkbox value do not create a broader permi
 
 test("a successful response cannot establish access to an empty report or a different entry", () => {
     const label = "access-public-entry-20261213083236370";
+    omitVariant(label, (row) => row.role === "member" && row.operationId === "generateWeeklyReport", [
+        (row) => {
+            // A single day may contain the entire fixture, but cannot
+            // establish access to a valid weekly report even on a 403.
+            row.request.body.dateRangeEnd = new Date(Date.parse(row.request.body.dateRangeStart) + 86399999).toISOString();
+            row.status = 403;
+        },
+    ]);
     for (const name of ["Summary", "Detailed", "Weekly"]) {
         const select = (r) => r.role === "member" && r.operationId === "generate" + name + "Report";
         omitVariant(label, select, [
