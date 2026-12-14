@@ -1,3 +1,43 @@
+const retention = 7 * 86400000;
+const keysOnly = (value, keys) => Object.keys(value).every((key) => keys.includes(key));
+const integer = (value, low, high) => typeof value === "string" && /^\d+$/.test(value) &&
+    Number(value) >= low && Number(value) <= high;
+
+// Accept the documented UTC wire format, including the millisecond
+// precision used by Date#toISOString. Reject dates normalized by Date.parse.
+function instant(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return false;
+    const time = Date.parse(value);
+    return Number.isFinite(time) && new Date(time).toISOString() === value.replace(/(\d\d:\d\d:\d\d)Z$/, "$1.000Z");
+}
+
+// WebhookLogSearchRequestV1 and the latest-status route have different
+// filters. In particular, RETRYING is an event status, not a log filter.
+export function modeledWebhookInput(verb, { query = {}, body }) {
+    const logs = verb === "searchLogs";
+    if (logs || verb === "getWebhookEventStatusesWithLatestLog") {
+        if (!keysOnly(query, logs ? ["page", "size"] : ["page", "size", "statuses"]) ||
+            (query.page !== undefined && !integer(query.page, 0, 2147483647)) ||
+            (query.size !== undefined && !integer(query.size, 1, 200))) return false;
+        if (!logs) return body === undefined && (query.statuses === undefined ||
+            ["SUCCEEDED", "RETRYING", "FAILED"].includes(query.statuses));
+        return body !== undefined && keysOnly(body, ["from", "to", "status", "sortByNewest"]) &&
+            (body.status === undefined || ["ALL", "SUCCEEDED", "FAILED"].includes(body.status)) &&
+            (body.sortByNewest == null || typeof body.sortByNewest === "boolean") &&
+            (body.from === undefined || instant(body.from)) && (body.to === undefined || instant(body.to)) &&
+            (body.from === undefined || body.to === undefined || Date.parse(body.from) < Date.parse(body.to));
+    }
+    if (Object.keys(query).length) return false;
+    if (verb !== "create" && verb !== "update") return body === undefined;
+    // The recorder strips the URL and empty trigger list. These projections
+    // can establish a permission, but committing a write requires both.
+    return body !== undefined && keysOnly(body, ["name", "url", "triggerSourceType", "triggerSource", "webhookEvent"]) &&
+        typeof body.name === "string" && body.name.trim().length >= 2 && body.name.length <= 30 &&
+        body.webhookEvent === "NEW_TAG" && body.triggerSourceType === "WORKSPACE_ID" &&
+        (body.triggerSource === undefined || (Array.isArray(body.triggerSource) && !body.triggerSource.length)) &&
+        (body.url === undefined || (typeof body.url === "string" && URL.canParse(body.url) && new URL(body.url).protocol === "https:"));
+}
+
 // Delivery is entirely local. Hook URLs are data. No URL is ever fetched.
 export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebhook, webhookRetryMs = [34000] }) {
     if (onWebhook !== undefined && typeof onWebhook !== "function") throw new TypeError("Expected an onWebhook handler.");
@@ -8,7 +48,9 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
     const events = [];
     function newTag(tag) {
         for (const target of state.webhooks) {
-            if (target.webhookEvent !== "NEW_TAG" || !target.enabled || !target.deliveryEnabled || !target.planEnabled) continue;
+            if (target.webhookEvent !== "NEW_TAG" || target.triggerSourceType !== "WORKSPACE_ID" ||
+                !Array.isArray(target.triggerSource) || target.triggerSource.length ||
+                !target.enabled || !target.deliveryEnabled || !target.planEnabled) continue;
             const event = { id: nextId(), webhookId: target.id, requestBody: JSON.stringify(tag), attempts: [], status: "PENDING" };
             events.push(event);
             clock.schedule(0, () => deliver(event));
@@ -43,16 +85,31 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
         } else event.status = "FAILED";
     }
 
-    function history(id, logs, filter) {
-        return events.filter((event) => event.webhookId === id && event.attempts.length &&
-            event.status !== "CANCELLED" && (!filter || filter === "ALL" || event.status === filter)).map((event) => {
+    function history(id, logs, body, query, page) {
+        const status = logs ? body.status : query.statuses;
+        const from = body.from ? Date.parse(body.from) : -Infinity;
+        const to = body.to ? Date.parse(body.to) : Infinity;
+        const cutoff = clock.now() - retention;
+        const items = [];
+        for (const event of events) {
+            if (event.webhookId !== id || event.status === "CANCELLED") continue;
             const last = event.attempts.at(-1);
+            if (!last || last.at <= cutoff || last.at <= from || last.at >= to) continue;
+            // The delivery captures do not establish whether a retrying
+            // event's last attempt belongs in a FAILED-only log search.
+            if (logs && status === "FAILED" && event.status === "RETRYING") return;
+            if (status && status !== "ALL" && event.status !== status) continue;
+            items.push({ event, last });
+        }
+        if (logs) items.sort((a, b) => a.last.at - b.last.at);
+        if (!logs || body.sortByNewest) items.reverse();
+        return page(items.map(({ event, last }) => {
             const row = { webhookId: id, requestBody: event.requestBody, respondedAt: new Date(last.at).toISOString(),
                 statusCode: last.statusCode };
             if (logs) return { ...row, id: last.id };
             return { ...row, id: event.id, status: event.status,
                 retryCount: event.attempts.length - (event.status === "RETRYING" ? 0 : 1) };
-        }).reverse();
+        }), true);
     }
 
     function handle(verb, { webhookId }, body, query, page) {
@@ -62,31 +119,31 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
         if (verb !== "create" && index < 0) return;
         const original = hooks[index];
         if (verb === "get") return original;
-        if (verb === "delete") {
+        if (verb === "delete") return () => {
             hooks.splice(index, 1);
             return null;
-        }
+        };
         if (verb === "create" || verb === "update") {
-            if (body.webhookEvent !== "NEW_TAG" || body.triggerSourceType !== "WORKSPACE_ID" ||
-                !Array.isArray(body.triggerSource) || body.triggerSource.length || typeof body.name !== "string" ||
-                !body.name.trim() || typeof body.url !== "string" || !URL.canParse(body.url) ||
-                new URL(body.url).protocol !== "https:") return;
-            const hook = {
-                ...original, id: original?.id ?? nextId(), userId, workspaceId, name: body.name,
-                authToken: original?.authToken ?? "testkit-" + nextId(), url: body.url,
-                webhookEvent: "NEW_TAG", triggerSource: [], triggerSourceType: "WORKSPACE_ID",
-                enabled: true, deliveryEnabled: true, planEnabled: true,
+            if (!body.triggerSource || !body.url) return;
+            return () => {
+                const hook = {
+                    ...original, id: original?.id ?? nextId(), userId, workspaceId, name: body.name,
+                    authToken: original?.authToken ?? "testkit-" + nextId(), url: body.url,
+                    webhookEvent: "NEW_TAG", triggerSource: [], triggerSourceType: "WORKSPACE_ID",
+                    enabled: true, deliveryEnabled: true, planEnabled: true,
+                };
+                if (original) hooks[index] = hook;
+                else hooks.push(hook);
+                return hook;
             };
-            if (original) hooks[index] = hook;
-            else hooks.push(hook);
-            return hook;
         }
-        if (verb === "updateToken") {
+        if (verb === "updateToken") return () => {
             original.authToken = "testkit-" + nextId();
             return original;
+        };
+        if (verb === "searchLogs" || verb === "getWebhookEventStatusesWithLatestLog") {
+            return history(webhookId, verb === "searchLogs", body, query, page);
         }
-        if (verb === "searchLogs") return page(history(webhookId, true, body.status), true);
-        if (verb === "getWebhookEventStatusesWithLatestLog") return page(history(webhookId, false, query.statuses), true);
     }
     return { newTag, events, handle };
 }

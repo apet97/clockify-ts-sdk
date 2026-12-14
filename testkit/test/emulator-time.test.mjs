@@ -85,6 +85,93 @@ const hookInput = {
     triggerSourceType: "WORKSPACE_ID", triggerSource: [],
 };
 
+test("unsupported requests stay unknown on both sides of a quota boundary", async () => {
+    const rateLimit = { limit: 1, windowMs: 1000 };
+    const e = createClockifyEmulator({ rateLimit });
+    const tags = structuredClone(e.state.tags);
+    const unsupported = () => request(e, "/tags", "POST", { name: "No projection", extra: true });
+    assert.equal((await unsupported()).status, 501);
+    const hook = await sample(e, "/webhooks", "POST", hookInput);
+    assert.equal((await unsupported()).status, 501);
+    assert.equal((await request(e, "/tags", "POST", { name: "Not created" })).status, 429);
+    assert.equal((await request(e, "/webhooks/" + hook.id + "/token", "PATCH")).status, 429);
+    assert.equal((await request(e, "/webhooks/" + hook.id, "DELETE")).status, 429);
+    assert.deepEqual(e.state.webhooks, [hook]);
+    assert.deepEqual(e.state.tags, tags);
+    assert.deepEqual(e.events, []);
+    await e.advance(1000);
+    await sample(e, "/tags", "POST", { name: "Now created" });
+    assert.equal(e.events.length, 1);
+
+    const member = createClockifyEmulator({ role: "member", rateLimit });
+    assert.equal((await request(member, "/tags/" + member.fixtures.tag.id, "DELETE")).status, 403);
+    assert.equal((await request(member, "/tags")).status, 429);
+});
+
+test("a lock schedule covers the original and supplied fixtures at their actual start times", async () => {
+    const entries = [
+        { id: "before", timeInterval: { start: "2026-12-07T07:59:00Z" } },
+        { id: "at", timeInterval: { start: "2026-12-07T08:00:00Z" } },
+    ];
+    const e = createClockifyEmulator({ now: "2025-01-01", scenarios: ["locked"], lockSchedule: "weekly", seed: { entries } });
+    const locked = (id) => e.state.entries.find((row) => row.id === id).isLocked;
+    assert.equal(locked(e.fixtures.entries.own.id), true);
+    assert.equal(locked(e.fixtures.entries.other.id), true);
+    assert.equal(locked("before"), true);
+    assert.equal(locked("at"), false);
+    assert.equal(entries[0].isLocked, undefined);
+    await e.advance(2 * 365 * 86400000);
+    assert.equal(locked("at"), false);
+});
+
+test("webhook logs apply exclusive time bounds and status before sorting and paging", async () => {
+    const e = createClockifyEmulator({ webhookRetryMs: [], rateLimit: false,
+        async onWebhook(input) {
+            return new Response(null, { status: (await input.json()).name === "Rejected" ? 503 : 200 });
+        },
+    });
+    const hook = await sample(e, "/webhooks", "POST", hookInput);
+    const root = "/webhooks/" + hook.id;
+    const names = (rows) => rows.map((r) => JSON.parse(r.requestBody).name);
+    const logs = async (body = {}, query = "") => names(await sample(e, root + "/logs" + query, "POST", body));
+    for (const name of ["First", "Rejected", "Third"]) {
+        await sample(e, "/tags", "POST", { name });
+        await e.advance(1000);
+    }
+    assert.deepEqual(await logs(), ["First", "Rejected", "Third"]);
+    assert.deepEqual(await logs({ from: "2026-12-16T12:00:00Z", to: "2026-12-16T12:00:02.000Z" }), ["Rejected"]);
+    assert.deepEqual(await logs({ from: "2027-01-01T00:00:00Z" }), []);
+    assert.deepEqual(await logs({ status: "FAILED" }), ["Rejected"]);
+    assert.deepEqual(await logs({ status: "SUCCEEDED", sortByNewest: false }), ["First", "Third"]);
+    assert.deepEqual(await logs({ status: "SUCCEEDED", sortByNewest: true }, "?page=1&size=1"), ["First"]);
+    assert.deepEqual(names(await sample(e, root + "/statuses?statuses=FAILED")), ["Rejected"]);
+    await e.advance(7 * 86400000 - 1500);
+    assert.deepEqual(await logs(), ["Third"]);
+    assert.deepEqual(names(await sample(e, root + "/statuses")), ["Third"]);
+    await e.advance(1000);
+    assert.deepEqual(await logs(), []);
+    assert.equal(e.events.length, 3);
+});
+
+test("invalid hook filters and unmeasured edits abstain instead of returning unfiltered results", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const hook = await sample(e, "/webhooks", "POST", hookInput);
+    const root = "/webhooks/" + hook.id;
+    await sample(e, "/tags", "POST", { name: "Retrying" });
+    await e.advance(0);
+    for (const body of [
+        undefined, { from: "2026-02-30T00:00:00Z" }, { to: "not a date" },
+        { from: "2026-12-17T00:00:00Z", to: "2026-12-16T00:00:00Z" }, { status: "RETRYING" },
+        { statuses: "FAILED" }, { status: "FAILED" }, { sortByNewest: "false" },
+    ]) assert.equal((await request(e, root + "/logs", "POST", body)).status, 501);
+    for (const query of ["statuses=SUCCEEDED&statuses=RETRYING", "statuses=ALL", "size=0", "page=-1"]) {
+        assert.equal((await request(e, root + "/statuses?" + query)).status, 501);
+    }
+    assert.equal((await request(e, root, "PUT", { ...hookInput, name: "Renamed", enabled: false })).status, 501);
+    assert.deepEqual(await sample(e, root), hook);
+    assert.equal((await sample(e, root + "/statuses?statuses=RETRYING")).length, 1);
+});
+
 test("local delivery retries with a distinct attempt key, keeps the original payload and reports the last status", async () => {
     const calls = [];
     const e = createClockifyEmulator({ async onWebhook(request) {

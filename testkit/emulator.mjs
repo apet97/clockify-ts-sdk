@@ -1,5 +1,5 @@
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorSettings } from "./emulator-admission.mjs";
-import { applyRequest } from "./emulator-records.mjs";
+import { prepareRequest } from "./emulator-records.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
@@ -59,7 +59,13 @@ function dataTables(mock, seed, scenarios) {
     if (!scenarios.includes("required-custom-fields")) {
         state.customFields = state.customFields.filter((f) => f.id !== fixtures.customField.id);
     }
+    // The seeder anchors its original entries to 'now' and appends custom
+    // rows separately. Apply the final workspace cutoff to both populations.
+    const cutoff = Date.parse(mock.workspace.workspaceSettings.lockTimeEntries);
     for (const entry of state.entries) {
+        if (Number.isFinite(cutoff) || scenarios.includes("locked")) {
+            entry.isLocked = Date.parse(entry.timeInterval.start) < cutoff;
+        }
         if ([fixtures.entries.own.id, fixtures.entries.other.id].includes(entry.id)) {
             entry.taskId = null;
             entry.projectId = null;
@@ -168,14 +174,20 @@ export function createClockifyEmulator(options = {}) {
         const prediction = predictClockifyRequest(request, { ...identity, seed });
         let result;
         const { http, status, reason, code, source } = prediction;
+        // Unsupported projections abstain even when the quota is exhausted.
+        // Only commit a prepared mutation after charging its modeled reply.
+        const headers = {};
+        const prepared = http !== null && status === "supported" ?
+            prepareRequest(route, request, prediction, local, headers) : undefined;
         if (http === null) result = unknown(reason);
+        else if (status !== "restricted" && prepared === undefined) {
+            result = unknown("No modeled response body or state transition for this request.");
+        }
         else if (!budget.allow()) result = json(429, { code: 429, message: "Too many requests!" }, {}, "synthetic");
         else if (status === "restricted") result = json(http, { code, message: reason }, {}, "observed");
         else {
-            const headers = {};
-            const response = applyRequest(route, request, prediction, local, headers);
+            const response = typeof prepared === "function" ? prepared() : prepared;
             if (response === notVisible) result = json(400, { code: 501, message: "Record doesn't belong to Workspace" }, {}, "synthetic");
-            else if (response === undefined) result = unknown("No modeled response body or state transition for this request.");
             else result = json(http, response, headers, "observed");
         }
         if (requests.length >= 10000) requests.shift();

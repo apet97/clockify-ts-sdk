@@ -1,6 +1,7 @@
 import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
 import { roleMatrix, lockProfile } from "./fixtures.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
+import { modeledWebhookInput } from "./emulator-webhooks.mjs";
 
 let compiled;
 function model() {
@@ -418,7 +419,7 @@ function summaryInput(body) {
 
 const simpleReads = new Set([
     "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
-    "customFields.listForWorkspace", "webhooks.list", "expenses.list", "expenseCategories.list",
+    "customFields.listForWorkspace", "expenses.list", "expenseCategories.list",
     "invoices.list", "invoices.filter", "invoiceSettings.get", "timeOff.list", "timeOffPolicies.list", "holidays.list",
     "sharedReports.list", "templateDeprecated.getTemplates", "reports.attendance", "expenseReport.generateDetailedReportV1",
     "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
@@ -514,6 +515,8 @@ function requestFacts({ action, params }, request, ctx) {
         return managerFacts(facts, ctx);
     }
     if (resource === "webhooks") {
+        if (!modeledWebhookInput(verb, request)) return;
+        if (verb === "list") return {};
         if (verb === "create") return { webhookEvent: body.webhookEvent };
         const hook = byId(seed, "webhooks", params.webhookId);
         if (!hook?.webhookEvent || !subject(userId, hook.userId)) return;

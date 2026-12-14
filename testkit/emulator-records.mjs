@@ -49,10 +49,10 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         return row ? present(projects ? withDuration(row) : row) : ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
-    if (verb === "delete" && current) {
+    if (verb === "delete" && current) return () => {
         view.write(table, id, null);
         return current;
-    }
+    };
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
     if (projects && !current && role === "owner") fields.push("billable");
@@ -67,7 +67,7 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         visibility = current ? false : measuredProjectVisibility(source, ctx.workspace.workspaceSettings.isProjectPublicByDefault);
         if (visibility === undefined) return;
     }
-    const record = { ...current, id: current?.id ?? nextId(), name: body.name };
+    const record = { ...current, name: body.name };
     if (tasks) {
         record.projectId = params.projectId;
         record.status = body.status ?? current?.status ?? "ACTIVE";
@@ -83,15 +83,18 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         if (projects) {
             record.public = visibility;
             if (!current) record.memberships = [{ userId, membershipStatus: "ACTIVE" }];
-            record.duration = projectDuration(record.id, state.entries);
             record.template ??= false;
             record.billable = body.billable ?? !current;
             record.clientId ??= "";
         }
     }
-    view.write(table, record.id, record);
-    if (table === "tags" && verb === "create") hooks.newTag(record);
-    return present(record);
+    return () => {
+        record.id ??= nextId();
+        if (projects) record.duration = projectDuration(record.id, state.entries);
+        view.write(table, record.id, record);
+        if (table === "tags" && verb === "create") hooks.newTag(record);
+        return present(record);
+    };
 }
 
 function sharedReport({ verb, params, body, page }, { state, userId, workspaceId, nextId }) {
@@ -108,20 +111,22 @@ function sharedReport({ verb, params, body, page }, { state, userId, workspaceId
         return;
     }
     const index = reports.findIndex((row) => row.id === params.sharedReportId);
-    if (verb === "delete" && index >= 0) {
+    if (verb === "delete" && index >= 0) return () => {
         reports.splice(index, 1);
         return null;
-    }
+    };
     if (reports.some((row) => row.name === body.name)) return;
-    if (verb === "update" && index >= 0) {
+    if (verb === "update" && index >= 0) return () => {
         reports[index] = { ...reports[index], name: body.name, visibleToUsers: null, visibleToUserGroups: null };
         return reports[index];
-    }
+    };
     if (verb !== "create") return;
-    const result = { id: nextId(), workspaceId, userId, name: body.name, type: "SUMMARY",
-        isPublic: false, visibleToUsers: null, visibleToUserGroups: null };
-    reports.push(result);
-    return result;
+    return () => {
+        const result = { id: nextId(), workspaceId, userId, name: body.name, type: "SUMMARY",
+            isPublic: false, visibleToUsers: null, visibleToUserGroups: null };
+        reports.push(result);
+        return result;
+    };
 }
 
 function entries({ verb, params, body, query, page, entity }, ctx) {
@@ -146,26 +151,33 @@ function entries({ verb, params, body, query, page, entity }, ctx) {
     if (verb === "markInvoiced") return null;
     if (verb === "startTimer") {
         const [{ id: timeEntryId, ...input }] = body;
-        const row = entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: [] }, entity }, ctx);
-        return row && [row];
+        const update = entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: [] }, entity }, ctx);
+        if (update) return () => [update()];
+        return;
     }
     const current = find(state.entries, id);
     if (verb === "delete") {
         if (!current) return;
-        view.write("entries", id, null);
-        return null;
+        return () => {
+            view.write("entries", id, null);
+            return null;
+        };
     }
     if (verb === "deleteMany") {
         const rows = query["time-entry-ids"].map((key) => find(state.entries, key));
         if (rows.some((r) => !r)) return;
-        for (const row of rows) view.write("entries", row.id, null);
-        return rows;
+        return () => {
+            for (const row of rows) view.write("entries", row.id, null);
+            return rows;
+        };
     }
     if (verb === "duplicate") {
         if (!current) return;
-        const copy = { ...structuredClone(current), id: nextId() };
-        view.write("entries", copy.id, copy);
-        return copy;
+        return () => {
+            const copy = { ...structuredClone(current), id: nextId() };
+            view.write("entries", copy.id, copy);
+            return copy;
+        };
     }
     if (verb === "updateForUser") {
         const timer = state.entries.find((e) => e.userId === params.userId && e.timeInterval?.end === null);
@@ -173,8 +185,10 @@ function entries({ verb, params, body, query, page, entity }, ctx) {
         const { start } = timer.timeInterval;
         const end = stamp(body.end);
         const updated = { ...timer, timeInterval: { start, end, duration: isoDuration(start, end) } };
-        view.write("entries", timer.id, updated);
-        return updated;
+        return () => {
+            view.write("entries", timer.id, updated);
+            return updated;
+        };
     }
     if (!["create", "createForUser", "update"].includes(verb)) return;
     if (!only(body, ["start", "end", "type", "billable", "description", "projectId", "taskId", "tagIds", "customFields"]) ||
@@ -187,7 +201,7 @@ function entries({ verb, params, body, query, page, entity }, ctx) {
     const start = stamp(body.start);
     const end = body.end ? stamp(body.end) : null;
     const record = {
-        id: current?.id ?? nextId(), userId: current?.userId ?? params.userId ?? userId, workspaceId,
+        userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null, billable: body.billable ?? false, type: "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
         // The owner PUTs returned [] for omitted tags, other roles returned null.
@@ -198,11 +212,16 @@ function entries({ verb, params, body, query, page, entity }, ctx) {
             state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
                 .map((f) => ({ customFieldId: f.id }))),
     };
-    view.write("entries", record.id, record);
-    return record;
+    return () => {
+        record.id = current?.id ?? nextId();
+        view.write("entries", record.id, record);
+        return record;
+    };
 }
 
-export function applyRequest(route, request, prediction, ctx, headers) {
+// Return a read projection, a synchronous commit function, or undefined
+// for an unsupported shape. Preparation never allocates an ID or mutates.
+export function prepareRequest(route, request, prediction, ctx, headers) {
     const { params, action } = route;
     const [table, verb] = action.split(".");
     const { body = {}, query = {} } = request;
