@@ -15,9 +15,10 @@ const event = { webhookEvent: "NEW_TAG" };
 const validId = (id) => typeof id === "string" && id.length === 24 && looksLikeClockifyId(id);
 
 // An empty history page exceeded 80 seconds during the duration comparison.
-// Extend only the deadline of this GET. No measured request is repeated.
+// Profile D had no HTTP response at 180 seconds. Extend only this GET's
+// deadline. A timeout never counts as a permission decision.
 function historyOptions(method) {
-    return method === "getWebhookEventStatusesWithLatestLog" ? { timeoutInSeconds: 180 } : undefined;
+    return method === "getWebhookEventStatusesWithLatestLog" ? { timeoutInSeconds: 285 } : undefined;
 }
 
 function hookFacts(ctx, subject) {
