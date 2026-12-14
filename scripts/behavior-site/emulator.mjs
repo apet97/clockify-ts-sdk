@@ -55,6 +55,9 @@ ${results(scores)}${links ? `<div class="differences"><strong>Differences</stron
 <p>Compare the local testkit with ${number(totals.rows)} rows from ${number(recordings.length)} Clockify recordings.
 <strong>Coverage</strong> is the share of rows with an HTTP prediction. The other percentages show exact matches among comparisons for that metric. A dash means there was no comparison.</p>
 <div class="overall">${results(totals)}</div>
+${report.delivery ? `<p class="webhook-result"><strong>${report.delivery.matched ? "1" : "0"} / 1</strong> recorded
+<a href="${source(report.delivery.url)}">NEW_TAG delivery ↗</a> matched the local webhook.
+This comparison is separate from the HTTP rows.</p>` : ""}
 <details class="metric-key"><summary>What the numbers measure</summary>
 <ul><li><strong>HTTP</strong> compares the request predictor’s status with Clockify’s response.</li>
 <li><strong>Access</strong> compares support or restriction for requests with permission evidence.</li>

@@ -58,5 +58,14 @@ export function emulatorReference(report, base, recording) {
         }
     }
     for (const result of Object.values(report.byAction)) verify(result);
-    return { base, totals: report.totals, recordings: [...captures.values()], byAction: report.byAction };
+    const model = { base, totals: report.totals, recordings: [...captures.values()], byAction: report.byAction };
+    if (report.tagDelivery) {
+        const { file, checks, matched } = report.tagDelivery;
+        assert.equal(file, "wrapper/tests/fixtures/webhook-events/new-tag.json");
+        const fields = Object.values(checks);
+        assert.ok(fields.length && fields.every(value => typeof value === "boolean"));
+        assert.equal(matched, fields.every(Boolean));
+        model.delivery = { url: base + file, matched };
+    }
+    return model;
 }

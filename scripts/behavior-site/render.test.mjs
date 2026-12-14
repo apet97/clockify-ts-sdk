@@ -228,3 +228,16 @@ test("a difference must open a real row in the matching recording", () => {
     }
     assert.throws(() => emulatorReference(report, origin, () => ({links:[]})), /missing emulator comparison row/);
 });
+
+test("a recorded delivery is linked separately without changing the HTTP denominator", t => {
+    const path = "wrapper/tests/fixtures/webhook-events/new-tag.json";
+    for (const matched of [true, false]) {
+        const tagDelivery = { file: path, matched, checks: { actionUrl: matched, payloadKeys: true } };
+        const model = emulatorReference({ ...report, tagDelivery }, origin, recorded);
+        const ui = browse(t, "/emulator/", undefined, model);
+        assert.equal(ui.document.querySelector(".webhook-result a").href, origin + path);
+        assert.equal(ui.document.querySelector(".webhook-result strong").textContent, matched ? "1 / 1" : "0 / 1");
+        assert.match(ui.document.querySelector(".overall dd").textContent, /2 \/ 4/);
+        assert.throws(() => emulatorReference({ ...report, tagDelivery: { ...tagDelivery, matched: !matched } }, origin, recorded));
+    }
+});
