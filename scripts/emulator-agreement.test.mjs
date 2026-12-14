@@ -20,6 +20,8 @@ const routes = [
     ["users.findUserTeamManagers", "GET", "/users/{userId}/managers"],
     ["webhooks.list", "GET", "/webhooks"],
     ["expenseCategories.list", "GET", "/expenses/categories"],
+    ["scheduling.list", "GET", "/scheduling/assignments/all"],
+    ["scheduling.createRecurring", "POST", "/scheduling/assignments/recurring"],
     ["projects.create", "POST", "/projects"],
     ["projects.list", "GET", "/projects"],
     ["projects.get", "GET", "/projects/{projectId}"],
@@ -299,6 +301,24 @@ test("the field benchmark checks the stored requirement and the prior list targe
     assert.deepEqual(rows[2].differingFields, ["required"]);
     assert.deepEqual(rows[3].differingFields, ["id"]);
     assert.doesNotMatch(JSON.stringify(rows), /Internal label|generated/);
+});
+
+test("a delayed assignment list stays a disagreement and cannot erase a confirmed draft", async () => {
+    const item = { id: "4".padStart(24, "0"), projectId: project, workspaceId, userId: actor, hoursPerDay: 1 };
+    const create = call("scheduling.createRecurring", { status: 201, response: [item] });
+    const scan = call("scheduling.list", { response: [] });
+    const views = [];
+    const rows = await collect([snapshot, roster, create, scan, call("scheduling.list", { response: [item] })], { model: {
+        createClockifyEmulator({ seed }) {
+            views.push(seed.assignments.length);
+            if (!seed.assignments.length) return noTransport();
+            return { requests: [{ action: "scheduling.list", source }], fetch: async () =>
+                Response.json(seed.assignments, { headers: { "X-Clockify-Emulator": "observed" } }) };
+        },
+    } });
+    assert.deepEqual(views, [0, 1, 1]);
+    assert.deepEqual(rows[3].differingFields, ["length"]);
+    assert.deepEqual(rows[4].differingFields, []);
 });
 
 test("category lists check counts and saved names without seeding their own responses", async () => {

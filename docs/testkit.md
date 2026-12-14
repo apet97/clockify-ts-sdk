@@ -74,6 +74,20 @@ Weekly report admission uses the measured seven-day range with an inclusive end 
 
 The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
 
+### Unpublished assignments
+
+The [assignment probe](../scripts/live/elevation-assignment.mjs) measured a self-assigned draft on an active public project without a client. Create the project first. For `scheduling.createRecurring`, use the following input with the SDK.
+
+```js
+const draft = {
+    userId: local.userId, projectId: project.id, note: project.name, hoursPerDay: 1,
+    start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z",
+    recurringAssignment: { repeat: false, weeks: 1 },
+};
+```
+
+On the owner profile a new draft inherits the project's billable flag. Use `seriesUpdateOption: "THIS_ONE"` to update it to two hours, copy it, or delete it. The [workflow test](../testkit/test/emulator-assignments.test.mjs) also shows the first-page window scan and a request to keep repetition off. The emulator only returns the recorded projection. The list omits the masked client ID. It never publishes or notifies anyone. Other dates, repeating schedules and writes for other users are untested.
+
 ### Expense categories
 
 The emulator models name-only category creation and renaming. Archive a category before deleting it. A category with a unit price, a reference from a saved expense or an unconfirmed state falls outside those controls. A refusal leaves the category unchanged.

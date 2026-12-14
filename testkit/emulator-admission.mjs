@@ -4,6 +4,7 @@ import { conflictingCaller, outsideTaskControls, timerStartAt } from "./emulator
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
+import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { modeledWebhookInput } from "./emulator-webhooks.mjs";
@@ -558,6 +559,9 @@ function requestFacts({ action, params }, request, ctx) {
         if (body.isPublic === true) return grant;
         return;
     }
+    if (resource === "scheduling" && ["createRecurring", "updateRecurring", "copy", "deleteRecurring", "changeRecurringPeriod"].includes(verb)) {
+        return assignmentFacts(verb, params, query, body, ctx, projectFacts);
+    }
     if (resource === "expenseCategories") return categoryFacts(verb, params.categoryId, query, body, seed);
     if (["clients", "tags"].includes(resource)) {
         const id = params.tagId ?? params.clientId;
@@ -652,7 +656,7 @@ export function predictClockifyRequest(request, options) {
     }
     for (const [key, rows] of Object.entries(seed)) {
         if (!["users", "entries", "projects", "tasks", "tags", "clients", "invoices", "expenses", "approvals",
-            "webhooks", "customFields", "expenseCategories", "sharedReports", "groups"].includes(key)) continue;
+            "webhooks", "customFields", "assignments", "expenseCategories", "sharedReports", "groups"].includes(key)) continue;
         if (!Array.isArray(rows) || rows.some((row) => !plain(row) ||
             (row.workspaceId != null && row.workspaceId !== workspaceId))) {
             return unknown("A seed record is invalid or belongs to another workspace.", action);

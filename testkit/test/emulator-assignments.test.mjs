@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createClockifyEmulator } from "../emulator.mjs";
+
+const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
+const once = { repeat: false, weeks: 1 };
+const option = { seriesUpdateOption: "THIS_ONE" };
+
+async function fixture(options = { rateLimit: false }) {
+    const local = createClockifyEmulator(options);
+    const root = "/workspaces/" + local.workspaceId;
+    const actor = local.asUser(local.fixtures.otherUserId, { settings: local.settings });
+    const project = await (await local.fetch(root + "/projects", {
+        method: "POST", body: JSON.stringify({ name: "Ferry", isPublic: true }),
+    })).json();
+    const input = { ...period, userId: local.userId, projectId: project.id, note: project.name,
+        recurringAssignment: once, hoursPerDay: 1 };
+    function request(path, method, body, caller = local) {
+        return caller.fetch(root + "/scheduling/assignments/" + path,
+            { method, ...(body && { body: JSON.stringify(body) }) });
+    }
+    const read = () => request("all?start=2099-06-12T00:00:00Z&end=2099-06-21T00:00:00Z&page=1&page-size=50", "GET");
+    const remove = id => request("recurring/" + id + "?seriesUpdateOption=THIS_ONE", "DELETE");
+    return { local, actor, input, request, project, read, remove };
+}
+
+test("one unpublished assignment can be changed, copied and cleared without publishing", async () => {
+    const { actor, input, request, project, read, remove } = await fixture();
+    assert.equal((await request("recurring", "POST", { ...input, userId: actor.userId }, actor)).status, 403);
+    assert.deepEqual(await (await read()).json(), []);
+    const created = await request("recurring", "POST", input);
+    assert.equal(created.status, 201);
+    const [draft] = await created.json();
+    assert.deepEqual(draft.period, period);
+    assert.equal(draft.published, false);
+    assert.equal(draft.recurring, null);
+    assert.equal(draft.billable, project.billable);
+    const changed = await request("recurring/" + draft.id, "PATCH", { ...period, ...option, hoursPerDay: 2, note: "Ferry" });
+    const updated = { ...draft, hoursPerDay: 2 };
+    assert.deepEqual(await changed.json(), [updated]);
+    const [copy] = await (await request(draft.id + "/copy", "POST", { ...option, userId: input.userId })).json();
+    assert.notEqual(copy.id, draft.id);
+    assert.deepEqual(copy, { ...updated, id: copy.id });
+    const list = await read();
+    assert.equal(list.headers.get("Last-Page"), "true");
+    assert.deepEqual((await list.json()).map(r => [r.id, r.hoursPerDay]), [[draft.id, 2], [copy.id, 2]]);
+    assert.deepEqual(await (await remove(copy.id)).json(), [copy]);
+    assert.deepEqual(await (await request("series/" + draft.id, "PUT", once)).json(), [updated]);
+    assert.equal((await request("series/" + draft.id, "PUT", { repeat: true, weeks: 2 })).status, 501);
+    assert.deepEqual(await (await remove(draft.id)).json(), [updated]);
+    assert.deepEqual(await (await read()).json(), []);
+});
+
+test("unmeasured series and an exhausted quota leave the draft inventory alone", async () => {
+    const { actor, input, local, request, remove } = await fixture({ rateLimit: { limit: 2, windowMs: 5000 } });
+    for (const change of [{ hoursPerDay: 4 }, { recurringAssignment: { repeat: true, weeks: 2 } },
+        { userId: actor.userId }, { taskId: "3".repeat(24) }, { published: true }, { recurringAssignment: undefined }]) {
+        assert.equal((await request("recurring", "POST", { ...input, ...change })).status, 501);
+    }
+    assert.deepEqual(local.state.assignments, []);
+    const [draft] = await (await request("recurring", "POST", input)).json();
+    assert.equal((await request("recurring/" + draft.id + "?seriesUpdateOption=ALL", "DELETE")).status, 501);
+    assert.equal((await remove(draft.id)).status, 429);
+    assert.deepEqual(local.state.assignments, [draft]);
+    await local.advance(5000);
+    assert.equal((await remove(draft.id)).status, 200);
+    assert.deepEqual(local.state.assignments, []);
+});

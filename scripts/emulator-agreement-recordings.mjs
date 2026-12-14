@@ -77,7 +77,7 @@ const collections = new Map([
     ["projects", "projects"], ["clients", "clients"], ["tags", "tags"], ["tasks", "tasks"],
     ["timeEntries", "entries"], ["users", "users"], ["expenses", "expenses"], ["invoices", "invoices"],
     ["customFields", "customFields"], ["webhooks", "webhooks"], ["approvals", "approvals"],
-    ["expenseCategories", "expenseCategories"], ["userGroups", "groups"], ["sharedReports", "sharedReports"],
+    ["scheduling", "assignments"], ["expenseCategories", "expenseCategories"], ["userGroups", "groups"], ["sharedReports", "sharedReports"],
 ]);
 
 // The recorder assigns new placeholders in each file. Never carry an identity,
@@ -187,7 +187,10 @@ function remember(state, action, row, run, index) {
             state.entryReceipts.delete(key);
         }
     }
-    if (verb === "delete" || verb === "deleteForWorkspace") return remove(request.path.split("/").at(-1));
+    if (verb === "delete" || verb === "deleteForWorkspace" || action === "scheduling.deleteRecurring") {
+        return remove(request.path.split("/").at(-1));
+    }
+    if (family === "scheduling" && !["list", "createRecurring", "updateRecurring", "changeRecurringPeriod", "copy"].includes(verb)) return;
     if (action === "timeEntries.deleteMany") {
         for (const key of request.query["time-entry-ids"] ?? []) remove(key);
         return;
@@ -203,6 +206,12 @@ function remember(state, action, row, run, index) {
             !Object.hasOwn(item, "roles") && objects.has(item.id)) {
             // These projections do not include assignments. Keep a complete
             // earlier roster. Missing roles never establish member access.
+            objects.set(item.id, { ...objects.get(item.id), ...item });
+            continue;
+        }
+        if (family === "scheduling") {
+            // A list omits the recurrence and publication flags. Preserve earlier
+            // confirmations. A partial view on its own cannot establish a draft.
             objects.set(item.id, { ...objects.get(item.id), ...item });
             continue;
         }
@@ -492,7 +501,7 @@ async function transport(model, action, request, context) {
     const requestLog = emulator.requests.at(-1);
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
     const compareBody = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany" ||
-        action === "expenseCategories.list" || action.startsWith("customFields.");
+        action === "expenseCategories.list" || action.startsWith("customFields.") || action.startsWith("scheduling.");
     const text = ok(response.status) && compareBody ? await response.text() : "";
     return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null,
         entryReceiptSource: requestLog.entryReceiptSource,
@@ -514,7 +523,28 @@ function reportDifferences(action, trial, row) {
     return differences;
 }
 
+function assignmentDifferences(action, predicted, observed) {
+    if (!Array.isArray(observed) || observed.some(row => !id(row?.id))) return;
+    if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["length"];
+    const generated = action === "scheduling.copy" || action === "scheduling.createRecurring";
+    if (generated && observed.length !== 1) return;
+    const items = new Map(predicted.map(row => [row.id, row]));
+    const differences = new Set();
+    for (const row of observed) {
+        const result = generated ? predicted[0] : items.get(row.id);
+        if (!result) return ["id"];
+        for (const field of ["workspaceId", "userId", "projectId", "taskId", "hoursPerDay", "period",
+            "published", "recurring", "billable"]) {
+            if (row[field] !== undefined && row[field] !== "redacted" && !isDeepStrictEqual(result[field], row[field])) {
+                differences.add(field);
+            }
+        }
+    }
+    return [...differences];
+}
+
 function fieldDifferences(action, predicted, observed) {
+    if (action.startsWith("scheduling.")) return assignmentDifferences(action, predicted, observed);
     const categories = action === "expenseCategories.list";
     if (categories || action === "customFields.listForWorkspace" || action === "customFields.listForProject") {
         if (categories) {

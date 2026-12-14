@@ -1,6 +1,7 @@
 import { formatDuration, isoDuration } from "./entry-shapes.mjs";
 import { measuredEntryBillable, measuredProjectBillable, measuredProjectVisibility, measuredReport, privateSummary } from "./emulator-admission.mjs";
 import { report } from "./emulator-reports.mjs";
+import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
 import { prepareField } from "./emulator-fields.mjs";
 
@@ -251,6 +252,7 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     if (table === "reports") return report(input, ctx, headers, measuredReport(prediction.source));
     if (table === "sharedReports") return sharedReport(input, ctx);
     if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
+    if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);

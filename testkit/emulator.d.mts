@@ -74,6 +74,7 @@ export type EmulatorScope = {
 export interface EmulatorSeed extends WorkspaceSeed {
     readonly users?: readonly (EmulatorRow & { id: UserId })[];
     readonly approvals?: readonly (EmulatorRow & { id: string })[];
+    readonly assignments?: readonly (EmulatorRow & { id: string; userId: UserId; projectId: string })[];
     readonly expenses?: readonly (EmulatorRow & { id: string })[];
     readonly expenseCategories?: readonly (EmulatorRow & { id: string; name: string; archived: boolean })[];
     readonly invoices?: readonly (EmulatorRow & { id: string })[];
@@ -168,6 +169,7 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     readonly recordedSettings?: "0.11";
     readonly scope: EmulatorScope;
     readonly state: SeededWorkspace["state"] & {
+        assignments: EmulatorRow[];
         tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[]; expenseCategories: EmulatorRow[]; groups: EmulatorRow[]; sharedReports: EmulatorRow[];
     };
     readonly requests: Array<MockRequest & {
