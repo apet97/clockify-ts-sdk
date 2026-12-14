@@ -386,6 +386,9 @@ lists the writes, read rows and samples used. If a minute never appeared during
 the measurement, `unfinished` records the last check and a lower bound. A zero
 after deleting an unseen minute cannot time the deletion. Neither read is used
 to set a delay. The option requires at least one completed measurement.
+The current recordings time direct reads only. Leave `totalVisibility`
+unset until you have a completed [total measurement](./workspace-evidence.md#task-billing-and-time-totals).
+The emulator otherwise calculates project totals from saved entries immediately.
 
 ### Local webhooks
 
