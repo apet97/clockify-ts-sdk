@@ -1,0 +1,363 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { checkFiles, checkProvenance, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
+import { compareRecording, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
+import { recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
+
+const folder = "spec/evidence/cassettes/elevation/";
+const training = folder + "capabilities-baseline-1.json";
+const source = training + "#rows/1";
+const workspaceId = "1".padStart(24, "0"), actor = "2".padStart(24, "0"), project = "3".padStart(24, "0");
+const root = "/workspaces/{workspaceId}";
+const routes = [
+    ["workspaces.get", "GET", ""],
+    ["users.list", "GET", "/users"],
+    ["projects.create", "POST", "/projects"],
+    ["projects.list", "GET", "/projects"],
+    ["projects.get", "GET", "/projects/{projectId}"],
+    ["projects.delete", "DELETE", "/projects/{projectId}"],
+    ["timeEntries.create", "POST", "/time-entries"],
+    ["auditLogReport.search", "POST", "/audit-log"],
+    ["tasks.create", "POST", "/projects/{projectId}/tasks"],
+    ["tasks.get", "GET", "/projects/{projectId}/tasks/{taskId}"],
+].map(([name, method, path]) => ({ sdk: "client." + name, method, path: root + path, operationId: name }));
+const actionFor = operationIndex(routes);
+const reply = (status, http, code = null) => ({ status, http, code, ...(status !== "unknown" && { source }) });
+const accepted = reply("supported", 201);
+const abstain = reply("unknown", null);
+const largeProfile = { forceDescription: false,
+    ...Object.fromEntries(Array.from({ length: 63 }, (_, i) => ["setting" + i, true])) };
+
+function call(action, overrides = {}) {
+    const { method, path, operationId } = routes.find(route => route.operationId === action);
+    const request = { path: path.replace("{workspaceId}", workspaceId).replace("{projectId}", project), query: {} };
+    return { method, path, operationId, request, settings: "before", plan: "TRIAL", role: "owner",
+        region: "global", tokenType: "apiKey", case: "probe", status: 200, response: null, ...overrides };
+}
+
+const snapshot = call("workspaces.get", { response: { id: workspaceId, workspaceSettings: largeProfile } });
+const roster = call("users.list", { response: [{ id: actor, roles: [{ role: "WORKSPACE_OWN" }] }] });
+
+async function collect(rows, options = {}) {
+    const run = { settings: { before: largeProfile, after: { ...largeProfile, forceDescription: true } }, rows };
+    const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain,
+        createClockifyEmulator: () => assert.fail("unexpected transport call"), ...options.model };
+    return Array.fromAsync(compareRecording({ run, model, historical: options.historical, actionFor }));
+}
+
+test("historical requests use the exact named scenario and keep skipped prerequisites in the denominator", async () => {
+    const item = { role: "member", plan: "TRIAL", profile: "a", method: "GET", case: "project.list",
+        route: root + "/projects?hydrated=true", status: 403, code: 501 };
+    const seen = [];
+    const rows = await collect([item, { ...item, status: null, observed: "prerequisite_missing" }], {
+        historical: true,
+        model: { predictClockifyResponse(action, context) {
+            seen.push([action, context]);
+            return reply("restricted", 403, 999);
+        } },
+    });
+    assert.deepEqual(seen, [["projects.list", { role: "member", plan: "TRIAL", region: "global",
+        tokenType: "apiKey", historical: { profile: "a", case: "project.list" } }]]);
+    assert.equal(rows[0].results.http, true);
+    assert.equal(rows[0].results.support, true);
+    assert.equal(rows[0].results.code, false);
+    assert.equal(rows[1].results.http, "prerequisite-missing");
+    assert.throws(() => actionFor({ ...item, operationId: "projects.create" }), /unrecognized/);
+});
+
+test("a response, annotation or later settings snapshot cannot change the input to its own prediction", async () => {
+    const create = call("projects.create", { entity: {}, status: 201, response: { name: "hidden observation" } });
+    const seen = [];
+    const rows = await collect([
+        snapshot, create, { ...create, status: 403, code: 501, case: "attempt", observed: "http-403" },
+        call("workspaces.get", { entity: {}, settings: "after", response: { workspaceSettings: { forceDescription: true } } }),
+        { ...create, settings: "after" },
+    ], { model: { predictClockifyResponse(action, context) { seen.push([action, context]); return accepted; } } });
+    assert.equal(rows[0].results.http, "no-prior-workspace-snapshot");
+    assert.equal(seen.length, 4);
+    assert.deepEqual(seen[0], seen[1]);
+    assert.deepEqual(seen[0][1], { role: "owner", region: "global", tokenType: "apiKey", plan: "TRIAL",
+        settings: largeProfile, entity: {} });
+    assert.equal(seen[2][1].settings.forceDescription, false);
+    assert.equal(seen[3][1].settings.forceDescription, true);
+    assert.equal(rows[1].results.http, true);
+    assert.equal(rows[2].results.http, false);
+    assert.equal(rows[2].results.support, false);
+    assert.equal(JSON.stringify(rows).includes("hidden observation"), false);
+});
+
+test("request inference sees only confirmed earlier targets, with isolation between recordings", async () => {
+    const seen = [], paths = [];
+    const model = {
+        predictClockifyRequest(request, context) {
+            seen.push({ request, user: context.userId, projects: context.seed.projects.map(r => r.id) });
+            return abstain;
+        },
+        createClockifyEmulator() {
+            return { fetch: async path => {
+                paths.push(path);
+                return new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } });
+            } };
+        },
+    };
+    const create = call("projects.create", { status: 201, response: { id: project, public: true } });
+    const remove = call("projects.delete");
+    const read = call("projects.get");
+    read.request.query = { type: ["TAGS", "PROJECTS"] };
+    const rows = await collect([snapshot, roster, create, read, { ...remove, status: 403 }, remove, read,
+        call("projects.list", { status: null })], { model });
+    await collect([snapshot, read], { model });
+    assert.deepEqual(seen.map(item => item.projects), [[], [], [project], [project], [project], [], []]);
+    assert.equal(seen[1].user, actor);
+    assert.equal(seen.at(-1).user, undefined);
+    assert.deepEqual(seen[2].request, { method: "GET", path: read.request.path, query: read.request.query });
+    assert.ok(paths.includes(read.request.path + "?type=TAGS&type=PROJECTS"));
+    assert.equal(rows[2].results.transport, "transport-abstained");
+    assert.equal(rows.at(-1).results.http, "no-response");
+});
+
+test("wire fields are checked even when HTTP matches, with no fabricated redacted values", async () => {
+    const create = call("projects.create", { status: 201,
+        response: { name: "secret fixture name", clientId: "redacted", archived: false, public: true } });
+    const model = {
+        createClockifyEmulator({ userId, seed, rateLimit }) {
+            assert.equal(userId, actor);
+            assert.deepEqual(seed.projects, []);
+            assert.equal(rateLimit, false);
+            return {
+                requests: [{ action: "projects.create", source }],
+                fetch: async () => Response.json({ name: "secret fixture name", archived: false, public: false, clientId: "" },
+                    { status: 201, headers: { "X-Clockify-Emulator": "observed" } }),
+            };
+        },
+    };
+    const rows = await collect([snapshot, roster, create], { model });
+    assert.equal(rows[2].results.transport, true);
+    assert.equal(rows[2].results.fields, false);
+    assert.deepEqual(rows[2].differingFields, ["public"]);
+    assert.equal(JSON.stringify(rows).includes("secret fixture name"), false);
+});
+
+test("explicit request facts include required fields and reject contradictions or injected answers", async () => {
+    const create = call("timeEntries.create", { settings: "after", entity: { subject: "self" }, status: 400, code: 501 });
+    create.request.body = { start: "2026-01-01T00:00:00Z", end: "2026-01-01T00:01:00Z" };
+    const seen = [];
+    const rows = await collect([ { ...snapshot, settings: "after" }, create,
+        { ...create, entity: { description: true } }, { ...create, entity: { mode: "timer" } },
+        { ...create, entity: { observed: "expected failure" } },
+    ], { model: { predictClockifyResponse(action, context) {
+        seen.push(context.entity);
+        return reply("restricted", 400, 501);
+    } } });
+    assert.deepEqual(seen, [{ subject: "self", mode: "manual", description: false }]);
+    assert.equal(rows[1].results.http, true);
+    assert.equal(rows[1].results.support, "ambiguous-observation");
+    for (const row of rows.slice(2)) assert.equal(row.results.http, "missing-or-conflicting-request-facts");
+});
+
+test("an unconfirmed success and an unexplained 400 or 401 give no permission verdict", () => {
+    const refusal = { status: 400, code: 501, observed: "required-description" };
+    assert.equal(observedSupport("timeEntries.create", refusal), "restricted");
+    assert.equal(observedSupport("projects.create", refusal), undefined);
+    assert.equal(observedSupport("projects.list", { status: 200, case: "core-unconfirmed" }), undefined);
+    const audit = call("auditLogReport.search", { status: 401, observed: "plan-feature-unavailable" });
+    const credential = { ...snapshot, case: "audit-credential-control" };
+    assert.equal(observedSupport("auditLogReport.search", audit), undefined);
+    assert.equal(observedSupport("auditLogReport.search", audit, { ...credential, role: "member" }), undefined);
+    assert.equal(observedSupport("auditLogReport.search", audit, credential), "restricted");
+});
+
+test("documented restrictions count toward support without inventing a status or numeric code", async () => {
+    const file = "spec/evidence/capability-plans.json";
+    const result = { ...reply("restricted", null), source: file + "#/actions/auditLogReport.search" };
+    checkProvenance(new Map(), { sources: [] }, [file])(result);
+    const audit = call("auditLogReport.search", { status: 401, entity: {}, observed: "plan-feature-unavailable" });
+    const [, row] = await collect([{ ...snapshot, case: "audit-credential-control" }, audit], {
+        model: { predictClockifyResponse: () => result },
+    });
+    assert.equal(row.results.http, "no-http-prediction");
+    assert.equal(row.results.support, true);
+    assert.equal(row.results.code, "no-observed-code");
+});
+
+test("recording errors never echo arbitrary wire values", async () => {
+    for (const overrides of [{ code: "private" }, { status: "private" }, { request: { path: "/private" } }]) {
+        await assert.rejects(collect([snapshot, call("projects.list", overrides)]), {
+            message: "invalid or unredacted recording row",
+        });
+    }
+});
+
+test("validation inputs cannot enter the trusted source set through relabeling or an indirect prediction", () => {
+    const primary = { cassette: training, feature: "capabilities", sha256: "digest", calls: 3 };
+    const records = new Map([[training, primary]]);
+    const certify = (file, sha256 = "digest") => checkProvenance(records, { sources: [{ file, sha256 }] });
+    const check = certify(training);
+    check(accepted);
+    assert.throws(() => certify(training, "changed"), /changed/);
+    const partial = folder + "capabilities-sweep-1.json";
+    records.set(partial, { ...primary, cassette: partial, feature: "capabilities-incomplete" });
+    assert.equal(partition(records.get(partial)), "interrupted");
+    assert.throws(() => certify(partial), /held-out/);
+    assert.throws(() => check({ ...accepted, source: training + "#rows/3" }), /invalid/);
+    assert.throws(() => check({ ...abstain, http: 200 }), /invalid/);
+    for (const [file, feature] of [
+        ["capabilities-validation-incomplete-1", "capabilities"],
+        ["renamed-1", "capabilities-validation-mismatch"],
+        ["capabilities-sweep-holdout-a-1", "capabilities"],
+        ["reports-measures-subjects-verify-1", "reports"],
+    ]) {
+        const cassette = folder + file + ".json";
+        const run = { ...primary, cassette, feature };
+        records.set(cassette, run);
+        assert.equal(partition(run), "heldOut");
+        assert.throws(() => certify(cassette), /held-out/);
+        assert.throws(() => checkProvenance(records, { sources: [] }, [], [cassette]), /withheld/);
+        assert.throws(() => check({ ...accepted, source: cassette + "#rows/0" }), /withheld/);
+    }
+});
+
+test("the report counts attempts once, exposes both differences and gaps, and fails when stale", async () => {
+    const card = scorecard();
+    const cassette = folder + "capabilities-validation-1.json";
+    const counter = card.recording({ cassette, feature: "capabilities-validation", calls: 3 });
+    const rows = await collect([snapshot, call("projects.create", { entity: {}, status: 403 }),
+        call("projects.create", { entity: {}, status: 201 })], {
+        model: { predictClockifyResponse: () => accepted },
+    });
+    counter.append(rows[0]);
+    assert.throws(() => counter.finish(), /omitted/);
+    assert.throws(() => counter.append(rows[0]), /duplicated/);
+    for (const row of rows.slice(1)) counter.append(row);
+    counter.finish();
+    const report = JSON.parse(renderJson(card.result));
+    assert.equal(report.totals.rows, 3);
+    assert.deepEqual(report.cohorts.heldOut.http, { compared: 2, matched: 1 });
+    assert.equal(report.cohorts.training.rows, 0);
+    assert.deepEqual(report.differences.http, [cassette + "#rows/1"]);
+    assert.equal(report.omitted.http["no-prior-workspace-snapshot"].count, 1);
+    assert.equal(report.recordings.length, 1);
+    report.supplemental = { manifest: { records: { "live-success": 1 } }, campaign: { deferred: 0 },
+        differential: { checked: 0, skipped: 0 },
+        fixtures: [], replayExamples: [] };
+    const text = "intro\n<!-- emulator-agreement:start -->\n<!-- emulator-agreement:end -->\nend";
+    const rendered = updateDocumentation(text, report);
+    assert.match(rendered, /2\/3 \(66\.67%\).*1\/2 \(50\.00%\)/);
+    assert.equal(updateDocumentation(rendered, report), rendered);
+    checkFiles([["docs", rendered]], () => rendered);
+    assert.throws(() => checkFiles([["docs", rendered]], () => text), /stale/);
+});
+
+test("five held-out profiles include manager, audit, interrupted and disputed attempts only as scored rows", () => {
+    const card = scorecard();
+    const records = new Map();
+    for (const label of ["a", "b", "c", "d", "e"]) {
+        for (const [section, suffix] of [["sweep", ""], ["sweep", "-manager-all"], ["audit", "-member"],
+            ["sweep", "-entries"], ["sweep", "-field-link"]]) {
+            const cassette = folder + "capabilities-validation-" + section + "-holdout-" + label + suffix + "-123.json";
+            const state = suffix === "-entries" ? "-incomplete" : suffix === "-field-link" ? "-mismatch" : "";
+            const record = { cassette, feature: "capabilities-validation" + state, calls: 1, sha256: "digest" };
+            records.set(cassette, record);
+            assert.throws(() => checkProvenance(records, { sources: [{ file: cassette, sha256: "digest" }] }), /held-out/);
+            const group = card.recording(record);
+            group.append({ role: "member", kind: "entity", index: 0, http: 403,
+                results: { http: true, support: true, code: true, transport: true, fields: "no-write" } });
+            group.finish();
+        }
+    }
+    const { holdoutProfiles, cohorts } = card.result;
+    assert.equal(cohorts.training.rows, 0);
+    assert.equal(cohorts.heldOut.rows, 25);
+    assert.equal(Object.keys(holdoutProfiles).length, 5);
+    assert.equal(holdoutProfiles["holdout-e"].rows, 5);
+    assert.equal(holdoutProfiles["holdout-a"].disagreements, 1);
+    assert.equal(holdoutProfiles["holdout-b"].incomplete, 1);
+});
+
+test("timing calibration requires all completed timing recordings and refuses interrupted ones", () => {
+    const file = folder + "testkit-timing-run-123.json";
+    const record = { feature: "testkit-timing", cassette: file, sha256: "digest" };
+    const registry = new Map([[file, record]]);
+    const evidence = { sources: [], timing: [{ file, sha256: "digest" }] };
+    checkProvenance(registry, evidence);
+    assert.throws(() => checkProvenance(registry, { sources: [] }), /unaccounted/);
+    assert.throws(() => checkProvenance(registry, { ...evidence, sources: evidence.timing }), /held-out/);
+    registry.set(file, { ...record, feature: "testkit-timing-incomplete" });
+    assert.throws(() => checkProvenance(registry, evidence), /timing source/);
+});
+
+test("the timing experiment independently queries both clocks at dispatch and receipt, including misses", async () => {
+    const post = call("projects.create", { case: "visibility-create", status: 201, response: { id: project },
+        observed: { sentMs: 10, receivedMs: 20 } });
+    post.request.body = { name: "transient name", isPublic: true };
+    const miss = call("projects.get", { case: "visibility-read", status: 404, observed: { sentMs: 26, receivedMs: 42 } });
+    const get = call("projects.get", { case: "visibility-read", response: { id: project },
+        observed: { sentMs: 55, receivedMs: 60 } });
+    const run = { feature: "testkit-timing", rows: [snapshot, post, miss, get], settings: { before: largeProfile } };
+    const observed = [];
+    const fake = { createClockifyEmulator(options) {
+        assert.equal(options.role, "owner");
+        assert.equal(options.rateLimit, false);
+        let clock = 1_000;
+        const measured = options.readAfterWrite === "upper-bound";
+        return {
+            now: () => clock, async advance(ms) { clock += ms; },
+            async fetch(path, request) {
+                if (request?.method === "POST") {
+                    assert.equal(clock, 1_020);
+                    return Response.json({ id: "local" }, { status: 201 });
+                }
+                assert.equal(path, post.request.path + "/local");
+                observed.push([measured, clock]);
+                return measured && clock < 1_060 ? Response.json({ code: 501 }, { status: 400 }) :
+                    Response.json({ id: "local" });
+            },
+        };
+    } };
+    const times = await visibilityTrial(fake, run, actionFor);
+    const report = {};
+    recordVisibility(report, times);
+    assert.deepEqual(observed.filter(([calibrated]) => calibrated).map(([, time]) => time), [1026, 1042, 1055, 1060]);
+    assert.equal(report.projects.creates, 1);
+    assert.equal(report.projects.misses, 1);
+    assert.equal(report.projects.firstReceiptMaxMs, 40);
+    assert.equal(report.projects.immediate.compatible, 1);
+    assert.equal(report.projects.upperBound.compatible, 2);
+    assert.equal(report.projects.upperBound.atDispatch, 1);
+    assert.equal(report.projects.upperBound.atReceipt, 2);
+    assert.equal(JSON.stringify([...times]).includes("transient name"), false);
+});
+
+test("timing measurements follow the newly generated project ID for each simulator's task", async () => {
+    const taskId = "4".padStart(24, "0");
+    const sample = (action, id, start) => {
+        const create = action.endsWith(".create");
+        const row = call(action, { case: create ? "visibility-create" : "visibility-read",
+            status: create ? 201 : 200, response: { id }, observed: { sentMs: start, receivedMs: start + 1 } });
+        row.request.path = row.request.path.replace("{taskId}", taskId);
+        return row;
+    };
+    const rows = [snapshot, sample("projects.create", project, 1), sample("projects.get", project, 3),
+        sample("tasks.create", taskId, 5), sample("tasks.get", taskId, 7)];
+    const run = { feature: "testkit-timing", rows, settings: { before: largeProfile } };
+    let links = 0;
+    const model = { createClockifyEmulator(options) {
+        const local = options.readAfterWrite ? "measured" : "immediate";
+        return {
+            now: () => 0, async advance() {},
+            async fetch(path, init) {
+                if (init && path.endsWith("/tasks")) {
+                    assert.ok(path.endsWith("/projects/" + local + "/tasks"));
+                    links++;
+                }
+                const id = path.includes("/tasks") ? "task" : local;
+                if (!init) assert.ok(path.endsWith("/" + id));
+                return Response.json({ id }, { status: init ? 201 : 200 });
+            },
+        };
+    } };
+    const trials = await visibilityTrial(model, run, actionFor);
+    assert.equal(trials.size, 2);
+    assert.equal(links, 2);
+});

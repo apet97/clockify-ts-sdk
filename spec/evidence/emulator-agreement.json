@@ -1,0 +1,796 @@
+{
+  "schemaVersion": 1,
+  "inputSha256": "8338ee094586583fbb0246f24fce7add83386e24b6ba7dedf8009c996543b677",
+  "modelSources": 138,
+  "supplemental": {
+    "manifest": {
+      "file": "spec/evidence/live-evidence-manifest.json",
+      "records": {
+        "live-success": 134,
+        "documented": 22,
+        "probe-documented": 19
+      }
+    },
+    "campaign": {
+      "file": "spec/evidence/live-evidence-campaign-receipt.json",
+      "successes": 134,
+      "deferred": 2,
+      "unexpected": 0
+    },
+    "differential": {
+      "file": "spec/evidence/live-differential-receipt.json",
+      "checked": 18,
+      "skipped": 26
+    },
+    "fixtureLedger": {
+      "file": "spec/evidence/live-probe-ledger.json",
+      "records": {
+        "fixture-only": 3,
+        "unit-only": 1
+      }
+    },
+    "fixtures": [
+      "spec/evidence/fixtures/invoice-item.unitprice.json",
+      "spec/evidence/fixtures/invoice.get.json",
+      "spec/evidence/fixtures/projects.list.json",
+      "spec/evidence/fixtures/shared-report.data.json",
+      "spec/evidence/fixtures/timeoff.requests.search.json"
+    ],
+    "replayExamples": [
+      "spec/evidence/cassettes/invoice.get.json",
+      "spec/evidence/cassettes/projects.list.json",
+      "spec/evidence/cassettes/timeoff.requests.search.json"
+    ]
+  },
+  "visibility": {},
+  "totals": {
+    "rows": 12411,
+    "responses": 12381,
+    "http": {
+      "compared": 9923,
+      "matched": 9923
+    },
+    "support": {
+      "compared": 9750,
+      "matched": 9750
+    },
+    "code": {
+      "compared": 1877,
+      "matched": 1877
+    },
+    "transport": {
+      "compared": 5761,
+      "matched": 5761
+    },
+    "fields": {
+      "compared": 1152,
+      "matched": 1152
+    }
+  },
+  "cohorts": {
+    "historical": {
+      "rows": 1211,
+      "responses": 1184,
+      "http": {
+        "compared": 1125,
+        "matched": 1125
+      },
+      "support": {
+        "compared": 1125,
+        "matched": 1125
+      },
+      "code": {
+        "compared": 365,
+        "matched": 365
+      },
+      "transport": {
+        "compared": 0,
+        "matched": 0
+      },
+      "fields": {
+        "compared": 0,
+        "matched": 0
+      }
+    },
+    "training": {
+      "rows": 9350,
+      "responses": 9348,
+      "http": {
+        "compared": 7174,
+        "matched": 7174
+      },
+      "support": {
+        "compared": 7005,
+        "matched": 7005
+      },
+      "code": {
+        "compared": 1233,
+        "matched": 1233
+      },
+      "transport": {
+        "compared": 4783,
+        "matched": 4783
+      },
+      "fields": {
+        "compared": 961,
+        "matched": 961
+      }
+    },
+    "interrupted": {
+      "rows": 0,
+      "responses": 0,
+      "http": {
+        "compared": 0,
+        "matched": 0
+      },
+      "support": {
+        "compared": 0,
+        "matched": 0
+      },
+      "code": {
+        "compared": 0,
+        "matched": 0
+      },
+      "transport": {
+        "compared": 0,
+        "matched": 0
+      },
+      "fields": {
+        "compared": 0,
+        "matched": 0
+      }
+    },
+    "heldOut": {
+      "rows": 1305,
+      "responses": 1305,
+      "http": {
+        "compared": 1114,
+        "matched": 1114
+      },
+      "support": {
+        "compared": 1110,
+        "matched": 1110
+      },
+      "code": {
+        "compared": 279,
+        "matched": 279
+      },
+      "transport": {
+        "compared": 596,
+        "matched": 596
+      },
+      "fields": {
+        "compared": 111,
+        "matched": 111
+      }
+    },
+    "timing": {
+      "rows": 0,
+      "responses": 0,
+      "http": {
+        "compared": 0,
+        "matched": 0
+      },
+      "support": {
+        "compared": 0,
+        "matched": 0
+      },
+      "code": {
+        "compared": 0,
+        "matched": 0
+      },
+      "transport": {
+        "compared": 0,
+        "matched": 0
+      },
+      "fields": {
+        "compared": 0,
+        "matched": 0
+      }
+    },
+    "other": {
+      "rows": 545,
+      "responses": 544,
+      "http": {
+        "compared": 510,
+        "matched": 510
+      },
+      "support": {
+        "compared": 510,
+        "matched": 510
+      },
+      "code": {
+        "compared": 0,
+        "matched": 0
+      },
+      "transport": {
+        "compared": 382,
+        "matched": 382
+      },
+      "fields": {
+        "compared": 80,
+        "matched": 80
+      }
+    }
+  },
+  "holdoutProfiles": {},
+  "byInput": {
+    "historical": {
+      "rows": 1211,
+      "responses": 1184,
+      "http": {
+        "compared": 1125,
+        "matched": 1125
+      },
+      "support": {
+        "compared": 1125,
+        "matched": 1125
+      },
+      "code": {
+        "compared": 365,
+        "matched": 365
+      },
+      "transport": {
+        "compared": 0,
+        "matched": 0
+      },
+      "fields": {
+        "compared": 0,
+        "matched": 0
+      }
+    },
+    "request": {
+      "rows": 7663,
+      "responses": 7660,
+      "http": {
+        "compared": 5327,
+        "matched": 5327
+      },
+      "support": {
+        "compared": 5325,
+        "matched": 5325
+      },
+      "code": {
+        "compared": 0,
+        "matched": 0
+      },
+      "transport": {
+        "compared": 4029,
+        "matched": 4029
+      },
+      "fields": {
+        "compared": 532,
+        "matched": 532
+      }
+    },
+    "entity": {
+      "rows": 3537,
+      "responses": 3537,
+      "http": {
+        "compared": 3471,
+        "matched": 3471
+      },
+      "support": {
+        "compared": 3300,
+        "matched": 3300
+      },
+      "code": {
+        "compared": 1512,
+        "matched": 1512
+      },
+      "transport": {
+        "compared": 1732,
+        "matched": 1732
+      },
+      "fields": {
+        "compared": 620,
+        "matched": 620
+      }
+    }
+  },
+  "byRole": {
+    "owner": {
+      "rows": 7928,
+      "responses": 7920,
+      "http": {
+        "compared": 5775,
+        "matched": 5775
+      },
+      "support": {
+        "compared": 5727,
+        "matched": 5727
+      },
+      "code": {
+        "compared": 83,
+        "matched": 83
+      },
+      "transport": {
+        "compared": 4020,
+        "matched": 4020
+      },
+      "fields": {
+        "compared": 705,
+        "matched": 705
+      }
+    },
+    "member": {
+      "rows": 1511,
+      "responses": 1501,
+      "http": {
+        "compared": 1383,
+        "matched": 1383
+      },
+      "support": {
+        "compared": 1342,
+        "matched": 1342
+      },
+      "code": {
+        "compared": 642,
+        "matched": 642
+      },
+      "transport": {
+        "compared": 632,
+        "matched": 632
+      },
+      "fields": {
+        "compared": 163,
+        "matched": 163
+      }
+    },
+    "project_manager": {
+      "rows": 1491,
+      "responses": 1485,
+      "http": {
+        "compared": 1380,
+        "matched": 1380
+      },
+      "support": {
+        "compared": 1339,
+        "matched": 1339
+      },
+      "code": {
+        "compared": 565,
+        "matched": 565
+      },
+      "transport": {
+        "compared": 512,
+        "matched": 512
+      },
+      "fields": {
+        "compared": 133,
+        "matched": 133
+      }
+    },
+    "team_manager": {
+      "rows": 1481,
+      "responses": 1475,
+      "http": {
+        "compared": 1385,
+        "matched": 1385
+      },
+      "support": {
+        "compared": 1342,
+        "matched": 1342
+      },
+      "code": {
+        "compared": 587,
+        "matched": 587
+      },
+      "transport": {
+        "compared": 597,
+        "matched": 597
+      },
+      "fields": {
+        "compared": 151,
+        "matched": 151
+      }
+    }
+  },
+  "omitted": {
+    "http": {
+      "no-http-prediction": {
+        "count": 2197,
+        "example": "spec/evidence/role-access-matrix.json#rows/18"
+      },
+      "prerequisite-missing": {
+        "count": 27,
+        "example": "spec/evidence/role-access-matrix.json#rows/107"
+      },
+      "no-prior-workspace-snapshot": {
+        "count": 261,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
+      },
+      "no-response": {
+        "count": 3,
+        "example": "spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json#rows/28"
+      }
+    },
+    "support": {
+      "ambiguous-observation": {
+        "count": 292,
+        "example": "spec/evidence/role-access-matrix.json#rows/18"
+      },
+      "prerequisite-missing": {
+        "count": 27,
+        "example": "spec/evidence/role-access-matrix.json#rows/107"
+      },
+      "no-prior-workspace-snapshot": {
+        "count": 261,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
+      },
+      "no-support-prediction": {
+        "count": 2078,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json#rows/1"
+      },
+      "no-response": {
+        "count": 3,
+        "example": "spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json#rows/28"
+      }
+    },
+    "code": {
+      "no-observed-code": {
+        "count": 10170,
+        "example": "spec/evidence/role-access-matrix.json#rows/0"
+      },
+      "no-code-prediction": {
+        "count": 73,
+        "example": "spec/evidence/role-access-matrix.json#rows/18"
+      },
+      "prerequisite-missing": {
+        "count": 27,
+        "example": "spec/evidence/role-access-matrix.json#rows/107"
+      },
+      "no-prior-workspace-snapshot": {
+        "count": 261,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
+      },
+      "no-response": {
+        "count": 3,
+        "example": "spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json#rows/28"
+      }
+    },
+    "transport": {
+      "historical-no-wire-request": {
+        "count": 1184,
+        "example": "spec/evidence/role-access-matrix.json#rows/0"
+      },
+      "prerequisite-missing": {
+        "count": 27,
+        "example": "spec/evidence/role-access-matrix.json#rows/107"
+      },
+      "no-prior-workspace-snapshot": {
+        "count": 261,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
+      },
+      "actor-not-established": {
+        "count": 1804,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
+      },
+      "transport-abstained": {
+        "count": 3371,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/5"
+      },
+      "no-response": {
+        "count": 3,
+        "example": "spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json#rows/28"
+      }
+    },
+    "fields": {
+      "historical-no-wire-request": {
+        "count": 1184,
+        "example": "spec/evidence/role-access-matrix.json#rows/0"
+      },
+      "prerequisite-missing": {
+        "count": 27,
+        "example": "spec/evidence/role-access-matrix.json#rows/107"
+      },
+      "no-prior-workspace-snapshot": {
+        "count": 261,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
+      },
+      "actor-not-established": {
+        "count": 1804,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
+      },
+      "no-comparable-write-fields": {
+        "count": 4609,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3"
+      },
+      "transport-abstained": {
+        "count": 3371,
+        "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/5"
+      },
+      "no-response": {
+        "count": 3,
+        "example": "spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json#rows/28"
+      }
+    }
+  },
+  "differences": {
+    "http": [],
+    "support": [],
+    "code": [],
+    "transport": [],
+    "fields": []
+  },
+  "columns": [
+    "source",
+    "partition",
+    "rows",
+    "responses",
+    "http.compared",
+    "http.matched",
+    "support.compared",
+    "support.matched",
+    "code.compared",
+    "code.matched",
+    "transport.compared",
+    "transport.matched",
+    "fields.compared",
+    "fields.matched"
+  ],
+  "recordings": [
+    ["spec/evidence/role-access-matrix.json","historical",1211,1184,1125,1125,1125,1125,365,365,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json","training",38,38,37,37,37,37,0,0,15,15,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-access-20261213044148188.json","training",4,4,2,2,2,2,0,0,1,1,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json","training",124,124,123,123,123,123,25,25,72,72,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-access-20261213065314687.json","training",60,60,59,59,59,59,7,7,33,33,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json","training",60,60,43,43,43,43,10,10,25,25,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-20261213082800631.json","training",60,60,40,40,40,40,15,15,25,25,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-20261213083415607.json","training",60,60,40,40,40,40,15,15,25,25,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-20261213083641849.json","training",60,60,40,40,40,40,15,15,25,25,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-20261213084110622.json","training",60,60,43,43,43,43,10,10,25,25,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-cleanup-20261213044226491.json","training",9,9,8,8,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083236370.json","training",57,57,30,30,30,30,2,2,18,18,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083515960.json","training",57,57,27,27,27,27,4,4,18,18,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213083742170.json","training",57,57,24,24,24,24,8,8,18,18,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213084210917.json","training",57,57,27,27,27,27,3,3,18,18,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213084324997.json","training",57,57,30,30,30,30,1,1,18,18,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-access-public-entry-20261213085512784.json","training",57,57,50,50,50,50,0,0,32,32,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json","training",12,12,9,9,9,9,4,4,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-approved-entry-20261213052620101.json","training",38,38,32,32,32,32,4,4,14,14,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-assignments-20261213022022951.json","training",2,2,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-assignments-20261213055009934.json","training",89,89,81,81,81,81,15,15,25,25,9,9],
+    ["spec/evidence/cassettes/elevation/capabilities-assignments-publish-20261213054832662.json","training",23,23,22,22,22,22,3,3,5,5,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-audit-member-20261213085618556.json","training",12,12,10,10,10,10,0,0,8,8,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-audit-project-manager-20261213085650581.json","training",12,12,10,10,10,10,0,0,8,8,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-audit-team-manager-20261213085634869.json","training",12,12,10,10,10,10,0,0,8,8,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-baseline-20261213022250935.json","training",25,25,10,10,10,10,0,0,5,5,5,5],
+    ["spec/evidence/cassettes/elevation/capabilities-baseline-20261213022839566.json","training",25,25,14,14,14,14,0,0,9,9,5,5],
+    ["spec/evidence/cassettes/elevation/capabilities-batch-20261213053738688.json","training",99,99,98,98,98,98,15,15,90,90,17,17],
+    ["spec/evidence/cassettes/elevation/capabilities-billable-admins-only-20261213081922076.json","training",49,49,8,8,8,8,3,3,8,8,5,5],
+    ["spec/evidence/cassettes/elevation/capabilities-billable-everyone-20261213080916569.json","training",49,49,48,48,48,48,0,0,42,42,9,9],
+    ["spec/evidence/cassettes/elevation/capabilities-billable-from-true-20261213091252300.json","training",49,49,48,48,48,48,0,0,42,42,9,9],
+    ["spec/evidence/cassettes/elevation/capabilities-billable-managers-20261213081736751.json","training",49,49,8,8,8,8,1,1,8,8,7,7],
+    ["spec/evidence/cassettes/elevation/capabilities-billable-member-off-20261213081113153.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-calendar-group-holiday-20261213054706377.json","training",77,77,68,68,68,68,9,9,52,52,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-calendar-holidays-20261213054130785.json","training",22,22,20,20,20,20,3,3,13,13,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-calendar-reports-20261213054158852.json","training",13,13,12,12,10,10,0,0,5,5,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-calendar-reports-20261213054612296.json","training",53,53,46,46,46,46,9,9,5,5,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-changes-20261213065414871.json","training",194,194,193,193,193,193,144,144,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-changes-combined-20261213080835622.json","training",26,26,25,25,25,25,18,18,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-changes-combined-deleted-20261213081648410.json","training",3,3,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-changes-combined-fixture-20261213080901833.json","training",5,5,4,4,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-checkbox-default-20261213072928172.json","training",2,2,1,1,1,1,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-checkbox-default-20261213073015614.json","training",2,2,1,1,1,1,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-counterparts-20261213060228310.json","training",38,38,30,30,30,30,2,2,16,16,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-20261213062936918.json","training",61,61,16,16,16,16,5,5,15,15,11,11],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json","training",53,53,16,16,16,16,9,9,15,15,7,7],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-20261213063218389.json","training",47,47,16,16,16,16,12,12,15,15,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-20261213063328538.json","training",55,55,16,16,16,16,8,8,15,15,8,8],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-managers-off-20261213063211476.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-member-off-20261213062836368.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-restored-20261213063505058.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-start-20261213062807598.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-team-off-20261213063051649.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-creation-team-restored-20261213063322456.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-crud-fields-20261213052920502.json","training",29,29,22,22,22,22,9,9,6,6,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-crud-memberships-20261213054333246.json","training",21,21,18,18,17,17,0,0,13,13,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-crud-memberships-20261213054428655.json","training",100,100,90,90,90,90,6,6,78,78,17,17],
+    ["spec/evidence/cassettes/elevation/capabilities-crud-named-20261213052700462.json","training",137,137,130,130,129,129,34,34,114,114,33,33],
+    ["spec/evidence/cassettes/elevation/capabilities-crud-project-fields-20261213052951656.json","training",52,52,35,35,35,35,6,6,20,20,9,9],
+    ["spec/evidence/cassettes/elevation/capabilities-crud-project-override-20261213053422496.json","training",52,52,36,36,35,35,7,7,20,20,9,9],
+    ["spec/evidence/cassettes/elevation/capabilities-crud-scoped-project-field-20261213061528933.json","training",99,99,86,86,86,86,3,3,61,61,9,9],
+    ["spec/evidence/cassettes/elevation/capabilities-crud-templates-20261213053048123.json","training",56,56,47,47,47,47,0,0,31,31,13,13],
+    ["spec/evidence/cassettes/elevation/capabilities-empty-cleanup-20261213060205762.json","training",18,18,13,13,13,13,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entities-private-active-20261213051829832.json","training",173,173,113,113,110,110,79,79,5,5,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entities-private-done-20261213052138505.json","training",86,86,49,49,49,49,30,30,5,5,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entities-private-entries-20261213055548751.json","training",88,88,73,73,55,55,18,18,69,69,31,31],
+    ["spec/evidence/cassettes/elevation/capabilities-entities-public-active-20261213050304140.json","training",157,157,156,156,153,153,39,39,124,124,55,55],
+    ["spec/evidence/cassettes/elevation/capabilities-entities-public-done-20261213050804072.json","training",86,86,85,85,85,85,18,18,67,67,31,31],
+    ["spec/evidence/cassettes/elevation/capabilities-entities-public-entries-20261213055206598.json","training",110,110,93,93,81,81,16,16,81,81,45,45],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213070811443.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213071227391.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213072022702.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213072429484.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213072841431.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213074040486.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213074602045.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213075107915.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213075612042.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213080117123.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-cleanup-20261213080622157.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213070151779.json","training",56,56,51,51,43,43,8,8,44,44,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213070846568.json","training",56,56,51,51,47,47,8,8,44,44,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213071643023.json","training",56,56,51,51,47,47,8,8,44,44,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213072049986.json","training",56,56,51,51,47,47,8,8,44,44,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213072504402.json","training",56,56,51,51,47,47,8,8,44,44,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-20261213073118620.json","training",56,56,51,51,47,47,8,8,32,32,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-20261213070511368.json","training",36,36,35,35,35,35,0,0,32,32,8,8],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-20261213071102494.json","training",36,36,35,35,35,35,0,0,32,32,8,8],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-20261213071859337.json","training",36,36,35,35,35,35,0,0,32,32,8,8],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-20261213072306631.json","training",36,36,35,35,35,35,0,0,32,32,8,8],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-20261213072718517.json","training",36,36,35,35,35,35,0,0,32,32,8,8],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-20261213073654428.json","training",36,36,35,35,35,35,0,0,24,24,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213073818206.json","training",62,62,50,50,50,50,0,0,43,43,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213074346943.json","training",62,62,50,50,50,50,0,0,47,47,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213074852901.json","training",62,62,50,50,50,50,0,0,47,47,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213075356370.json","training",62,62,50,50,50,50,0,0,47,47,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213075901724.json","training",62,62,50,50,50,50,0,0,47,47,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-optional-stop-20261213080406675.json","training",62,62,50,50,50,50,0,0,47,47,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-20261213070252690.json","training",67,67,57,57,49,49,8,8,45,45,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-20261213070942790.json","training",67,67,57,57,53,53,8,8,45,45,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-20261213071739182.json","training",67,67,57,57,53,53,8,8,45,45,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-20261213072146210.json","training",67,67,57,57,53,53,8,8,45,45,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-20261213072600558.json","training",67,67,57,57,53,53,8,8,45,45,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-20261213073242901.json","training",67,67,57,57,53,53,8,8,33,33,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-20261213070549445.json","training",47,47,38,38,38,38,0,0,30,30,10,10],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-20261213071139508.json","training",47,47,38,38,38,38,0,0,30,30,10,10],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-20261213071935675.json","training",47,47,38,38,38,38,0,0,30,30,10,10],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-20261213072342718.json","training",47,47,38,38,38,38,0,0,30,30,10,10],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-20261213072754686.json","training",47,47,38,38,38,38,0,0,30,30,10,10],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-20261213073731400.json","training",47,47,38,38,38,38,0,0,22,22,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-stop-20261213073920462.json","training",73,73,56,56,56,56,0,0,44,44,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-stop-20261213074449168.json","training",73,73,56,56,56,56,0,0,48,48,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-stop-20261213074955060.json","training",73,73,56,56,56,56,0,0,48,48,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-stop-20261213075459087.json","training",73,73,56,56,56,56,0,0,48,48,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-stop-20261213080004125.json","training",73,73,56,56,56,56,0,0,48,48,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-optional-stop-20261213080509203.json","training",73,73,56,56,56,56,0,0,48,48,6,6],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-stop-20261213073532377.json","training",73,73,53,53,49,49,4,4,41,41,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-stop-20261213074224945.json","training",73,73,53,53,49,49,4,4,45,45,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-stop-20261213074730790.json","training",73,73,53,53,49,49,4,4,45,45,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-stop-20261213075234244.json","training",73,73,53,53,49,49,4,4,45,45,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-stop-20261213075738473.json","training",73,73,53,53,49,49,4,4,45,45,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-stop-20261213080244438.json","training",73,73,53,53,49,49,4,4,45,45,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-project-unchecked-20261213073349737.json","training",39,39,33,33,33,33,0,0,21,21,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-stop-20261213073428615.json","training",62,62,42,42,38,38,4,4,35,35,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-stop-20261213074122621.json","training",62,62,42,42,38,38,4,4,39,39,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-stop-20261213074627742.json","training",62,62,42,42,38,38,4,4,39,39,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-stop-20261213075131770.json","training",62,62,42,42,38,38,4,4,39,39,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-stop-20261213075636147.json","training",62,62,42,42,38,38,4,4,39,39,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-stop-20261213080141032.json","training",62,62,42,42,38,38,4,4,39,39,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-measure-unchecked-20261213073214829.json","training",28,28,27,27,27,27,0,0,20,20,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213070459596.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213071050049.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213071850347.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213072257564.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213072709401.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213073645339.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213074337834.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213074843759.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213075347132.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213075851689.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-optional-20261213080357427.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-required-20261213070636283.json","training",9,9,7,7,7,7,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-required-20261213073002194.json","training",7,7,5,5,5,5,0,0,2,2,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213070125871.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213070817625.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213071615412.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213072027368.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213072434157.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213072850898.json","training",15,15,13,13,13,13,0,0,7,7,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213074053706.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213074608584.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213075112613.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213075616900.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-entry-field-setup-20261213080121881.json","training",19,19,16,16,16,16,0,0,10,10,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-all-20261213062036783.json","training",37,37,24,24,20,20,20,20,17,17,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-automatic-20261213060811925.json","training",49,49,24,24,24,24,6,6,21,21,15,15],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-automatic-20261213060919425.json","training",49,49,24,24,24,24,6,6,21,21,15,15],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-automatic-20261213061021103.json","training",49,49,24,24,24,24,6,6,21,21,15,15],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-automatic-20261213061119060.json","training",49,49,24,24,24,24,6,6,21,21,15,15],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-automatic-20261213061220658.json","training",49,49,24,24,24,24,6,6,21,21,15,15],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-baseline-20261213060435134.json","training",73,73,40,40,40,40,0,0,36,36,33,33],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-description-20261213062321408.json","training",39,39,20,20,20,20,8,8,17,17,9,9],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-locked-20261213060628963.json","training",49,49,24,24,24,24,6,6,21,21,15,15],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-project-20261213061443609.json","training",27,27,12,12,12,12,4,4,9,9,5,5],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-project-description-20261213062411374.json","training",31,31,16,16,16,16,8,8,13,13,5,5],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-project-tag-20261213061853815.json","training",33,33,16,16,16,16,8,8,13,13,5,5],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-project-tag-description-20261213062126809.json","training",37,37,20,20,20,20,12,12,17,17,5,5],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-project-task-20261213061330936.json","training",27,27,16,16,12,12,12,12,9,9,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-project-task-description-20261213062516434.json","training",31,31,20,20,16,16,16,16,13,13,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-project-task-tag-20261213061952686.json","training",33,33,20,20,16,16,16,16,13,13,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-tag-20261213061745958.json","training",41,41,20,20,20,20,8,8,17,17,9,9],
+    ["spec/evidence/cassettes/elevation/capabilities-fields-tag-description-20261213062222030.json","training",49,49,28,28,28,28,16,16,25,25,9,9],
+    ["spec/evidence/cassettes/elevation/capabilities-finance-20261213053150397.json","training",151,151,143,143,143,143,54,54,61,61,3,3],
+    ["spec/evidence/cassettes/elevation/capabilities-finance-empty-20261213060109030.json","training",22,22,18,18,18,18,0,0,13,13,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-finance-empty-20261213060310573.json","training",80,80,66,66,66,66,6,6,42,42,3,3],
+    ["spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json","training",53,53,37,37,37,37,20,20,8,8,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-hook-access-20261213053552837.json","training",47,47,43,43,43,43,18,18,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json","training",33,32,31,31,30,30,1,1,26,26,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213064323141.json","training",57,56,55,55,54,54,2,2,47,47,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213064834879.json","training",63,63,62,62,62,62,3,3,53,53,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-locked-20261213022453367.json","training",22,22,12,12,12,12,6,6,2,2,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-measure-20261213022107426.json","training",83,83,67,67,67,67,27,27,49,49,23,23],
+    ["spec/evidence/cassettes/elevation/capabilities-policy-20261213053538541.json","training",6,6,4,4,4,4,3,3,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-private-check-20261213054300269.json","training",3,3,2,2,2,2,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-private-check-20261213054322222.json","training",5,5,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-profile-field-20261213055752492.json","training",79,79,76,76,76,76,12,12,23,23,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-profile-field-admin-20261213055946437.json","training",79,79,76,76,76,76,12,12,23,23,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-project-cleanup-20261213054413604.json","training",7,7,6,6,6,6,0,0,5,5,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-project-timers-20261213065831388.json","training",161,161,136,136,136,136,0,0,129,129,45,45],
+    ["spec/evidence/cassettes/elevation/capabilities-receipt-20261213054858515.json","training",16,16,15,15,15,15,0,0,5,5,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-receipt-20261213054938183.json","training",16,16,15,15,15,15,0,0,5,5,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-receipt-20261213055143946.json","training",20,20,19,19,17,17,2,2,7,7,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-receipt-20261213055729444.json","training",20,20,19,19,17,17,2,2,7,7,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-receipt-20261213055921395.json","training",20,20,19,19,19,19,2,2,7,7,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-required-20261213022331360.json","training",16,16,8,8,8,8,4,4,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-roles-20261213021925285.json","training",4,4,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-templates-20261213053519267.json","training",14,14,9,9,9,9,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-templates-project-20261213054042069.json","training",39,39,38,38,38,38,0,0,13,13,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-time-entries-20261213052308810.json","training",127,127,126,126,126,126,15,15,117,117,43,43],
+    ["spec/evidence/cassettes/elevation/capabilities-time-timers-20261213052526416.json","training",50,50,46,46,46,46,3,3,42,42,14,14],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-access-20261213083011870.json","heldOut",60,60,40,40,40,40,15,15,25,25,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-access-20261213085816278.json","heldOut",60,60,59,59,59,59,7,7,33,33,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-access-20261213085916640.json","heldOut",158,158,157,157,157,157,25,25,86,86,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-access-public-entry-20261213085718980.json","heldOut",57,57,50,50,50,50,0,0,32,32,2,2],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-billable-admins-only-20261213082216657.json","heldOut",49,49,8,8,8,8,3,3,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-billable-everyone-20261213082450108.json","heldOut",49,49,48,48,48,48,0,0,34,34,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-billable-from-true-20261213091401505.json","heldOut",49,49,48,48,48,48,0,0,34,34,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-billable-managers-20261213082326614.json","heldOut",49,49,8,8,8,8,1,1,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-changes-20261213090712466.json","heldOut",194,194,193,193,193,193,144,144,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-changes-combined-20261213091027180.json","heldOut",26,26,25,25,25,25,18,18,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-counterparts-20261213090328873.json","heldOut",38,38,30,30,30,30,2,2,16,16,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-creation-20261213064720231.json","heldOut",71,71,70,70,70,70,0,0,65,65,30,30],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-entry-field-measure-20261213070715267.json","heldOut",56,56,51,51,47,47,8,8,44,44,4,4],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-holdout-20261213022914622.json","heldOut",83,83,68,68,68,68,27,27,49,49,23,23],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-project-timers-20261213090430908.json","heldOut",161,161,136,136,136,136,0,0,129,129,45,45],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-receipt-20261213090410940.json","heldOut",20,20,19,19,19,19,2,2,7,7,1,1],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-restored-20261213091450912.json","heldOut",18,18,17,17,17,17,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261213091509378.json","heldOut",15,15,6,6,6,6,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-verify-20261213022655692.json","training",83,83,68,68,68,68,27,27,49,49,23,23],
+    ["spec/evidence/cassettes/elevation/capabilities-visibility-public-managers-all-20261213082616670.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/domain-payment-ids-20261213080907690.json","other",2,2,1,1,1,1,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/domain-verify-20261213041224797.json","other",9,9,4,4,4,4,0,0,2,2,1,1],
+    ["spec/evidence/cassettes/elevation/domain-verify-20261213041422811.json","other",9,9,4,4,4,4,0,0,2,2,1,1],
+    ["spec/evidence/cassettes/elevation/intent-dst-20261213080659368.json","other",52,52,51,51,51,51,0,0,46,46,9,9],
+    ["spec/evidence/cassettes/elevation/intent-lock-20261213024449612.json","other",2,2,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/intent-normal-20261213024322531.json","other",36,36,27,27,27,27,0,0,17,17,8,8],
+    ["spec/evidence/cassettes/elevation/intent-restore-20261213025029462.json","other",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/intent-restore-20261213025053454.json","other",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/plan-mixed-20261213030408880.json","other",19,19,18,18,18,18,0,0,17,17,3,3],
+    ["spec/evidence/cassettes/elevation/plan-resume-20261213030117276.json","other",111,111,110,110,110,110,0,0,109,109,52,52],
+    ["spec/evidence/cassettes/elevation/reports-after-20261213040036600.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/reports-before-20261213035127036.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json","training",60,60,54,54,54,54,27,27,2,2,2,2],
+    ["spec/evidence/cassettes/elevation/reports-measures-comparison-20261213071255723.json","training",16,16,8,8,8,8,0,0,5,5,2,2],
+    ["spec/evidence/cassettes/elevation/reports-measures-comparison-20261213080752382.json","training",43,43,35,35,35,35,0,0,17,17,2,2],
+    ["spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json","training",43,43,35,35,35,35,0,0,8,8,2,2],
+    ["spec/evidence/cassettes/elevation/reports-measures-subjects-20261213062624362.json","training",92,92,81,81,81,81,27,27,42,42,1,1],
+    ["spec/evidence/cassettes/elevation/reports-measures-subjects-verify-20261213090156438.json","heldOut",92,92,81,81,81,81,27,27,42,42,1,1],
+    ["spec/evidence/cassettes/elevation/reports-rates-20261213035604129.json","training",35,35,20,20,20,20,0,0,10,10,5,5],
+    ["spec/evidence/cassettes/elevation/reports-rounding-down-15-20261213044849077.json","training",30,30,13,13,13,13,0,0,2,2,1,1],
+    ["spec/evidence/cassettes/elevation/reports-rounding-nearest-10-20261213045513391.json","training",30,30,13,13,13,13,0,0,2,2,1,1],
+    ["spec/evidence/cassettes/elevation/reports-rounding-nearest-15-20261213044720622.json","training",30,30,13,13,13,13,0,0,2,2,1,1],
+    ["spec/evidence/cassettes/elevation/reports-rounding-off-20261213044521411.json","training",21,21,10,10,10,10,0,0,2,2,1,1],
+    ["spec/evidence/cassettes/elevation/reports-rounding-up-15-20261213044801916.json","training",30,30,13,13,13,13,0,0,2,2,1,1],
+    ["spec/evidence/cassettes/elevation/reports-shape-20261213035438429.json","training",10,10,7,7,7,7,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/reports-shape-20261213035458398.json","training",41,41,18,18,18,18,0,0,8,8,5,5],
+    ["spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json","training",44,44,22,22,22,22,0,0,12,12,5,5],
+    ["spec/evidence/cassettes/elevation/sync-metadata-20261213034111408.json","other",6,6,5,5,5,5,0,0,4,4,0,0],
+    ["spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213050547452.json","other",34,34,33,33,33,33,0,0,15,15,1,1],
+    ["spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213050943766.json","other",35,34,33,33,33,33,0,0,15,15,1,1],
+    ["spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213051338138.json","other",62,62,61,61,61,61,0,0,43,43,1,1],
+    ["spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json","other",64,64,63,63,63,63,0,0,46,46,3,3],
+    ["spec/evidence/cassettes/elevation/sync-stability-20261213033914031.json","other",51,51,50,50,50,50,0,0,33,33,0,0],
+    ["spec/evidence/cassettes/elevation/sync-stability-20261213034158890.json","other",51,51,50,50,50,50,0,0,33,33,0,0],
+    ["spec/evidence/cassettes/elevation/testkit-custom-fields-20261213031653502.json","training",7,7,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/testkit-custom-fields-20261213031932135.json","training",7,7,2,2,2,2,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/testkit-custom-fields-20261213032002852.json","training",4,4,2,2,2,2,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/testkit-custom-fields-20261213032032347.json","training",7,7,2,2,2,2,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/testkit-custom-fields-20261213032141542.json","training",3,3,1,1,1,1,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/testkit-custom-fields-20261213032246937.json","training",16,16,13,13,13,13,8,8,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/testkit-roundtrip-20261213031415634.json","training",4,4,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/testkit-roundtrip-20261213031629901.json","training",4,4,3,3,3,3,0,0,0,0,0,0]
+  ]
+}

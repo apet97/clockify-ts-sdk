@@ -1,0 +1,345 @@
+// Translate recordings into public testkit inputs. No row under test, case
+// outcome, operation ID, fixture name or evidence pointer goes to the model.
+import { isDeepStrictEqual } from "node:util";
+
+const ok = (status) => status >= 200 && status < 300;
+const record = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+const id = (x) => typeof x === "string" && /^0{20}\d{4}$/.test(x);
+const roles = ["owner", "team_manager", "project_manager", "member"];
+const entityKeys = new Set([
+    "addonFilter", "approvalState", "approved", "archived", "billable", "changes", "changesBillable",
+    "checkboxDefault", "customFieldChecked", "customFieldSupplied", "description", "empty", "fieldOverride",
+    "fieldStatus", "fieldTarget", "fieldType", "groupOnly", "invoiceStatus", "invoiced", "kiosk", "locked",
+    "managed", "managedUser", "managerBillableEdit", "managerEntryVisibility", "measure", "mode", "notifyUsers",
+    "onlyAdminCanEdit", "policyScope", "project", "projectMember", "published", "receipt", "recurring",
+    "requiredCustomField", "running", "subject", "tag", "task", "taskStatus", "teamManagerCreation", "template",
+    "unchanged", "visibility", "webhookEvent",
+]);
+const requests = new Set(["timeEntries.create", "timeEntries.createForUser", "timeEntries.update",
+    "timeEntries.startTimer", "timeEntries.updateForUser"]);
+const requirements = [
+    ["forceDescription", "description", "description"], ["forceProjects", "project", "projectId"],
+    ["forceTasks", "task", "taskId"], ["forceTags", "tag", "tagIds"],
+];
+
+export function operationIndex(operations) {
+    const routes = new Map();
+    for (const { sdk, operationId, method, path } of operations) {
+        const key = method + " " + path;
+        if (routes.has(key) || !/^client\.\w+\.\w+$/.test(sdk)) throw new Error("invalid benchmark catalog");
+        routes.set(key, { action: sdk.slice(7), operationId });
+    }
+    return (row) => {
+        const path = row.route?.split("?")[0] ?? row.path;
+        const op = routes.get(row.method + " " + path);
+        if (!op || !roles.includes(row.role) || (row.operationId && row.operationId !== op.operationId)) {
+            throw new Error("unrecognized benchmark operation or role");
+        }
+        return op.action;
+    };
+}
+
+const collections = new Map([
+    ["projects", "projects"], ["clients", "clients"], ["tags", "tags"], ["tasks", "tasks"],
+    ["timeEntries", "entries"], ["users", "users"], ["expenses", "expenses"], ["invoices", "invoices"],
+    ["customFields", "customFields"], ["webhooks", "webhooks"], ["approvals", "approvals"],
+    ["expenseCategories", "expenseCategories"],
+]);
+
+// The recorder assigns new placeholders in each file. Never carry an identity,
+// setting, manager override or seed across a file boundary.
+function memory() {
+    return {
+        actor: new Map(), entryInputs: new Map(), switches: new Map(),
+        workspace: undefined,
+        seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
+    };
+}
+
+function rememberActor(state, role, userId) {
+    if (!id(userId)) return;
+    if ((state.actor.has(role) && state.actor.get(role) !== userId) ||
+        [...state.actor].some(([other, user]) => other !== role && user === userId)) {
+        throw new Error("conflicting actor identity in recording");
+    }
+    state.actor.set(role, userId);
+}
+
+function remember(state, action, row, settings) {
+    const { response, role, status, entity, request } = row;
+    if (role === "team_manager" && typeof entity?.teamManagerCreation === "boolean" &&
+        ["projects.create", "tasks.create"].includes(action)) {
+        state.switches.set(row.settings + "/" + action.split(".")[0], entity.teamManagerCreation);
+    }
+    if (!ok(status)) return;
+    if (action === "workspaces.get" && role === "owner") {
+        state.workspace = { settings, plan: row.plan, label: row.settings };
+        return;
+    }
+    const [family, verb] = action.split(".");
+    const objects = state.seed[collections.get(family)];
+    if (!objects) return;
+    if (action === "timeEntries.create") rememberActor(state, role, response?.userId);
+    if (action === "users.list" && Array.isArray(response)) {
+        const owners = response.filter((user) => user.roles?.some((binding) => binding.role === "WORKSPACE_OWN"));
+        if (owners.length === 1) rememberActor(state, "owner", owners[0].id);
+    }
+    if (verb === "delete" || verb === "deleteForWorkspace") {
+        const key = request.path.split("/").at(-1);
+        objects.delete(key);
+        state.entryInputs.delete(key);
+        return;
+    }
+    if (action === "timeEntries.deleteMany") {
+        for (const key of request.query["time-entry-ids"] ?? []) {
+            objects.delete(key);
+            state.entryInputs.delete(key);
+        }
+        return;
+    }
+    const data = action === "webhooks.list" ? response?.webhooks : response;
+    for (const item of Array.isArray(data) ? data : [data]) {
+        if (!id(item?.id)) continue;
+        if (family === "timeEntries") {
+            if (!item.timeInterval || !id(item.userId)) continue;
+            if (["create", "createForUser", "update"].includes(verb)) {
+                state.entryInputs.set(item.id, request.body);
+            }
+        }
+        objects.set(item.id, item);
+    }
+}
+
+function entryInput(state, action, request) {
+    const { body, path } = request;
+    if (action === "timeEntries.startTimer") return Array.isArray(body) && body.length === 1 ? body[0] : undefined;
+    if (action !== "timeEntries.updateForUser") return body;
+    const user = path.split("/").at(-2);
+    const running = [...state.seed.entries.values()].filter((r) => r.userId === user && r.timeInterval.end === null);
+    if (running.length === 1) return state.entryInputs.get(running[0].id);
+}
+
+function supplied(key, value) {
+    if (value == null) return false;
+    if (key === "description") {
+        // The recorder replaces arbitrary text (including blanks) with Example.
+        if (typeof value === "string" && value !== "Example") return value.trim().length > 0;
+    } else if (key === "tag") {
+        if (Array.isArray(value) && value.every(id)) return value.length > 0;
+    } else if (id(value)) return true;
+}
+
+// Early recordings omitted some target facts. Fill them only from this input
+// or a strictly earlier read/write, never by searching for a matching decision.
+function entityFor(state, action, { entity, role, settings: label }, settings, request) {
+    if (!record(entity) || Object.keys(entity).some(key => !entityKeys.has(key))) return;
+    const result = { ...entity };
+    function complete(key, value) {
+        if (Object.hasOwn(result, key) && result[key] !== value) return false;
+        result[key] = value;
+        return true;
+    }
+    const { body, path, query } = request;
+    const target = path.split("/").at(-1);
+    if (["tasks.update", "tasks.updateCostRate", "tasks.updateBillableRate"].includes(action)) {
+        const task = state.seed.tasks.get(path.split("/")[6]);
+        if (task && task.projectId === path.split("/")[4] && task.status && !complete("taskStatus", task.status)) return;
+    }
+    if (action === "customFields.removeFromProject") {
+        const field = state.seed.customFields.get(target);
+        if (field?.status && !complete("fieldStatus", field.status)) return;
+    }
+    if (["reports.summary", "reports.detailed", "reports.weekly"].includes(action) && body?.amountShown) {
+        if (!complete("measure", body.amountShown)) return;
+    }
+    if (action === "approvals.list" && query.status && !complete("approvalState", query.status)) return;
+    if (role === "team_manager") {
+        const family = { "clients.get": "projects", "projects.updateTemplate": "projects", "tasks.update": "tasks" }[action];
+        const key = label + "/" + family;
+        if (state.switches.has(key)) result.teamManagerCreation ??= state.switches.get(key);
+    }
+    if (action === "timeEntries.create" && body) {
+        if (!complete("mode", body.end ? "manual" : "timer")) return;
+        if (entity.project !== undefined && !complete("project", Boolean(body.projectId))) return;
+        if ((body.taskId || entity.requiredCustomField !== undefined || entity.task !== undefined) &&
+            !complete("task", Boolean(body.taskId))) return;
+        const project = state.seed.projects.get(body.projectId);
+        if (typeof project?.archived === "boolean" && !complete("archived", project.archived)) return;
+        if (typeof project?.public === "boolean" && !complete("visibility", project.public ? "public" : "private")) return;
+    }
+    if (requests.has(action)) {
+        const input = entryInput(state, action, request);
+        for (const [force, field, key] of requirements) {
+            if (settings[force] !== true) continue;
+            const value = record(input) ? supplied(field, input[key]) : undefined;
+            if (value === undefined ? result[field] === undefined : !complete(field, value)) return;
+        }
+    }
+    return result;
+}
+
+const mutationFields = {
+    projects: ["name", "archived", "public", "billable", "clientId", "template", "duration"],
+    clients: ["name", "archived"], tags: ["name", "archived"], tasks: ["name", "status", "projectId", "billable", "duration"],
+    timeEntries: ["userId", "description", "type", "billable", "projectId", "taskId", "tagIds", "isLocked",
+        "timeInterval.start", "timeInterval.end", "timeInterval.duration", "customFieldValues"],
+    webhooks: ["webhookEvent", "triggerSourceType", "enabled", "deliveryEnabled", "planEnabled"],
+};
+// Re-execute independent, single-request trials on the public in-memory
+// transport. No preloaded response, request index, case, or target outcome.
+async function transport(model, action, request, context) {
+    if (!context.userId) return { reason: "actor-not-established" };
+    const { expenseCategories: _unused, ...seed } = context.seed;
+    const emulator = model.createClockifyEmulator({ ...context, seed, rateLimit: false });
+    const params = new URLSearchParams();
+    for (const [key, values] of Object.entries(request.query)) {
+        for (const value of Array.isArray(values) ? values : [values]) params.append(key, value);
+    }
+    const response = await emulator.fetch(request.path + (params.size ? "?" + params : ""), {
+        method: request.method,
+        ...(request.body !== undefined && {
+            headers: { "content-type": "application/json" }, body: JSON.stringify(request.body),
+        }),
+    });
+    const kind = response.headers.get("X-Clockify-Emulator");
+    if (kind === "unknown") return { reason: "transport-abstained" };
+    if (kind !== "observed") return { reason: "synthetic-transport" };
+    const requestLog = emulator.requests.at(-1);
+    if (requestLog?.action !== action) throw new Error("transport matched a different operation");
+    const text = ok(response.status) && ["POST", "PATCH", "PUT"].includes(request.method) ? await response.text() : "";
+    return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null };
+}
+
+function fieldDifferences(action, predicted, observed) {
+    const [family, verb] = action.split(".");
+    if (!["create", "createForUser", "update", "updateForUser", "updateToken"].includes(verb) || !record(observed)) return;
+    const names = mutationFields[family];
+    if (!names) return;
+    const read = (item, key) => {
+        const value = key.split(".").reduce((parent, part) => parent?.[part], item);
+        if (["timeInterval.start", "timeInterval.end"].includes(key) && value != null) return Date.parse(value);
+        if (key === "customFieldValues" && Array.isArray(value)) return value.map(field => field?.customFieldId);
+        return value;
+    };
+    const fields = names.filter((key) => {
+        const value = read(observed, key);
+        return value !== undefined && value !== "redacted" && value !== "Example" && !Number.isNaN(value);
+    });
+    if (fields.length) return fields.filter((key) => !isDeepStrictEqual(read(predicted, key), read(observed, key)));
+}
+
+// A raw 400, 401, 404 or 500 alone gives no support verdict. Retain its
+// HTTP comparison even when the separate capability comparison must abstain.
+export function observedSupport(action, row, previous) {
+    if (ok(row.status)) {
+        if (/(?:-attempt|-unconfirmed)$/.test(row.case) || /unconfirmed|unverified/.test(row.observed)) return;
+        return "supported";
+    }
+    if (row.status === 403) return "restricted";
+    if (row.status === 400 && row.code === 501 && requests.has(action) &&
+        ["required-field", "required-task", "required-tag", "required-description", "archived", "locked",
+            "omission-refused", "refused-unchanged", "billable-refused-unchanged", "billable-create-refused"]
+            .includes(row.observed)) return "restricted";
+    if (row.status === 401 && action === "auditLogReport.search" && row.plan === "TRIAL" &&
+        row.observed === "plan-feature-unavailable" && previous?.case === "audit-credential-control" &&
+        previous.status === 200 && previous.method === "GET" && previous.path === "/workspaces/{workspaceId}" &&
+        previous.request.path === row.request.path.split("/").slice(0, 3).join("/") &&
+        ["settings", "role", "region", "tokenType", "plan"].every(key => previous[key] === row[key])) return "restricted";
+}
+
+function outcomes(action, row, previous, prediction, trial) {
+    const actual = observedSupport(action, row, previous);
+    const fields = trial.differences;
+    const numeric = Number.isSafeInteger;
+    return {
+        http: numeric(prediction.http) ? prediction.http === row.status : "no-http-prediction",
+        support: !actual ? "ambiguous-observation" : prediction.status === "unknown" ? "no-support-prediction" :
+            prediction.status === actual,
+        code: !numeric(row.code) ? "no-observed-code" : !numeric(prediction.code) ? "no-code-prediction" :
+            prediction.code === row.code,
+        transport: trial.reason ?? (trial.http === row.status),
+        fields: fields ? fields.length === 0 : trial.reason ?? "no-comparable-write-fields",
+    };
+}
+
+export const metrics = ["http", "support", "code", "transport", "fields"];
+
+export async function* compareRecording({ run, historical = false, actionFor, model }) {
+    const state = memory();
+    for (const [index, row] of run.rows.entries()) {
+        const action = actionFor(row);
+        if ((row.status !== null && (!Number.isInteger(row.status) || row.status < 100 || row.status > 599)) ||
+            (row.code != null && !Number.isSafeInteger(row.code)) ||
+            (!historical && !/^\/workspaces\/0{20}\d{4}(?:\/|$)/.test(row.request?.path))) {
+            throw new Error("invalid or unredacted recording row");
+        }
+        const role = row.role;
+        const kind = historical ? "historical" : row.entity === undefined ? "request" : "entity";
+        const skip = (reason) => ({ index, kind, action, role, http: row.status,
+            results: Object.fromEntries(metrics.map((key) => [key, reason])) });
+        if (row.status === null) {
+            yield skip(historical ? "prerequisite-missing" : "no-response");
+            continue;
+        }
+        let prediction;
+        let trial = { reason: "historical-no-wire-request" };
+        if (historical) {
+            prediction = model.predictClockifyResponse(action, { role, plan: row.plan, region: "global",
+                tokenType: "apiKey", historical: { profile: row.profile, case: row.case } });
+        } else {
+            // The recorder writes the result of the owner's workspace GET back
+            // onto that same row. Use only the preceding workspace snapshot.
+            const workspace = state.workspace;
+            if (!workspace || !workspace.settings || !Object.keys(workspace.settings).length) {
+                yield skip("no-prior-workspace-snapshot");
+                remember(state, action, row, run.settings[row.settings]);
+                continue;
+            }
+            const { plan, settings } = workspace;
+            if ((action !== "workspaces.get" || role !== "owner") &&
+                (plan !== row.plan || workspace.label !== row.settings)) {
+                yield skip("unverified-workspace-change");
+                continue;
+            }
+            const { region, tokenType } = row;
+            const { method, request: { path, query, body } } = row;
+            const request = { method, path, query, ...(body !== undefined && { body }) };
+            const workspaceId = path.split("/")[2];
+            const userIndex = row.path.split("/").indexOf("{userId}");
+            if (row.entity?.subject === "self" && userIndex >= 0) {
+                rememberActor(state, role, path.split("/")[userIndex]);
+            }
+            const userId = state.actor.get(role);
+            const seed = Object.fromEntries(Object.entries(state.seed).map(([k, values]) => [k, [...values.values()]]));
+            const context = { role, plan, settings, region, tokenType };
+            const wire = { ...context, workspaceId, userId, seed, scope: { kiosk: settings.kioskEnabled } };
+            if (kind === "entity") {
+                const entity = entityFor(state, action, row, settings, request);
+                if (!entity) {
+                    yield skip("missing-or-conflicting-request-facts");
+                    remember(state, action, row, run.settings[row.settings]);
+                    continue;
+                }
+                prediction = model.predictClockifyResponse(action, { ...context, entity });
+                const switches = ["kiosk", "teamManagerCreation", "managerEntryVisibility", "managerBillableEdit", "managedUser"];
+                for (const key of switches) if (Object.hasOwn(entity, key)) wire.scope[key] = entity[key];
+            } else {
+                prediction = model.predictClockifyRequest(request, wire);
+            }
+            trial = await transport(model, action, request, wire);
+            remember(state, action, row, run.settings[row.settings]);
+        }
+        if (!["supported", "restricted", "unknown"].includes(prediction.status) ||
+            (prediction.action && prediction.action !== action)) throw new Error("invalid benchmark prediction");
+        if (ok(row.status) && trial.http) trial.differences = fieldDifferences(action, trial.body, row.response);
+        yield {
+            index, kind, action, role,
+            http: row.status, code: row.code ?? null,
+            support: observedSupport(action, row, run.rows[index - 1]) ?? null,
+            predicted: { status: prediction.status, http: prediction.http, code: prediction.code, source: prediction.source },
+            transport: trial.http ?? null, transportSource: trial.source,
+            differingFields: trial.differences,
+            results: outcomes(action, row, run.rows[index - 1], prediction, trial),
+        };
+    }
+}
