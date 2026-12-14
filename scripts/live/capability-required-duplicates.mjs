@@ -154,8 +154,9 @@ async function runPanel(ctx, key, change) {
         const count = fixtures.reduce((n, f) => n + (f.body.projectId === projectId ? f.pending.size : 0), 0);
         const expected = count ? "PT" + count + "M" : "PT0S";
         // In C even the fifth read was a minute behind the final deletion.
-        // The later inventory saw PT0S. Give the counter more time.
-        for (const delay of [0, 1000, 2000, 4000, 8000, 15000, 30000]) {
+        // The later inventory saw PT0S. On D even a single billed hour
+        // could stay invisible for more than 30 seconds. Only repeat GETs.
+        for (const delay of [0, 1000, 2000, 4000, 8000, 15000, 15000, 30000, 30000, 45000]) {
             if (delay) await wait(delay);
             if (await readProject(false, "duplicate-total") === expected) return;
         }
