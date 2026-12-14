@@ -6,6 +6,7 @@
       "audit-log search",
       "auth list",
       "auth status",
+      "can",
       "clients get",
       "clients list",
       "commands",
@@ -18,6 +19,7 @@
       "invoices list",
       "operations list",
       "operations show",
+      "plan",
       "projects get",
       "projects list",
       "reports attendance",
@@ -80,6 +82,7 @@
     ],
     "destructive": [
       "api",
+      "apply",
       "batch",
       "clients delete",
       "entries delete",
