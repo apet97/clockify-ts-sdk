@@ -75,7 +75,14 @@ function sandbox(key, mode) {
             if (op.name.startsWith("projects.")) {
                 const target = projects.get(parts.at(-1));
                 assert.ok(target && !enabled);
-                if (op.name === "projects.get") return reply(target);
+                if (op.name === "projects.get") {
+                    const minutes = [...entries.values()].filter(row => row.projectId === target.id).length;
+                    if (minutes && mode === "delayed-total" && !delayed) {
+                        delayed = true;
+                        return reply(target);
+                    }
+                    return reply({ ...target, duration: minutes ? "PT" + minutes + "M" : "PT0S" });
+                }
                 assert.equal(entries.size, 1);
                 if (op.name === "projects.update") {
                     assert.deepEqual(dataSent, { name: target.name, isPublic: true, archived: true });
@@ -241,6 +248,22 @@ test("held-out comparisons test three source shapes for each actor without switc
         const copies = rows.filter((r) => r.case === "probe" && r.role === role);
         assert.deepEqual(copies.map((r) => [r.entity.project, r.entity.description, r.status]),
             [[false, undefined, 201], [true, false, 201], [true, true, 201]]);
+    }
+    clean();
+});
+
+test("a stale linked total triggers a read, never a second copy or an early archive", async () => {
+    const { ctx, rows, clean } = sandbox("forceDescription", "delayed-total");
+    const capture = ctx.observations;
+    ctx.observations = () => ({ ...capture(), feature: "capabilities-validation" });
+    await validateDuplicates(ctx);
+    const first = rows.findIndex(row => row.case === "duplicate-total");
+    assert.ok(first > 0);
+    assert.deepEqual(rows.slice(first, first + 2).map(row => [row.action, row.response.duration]),
+        [["projects.get", "PT0S"], ["projects.get", "PT1M"]]);
+    assert.equal(rows.filter(row => row.action === "timeEntries.duplicate").length, 12);
+    for (const row of rows.filter(r => r.action === "projects.update")) {
+        assert.equal(rows[rows.indexOf(row) - 1].response.duration, "PT0S");
     }
     clean();
 });

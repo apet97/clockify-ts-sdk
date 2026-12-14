@@ -130,14 +130,36 @@ async function runPanel(ctx, key, change) {
         return record.id;
     }
 
-    async function checkProject(archived = false) {
-        const p = await owner("projects.get", { projectId }, "duplicate-project-check");
+    async function readProject(archived, marker) {
+        const p = await owner("projects.get", { projectId }, marker);
         if (p?.id !== projectId || p.workspaceId !== workspaceId || p.name !== name || p.archived !== archived ||
             p.public !== true || p.billable !== false || p.clientId || p.template || p.tasks?.length || p.userGroupIds?.length ||
-            p.duration !== "PT0S" || !Array.isArray(p.memberships) || p.memberships.some((m) =>
+            !Array.isArray(p.memberships) || p.memberships.some((m) =>
                 m.userId !== actors.get("owner") || m.membershipStatus !== "ACTIVE" || (m.targetId && m.targetId !== projectId))) {
             throw new Error("changed_duplicate_project");
         }
+        return p.duration;
+    }
+
+    async function checkProject(archived = false) {
+        if (await readProject(archived, "duplicate-project-check") !== "PT0S") throw new Error("changed_duplicate_project");
+    }
+
+    // A list can already reflect a deletion while the project still includes
+    // the deleted minute. During validation, finish each linked write before
+    // making another one. All sources and copies last exactly one minute.
+    // Only repeat reads, and never interpret a duration as permission evidence.
+    async function awaitTotal(fixture) {
+        if (change || !fixture.body.projectId) return;
+        const count = fixtures.reduce((n, f) => n + (f.body.projectId === projectId ? f.pending.size : 0), 0);
+        const expected = count ? "PT" + count + "M" : "PT0S";
+        // In C even the fifth read was a minute behind the final deletion.
+        // The later inventory saw PT0S. Give the counter more time.
+        for (const delay of [0, 1000, 2000, 4000, 8000, 15000, 30000]) {
+            if (delay) await wait(delay);
+            if (await readProject(false, "duplicate-total") === expected) return;
+        }
+        throw new Error("unconfirmed_duplicate_total");
     }
 
     async function noProjects() {
@@ -209,6 +231,7 @@ async function runPanel(ctx, key, change) {
         fixtures.push(fixture);
         const source = await dispatch(ctx, role, "timeEntries.create", body, "duplicate-source");
         fixture.timeEntryId = record(fixture, source);
+        await awaitTotal(fixture);
     }
 
     async function measure(fixture, active) {
@@ -234,10 +257,12 @@ async function runPanel(ctx, key, change) {
             }
         }
         await inventory(fixture, { created: copy });
+        if (copy) await awaitTotal(fixture);
         if (!active) {
             fixture.control = row.request;
             await remove(fixture, copy);
             await inventory(fixture, { removed: [copy] });
+            await awaitTotal(fixture);
         }
         probes.push(row);
     }
@@ -260,6 +285,14 @@ async function runPanel(ctx, key, change) {
                     continue;
                 }
                 await remove(fixture, timeEntryId);
+                try {
+                    await awaitTotal(fixture);
+                } catch (error) {
+                    // A stale counter must not strand the other originals.
+                    // Recheck each known ID independently and still require
+                    // a confirmed zero before archiving the project below.
+                    if (error.message !== "unconfirmed_duplicate_total") throw error;
+                }
             }
             if (fixture.pending.size) continue;
             try {

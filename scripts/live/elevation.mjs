@@ -216,7 +216,7 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
             // minutes to minus four after the sources and copies were
             // removed. Space linked copies and cleanup farther apart.
             if (feature === "capabilities-validation" && op.name === "timeEntries.duplicate" &&
-                observation.case === "duplicate-attempt" && observation.entity?.project) await wait(2500);
+                observation.case === "duplicate-attempt" && observation.entity?.project) await wait(4000);
             if (op.name === "timeEntries.create" || op.name === "timeEntries.createForUser") {
                 // Some caller reads in the held-out entry workflow missed
                 // the first saved copy even after the normal sweep delay.
@@ -225,7 +225,12 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
                 // entries failed after 850 ms. Give all held-out manual
                 // writes extra time, especially those with no marker.
                 // Never repeat a measured write or the cleanup request.
-                if (holdout && dataSent?.end) await wait(observation.case === "field-attempt" ? 2500 : 1700);
+                // In profile C the member created an unlinked minute but
+                // both the edit and owner cleanup returned 400/501. The
+                // original row was still visible in the final user list.
+                const editable = observation.case === "entry-setup" || observation.case === "duplicate-source" ||
+                    (observation.case === "entry-attempt" && observation.entity?.mode === "manual");
+                if (holdout && dataSent?.end) await wait(editable ? 3500 : observation.case === "field-attempt" ? 2500 : 1700);
                 else await wait(dataSent?.end ? 450 : (holdout ? 1500 : 1100));
             }
         }
@@ -236,11 +241,22 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
             // the owner's read at 750 ms. Preserve the single verification.
             await wait(observation.case === "entry-field-stop-attempt" ? 2000 : 750);
         }
+        // The first owner GET of an empty-group policy returned 404/501
+        // immediately after a 201. Keep the original single readback.
+        if (sweep && feature === "capabilities-validation" && op.name === "timeOffPolicies.create" &&
+            response.status === 201) await wait(1800);
         // This bulk create returns 200. The immediate template read once
         // failed with a 500 although the new template was present afterwards.
         if (sweep && op.name === "templateDeprecated.createMany" && response.ok) await wait(1000);
+        // C's linked fixture still went from five minutes to minus
+        // five despite an empty inventory. Keep its zero check intact.
         if (sweep && feature === "capabilities-validation" && op.name === "timeEntries.delete" &&
-            response.status === 204 && observation.case === "duplicate-cleanup") await wait(1000);
+            response.status === 204 && observation.case === "duplicate-cleanup") await wait(3500);
+        // The report fixture held four hours. After four rapid removals
+        // the total went from PT4H to minus four hours with no entries.
+        // Space the cleanup calls, keeping the strict zero check.
+        if (sweep && feature === "capabilities-validation" && op.name === "timeEntries.delete" &&
+            response.status === 204 && observation.case === "measure-cleanup") await wait(2500);
         // A successful deletion can precede the change on the invoice list.
         // Keep the subsequent zero-draft assertion and every failed check.
         if (sweep && op.name === "invoices.delete" && response.ok) await wait(1500);
@@ -268,7 +284,13 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
             dataSent?.archived === true && response.ok) {
             // In a held-out field run an archived project was already
             // visible by ID but deletion still failed with 400/501.
-            await wait(observation.case === "entry-field-project-cleanup" ? 2500 : 1000);
+            // The owner also saw 400/501 on an empty template source
+            // immediately after archiving it in the core comparisons.
+            // An archived private project was visible before its active
+            // task. Delay the single setup GET instead of retrying probes.
+            const heldProject = feature === "capabilities-validation" && op.name === "projects.update" &&
+                ["core-cleanup", "entity-fixture", "entity-cleanup"].includes(observation.case);
+            await wait(heldProject || observation.case === "entry-field-project-cleanup" ? 2500 : 1000);
         }
         return response;
     }, { allowExpenseForms });
