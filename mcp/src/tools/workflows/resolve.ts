@@ -2,7 +2,7 @@ import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/cl
 import { entryListBounds, entryStartsIn, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
 import { IntentResolutionError, readProjectTasks, resolveIntentRef, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
-import { iterAll } from "@apet97/clockify115-sdk/iter";
+import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
@@ -628,6 +628,7 @@ async function lookup(
         return await resolveIntentRef(ctx.client, ctx.workspaceId, { ...input, includeArchived: true });
     } catch (error) {
         if (!(error instanceof IntentResolutionError)) throw error;
+        if (error.cause instanceof RepeatedPageError) throw error.cause;
         const value = input.name ?? input.value;
         const label = labels[input.kind];
         if (error.kind === "ambiguous") {
