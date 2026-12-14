@@ -77,6 +77,7 @@ function sandbox(key, mode) {
                 assert.ok(target && !enabled);
                 if (op.name === "projects.get") {
                     const minutes = [...entries.values()].filter(row => row.projectId === target.id).length;
+                    if (minutes && mode?.startsWith("report-")) return reply(target);
                     if (!minutes && mode === "changed-empty" && rows.filter(r => r.action === op.name).length === 2) {
                         return reply({ ...target, duration: "PT1M" });
                     }
@@ -95,6 +96,21 @@ function sandbox(key, mode) {
                 assert.equal(op.name, "projects.delete");
                 assert.ok(target.archived && projects.delete(target.id));
                 return reply(target);
+            }
+
+            if (op.name === "reports.detailed") {
+                const [projectId] = dataSent.projects.ids;
+                assert.ok(projects.has(projectId));
+                assert.equal(dataSent.amountShown, "HIDE_AMOUNT");
+                const list = [...entries.values()].filter(e => e.projectId === projectId);
+                const timeentries = list.map(e => ({ ...e, _id: e.id, timeInterval: { ...e.timeInterval, duration: 60 } }));
+                if (mode === "report-id") timeentries[0]._id = prior.id;
+                if (mode === "report-user") timeentries[0].userId = ids.member;
+                if (mode === "report-flip" && rows.filter(r => r.action === op.name).length === 2) {
+                    timeentries[0].timeInterval.duration = 59;
+                }
+                const totalTime = mode === "report-total" ? 0 : list.length * 60;
+                return reply({ timeentries, totals: [{ entriesCount: list.length, totalTime, totalBillableTime: 0 }] });
             }
 
             if (op.name === "timeEntries.listForUser") {
@@ -268,6 +284,27 @@ test("a changed empty project or a different listed entry blocks duplication", a
         await assert.rejects(validateDuplicates(ctx), error);
         assert.ok(!rows.some(row => row.action === "timeEntries.duplicate"));
         if (mode === "changed-empty") assert.ok(!rows.some(row => row.action === "timeEntries.create"));
+        clean();
+    }
+});
+
+test("a persistently stale counter requires a stable report with all exact entries and totals", async () => {
+    for (const mode of ["report-ok", "report-id", "report-total", "report-user", "report-flip"]) {
+        const { ctx, rows, clean } = sandbox("forceDescription", mode);
+        const capture = ctx.observations;
+        ctx.observations = () => ({ ...capture(), feature: "capabilities-validation" });
+        if (mode === "report-ok") {
+            await validateDuplicates(ctx);
+            assert.equal(rows.filter(r => r.action === "timeEntries.duplicate").length, 12);
+            assert.equal(rows.filter(r => r.action === "projects.delete").length, 2);
+        } else {
+            await assert.rejects(validateDuplicates(ctx), /duplicate_report/);
+            assert.ok(!rows.some(r => r.action === "timeEntries.duplicate"));
+        }
+        assert.ok(rows.some(r => r.action === "reports.detailed"));
+        for (const row of rows.filter(r => r.action === "projects.update")) {
+            assert.equal(rows[rows.indexOf(row) - 1].response.duration, "PT0S");
+        }
         clean();
     }
 });

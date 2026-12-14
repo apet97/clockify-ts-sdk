@@ -146,6 +146,41 @@ async function runPanel(ctx, key, change) {
         if (await readProject(archived, "duplicate-project-check") !== "PT0S") throw new Error("changed_duplicate_project");
     }
 
+    // When the project aggregate is stale, require a complete, independently
+    // totaled report and reconcile every ID with the owner lists. A successful
+    // POST or an empty query by itself cannot confirm the expected count.
+    async function confirmReport(linkedFixtures, count) {
+        const expected = new Map();
+        for (const target of linkedFixtures) {
+            await inventory(target);
+            for (const entryId of target.pending) expected.set(entryId, target);
+        }
+        if (!count || count !== expected.size || count >= 50) throw new Error("ambiguous_duplicate_sources");
+        const report = await owner("reports.detailed", {
+            dateRangeStart: "2026-12-01T00:00:00Z", dateRangeEnd: "2026-12-01T23:59:59.999Z",
+            timeZone: "UTC", exportType: "JSON", rounding: false, amountShown: "HIDE_AMOUNT",
+            projects: { ids: [projectId], contains: "CONTAINS" }, detailedFilter: { page: 1, pageSize: 50 },
+        }, "duplicate-report-check");
+        const entries = report?.timeentries ?? report?.timeEntries;
+        const totals = report?.totals;
+        if (last().status !== 200 || last().lastPage === false || !Array.isArray(entries) ||
+            entries.length !== count || !Array.isArray(totals) || totals.length !== 1 ||
+            totals[0]?.entriesCount !== count || totals[0].totalTime !== count * 60 ||
+            totals[0].totalBillableTime !== 0) throw new Error("unconfirmed_duplicate_report");
+        for (const entry of entries) {
+            const target = expected.get(entry?._id);
+            if (!target || entry.projectId !== projectId || entry.userId !== target.userId ||
+                entry.type !== "REGULAR" || entry.isLocked !== false || entry.billable !== false ||
+                entry.approvalRequestId || entry.taskId || entry.tags?.length ||
+                (entry.description ?? "") !== (target.body.description ?? "") ||
+                Date.parse(entry.timeInterval?.start) !== Date.parse(target.body.start) ||
+                Date.parse(entry.timeInterval?.end) !== Date.parse(target.body.end) ||
+                entry.timeInterval.duration !== 60) throw new Error("changed_duplicate_report");
+            expected.delete(entry._id);
+        }
+        if (expected.size) throw new Error("incomplete_duplicate_report");
+    }
+
     // A list can already reflect a deletion while the project still includes
     // the deleted minute. During validation, finish each linked write before
     // making another one. All sources and copies last exactly one minute.
@@ -160,7 +195,18 @@ async function runPanel(ctx, key, change) {
         // A new project's first minute was still absent after 150 seconds.
         for (const delay of [0, 1000, 2000, 4000, 8000, 15000, 15000, 30000, 30000, 45000, 60000, 90000]) {
             if (delay) await pause(delay);
-            if (await readProject(false, "duplicate-total") === expected) return;
+            const duration = await readProject(false, "duplicate-total");
+            if (duration === expected) return;
+            // The owner could list the first saved minute while ten project
+            // GETs over 150 seconds still showed zero. Check the actual
+            // entries and total twice. Never bypass the final zero checks.
+            if (count > 0 && delay >= 4000 && /^PT(?:0S|[1-8]M)$/.test(duration)) {
+                const linkedFixtures = fixtures.filter(f => f.body.projectId === projectId);
+                await confirmReport(linkedFixtures, count);
+                await pause(1500);
+                await confirmReport(linkedFixtures, count);
+                return;
+            }
         }
         throw new Error("unconfirmed_duplicate_total");
     }
