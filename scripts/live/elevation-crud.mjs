@@ -1,5 +1,6 @@
 // Run one mode at a time. Targets are fresh objects. No users are added
 // to groups or projects and no contact fields are sent.
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 import { clockifyErrorDetail, getErrorCode } from "@apet97/clockify115-sdk/errors";
@@ -190,11 +191,28 @@ export async function probeCrud(context, mode, verifiedActors) {
             }
         }
 
+        // In profile D the new field source returned 404, then 400/501.
+        // Only repeat unscored GETs of this newly claimed project. All
+        // identity and empty-project checks still precede each mutation.
+        async function readSource(projectId) {
+            const delays = [1500, 3500];
+            for (;;) {
+                try {
+                    return await owner.projects.get({ projectId });
+                } catch (error) {
+                    const delay = delays.shift();
+                    if (!delay || (error?.statusCode !== 404 &&
+                        !(error?.statusCode === 400 && getErrorCode(error) === "501"))) throw error;
+                    await wait(delay);
+                }
+            }
+        }
+
         // Re-read before archiving. A project that gained unrelated occupants must be left
         // alone, even if this run originally created it.
         async function dropProject(projectId, name, allowed) {
             mark("cleanup-project");
-            const current = await owner.projects.get({ projectId });
+            const current = await readSource(projectId);
             check(current, { id: projectId, name, workspaceId, archived: false, public: true });
             checkBlankProject(current, allowed);
             if (current.template === true) await owner.projects.updateTemplate({ projectId, isTemplate: false });
@@ -212,7 +230,7 @@ export async function probeCrud(context, mode, verifiedActors) {
             const source = await owner.projects.create({ name, isPublic: true });
             const projectId = claim(source, name, "projects");
             try {
-                const project = Array.isArray(source.memberships) ? source : await owner.projects.get({ projectId });
+                const project = Array.isArray(source.memberships) ? source : await readSource(projectId);
                 check(project, { id: projectId, workspaceId, archived: false, public: true, template: false });
                 checkBlankProject(project, [ids.get("owner")]);
                 await run(projectId);
@@ -270,7 +288,7 @@ export async function probeCrud(context, mode, verifiedActors) {
             }
             async function confirm(attached) {
                 mark("verify-field-project");
-                const project = await owner.projects.get({ projectId });
+                const project = await readSource(projectId);
                 check(project, { id: projectId, workspaceId, name: base + "-source", public: true, archived: false, template: false });
                 checkBlankProject(project, [ids.get("owner")]);
                 const workspaceField = select(await inventory());

@@ -248,6 +248,11 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
         // This bulk create returns 200. The immediate template read once
         // failed with a 500 although the new template was present afterwards.
         if (sweep && op.name === "templateDeprecated.createMany" && response.ok) await wait(1000);
+        // D's DELETE returned the pre-edit name even though PATCH returned
+        // the new name. Space these two requests without repeating either.
+        // The template and absence checks still have to pass.
+        if (sweep && feature === "capabilities-validation" && op.name === "templateDeprecated.update" &&
+            response.status === 200) await wait(2000);
         // C's linked fixture still went from five minutes to minus
         // five despite an empty inventory. Keep its zero check intact.
         if (sweep && feature === "capabilities-validation" && op.name === "timeEntries.delete" &&
