@@ -20,8 +20,12 @@ function fixture() {
         projects: [{
             id: "d".repeat(24), workspaceId, name: "Project", archived: false, billable: false, public: true,
             duration: null, costRate: null, hourlyRate: null,
+            memberships: [{ userId: "c".repeat(24), costRate: null, hourlyRate: null }],
         }],
-        tasks: [{ id: "f".repeat(24), projectId: "d".repeat(24), name: "Task", billable: false, status: "ACTIVE", duration: null }],
+        tasks: [{
+            id: "f".repeat(24), projectId: "d".repeat(24), name: "Task", billable: false, status: "ACTIVE",
+            duration: null, costRate: null, hourlyRate: null,
+        }],
         "custom-fields": [{ id: "1".repeat(24), workspaceId, name: "Field", description: null }],
     };
     const client = createClockifyClient({
@@ -90,10 +94,14 @@ it("retains sparse list observations and rejects account preferences returned by
     const user = page.changes.find(change => change.kind === "users");
     expect(user?.after).toEqual({ id: "c".repeat(24), name: "Worker", status: "ACTIVE" });
     const project = page.changes.find(change => change.kind === "projects");
-    expect(project?.after).toMatchObject({ name: "Project", duration: null, costRate: null, hourlyRate: null });
+    expect(project?.after).toMatchObject({
+        name: "Project", duration: null, costRate: null, hourlyRate: null, memberships: [{ costRate: null, hourlyRate: null }],
+    });
     expect(project?.after).not.toHaveProperty("color");
     expect(project?.after).not.toHaveProperty("template");
-    expect(page.changes.find(change => change.kind === "tasks")?.after).toMatchObject({ duration: null });
+    expect(page.changes.find(change => change.kind === "tasks")?.after).toMatchObject({
+        duration: null, costRate: null, hourlyRate: null,
+    });
     expect(page.changes.find(change => change.kind === "customFields")?.after).toMatchObject({ description: null });
     await feed.close();
 
@@ -112,6 +120,30 @@ it("retains sparse list observations and rejects account preferences returned by
     const replay = ws.changes({ storage: adapter, mode: "replay" });
     await expect(replay.snapshot()).rejects.toThrow(/users/);
     await expect(replay.next()).rejects.toThrow(/users/);
+});
+
+it("observes a newly visible project membership rate and keeps the previous null", async () => {
+    const { ws, rows } = fixture();
+    const storage = store();
+    const writer = ws.changes({ storage });
+    const { cursor } = await writer.reconcile();
+    const project = (await writer.snapshot()).records.find(row => row.kind === "projects")!;
+    const setRate = (amount: unknown) => {
+        rows.projects = [{
+            ...project.data, memberships: [{ userId: "c".repeat(24), costRate: null, hourlyRate: { amount, currency: "USD" } }],
+        }];
+    };
+    setRate("invalid");
+    await expect(writer.reconcile()).rejects.toThrow(/projects/);
+    expect((await writer.snapshot()).cursor).toEqual(cursor);
+    setRate(1000);
+    await writer.reconcile();
+    await writer.close();
+    expect(await collect(ws.changes({ storage, mode: "replay", after: cursor }))).toMatchObject([{
+        kind: "projects", type: "updated",
+        before: { memberships: [{ hourlyRate: null }] },
+        after: { memberships: [{ hourlyRate: { amount: 1000, currency: "USD" } }] },
+    }]);
 });
 
 it("rejects key-order-only updates on replay and resumes at the same cursor after repair", async () => {

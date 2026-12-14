@@ -33,9 +33,16 @@ test("change delivery narrows both the collection and transition", () => {
             expectTypeOf(change.after.duration).toEqualTypeOf<string | null | undefined>();
             expectTypeOf<null>().toExtend<typeof change.after.hourlyRate>();
             expectTypeOf<null>().toExtend<typeof change.after.costRate>();
+            const member = change.after.memberships?.[0];
+            if (member) {
+                expectTypeOf<null>().toExtend<typeof member.hourlyRate>();
+                expectTypeOf<null>().toExtend<typeof member.costRate>();
+            }
         }
         if (change.kind === "tasks" && change.type === "created") {
             expectTypeOf(change.after.duration).toEqualTypeOf<string | null | undefined>();
+            expectTypeOf<null>().toExtend<typeof change.after.hourlyRate>();
+            expectTypeOf<null>().toExtend<typeof change.after.costRate>();
         }
         if (change.kind === "customFields" && change.type === "created") {
             expectTypeOf(change.after.description).toEqualTypeOf<string | null | undefined>();

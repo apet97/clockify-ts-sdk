@@ -27,7 +27,7 @@ try {
 
 `RecordChange` is a discriminated union. Narrow `kind` to get the observed fields for a collection and `type` to see the available values. For example, `RecordChange<"tags">` carries tag data. The row values are immutable.
 
-Recorded lists can omit a user's email, a project's color or its template flag. These fields are optional. Project and task durations, project cost and hourly rates, and custom field descriptions can be `null`. The scanner drops each user's active and default workspace preferences. Storage adapters must omit them from snapshots and both sides of every change.
+Recorded lists can omit a user's email, a project's color or its template flag. These fields are optional. Project and task durations and custom field descriptions can be `null`. Cost and hourly rates can also be `null` on projects, project memberships and tasks. The scanner drops each user's active and default workspace preferences. Storage adapters must omit them from snapshots and both sides of every change.
 
 The feed checks required fields before publication and when reading from storage. If a successful response contains a tag without a name, the refresh fails and leaves the previous mirror and cursor intact.
 

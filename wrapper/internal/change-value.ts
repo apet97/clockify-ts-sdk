@@ -15,6 +15,10 @@ const id = (value: unknown) => text(value) && value.length === 24 && looksLikeCl
 const interval = (value: unknown) => isRecord(value) &&
     (value.start === undefined || text(value.start)) &&
     (value.end == null || text(value.end)) && (value.duration == null || text(value.duration));
+const rate = nullable(value => isRecord(value) && (value.amount === undefined || typeof value.amount === "number") &&
+    (value.currency === undefined || text(value.currency)));
+const memberships = optional(value => Array.isArray(value) && value.every((row: unknown) =>
+    isRecord(row) && rate(row.costRate) && rate(row.hourlyRate)));
 
 function oneOf<T extends string>(values: Record<T, true>): Check {
     return value => text(value) && Object.hasOwn(values, value);
@@ -33,12 +37,12 @@ const checks = {
     },
     projects: {
         ...named, billable: flag, public: flag, color: optional(text), template: optional(flag),
-        duration: nullable(text), costRate: nullable(isRecord), hourlyRate: nullable(isRecord),
+        duration: nullable(text), costRate: rate, hourlyRate: rate, memberships,
     },
     clients: named,
     tags: named,
     tasks: {
-        id, name: text, projectId: id, billable: flag, duration: nullable(text),
+        id, name: text, projectId: id, billable: flag, duration: nullable(text), costRate: rate, hourlyRate: rate,
         status: oneOf<ClockifyApi.TaskStatus>({ ACTIVE: true, DONE: true, ALL: true }),
     },
     timeEntries: {
