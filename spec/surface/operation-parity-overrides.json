@@ -575,6 +575,18 @@
   ],
   "cliLeafExclusions": [
     {
+      "path": "can",
+      "reason": "Loads the current user, workspace and roles via loadWorkspaceCaller and evaluates any SDK action locally. The queried action is never sent to Clockify."
+    },
+    {
+      "path": "plan",
+      "reason": "Uses Workspace.plan for a batch of SDK changes. The selected changes determine which workspace records and parents the SDK reads."
+    },
+    {
+      "path": "apply",
+      "reason": "Uses Workspace.apply with a durable journal. Each reviewed item chooses one create, update or delete on clients, projects, tasks, tags or time entries. There is no single operation for this command."
+    },
+    {
       "path": "api",
       "reason": "Raw REST passthrough taking method+path as runtime CLI arguments (clk115 api GET /workspaces/{id}/tags, etc.); it can reach any operation, so it does not correspond to a single fixed operationId. clockify-sdk-add-mcp-tool-style curation would be dishonest here -- every operation is reachable, none exclusively."
     },

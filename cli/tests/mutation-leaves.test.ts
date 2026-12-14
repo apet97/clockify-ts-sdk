@@ -19,6 +19,7 @@ const SHARED_REPORT_FILTER = JSON.stringify({
 
 interface PlannedCall {
     path: string;
+    chain?: boolean;
     result?: unknown;
     expected?: Record<string, unknown>;
     inspect?: (args: readonly unknown[]) => void;
@@ -40,6 +41,35 @@ interface RecordedCall {
 }
 
 const cases: readonly MutationCase[] = [
+    {
+        name: "apply",
+        argv: ["apply", `@${path.join(import.meta.dirname, "fixtures/empty-plan.json")}`, "--budget", "0",
+            "--journal", path.join(import.meta.dirname, "fixtures/never-opened/journal.sqlite")],
+        output: { complete: true, applied: 0, skipped: 0, unchanged: 0, results: [] },
+        failureAt: 0,
+        calls: [
+            { path: "users.getCurrentUser", result: { id: "user-1" } },
+            {
+                path: "workspaces.get", expected: { workspaceId: WORKSPACE_ID },
+                result: { id: WORKSPACE_ID, workspaceSettings: {}, featureSubscriptionType: "PRO" },
+            },
+            {
+                path: "users.list", expected: { workspaceId: WORKSPACE_ID, "include-roles": true },
+                result: [{ id: "user-1", roles: [], status: "ACTIVE" }],
+            },
+            { path: "workspace", chain: true, inspect: ([id]) => { expect(id).toBe(WORKSPACE_ID); } },
+            {
+                path: "workspace.withContext", chain: true,
+                expected: { userId: "user-1", role: "member", settings: {}, plan: "PRO" },
+            },
+            {
+                path: "workspace.withContext.apply",
+                expected: { workspaceId: WORKSPACE_ID, userId: "user-1", items: [] },
+                inspect: ([, options]) => { expect(options).toMatchObject({ budget: 0, journal: { compareAndSet: expect.any(Function) } }); },
+                result: { complete: true, applied: 0, skipped: 0, unchanged: 0, results: [] },
+            },
+        ],
+    },
     {
         name: "operations call",
         argv: ["operations", "call", "tags.create", "--body", '{"name":"focus"}'],
@@ -1085,7 +1115,7 @@ function strictRecorder(
                 const isCall = planned.some((call) => call.path === path);
                 const isParent = planned.some((call) => call.path.startsWith(`${path}.`));
                 if (isCall) {
-                    return async (...args: unknown[]) => {
+                    const invoke = (...args: unknown[]) => {
                         const index = calls.length;
                         const expected = planned[index];
                         if (expected?.path !== path) {
@@ -1097,10 +1127,12 @@ function strictRecorder(
                         if (failureAt === index) {
                             throw new Error(`sentinel:${caseNameFromStack(planned)}`);
                         }
+                        if (expected.chain) return proxyFor(path);
                         return typeof expected.result === "function"
                             ? (expected.result as () => unknown)()
                             : expected.result;
                     };
+                    return planned.some((call) => call.path === path && call.chain) ? invoke : async (...args: unknown[]) => invoke(...args);
                 }
                 if (isParent) return proxyFor(path);
                 throw new Error(`unexpected SDK property ${path}`);

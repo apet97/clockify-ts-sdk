@@ -102,7 +102,7 @@ touching production credentials.
 
 ## Output modes
 
-- **Default:** human-friendly tables via `cli-table3`.
+- **Default:** human-friendly tables via `cli-table3`. The `plan` command prints a complete JSON snapshot by default.
 - **`--output <mode>`:** `table`, `json`, `ndjson`, or `csv`. `--json` is a
   shortcut for `--output json`.
 - **`--fields <a,b.c>`:** print only these fields, in this order; dots reach nested fields. Works in every mode. A field
@@ -134,7 +134,7 @@ local errors omit both. Mutation failures also report `stage` and `replaySafe`.
 A failed prerequisite read can be retried when `retryable` is true. After an
 ambiguous or applied write, read the record back before taking further action.
 A raw response that cannot be rendered exits 1 with its HTTP status.
-Successful write commands in JSON and NDJSON include receipt fields:
+Successful single-record write commands in JSON and NDJSON include receipt fields:
 `ok`, `action`, `entity`, `ids`, `changed`, `warnings`, and `next`.
 Top-level fields such as `id` are also present for simple shell scripts.
 Read-only commands (e.g. `status`, `entries list`) print the requested
@@ -222,6 +222,9 @@ without unit conversion.
 | `clk115 operations show <operation>` | Print the method, path, effect and input schema of an operation. Needs no credentials. |
 | `clk115 operations call <operation> [-p key=value…] [-q key=value…] [--body json] [--file path] [--output-file path] [--dry-run]` | Call any operation. The input is checked against its schema before anything is sent. |
 | `clk115 batch [@file\|-] [--on-error stop\|continue] [--concurrency N] [--max-requests N] [--dry-run]` | Run many operations from NDJSON rows. Every row is checked before the first request. |
+| `clk115 can <action> [--entity JSON\|@file\|-]` | Check one SDK action for the current workspace and caller, with evidence. |
+| `clk115 plan <@file\|->` | Preview workspace changes and emit a complete SDK plan as JSON by default. |
+| `clk115 apply <@file\|-> --budget N --journal path` | Apply a reviewed SDK plan in order, resuming from a private journal. |
 | `clk115 commands` | List every command with its arguments, options and risk, for scripts and agents. |
 | `clk115 skill list` | List the agent skills that come with this command line. |
 | `clk115 skill show <name>` | Print an agent skill. |
@@ -346,6 +349,70 @@ and `batch` leave out a webhook's signing token, and show nothing of an answer t
 
 `clk115 commands --json` describes every command, with its options, defaults and risk: `read`, `local` (changes only
 this machine), `write` or `destructive`.
+
+## Check a permission
+
+Use the SDK operation name with `can`. The CLI reads the signed-in user, current workspace and visible role assignments.
+It never calls the operation you are checking. Supply only known facts about that operation in `--entity`, as JSON,
+`@file` or `-` for stdin.
+
+```sh
+clk115 can projects.create --entity '{"visibility":"private"}' --json
+clk115 can timeEntries.createForUser --entity '{"subject":"other"}'
+clk115 can auditLogReport.search
+```
+
+A successful lookup exits 0 for all three answers. Check `status` for `supported`, `restricted` or `unknown`.
+The `evidence` field distinguishes observations, inferences, documented exclusions and missing evidence.
+Use `--json` for the sources, plan normalization, matched and ignored settings, and `match.blockedSettings`.
+Hidden or mixed roles can leave an answer unknown. A documented plan exclusion still applies.
+See [capability evidence and limits](../docs/capabilities.md).
+
+## Review and apply changes
+
+Use a JSON array of [SDK workspace changes](../docs/plan.md). Give every logical change a stable, unique key.
+For example, save this as `changes.json` in a private directory.
+
+```json
+[
+  { "key": "launch-42", "action": "projects.create", "body": { "name": "Launch" } },
+  { "key": "review-42", "action": "tags.create", "body": { "name": "Needs review" } }
+]
+```
+
+```sh
+umask 077
+clk115 plan @changes.json > plan.json
+cat plan.json
+# After reviewing both changes and choosing a budget of two
+clk115 apply @plan.json --budget 2 --journal changes.sqlite --json
+```
+
+Both commands accept `-` in place of `@file` for stdin. Planning only reads data. It supports `.create`, `.update`
+and `.delete` for `timeEntries`, `projects`, `clients`, `tags` and `tasks`. Use `body` on create, `path` and `patch` on update,
+and `path` on delete. Task creates also take `path.projectId`. Supply IDs in the path. A time entry create requires
+start and end timestamps with offsets. Rate amounts use the SDK's minor currency units. Deletes do no implicit archival.
+
+Use `--output table` for a summary. Save the complete JSON, without projections, to apply it later. It contains original
+records and proposed requests. Keep it private and only accept plans from a trusted source. The digest detects edits
+but cannot authenticate the author. Review every item's `capability`, `restriction` and `request`. An unknown capability
+can still be attempted by an explicit apply. SDK safeguards including locks and required fields can block it.
+
+Apply rechecks the workspace, caller, settings and outstanding records before sending changes. Choose a
+nonnegative integer budget that covers the entire plan, including completed mutations on resume. Reads and
+unchanged items cost zero. A scope mismatch, insufficient budget or known restriction stops the run before writing.
+The JSON result gives `complete`, `applied`, `skipped`, `unchanged` and a `results` array of per-change outcomes.
+The CLI stops on the first failed or uncertain write and exits 1. Read stdout for progress and stderr for recovery.
+
+- Reuse the same plan, budget and journal on resume. Committed changes are skipped. A definite `failed` write
+  can be attempted again on a later explicit apply.
+- For `reconcile` or a pending reservation after a crash, ensure no other writer is active. Compare the original
+  request with Clockify. Follow [SDK recovery](../docs/plan.md#recovery) with the compatible
+  [SQLite journal adapter](../examples/plan-journal.mjs), using `journalKey` and `record` from the result.
+  Leave the record unresolved if the outcome remains uncertain. Switching to a fresh journal could duplicate work.
+- Choose a persistent filename in a private directory. The journal stores fingerprints, revisions, states and record
+  IDs. On POSIX systems, new files use mode `0600` and must remain private to the owner. The CLI rejects linked
+  files. On Windows, use a directory restricted to your account.
 
 ## Batches
 
