@@ -17,7 +17,7 @@ it.each(MOCK_ROLES)("logs the held-out billable minute as %s and preserves the w
     const body = write.request.body as { description: string, start: string };
     const replay = createReplay({ schemaVersion: 1, rows: [rows[0], write] });
     const client = createClockifyClient({ apiKey: "offline", fetch: replay.fetch, retryPolicy: false });
-    const ws = await client.workspace("1".padStart(24, "0")).withSettings(role);
+    const ws = (await client.workspace("1".padStart(24, "0")).withSettings(role)).withContext({ recordedSettings: "0.11" });
     const receipt = await ws.work.log({
         start: body.start, duration: 60, description: body.description, billable: true,
     });
@@ -32,7 +32,7 @@ async function fixture(scenarios: NonNullable<SeedWorkspaceOptions["scenarios"]>
     onTestFinished(() => mock.close());
     const client = createClockifyClient({ apiKey: "offline", baseUrl: await mock.listen(), retryPolicy: false });
     const ws = (await client.workspace(mock.workspaceId).withSettings("owner")).withContext({
-        region: "global", userId: mock.userId,
+        recordedSettings: "0.11", region: "global", userId: mock.userId,
     });
     return { ws, mock, project: { id: mock.fixtures.projects.public.id } };
 }

@@ -3,7 +3,8 @@ import type { PlannedChange, WorkspaceChange, ChangeDiff } from "../plan.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
 
-import { checkEntry, checkFields, checkPermission, entryFields, entryLock, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
+import { unconfirmedCapability } from "./capability-result.js";
+import { assignedTask, checkEntry, checkFields, checkPermission, entryFields, entryLock, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
 import { explicitInstant } from "./intent-time.js";
 import { isRecord } from "./is-record.js";
 
@@ -12,6 +13,54 @@ function projectFacts(project: Record<string, unknown>): ProjectFacts {
     return {
         ...(typeof project.public === "boolean" && { visibility: project.public ? "public" : "private" }),
         ...(typeof project.archived === "boolean" && { archived: project.archived }),
+    };
+}
+
+// A PUT may echo rates, billable flags and estimates that were already on
+// the record. Use the requested changes, not those preserved fields or a
+// caller's stale hint, to identify additional paid features.
+function requestedFeatures(action: WorkspaceChange["action"], diff: ChangeDiff, hint: CapabilityEntity): CapabilityEntity {
+    const body = diff.request.body;
+    if (!body) return hint;
+    const changes = (key: string) => diff.changed.includes(key) && body[key] != null;
+    if (action === "clients.update") {
+        const { clientCurrency: _currency, ...facts } = hint;
+        return changes("currencyId") && body.currencyId ? { ...facts, clientCurrency: true } : facts;
+    }
+    if (action === "timeEntries.create" || action === "timeEntries.update") {
+        const { entryType: _type, ...facts } = hint;
+        if (action === "timeEntries.update") {
+            delete facts.customFieldSupplied;
+            if (changes("customFields") && body.customFields?.length) facts.customFieldSupplied = true;
+            // A move or a linked project can put a PUT outside the observed
+            // controls. Its explicit billability change still has a minimum.
+            delete facts.changesBillable;
+            if (typeof diff.before?.billable === "boolean" && typeof body.billable === "boolean" &&
+                (body.billable !== diff.before.billable || hint.changesBillable !== undefined)) {
+                facts.changesBillable = body.billable !== diff.before.billable;
+            }
+        }
+        return body.type === "BREAK" && changes("type") ? { ...facts, entryType: "BREAK" } : facts;
+    }
+    if (action !== "projects.create" && action !== "projects.update" &&
+        action !== "tasks.create" && action !== "tasks.update") return hint;
+    const { budget: _budget, timeEstimate: _time, costRate: _cost, hourlyRate: _hourly, taskRate: _taskRate,
+        billable: _billable, changesBillable: _change, projectAccess: _access, userGroups: _groups, ...facts } = hint;
+    const tasks = action === "projects.create" ? body.tasks ?? [] : [];
+    const memberships = action === "projects.create" ? body.memberships ?? [] : [];
+    const populated = (record: unknown) => !isRecord(record) || Object.values(record).some((value) => value != null);
+    return {
+        ...facts,
+        ...(diff.kind === "create" && body.billable === true && { billable: true }),
+        ...(diff.kind === "update" && changes("billable") && { changesBillable: true }),
+        ...((changes("costRate") || tasks.some((t) => t.costRate != null)) && { costRate: true }),
+        ...((changes("hourlyRate") || memberships.some((m) => m.hourlyRate != null)) && { hourlyRate: true }),
+        ...(((changes("estimate") && populated(body.estimate)) || tasks.some((t) => t.estimate != null)) && { timeEstimate: true }),
+        ...((changes("budgetEstimate") || tasks.some((t) => t.budgetEstimate != null)) && { budget: true }),
+        ...((changes("userGroupIds") && body.userGroupIds?.length || tasks.some((t) => t.userGroupIds?.length)) &&
+            { userGroups: true }),
+        ...(memberships.some(populated) && { projectAccess: true }),
+        ...(tasks.some((t) => t.billable === true || t.costRate != null || t.hourlyRate != null) && { taskRate: true }),
     };
 }
 
@@ -24,7 +73,19 @@ function completed(interval: unknown): boolean {
     }
 }
 
-type TaskStatus = NonNullable<CapabilityEntity["taskStatus"]>;
+interface TaskFacts {
+    status: NonNullable<CapabilityEntity["taskStatus"]>;
+    assigned: boolean;
+}
+
+function taskFacts(task: Record<string, unknown>): TaskFacts {
+    if (task.status !== "ACTIVE" && task.status !== "DONE") {
+        throw new Error("Task status could not be confirmed.");
+    }
+    // The entry controls used tasks open to anyone with project access.
+    // A group assignment cannot be resolved from the actor ID alone.
+    return { status: task.status, assigned: assignedTask(task) };
+}
 
 async function readProject(ws: Workspace, projectId: string): Promise<ProjectFacts> {
     if (!looksLikeClockifyId(projectId) || projectId.trim() !== projectId) throw new TypeError("Invalid project ID.");
@@ -35,29 +96,29 @@ async function readProject(ws: Workspace, projectId: string): Promise<ProjectFac
     return projectFacts({ ...project });
 }
 
-async function readTaskStatus(ws: Workspace, projectId: string, taskId: string): Promise<TaskStatus> {
+async function readTask(ws: Workspace, projectId: string, taskId: string): Promise<TaskFacts> {
     const task = await ws.tasks.get({ projectId, taskId });
     if (!isRecord(task) || task.id !== taskId || task.projectId !== projectId ||
-        ("workspaceId" in task && task.workspaceId !== ws.workspaceId) ||
-        (task.status !== "ACTIVE" && task.status !== "DONE")) {
-        throw new Error("Task scope or status could not be confirmed.");
+        ("workspaceId" in task && task.workspaceId !== ws.workspaceId)) {
+        throw new Error("Task scope could not be confirmed.");
     }
-    return task.status;
+    return taskFacts(task);
 }
 
 /** Track only earlier edits that affect later permission checks. Null means
  * deletion. Preflight projects their result and dispatch verifies it by ID. */
 export function planDependencies(ws: Workspace) {
     const projects = new Map<string, ProjectFacts | null>();
-    const tasks = new Map<string, TaskStatus | null>();
+    const tasks = new Map<string, TaskFacts | null>();
     return (change: WorkspaceChange, { before, changed, request: { body, path } }: ChangeDiff) => {
         if (change.action === "projects.delete") projects.set(change.path.projectId, null);
         if (change.action === "projects.update" && (changed.includes("isPublic") || changed.includes("archived"))) {
             projects.set(change.path.projectId, projectFacts({ public: body?.isPublic, archived: body?.archived }));
         }
         if (change.action === "tasks.delete") tasks.set(change.path.projectId + "/" + change.path.taskId, null);
-        if (change.action === "tasks.update" && changed.includes("status") && (body?.status === "ACTIVE" || body?.status === "DONE")) {
-            tasks.set(change.path.projectId + "/" + change.path.taskId, body.status);
+        if (change.action === "tasks.update" && body &&
+            ["status", "assigneeId", "assigneeIds", "userGroupIds"].some((field) => changed.includes(field))) {
+            tasks.set(change.path.projectId + "/" + change.path.taskId, taskFacts(body));
         }
         const entry = change.action.startsWith("timeEntries.") ? body ?? before : undefined;
         const projectId = entry?.projectId ?? (change.action.startsWith("tasks.") ? path?.projectId : undefined);
@@ -74,7 +135,10 @@ export function planDependencies(ws: Workspace) {
                     const actual = await readProject(ws, projectId);
                     if (actual.visibility !== project.visibility || actual.archived !== project.archived) return false;
                 }
-                return task === undefined || (typeof taskId === "string" && await readTaskStatus(ws, projectId, taskId) === task);
+                if (task === undefined) return true;
+                if (typeof taskId !== "string") return false;
+                const actual = await readTask(ws, projectId, taskId);
+                return actual.status === task.status && actual.assigned === task.assigned;
             },
         };
     };
@@ -83,11 +147,22 @@ export function planDependencies(ws: Workspace) {
 /** Cache scoped reads only within one preflight pass. Apply gets a fresh pass. */
 export function preflight(ws: Workspace, context: WorkspaceContext) {
     const projects = new Map<string, ProjectFacts>();
-    const tasks = new Map<string, TaskStatus>();
+    const tasks = new Map<string, TaskFacts>();
     const dependencies = planDependencies(ws);
     async function getProject(projectId: string) {
         const facts = projects.get(projectId) ?? await readProject(ws, projectId);
         projects.set(projectId, facts);
+        return facts;
+    }
+    async function getTask(projectId: unknown, taskId: unknown, projected?: TaskFacts) {
+        if (typeof projectId !== "string" || !projectId || typeof taskId !== "string") {
+            throw new Error("A linked task needs a project to confirm its status.");
+        }
+        // A DELETE takes this ID from the GET, without replacement-body validation.
+        if (!looksLikeClockifyId(taskId) || taskId.trim() !== taskId) throw new TypeError("Invalid task ID.");
+        const key = projectId + "/" + taskId;
+        const facts = projected ?? tasks.get(key) ?? await readTask(ws, projectId, taskId);
+        tasks.set(key, facts);
         return facts;
     }
 
@@ -101,11 +176,11 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
         if (prior?.project === null || prior?.task === null) {
             const reason = "An earlier change deletes the referenced project or task.";
             return {
-                capability: { status: "unknown", evidence: "none", reason },
+                capability: unconfirmedCapability(context, reason),
                 ...(diff.kind !== "unchanged" && { restriction: reason }),
             };
         }
-        let entity: CapabilityEntity = { ...context.entity, ...change.entity };
+        let entity = requestedFeatures(action, diff, { ...context.entity, ...change.entity });
         let unconfirmed: string | undefined;
         const entry = action.startsWith("timeEntries.");
         if (entry) {
@@ -114,8 +189,19 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
             const start = body?.start ?? previous;
             const locked = before?.isLocked === true || (typeof previous === "string" && entryLock(context, previous)) ||
                 (typeof start === "string" ? entryLock(context, start) : undefined);
+            if (entity.managedUser !== undefined) {
+                // A workspace hint about A cannot become evidence about B
+                // when the change (or the entry GET) selects another owner.
+                const hint = change.entity?.managedUser !== undefined ? change.entity : context.entity;
+                const perEntry = change.entity?.managedUser !== undefined && change.entity.userId === undefined;
+                if (action === "timeEntries.create" || (!perEntry &&
+                    (!hint?.userId || hint.userId !== before?.userId || hint.userId !== entity.userId))) {
+                    const { managedUser: _managed, ...facts } = entity;
+                    entity = facts;
+                }
+            }
             if (action === "timeEntries.create") {
-                const { billable: _billable, ...facts } = entity;
+                const { billable: _billable, timerStart: _timerStart, userId: _target, ...facts } = entity;
                 entity = {
                     ...facts, mode: "manual", subject: "self", approved: entity.approved ?? false, project: Boolean(projectId),
                     ...(body?.billable === true && { billable: true }),
@@ -138,25 +224,16 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
                 ...(locked !== undefined && { locked: entity.locked === true || locked }),
                 ...(!projectId && { project: false }),
                 ...(before?.approvalRequestId === null && entity.approved === undefined && { approved: false }),
-                ...entryFields(context, entity, {
-                    // Clearing a task or tags is not an edit of a taskless, untagged entry.
-                    taskId: body?.taskId || before?.taskId,
-                    tagIds: Array.isArray(before?.tagIds) && before.tagIds.length ? before.tagIds : body?.tagIds,
-                    description: body?.description ?? before?.description,
-                }),
+                ...entryFields(context, entity, body ?? before ?? {}),
                 ...(typeof projectId === "string" && projectId && (prior?.project ?? await getProject(projectId))),
             };
             // A locked entry with no asserted task status already fails closed.
             // Otherwise confirm the task before accepting any claimed exception.
             if (action === "timeEntries.create" && body?.taskId &&
                 (entity.locked !== true || entity.taskStatus !== undefined || prior?.task !== undefined)) {
-                if (typeof projectId !== "string" || !projectId || typeof body.taskId !== "string") {
-                    throw new Error("A linked task needs a project to confirm its status.");
-                }
-                const key = projectId + "/" + body.taskId;
-                const status = prior?.task ?? tasks.get(key) ?? await readTaskStatus(ws, projectId, body.taskId);
-                tasks.set(key, status);
-                entity = { ...entity, taskStatus: status };
+                const task = await getTask(projectId, body.taskId, prior?.task);
+                if (task.assigned) unconfirmed = "Only tasks without user or group assignments were observed for this entry.";
+                entity = { ...entity, taskStatus: task.status };
             }
             // An approved entry can omit approvalRequestId on a standalone GET.
             // Only an explicitly verified state may select the identical-PUT control.
@@ -167,6 +244,9 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
             // Only projectless controls also tested a change to the billable flag.
             if (action === "timeEntries.update" && (before?.projectId ?? "") !== (projectId ?? "")) {
                 unconfirmed = "No observation covers changing the project on this entry.";
+            } else if (action === "timeEntries.update" && (diff.changed.includes("taskId") || diff.changed.includes("tagIds"))) {
+                // Presence flags cannot distinguish a retained link from a new target.
+                unconfirmed = "The entry controls do not confirm changing the task or tags.";
             } else if (action === "timeEntries.update" && (before?.billable !== false || body?.billable !== false ||
                 context.settings?.onlyAdminsCanChangeBillableStatus === true ||
                 entity.billable !== undefined || entity.changesBillable !== undefined)) {
@@ -184,9 +264,25 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
                         : facts;
                 }
             }
+        } else if (action === "projects.create") {
+            if (body?.tasks?.length) {
+                unconfirmed = "The project creation controls did not include nested tasks.";
+            }
+            // Only an explicit private request establishes the paid feature.
+            // The default and the explicit public POST have separate controls.
+            const { visibility: _visibility, usesProjectDefault: _default, ...facts } = entity;
+            entity = body?.isPublic === false ? { ...facts, visibility: "private" } :
+                body?.isPublic === true ? facts : { ...facts, usesProjectDefault: true };
+        } else if (action === "projects.update" && before) {
+            const { requestedVisibility: _requested, ...facts } = entity;
+            entity = { ...facts, ...projectFacts(before), ...(diff.changed.includes("isPublic") &&
+                typeof body?.isPublic === "boolean" && { requestedVisibility: body.isPublic ? "public" : "private" }) };
         } else if (action.startsWith("projects.") && before) {
             entity = { ...entity, ...projectFacts(before) };
         } else if (action.startsWith("tasks.") && request.path?.projectId) {
+            if (assignedTask(before) || assignedTask(body)) {
+                unconfirmed = "The task controls did not include user or group assignments.";
+            }
             entity = {
                 ...entity, ...(prior?.project ?? await getProject(request.path.projectId)),
                 ...((before?.status === "ACTIVE" || before?.status === "DONE") && { taskStatus: before.status }),
@@ -202,9 +298,18 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
             !completed(before?.timeInterval) || (action === "timeEntries.update" && !completed(body)))) {
             unconfirmed = "Only completed entries were observed for this operation.";
         }
-        const capability: Capability = unconfirmed
-            ? { status: "unknown", evidence: "none", reason: unconfirmed }
-            : ws.can(action, { ...context, entity });
+        const decision = ws.can(action, { ...context, entity });
+        // Only re-read a linked task when a hint would otherwise select an
+        // observation. An unrelated plan exclusion needs no task access.
+        if (edit && !unconfirmed && decision.evidence === "observed" && entity.taskStatus !== undefined) {
+            const target = body ?? before;
+            const task = await getTask(target?.projectId, target?.taskId, prior?.task);
+            if (task.assigned || task.status !== entity.taskStatus) {
+                unconfirmed = "The observed entry requires the same task status and no user or group assignments.";
+            }
+        }
+        const capability: Capability = unconfirmed && decision.evidence !== "documented"
+            ? unconfirmedCapability(context, unconfirmed) : decision;
         if (diff.kind === "unchanged") return { capability };
         try {
             if (entry) {

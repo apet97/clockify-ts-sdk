@@ -22,7 +22,7 @@ describe.each(types)("required and optional %s time-entry fields", (fieldType) =
         const mock = seedWorkspace({ role, scenarios: ["required-custom-fields"], customFieldType: fieldType });
         onTestFinished(() => mock.close());
         const sdk = createClockifyClient({ apiKey: "offline", baseUrl: await mock.listen(), retryPolicy: false });
-        const ws = (await sdk.workspace(mock.workspaceId).withSettings(role)).withContext({ region: "global", userId: mock.userId });
+        const ws = (await sdk.workspace(mock.workspaceId).withSettings(role)).withContext({ recordedSettings: "0.11", region: "global", userId: mock.userId });
         const field = mock.state.customFields.find((item) => item.type === fieldType && item.required === true)!;
         expect(field.id).toBeTypeOf("string");
         const typed = { fieldTarget: "TIMEENTRY", fieldType, ...(fieldType === "CHECKBOX" && { checkboxDefault: null }) } as const;
@@ -96,7 +96,7 @@ describe.each(types.flatMap((fieldType) => [false, true].map((project) => ({ fie
                     ...(fieldType === "CHECKBOX" && { checkboxDefault: null }),
                 };
                 const ws = (await client.workspace(mock.workspaceId).withSettings(role))
-                    .withContext({ userId: mock.userId, region: "global", entity });
+                    .withContext({ recordedSettings: "0.11", userId: mock.userId, region: "global", entity });
                 const projectId = mock.fixtures.projects.public.id;
                 const started = await ws.work.start({
                     start: body.start, description: "Field timer", ...(project && { project: { id: projectId } }),

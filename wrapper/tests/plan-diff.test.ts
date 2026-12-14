@@ -61,6 +61,18 @@ describe("planning workspace changes", () => {
         expect(mock.requests).toHaveLength(0);
     });
 
+    it("keeps the manager relationship in the change journal and off the wire", async () => {
+        const change = {
+            key: "edit", action: "timeEntries.update", path: { timeEntryId }, patch: { description: "Updated" },
+            entity: { subject: "other", managedUser: false },
+        } as const;
+        const saved: WorkspaceChange = JSON.parse(JSON.stringify(change));
+        const plan = await diff(saved);
+        expect(plan.request.body).toMatchObject({ description: "Updated" });
+        expect(plan.request.body).not.toHaveProperty("managedUser");
+        expect(saved.entity).toEqual(change.entity);
+    });
+
     it("reports exactly the modified fields while preserving writable data for full replacements", async () => {
         const clientId = String(mock.state.clients[0]!.id);
         const project = await diff({
@@ -131,6 +143,9 @@ describe("planning workspace changes", () => {
             { ...create, action: "users.create" }, { ...create, action: "tags.get" }, { ...create, action: "tags.create.more" },
             { ...create, path: {} }, { ...create, body: { name: " " } }, { ...create, body: { name: "Name", extra: true } },
             { ...create, entity: { approved: "no" } }, { ...create, entity: { role: "owner" } }, { ...create, entity: null },
+            { ...create, entity: { requestedVisibility: "all" } }, { ...create, entity: { budget: 1 } },
+            { ...create, entity: { assignedRole: "owner" } }, { ...create, entity: { addonFilter: "installed" } },
+            { ...create, entity: { managedUser: "false" } },
             { ...update, path: {} }, { ...update, path: { tagId: "" } }, { ...update, path: { tagId: "../target" } },
             { ...update, path: { tagId: tagId + " " } },
             { ...update, path: { tagId, workspaceId: mock.workspaceId } }, { ...update, patch: { archived: "yes" } },

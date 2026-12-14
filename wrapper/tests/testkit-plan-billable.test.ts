@@ -56,7 +56,7 @@ describe.each(training)("recorded billable edits with $name", ({ name, id, works
             // readbacks. The probe did not send a full plan replacement.
             const replay = createReplay({ schemaVersion: 1, rows: [workspace, before, put, after, before] });
             const client = createClockifyClient({ apiKey: "offline", retryPolicy: false, fetch: replay.fetch });
-            const ws = (await client.workspace(id).withSettings(role)).withContext({ userId: actor });
+            const ws = (await client.workspace(id).withSettings(role)).withContext({ recordedSettings: "0.11", userId: actor });
             const original = await ws.timeEntries.get(path);
             expect(original).toMatchObject({ id: path.timeEntryId, userId: actor, billable: initial, projectId: null, isLocked: false });
             const request = ws.timeEntries.update({ ...path, body });
@@ -141,7 +141,7 @@ describe.each(validation)("serialized plans with $name", ({ name, id, workspace,
             const replay = createReplay({ schemaVersion: 1, rows: [workspace, before, ...duringApply] });
             const fetch = vi.fn(replay.fetch);
             const client = createClockifyClient({ apiKey: "offline", retryPolicy: false, fetch });
-            const ws = (await client.workspace(id).withSettings(role)).withContext({ userId: actor });
+            const ws = (await client.workspace(id).withSettings(role)).withContext({ recordedSettings: "0.11", userId: actor });
             const plan = await ws.plan([{
                 action, key: "replace", path, entity: { approved: false, ...switches },
                 patch: { description: body.description, ...(body.billable !== initial && { billable: body.billable }) },
@@ -173,7 +173,7 @@ it.each(["project_manager", "team_manager"] as const)("cannot infer the %s switc
         const before = rows[rows.indexOf(updates[1]!) - 1]!;
         const replay = createReplay({ schemaVersion: 1, rows: [workspace, before] });
         const client = createClockifyClient({ apiKey: "offline", retryPolicy: false, fetch: replay.fetch });
-        const ws = (await client.workspace(id).withSettings(role)).withContext({ userId: actor });
+        const ws = (await client.workspace(id).withSettings(role)).withContext({ recordedSettings: "0.11", userId: actor });
         const plan = await ws.plan([{
             key: "missing-switch", action, path, entity: { approved: false },
             patch: { description: (updates[1]!.request.body as Edit).description, billable: true },
@@ -190,7 +190,7 @@ it("rechecks member permissions on apply after the workspace switch changes", as
     const before = everyone.rows[everyone.rows.indexOf(updates[1]!) - 1]!;
     const replay = createReplay({ schemaVersion: 1, rows: [everyone.workspace, before, admins.workspace, before] });
     const client = createClockifyClient({ apiKey: "offline", retryPolicy: false, fetch: replay.fetch });
-    const ws = (await client.workspace(everyone.id).withSettings("member")).withContext({ userId: actor });
+    const ws = (await client.workspace(everyone.id).withSettings("member")).withContext({ recordedSettings: "0.11", userId: actor });
     const plan = await ws.plan([{
         key: "member-change", action, path, entity: { approved: false, changesBillable: false },
         patch: { description: (updates[1]!.request.body as Edit).description, billable: true },
@@ -201,7 +201,7 @@ it("rechecks member permissions on apply after the workspace switch changes", as
     replay.assertDone();
 });
 
-function fixture(adminsOnly = false) {
+function fixture(adminsOnly = false, plan?: string) {
     const mock = seedWorkspace({ role: "member", scenarios: ["archived"], userId });
     const settings = { ...mock.workspace.workspaceSettings, onlyAdminsCanChangeBillableStatus: adminsOnly };
     const projectId = mock.fixtures.projects.public.id;
@@ -220,25 +220,49 @@ function fixture(adminsOnly = false) {
             const request = new Request(input, init);
             const path = new URL(request.url).pathname;
             if (request.method !== "GET") writes.push(request.method);
-            if (path === prefix) return Response.json({ ...mock.workspace, workspaceSettings: settings });
+            if (path === prefix) return Response.json({ ...mock.workspace, workspaceSettings: settings,
+                ...(plan && { featureSubscriptionType: plan }) });
             if (path === prefix + "/time-entries/" + entry.id) return Response.json(entry);
             if (path === prefix + "/projects/" + projectId) return Response.json(mock.state.projects.find((row) => row.id === projectId));
             throw new Error("Unexpected request " + path);
         },
     });
-    const ws = client.workspace(mock.workspaceId).withContext({ role: "member", userId });
+    const ws = client.workspace(mock.workspaceId).withContext({ recordedSettings: "0.11", role: "member", userId });
     const edit = { action, key: "edit", path: { timeEntryId: entry.id }, patch: { description: "Corrected" } } as const;
     const toggle = { ...edit, patch: { ...edit.patch, billable: true } };
     return { entry, projectId, settings, ws, edit, toggle };
 }
 
 describe("entry edits outside the ordinary description controls", () => {
+    it("checks the billable change on Free for a linked entry, including a simultaneous move", async () => {
+        const { ws, entry, edit, projectId, toggle } = fixture(false, "FREE");
+        Object.assign(entry, { projectId });
+        const retained = await ws.plan([{ ...edit, entity: { changesBillable: true } }]);
+        expect(retained.items[0]?.capability.status).toBe("unknown");
+        expect(retained.items[0]?.restriction).toBeUndefined();
+        for (const original of [projectId, null]) {
+            Object.assign(entry, { projectId: original });
+            const plan = await ws.plan([{ ...toggle, patch: { ...toggle.patch, projectId },
+                entity: { changesBillable: false } }]);
+            expect(plan.items[0]?.capability).toMatchObject({
+                status: "restricted", reason: "plan_feature_unavailable", requiredPlan: "BASIC",
+            });
+            expect(plan.items[0]?.restriction).toBeDefined();
+        }
+    });
+
     const unknown = { status: "unknown", evidence: "none" };
-    it.each([false, true])("does not infer another user's control for a billable entry, admins only %s", async (adminsOnly) => {
+    it.each([false, true])("separates the role rule for another user from the billable control, admins only %s", async (adminsOnly) => {
         const { ws, edit, entry } = fixture(adminsOnly);
         Object.assign(entry, { userId: "d".repeat(24), billable: true });
         for (const patch of [edit.patch, { billable: false }]) {
-            const plan = await ws.plan([{ ...edit, patch }]);
+            const member = await ws.plan([{ ...edit, patch }]);
+            expect(member.items[0]?.capability).toMatchObject({
+                status: "restricted", reason: "role_permission_unavailable", evidence: "inferred",
+                source: expect.stringContaining("otherTime"), match: { corroboratingCase: expect.stringContaining("#rows/") },
+            });
+            expect(member.counts.restricted).toBe(1);
+            const plan = await ws.withContext({ role: "owner" }).plan([{ ...edit, patch }]);
             expect(plan.items[0]?.capability).toMatchObject(unknown);
             expect(plan.counts.restricted).toBe(0);
         }
@@ -246,7 +270,7 @@ describe("entry edits outside the ordinary description controls", () => {
 
     it.each([false, true])("keeps a retained true flag separate from false, admins only %s", async (adminsOnly) => {
         const { ws, edit, entry } = fixture(adminsOnly);
-        const bound = await ws.withSettings("member");
+        const bound = (await ws.withSettings("member")).withContext({ recordedSettings: "0.11" });
         const other = (await bound.plan([edit])).items[0]!.capability;
         entry.billable = true;
         const item = (await bound.plan([edit])).items[0]!;
@@ -268,6 +292,19 @@ describe("entry edits outside the ordinary description controls", () => {
         expect(untagged.items[0]?.capability).toMatchObject(unknown);
     });
 
+    it("keeps a required-tag removal separate from a confirmed tagged update", async () => {
+        const { ws, edit, entry, settings } = fixture();
+        const control = everyone.workspace.response as { workspaceSettings: Record<string, unknown> };
+        Object.assign(settings, control.workspaceSettings, { forceTags: true });
+        Object.assign(entry, { tagIds: ["d".repeat(24)] });
+        const entity = { task: false, tag: true, description: true, kiosk: false };
+        const preserved = await ws.plan([{ ...edit, entity }]);
+        expect(preserved.items[0]?.capability.status).toBe("supported");
+        const removed = await ws.plan([{ ...edit, entity, patch: { tagIds: [] } }]);
+        expect(removed.items[0]?.restriction).toMatch(/missing required fields.*tag/i);
+        expect(removed.items[0]?.capability).toMatchObject(unknown);
+    });
+
     it("distinguishes a description edit on the same public project from a billable change or a move", async () => {
         const { ws, entry, edit, projectId, toggle } = fixture();
         const entity = { managed: false };
@@ -287,6 +324,15 @@ describe("entry edits outside the ordinary description controls", () => {
         for (const change of [edit, remove]) {
             expect((await ws.plan([{ ...change, entity }])).items[0]?.capability).toMatchObject(unknown);
         }
+    });
+
+    it("distinguishes requesting a break from retaining one on a description-only update", async () => {
+        const { ws, entry, edit } = fixture(false, "FREE");
+        const convert = await ws.plan([{ ...edit, patch: { type: "BREAK" as const } }]);
+        expect(convert.items[0]?.capability).toMatchObject({ evidence: "documented", requiredPlan: "BASIC" });
+        entry.type = "BREAK";
+        const retained = await ws.plan([edit]);
+        expect(retained.items[0]?.capability).toMatchObject(unknown);
     });
 
     it("does not assume regular-entry controls apply to breaks", async () => {
@@ -314,7 +360,7 @@ describe("planning billable edits on completed projectless time entries", () => 
 
     it.each([false, true])("uses the original flag and the actual replacement, admins only %s", async (adminsOnly) => {
         const { ws, toggle } = fixture(adminsOnly);
-        const bound = (await ws.withSettings("member")).withContext({ entity: { billable: true, changesBillable: false } });
+        const bound = (await ws.withSettings("member")).withContext({ recordedSettings: "0.11", entity: { billable: true, changesBillable: false } });
         const expected = bound.can(action, { entity: { ...self, billable: false, changesBillable: true } });
         const decision = vi.spyOn(bound, "can");
         const plan = await bound.plan([{ ...toggle, entity: { subject: "other", changesBillable: false } }]);
@@ -339,7 +385,7 @@ describe("planning billable edits on completed projectless time entries", () => 
     it.each([false, true])("never treats true to false as a measured false to true, admins only %s", async (adminsOnly) => {
         const { ws, edit, entry } = fixture(adminsOnly);
         entry.billable = true;
-        const bound = await ws.withSettings("member");
+        const bound = (await ws.withSettings("member")).withContext({ recordedSettings: "0.11" });
         const plan = await bound.plan([{
             ...edit, patch: { ...edit.patch, billable: false }, entity: { billable: false, changesBillable: true },
         }]);
@@ -370,10 +416,14 @@ describe("planning billable edits on completed projectless time entries", () => 
         const { ws, entry, toggle } = fixture();
         entry.userId = "d".repeat(24);
         const input = { ...toggle, entity: { subject: "self" } } as const;
-        for (const role of ["owner", "member"] as const) {
-            const plan = await ws.withContext({ role }).plan([input]);
-            expect(plan.items[0]?.capability).toMatchObject({ status: "unknown", evidence: "none" });
-        }
+        const owner = await ws.withContext({ role: "owner" }).plan([input]);
+        expect(owner.items[0]?.capability).toMatchObject({ status: "unknown", evidence: "none" });
+        const member = await ws.plan([input]);
+        expect(member.items[0]?.capability).toMatchObject({
+            status: "restricted", reason: "role_permission_unavailable", evidence: "inferred",
+            source: expect.stringContaining("otherTime"),
+        });
+        expect(member.items[0]?.capability.match.recordedCase).toBeUndefined();
     });
 
     it("cannot apply a completed-entry observation to an open timer", async () => {
@@ -384,13 +434,18 @@ describe("planning billable edits on completed projectless time entries", () => 
 
     it("rechecks the flag transition under fresh settings before any write", async () => {
         const { ws, toggle, settings } = fixture();
-        // Inject an explicit local refusal to exercise apply independently of
-        // what a particular live role or subscription currently permits.
+        // Supply an actual recorded refusal only when apply refreshes both
+        // the workspace policy and the transition facts.
+        const { workspaceSettings } = admins.workspace.response as { workspaceSettings: Record<string, unknown> };
+        const refusal = ws.can(action, { plan: "TRIAL", settings: workspaceSettings,
+            entity: { ...self, billable: false, changesBillable: true } });
+        expect(refusal).toMatchObject({ status: "restricted", evidence: "observed" });
+        const missing = ws.can(action);
+        expect(missing).toMatchObject({ status: "unknown", evidence: "none" });
         vi.spyOn(ws, "can").mockImplementation((_action, context) =>
             context?.settings?.onlyAdminsCanChangeBillableStatus === true &&
             context.entity?.billable === false && context.entity.changesBillable === true
-                ? { status: "restricted", evidence: "none", reason: "Local refusal" }
-                : { status: "unknown", evidence: "none" });
+                ? refusal : missing);
         const plan = await ws.plan([{ ...toggle, entity: { changesBillable: false } }]);
         expect(plan.counts.restricted).toBe(0);
         settings.onlyAdminsCanChangeBillableStatus = true;

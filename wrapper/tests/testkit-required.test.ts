@@ -15,7 +15,7 @@ describe("a known required custom field in the workspace", () => {
             try {
                 const sdk = createClockifyClient({ apiKey: "mock", baseUrl: await mock.listen() });
                 const context = { requiredCustomField: true, kiosk: false };
-                const ws = (await sdk.workspace(mock.workspaceId).withSettings(role)).withContext({ region: "global", entity: context });
+                const ws = (await sdk.workspace(mock.workspaceId).withSettings(role)).withContext({ recordedSettings: "0.11", region: "global", entity: context });
                 const own = { ...context, subject: "self", approved: false, locked: false, task: false } as const;
                 const omitted = { ...own, project: false };
                 for (const facts of [omitted, { ...own, project: true, visibility: "public" as const, archived: false }]) {

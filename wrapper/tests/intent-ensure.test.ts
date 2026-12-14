@@ -25,6 +25,14 @@ afterEach(async () => {
 });
 
 describe("workspace ensure intents", () => {
+    it("keeps a name-only create independent of project features from another request", async () => {
+        const ws = (await sandbox()).withContext({ plan: "FREE",
+            entity: { visibility: "private", costRate: true, budget: true } });
+        const created = await ws.projects.ensure("Desk work");
+        expect(created.sent).toEqual({ action: "projects.create", input: { name: "Desk work" } });
+        expect(created.created).toBe(true);
+    });
+
     it.each(["projects", "tags", "clients"] as const)("creates once and then reuses a named record in %s", async (resource) => {
         const ws = await sandbox();
         const created = await ws[resource].ensure("  Night shift  ");

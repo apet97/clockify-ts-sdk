@@ -27,7 +27,7 @@ describe("public project timers with optional tasks and tags", () => {
         const probes = rows.filter((row) => row.case === "probe" && row.role === role);
         const replay = createReplay({ schemaVersion: 1, rows: [workspace, ...probes] });
         const sdk = createClockifyClient({ apiKey: "offline", fetch: replay.fetch, retryPolicy: false });
-        const ws = await sdk.workspace(workspaceId).withSettings(role);
+        const ws = (await sdk.workspace(workspaceId).withSettings(role)).withContext({ recordedSettings: "0.11" });
         const actor = rows.find((row) => row.case === "identity-entry" && row.role === role)!.response as { userId: string };
         expect(project).toMatchObject({ public: true, archived: false });
         expect(task).toMatchObject({ projectId: project.id, status: "ACTIVE" });
@@ -80,7 +80,7 @@ describe("public project timers with optional tasks and tags", () => {
         const mock = seedWorkspace({ role, scenarios: ["archived"] });
         onTestFinished(() => mock.close());
         const client = createClockifyClient({ apiKey: "offline", baseUrl: await mock.listen(), retryPolicy: false });
-        const ws = (await client.workspace(mock.workspaceId).withSettings(role)).withContext({ userId: mock.userId, region: "global" });
+        const ws = (await client.workspace(mock.workspaceId).withSettings(role)).withContext({ recordedSettings: "0.11", userId: mock.userId, region: "global" });
         const input = {
             project: mock.fixtures.projects.public.name, task: mock.fixtures.tasks.public.name,
             tags: [mock.fixtures.tag.name], description: "Public tagged timer",
