@@ -17,6 +17,7 @@ Then:
 | [`domain.md`](./domain.md) | Validate IDs, elapsed seconds and monetary units. |
 | [`report-query.md`](./report-query.md) | Query and stream reports, then compare earned, cost, profit and rounded totals per currency. |
 | [`sync.md`](./sync.md) | Mirror eight collections and repair missed updates. |
+| [`changes.md`](./changes.md) | Follow ordered changes, checkpoint a consumer and replay missed updates and removals. |
 | [`testkit.md`](./testkit.md) | Emulate a workspace with a virtual clock, configure seeded scenarios and replay recorded requests. |
 | [`emulator-agreement.md`](./emulator-agreement.md) | Check per-operation coverage, exact HTTP results and selected response fields across the recordings. |
 | [`plan.md`](./plan.md) | Review a diff and resume a journaled import. |

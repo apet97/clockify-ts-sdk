@@ -1,7 +1,7 @@
-import { iterAll, type PaginatedRequest } from "../iter.js";
+import { iterAll, mapPage, type PaginatedRequest } from "../iter.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
-import type { SyncKind, SyncOptions, SyncRecord } from "../sync.js";
+import type { SyncKey, SyncKind, SyncOptions, SyncRecord } from "../sync.js";
 import type { WebhookDelivery } from "../webhooks.js";
 
 import { isRecord } from "./is-record.js";
@@ -94,9 +94,43 @@ function rowFor(workspaceId: string, kind: SyncKind, item: unknown, parent?: str
     return { kind, id: item.id, data };
 }
 
+export function diff(next: Map<string, SyncRecord>, previous: readonly SyncRecord[]): {
+    created: SyncKey[];
+    updated: SyncKey[];
+    removed: SyncKey[];
+    upserts: SyncRecord[];
+} {
+    const created: SyncKey[] = [];
+    const updated: SyncKey[] = [];
+    const removed: SyncKey[] = [];
+    const upserts: SyncRecord[] = [];
+    const old = new Map(previous.map((row) => [recordKey(row), row]));
+    for (const [key, row] of next) {
+        const before = old.get(key);
+        old.delete(key);
+        if (before === row || (before && canonical(before.data) === canonical(row.data))) continue;
+        (before ? updated : created).push({ kind: row.kind, id: row.id });
+        upserts.push(row);
+    }
+    for (const { kind, id } of old.values()) removed.push({ kind, id });
+    return { created, updated, removed, upserts };
+}
+
+export function scanLimits(options: SyncOptions): SyncOptions {
+    const { pageSize = 200, maxPages } = options;
+    if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200 ||
+        (maxPages !== undefined && (!Number.isSafeInteger(maxPages) || maxPages < 1))) {
+        throw new RangeError("Expected pageSize 1–200 and an optional positive maxPages.");
+    }
+    return { pageSize, ...(maxPages !== undefined && { maxPages }) };
+}
+
 export async function refreshScope(
     ws: Workspace, previous: readonly SyncRecord[], scope: RefreshScope | undefined, options: SyncOptions,
+    signal?: AbortSignal,
 ): Promise<Map<string, SyncRecord>> {
+    signal?.throwIfAborted();
+    const requestOptions = signal && { abortSignal: signal };
     const next = new Map(previous.map((record) => [recordKey(record), record]));
     const full = !scope;
     const clear = (kind: SyncKind, parent?: string) => {
@@ -108,7 +142,13 @@ export async function refreshScope(
     };
     async function collect(kind: SyncKind, list: List, parent?: string) {
         const seen = new Set<string>();
-        const iterator = iterAll<PaginatedRequest, unknown>(list, {}, {
+        const iterator = iterAll<PaginatedRequest, unknown>((page) => {
+            signal?.throwIfAborted();
+            return mapPage(list(page), (items): readonly unknown[] => {
+                if (!Array.isArray(items)) throw new TypeError("Invalid " + kind + " list.");
+                return items;
+            });
+        }, {}, {
             ...options, onTruncated() { throw new RangeError("Incomplete " + kind + " scan at maxPages."); },
         });
         for await (const item of iterator) {
@@ -124,11 +164,11 @@ export async function refreshScope(
     }
     async function tasks(projectId: string) {
         for (const active of [true, false]) {
-            await collect("tasks", (page) => ws.tasks.list({ ...page, projectId, "is-active": active }), projectId);
+            await collect("tasks", (page) => ws.tasks.list({ ...page, projectId, "is-active": active }, requestOptions), projectId);
         }
     }
     async function entries(userId: string) {
-        await collect("timeEntries", (page) => ws.timeEntries.listForUser({ ...page, userId }), userId);
+        await collect("timeEntries", (page) => ws.timeEntries.listForUser({ ...page, userId }, requestOptions), userId);
     }
     if (scope && (scope.kind === "timeEntries" || scope.kind === "tasks")) {
         const task = scope.kind === "tasks";
@@ -144,16 +184,16 @@ export async function refreshScope(
         // Unknown or changed parents require rediscovery from the workspace.
     }
     if (full) {
-        const workspace = rowFor(ws.workspaceId, "workspace", await ws.workspaces.get());
+        const workspace = rowFor(ws.workspaceId, "workspace", await ws.workspaces.get({}, requestOptions));
         next.set(recordKey(workspace), workspace);
         clear("customFields");
-        await collect("customFields", (page) => ws.customFields.listForWorkspace(page));
+        await collect("customFields", (page) => ws.customFields.listForWorkspace(page, requestOptions));
     }
     for (const kind of ["clients", "tags", "projects"] as const) {
         if (!full && scope.kind !== kind && !(kind === "projects" && scope.kind === "tasks")) continue;
         clear(kind);
         for (const archived of [false, true]) {
-            await collect(kind, (page) => ws[kind].list({ ...page, archived }));
+            await collect(kind, (page) => ws[kind].list({ ...page, archived }, requestOptions));
         }
     }
     if (full || scope.kind === "projects" || scope.kind === "tasks") {
@@ -163,7 +203,7 @@ export async function refreshScope(
     if (full || scope.kind === "users" || scope.kind === "timeEntries") {
         clear("users");
         clear("timeEntries");
-        await collect("users", (page) => ws.users.list({ ...page, "include-roles": true, status: "ALL" }));
+        await collect("users", (page) => ws.users.list({ ...page, "include-roles": true, status: "ALL" }, requestOptions));
         for (const row of [...next.values()]) if (row.kind === "users") await entries(row.id);
     }
     return next;

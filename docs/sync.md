@@ -1,5 +1,7 @@
 # Workspace sync
 
+For individual changes with typed before and after values, use the [workspace change feed](./changes.md). It shares the scanner and webhook rules with sync and keeps its own mirror and replay log.
+
 Mirror the records visible to one workspace credential. Follow the [offline setup](../examples/README.md#offline-workspace-examples) and run `node examples/sync.mjs` to [try it offline](../examples/sync.mjs). The example writes 24 local records, processes two deliveries for the same tag, and repairs a missed deletion. It requires no API key.
 
 ## First scan

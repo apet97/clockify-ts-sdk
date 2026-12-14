@@ -1,0 +1,114 @@
+import type { UnbrandedNumber } from "./internal/domain-brand.js";
+import type { IdInput } from "./internal/domain-ids.js";
+import type { ClockifyApi } from "./src/index.js";
+import type { SyncKey, SyncKind, SyncOptions, SyncReceiver, SyncSnapshot } from "./sync.js";
+import type { WebhookReceiverOptions } from "./webhooks.js";
+
+export { createSQLiteChangeStore } from "./internal/change-sqlite.js";
+export { ChangeCursorError } from "./internal/change-storage.js";
+
+/** Persist this pair together after applying a change. A stream belongs to one workspace and visibility scope. */
+export interface ChangeCursor {
+    readonly stream: string;
+    readonly sequence: UnbrandedNumber;
+}
+
+interface Collections {
+    workspace: ClockifyApi.Workspace;
+    users: Omit<ClockifyApi.UserDtoV1, "activeWorkspace" | "defaultWorkspace">;
+    projects: ClockifyApi.Project;
+    clients: ClockifyApi.Client;
+    tags: ClockifyApi.Tag;
+    tasks: ClockifyApi.Task;
+    timeEntries: ClockifyApi.TimeEntry;
+    customFields: ClockifyApi.CustomField;
+}
+
+type Immutable<T> = T extends object ? { readonly [P in keyof T]: Immutable<T[P]> } : T;
+type Value<K extends SyncKind> = Immutable<Collections[K]> & { readonly id: SyncKey<K>["id"] };
+
+/**
+ * One observed transition. Narrow by kind for the Clockify list type, then by type for the available values.
+ * A removal only establishes that a record left the visible scope of a complete scan.
+ */
+export type RecordChange<K extends SyncKind = SyncKind> = {
+    [C in K]: SyncKey<C> & {
+        readonly workspaceId: IdInput<"workspace">;
+        readonly cursor: ChangeCursor;
+        /** One successful refresh can commit many consecutive changes at the same revision. */
+        readonly revision: number;
+        readonly source: "initial" | "webhook" | "reconcile";
+        /** Local observation time in UTC. Use the cursor, never this timestamp, for ordering. */
+        readonly observedAt: string;
+    } & (
+        | { readonly type: "created"; readonly before: null; readonly after: Value<C> }
+        | { readonly type: "updated"; readonly before: Value<C>; readonly after: Value<C> }
+        | { readonly type: "removed"; readonly before: Value<C>; readonly after: null }
+    )
+}[K];
+
+/** A mirror and its exact position in the log. Null denotes an uninitialized workspace. */
+export interface ChangeSnapshot extends SyncSnapshot {
+    readonly cursor: ChangeCursor | null;
+}
+
+export interface ChangeCheckpoint {
+    readonly cursor: ChangeCursor;
+    readonly revision: number;
+    readonly total: number;
+    /** Number of changes published by this scan. Zero leaves the head unchanged. */
+    readonly changes: number;
+}
+
+/** Consecutive changes and the high-water mark from the same consistent read. */
+export interface ChangePage {
+    readonly changes: readonly RecordChange[];
+    readonly head: ChangeCursor | null;
+}
+
+/** Bind each storage instance to one visibility boundary. All operations must be atomic per workspace. */
+export interface ChangeStorage {
+    load(workspaceId: IdInput<"workspace">): Promise<ChangeSnapshot>;
+    /** Fill limit changes strictly after the cursor or stop at the head. Reject gaps, expired or foreign cursors. */
+    read(workspaceId: IdInput<"workspace">, after: ChangeCursor | null, limit: number): Promise<ChangePage>;
+    /**
+     * Atomically publish the log and mirror only if the head still matches. Return false without
+     * writes on contention. An empty batch just checks that the head is unchanged.
+     */
+    commit(workspaceId: IdInput<"workspace">, expected: ChangeCursor | null, changes: readonly RecordChange[]): Promise<boolean>;
+}
+
+export interface SQLiteChangeStore extends ChangeStorage {
+    /** Discard history through a cursor acknowledged by all consumers. Keeps the current mirror intact. */
+    pruneThrough(workspaceId: IdInput<"workspace">, cursor: ChangeCursor): Promise<void>;
+}
+
+export interface ChangeFeedOptions extends SyncOptions {
+    /** Omit for a private, in-memory feed with no restart recovery. */
+    readonly storage?: ChangeStorage;
+    /** Exclusive consumer checkpoint. Requires the original storage and visibility scope. */
+    readonly after?: ChangeCursor | null;
+    /** Follow continuously (default), scan once then finish, or replay only the existing local log. */
+    readonly mode?: "follow" | "once" | "replay";
+    /** Reconciliation interval for a following reader. Defaults to 15 minutes. False disables the timer. */
+    readonly intervalMs?: UnbrandedNumber | false;
+    readonly signal?: AbortSignal;
+}
+
+export interface ChangeWebhookOptions extends Pick<WebhookReceiverOptions, "expectedToken" | "maxBodyBytes"> {
+    /** The receiver does not forward delivery headers or the webhook token to this callback. */
+    readonly onError?: (error: unknown) => void | Promise<void>;
+}
+
+/** A single reader. Breaking out of a for-await loop closes it. Each independent consumer needs its own feed. */
+export interface ChangeFeed extends AsyncIterableIterator<RecordChange, void, void> {
+    /** Refresh all eight collections. A failed scan publishes nothing. */
+    reconcile(): Promise<ChangeCheckpoint>;
+    /** Read the current local mirror and its matching cursor without contacting Clockify. */
+    snapshot(): Promise<ChangeSnapshot>;
+    /** Refresh a verified scope from the API. No payload fields are copied into the mirror. */
+    webhooks(options: ChangeWebhookOptions): SyncReceiver;
+    /** Abort scans, wake an idle iterator and wait for outstanding work. The caller owns the storage. */
+    close(): Promise<void>;
+    return(): Promise<IteratorResult<RecordChange, void>>;
+}

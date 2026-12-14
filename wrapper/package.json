@@ -407,6 +407,16 @@
         "default": "./dist/cjs/sync-postgres.js"
       }
     },
+    "./changes": {
+      "import": {
+        "types": "./dist/esm/changes.d.ts",
+        "default": "./dist/esm/changes.js"
+      },
+      "require": {
+        "types": "./dist/cjs/changes.d.ts",
+        "default": "./dist/cjs/changes.js"
+      }
+    },
     "./report-query": {
       "import": {
         "types": "./dist/esm/report-query.d.ts",

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
-import { isRecord } from "./internal/is-record.js";
+import { retryBusy, transaction } from "./internal/sqlite-transaction.js";
 import { validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { SyncRecord, SyncStorage } from "./sync.js";
 
@@ -17,36 +17,6 @@ const schema = `
         PRIMARY KEY (workspace_id, kind, id)
     ) STRICT, WITHOUT ROWID;
 `;
-
-// A failed BEGIN (including a transaction owned by the caller) must never trigger our ROLLBACK.
-// No transaction crosses an await. On a failed rollback the outcome is uncertain, so do not retry.
-function transaction<T>(db: DatabaseSync, begin: "BEGIN" | "BEGIN IMMEDIATE", run: () => T): T {
-    db.exec(begin);
-    try {
-        const result = run();
-        db.exec("COMMIT");
-        return result;
-    } catch (error) {
-        try {
-            db.exec("ROLLBACK");
-        } catch (rollback) {
-            throw new AggregateError([error, rollback], "Failed to roll back SQLite sync transaction.", { cause: error });
-        }
-        throw error;
-    }
-}
-
-// The low byte of an extended SQLite result code identifies its primary code (5 is SQLITE_BUSY).
-async function retryBusy<T>(run: () => T): Promise<T> {
-    for (let delay = 5; ; delay *= 2) {
-        try {
-            return run();
-        } catch (error) {
-            if (delay > 40 || !isRecord(error) || typeof error.errcode !== "number" || (error.errcode & 255) !== 5) throw error;
-            await new Promise<void>((resolve) => setTimeout(resolve, delay));
-        }
-    }
-}
 
 /**
  * Store workspace snapshots in the supplied node:sqlite connection. The caller opens and closes

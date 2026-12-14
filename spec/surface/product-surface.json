@@ -23,6 +23,7 @@
         ".",
         "./bulk",
         "./capabilities",
+        "./changes",
         "./compose",
         "./composed-fetch",
         "./create-client",

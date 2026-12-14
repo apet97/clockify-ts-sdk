@@ -67,6 +67,7 @@ See the [MCP host compatibility guide](https://github.com/apet97/clockify-ts-sdk
 - [Plan and apply](#plan-and-apply)
 - [Workspace testkit](#workspace-testkit)
 - [Workspace sync](#workspace-sync)
+- [Workspace change feed](#workspace-change-feed)
 - [Report queries](#report-queries)
 - [Domain types](#domain-types)
 - [Operation catalog](#operation-catalog)
@@ -1276,6 +1277,45 @@ try {
 ```
 
 See the [sync guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/sync.md) for PostgreSQL, verified webhook delivery, scheduled repair, and visibility limits.
+
+## Workspace change feed
+
+Use `ws.changes()` to follow the same eight collections as sync. A verified webhook triggers a fresh read.
+Periodic reconciliation catches missed changes. The first scan emits each visible record as a creation.
+Subsequent scans emit only observed changes, in local commit order. For a scheduled job, use
+`mode: "once"` with your workspace, saved cursor and checkpoint function.
+
+```ts
+import { DatabaseSync } from "node:sqlite";
+import type { ChangeCursor, Workspace } from "@apet97/clockify115-sdk";
+import { createSQLiteChangeStore } from "@apet97/clockify115-sdk/changes";
+
+async function checkBillableEdits(
+    ws: Workspace,
+    after: ChangeCursor | null,
+    saveCursor: (cursor: ChangeCursor) => Promise<void>,
+) {
+    const db = new DatabaseSync("changes.sqlite");
+    try {
+        const storage = createSQLiteChangeStore(db, "reporting-owner");
+        for await (const change of ws.changes({ storage, mode: "once", after })) {
+            if (change.kind === "timeEntries" && change.type === "updated" &&
+                change.before.billable !== change.after.billable) {
+                console.log("Billable status changed at sequence", change.cursor.sequence);
+            }
+            await saveCursor(change.cursor);
+        }
+    } finally {
+        db.close();
+    }
+}
+```
+
+Supply the last saved cursor or `null` for a new consumer. In production, save the cursor together with the
+work it acknowledges. Give each credential and visibility boundary its own storage scope. A removal
+means the record left the caller's visible data. Changes between reads can go unseen.
+See the [feed guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/changes.md) and
+[offline restart example](../examples/changes.mjs).
 
 ## Report queries
 
