@@ -44,6 +44,16 @@ describe("intent references from a command or assistant", () => {
             .rejects.toMatchObject({ kind: "ambiguous", candidates: [{ id: "a" }, { id: "b" }] });
     });
 
+    it("finds equivalent spellings even when a remote filter compares code points literally", async () => {
+        const tags = [{ id: "a", name: "Cafe\u0301" }, { id: "plain", name: "Work" }];
+        const list = async ({ name }: { name?: string }) => tags.filter(row => !name || row.name.includes(name));
+        const api = client({ tags: { list } });
+        await expect(resolveIntentRef(api, workspace, { kind: "tag", value: " Work " })).resolves.toMatchObject({ id: "plain" });
+        await expect(resolveIntentRef(api, workspace, { kind: "tag", name: " Café " })).resolves.toMatchObject({ id: "a" });
+        tags.push({ id: "b", name: "Café" });
+        await expect(resolveIntentRef(api, workspace, { kind: "tag", name: "Café" })).rejects.toMatchObject({ kind: "ambiguous" });
+    });
+
     it("preserves Last-Page through expense category envelopes and sends policy page numbers as strings", async () => {
         const categories = vi.fn(({ page: n }: { page: number }) => n === 1
             ? page({ categories: [{ id: "old", name: "Train tickets" }] }, false)

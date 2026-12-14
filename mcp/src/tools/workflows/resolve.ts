@@ -632,7 +632,7 @@ async function lookup(
     ctx: Context, input: IntentLookup, allowMissing = false,
 ): Promise<ResolvedIntentRef | undefined> {
     try {
-        return await resolveIntentRef(ctx.client, ctx.workspaceId, { ...input, includeArchived: true });
+        return await resolveIntentRef(ctx.client, ctx.workspaceId, input);
     } catch (error) {
         if (!(error instanceof IntentResolutionError)) throw error;
         if (error.cause instanceof RepeatedPageError) throw error.cause;
@@ -642,6 +642,11 @@ async function lookup(
             throw new AmbiguousNameError(label, value, error.candidates.map((item) => ref(label, item)));
         }
         if (error.kind === "not-found") {
+            if (allowMissing && error.candidates.length) {
+                throw new GuidedError("invalid_request", `Only archived ${label} records match this name.`, {
+                    hint: "Choose an active record by ID or use a different name.", retryable: false,
+                });
+            }
             if (allowMissing) return undefined;
             const message = `no ${label} named ${JSON.stringify(value)} (not found); pass a 24-character id or an exact name`;
             if (input.kind === "project") {

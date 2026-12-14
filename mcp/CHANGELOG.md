@@ -16,7 +16,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 - This release requires SDK 0.14.x. Install the new peer version before upgrading.
 - `clockify_status` gives a shorter set of access examples. Use `clockify_doctor` for all examples. Both use SDK decisions. Unknown access stays out of `can` and `cannot`, and admin status can be null. Cached switches do not justify a grant.
-- Name resolution uses SDK intents. Incomplete searches, unverified IDs and historical task names without a current match no longer select a write target. A failed client creation cannot redirect a task to a namesake project under another client.
+- Name resolution uses SDK intents. Archived names no longer select a record. A work package with only archived matches asks for a different name or an active ID. Incomplete searches, unverified IDs and historical task names without a current match no longer select a write target. A failed client creation cannot redirect a task to a namesake project under another client.
 
 ### Fixed
 

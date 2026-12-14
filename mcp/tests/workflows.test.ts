@@ -457,6 +457,31 @@ describe("workflow tools", () => {
         expect(ctx.state.projects).toHaveLength(1);
     });
 
+    it("reuses an active project and an equivalent Unicode tag without creating namesakes", async () => {
+        const ctx = fakeContext({
+            projects: [{ id: "old", name: "Roadmap", archived: true }, { id: "current", name: "Roadmap" }],
+            tags: [{ id: "shared", name: "Cafe\u0301" }],
+        });
+        const result = parse(await createWorkPackage(ctx, { project: "Roadmap", tag: "Café" }));
+        expect(result).toMatchObject({ ids: { projectId: "current" }, changed: {
+            reused: [{ id: "current" }, { id: "shared" }],
+        } });
+        expect(ctx.state.tags).toHaveLength(1);
+        expect(ctx.state.projectCreateRequests).toHaveLength(0);
+    });
+
+    it("asks for a choice when the only matching project is archived", async () => {
+        const ctx = fakeContext({ projects: [{ id: "old", name: "Roadmap", archived: true }] });
+        const client = await connect(ctx);
+        const result = parse(await client.callTool({
+            name: "clockify_create_work_package", arguments: { project: "Roadmap", task: "Follow-up" },
+        }));
+        expect(result.ok).toBe(false);
+        expect(JSON.stringify(result)).toMatch(/archived/i);
+        expect(ctx.state.tasks).toHaveLength(0);
+        expect(ctx.state.projectCreateRequests).toHaveLength(0);
+    });
+
     it("create_work_package filters clients by name before creating", async () => {
         const ctx = fakeContext({
             clients: [{ id: "c-existing", name: "Acme" }],

@@ -100,18 +100,22 @@ function request(
     client: ClockifyApiClient, workspaceId: string, input: IntentLookup, name: string, page: number,
 ): PromiseLike<readonly unknown[]> {
     const base = { workspaceId, page, "page-size": 200 };
+    // A literal substring filter can hide canonical equivalents (e.g.
+    // a single accented character vs. a letter and combining mark).
+    const trimmed = name.trim();
+    const filter = /^[ -~]*$/.test(trimmed) ? { name: trimmed } : {};
     switch (input.kind) {
         // The server's name filter excludes email-only matches. Read both possible keys
         // before deciding a string like "sam@example.org" identifies a unique user.
-        case "user": return client.users.list({ ...base, ...(!name.includes("@") && { name }), "include-roles": false });
-        case "client": return client.clients.list({ ...base, name });
-        case "tag": return client.tags.list({ ...base, name });
+        case "user": return client.users.list({ ...base, ...(!name.includes("@") && filter), "include-roles": false });
+        case "client": return client.clients.list({ ...base, ...filter });
+        case "tag": return client.tags.list({ ...base, ...filter });
         case "category": return mapPage(client.expenseCategories.list(base), categoryItems);
         case "policy": return client.timeOffPolicies.list({ ...base, page: String(page) });
-        case "project": return client.projects.list({ ...base, name, ...(input.clientId && { clients: [input.clientId] }) });
+        case "project": return client.projects.list({ ...base, ...filter, ...(input.clientId && { clients: [input.clientId] }) });
         case "task": return input.projectId === undefined
             ? client.projects.list({ ...base, hydrated: true, archived: false })
-            : client.tasks.list({ ...base, name, projectId: input.projectId });
+            : client.tasks.list({ ...base, ...filter, projectId: input.projectId });
     }
 }
 
@@ -155,6 +159,19 @@ export async function resolveIntentRef(
     const seen = new Set<string>();
     let scanned = 0;
     let found: Row | undefined;
+    const archived = new Map<string, { id: string; name: string }>();
+    function select(rows: Row[], source?: "project") {
+        // A literal upsert must distinguish an absent name from one that
+        // exists only in the archive. An active match still takes priority.
+        if (!includeArchived && input.name !== undefined) {
+            for (const row of rows) {
+                if (row.archived && matches(kind, [row], wanted, { includeArchived: true }).length) {
+                    archived.set(row.id, { id: row.id, name: row.name });
+                }
+            }
+        }
+        return matches(kind, rows, wanted, { includeArchived, ...(source && { source }) })[0];
+    }
     try {
         const results = iterPages(
             ({ page }: { page: number }) => request(client, workspaceId, input, name, page),
@@ -186,7 +203,7 @@ export async function resolveIntentRef(
                 else if (clientId === undefined || row.clientId === clientId) rows.push(row);
                 else if (row.clientId === undefined && matches(kind, [row], wanted, { includeArchived }).length) incomplete(kind, "scope");
             }
-            [found] = matches(kind, rows, wanted, { includeArchived });
+            found = select(rows);
         }
     } catch (cause) {
         if (cause instanceof RepeatedPageError) throw new IntentResolutionError("incomplete", kind, [], { cause, reason: "partial" });
@@ -199,14 +216,14 @@ export async function resolveIntentRef(
                 throw new IntentResolutionError("incomplete", kind, [], { cause, source: "project", reason: "access", fallbackError: error });
             });
             if (!tasks) throw new IntentResolutionError("incomplete", kind, [], { cause, reason: "access", refused });
-            [found] = matches(kind, [...tasks], wanted, { includeArchived, source: "project" });
+            found = select([...tasks], "project");
         } else if (kind === "user") {
             const self = named("user", scoped("user", await readIntentDetail("user", client.users.getCurrentUser()), workspaceId));
             [found] = matches(kind, self ? [self] : [], wanted);
             if (!found) throw new IntentResolutionError("incomplete", kind, [], { cause, reason: "access" });
         } else throw cause;
     }
-    if (!found) throw new IntentResolutionError("not-found", kind);
+    if (!found) throw new IntentResolutionError("not-found", kind, [...archived.values()]);
     const parent = across && typeof found.projectId === "string" ? found.projectId : projectId;
     return { id: found.id, record: found, ...(parent && { projectId: parent }) };
 }

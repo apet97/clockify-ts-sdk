@@ -27,6 +27,14 @@ try {
 Use the read-only resolver when you need an ID for a separate call. The CLI and MCP adapters
 share this search. A `value` that looks like a Clockify ID passes through without a read.
 A `name` always means a literal name, including a string of 24 hexadecimal characters.
+The resolver trims the search term. It compares Unicode spellings locally so a literal
+server filter cannot hide an equivalent accent. Two matching IDs require a choice.
+
+Names skip returned archives by default. With `includeArchived: true` an archive
+returned by the list can also match. The option does not expand a server’s list.
+When a literal name matches only archived records in the results, the default
+lookup reports `not-found` with those candidates. The MCP work package stops
+before creating or reusing that name. Choose an active record by ID or another name.
 
 ```ts
 import { resolveIntentRef } from "@apet97/clockify115-sdk/intents";
