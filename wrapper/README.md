@@ -1164,9 +1164,18 @@ const ws = await client.workspace(workspaceId).withSettings("member");
 const decision = ws.can("invoices.list");
 const snapshot = ws.capabilities();
 console.log(decision.status, decision.evidence, Object.keys(snapshot).length);
+if (decision.status === "unknown") console.log(decision.match.blockedSettings);
+if (decision.requiredPlan) console.log(decision.requiredPlan, decision.recovery);
 ```
 
+A missing plan feature returns `restricted` with `evidence: "documented"`. Trial observations apply to Pro and to the same features on Enterprise. A region selects the endpoint. Each action ignores only settings with four-role comparison evidence. Look in `decision.match` for the observation, plan and settings behind a result.
+
 Missing evidence returns `unknown`. Use `withContext` for an offline context and pass entity state when an action depends on it. The [capabilities guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/capabilities.md) covers settings, roles, historical cases and the [runnable example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/capabilities.mjs).
+
+Different callers can see different workspace settings. If you change the role or replace a
+known user ID on a workspace returned by `withSettings`, supply the other caller's own
+settings, ID and role-specific facts for comparisons. For planning, applying and intents,
+use that caller’s client. A context override cannot switch the credential.
 
 For a project entry, distinguish a taskless request from a task whose status is known. This example checks a completed time entry against the current settings without sending a write.
 
@@ -1179,6 +1188,11 @@ const permission = ws.can("timeEntries.create", {
 });
 console.log(permission.status, permission.reason, permission.source);
 ```
+
+On a workspace with [Force timer](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/capabilities.md#force-timer),
+`timeEntries.create` with `mode: "timer"` has separate controls for the current UTC second
+(`timerStart: "current"`) and a start 65 seconds earlier (`timerStart: "backdated"`).
+Omit the hint for other offsets. The `timeEntries.startTimer` method sends a bulk replacement.
 
 For measured private projects, also supply `projectMember`. On report requests the selected `measure` and `subject` can change the outcome. A different cutoff, missing task status or untested combination can leave the answer unknown.
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The locked, archived and required-custom-fields scenarios now return their recorded settings without extra defaults from the older role matrix. A partial mixture of the two profiles cannot establish permissions with SDK 0.12.
+
 ## [0.4.0] — 2026-12-13
 
 - Replay six observed lock schedules and four report rounding profiles through the workspace seeder.
