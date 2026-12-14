@@ -264,10 +264,13 @@ test("only an earlier verified read or edit can confirm a DELETE target", async 
     denied.rows[4] = { ...remove, status: 400, response: { code: 501 } };
     const [control] = entryReceipts(denied, actionFor);
     assert.equal(control.status, 400);
+    const missingConfirmation = [];
     for (const run of [history(), history(read), denied, history(memberRead), history(read, otherEdit),
         history(read, memberRead), history(read, refusedEdit), history(read, mark)]) {
-        await Array.fromAsync(compareRecording({ run, model, actionFor }));
+        const last = (await Array.fromAsync(compareRecording({ run, model, actionFor }))).at(-1);
+        missingConfirmation.push(last.results.http === "unconfirmed-owner-delete");
     }
+    assert.deepEqual(missingConfirmation, [true, false, false, true, true, false, false, true]);
     const confirmation = { method: "GET", status: 200, entry };
     assert.deepEqual(observed, [undefined, confirmation, confirmation, undefined, undefined, confirmation, confirmation, undefined]);
 });
@@ -1098,6 +1101,7 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
     const rendered = updateDocumentation(text, report);
     assert.match(rendered, /2\/3 \(66\.67%\).*1\/2 \(50\.00%\)/);
     assert.match(rendered, /1 had no HTTP prediction/);
+    assert.ok(rendered.includes("| No earlier workspace read | 1 | [Row 0](../" + cassette + ") |"));
     assert.match(rendered, /\x60projects\.create\x60 \| 2 \| 2\/2 \(100\.00%\) \| 1\/2 \(50\.00%\)/);
     assert.match(rendered, /\x60workspaces\.get\x60 \| 1 \| 0\/1 \(0\.00%\) \| —/);
     assert.match(rendered, /Disagreements affected 1 HTTP/);

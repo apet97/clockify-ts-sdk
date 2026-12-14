@@ -934,7 +934,8 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                     if (project.id !== params.projectId || project.clientId !== "redacted" ||
                         project.workspaceId !== workspaceId || !workspace.unlinked.has(project.id) ||
                         workspace.unlinked.get(project.id) !== project.name) return project;
-                    const { clientId: _masked, ...fresh } = project;
+                    const fresh = { ...project };
+                    delete fresh.clientId;
                     return fresh;
                 });
             }
@@ -984,6 +985,12 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 prediction = model.predictClockifyResponse(action, { ...context, entity: { subject, project: false, billable: false } });
             } else {
                 prediction = model.predictClockifyRequest(request, wire);
+                // Diagnose a gap using only the history available at dispatch.
+                // A confirmation alone would not guarantee a match.
+                if (prediction.status === "unknown" && action === "timeEntries.delete" && role === "owner" &&
+                    !wire.entryReceipt && seed.entries.some(entry => entry.id === params.timeEntryId)) {
+                    unmodeled = "unconfirmed-owner-delete";
+                }
             }
             // Never let the emulator's built-in USD workspace or role fixtures
             // supply facts missing from the earlier calls in this recording.

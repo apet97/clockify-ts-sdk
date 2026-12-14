@@ -275,6 +275,20 @@ const agreement = ({ matched, compared }) => rate(matched, compared);
 const countLabel = (n, name, suffix = "s") => n.toLocaleString("en-US") + " " + name + (n === 1 ? "" : suffix);
 const first = "<!-- emulator-agreement:start -->";
 const last = "<!-- emulator-agreement:end -->";
+const missingHttp = {
+    "no-prior-workspace-snapshot": "No earlier workspace read",
+    "no-historical-rule": "Historical case without a measured outcome",
+    "no-matching-context": "No matching role, settings and target",
+    "unmodeled-request-or-target": "Request or target outside the model",
+    "missing-or-conflicting-request-facts": "Missing or contradictory request facts",
+    "unconfirmed-owner-delete": "Owner deletion without a current owner read or edit of the entry",
+    "weekly-actor-not-established": "Weekly report without a verified caller",
+    "weekly-request-not-modeled": "Unmeasured weekly report request",
+    "no-http-prediction": "No established HTTP status",
+    "prerequisite-missing": "Missing prerequisite",
+    "no-response": "No HTTP reply",
+};
+
 export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
     visibilitySources = [], disagreements = [], reportFields }) {
     const start = text.indexOf(first), end = text.indexOf(last);
@@ -295,11 +309,16 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         "", "Of " + totals.responses.toLocaleString("en-US") + " recorded HTTP replies, " +
         unknown.toLocaleString("en-US") + " had no HTTP prediction. A further " +
         countLabel(totals.rows - totals.responses, "row") + " had no reply or a missing prerequisite.");
-    const missingActor = omitted.http["weekly-actor-not-established"]?.count ?? 0;
-    const missingShape = omitted.http["weekly-request-not-modeled"]?.count ?? 0;
-    const gaps = [missingActor && "a verified actor for " + countLabel(missingActor, "row"),
-        missingShape && "a modeled request shape for " + countLabel(missingShape, "row")].filter(Boolean);
-    if (gaps.length) table.push("", "Among the abstentions, the weekly report predictor lacked " + gaps.join(" and ") + ".");
+    if (Object.keys(omitted.http).length) {
+        table.push("", "The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.", "",
+            "| Missing evidence or response | Rows | Example |",
+            "|---|---:|---|");
+        for (const [reason, { count, example }] of Object.entries(omitted.http).sort((a, b) => b[1].count - a[1].count)) {
+            const [file, index] = example.split("#rows/");
+            table.push("| " + [missingHttp[reason] ?? reason, count.toLocaleString("en-US"),
+                "[Row " + index + "](../" + file + ")"].join(" | ") + " |");
+        }
+    }
     const misses = (key) => totals[key].compared - totals[key].matched;
     if (metrics.some(misses)) table.push("", "Disagreements affected " + countLabel(misses("http"), "HTTP prediction") +
         ", " + countLabel(misses("support"), "support outcome") + ", " + countLabel(misses("code"), "numeric code") +
