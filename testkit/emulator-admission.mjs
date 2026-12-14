@@ -4,6 +4,7 @@ import { conflictingCaller, outsideTaskControls, timerStartAt } from "./emulator
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
+import { categoryFacts } from "./emulator-categories.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { modeledWebhookInput } from "./emulator-webhooks.mjs";
 
@@ -512,7 +513,7 @@ function summaryInput(body) {
 
 const simpleReads = new Set([
     "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
-    "expenses.list", "expenseCategories.list",
+    "expenses.list",
     "invoices.list", "invoices.filter", "invoiceSettings.get", "timeOff.list", "timeOffPolicies.list", "holidays.list",
     "sharedReports.list", "templateDeprecated.getTemplates", "reports.attendance", "expenseReport.generateDetailedReportV1",
     "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
@@ -557,9 +558,9 @@ function requestFacts({ action, params }, request, ctx) {
         if (body.isPublic === true) return grant;
         return;
     }
-    if (["clients", "tags", "expenseCategories"].includes(resource)) {
-        if (action === "expenseCategories.create") return nonempty(body.name) ? {} : undefined;
-        const id = params.tagId ?? params.clientId ?? params.categoryId ?? params.expenseCategoryId;
+    if (resource === "expenseCategories") return categoryFacts(verb, params.categoryId, query, body, seed);
+    if (["clients", "tags"].includes(resource)) {
+        const id = params.tagId ?? params.clientId;
         const record = byId(seed, resource, id);
         if (verb === "update" && !nonempty(body.name)) return;
         return typeof record?.archived === "boolean" ? { archived: record.archived } : undefined;

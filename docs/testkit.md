@@ -74,6 +74,12 @@ Weekly report admission uses the measured seven-day range with an inclusive end 
 
 The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
 
+### Expense categories
+
+The emulator models name-only category creation and renaming. Archive a category before deleting it. A category with a unit price, a reference from a saved expense or an unconfirmed state falls outside those controls. A refusal leaves the category unchanged.
+
+Use `seed.expenseCategories` to add records with an ID, name and explicit archive flag. Lists return `{ count, categories }`. The first page supports prefix filters and separate active and archived results when all matches fit. Ambiguous name matches, later pages and restoring an archived category return the local 501 response. See the [recorded workflow](../scripts/live/elevation-finance.mjs).
+
 ### Custom field workflows
 
 Use a fresh emulator to exercise one field at a time. The [field tests](../testkit/test/emulator-fields.test.mjs) cover workspace creation, renaming, deletion, project reads, overrides and role refusals. A non-owner can read a public project's optional text field yet receive HTTP 403 when editing it. A project manager's roster must include the project assignments, even if the list is empty.

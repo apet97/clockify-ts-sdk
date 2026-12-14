@@ -192,7 +192,8 @@ function remember(state, action, row, run, index) {
         for (const key of request.query["time-entry-ids"] ?? []) remove(key);
         return;
     }
-    const data = action === "webhooks.list" ? response?.webhooks :
+    const data = action === "expenseCategories.list" ? response?.categories :
+        action === "webhooks.list" ? response?.webhooks :
         action === "sharedReports.list" ? response?.reports : response;
     for (const item of Array.isArray(data) ? data : [data]) {
         // A lagging list response must not reintroduce a confirmed deletion
@@ -458,6 +459,7 @@ function entityFor(state, action, { entity, role, settings: label }, settings, r
 }
 
 const mutationFields = {
+    expenseCategories: ["name", "workspaceId", "archived"],
     projects: ["name", "archived", "public", "billable", "clientId", "template", "duration"],
     clients: ["name", "archived"], tags: ["name", "archived"], tasks: ["name", "status", "projectId", "billable", "duration"],
     timeEntries: ["userId", "description", "type", "billable", "projectId", "taskId", "tagIds", "isLocked",
@@ -473,8 +475,7 @@ async function transport(model, action, request, context) {
     if (!context.userId || conflictingCaller(context.seed.users, context.userId, context.role, context.workspaceId)) {
         return { reason: "actor-not-established" };
     }
-    const { expenseCategories: _unused, ...seed } = context.seed;
-    const emulator = model.createClockifyEmulator({ ...context, seed, rateLimit: false });
+    const emulator = model.createClockifyEmulator({ ...context, rateLimit: false });
     const params = new URLSearchParams();
     for (const [key, values] of Object.entries(request.query)) {
         for (const value of Array.isArray(values) ? values : [values]) params.append(key, value);
@@ -491,7 +492,7 @@ async function transport(model, action, request, context) {
     const requestLog = emulator.requests.at(-1);
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
     const compareBody = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany" ||
-        action.startsWith("customFields.");
+        action === "expenseCategories.list" || action.startsWith("customFields.");
     const text = ok(response.status) && compareBody ? await response.text() : "";
     return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null,
         entryReceiptSource: requestLog.entryReceiptSource,
@@ -514,14 +515,23 @@ function reportDifferences(action, trial, row) {
 }
 
 function fieldDifferences(action, predicted, observed) {
-    if (action === "customFields.listForWorkspace" || action === "customFields.listForProject") {
+    const categories = action === "expenseCategories.list";
+    if (categories || action === "customFields.listForWorkspace" || action === "customFields.listForProject") {
+        if (categories) {
+            // A page count by itself doesn't identify the initial local categories.
+            if (!Array.isArray(observed?.categories)) return;
+            if (Number.isInteger(observed.count) && predicted?.count !== observed.count) return ["count"];
+            observed = observed.categories;
+            predicted = predicted?.categories;
+        }
         if (!Array.isArray(observed) || observed.some(row => !id(row?.id))) return;
         if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["length"];
-        if (!observed.length) return;
+        if (!observed.length) return categories ? [] : undefined;
         const items = new Map(predicted.map(item => [item.id, item]));
         if (observed.some(item => !items.has(item.id))) return ["id"];
         const differences = observed.flatMap(item =>
-            fieldDifferences("customFields.updateForWorkspace", items.get(item.id), item) ?? []);
+            fieldDifferences(categories ? "expenseCategories.update" : "customFields.updateForWorkspace",
+                items.get(item.id), item) ?? []);
         return [...new Set(differences)];
     }
     if (action === "timeEntries.startTimer" || action === "timeEntries.deleteMany") {
@@ -534,9 +544,10 @@ function fieldDifferences(action, predicted, observed) {
         return [...new Set(differences)];
     }
     const [family, verb] = action.split(".");
-    if (!record(observed) || (family !== "customFields" &&
+    if (!record(observed) || (family !== "customFields" && action !== "expenseCategories.archive" &&
         !["create", "createForUser", "duplicate", "update", "updateForUser", "updateToken"].includes(verb))) return;
-    const names = action === "projects.create" ? [...mutationFields.projects, "memberships"] :
+    const names = family === "expenseCategories" && verb !== "create" ? [...mutationFields.expenseCategories, "id"] :
+        action === "projects.create" ? [...mutationFields.projects, "memberships"] :
         family === "customFields" && verb !== "createForWorkspace" ? [...mutationFields.customFields, "id"] : mutationFields[family];
     if (!names) return;
     const read = (item, key) => {

@@ -19,6 +19,7 @@ const routes = [
     ["users.filterWorkspaceUsers", "POST", "/users/info"],
     ["users.findUserTeamManagers", "GET", "/users/{userId}/managers"],
     ["webhooks.list", "GET", "/webhooks"],
+    ["expenseCategories.list", "GET", "/expenses/categories"],
     ["projects.create", "POST", "/projects"],
     ["projects.list", "GET", "/projects"],
     ["projects.get", "GET", "/projects/{projectId}"],
@@ -298,6 +299,27 @@ test("the field benchmark checks the stored requirement and the prior list targe
     assert.deepEqual(rows[2].differingFields, ["required"]);
     assert.deepEqual(rows[3].differingFields, ["id"]);
     assert.doesNotMatch(JSON.stringify(rows), /Internal label|generated/);
+});
+
+test("category lists check counts and saved names without seeding their own responses", async () => {
+    const category = { id: project, workspaceId, archived: false, name: "Mileage" };
+    const response = { count: 1, categories: [category] };
+    const page = call("expenseCategories.list", { response });
+    const seen = [];
+    const rows = await collect([snapshot, roster, page, page], { model: {
+        createClockifyEmulator({ seed }) {
+            seen.push(seed.expenseCategories.map(item => item.name));
+            const result = seen.length === 1 ? { ...response, count: 0 }
+                : { ...response, categories: [{ ...category, name: "Old name" }] };
+            return { requests: [{ action: "expenseCategories.list", source }], fetch: async () => Response.json(
+                result, { headers: { "X-Clockify-Emulator": "observed" } },
+            ) };
+        },
+    } });
+    assert.deepEqual(seen, [[], ["Mileage"]]);
+    assert.deepEqual(rows[2].differingFields, ["count"]);
+    assert.deepEqual(rows[3].differingFields, ["name"]);
+    assert.doesNotMatch(JSON.stringify(rows), /Mileage|Old name/);
 });
 
 test("wire fields are checked even when HTTP matches, with no fabricated redacted values", async () => {

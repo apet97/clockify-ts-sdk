@@ -75,6 +75,7 @@ export interface EmulatorSeed extends WorkspaceSeed {
     readonly users?: readonly (EmulatorRow & { id: UserId })[];
     readonly approvals?: readonly (EmulatorRow & { id: string })[];
     readonly expenses?: readonly (EmulatorRow & { id: string })[];
+    readonly expenseCategories?: readonly (EmulatorRow & { id: string; name: string; archived: boolean })[];
     readonly invoices?: readonly (EmulatorRow & { id: string })[];
     readonly webhooks?: readonly (EmulatorRow & { id: string })[];
     readonly groups?: readonly (EmulatorRow & { id: string; name: string; userIds: readonly UserId[] })[];
@@ -167,7 +168,7 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     readonly recordedSettings?: "0.11";
     readonly scope: EmulatorScope;
     readonly state: SeededWorkspace["state"] & {
-        tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[]; groups: EmulatorRow[]; sharedReports: EmulatorRow[];
+        tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[]; expenseCategories: EmulatorRow[]; groups: EmulatorRow[]; sharedReports: EmulatorRow[];
     };
     readonly requests: Array<MockRequest & {
         action: string; at: number; role: SeedRole; userId: UserId; kind: "observed" | "unknown" | "synthetic"; source?: string;
