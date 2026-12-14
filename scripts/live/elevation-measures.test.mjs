@@ -74,6 +74,22 @@ function sandbox(mode, tamper, comparison = false) {
             return Response.json(value, { status });
         };
         const key = url.pathname.split("/").at(-1);
+        if (row.case === "measure-source-total") {
+            assert.equal(role, "owner");
+            assert.equal(op.name, "reports.detailed");
+            assert.equal(dataSent.amountShown, "EARNED");
+            assert.equal(dataSent.users, undefined);
+            assert.deepEqual(dataSent.projects, { ids: [projectId], contains: "CONTAINS" });
+            const timeentries = [...entries.values()].map(entry => ({
+                ...entry, _id: entry.id, type: "REGULAR", isLocked: false,
+                timeInterval: { ...entry.timeInterval, duration: 3600 },
+            }));
+            if (mode === "held-out-substitution" && rows.filter(r => r.case === "measure-source-total").length === 2) {
+                timeentries[0].userId = actor("member");
+            }
+            return respond({ timeentries, totals: [{ totalTime: entries.size * 3600,
+                totalBillableTime: entries.size * 3600, entriesCount: entries.size }] });
+        }
         if (op.name.startsWith("reports.")) {
             const selected = dataSent.users.ids[0];
             assert.deepEqual(dataSent.projects, { ids: [projectId], contains: "CONTAINS" });
@@ -129,6 +145,10 @@ function sandbox(mode, tamper, comparison = false) {
                 return respond(project, 201);
             case "projects.get":
                 assert.equal(key, projectId);
+                if (entries.size === 1 && !delayed && ["held-out-stalled", "held-out-substitution"].includes(mode)) {
+                    return respond({ ...project, duration: "PT0S" });
+                }
+                if (entries.size > 1 && mode === "held-out-stalled") delayed = true;
                 if (entries.size === 2 && !delayed && mode === "held-out-late") {
                     delayed = true;
                     return respond({ ...project, duration: "PT1H" });
@@ -412,5 +432,23 @@ test("a report total that changes again before the next write cannot confirm set
     assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 1);
     assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 1);
     assert.ok(!rows.some(row => row.action?.startsWith("reports.")));
+    clean();
+});
+
+test("a stalled project total is checked against the saved entry and two billable totals", async () => {
+    const { run, rows, clean } = sandbox("held-out-stalled");
+    await run();
+    assert.equal(rows.filter(row => row.case === "measure-source-total").length, 2);
+    assert.equal(rows.filter(row => row.case === "probe").length, 96);
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 4);
+    clean();
+});
+
+test("a second report for another user cannot confirm the fixture even if its seconds agree", async () => {
+    const { run, rows, clean } = sandbox("held-out-substitution");
+    await assert.rejects(run(), /changed_measure_source/);
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 1);
+    assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 1);
+    assert.equal(rows.filter(row => row.case === "probe").length, 0);
     clean();
 });
