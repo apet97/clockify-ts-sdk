@@ -1,5 +1,7 @@
 # Documentation
 
+Search the [operation behavior reference](https://apet97.github.io/clockify-ts-sdk/behavior/) by SDK method, path or operation ID. Select a role and settings profile to see which requests succeeded, which were refused and where the evidence ends. Each result links to the recorded request.
+
 Start with the guide for the package you use:
 
 - [SDK](../wrapper/README.md): install, authentication, pagination, errors, webhooks.

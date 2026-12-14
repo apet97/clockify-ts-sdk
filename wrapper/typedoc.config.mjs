@@ -23,6 +23,7 @@ export default {
     skipErrorChecking: true,
     hideGenerator: false,
     navigationLinks: {
+        "Behavior reference": "https://apet97.github.io/clockify-ts-sdk/behavior/",
         GitHub: "https://github.com/apet97/clockify-ts-sdk",
         npm: "https://www.npmjs.com/package/@apet97/clockify115-sdk",
     },
