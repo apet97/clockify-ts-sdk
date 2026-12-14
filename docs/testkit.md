@@ -94,6 +94,43 @@ The emulator models name-only category creation and renaming. Archive a category
 
 Use `seed.expenseCategories` to add records with an ID, name and explicit archive flag. Lists return `{ count, categories }`. The first page supports prefix filters and separate active and archived results when all matches fit. Ambiguous name matches, later pages and restoring an archived category return the local 501 response. See the [recorded workflow](../scripts/live/elevation-finance.mjs).
 
+### Empty draft invoices
+
+The [finance probes](../scripts/live/elevation-finance.mjs) used an active client without contact details, one workspace currency (USD) and a zero-value `UNSENT` draft. The owner could read the draft, add a note and delete it. Both managers and the member received HTTP 403 with code 501. All requests in this example stay in memory.
+
+```js
+import assert from "node:assert/strict";
+import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
+import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
+
+const local = createClockifyEmulator({ rateLimit: false });
+const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPolicy: false })
+    .workspace(local.workspaceId);
+const { id: clientId } = await ws.clients.create({ name: "Drafts" });
+const header = {
+    clientId, currency: "USD", number: "INV-01",
+    issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z",
+};
+const { id: invoiceId } = await ws.invoices.create(header);
+const draft = await ws.invoices.get({ invoiceId });
+assert.equal(draft.status, "UNSENT");
+assert.equal(draft.amount, 0);
+assert.equal(draft.paid, null);
+assert.deepEqual(await ws.invoicePayments.list({ invoiceId, "page-size": 5 }), []);
+await ws.invoices.updateStatus({ invoiceId, invoiceStatus: "UNSENT" });
+await ws.invoices.update({ invoiceId, ...header, note: "Local review" });
+assert.equal((await ws.invoices.get({ invoiceId })).note, "Local review");
+await ws.invoices.delete({ invoiceId });
+const page = await ws.invoices.filter({
+    page: 1, pageSize: 1, clients: { contains: "CONTAINS", ids: [clientId], status: "ACTIVE" },
+});
+assert.deepEqual(page, { total: 0, invoices: [] });
+```
+
+Use a unique number and whole UTC seconds. The recorded dates are seven days and ten minutes apart. Repeat the exact header on the first note edit. The local emulator echoes the dates and note from the request. The recorder omits those fields and the number, so the agreement report excludes incomplete writes from HTTP transport comparisons.
+
+The [empty-draft checks](../spec/evidence/cassettes/elevation/capabilities-finance-empty-20261213060310573.json) confirmed `items: []`, no imported time or expenses and an empty payments page. A missing item list cannot establish an empty draft. The only status request repeats `UNSENT`. General invoice lists, nonempty results, line items, exports, payment writes and status changes have no simulated success. No invoice is sent.
+
 ### Custom field workflows
 
 Use a fresh emulator to exercise one field at a time. The [field tests](../testkit/test/emulator-fields.test.mjs) cover workspace creation, renaming, deletion, project reads, overrides and role refusals. A non-owner can read a public project's optional text field yet receive HTTP 403 when editing it. A project manager's roster must include the project assignments, even if the list is empty.

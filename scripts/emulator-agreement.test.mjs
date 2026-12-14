@@ -22,6 +22,11 @@ const routes = [
     ["expenseCategories.list", "GET", "/expenses/categories"],
     ["scheduling.list", "GET", "/scheduling/assignments/all"],
     ["scheduling.createRecurring", "POST", "/scheduling/assignments/recurring"],
+    ["clients.create", "POST", "/clients"],
+    ["invoices.filter", "POST", "/invoices/info"],
+    ["invoices.get", "GET", "/invoices/{invoiceId}"],
+    ["invoicePayments.list", "GET", "/invoices/{invoiceId}/payments"],
+    ["invoiceItems.create", "POST", "/invoices/{invoiceId}/items"],
     ["projects.create", "POST", "/projects"],
     ["projects.list", "GET", "/projects"],
     ["projects.get", "GET", "/projects/{projectId}"],
@@ -57,7 +62,7 @@ const largeProfile = { forceDescription: false,
 function call(action, overrides = {}) {
     const { method, path, operationId } = routes.find(route => route.operationId === action);
     const request = { path: path.replace("{workspaceId}", workspaceId).replace("{projectId}", project)
-        .replace("{userId}", actor).replace("{sharedReportId}", project), query: {} };
+        .replace("{userId}", actor).replace("{sharedReportId}", project).replace("{invoiceId}", project), query: {} };
     return { method, path, operationId, request, settings: "before", plan: "TRIAL", role: "owner",
         region: "global", tokenType: "apiKey", case: "probe", status: 200, response: null, ...overrides };
 }
@@ -340,6 +345,64 @@ test("category lists check counts and saved names without seeding their own resp
     assert.deepEqual(rows[2].differingFields, ["count"]);
     assert.deepEqual(rows[3].differingFields, ["name"]);
     assert.doesNotMatch(JSON.stringify(rows), /Mileage|Old name/);
+});
+
+test("invoice reads check paid, items and the payments page against prior evidence only", async () => {
+    const currencyId = "4".padStart(24, "0");
+    const workspace = call("workspaces.get", { response: {
+        ...snapshot.response, featureSubscriptionType: "TRIAL", currencies: [{ id: currencyId, code: "USD", isDefault: true }],
+    } });
+    const draft = { id: project, userId: actor, status: "UNSENT", amount: 0, paid: null, items: [] };
+    const read = call("invoices.get", { response: draft });
+    const payments = call("invoicePayments.list", { response: [], lastPage: true });
+    payments.request.query = { "page-size": "5" };
+    const seen = [];
+    const model = { createClockifyEmulator({ seed }) {
+        const requests = [], currencies = [{ id: "fixture" }];
+        return { workspace: { currencies }, requests, fetch: async path => {
+            if (path.endsWith("/items")) return noTransport().fetch();
+            assert.equal(currencies[0].id, currencyId);
+            seen.push(seed.invoices);
+            const list = path.includes("/payments?");
+            requests.push({ action: list ? "invoicePayments.list" : "invoices.get", source });
+            return Response.json(list ? [] : draft, { headers: { "X-Clockify-Emulator": "observed", "Last-Page": "true" } });
+        } };
+    } };
+    const withLine = { ...draft, paid: 0, items: [{ description: "Private item" }] };
+    const rows = await collect([workspace, roster, read, payments, call("invoiceItems.create"),
+        { ...read, response: withLine },
+        { ...payments, response: [{ amount: 1 }], lastPage: false }, read], { model });
+    assert.deepEqual(seen, [[], [draft], [{ id: project }], [withLine], [{ id: project }]]);
+    assert.equal(rows[2].results.fields, true);
+    assert.equal(rows[3].results.fields, true);
+    assert.deepEqual(rows[5].differingFields, ["paid", "items"]);
+    assert.deepEqual(rows[6].differingFields, ["payments", "Last-Page"]);
+    assert.doesNotMatch(JSON.stringify(rows), /Private item/);
+    const missing = await collect([snapshot, roster, read], { model: {
+        createClockifyEmulator: () => assert.fail("a default currency cannot fill an absent workspace receipt"),
+    } });
+    assert.equal(missing[2].results.transport, "transport-abstained");
+});
+
+test("an empty invoice filter needs a client created earlier in the same recording", async () => {
+    const workspace = call("workspaces.get", { response: { ...snapshot.response,
+        featureSubscriptionType: "TRIAL", currencies: [{ id: "4".padStart(24, "0"), code: "USD", isDefault: true }] } });
+    const client = call("clients.create", { status: 201, response: { id: project, name: "Drafts", workspaceId, archived: false } });
+    client.request.body = { name: "Drafts" };
+    const page = call("invoices.filter", { response: { total: 0, invoices: [] }, lastPage: true });
+    page.request.body = { clients: { contains: "CONTAINS", ids: [project], status: "ACTIVE" }, page: 1, pageSize: 1 };
+    const rows = await collect([workspace, roster, page, client, page], { model: {
+        createClockifyEmulator({ seed }) {
+            if (!seed.clients.length) return noTransport();
+            return { workspace: { currencies: [{}] }, requests: [{ action: "invoices.filter", source }],
+                fetch: async () => Response.json({ total: 2, invoices: [] }, {
+                    headers: { "X-Clockify-Emulator": "observed", "Last-Page": "true" },
+                }) };
+        },
+    } });
+    assert.equal(rows[2].results.transport, "transport-abstained");
+    assert.equal(rows[4].results.transport, true);
+    assert.deepEqual(rows[4].differingFields, ["total"]);
 });
 
 test("wire fields are checked even when HTTP matches, with no fabricated redacted values", async () => {

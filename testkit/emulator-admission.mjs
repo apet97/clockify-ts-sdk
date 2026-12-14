@@ -6,6 +6,7 @@ import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
+import { invoiceFacts } from "./emulator-invoices.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { modeledWebhookInput } from "./emulator-webhooks.mjs";
 
@@ -515,7 +516,7 @@ function summaryInput(body) {
 const simpleReads = new Set([
     "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
     "expenses.list",
-    "invoices.list", "invoices.filter", "invoiceSettings.get", "timeOff.list", "timeOffPolicies.list", "holidays.list",
+    "timeOff.list", "timeOffPolicies.list", "holidays.list",
     "sharedReports.list", "templateDeprecated.getTemplates", "reports.attendance", "expenseReport.generateDetailedReportV1",
     "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
 ]);
@@ -528,6 +529,9 @@ function requestFacts({ action, params }, request, ctx) {
     if (simpleReads.has(action)) return {};
     if (action.startsWith("timeEntries.")) return timeFacts(action, params, query, body, ctx);
     const [resource, verb] = action.split(".");
+    if (["invoices", "invoicePayments", "invoiceItems", "invoiceSettings"].includes(resource)) {
+        return invoiceFacts(action, params, request, ctx);
+    }
     if (resource === "userGroups") return groupFacts(verb, params, query, body, seed);
     if (resource === "sharedReports") {
         if (verb !== "delete" && !summaryInput(body)) return;
@@ -629,17 +633,6 @@ function requestFacts({ action, params }, request, ctx) {
             facts.receipt = true;
         } else if (verb !== "create") facts.locked = target.locked;
         return managerFacts(facts, ctx, ["create", "update", "delete"].includes(verb) ? target.userId : undefined);
-    }
-    if (params.invoiceId) {
-        const invoice = byId(seed, "invoices", params.invoiceId);
-        if (invoice?.status !== "UNSENT") return;
-        const facts = { invoiceStatus: invoice.status };
-        if (["duplicate", "export", "updateStatus", "import"].includes(verb)) {
-            if (!Array.isArray(invoice.items)) return;
-            facts.empty = !invoice.items.length;
-        }
-        if (verb === "updateStatus") facts.unchanged = body.invoiceStatus === invoice.status;
-        return facts;
     }
 }
 

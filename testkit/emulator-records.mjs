@@ -3,6 +3,7 @@ import { measuredEntryBillable, measuredProjectBillable, measuredProjectVisibili
 import { report } from "./emulator-reports.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
+import { draftInvoice } from "./emulator-invoices.mjs";
 import { prepareField } from "./emulator-fields.mjs";
 
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -254,6 +255,7 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
+    if (table === "invoices" || table === "invoicePayments") return draftInvoice(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
@@ -261,7 +263,5 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
         case "users.list": return page(state.users);
         case "holidays.list": return state.holidays;
         case "timeOffPolicies.list": return page(state.policies);
-        case "invoices.list": return page(state.invoices);
-        case "invoices.get": return find(state.invoices, params.invoiceId);
     }
 }

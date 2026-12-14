@@ -14,6 +14,8 @@ const record = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const id = (x) => typeof x === "string" && /^0{20}\d{4}$/.test(x);
 const roles = ["owner", "team_manager", "project_manager", "member"];
 const reports = new Set(["reports.summary", "reports.detailed", "reports.weekly"]);
+const drafts = new Set(["invoices.create", "invoices.get", "invoices.update", "invoices.updateStatus",
+    "invoices.delete", "invoices.filter", "invoicePayments.list"]);
 const compactKeys = Object.keys(lockProfile);
 const compact = (settings) => record(settings) && Object.keys(settings).length === compactKeys.length &&
     compactKeys.every(key => Object.hasOwn(settings, key));
@@ -151,7 +153,8 @@ function remember(state, action, row, run, index) {
                 isDeepStrictEqual(entrySettings(profile.settings), entrySettings(raw)) &&
                 (!compact(raw) || profile.recordedSettings === "0.11");
             if (!confirmed) state.entryReceipts.clear();
-            state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, confirmed };
+            state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, confirmed,
+                currencyId: singleUsd ? response.currencies[0].id : undefined, createdClients: new Set() };
         } else if (same) {
             // The owner and this actor can receive different values for
             // the same workspace flag. Use a complete, prior response by
@@ -165,6 +168,29 @@ function remember(state, action, row, run, index) {
         return;
     }
     const [family, verb] = action.split(".");
+    if (action === "clients.create" && role === "owner" && status === 201 && id(response?.id) &&
+        state.workspace && response.workspaceId === state.workspace.workspaceId && response.archived === false &&
+        typeof response.name === "string" && response.name === request.body?.name) state.workspace.createdClients.add(response.id);
+    // A line, payment or status change can invalidate a previous empty
+    // draft even when the response omitted the affected fields. Keep its
+    // identity so an incomplete snapshot cannot be read as an empty list.
+    if (family === "invoiceItems" || family === "invoicePayments" || action === "invoices.updateStatus") {
+        const { invoiceId } = routeParams(row.path, request.path);
+        const unchanged = action === "invoices.updateStatus" && request.body?.invoiceStatus === "UNSENT" &&
+            state.seed.invoices.get(invoiceId)?.status === "UNSENT";
+        const empty = action === "invoicePayments.list" && Array.isArray(response) && !response.length && row.lastPage === true;
+        if (!unchanged && !empty && id(invoiceId) && !state.deleted.has("invoices/" + invoiceId)) {
+            state.seed.invoices.set(invoiceId, { id: invoiceId });
+        }
+        return;
+    }
+    if (action === "invoices.get" || action === "invoices.update") {
+        const { invoiceId } = routeParams(row.path, request.path);
+        if (response?.id !== invoiceId) {
+            if (id(invoiceId) && !state.deleted.has("invoices/" + invoiceId)) state.seed.invoices.set(invoiceId, { id: invoiceId });
+            return;
+        }
+    }
     const objects = state.seed[collections.get(family)];
     if (!objects) return;
     if (action === "timeEntries.create") rememberActor(state, role, response?.userId);
@@ -480,11 +506,23 @@ const mutationFields = {
 };
 // Re-execute independent, single-request trials on the public in-memory
 // transport. No preloaded response, request index, case, or target outcome.
-async function transport(model, action, request, context) {
+async function transport(model, action, request, context, workspace) {
     if (!context.userId || conflictingCaller(context.seed.users, context.userId, context.role, context.workspaceId)) {
         return { reason: "actor-not-established" };
     }
+    if (drafts.has(action) && (!workspace.confirmed || !workspace.singleUsd || !id(workspace.currencyId))) {
+        return { reason: "transport-abstained" };
+    }
+    // The local client's empty invoice collection establishes absence
+    // only if the recording created the client here too.
+    if (action === "invoices.filter" && request.body?.clients &&
+        !workspace.createdClients.has(request.body.clients.ids?.[0])) return { reason: "transport-abstained" };
     const emulator = model.createClockifyEmulator({ ...context, rateLimit: false });
+    if (drafts.has(action)) {
+        // Keep the recorded client's currency reference intact. Use only
+        // the owner's earlier currency ID, never the current invoice.
+        emulator.workspace.currencies[0].id = workspace.currencyId;
+    }
     const params = new URLSearchParams();
     for (const [key, values] of Object.entries(request.query)) {
         for (const value of Array.isArray(values) ? values : [values]) params.append(key, value);
@@ -501,11 +539,35 @@ async function transport(model, action, request, context) {
     const requestLog = emulator.requests.at(-1);
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
     const compareBody = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany" ||
-        action === "expenseCategories.list" || action.startsWith("customFields.") || action.startsWith("scheduling.");
+        action === "expenseCategories.list" || action.startsWith("customFields.") ||
+        action.startsWith("scheduling.") || drafts.has(action);
     const text = ok(response.status) && compareBody ? await response.text() : "";
     return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null,
         entryReceiptSource: requestLog.entryReceiptSource,
         lastPage: response.headers.get("Last-Page") };
+}
+
+function invoiceDifferences(action, trial, row) {
+    if (!ok(trial.http)) return;
+    const { response } = row;
+    if (action === "invoicePayments.list" || action === "invoices.filter") {
+        const filtered = action === "invoices.filter";
+        const items = filtered ? response?.invoices : response;
+        if (!Array.isArray(items)) return;
+        const predicted = filtered ? trial.body?.invoices : trial.body;
+        const differences = [];
+        if (!isDeepStrictEqual(items, predicted)) differences.push(filtered ? "invoices" : "payments");
+        if (filtered && response.total !== trial.body?.total) differences.push("total");
+        if (row.lastPage !== undefined && String(row.lastPage) !== trial.lastPage) differences.push("Last-Page");
+        return differences;
+    }
+    if (!record(response)) return;
+    // New IDs belong to the emulator. All existing references must match.
+    const keys = ["clientId", "currency", "userId", "status", "amount", "paid", "items",
+        "containsImportedTimes", "containsImportedExpenses"];
+    if (action !== "invoices.create") keys.push("id");
+    const retained = keys.filter(key => Object.hasOwn(response, key) && response[key] !== "redacted");
+    if (retained.length) return retained.filter(key => !isDeepStrictEqual(response[key], trial.body?.[key]));
 }
 
 // Compare every retained value in the report sections, including absent
@@ -728,7 +790,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 ![userId, body?.users?.ids?.[0]].every(target => seed.users.some(user =>
                     user.id === target && user.status === "ACTIVE" && Array.isArray(user.roles))))) {
                 trial = { reason: "transport-abstained" };
-            } else trial = await transport(model, action, request, wire);
+            } else trial = await transport(model, action, request, wire, workspace);
             remember(state, action, row, run);
         }
         if (!["supported", "restricted", "unknown"].includes(prediction.status) ||
@@ -739,7 +801,8 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             else unmodeled = "no-matching-context";
         }
         if (ok(row.status) && trial.http) trial.differences = reports.has(action) ?
-            reportDifferences(action, trial, row) : fieldDifferences(action, trial.body, row.response);
+            reportDifferences(action, trial, row) : drafts.has(action) ?
+                invoiceDifferences(action, trial, row) : fieldDifferences(action, trial.body, row.response);
         yield {
             index, kind, action, role,
             http: row.status, code: row.code ?? null,
