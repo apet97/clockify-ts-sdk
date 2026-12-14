@@ -320,6 +320,38 @@ describe("durable change history", () => {
         await writer.close();
     });
 
+    it("cancels a consumer blocked on storage while close still drains that read", async () => {
+        const { ws, storage } = await setup();
+        const started = barrier();
+        const release = barrier();
+        const controller = new AbortController();
+        const reader = ws.changes({
+            mode: "replay", signal: controller.signal,
+            storage: {
+                ...storage,
+                async read(...args) {
+                    started.release();
+                    await release.open;
+                    return storage.read(...args);
+                },
+            },
+        });
+        const pending = reader.next();
+        await started.open;
+        const reason = new Error("cancel stalled read");
+        controller.abort(reason);
+        const closed = vi.fn();
+        const draining = reader.close().then(closed);
+        try {
+            await expect(pending).rejects.toBe(reason);
+            expect(closed).not.toHaveBeenCalled();
+        } finally {
+            release.release();
+            await draining;
+        }
+        expect(closed).toHaveBeenCalledOnce();
+    });
+
     it("stops buffered replay without delivering a pending event after cancellation", async () => {
         const { ws, storage } = await setup();
         const writer = ws.changes({ storage });

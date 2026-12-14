@@ -67,7 +67,14 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
         version++;
         wake?.();
     }
+    // Storage adapters can be blocked independently of HTTP cancellation.
+    // Release consumers immediately, but let close() drain the real operations.
+    const pendingReaders = new Set<(reason: unknown) => void>();
     function stop() {
+        if (signal?.aborted) {
+            for (const reject of pendingReaders) reject(signal.reason);
+            pendingReaders.clear();
+        }
         signal?.removeEventListener("abort", stop);
         controller.abort();
         notify();
@@ -229,7 +236,12 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
         next() {
             const result = reads.then(next);
             reads = result.then(() => undefined, () => undefined);
-            return result;
+            if (!signal || finished) return result;
+            return new Promise<IteratorResult<RecordChange, void>>((resolve, reject) => {
+                signal.throwIfAborted();
+                pendingReaders.add(reject);
+                void result.then(resolve, reject).then(() => pendingReaders.delete(reject));
+            });
         },
         async return() {
             await close();

@@ -116,7 +116,7 @@ When a task or time entry disappears from one parent, the feed checks the other 
 
 The timer runs while the iterator waits. A paused reader checks for overdue reconciliation between pages as it resumes. Set `intervalMs: false` to drive later scans with `await feed.reconcile()` yourself. Writes from a different process become visible on the next storage read. Only refreshes on the same feed can wake a sleeping reader immediately. One iterator serializes its pulls. Use separate readers for independent consumers.
 
-A failed automatic scan rejects the pending read and ends the iterator. Recover by opening a feed with the last acknowledged cursor. A failed explicit `reconcile()` rejects its own promise and leaves the feed available for retry. Aborting `signal` rejects a pending read with the abort reason and interrupts HTTP requests. Breaking the loop or calling `await feed.close()` stops the reader. Let close finish before closing storage. A transaction already in progress may finish and its changes remain replayable.
+A failed automatic scan rejects the pending read and ends the iterator. Recover by opening a feed with the last acknowledged cursor. A failed explicit `reconcile()` rejects its own promise and leaves the feed available for retry. Aborting `signal` rejects a pending read with the abort reason and interrupts HTTP requests. Breaking the loop or calling `await feed.close()` stops the reader. A blocked storage read cannot delay cancellation of `next()`. The feed still waits for that read during shutdown. Give custom storage operations a timeout and let close finish before closing storage. A transaction already in progress may finish and its changes remain replayable.
 
 ## Storage and retention
 
