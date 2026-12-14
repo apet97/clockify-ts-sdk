@@ -68,7 +68,7 @@ export function coverageNotes(report) {
         coverageTable(report),
         "The live checks used the global Trial workspace. Other plans and regions in the table are offline comparisons of the same inputs. Enterprise loses the documented audit exclusion and has no observed audit permission.",
         rows(table),
-        "¹ The minimum number of independent settings changes from any training profile, including the settings returned to each caller. Mirrored switches count once.",
+        "¹ The minimum number of independent settings changes from any training profile, including the settings returned to each caller. Fields controlled by one switch count once, including the two flags for entry visibility.",
         "The completed runs checked " + number(sum("distinctPredictions")) + " distinct predictions using the owner’s settings across all four roles. " +
             "Each caller also used their own settings. This added " + number(sum("callerOnly")) + (sum("callerOnly") === 1 ? " question. " : " questions. ") +
             "Every predicted request counts once even when it also checks a role-only answer or a different caller view. " +

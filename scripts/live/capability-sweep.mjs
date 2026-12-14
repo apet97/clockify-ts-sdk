@@ -43,6 +43,9 @@ export function settingsDistance(settings, original) {
     if (["onlyAdminsCreateProject", "onlyAdminsCreateTask", "onlyAdminsCreateTag"].some((k) => changed.has(k))) {
         changed.delete("entityCreationPermissions");
     }
+    // All users, public projects and own entries are choices on one
+    // selector. Changing the dashboard is a separate decision.
+    if (changed.has("onlyAdminsSeeAllTimeEntries")) changed.delete("onlyAdminsSeePublicProjectsEntries");
     if (changed.has("timeApprovalEnabled")) changed.delete("approvalSettings");
     if (changed.has("schedulingEnabled")) changed.delete("schedulingSettings");
     if (changed.has("durationFormat")) {

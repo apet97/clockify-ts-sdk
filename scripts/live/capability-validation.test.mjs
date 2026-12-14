@@ -144,6 +144,19 @@ test("a mislabeled sweep stops before opening any transport", async () => {
         false, false, undefined, [], false, true, true), /confirm_team_creation_control/);
     await assert.rejects(sweep("kiosk", ["kioskEnabled", "forceDescription"], false), /unexpected_kiosk_profile/);
 });
+test("a three-way entry visibility selector and the dashboard account for two independent controls", () => {
+    const settings = name => read("capabilities-sweep-" + name + ".json").rows[0].response.workspaceSettings;
+    const all = settings("reference-start-20261214001644316");
+    const publicOnly = settings("wide-members-public-20261214063717645");
+    const hidden = settings("wide-members-dashboard-20261214065611929");
+    const own = settings("wide-members-own-20261214064710658");
+    assert.equal(settingsDistance(all, publicOnly), 1);
+    assert.equal(settingsDistance(publicOnly, hidden), 1);
+    assert.equal(settingsDistance(hidden, own), 1);
+    assert.equal(settingsDistance(all, own), 2);
+    assert.equal(settingsDistance(own, all), 2);
+});
+
 test("a new recording schema or a mirrored setting cannot inflate held-out distance", () => {
     const expanded = { ...base, activeBillableHours: true, onlyAdminsSeeDashboard: false,
         defaultBillableProjects: false, workingDays: ["MONDAY"] };
