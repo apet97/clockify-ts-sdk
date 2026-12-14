@@ -8,6 +8,7 @@ import { operations } from "@apet97/clockify115-sdk/operations";
 
 import { differences } from "./capability-sweep.mjs";
 import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
+import { measureTotals } from "./elevation-totals.mjs";
 import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
 
 const id = value => typeof value === "string" && /^[0-9a-f]{24}$/.test(value);
@@ -41,12 +42,17 @@ function activeRoster(users, workspaceId) {
 
 export function visibilityExperiment(pause = wait, args = []) {
     const actorEntries = equal(args, ["--actor-entries"]);
-    if (!actorEntries && !equal(args, [])) throw new Error("invalid_visibility_mode");
+    const totals = equal(args, ["--task-totals"]);
+    const enabled = equal(args, ["--task-billable-on"]);
+    const taskControl = enabled || equal(args, ["--task-billable-off"]);
+    if (!actorEntries && !totals && !taskControl && !equal(args, [])) throw new Error("invalid_visibility_mode");
     let next;
     function beforeRequest({ role, op, url, dataSent }) {
         const expected = next;
         next = undefined;
-        if (role !== "owner" && !(actorEntries && expected?.role === role && expected.action === "timeEntries.create")) {
+        const identity = (actorEntries || taskControl) && expected?.action === "timeEntries.create";
+        const rename = taskControl && expected?.action === "tasks.update";
+        if (role !== "owner" && !(expected?.role === role && (identity || rename))) {
             throw new Error("visibility_requires_owner");
         }
         if (op.name === "workspaces.get" && op.method === "GET" && !expected && !dataSent) return;
@@ -59,11 +65,14 @@ export function visibilityExperiment(pause = wait, args = []) {
     async function execute(ctx) {
         const { workspace, workspaceId, clients, mark, prefix, last } = ctx;
         if (!id(workspaceId) || workspace.id !== workspaceId || workspace.featureSubscriptionType !== "TRIAL" ||
-            !workspace.workspaceSettings || differences(ctx.project(workspace.workspaceSettings)).length ||
+            !workspace.workspaceSettings ||
+            !equal(differences(ctx.project(workspace.workspaceSettings)), enabled ? ["taskBillableEnabled"] : []) ||
+            (taskControl && workspace.workspaceSettings.taskBillableEnabled !== enabled) ||
             !/^zz-sdk-test-\d{17}-$/.test(prefix)) throw new Error("unexpected_visibility_profile");
         const ws = clients.owner.workspace(workspaceId);
         const ids = new Set([workspaceId]);
         let roster;
+        let settled = !totals;
         const actors = new Map();
         async function send(label, action, input = {}, role = "owner") {
             if (next) throw new Error("unexpected_visibility_overlap");
@@ -123,7 +132,8 @@ export function visibilityExperiment(pause = wait, args = []) {
             const key = result?.id;
             check(resource, result, expected, key);
             if (ids.has(key) || roster?.has(key) || last().status !== 201) throw new Error("reused_visibility_fixture");
-            if (actorEntries) checkEntry(result, input, result.userId);
+            const identity = resource === "timeEntries" && (actorEntries || taskControl);
+            if (identity) checkEntry(result, input, result.userId);
             ids.add(key);
             const ref = { [fields[resource]]: key, ...(resource === "tasks" && { projectId: input.projectId }) };
             let confirmed = false;
@@ -143,7 +153,7 @@ export function visibilityExperiment(pause = wait, args = []) {
                     if (last().status !== 200) throw new Error("unexpected_visibility_read");
                     if (resource === "timeEntries") checkEntry(found, input, result.userId);
                     confirmed = true;
-                    if (actorEntries) {
+                    if (identity) {
                         // Even if this actor used the wrong role key, clean up
                         // its confirmed synthetic row before stopping.
                         const actor = found.userId;
@@ -158,8 +168,8 @@ export function visibilityExperiment(pause = wait, args = []) {
             } finally {
                 // Tasks belong exclusively to this synthetic project. Its
                 // confirmed archive and removal also dispose of the task.
-                if (resource !== "tasks" && (!actorEntries || confirmed)) {
-                    await pause(850);
+                if (resource !== "tasks" && settled && (!identity || confirmed)) {
+                    await pause(taskControl && identity ? 2500 : 850);
                     if (resource === "projects" || resource === "clients") {
                         const archived = await send("visibility-archive", resource + ".update", {
                             ...ref, name, archived: true, ...(resource === "projects" && { isPublic: true }),
@@ -177,25 +187,89 @@ export function visibilityExperiment(pause = wait, args = []) {
                 }
             }
         }
+        async function actorRound(round) {
+            for (const [offset, role] of roleNames.entries()) {
+                const index = round * roleNames.length + offset;
+                const name = prefix + "visibility-actors-" + String(index).padStart(2, "0");
+                const instant = seconds => new Date(Date.UTC(2026, 11, 1, 8, index, seconds))
+                    .toISOString().replace(".000Z", "Z");
+                await fixture("timeEntries", name, {
+                    description: name, billable: false, start: instant(0), end: instant(30),
+                }, { description: name, billable: false, type: "REGULAR", isLocked: false,
+                    projectId: null, taskId: null, tagIds: null }, undefined, role);
+            }
+        }
+
         await emptyListeners();
-        if (actorEntries) {
+        if (actorEntries || totals || taskControl) {
             const users = await send("visibility-roster", "users.list", { "include-roles": true, "page-size": 200 });
             last().response = null;
             if (last().status !== 200 || last().lastPage === false) throw new Error("incomplete_visibility_roster");
             roster = activeRoster(users, workspaceId);
         }
-        for (let round = 0; round < (actorEntries ? 20 : 12); round++) {
+        // Compare the same omission after each direction of the setting
+        // with two fresh projects. Read the saved value independently of
+        // the PUT reply. Never use a holdout as the source of a default.
+        if (taskControl) {
+            await actorRound(0);
+            for (const billable of [false, true]) {
+                const name = prefix + (billable ? "billable-project" : "nonbillable-project");
+                await inventory("projects", name);
+                settled = false;
+                const expected = { name, public: true, archived: false, billable, duration: "PT0S" };
+                await fixture("projects", name, { name, isPublic: true, billable }, expected, async projectId => {
+                    const tasks = new Map();
+                    const pairs = roleNames.flatMap(role => ["ACTIVE", "DONE"].map(status => ({ role, status })));
+                    for (const { role, status } of pairs) {
+                        const initial = { projectId, name: [name, role.replace("_", "-"), status.toLowerCase()].join("-"), status };
+                        await fixture("tasks", initial.name, initial, { ...initial, duration: "PT0S" }, async taskId => {
+                            const renamed = { ...initial, name: initial.name + "-renamed" };
+                            const saved = await send("task-omission", "tasks.update", { ...renamed, taskId }, role);
+                            check("tasks", saved, { ...renamed, duration: "PT0S" }, taskId);
+                            if (last().status !== 200 || typeof saved.billable !== "boolean") {
+                                throw new Error("invalid_task_omission");
+                            }
+                            const after = { ...renamed, duration: "PT0S", billable: saved.billable };
+                            await pause(2500);
+                            const read = await send("task-omission-read", "tasks.get", { projectId, taskId });
+                            check("tasks", read, after, taskId);
+                            tasks.set(taskId, after);
+                        });
+                    }
+                    const list = await send("task-omission-list", "tasks.list", { projectId, "page-size": 50 });
+                    if (!Array.isArray(list) || list.length !== tasks.size || last().lastPage === false) {
+                        throw new Error("unexpected_task_omission_inventory");
+                    }
+                    // The owner sees PT0S on the detail route but null on
+                    // untimed tasks in the unfiltered 50-item list.
+                    for (const [key, values] of tasks) {
+                        check("tasks", list.find(x => x.id === key), { ...values, duration: null }, key);
+                    }
+                    const current = await send("task-omission-project", "projects.get", { projectId });
+                    check("projects", current, expected, projectId);
+                    await emptyListeners();
+                    settled = true;
+                });
+            }
+        }
+        if (totals) {
+            const name = prefix + "totals";
+            await inventory("projects", name);
+            await fixture("projects", name, { name, isPublic: true }, { name, public: true, archived: false },
+                async projectId => {
+                    await pause(1000);
+                    await fixture("tasks", name, { name, projectId }, { name, projectId, status: "ACTIVE" },
+                        async taskId => {
+                            await pause(1000);
+                            await measureTotals({ send, pause, ids, roster, last, check, checkEntry }, projectId, taskId, name);
+                            // Only remove a project with confirmed zero totals and no entries.
+                            settled = true;
+                        });
+                });
+        }
+        for (let round = 0; !totals && !taskControl && round < (actorEntries ? 20 : 12); round++) {
             if (actorEntries) {
-                for (const [offset, role] of roleNames.entries()) {
-                    const index = round * roleNames.length + offset;
-                    const name = prefix + "visibility-actors-" + String(index).padStart(2, "0");
-                    const instant = seconds => new Date(Date.UTC(2026, 11, 1, 8, index, seconds))
-                        .toISOString().replace(".000Z", "Z");
-                    await fixture("timeEntries", name, {
-                        description: name, billable: false, start: instant(0), end: instant(30),
-                    }, { description: name, billable: false, type: "REGULAR", isLocked: false,
-                        projectId: null, taskId: null, tagIds: null }, undefined, role);
-                }
+                await actorRound(round);
                 continue;
             }
             const name = prefix + "visibility-" + String(round).padStart(2, "0");
@@ -217,13 +291,14 @@ export function visibilityExperiment(pause = wait, args = []) {
         mark("visibility-workspace");
         confirmSettings(ctx, await ws.workspaces.get());
     }
-    return { execute, beforeRequest };
+    const feature = taskControl ? "testkit-task-defaults" : totals ? "testkit-totals" : "testkit-timing";
+    return { execute, beforeRequest, feature };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     try {
-        const { beforeRequest, execute } = visibilityExperiment(wait, process.argv.slice(2));
-        await runElevation("testkit-timing", "read-after-write", execute, { beforeRequest, expanded: true });
+        const { beforeRequest, execute, feature } = visibilityExperiment(wait, process.argv.slice(2));
+        await runElevation(feature, "read-after-write", execute, { beforeRequest, expanded: true });
     } catch (error) {
         failRun(error);
     }
