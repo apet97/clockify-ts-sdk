@@ -83,6 +83,8 @@ export interface EmulatorRequestContext extends Omit<EmulatorContext, "entity" |
     readonly role: SeedRole;
     readonly settings: Readonly<EmulatorRow>;
     readonly workspaceId: WorkspaceId;
+    /** Local dispatch instant with UTC offset. Needed to reproduce a measured Force timer start. */
+    readonly now?: string;
     readonly scope?: EmulatorScope;
     readonly seed?: EmulatorSeed;
 }
@@ -122,7 +124,7 @@ export interface EmulatorRateLimit {
     readonly windowMs: number;
 }
 export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>,
-    Pick<SeedWorkspaceOptions, "now" | "lockSchedule" | "customFieldType"> {
+    Pick<SeedWorkspaceOptions, "lockSchedule" | "customFieldType"> {
     readonly scenarios?: readonly ("locked" | "approved" | "archived" | "required-custom-fields")[];
     /** Synthetic read lag. Writes change authoritative state immediately. */
     readonly visibilityDelayMs?: Partial<Record<EmulatorResource, number>>;

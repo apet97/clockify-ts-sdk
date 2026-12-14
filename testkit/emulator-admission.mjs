@@ -1,4 +1,5 @@
 import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
+import { outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { modeledWebhookInput } from "./emulator-webhooks.mjs";
@@ -224,6 +225,13 @@ function controlledEntry(action, entry, body, ctx, base, links) {
         Object.assign(facts, project);
     }
     const complete = submitted.tag && submitted.task && description;
+    if (base.mode === "manual" && settings.timeTrackingMode === "STOPWATCH_ONLY") {
+        // The complete Force timer POST kept billable false. It was not
+        // one of the controls varying a missing field or Kiosk.
+        if (complete && project && submitted.taskStatus === "ACTIVE" && body.billable === false &&
+            only(body, ["start", "end", "description", "projectId", "taskId", "tagIds", "billable"])) return facts;
+        return;
+    }
     if (action === "timeEntries.delete" || action === "timeEntries.deleteMany" ||
         action === "timeEntries.markInvoiced" || duplicate) {
         if (!complete && duplicate) facts.description = description;
@@ -301,6 +309,15 @@ function entryFacts(action, entry, body, ctx) {
         return field && { ...facts, ...field };
     }
     if (entry.customFields || ((create || forUser) && entry.customFieldValues)) return;
+    if (update && !entry.projectId && owner === "self" && settings.timeTrackingMode === "STOPWATCH_ONLY") {
+        // This PUT changed the description only. There is no billability
+        // experiment for Force timer and no evidence here for moving time.
+        if (!links.task && !links.tag && entry.billable === false && body.billable === false &&
+            nonempty(entry.description) && nonempty(body.description) && entry.description !== body.description &&
+            Date.parse(body.start) === Date.parse(interval.start) && Date.parse(body.end) === Date.parse(interval.end) &&
+            only(body, ["start", "end", "description", "billable"])) return facts;
+        return;
+    }
     if (create || stop) {
         if (links.task || settings.forceTasks) facts.task = links.task;
         if (links.task) facts.taskStatus = links.taskStatus;
@@ -331,6 +348,20 @@ function entryFacts(action, entry, body, ctx) {
     return managerFacts(facts, ctx, !read);
 }
 
+function timerFacts(body, facts, ctx) {
+    const mode = ctx.settings.timeTrackingMode;
+    const timerStart = timerStartAt(body, facts, ctx.now);
+    // Compact receipts exercised a timer without recording its age.
+    const { current, compact } = model().profiles;
+    const timed = current && (ctx.recordedSettings !== "0.11" ||
+        Object.keys(current).some(key => !Object.hasOwn(compact, key) && Object.hasOwn(ctx.settings, key)));
+    if (timed && timerStart && (mode === "DEFAULT" || mode === "STOPWATCH_ONLY")) {
+        return { ...facts, timerStart };
+    }
+    // Other modes have separate controls that did not vary the start time.
+    if (mode !== "STOPWATCH_ONLY") return facts;
+}
+
 function timeFacts(action, params, query, body, ctx) {
     const { userId, seed } = ctx;
     if (action === "timeEntries.listInProgress") {
@@ -359,7 +390,8 @@ function timeFacts(action, params, query, body, ctx) {
             (body.description !== undefined && typeof body.description !== "string") ||
             (body.projectId != null && !nonempty(body.projectId)) || (body.taskId != null && !nonempty(body.taskId))) return;
         if (!body.end && seed.entries?.some((r) => r.userId === userId && r.timeInterval?.end == null)) return;
-        return entryFacts(action, { ...body, userId: params.userId ?? userId }, body, ctx);
+        const facts = entryFacts(action, { ...body, userId: params.userId ?? userId }, body, ctx);
+        return action === "timeEntries.create" && body.end == null ? timerFacts(body, facts, ctx) : facts;
     }
     if (action === "timeEntries.updateForUser") {
         const timers = seed.entries?.filter((e) => e.userId === params.userId && e.timeInterval?.end === null);
@@ -443,6 +475,7 @@ function requestFacts({ action, params }, request, ctx) {
     const { seed, settings, scope, userId } = ctx;
     const { query = {}, body = {} } = request;
     if (!plain(query) || (!plain(body) && !(action === "timeEntries.startTimer" && Array.isArray(body)))) return;
+    if (outsideTaskControls(action, params, request, seed)) return;
     if (simpleReads.has(action)) return {};
     if (action.startsWith("timeEntries.")) return timeFacts(action, params, query, body, ctx);
     const [resource, verb] = action.split(".");
@@ -578,7 +611,7 @@ export function predictClockifyRequest(request, options) {
             return unknown("A seed record is invalid or belongs to another workspace.", action);
         }
     }
-    const entity = requestFacts(route, request, { role, userId, settings, seed, scope });
+    const entity = requestFacts(route, request, { role, userId, settings, recordedSettings, seed, scope, now: options.now });
     if (!entity) {
         // An action-wide plan requirement is independent of the local
         // fixture. This carries upgrade advice, never a made-up HTTP code.

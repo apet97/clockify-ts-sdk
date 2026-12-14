@@ -16,7 +16,8 @@ const emulator: ClockifyEmulator = createClockifyEmulator({
 const transport: typeof globalThis.fetch = emulator.fetch;
 const call: EmulatorPrediction = predictClockifyRequest(
     { method: "GET", path: "/workspaces/" + workspace + "/projects/public" },
-    { workspaceId: workspace, role: emulator.role, settings: emulator.settings, scope: emulator.scope },
+    { workspaceId: workspace, role: emulator.role, settings: emulator.settings, scope: emulator.scope,
+        now: new Date(emulator.now()).toISOString() },
 );
 const http: number | null = call.http;
 const timing: readonly ReadAfterWriteSample[] = parseReadAfterWrite({});

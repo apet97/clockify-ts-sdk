@@ -58,11 +58,44 @@ The HTTP transport models resource creation, reading, editing and deletion for m
 
 Project creation distinguishes explicit `isPublic: true`, explicit `false` and a name alone. A name-only create requires a receipt for the same `isProjectPublicByDefault` setting. The emulator uses the visibility returned in that receipt. The creator receives an active project membership. Only the owner's public project setups measured an explicit `billable` flag.
 
+The project probes created tasks separately and left them unassigned. A project request with nested tasks, a task assigned to a user or group, or a write linked to an assigned task gets the local unknown response. Clearing an assignment or removing the link also depends on the previous state.
+
 Project durations sum completed entries in the local state, including zero after the last deletion. Supply the complete entry set in `seed.entries` when checking a project total. Where the member project status controls are available, `onlyAdminsSeeProjectStatus: true` hides the duration on member project reads, project creates and individual task reads and writes. The measured task list was empty, so a populated list in that case gets an unknown result.
 
 Weekly report admission uses the measured seven-day range with an inclusive end to the millisecond. A one-day weekly request can fail despite identical role and project facts. Use the request predictor to check the range as well as access.
 
 The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
+
+### Force timer
+
+With the [timer comparison](../testkit/test/emulator-force-timer.test.mjs) in the bundled evidence, use `timeTrackingMode: "STOPWATCH_ONLY"` to exercise Force timer. The measured start included a description, an active public project, an active unassigned task on that project and one active tag. Use the caller's own unlocked, unapproved time.
+
+```js
+import assert from "node:assert/strict";
+import { createClockifyEmulator, emulatorSettings } from "@apet97/clockify115-testkit/emulator";
+
+const local = createClockifyEmulator({
+    role: "member",
+    settings: { ...emulatorSettings(), timeTrackingMode: "STOPWATCH_ONLY" },
+});
+const second = Math.floor(local.now() / 1000) * 1000;
+const start = instant => local.fetch("/workspaces/" + local.workspaceId + "/time-entries", {
+    method: "POST",
+    body: JSON.stringify({
+        start: new Date(instant).toISOString(),
+        description: "Review",
+        projectId: local.fixtures.projects.public.id,
+        taskId: local.fixtures.tasks.public.id,
+        tagIds: [local.state.tags[0].id],
+    }),
+});
+const earlier = await start(second - 65000);
+assert.equal(earlier.status, 403);
+assert.equal((await earlier.json()).code, 4030);
+assert.equal((await start(second)).status, 201);
+```
+
+All four roles received those results. Under `DEFAULT`, both starts succeeded. The experiment established two exact UTC seconds on the client's clock. It did not measure a cutoff. Other offsets under Force timer get the local 501. The pure `predictClockifyRequest` function needs the dispatch instant in `now`, for example `new Date(local.now()).toISOString()`. It never consults the system clock. Builds with only compact 0.11 recordings abstain on Force timer requests.
 
 ### Empty groups and private reports
 

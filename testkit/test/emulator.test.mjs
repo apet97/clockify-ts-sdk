@@ -18,6 +18,41 @@ const json = async (response, expected) => {
     return result.json();
 };
 
+test("assigned tasks cannot borrow an unassigned request or nested project control", async () => {
+    const e = createClockifyEmulator();
+    const projectId = e.fixtures.projects.public.id;
+    const taskId = e.fixtures.tasks.public.id;
+    const tasks = "/projects/" + projectId + "/tasks";
+    const task = e.state.tasks.find(row => row.id === taskId);
+    const context = { workspaceId: e.workspaceId, role: e.role, userId: e.userId,
+        seed: e.state, settings: e.settings, recordedSettings: e.recordedSettings };
+    const decision = (url, body, method = "POST") => predictClockifyRequest({ method, path: path(e, url), body }, context);
+    const create = { name: "Unassigned" };
+    const project = { name: "Project", isPublic: true };
+    assert.equal(decision(tasks, create).http, 201);
+    assert.equal(decision("/projects", project).http, 201);
+    const nested = { ...project, tasks: [create] };
+    assert.equal(decision("/projects", nested).http, null);
+    assert.equal((await submit(e, "/projects", nested)).status, 501);
+    const linked = { ...minute, description: "Linked", projectId, taskId };
+    assert.equal(decision("/time-entries", linked).http, 201);
+    const counts = () => [e.state.tasks.length, e.state.projects.length, e.state.entries.length];
+    const before = counts();
+    for (const assignment of [{ assigneeId: e.userId }, { assigneeIds: [e.userId] }, { userGroupIds: ["group"] }]) {
+        const body = { ...create, ...assignment };
+        assert.equal(decision(tasks, body).http, null);
+        assert.equal((await submit(e, tasks, body)).status, 501);
+        assert.equal(decision(tasks + "/" + task.id, body, "PUT").http, null);
+        Object.assign(task, assignment);
+        assert.equal(decision(tasks + "/" + task.id, create, "PUT").http, null);
+        assert.equal((await get(e, tasks + "/" + task.id)).status, 501);
+        assert.equal(decision("/time-entries", linked).http, null);
+        assert.equal((await submit(e, "/time-entries", linked)).status, 501);
+        Object.assign(task, { assigneeId: null, assigneeIds: [], userGroupIds: [] });
+    }
+    assert.deepEqual(counts(), before);
+});
+
 test("the admission model identifies its registered sources without shipping request bodies", () => {
     const receipt = emulatorEvidence();
     const ledger = JSON.parse(readFileSync(new URL("../../spec/evidence/live-probe-ledger.json", import.meta.url)));

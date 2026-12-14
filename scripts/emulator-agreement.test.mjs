@@ -54,7 +54,8 @@ const noTransport = () => ({ fetch: async () =>
     new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } }) });
 
 async function collect(rows, options = {}) {
-    const run = { settings: { before: largeProfile, after: { ...largeProfile, forceDescription: true } }, rows };
+    const run = { settings: { before: largeProfile, after: { ...largeProfile, forceDescription: true } },
+        recordedAt: options.recordedAt, rows };
     const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain,
         createClockifyEmulator: () => assert.fail("unexpected transport call"), ...options.model };
     return Array.fromAsync(compareRecording({ run, model, historical: options.historical, actionFor }));
@@ -151,6 +152,77 @@ test("wire fields are checked even when HTTP matches, with no fabricated redacte
     assert.equal(rows[2].results.fields, false);
     assert.deepEqual(rows[2].differingFields, ["public"]);
     assert.equal(JSON.stringify(rows).includes("secret fixture name"), false);
+});
+
+test("only a verified pre-dispatch offset sets the timer replay clock", async () => {
+    const defaults = { recordedAt: "2026-12-14T07:09:00Z", start: "2026-12-14T07:10:00.000Z",
+        timerStart: "current", offset: 987, status: 201 };
+    async function replay(overrides) {
+        const { recordedAt, start, timerStart, offset, status } = { ...defaults, ...overrides };
+        const row = call("timeEntries.create", {
+            entity: { mode: "timer", timerStart, subject: "self", project: true, task: true, tag: true,
+                taskStatus: "ACTIVE", visibility: "public", archived: false, approved: false, locked: false },
+            observed: { startOffsetMs: offset, unrelated: "not a request fact" },
+            status, code: status === 403 ? 4030 : null, response: { marker: "current reply " + status },
+        });
+        row.request.body = { start, description: "Planning", projectId: project, taskId: "4".padStart(24, "0"),
+            tagIds: ["5".padStart(24, "0")], ...overrides.body };
+        const decisions = [], clocks = [];
+        const results = await collect([snapshot, roster, row], { recordedAt, model: {
+            predictClockifyResponse(action, context) {
+                decisions.push({ action, context });
+                return accepted;
+            },
+            createClockifyEmulator(context) {
+                clocks.push(context);
+                return noTransport();
+            },
+        } });
+        return { results: results[2].results, decisions, clocks };
+    }
+    const start = await replay({});
+    const refusal = await replay({ status: 403 });
+    assert.equal(start.results.http, true);
+    assert.equal(refusal.results.http, false);
+    assert.deepEqual(start.decisions, refusal.decisions);
+    assert.deepEqual(start.clocks, refusal.clocks);
+    assert.equal(start.clocks[0].now, "2026-12-14T07:10:00.987Z");
+    assert.equal(start.decisions[0].context.entity.timerStart, "current");
+    assert.doesNotMatch(JSON.stringify(start), /startOffsetMs|not a request fact|current reply/);
+    const earlier = await replay({ timerStart: "backdated", start: "2026-12-14T07:08:55Z", offset: 65987 });
+    assert.equal(earlier.clocks[0].now, start.clocks[0].now);
+    assert.equal(earlier.decisions[0].context.entity.timerStart, "backdated");
+    for (const invalid of [
+        { offset: undefined }, { offset: 1000 }, { offset: 10.5 }, { offset: -1 }, { offset: 65100 },
+        { timerStart: "backdated", offset: 64999 }, { timerStart: "backdated", offset: 66000 },
+        { recordedAt: undefined }, { recordedAt: "2026-12-14T07:10:01Z" }, { start: "invalid" },
+        { body: { tagIds: [] } }, { body: { taskId: undefined } }, { body: { end: "2026-12-14T07:11:01Z" } },
+    ]) {
+        const { results, decisions, clocks } = await replay(invalid);
+        assert.equal(results.http, "missing-or-conflicting-request-facts");
+        assert.deepEqual(decisions, []);
+        assert.deepEqual(clocks, []);
+    }
+});
+
+test("an entity annotation cannot admit nested tasks or override an assignment known before the write", async () => {
+    const task = "4".padStart(24, "0");
+    const nested = call("projects.create", { entity: {} });
+    nested.request.body = { name: "Parent", isPublic: true, tasks: [{ name: "Nested" }] };
+    const assigned = call("tasks.create", { entity: { managed: true }, status: 201,
+        // This redacted response omits the requested assignee.
+        response: { id: task, projectId: project, status: "ACTIVE", userGroupIds: [] } });
+    assigned.request.body = { name: "Assigned", assigneeIds: [actor] };
+    const linked = call("timeEntries.create", { entity: { mode: "manual", taskStatus: "ACTIVE" } });
+    linked.request.body = { start: "2026-12-14T07:00:00Z", end: "2026-12-14T07:01:00Z", projectId: project, taskId: task };
+    const rows = await collect([snapshot, roster, nested, assigned, linked], {
+        model: { predictClockifyResponse: () => assert.fail("unexpected bare permission") },
+    });
+    assert.equal(rows.length, 5);
+    for (const row of rows.slice(2)) {
+        assert.equal(row.results.support, "missing-or-conflicting-request-facts");
+        assert.equal(row.results.transport, "missing-or-conflicting-request-facts");
+    }
 });
 
 test("only verified compact receipts opt in to replay across entity, wire and transport predictions", async () => {

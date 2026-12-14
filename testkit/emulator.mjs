@@ -174,7 +174,7 @@ export function createClockifyEmulator(options = {}) {
                 seed[table] = visible.concat(state[table].filter((r) => !ids.has(r.id)));
             }
         }
-        const prediction = predictClockifyRequest(request, { ...identity, seed });
+        const prediction = predictClockifyRequest(request, { ...identity, seed, now: new Date(clock.now()).toISOString() });
         let result;
         const { http, status, reason, code, source } = prediction;
         // Unsupported projections abstain even when the quota is exhausted.

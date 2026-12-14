@@ -3,6 +3,8 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
+import { assignedTask, outsideTaskControls, timerStartAt } from "../testkit/emulator-controls.mjs";
+import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
 
 const ok = (status) => status >= 200 && status < 300;
@@ -30,7 +32,7 @@ const entityKeys = new Set([
     "managed", "managedUser", "managerBillableEdit", "managerEntryVisibility", "measure", "mode", "notifyUsers",
     "onlyAdminCanEdit", "policyScope", "project", "projectMember", "published", "receipt", "recurring",
     "requiredCustomField", "running", "subject", "tag", "task", "taskStatus", "teamManagerCreation", "template",
-    "unchanged", "usesProjectDefault", "visibility", "webhookEvent",
+    "timerStart", "unchanged", "usesProjectDefault", "visibility", "webhookEvent",
 ]);
 const requests = new Set(["timeEntries.create", "timeEntries.createForUser", "timeEntries.update",
     "timeEntries.startTimer", "timeEntries.updateForUser"]);
@@ -68,7 +70,7 @@ const collections = new Map([
 function memory() {
     return {
         actor: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
-        workspace: undefined,
+        workspace: undefined, unverifiedTasks: new Set(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
 }
@@ -172,6 +174,13 @@ function remember(state, action, row, run) {
                 state.entryInputs.set(item.id, request.body);
             }
         }
+        if (family === "tasks") {
+            // Redaction can omit assignees. After an assignment request,
+            // absence from a later DTO cannot prove the task is open again.
+            if (assignedTask(request.body) || assignedTask(item)) state.unverifiedTasks.add(item.id);
+            else if (item.assigneeId === null && [item.assigneeIds, item.userGroupIds].every(ids =>
+                Array.isArray(ids) && !ids.length)) state.unverifiedTasks.delete(item.id);
+        }
         objects.set(item.id, action === "timeEntries.listForUser" ? timerRead(state, row, item) : item);
     }
 }
@@ -193,6 +202,31 @@ function supplied(key, value) {
     } else if (key === "tag") {
         if (Array.isArray(value) && value.every(id)) return value.length > 0;
     } else if (id(value)) return true;
+}
+
+// The timer recorder measured startOffsetMs on the client immediately
+// before dispatch. Reconstruct that instant only for the two verified
+// inputs. No response fields, server dates or later rows enter this clock.
+function dispatchClock(action, { method, body }, entity, offset, recordedAt, settings) {
+    const label = entity?.timerStart;
+    const start = action === "timeEntries.create" && method === "POST" && body?.start && body.end == null;
+    if (label === undefined && offset === undefined) {
+        // Never substitute the emulator's default clock for a missing measurement.
+        if (start && settings.timeTrackingMode === "STOPWATCH_ONLY") return false;
+        return;
+    }
+    if (!start || !label || !fieldInstant(body.start) || !fieldInstant(recordedAt) ||
+        !Number.isSafeInteger(offset) || offset < 0) return false;
+    const dispatch = Date.parse(body.start) + offset;
+    if (dispatch < Date.parse(recordedAt) || !Number.isFinite(new Date(dispatch).getTime())) return false;
+    const now = new Date(dispatch).toISOString();
+    return timerStartAt(body, entity, now) === label ? now : false;
+}
+
+function routeParams(template, path) {
+    const parts = path.split("/");
+    return Object.fromEntries(template.split("/").flatMap((key, index) =>
+        key.startsWith("{") ? [[key.slice(1, -1), parts[index]]] : []));
 }
 
 // Early recordings omitted some target facts. Fill them only from this input
@@ -392,9 +426,9 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             const { method, request: { path, query, body } } = row;
             const request = { method, path, query, ...(body !== undefined && { body }) };
             const workspaceId = path.split("/")[2];
-            const userIndex = row.path.split("/").indexOf("{userId}");
-            if (row.entity?.subject === "self" && userIndex >= 0) {
-                rememberActor(state, role, path.split("/")[userIndex]);
+            const params = routeParams(row.path, path);
+            if (row.entity?.subject === "self" && params.userId) {
+                rememberActor(state, role, params.userId);
             }
             if (action === "reports.weekly" && row.entity?.subject === "self" &&
                 body?.users?.contains === "CONTAINS" && body.users.ids?.length === 1) {
@@ -402,9 +436,15 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             }
             const userId = state.actor.get(role);
             const seed = Object.fromEntries(Object.entries(state.seed).map(([k, values]) => [k, [...values.values()]]));
+            const now = dispatchClock(action, request, row.entity, row.observed?.startOffsetMs, run.recordedAt, settings);
+            if (now === false || outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) {
+                yield skip("missing-or-conflicting-request-facts");
+                remember(state, action, row, run);
+                continue;
+            }
             const context = { role, plan, settings, region, tokenType,
                 ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
-            const wire = { ...context, workspaceId, userId, seed, scope: { kiosk: settings.kioskEnabled } };
+            const wire = { ...context, workspaceId, userId, seed, ...(now && { now }), scope: { kiosk: settings.kioskEnabled } };
             if (kind === "entity") {
                 const entity = entityFor(state, action, row, settings, request);
                 if (!entity) {
