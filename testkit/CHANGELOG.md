@@ -7,6 +7,7 @@
 - Add `createClockifyEmulator` and the `/emulator` export for isolated HTTP tests through injected fetch or a loopback server. The standalone package bundles the SDK permission matcher with checked HTTP outcomes and evidence references.
 - Use the full recorded workspace by default with the 0.12 matcher. Replay compact SDK 0.11 settings with `recordedSettings: "0.11"`. Built-in lock controls carry their own recording format.
 - Model required entry fields, measured lock cutoffs, billable edits, project visibility, empty groups and private summary reports. Unmeasured requests stop with an explicit emulator response.
+- Exercise one disposable workspace field through the SDK. Model the separate required-field update, project overrides and measured role refusals. Compare retained field definitions and list contents in the agreement report.
 - Return summary, detailed and weekly reports for the measured one-minute UTC entry. Preserve hidden amounts and require explicit zero USD entry rates for visible measures.
 - Use the virtual clock for the two recorded Force timer starts. Keep other start ages, assigned tasks and project requests with nested tasks outside the measured controls.
 - Distinguish omitted and explicit billability for complete manual entries. Support measured owner deletions after that owner's successful read or edit and expose both evidence references. Invalidate earlier confirmations when another caller changes the entry.

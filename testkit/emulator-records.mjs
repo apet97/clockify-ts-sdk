@@ -1,6 +1,7 @@
 import { formatDuration, isoDuration } from "./entry-shapes.mjs";
 import { measuredEntryBillable, measuredProjectBillable, measuredProjectVisibility, measuredReport, privateSummary } from "./emulator-admission.mjs";
 import { report } from "./emulator-reports.mjs";
+import { prepareField } from "./emulator-fields.mjs";
 
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
@@ -248,12 +249,12 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
     if (table === "reports") return report(input, ctx, headers, measuredReport(prediction.source));
     if (table === "sharedReports") return sharedReport(input, ctx);
+    if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
     if (table === "timeEntries") return entries(input, ctx);
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": return workspace;
         case "users.list": return page(state.users);
-        case "customFields.listForWorkspace": return state.customFields;
         case "holidays.list": return state.holidays;
         case "expenseCategories.list": return page(state.expenseCategories);
         case "timeOffPolicies.list": return page(state.policies);

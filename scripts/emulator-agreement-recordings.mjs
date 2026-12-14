@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { assignedTask, conflictingCaller, outsideTaskControls, rosterAssignment, timerStartAt } from "../testkit/emulator-controls.mjs";
 import { changedEntries, entrySettings, manualPostShape, ownerDeleteShape, rememberEntryReceipt } from "../testkit/emulator-entry-controls.mjs";
+import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
 
@@ -204,6 +205,16 @@ function remember(state, action, row, run, index) {
             objects.set(item.id, { ...objects.get(item.id), ...item });
             continue;
         }
+        if (family === "customFields") {
+            const params = routeParams(row.path, request.path);
+            if (item.workspaceId !== params.workspaceId || (params.customFieldId && item.id !== params.customFieldId)) continue;
+            const prior = objects.get(item.id);
+            // A project lookup alone cannot establish a workspace definition.
+            if (params.projectId && (!prior || prior.type !== item.type || prior.status !== item.status ||
+                prior.name !== item.name || prior.required !== item.required)) continue;
+            objects.set(item.id, { ...fieldDefaults(verb, params, request.body, item, prior), ...item });
+            continue;
+        }
         if (action === "sharedReports.list") {
             // The list omits creator and workspace. A prior matching
             // receipt is the only proof of ownership for later writes.
@@ -335,6 +346,62 @@ export function* entryReceipts(run, actionFor) {
     }
 }
 
+// A successful setup request can support an exact emulator operation even
+// when it was not one of the SDK's permission comparisons. Only compare the
+// reply after deriving the control from the request and preceding snapshots.
+function fieldReceipt(state, action, row, index) {
+    const { workspace } = state;
+    if (row.role !== "owner" || row.tokenType !== "apiKey" || row.plan !== "TRIAL" || !workspace?.confirmed ||
+        workspace.plan !== row.plan || workspace.label !== row.settings) return;
+    const params = routeParams(row.path, row.request.path);
+    const seed = snapshot(state);
+    const actor = state.actor.get(row.role);
+    if (params.workspaceId !== workspace.workspaceId || !actor ||
+        conflictingCaller(seed.users, actor, row.role, workspace.workspaceId)) return;
+    let project;
+    if (params.projectId) {
+        const target = state.seed.projects.get(params.projectId);
+        if (target?.workspaceId !== workspace.workspaceId || target.public !== true || target.archived !== false) return;
+        project = { visibility: "public", managed: true, archived: false };
+    }
+    const verb = action.split(".")[1];
+    const control = fieldRequest(verb, params, row.request, seed, project, true);
+    if (!control?.shape || (control.needsKioskOff && workspace.settings.kioskEnabled !== false)) return;
+    const { body } = row.request;
+    const [field] = seed.customFields;
+    const valid = (expected, actual) => actual?.workspaceId === workspace.workspaceId && id(actual.id) &&
+        (expected.id === undefined || expected.id === actual.id) && actual.name === expected.name &&
+        actual.type === expected.type && actual.entityType === expected.entityType && actual.status === expected.status &&
+        actual.required === expected.required && actual.description == null &&
+        (actual.onlyAdminCanEdit ?? false) === (expected.onlyAdminCanEdit ?? false);
+    let verified;
+    if (control.list) {
+        verified = row.status === 200 && Array.isArray(row.response) && row.response.length === control.list.length &&
+            control.list.every((field, i) => valid(field, row.response[i]));
+    } else if (verb === "deleteForWorkspace") {
+        verified = row.status === 204 && row.response == null;
+    } else if (verb === "createForWorkspace") {
+        verified = row.status === 201 && valid({ ...body, required: false }, row.response);
+    } else {
+        const expected = verb === "updateForWorkspace" ? { ...field, ...body } : field;
+        verified = row.status === 200 && valid(expected, row.response);
+    }
+    return { shape: control.shape, index, settings: workspace.settings, status: verified ? row.status : null };
+}
+
+export function* fieldReceipts(run, actionFor) {
+    if (!run.rows.some(row => row.path.includes("/custom-fields"))) return;
+    const state = memory();
+    for (const [index, row] of run.rows.entries()) {
+        const action = actionFor(row);
+        if (action.startsWith("customFields.")) {
+            const receipt = fieldReceipt(state, action, row, index);
+            if (receipt) yield receipt;
+        }
+        remember(state, action, row, run, index);
+    }
+}
+
 // Early recordings omitted some target facts. Fill them only from this input
 // or a strictly earlier read/write, never by searching for a matching decision.
 function entityFor(state, action, { entity, role, settings: label }, settings, request) {
@@ -396,6 +463,7 @@ const mutationFields = {
     timeEntries: ["userId", "description", "type", "billable", "projectId", "taskId", "tagIds", "isLocked",
         "timeInterval.start", "timeInterval.end", "timeInterval.duration", "customFieldValues"],
     webhooks: ["webhookEvent", "triggerSourceType", "enabled", "deliveryEnabled", "planEnabled"],
+    customFields: ["workspaceId", "type", "entityType", "name", "status", "required", "onlyAdminCanEdit", "description"],
     userGroups: ["name", "workspaceId", "userIds"],
     sharedReports: ["name", "type", "workspaceId", "userId", "isPublic", "visibleToUsers", "visibleToUserGroups"],
 };
@@ -422,8 +490,9 @@ async function transport(model, action, request, context) {
     if (kind !== "observed") return { reason: "synthetic-transport" };
     const requestLog = emulator.requests.at(-1);
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
-    const writes = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany";
-    const text = ok(response.status) && writes ? await response.text() : "";
+    const compareBody = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany" ||
+        action.startsWith("customFields.");
+    const text = ok(response.status) && compareBody ? await response.text() : "";
     return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null,
         entryReceiptSource: requestLog.entryReceiptSource,
         lastPage: response.headers.get("Last-Page") };
@@ -445,6 +514,16 @@ function reportDifferences(action, trial, row) {
 }
 
 function fieldDifferences(action, predicted, observed) {
+    if (action === "customFields.listForWorkspace" || action === "customFields.listForProject") {
+        if (!Array.isArray(observed) || observed.some(row => !id(row?.id))) return;
+        if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["length"];
+        if (!observed.length) return;
+        const items = new Map(predicted.map(item => [item.id, item]));
+        if (observed.some(item => !items.has(item.id))) return ["id"];
+        const differences = observed.flatMap(item =>
+            fieldDifferences("customFields.updateForWorkspace", items.get(item.id), item) ?? []);
+        return [...new Set(differences)];
+    }
     if (action === "timeEntries.startTimer" || action === "timeEntries.deleteMany") {
         if (!Array.isArray(observed) || !observed.length || observed.some(r => !id(r.id))) return;
         if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["id"];
@@ -455,9 +534,10 @@ function fieldDifferences(action, predicted, observed) {
         return [...new Set(differences)];
     }
     const [family, verb] = action.split(".");
-    if (!["create", "createForUser", "duplicate", "update", "updateForUser", "updateToken"].includes(verb) ||
-        !record(observed)) return;
-    const names = action === "projects.create" ? [...mutationFields.projects, "memberships"] : mutationFields[family];
+    if (!record(observed) || (family !== "customFields" &&
+        !["create", "createForUser", "duplicate", "update", "updateForUser", "updateToken"].includes(verb))) return;
+    const names = action === "projects.create" ? [...mutationFields.projects, "memberships"] :
+        family === "customFields" && verb !== "createForWorkspace" ? [...mutationFields.customFields, "id"] : mutationFields[family];
     if (!names) return;
     const read = (item, key) => {
         const value = key.split(".").reduce((parent, part) => parent?.[part], item);

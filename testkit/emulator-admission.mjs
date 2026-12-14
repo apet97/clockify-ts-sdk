@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
 import { conflictingCaller, outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
+import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { modeledWebhookInput } from "./emulator-webhooks.mjs";
@@ -19,6 +20,11 @@ function model() {
         const source = files[file] + "#rows/";
         ownerDeletes.get(settings).set(shape, { source: source + index, entryReceiptSource: source + prior });
     }
+    const fieldControls = new Map();
+    for (const [profile, shape, file, index, http] of data.fieldControls) {
+        if (!fieldControls.has(shape)) fieldControls.set(shape, new Map());
+        fieldControls.get(shape).set(workspaceProfiles[profile].settings, { source: files[file] + "#rows/" + index, http });
+    }
     const outcomes = new Map();
     for (const [i, rows] of data.outcomes.entries()) {
         for (const [offset, http, code, control] of rows) {
@@ -35,7 +41,7 @@ function model() {
         return { method, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
     }).sort((a, b) => b.literals - a.literals);
     compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls,
-        profiles: data.profiles, projectBilling: data.projectBilling, manualPosts, ownerDeletes };
+        profiles: data.profiles, projectBilling: data.projectBilling, manualPosts, ownerDeletes, fieldControls };
     return compiled;
 }
 
@@ -194,6 +200,7 @@ function managerFacts(facts, ctx, writeTarget) {
 
 function customFieldFacts(field, action, entry, ctx) {
     if (field.entityType !== "TIMEENTRY" || field.status !== "VISIBLE" || typeof field.required !== "boolean" ||
+        field.onlyAdminCanEdit || field.workspaceDefaultValue != null || field.defaultValue != null ||
         ctx.scope.kiosk !== false || entry.taskId || entry.tagIds?.length || !nonempty(entry.description) ||
         !["TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX"].includes(field.type)) return;
     const facts = { requiredCustomField: field.required, kiosk: false, task: false };
@@ -282,6 +289,11 @@ function controlledEntry(action, entry, body, ctx, base, links) {
 
 function entryFacts(action, entry, body, ctx) {
     const { seed, settings, userId, scope, role } = ctx;
+    // The assignment controls checked field visibility, not the effect of
+    // a project default on the values saved with a time entry.
+    if (seed.customFields?.some(field => field.entityType === "TIMEENTRY" &&
+        (field.status !== "VISIBLE" || (field.projectDefaultValues != null &&
+            (!Array.isArray(field.projectDefaultValues) || field.projectDefaultValues.length))))) return;
     const create = action === "timeEntries.create";
     const forUser = action === "timeEntries.createForUser";
     const stop = action === "timeEntries.updateForUser";
@@ -500,7 +512,7 @@ function summaryInput(body) {
 
 const simpleReads = new Set([
     "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
-    "customFields.listForWorkspace", "expenses.list", "expenseCategories.list",
+    "expenses.list", "expenseCategories.list",
     "invoices.list", "invoices.filter", "invoiceSettings.get", "timeOff.list", "timeOffPolicies.list", "holidays.list",
     "sharedReports.list", "templateDeprecated.getTemplates", "reports.attendance", "expenseReport.generateDetailedReportV1",
     "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
@@ -552,7 +564,7 @@ function requestFacts({ action, params }, request, ctx) {
         if (verb === "update" && !nonempty(body.name)) return;
         return typeof record?.archived === "boolean" ? { archived: record.archived } : undefined;
     }
-    if (params.projectId && ["projects", "tasks", "customFields", "scheduling"].includes(resource)) {
+    if (params.projectId && ["projects", "tasks", "scheduling"].includes(resource)) {
         const project = byId(seed, "projects", params.projectId);
         const facts = projectFacts(project, ctx);
         if (!facts) return;
@@ -574,7 +586,6 @@ function requestFacts({ action, params }, request, ctx) {
             if (params.userId) return { ...facts, subject: subject(userId, params.userId) };
             if (!["get", "update", "delete", "updateEstimate"].includes(verb)) return;
         }
-        if (resource === "customFields" && action !== "customFields.listForProject") return;
         return facts;
     }
     if (resource === "reports") {
@@ -648,6 +659,33 @@ export function predictClockifyRequest(request, options) {
     }
     if (conflictingCaller(seed.users, userId, role, workspaceId)) {
         return unknown("The caller conflicts with the local roster.", action);
+    }
+    if (action.startsWith("customFields.")) {
+        const gate = predictClockifyResponse(action, { plan });
+        if (gate.evidence === "documented" && gate.status === "restricted") return gate;
+        const project = params.projectId && projectFacts(byId(seed, "projects", params.projectId), { userId, role, seed });
+        const control = fieldRequest(action.split(".")[1], params, request, seed, project);
+        if (!control) return unknown(missing, action);
+        if (action === "customFields.listForWorkspace" && role !== "owner" && seed.customFields?.length) {
+            return unknown("This roster role has no recorded workspace list with a field present.", action);
+        }
+        const { shape, entity } = control;
+        if (!shape) {
+            const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+            return { ...decision, entity };
+        }
+        if (role === "owner" && plan === "TRIAL" && tokenType === "apiKey" &&
+            (recordedSettings === undefined || recordedSettings === "0.11") &&
+            (!control.needsKioskOff || (scope.kiosk === false && settings.kioskEnabled === false))) {
+            const workspace = entrySettings(settings);
+            for (const [profile, receipt] of model().fieldControls.get(shape) ?? []) {
+                if (Object.keys(profile).length === 30 && recordedSettings !== "0.11") continue;
+                if (isDeepStrictEqual(profile, workspace)) {
+                    return { action, entity, ...receipt, status: "supported", evidence: "observed", code: null };
+                }
+            }
+        }
+        return unknown("No matching owner control for this field, operation and workspace.", action);
     }
     const entity = requestFacts(route, request, { role, userId, settings, recordedSettings, seed, scope, now: options.now });
     if (!entity) {

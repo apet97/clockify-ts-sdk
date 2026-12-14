@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isDeepStrictEqual } from "node:util";
 import { reportControl } from "./emulator-reports.mjs";
-import { entryReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
+import { entryReceipts, fieldReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
 import { entrySettings } from "./emulator-entry-controls.mjs";
 import { parseReadAfterWrite } from "./emulator-timing.mjs";
 
@@ -43,6 +43,7 @@ export function loadEmulatorModel() {
     const projectBilling = {};
     const verifiedPosts = new Map();
     const verifiedDeletes = new Map();
+    const verifiedFields = new Map();
     // Keep at most one parsed recording in memory during a build.
     for (const [index, file] of files.entries()) {
         const run = registered.get(file);
@@ -56,13 +57,27 @@ export function loadEmulatorModel() {
         const { rows, settings } = recording;
         if (run.feature === "capabilities") {
             const bySettings = new Map();
-            for (const target of entryReceipts(recording, actionFor)) {
-                if (!bySettings.has(target.settings)) {
-                    const measured = entrySettings(target.settings);
-                    bySettings.set(target.settings, sdk.CAPABILITY_PROFILES.findIndex(p =>
+            const profileOf = settings => {
+                if (!bySettings.has(settings)) {
+                    const measured = entrySettings(settings);
+                    bySettings.set(settings, sdk.CAPABILITY_PROFILES.findIndex(p =>
                         p.plan === "TRIAL" && isDeepStrictEqual(p.settings, measured)));
                 }
-                const profile = bySettings.get(target.settings);
+                return bySettings.get(settings);
+            };
+            for (const target of fieldReceipts(recording, actionFor)) {
+                const profile = profileOf(target.settings);
+                if (profile < 0) continue;
+                const key = profile + "/" + target.shape;
+                // A conflicting HTTP response or returned definition vetoes
+                // this control even if another recording corroborates it.
+                if (target.status === null) verifiedFields.set(key, null);
+                else if (!verifiedFields.has(key)) {
+                    verifiedFields.set(key, [profile, target.shape, index, target.index, target.status]);
+                }
+            }
+            for (const target of entryReceipts(recording, actionFor)) {
+                const profile = profileOf(target.settings);
                 if (profile < 0) continue;
                 if (target.action === "timeEntries.create") {
                     const { status, role, shape, billable } = target;
@@ -155,6 +170,7 @@ export function loadEmulatorModel() {
         action === "timeEntries.update" && (Array.isArray(fourth) ? third : fourth).kiosk === false);
     for (const receipt of verifiedPosts.values()) if (receipt) manualPosts.push(receipt);
     const ownerDeletes = [...verifiedDeletes.values()].filter(Boolean);
+    const fieldControls = [...verifiedFields.values()].filter(Boolean);
     return { canPerform, files, workspaceProfiles: sdk.CAPABILITY_PROFILES,
-        data: { routes, outcomes, evidence, entryControls, profiles, projectBilling, manualPosts, ownerDeletes } };
+        data: { routes, outcomes, evidence, entryControls, profiles, projectBilling, manualPosts, ownerDeletes, fieldControls } };
 }

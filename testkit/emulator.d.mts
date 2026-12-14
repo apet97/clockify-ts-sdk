@@ -127,7 +127,7 @@ export function parseReadAfterWrite(recording: unknown): readonly ReadAfterWrite
 export function emulatorEvidence(): {
     readonly sources: readonly { readonly file: string; readonly sha256: string }[];
     readonly timing: readonly { readonly file: string; readonly sha256: string; readonly samples: readonly ReadAfterWriteSample[] }[];
-    /** SDK observation count, before request-specific entry controls. */
+    /** SDK observation count, before request-specific entry and custom field controls. */
     readonly cases: number;
     readonly historicalScenarios: number;
 };

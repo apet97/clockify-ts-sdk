@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { checkFiles, checkProvenance, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
-import { compareRecording, entryReceipts, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
+import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
 import { recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
 import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
 
@@ -23,6 +23,10 @@ const routes = [
     ["projects.list", "GET", "/projects"],
     ["projects.get", "GET", "/projects/{projectId}"],
     ["projects.delete", "DELETE", "/projects/{projectId}"],
+    ["customFields.createForWorkspace", "POST", "/custom-fields"],
+    ["customFields.listForWorkspace", "GET", "/custom-fields"],
+    ["customFields.listForProject", "GET", "/projects/{projectId}/custom-fields"],
+    ["customFields.updateForProject", "PATCH", "/projects/{projectId}/custom-fields/{customFieldId}"],
     ["userGroups.create", "POST", "/user-groups"],
     ["sharedReports.list", "GET", "/shared-reports"],
     ["sharedReports.create", "POST", "/shared-reports"],
@@ -243,6 +247,57 @@ test("the manager's grant uses an earlier confirmed entry owner even when the cu
         },
     } });
     assert.deepEqual(seen, [target]);
+});
+
+test("field setup verifies the saved definition and conflicting override reads veto their earlier shape", () => {
+    const owner = { ...snapshot, response: { ...snapshot.response, featureSubscriptionType: "TRIAL" } };
+    const id = "5".padStart(24, "0");
+    const body = { name: "Cost center", type: "TXT", entityType: "TIMEENTRY", required: false, status: "INACTIVE" };
+    const field = { ...body, id, workspaceId, onlyAdminCanEdit: false };
+    const create = call("customFields.createForWorkspace", { status: 201, response: field });
+    create.request.body = body;
+    const target = call("projects.get", { response: { workspaceId, id: project, public: true, archived: false } });
+    const patch = call("customFields.updateForProject", { response: field });
+    patch.request.path = patch.request.path.replace("{customFieldId}", id);
+    patch.request.body = { status: "VISIBLE", defaultValue: "Value" };
+    const read = call("customFields.listForProject", { response: [field] });
+    read.request.query = { "entity-type": "TIMEENTRY" };
+    const controls = (...rows) => [...fieldReceipts({ settings: { before: largeProfile }, rows }, actionFor)];
+    assert.deepEqual(controls(owner, create), []);
+    assert.deepEqual(controls(owner, roster, target, patch), []);
+    assert.deepEqual(controls(owner, roster, create, patch).map(row => row.index), [2]);
+    const [wrong] = controls(owner, roster, { ...create, response: { ...field, status: "VISIBLE" } });
+    assert.equal(wrong.status, null);
+    const receipts = controls(owner, roster, target, create, patch, read, { ...read, response: [] });
+    assert.deepEqual(receipts.map(receipt => receipt.status), [201, 200, 200, null]);
+    assert.equal(receipts.at(-1).shape, receipts.at(-2).shape);
+    assert.doesNotMatch(JSON.stringify(receipts), /Cost center|Value/);
+});
+
+test("the field benchmark checks the stored requirement and the prior list target, excluding fresh generated IDs", async () => {
+    const id = "5".padStart(24, "0");
+    const body = { name: "Internal label", type: "TXT", entityType: "TIMEENTRY", required: true,
+        onlyAdminCanEdit: false, status: "VISIBLE" };
+    const field = { ...body, id, workspaceId, required: false };
+    const create = call("customFields.createForWorkspace", { status: 201, response: field });
+    create.request.body = body;
+    const list = call("customFields.listForWorkspace", { response: [field] });
+    const seen = [];
+    const rows = await collect([snapshot, roster, create, list], { model: {
+        createClockifyEmulator({ seed }) {
+            const creating = !seed.customFields.length;
+            seen.push(seed.customFields.map(item => item.required));
+            const action = creating ? "customFields.createForWorkspace" : "customFields.listForWorkspace";
+            return { requests: [{ action, source }], fetch: async () => Response.json(
+                creating ? { ...field, id: "generated", required: true } : [{ ...field, id: "wrong" }],
+                { status: creating ? 201 : 200, headers: { "X-Clockify-Emulator": "observed" } },
+            ) };
+        },
+    } });
+    assert.deepEqual(seen, [[], [false]]);
+    assert.deepEqual(rows[2].differingFields, ["required"]);
+    assert.deepEqual(rows[3].differingFields, ["id"]);
+    assert.doesNotMatch(JSON.stringify(rows), /Internal label|generated/);
 });
 
 test("wire fields are checked even when HTTP matches, with no fabricated redacted values", async () => {

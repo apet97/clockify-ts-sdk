@@ -74,6 +74,39 @@ Weekly report admission uses the measured seven-day range with an inclusive end 
 
 The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
 
+### Custom field workflows
+
+Use a fresh emulator to exercise one field at a time. The [field tests](../testkit/test/emulator-fields.test.mjs) cover workspace creation, renaming, deletion, project reads, overrides and role refusals. A non-owner can read a public project's optional text field yet receive HTTP 403 when editing it. A project manager's roster must include the project assignments, even if the list is empty.
+
+With the full settings sweep, creating a field with `required: true` saved it as **optional**. Enable it with a second request. This example uses the SDK and an entirely local transport.
+
+```js
+import assert from "node:assert/strict";
+import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
+import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
+
+const local = createClockifyEmulator();
+const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPolicy: false })
+    .workspace(local.workspaceId);
+const field = { name: "Purchase order", type: "TXT", required: true, status: "VISIBLE", onlyAdminCanEdit: false };
+const created = await ws.customFields.createForWorkspace({ ...field, entityType: "TIMEENTRY" });
+assert.equal(created.required, false);
+const customFieldId = created.id;
+const enabled = await ws.customFields.updateForWorkspace({ customFieldId, ...field });
+assert.equal(enabled.required, true);
+await assert.rejects(ws.timeEntries.create({
+    start: "2026-12-01T08:00:00Z", end: "2026-12-01T08:01:00Z", description: "Estimate",
+}), error => error.statusCode === 400);
+await ws.customFields.updateForWorkspace({ customFieldId, ...field, required: false });
+await ws.customFields.deleteForWorkspace({ customFieldId });
+```
+
+The [entry field controls](../scripts/live/elevation-entry-field.mjs) cover `TXT`, `NUMBER`, `LINK`, `CHECKBOX`, `DROPDOWN_SINGLE` and `DROPDOWN_MULTIPLE`. For dropdowns send two distinct choices in `allowedValues` on creation and keep them unchanged on update. An empty checkbox initially has a false default. Enabling the requirement clears that default. A running timer with no required value can start and fail to stop. The failed stop leaves it running.
+
+For a [project-specific text field](../scripts/live/elevation-crud.mjs), create a `TIMEENTRY` field with `type: "TXT"`, `status: "INACTIVE"`, `required: false` and a name. Call `updateForProject` on an active public project with the field and project IDs, `status: "VISIBLE"` and a text `defaultValue`. Its project list then includes the field with the original workspace status and a project override in `projectDefaultValues`. Removing this assignment leaves the workspace field intact. Attempting the same removal for a globally visible field with an override gave HTTP 400.
+
+The extra owner controls require a matching trial settings snapshot. A profile field uses `entityType: "USER"`, a visible optional text field and an explicit `onlyAdminCanEdit` flag. Workspace reads support the [documented filters](../spec/official/clockify.official.openapi.yaml#L1379) for name, status and a single entity type. The emulator abstains on ambiguous name casing, multiple fields, edits during a running timer, changes to fields already referenced by entries and unmeasured defaults on time entries.
+
 ### Completed entries
 
 A complete manual POST uses a description, a public project, an active unassigned task on that project, one active tag and both timestamps. The emulator checks the project and task billing flags and distinguishes an omitted `billable` from explicit `false`. In the recorded member workspace with `onlyAdminsCanChangeBillableStatus: true`, omitting the flag on a billable project and task saved a billable entry. The baseline saved a nonbillable entry. Other combinations need their own [recorded controls](../testkit/test/emulator-entry-controls.test.mjs).
