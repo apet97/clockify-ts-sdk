@@ -1,4 +1,4 @@
-// Run with Node 24+ and both packages installed. All requests stay in memory.
+// Run with Node 22.13+ and both packages installed. All requests stay in memory.
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { createSQLiteChangeStore } from "@apet97/clockify115-sdk/changes";
