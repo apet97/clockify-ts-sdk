@@ -304,7 +304,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Invoice client work",
             description:
-                "Admins only. Create a draft invoice for a client name or ID.",
+                "Requires invoice management access. Create a draft invoice for a client name or ID.",
             inputSchema: {
                 client: z.string().optional(),
                 client_id: z.string().optional(),

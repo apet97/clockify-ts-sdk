@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { accessReport } from "../src/capability-report.js";
 import type { Context } from "../src/client.js";
-import { accessReport, diagnosticAccess, readWorkspaceAccess, type WorkspaceAccessMemo } from "../src/role-access.js";
 import { approvalOffer } from "../src/tools/workflows/review.js";
+import { diagnosticAccess, readWorkspaceAccess, type WorkspaceAccessMemo } from "../src/workspace-diagnostics.js";
 
 import { connectServer, envelope } from "./harness.js";
 
@@ -69,9 +70,10 @@ describe("D4 review findings", () => {
         const member = accessReport([], partial);
         expect(member.can.join(" | ")).not.toMatch(/submit your own timesheet/);
         expect(member.statements.find((statement) => /submit your own timesheet/.test(statement.text))?.state).toBe("conditional");
-        // A measured switch still decides.
+        // Explicit UI switches without a plan and full context are still insufficient.
         const open = accessReport(["PROJECT_MANAGER"], weekly({ onlyAdminsCreateTask: false }));
-        expect(open.can.join(" | ")).toMatch(/create and edit tasks/);
-        expect(open.can.join(" | ")).toMatch(/submit your own timesheet/);
+        expect(open.can).toEqual([]);
+        expect(open.statements.filter(statement => ["tasks.create", "approvals.submit"].includes(statement.action)))
+            .toMatchObject([{ state: "conditional", evidence: "none" }, { state: "conditional", evidence: "none" }]);
     });
 });

@@ -39,7 +39,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
         "clockify_invoices_payments_list",
         {
             title: "List invoice payments",
-            description: "Admins only. List recorded payments against an invoice, paginated.",
+            description: "Requires invoice management access. List recorded payments against an invoice, paginated.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
@@ -72,7 +72,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
         {
             title: "Record an invoice payment",
             description:
-                "Admins only. Record one payment against an invoice. `amount` is in MINOR units (cents). Payments are additive and the API does not deduplicate, so a repeated call records a second payment. The API answers with the updated invoice, so `data.paymentId` is recovered by diffing the payments list around the write and is null when the diff names no single new payment.",
+                "Requires invoice management access. Record one payment against an invoice. `amount` is in MINOR units (cents). Payments are additive and the API does not deduplicate, so a repeated call records a second payment. The API answers with the updated invoice, so `data.paymentId` is recovered by diffing the payments list around the write and is null when the diff names no single new payment.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 amount: zNumberLike(z.number().int().min(1)).describe(
@@ -152,7 +152,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
         {
             title: "Delete an invoice payment",
             description:
-                "Admins only. Permanently remove one recorded payment from an invoice, which changes the invoice balance and may move its status.",
+                "Requires invoice management access. Permanently remove one recorded payment from an invoice, which changes the invoice balance and may move its status.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 paymentId: z.string().min(1),

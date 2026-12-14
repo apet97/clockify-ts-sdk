@@ -1,22 +1,23 @@
-import type { Context } from "../client.js";
-import { accessReport, diagnosticAccess, isForbidden, type AccessReport } from "../role-access.js";
+import { readWorkspaceRoles, type WorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 
-/** The caller's roles and the settings that limit them: one filtered read of the user list and the session's settings read. */
+import { accessReport, type AccessReport } from "../capability-report.js";
+import type { Context } from "../client.js";
+import { accessFacts, diagnosticAccess, isForbidden } from "../workspace-diagnostics.js";
+
+/** A diagnostic may show cached UI settings. Only a fresh read supports decisions. */
 export async function readAccessReport(ctx: Context, user: { id: string; email?: string }): Promise<AccessReport | undefined> {
     const { access, settings } = await diagnosticAccess(ctx.workspaceAccess);
-    let roles: string[] | "hidden" | "unknown" = "unknown";
+    let roles: WorkspaceCaller["roles"] = "unknown";
     try {
-        const users: ReadonlyArray<{ id?: string; roles?: ReadonlyArray<{ role?: string }> }> = await ctx.client.users.list({
-            workspaceId: ctx.workspaceId,
-            ...(user.email ? { email: user.email } : {}),
-            "include-roles": true,
-            "page-size": 50,
+        const users = await ctx.client.users.list({
+            workspaceId: ctx.workspaceId, ...(user.email && { email: user.email }),
+            "include-roles": true, "page-size": 50,
         });
-        const self = users.find((candidate) => candidate.id === user.id);
-        if (self) roles = [...new Set((self.roles ?? []).flatMap((entry) => (entry.role ? [entry.role] : [])))];
+        roles = readWorkspaceRoles(users, ctx.workspaceId, user.id);
     } catch (err) {
         if (isForbidden(err)) roles = "hidden";
     }
     if (access === undefined && roles === "unknown") return undefined;
-    return { ...accessReport(roles, access), ...(settings !== undefined && { settings }) };
+    const facts = settings === "fresh" ? accessFacts(access, ctx.workspaceId) : {};
+    return { ...accessReport(roles, access, { ...facts, userId: user.id }), ...(settings && { settings }) };
 }

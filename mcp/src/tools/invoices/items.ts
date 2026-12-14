@@ -16,7 +16,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
         {
             title: "List invoice line items",
             description:
-                "Admins only. Return just the line items of an invoice — a focused projection of clockify_invoices_get for when only the items matter. quantity is in hundredths (100 = 1), unitPrice and amount in minor units.",
+                "Requires invoice management access. Return just the line items of an invoice — a focused projection of clockify_invoices_get for when only the items matter. quantity is in hundredths (100 = 1), unitPrice and amount in minor units.",
             inputSchema: { invoiceId: z.string().min(1) },
         },
         async (args) => {
@@ -40,7 +40,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
         {
             title: "Add an invoice line item",
             description:
-                "Admins only. Append one line item to an existing invoice. Give `quantity` in units or hours and `unitPrice` in MINOR units (cents); the tool sends the quantity ×100, as Clockify stores it.",
+                "Requires invoice management access. Append one line item to an existing invoice. Give `quantity` in units or hours and `unitPrice` in MINOR units (cents); the tool sends the quantity ×100, as Clockify stores it.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 description: z.string().min(1),
@@ -116,7 +116,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
         {
             title: "Delete an invoice line item",
             description:
-                "Admins only. Permanently remove one line item from an invoice. The item is addressed by its `order` position, not by an id — read clockify_invoices_items_list first, because deleting one item renumbers the rest.",
+                "Requires invoice management access. Permanently remove one line item from an invoice. The item is addressed by its `order` position, not by an id — read clockify_invoices_items_list first, because deleting one item renumbers the rest.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 order: z

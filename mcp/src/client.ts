@@ -17,10 +17,10 @@ import {
 } from "./orchestration/confirmation.js";
 import { rateLimitBudgetFetch } from "./rate-limit-budget.js";
 import { currentRequestSignal, requestSignalFetch } from "./request-cancellation.js";
-import { createWorkspaceAccessMemo, type WorkspaceAccessMemo } from "./role-access.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import type { ToolAuthorizer } from "./tool-authorization.js";
 import { requireResolvedUserId } from "./tools/user-refs.js";
+import { createWorkspaceAccessMemo, type WorkspaceAccessMemo } from "./workspace-diagnostics.js";
 
 export { MissingCredentialsError };
 export {

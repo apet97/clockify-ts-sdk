@@ -1,11 +1,14 @@
+import { readFileSync } from "node:fs";
+
 import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { permissionHint } from "../src/access-guidance.js";
 import type { Context } from "../src/client.js";
-import { permissionHint, type WorkspaceAccess } from "../src/role-access.js";
 import { buildServer } from "../src/server.js";
+import { createWorkspaceAccessMemo, type WorkspaceAccess } from "../src/workspace-diagnostics.js";
 
 const WS = "5f0000000000000000000001";
 const PROJECT_ID = "5f0000000000000000000301";
@@ -57,12 +60,34 @@ const ownAccount = (roles: string[] | "closed") => ({
         getCurrentUser: async () => ({ ...ME, settings: { timeZone: "Europe/Berlin" } }),
         list: async () => {
             if (roles === "closed") throw forbidden();
-            return [{ ...ME, roles: roles.map((role) => ({ role })) }];
+            return [{ ...ME, status: "ACTIVE", roles: roles.map((role) => ({ role })) }];
         },
     },
     timeEntries: { listForUser: async () => [] },
     workspaces: { list: async () => [{ id: WS }] },
 });
+
+function capturedCaller(profile: "baseline" | "rates" | "managed", team = false, expires = false): Context {
+    const file = {
+        baseline: "full-baseline-20261214001756817", rates: "member-rates-on-20261214044552030",
+        managed: "manager-edit-20261214023458281",
+    }[profile];
+    const path = new URL("../../spec/evidence/cassettes/elevation/capabilities-sweep-" + file + ".json", import.meta.url);
+    const run = JSON.parse(readFileSync(path, "utf8")) as {
+        rows: Array<{ role: string; operationId: string; response?: { workspaceSettings?: object } }>;
+    };
+    const role = team ? "team_manager" : "member";
+    const workspace = run.rows.find(row => row.operationId === "getWorkspaceInfo" && row.role === role)?.response;
+    if (!workspace?.workspaceSettings) throw new Error("Missing recorded caller settings.");
+    const ctx = roleContext(OPEN, ownAccount(team ? ["TEAM_MANAGER"] : []));
+    let loaded = false;
+    ctx.workspaceAccess = createWorkspaceAccessMemo(async () => {
+        if (expires && loaded) throw new Error("Workspace no longer visible.");
+        loaded = true;
+        return { ...workspace, id: WS };
+    });
+    return ctx;
+}
 
 let teardown: () => Promise<void> = async () => {};
 afterEach(async () => {
@@ -80,6 +105,7 @@ type Envelope = {
             limits: Array<{ setting: string; where: string; effect: string }>;
             can: string[];
             cannot: string[];
+            statements: Array<{ text: string; state: string; action: string; evidence: string; source: string }>;
         };
         checks?: Array<{ name: string; ok: boolean; detail: string }>;
         time?: { now: string; timeZone?: string };
@@ -135,30 +161,69 @@ describe("clockify_status tells the role what it may do", () => {
                 expect.objectContaining({ setting: "Access projects information", where: "Workspace settings > Roles & permissions" }),
             ]),
         );
-        expect(status.data.access?.cannot.join(" ")).toContain("invoices");
+        expect(status.data.access?.statements.find(s => s.action === "invoices.list"))
+            .toMatchObject({ state: "unknown", evidence: "none" });
+        expect(status.data.access?.can).toEqual([]);
     });
 
-    it("reports what a project manager and a team manager gain", async () => {
+    it("shows both roles without inferring the permissions of a combined role", async () => {
         const access = { ...OPEN, approvalRoles: ["TEAM_MANAGER", "ADMIN"] };
         const status = await call(roleContext(access, ownAccount(["PROJECT_MANAGER", "TEAM_MANAGER"])), "clockify_status");
 
         expect(status.data.access?.role).toBe("project manager and team manager");
-        expect(status.data.access?.can.join(" ")).toContain("projects you manage");
-        expect(status.data.access?.can.join(" ")).toContain("approve the timesheets of the users you manage");
+        expect(status.data.access?.can).toEqual([]);
+        expect(status.data.access?.cannot).toEqual([]);
+        expect(status.data.access?.statements.find(s => s.action === "approvals.updateStatus"))
+            .toMatchObject({ state: "unknown", evidence: "none" });
     });
 
     it("says the roles are hidden when the user list is closed to the role", async () => {
         const status = await call(roleContext({ ...OPEN, adminOnlyPages: ["TEAM"] }, ownAccount("closed")), "clockify_status");
 
         expect(status.ok).toBe(true);
-        expect(status.data.access).toMatchObject({ role: "not an admin", roles: "hidden" });
+        expect(status.data.access).toMatchObject({ role: "unknown", roles: "hidden", admin: null, can: [], cannot: [] });
         expect(status.data.access?.limits.map((limit) => limit.setting)).toContain("Access team information");
+    });
+
+    it("allows a public project preview from a captured profile and withdraws it after a failed refresh", async () => {
+        const ctx = capturedCaller("baseline", false, true);
+        const first = await call(ctx, "clockify_status");
+        expect(first.data.access?.statements.find(s => s.action === "projects.create"))
+            .toMatchObject({ state: "allowed", evidence: "observed" });
+        expect(first.next?.map(a => a.tool)).toContain("clockify_create_work_package");
+        await teardown();
+        const second = await call(ctx, "clockify_status");
+        expect(second.data.access).toMatchObject({ settings: "cached", can: [], cannot: [] });
+        expect(second.next?.map(a => a.tool)).not.toContain("clockify_create_work_package");
+    });
+
+    it("recognizes the documented invoice plan exclusion even when the caller's roles are hidden", async () => {
+        const ctx = roleContext(OPEN, ownAccount("closed"));
+        ctx.workspaceAccess = createWorkspaceAccessMemo(async () => ({ id: WS, featureSubscriptionType: "BASIC", workspaceSettings: {} }));
+        const status = await call(ctx, "clockify_status");
+        expect(status.data.access).toMatchObject({ roles: "hidden", admin: null, can: [] });
+        expect(status.data.access?.statements.find(s => s.action === "invoices.list"))
+            .toMatchObject({ state: "denied", evidence: "documented", reason: "plan_feature_unavailable" });
+        await teardown();
+        const denied = await call(ctx, "clockify_invoices_list");
+        expect(denied.recovery?.hint).toContain("Upgrade the workspace to Standard");
+    });
+
+    it("refreshes the plan before giving a 403 hint", async () => {
+        const ctx = roleContext(OPEN, ownAccount([]));
+        let plan = "BASIC";
+        ctx.workspaceAccess = createWorkspaceAccessMemo(async () => ({ id: WS, featureSubscriptionType: plan, workspaceSettings: {} }));
+        await ctx.workspaceAccess();
+        plan = "PRO";
+        const denied = await call(ctx, "clockify_invoices_list");
+        expect(denied.recovery?.hint).toContain("invoice management access");
+        expect(denied.recovery?.hint).not.toContain("Upgrade");
     });
 
     it("reports no role limits for an owner", async () => {
         const status = await call(roleContext({ ...OPEN, adminOnlyPages: ["PROJECT"] }, ownAccount(["OWNER"])), "clockify_status");
 
-        expect(status.data.access).toMatchObject({ role: "owner or admin", cannot: [] });
+        expect(status.data.access).toMatchObject({ role: "owner", admin: true, cannot: [], can: [] });
         expect(status.data.access?.limits.map((limit) => limit.setting)).not.toContain("Access projects information");
     });
 });
@@ -204,20 +269,22 @@ describe("a 403 names the switch or the role that is needed", () => {
         expect(listed.data).toEqual([{ id: "5f0000000000000000000401", name: "Design" }]);
     });
 
-    it("says that invoices are for owners and admins", async () => {
+    it("points the caller to invoice management permissions", async () => {
         const refused = await call(roleContext(OPEN), "clockify_invoices_list");
 
         expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
-        expect(refused.recovery?.hint).toContain("owners and admins only");
+        expect(refused.recovery?.hint).toContain("invoice management access");
+        expect(refused.recovery?.hint).toContain("workspace plan");
     });
 
-    it("says that the API creates a shared report for owners and admins only, and names the step in the web app", async () => {
+    it("distinguishes report visibility from the owner's role and names the sharing control", async () => {
         const report = { name: "Week 2", type: "SUMMARY", filter: { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-12T00:00:00Z", exportType: "JSON_V1" } };
 
         const refused = await callConfirmed(roleContext(OPEN), "clockify_shared_reports_create", report);
 
         expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
-        expect(refused.recovery?.hint).toContain("owners and admins only");
+        expect(refused.recovery?.hint).toContain("View hourly rates and amounts");
+        expect(refused.recovery?.hint).not.toContain("owners and admins only");
         expect(refused.recovery?.hint).toContain("Reports");
         expect(refused.recovery?.hint).toContain("share icon");
         expect(refused.recovery?.retryable).toBe(false);
@@ -254,11 +321,16 @@ describe("a 403 names the switch or the role that is needed", () => {
         expect(refused.recovery?.hint).toContain("have an admin enable rates in workspace settings");
     });
 
-    it("lists the shared report link among the things the role cannot do through the API", async () => {
-        const status = await call(roleContext(OPEN, ownAccount([])), "clockify_status");
-
-        expect(status.data.access?.cannot.join("; ")).toContain("create a shared report link");
-    });
+    it.each([["baseline", "denied", "cannot"], ["rates", "allowed", "can"]] as const)(
+        "reports the observed private report decision for %s", async (profile, state, bucket) => {
+            const { data: { access } } = await call(capturedCaller(profile), "clockify_status");
+            const report = access?.statements.find(s => s.action === "sharedReports.create");
+            expect(report).toMatchObject({ state, evidence: "observed", entity: { visibility: "private" } });
+            expect(report?.source).toContain("spec/evidence/cassettes/elevation/");
+            expect(access?.[bucket]).toContain(report?.text);
+            expect(access?.cannot).toContain("list invoices");
+        },
+    );
 
     it("leaves a 403 on the credentials check to the credentials hint", async () => {
         const refused = await call(roleContext(OPEN), "clockify_status");
@@ -316,19 +388,32 @@ describe("two switches the workspace settings show", () => {
     });
 
     it("lists both switches in the status of a team manager while they are off", async () => {
-        const status = await call(roleContext({ ...OPEN, everyoneSeesAssignments: false, managersEditTeamTime: false }, ownAccount(["TEAM_MANAGER"])), "clockify_status");
+        const status = await call(capturedCaller("baseline", true), "clockify_status");
 
         expect(status.data.access?.limits.map((limit) => limit.setting)).toEqual(expect.arrayContaining(["View everyone’s assignments", "Edit time and expenses for others"]));
-        expect(status.data.access?.cannot.join(" ")).toContain("another user's time");
+        expect(status.data.access?.cannot.join(" ")).toContain("add time for a user you manage");
+        expect(status.data.access?.statements.find(s => s.action === "timeEntries.createForUser"))
+            .toMatchObject({ state: "denied", evidence: "observed", entity: { managedUser: true, subject: "other" } });
     });
 
     it("tells a team manager that the team's time can be changed once the switch is on", async () => {
-        const status = await call(roleContext({ ...OPEN, everyoneSeesAssignments: true, managersEditTeamTime: true }, ownAccount(["TEAM_MANAGER"])), "clockify_status");
+        const status = await call(capturedCaller("managed", true), "clockify_status");
 
         expect(status.data.access?.limits.map((limit) => limit.setting)).not.toContain("Edit time and expenses for others");
-        expect(status.data.access?.limits.map((limit) => limit.setting)).not.toContain("View everyone’s assignments");
-        expect(status.data.access?.can.join(" ")).toContain("add or change time for the users you manage");
+        expect(status.data.access?.limits.map((limit) => limit.setting)).toContain("View everyone’s assignments");
+        expect(status.data.access?.can.join(" ")).toContain("add time for a user you manage");
+        expect(status.data.access?.statements.find(s => s.action === "timeEntries.createForUser"))
+            .toMatchObject({ state: "allowed", evidence: "observed", entity: { managedUser: true, subject: "other" } });
         expect(status.data.access?.cannot.join(" ")).not.toContain("another user's time");
+    });
+
+    it("keeps both enabled switches out of the limits without assuming a grant", async () => {
+        const ctx = roleContext({ ...OPEN, everyoneSeesAssignments: true, managersEditTeamTime: true }, ownAccount(["TEAM_MANAGER"]));
+        const { data: { access } } = await call(ctx, "clockify_status");
+        const limits = access?.limits.map(item => item.setting);
+        expect(limits).not.toContain("View everyone’s assignments");
+        expect(limits).not.toContain("Edit time and expenses for others");
+        expect(access?.can).toEqual([]);
     });
 
     it("does not list the team-time switch for a member, who cannot use it", async () => {
@@ -351,7 +436,8 @@ describe("clockify_status helps with dates and with the first step", () => {
         const status = await call(roleContext({ ...OPEN, onlyAdminsCreateProject: true }, ownAccount([])), "clockify_status");
 
         const next = status.next?.map((action) => action.tool) ?? [];
-        expect(next).toContain("clockify_log_work");
+        expect(next).toContain("clockify_review_day");
+        expect(next).toContain("clockify_start_work");
         expect(next).not.toContain("clockify_create_work_package");
     });
 
@@ -363,7 +449,7 @@ describe("clockify_status helps with dates and with the first step", () => {
 });
 
 describe("a 403 with no rule of its own", () => {
-    it("says the role is the cause, not the key", async () => {
+    it("recommends checking the role without assuming the cause of the refusal", async () => {
         const refused = await call(roleContext(OPEN), "clockify_tags_list");
 
         expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
@@ -475,28 +561,28 @@ describe("the writes that stay with a manager or an admin", () => {
     });
 
     it.each([
-        ["clockify_tasks_delete", ["deleted by the project's manager", "clockify_tasks_update", "DONE"], "public projects"],
-        ["clockify_tags_update", ["Tags and clients", "owners and admins only"], "API key"],
-        ["clockify_tags_delete", ["Tags and clients", "owners and admins only"], "API key"],
-        ["clockify_clients_update", ["Tags and clients", "owners and admins only"], "API key"],
-        ["clockify_clients_delete", ["Tags and clients", "owners and admins only"], "API key"],
-        ["clockify_expenses_categories_create", ["expense category", "owners and admins only", "clockify_expenses_categories_list"], "team manager"],
+        ["clockify_tasks_delete", ["Ask the project's manager", "clockify_tasks_update", "DONE"], "public projects"],
+        ["clockify_tags_update", ["Tags and clients", "owner or admin"], "API key"],
+        ["clockify_tags_delete", ["Tags and clients", "owner or admin"], "API key"],
+        ["clockify_clients_update", ["Tags and clients", "owner or admin"], "API key"],
+        ["clockify_clients_delete", ["Tags and clients", "owner or admin"], "API key"],
+        ["clockify_expenses_categories_create", ["expense category", "owner or admin", "clockify_expenses_categories_list"], "team manager"],
         ["clockify_expenses_create", ["Another user's expenses", '"Edit time and expenses for others"', "team manager", "Workspace settings > Roles & permissions"], "API key"],
         ["clockify_expenses_update", ["Another user's expenses", '"Edit time and expenses for others"'], "API key"],
         ["clockify_expenses_delete", ["Another user's expenses", '"Edit time and expenses for others"'], "API key"],
         ["clockify_approvals_update_state", ['"Approve timesheets"', '"Approve expenses"', "team manager", "project's manager", "clockify_approvals_submit submits your own"], "Only an owner, an admin or the user's team manager can see"],
         ["clockify_approvals_submit_for_user_with_type", ["submitted for another user", "team manager"], "Only an owner, an admin or the user's team manager can see"],
-        ["clockify_time_off_balances_update", ["policies and balances", "owners and admins only", "team manager approves"], "team manager can approve time off or manage policies"],
-        ["clockify_time_off_policies_create", ["policies and balances", "owners and admins only"], "team manager can approve time off or manage policies"],
+        ["clockify_time_off_balances_update", ["policies and balances", "owner or admin", "who approves the request"], "team manager can approve time off or manage policies"],
+        ["clockify_time_off_policies_create", ["policies and balances", "owner or admin"], "team manager can approve time off or manage policies"],
     ])("explains a refused %s", (tool, phrases, absent) => {
         const hint = permissionHint(tool, OPEN) ?? "";
 
         for (const phrase of phrases) expect(hint).toContain(phrase);
         expect(hint).not.toContain(absent);
-        expect(hint).toContain("clockify_status lists what this role can do.");
+        expect(hint).toContain("clockify_status lists the SDK checks for this workspace.");
     });
 
-    it("says that a task is deleted by a manager even while the role may not add tasks", () => {
-        expect(permissionHint("clockify_tasks_delete", { ...OPEN, onlyAdminsCreateTask: true })).toContain("deleted by the project's manager");
+    it("distinguishes a task deletion from permission to create tasks", () => {
+        expect(permissionHint("clockify_tasks_delete", { ...OPEN, onlyAdminsCreateTask: true })).toContain("Ask the project's manager");
     });
 });

@@ -50,13 +50,9 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
                     entity: "workspace",
                     ids: { workspaceId: ctx.workspaceId, userId },
                     next: [
-                        // A role that is not an admin tracks time on projects that exist; creating them may be closed to it.
-                        access && !access.admin
-                            ? { tool: "clockify_log_work", reason: "Log finished work on a project by name." }
-                            : {
-                                  tool: "clockify_create_work_package",
-                                  reason: "Create or reuse project/task/tag objects before logging work.",
-                              },
+                        access?.statements.some(s => s.action === "projects.create" && s.state === "allowed")
+                            ? { tool: "clockify_create_work_package", reason: "Create or reuse work items after checking visibility and task access." }
+                            : { tool: "clockify_review_day", reason: "Check today's entries for missing details before logging work." },
                         {
                             tool: running ? "clockify_stop_work" : "clockify_start_work",
                             reason: running ? "Stop the currently running timer." : "Start a timer for current work.",

@@ -6,7 +6,7 @@ import { zNumberLike } from "../arg-shapes.js";
 import { dayIn } from "../calendar.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
-import { GuidedError } from "../role-access.js";
+import { GuidedError } from "../workspace-diagnostics.js";
 
 import { pageWithMeta } from "./paging.js";
 import { validateDatePrefix } from "./workflows/resolve.js";

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { accessSummary } from "../src/capability-report.js";
 import type { Context } from "../src/client.js";
-import { accessSummary, createWorkspaceAccessMemo } from "../src/role-access.js";
 import { readAccessReport } from "../src/tools/access.js";
+import { createWorkspaceAccessMemo } from "../src/workspace-diagnostics.js";
 
 // A diagnostic is how a user sees that an admin's change took effect: it reads the settings again.
 describe("the workspace settings in a diagnostic", () => {

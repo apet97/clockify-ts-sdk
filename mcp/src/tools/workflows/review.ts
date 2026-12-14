@@ -7,7 +7,7 @@ import { zNumberLike } from "../../arg-shapes.js";
 import { dayIn } from "../../calendar.js";
 import { offeredActions } from "../../read-only.js";
 import { successResult, type NextAction } from "../../result.js";
-import type { WorkspaceAccess } from "../../role-access.js";
+import type { WorkspaceAccess } from "../../workspace-diagnostics.js";
 import { approvalPeriodStart } from "../approvals.js";
 
 import { dateRange, idOf, reviewCursor, reviewWindow, summarizeEntries } from "./resolve.js";

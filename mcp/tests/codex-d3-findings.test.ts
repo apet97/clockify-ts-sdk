@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createCalendarMemo } from "../src/calendar.js";
+import { accessReport, accessSummary } from "../src/capability-report.js";
 import type { Context } from "../src/client.js";
-import { accessReport, accessSummary, createWorkspaceAccessMemo, diagnosticAccess, readWorkspaceAccess } from "../src/role-access.js";
 import { approvalOffer } from "../src/tools/workflows/review.js";
+import { createWorkspaceAccessMemo, diagnosticAccess, readWorkspaceAccess } from "../src/workspace-diagnostics.js";
 
 import { connectServer, envelope } from "./harness.js";
 
@@ -99,7 +100,7 @@ describe("D3 review findings", () => {
     it("F7: task changes depend on Create tasks on projects", () => {
         const pm = accessReport(["PROJECT_MANAGER"], settings({ onlyAdminsCreateTask: true }));
         expect(pm.can.join(" | ")).not.toMatch(/task/);
-        expect(pm.can.join(" | ")).toMatch(/estimate/);
+        expect(pm.statements.find(statement => statement.action === "projects.updateEstimate")).toMatchObject({ state: "unknown", evidence: "none" });
         expect(pm.statements.find((statement) => /tasks/.test(statement.text))?.state).toBe("conditional");
     });
 

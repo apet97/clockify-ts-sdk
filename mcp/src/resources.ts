@@ -98,7 +98,7 @@ Setting up work
 - "create or reuse a client / project / task / tag before logging" -> clockify_create_work_package (a workspace switch can close this to a role)
 
 Billing
-- "invoice a client for work" -> clockify_invoice_client_work (owners and admins only; dry_run first, then confirm_token)
+- "invoice a client for work" -> clockify_invoice_client_work (requires invoice management access, dry_run first, then confirm_token)
 - "record an expense" -> clockify_record_expense (dry_run first)
 
 People and time off
@@ -110,9 +110,8 @@ Integrations
 
 Roles
 - clockify_status reports your role, the fields every time entry needs, and the workspace switches that limit the role. Read it before the first write.
-- Every role tracks time, fixes its own entries, submits its own timesheet, requests time off and records expenses.
-- A project manager also changes the projects they manage. A team manager also approves the team's timesheets and time off.
-- When Clockify refuses a call for the role, the recovery hint names the web-app switch and who can change it. role_access_restricted means a name could not be looked up: pass the ID.
+- Each access statement applies only to the named action, entity and settings. Check the source and evidence. Unknown and conditional statements leave access open.
+- After a refusal, the recovery hint names the web-app switch and who can change it when known. role_access_restricted means a name could not be looked up: pass the ID.
 
 When no workflow tool fits
 - Use clockify_tools_search with the task. Call the returned entryPoint. Executors take {tool,arguments}.

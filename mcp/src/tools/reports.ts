@@ -18,8 +18,8 @@ import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
 import { defineTool, InvalidToolArguments, successResult, type SuccessOptions } from "../result.js";
-import { ROLE_SETTINGS } from "../role-access.js";
 import { delegatedInvocation } from "../tool-observability.js";
+import { ROLE_SETTINGS } from "../workspace-diagnostics.js";
 
 const DATE_RANGE_TYPES = [
     "ABSOLUTE",
