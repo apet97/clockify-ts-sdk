@@ -178,7 +178,10 @@ export function prepareField(verb, params, request, ctx, entity) {
     const { body } = request;
     const fields = ctx.state.customFields;
     if (verb === "deleteForWorkspace") return () => {
-        fields.pop();
+        const removed = fields.pop();
+        if (removed.entityType === "USER") {
+            ctx.state.memberProfiles = ctx.state.memberProfiles.filter(value => value.customFieldId !== removed.id);
+        }
         return null;
     };
     if (verb === "createForWorkspace") return () => {

@@ -2,6 +2,8 @@ import { isDeepStrictEqual } from "node:util";
 import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
 import { assignedTask, conflictingCaller, outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
+import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
+import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
@@ -492,6 +494,9 @@ function groupFacts(verb, params, query, body, seed) {
     if (verb !== "delete" && (!only(body, ["name"]) || !nonempty(body.name) ||
         seed.groups?.some((group) => group.name === body.name))) return;
     if (verb === "create") return {};
+    if (seed.projects?.some(project => Array.isArray(project.memberships) &&
+        project.memberships.some(item => item?.userId === params.groupId))) return;
+    if ([...seed.policies ?? [], ...seed.holidays ?? []].some(item => item.userGroupIds?.includes?.(params.groupId))) return;
     if (emptyGroup(byId(seed, "groups", params.groupId))) return { empty: true };
 }
 
@@ -576,6 +581,10 @@ function requestFacts({ action, params }, request, ctx) {
     if (["invoices", "invoicePayments", "invoiceItems", "invoiceSettings"].includes(resource)) {
         return invoiceFacts(action, params, request, ctx);
     }
+    if (calendarAction(action)) {
+        const facts = calendarFacts(action, params, request, ctx);
+        return facts && managerFacts(facts, ctx);
+    }
     if (resource === "userGroups") return groupFacts(verb, params, query, body, seed);
     if (resource === "sharedReports") {
         if (verb !== "delete" && !summaryInput(body)) return;
@@ -588,7 +597,11 @@ function requestFacts({ action, params }, request, ctx) {
     }
     if (resource === "entityChangesExperimental") return query.type ? { changes: query.type } : undefined;
     if (action === "approvals.list") return { approvalState: query.status };
-    if (["memberProfiles.get", "users.findUserTeamManagers", "balances.getForUser", "scheduling.getUserCapacity",
+    if (resource === "memberProfiles" || action === "users.updateUserCustomFieldValue") {
+        const facts = profileFacts(action, params, request, ctx);
+        return facts && managerFacts(facts, ctx, verb === "get" ? undefined : params.userId);
+    }
+    if (["users.findUserTeamManagers", "balances.getForUser", "scheduling.getUserCapacity",
         "holidays.listInPeriod"].includes(action)) {
         const target = subject(userId, params.userId ?? query["assigned-to"] ?? userId);
         return target ? managerFacts({ subject: target }, ctx) : undefined;
@@ -691,7 +704,7 @@ export function predictClockifyRequest(request, options) {
     }
     for (const [key, rows] of Object.entries(seed)) {
         if (!["users", "entries", "projects", "tasks", "tags", "clients", "invoices", "expenses", "approvals",
-            "webhooks", "customFields", "assignments", "expenseCategories", "sharedReports", "groups"].includes(key)) continue;
+            "webhooks", "customFields", "assignments", "expenseCategories", "sharedReports", "groups", "memberProfiles", "holidays", "policies"].includes(key)) continue;
         if (!Array.isArray(rows) || rows.some((row) => !plain(row) ||
             (row.workspaceId != null && row.workspaceId !== workspaceId))) {
             return unknown("A seed record is invalid or belongs to another workspace.", action);

@@ -9,7 +9,11 @@ const emulator: ClockifyEmulator = createClockifyEmulator({
     workspaceId: workspace, userId: "actor", role: "team_manager",
     scope: { managerBillableEdit: false, managedUser: true, userId: "target", managerEntryVisibility: "all" },
     settings: { ...emulatorSettings(), forceProjects: true },
-    seed: { projects: [{ id: "public", archived: false, public: true }] },
+    seed: {
+        projects: [{ id: "public", archived: false, public: true }],
+        memberProfiles: [{ id: "actor", customFieldId: "note", value: "North" }],
+        policies: [{ id: "days", name: "Leave", archived: false }], holidays: [],
+    },
     rateLimit: { limit: 1, windowMs: 1000 }, visibilityDelayMs: { projects: 200 },
     onWebhook: async (request) => new Response(await request.text()),
 });

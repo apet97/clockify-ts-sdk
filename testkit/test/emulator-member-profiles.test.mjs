@@ -1,0 +1,196 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { memberProfile, profileFacts } from "../emulator-member-profiles.mjs";
+import { createClockifyEmulator } from "../emulator.mjs";
+
+const workspaceId = "a".repeat(24), customFieldId = "b".repeat(24);
+const owner = "1".repeat(24), member = "2".repeat(24), project = "3".repeat(24), team = "4".repeat(24);
+const root = "/workspaces/" + workspaceId;
+const definition = { workspaceId, id: customFieldId, name: "Region", type: "TXT", entityType: "USER",
+    required: false, status: "VISIBLE", onlyAdminCanEdit: false };
+function fixture() {
+    return {
+        users: [
+            { id: owner, name: "Ada", roles: [{ role: "WORKSPACE_ADMIN" }, { role: "WORKSPACE_OWN" }] },
+            { id: member, name: "Quinn", roles: [] },
+            { id: project, name: "Jules", roles: [{ role: "PROJECT_MANAGER" }] },
+            { id: team, name: "Alex", roles: [{ role: "TEAM_MANAGER" }] },
+        ].map(user => ({ ...user, status: "ACTIVE", email: "private@example.invalid", customFields: [],
+            settings: { weekStart: "FRIDAY" }, activeWorkspace: "another workspace" })),
+        customFields: [],
+    };
+}
+function read(userId) {
+    return ["memberProfiles.get", { workspaceId, userId }, { method: "GET", path: root + "/member-profile/" + userId }];
+}
+function patch(userId, value) {
+    const [, params, request] = read(userId);
+    return ["memberProfiles.update", params, { ...request, method: "PATCH", body: { userCustomFields: [{ customFieldId, value }] } }];
+}
+function put(userId, value) {
+    return ["users.updateUserCustomFieldValue", { workspaceId, userId, customFieldId }, { method: "PUT",
+        path: root + "/users/" + userId + "/custom-field/" + customFieldId + "/value", body: { value } }];
+}
+function actor(state, userId = owner, role = "owner") {
+    const context = { userId, role, workspaceId };
+    return {
+        facts: request => profileFacts(...request, { ...context, seed: state }),
+        prepare: request => memberProfile(...request, { ...context, state }),
+    };
+}
+
+test("local fetch reads back only committed profile values across callers and forgets a deleted field", async () => {
+    const local = createClockifyEmulator({ rateLimit: { limit: 4, windowMs: 1000 } });
+    const caller = local.asUser(local.fixtures.otherUserId, {
+        settings: local.settings, recordedSettings: local.recordedSettings,
+    });
+    const profile = "/member-profile/" + caller.userId;
+    async function send(status, method, path, body, client = local) {
+        const response = await client.fetch("/workspaces/" + local.workspaceId + path, {
+            method, ...(body && { body: JSON.stringify(body) }),
+        });
+        assert.equal(response.status, status, method + " " + path);
+        assert.equal(response.headers.get("X-Clockify-Emulator"), status === 501 ? "unknown" : status === 429 ? "synthetic" : "observed");
+        if (status !== 204) return response.json();
+    }
+    const initial = await send(200, "GET", profile);
+    assert.deepEqual(initial.userCustomFieldValues, []);
+    const field = await send(201, "POST", "/custom-fields", {
+        name: "Region", type: "TXT", entityType: "USER", status: "VISIBLE", required: false, onlyAdminCanEdit: false,
+    });
+    const ref = { userId: caller.userId, customFieldId: field.id };
+    const update = value => ({ userCustomFields: [{ customFieldId: field.id, value }] });
+    assert.deepEqual(await send(200, "GET", profile), { userCustomFieldValues: [ref] });
+    const saved = await send(201, "PUT", "/users/" + caller.userId + "/custom-field/" + field.id + "/value", { value: "West" });
+    assert.deepEqual(saved, { ...ref, value: "West" });
+    await send(501, "PATCH", profile, { ...update("North"), workCapacity: "PT6H" });
+    await send(429, "PATCH", profile, update("North"));
+    await local.advance(1000);
+    assert.deepEqual(await send(200, "GET", profile), { userCustomFieldValues: [saved] });
+    const changed = await send(200, "PATCH", profile, update("North"));
+    assert.deepEqual(changed, { userCustomFieldValues: [{ ...ref, value: "North" }] });
+    await send(403, "PATCH", profile, update("South"), caller);
+    assert.deepEqual(await send(200, "GET", profile), changed);
+    await send(204, "DELETE", "/custom-fields/" + field.id);
+    await local.advance(1000);
+    assert.deepEqual(await send(200, "GET", profile), initial);
+    assert.deepEqual(local.state.memberProfiles, []);
+});
+
+test("a seed restores an existing field value only for its exact member", async () => {
+    const local = createClockifyEmulator({ workspaceId, userId: owner, seed: {
+        users: [fixture().users[1]], customFields: [definition], memberProfiles: [{ id: member, customFieldId, value: "South" }],
+    } });
+    const get = async userId => (await local.fetch(root + "/member-profile/" + userId)).json();
+    assert.deepEqual(await get(member), { userCustomFieldValues: [{ userId: member, customFieldId, value: "South" }] });
+    assert.deepEqual(await get(owner), { userCustomFieldValues: [{ userId: owner, customFieldId }] });
+});
+
+test("profile reads bind the requested identity and never copy account details from users.list", () => {
+    const state = fixture();
+    const admin = actor(state), manager = actor(state, project, "project_manager");
+    assert.deepEqual(admin.facts(read(owner)), { subject: "self" });
+    assert.deepEqual(admin.facts(read(member)), { subject: "other" });
+    assert.deepEqual(admin.prepare(read(owner)), { name: "Ada", userCustomFieldValues: [] });
+    assert.deepEqual(admin.prepare(read(member)), { name: "Quinn", userCustomFieldValues: [] });
+    assert.deepEqual(manager.prepare(read(project)), { name: "Jules" });
+    assert.deepEqual(manager.prepare(read(owner)), { name: "Ada" });
+    assert.equal(manager.facts(read(member)), undefined);
+    assert.equal(admin.facts(read("unknown")), undefined);
+    state.customFields.push(definition);
+    assert.equal(manager.facts(read(owner)), undefined);
+    assert.deepEqual(admin.prepare(read(team)), { userCustomFieldValues: [{ userId: team, customFieldId }] });
+});
+
+test("a single optional field has independent values per person and writes commit only after approval", () => {
+    for (const onlyAdminCanEdit of [false, true]) {
+        const state = fixture();
+        state.customFields.push({ ...definition, onlyAdminCanEdit });
+        const admin = actor(state);
+        const original = structuredClone(state);
+        assert.equal(admin.facts(patch(owner, "West")), undefined);
+        const initialize = admin.prepare(put(owner, "East"));
+        assert.deepEqual(state, original);
+        assert.deepEqual(initialize(), { userId: owner, customFieldId, value: "East" });
+        assert.equal(admin.facts(put(owner, "West")), undefined);
+        assert.deepEqual(admin.prepare(read(member)), { userCustomFieldValues: [{ userId: member, customFieldId }] });
+        admin.prepare(put(member, "North"))();
+        const before = admin.prepare(read(member));
+        const update = patch(member, "South");
+        assert.deepEqual(admin.facts(update), { subject: "other", fieldTarget: "USER", fieldType: "TXT",
+            requiredCustomField: false, onlyAdminCanEdit });
+        const commit = admin.prepare(update);
+        assert.deepEqual(admin.prepare(read(member)), before);
+        const reply = commit();
+        const after = { userCustomFieldValues: [{ userId: member, customFieldId, value: "South" }] };
+        assert.deepEqual(reply, after);
+        reply.userCustomFieldValues[0].value = "detached";
+        assert.deepEqual(admin.prepare(read(member)), after);
+        assert.deepEqual(admin.prepare(read(owner)), { userCustomFieldValues: [{ userId: owner, customFieldId, value: "East" }] });
+        assert.deepEqual(state.users, original.users);
+        assert.deepEqual(state.customFields, original.customFields);
+    }
+});
+
+test("recorded denials carry permission facts but have no mutation, even against a saved profile", () => {
+    const state = fixture();
+    state.customFields.push(definition);
+    state.memberProfiles = [owner, member].map(id => ({ id, customFieldId, value: "East" }));
+    const original = structuredClone(state);
+    for (const [id, role, other] of [[member, "member", owner], [project, "project_manager", member], [team, "team_manager", member]]) {
+        const caller = actor(state, id, role);
+        for (const request of [put, patch]) {
+            assert.equal(caller.facts(request(id, "West")).subject, "self");
+            assert.equal(caller.facts(request(other, "West")).subject, "other");
+            assert.equal(caller.prepare(request(id, "West")), undefined);
+            assert.equal(caller.prepare(request(other, "West")), undefined);
+        }
+    }
+    assert.deepEqual(state, original);
+});
+
+test("unknown paths, built-in edits, bad values, extra arguments and multiple fields abstain", () => {
+    const state = fixture();
+    state.customFields.push(definition);
+    state.memberProfiles = [{ id: owner, customFieldId, value: "East" }];
+    const original = structuredClone(state);
+    const admin = actor(state);
+    const [action, params, request] = patch(owner, "West");
+    const item = request.body.userCustomFields[0];
+    for (const change of [
+        { path: root + "/member-profile/" + member }, { path: request.path.replace(workspaceId, "elsewhere") },
+        { method: "POST" }, { query: { force: "true" } }, { body: { ...request.body, workCapacity: "PT8H" } },
+        { body: { userCustomFields: [item, item] } }, { body: { userCustomFields: [{ ...item, userId: member }] } },
+        { body: { userCustomFields: [{ ...item, customFieldId: "another" }] } },
+    ]) {
+        assert.equal(admin.facts([action, params, { ...request, ...change }]), undefined);
+        assert.equal(admin.prepare([action, params, { ...request, ...change }]), undefined);
+    }
+    for (const value of ["", "   ", "East", "redacted", "a\nb", null, undefined, ["East"], {}, 1, false]) {
+        assert.equal(admin.facts(patch(owner, value)), undefined);
+    }
+    assert.equal(admin.facts(put(member, null)), undefined);
+    assert.deepEqual(state, original);
+});
+
+test("ambiguous, inactive or foreign seeds never establish a profile", () => {
+    const saved = { id: member, customFieldId, value: "North" };
+    for (const mutate of [
+        state => state.users.push(state.users[1]), state => { state.users[1].status = "INACTIVE"; },
+        state => { delete state.users[1].roles; }, state => { state.users[1].workspaceId = "outside"; },
+        state => { state.users[1].memberships = [{ membershipType: "WORKSPACE", targetId: workspaceId, membershipStatus: "INACTIVE" }]; },
+        state => { state.users[1].customFields = [{ customFieldId, value: "conflict" }]; },
+        state => state.customFields.push({ ...definition, id: "second" }),
+        state => { state.customFields[0].workspaceId = "outside"; }, state => { state.customFields[0].required = true; },
+        state => { state.customFields[0].workspaceDefaultValue = "automatic"; },
+        state => { state.customFields[0].entityType = "TIMEENTRY"; }, state => { state.customFields[0].type = "NUMBER"; },
+        state => state.memberProfiles.push(saved), state => { state.memberProfiles[0].customFieldId = "deleted"; },
+        state => { state.memberProfiles[0].workspaceId = "outside"; },
+    ]) {
+        const state = { ...fixture(), customFields: [{ ...definition }], memberProfiles: [{ ...saved }] };
+        mutate(state);
+        assert.equal(actor(state).facts(read(member)), undefined);
+        assert.equal(actor(state).prepare(patch(member, "West")), undefined);
+    }
+});

@@ -218,6 +218,8 @@ For a [project-specific text field](../scripts/live/elevation-crud.mjs), create 
 
 The extra owner controls require a matching trial settings snapshot. A profile field uses `entityType: "USER"`, a visible optional text field and an explicit `onlyAdminCanEdit` flag. Workspace reads support the [documented filters](../spec/official/clockify.official.openapi.yaml#L1379) for name, status and a single entity type. The emulator abstains on ambiguous name casing, multiple fields, edits during a running timer, changes to fields already referenced by entries and unmeasured defaults on time entries.
 
+With [one visible, optional USER text field](../testkit/test/emulator-member-profiles.test.mjs), owners can initialize a value with PUT and replace it with PATCH. Seed an existing value with `memberProfiles: [{ id: userId, customFieldId, value }]` alongside the roster and field definition. The emulator returns the measured profile fields. It keeps saved values out of `users.list`, leaves them intact after a denied edit and discards them when the field is deleted. It abstains on changes to built-in profile attributes, repeated values, multiple fields or mixed edits.
+
 ### Completed entries
 
 A complete manual POST uses a description, a public project, an active unassigned task on that project, one active tag and both timestamps. The emulator checks the project and task billing flags and distinguishes an omitted `billable` from explicit `false`. In the recorded member workspace with `onlyAdminsCanChangeBillableStatus: true`, omitting the flag on a billable project and task saved a billable entry. The baseline saved a nonbillable entry. Other combinations need their own [recorded controls](../testkit/test/emulator-entry-controls.test.mjs).
@@ -270,6 +272,8 @@ Request JSON, UTC and `rounding: false`. Use the full UTC day for summary and de
 ### Empty groups and private reports
 
 The emulator models name-only group creation, listing, renaming and removal. Supply an empty `userIds` array in `seed.groups` for a known empty group. An assigned user or a team manager blocks the measured empty-group controls. Membership changes are outside this model.
+
+The [calendar examples](../testkit/test/emulator-calendar.test.mjs) use one empty group with no managers. The owner can create a days policy without accrual, check the empty balances, rename it, archive it and then delete it. An assignment read depends on the caller and the requested user. The holiday controls cover only June 1, 2099, without annual repetition or automatic time entries. Remove the linked policy, holiday or project before editing or deleting the group. Other audiences and dates lack equivalent controls.
 
 The [private report controls](../scripts/live/elevation-calendar.mjs) cover seven-day `SUMMARY` reports grouped by `USER`, with `exportType: "JSON_V1"` and `isPublic: false`. Send only `name`, `type`, `isPublic` and `filter`. Use the workspace routes to create, list, rename or delete these reports. The recorded create and update replies used null for both audience lists. The list route used empty arrays and omitted the creator and workspace IDs.
 

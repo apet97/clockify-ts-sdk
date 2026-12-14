@@ -58,6 +58,7 @@ function listener(dispatch) {
 function dataTables(mock, seed, scenarios) {
     const { state, tasks, expenses, fixtures, workspaceId } = mock;
     state.tasks = tasks;
+    state.memberProfiles = [];
     state.expenses = expenses;
     // A single optional custom field changes the evidence shape. Do not turn
     // the legacy placeholder into an implicit field in a clean workspace.
@@ -88,7 +89,7 @@ function dataTables(mock, seed, scenarios) {
         approval.owner.userName = state.users.find((user) => user.id === target.userId)?.name;
     }
     for (const [key, list] of Object.entries(seed)) {
-        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports"].includes(key) ||
+        if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "holidays", "policies"].includes(key) ||
             !Array.isArray(list)) {
             throw new TypeError("Unknown or invalid emulator seed " + key);
         }

@@ -87,7 +87,8 @@ export function operationIndex(operations) {
 
 const collections = new Map([
     ["projects", "projects"], ["clients", "clients"], ["tags", "tags"], ["tasks", "tasks"],
-    ["timeEntries", "entries"], ["users", "users"], ["expenses", "expenses"], ["invoices", "invoices"],
+    ["timeOffPolicies", "policies"], ["holidays", "holidays"],
+    ["timeEntries", "entries"], ["users", "users"], ["memberProfiles", "memberProfiles"], ["expenses", "expenses"], ["invoices", "invoices"],
     ["customFields", "customFields"], ["webhooks", "webhooks"], ["approvals", "approvals"],
     ["scheduling", "assignments"], ["expenseCategories", "expenseCategories"], ["userGroups", "groups"], ["sharedReports", "sharedReports"],
 ]);
@@ -249,6 +250,24 @@ function remember(state, action, row, run, index) {
             return;
         }
     }
+    if (action === "memberProfiles.get") return;
+    if (action === "memberProfiles.update" || action === "users.updateUserCustomFieldValue") {
+        // Only a successful earlier write for this exact target can seed a
+        // value. GETs are independent comparisons, never an answer key.
+        const params = routeParams(row.path, request.path);
+        const put = action === "users.updateUserCustomFieldValue";
+        const expected = put ? { ...request.body, customFieldId: params.customFieldId } : request.body?.userCustomFields?.[0];
+        const item = put ? response : response?.userCustomFieldValues?.[0];
+        const { userId, workspaceId } = params;
+        if (workspaceId !== state.workspace?.workspaceId || !id(userId)) return;
+        state.seed.memberProfiles.delete(userId);
+        if (id(item?.customFieldId) && item.userId === userId && expected?.customFieldId === item.customFieldId &&
+            typeof item.value === "string" && item.value !== "redacted" && expected.value === item.value &&
+            state.seed.customFields.get(item.customFieldId)?.entityType === "USER") {
+            state.seed.memberProfiles.set(userId, { id: userId, customFieldId: item.customFieldId, value: item.value });
+        }
+        return;
+    }
     const objects = state.seed[collections.get(family)];
     if (!objects) return;
     if (action === "timeEntries.create") rememberActor(state, role, response?.userId);
@@ -265,6 +284,11 @@ function remember(state, action, row, run, index) {
     }
     function remove(key) {
         objects.delete(key);
+        if (family === "customFields") {
+            for (const [user, row] of state.seed.memberProfiles) {
+                if (row.customFieldId === key) state.seed.memberProfiles.delete(user);
+            }
+        }
         state.deleted.add(family + "/" + key);
         if (family === "timeEntries") {
             state.entryInputs.delete(key);
@@ -577,6 +601,10 @@ const mutationFields = {
     webhooks: ["webhookEvent", "triggerSourceType", "enabled", "deliveryEnabled", "planEnabled"],
     customFields: ["workspaceId", "type", "entityType", "name", "status", "required", "onlyAdminCanEdit", "description"],
     userGroups: ["name", "workspaceId", "userIds"],
+    timeOffPolicies: ["workspaceId", "name", "userIds", "userGroupIds", "everyoneIncludingNew", "allowHalfDay",
+        "allowNegativeBalance", "archived", "timeUnit", "approve", "projectId", "automaticTimeEntryCreation"],
+    holidays: ["workspaceId", "name", "userIds", "userGroupIds", "everyoneIncludingNew", "datePeriod", "occursAnnually",
+        "automaticTimeEntryCreation", "users", "userGroups"],
     sharedReports: ["name", "type", "workspaceId", "userId", "isPublic", "visibleToUsers", "visibleToUserGroups"],
 };
 // Re-execute independent, single-request trials on the public in-memory
@@ -631,7 +659,9 @@ async function transport(model, action, request, context, workspace, pathParams)
         context.seed.tasks.some(item => item.id === taskId && item.projectId === projectId) ? taskId : undefined;
     const compareBody = totalTarget || ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany" ||
         action === "expenseCategories.list" || action.startsWith("customFields.") ||
-        action === "expenses.get" || action.startsWith("scheduling.") || drafts.has(action);
+        action === "timeOffPolicies.get" || action === "holidays.delete" || action === "balances.listForPolicy" ||
+        action === "balanceAssignment.getBalanceAssignmentsForUserAndPolicy" ||
+        action === "expenses.get" || action === "memberProfiles.get" || action.startsWith("scheduling.") || drafts.has(action);
     const text = ok(response.status) && compareBody ? await response.text() : "";
     return { http: response.status, source: requestLog.source, totalTarget, body: text ? JSON.parse(text) : null,
         entryReceiptSource: requestLog.entryReceiptSource,
@@ -715,6 +745,23 @@ function assignmentDifferences(action, predicted, observed) {
 }
 
 function fieldDifferences(action, predicted, observed) {
+    if (action === "balanceAssignment.getBalanceAssignmentsForUserAndPolicy" && Array.isArray(observed)) {
+        return isDeepStrictEqual(predicted, observed) ? [] : ["assignments"];
+    }
+    if (action === "balances.listForPolicy" && Number.isInteger(observed?.count)) {
+        return predicted?.count === observed.count ? [] : ["count"];
+    }
+    if (action.startsWith("memberProfiles.")) {
+        // The name is a placeholder. Score only the retained field array.
+        if (!Array.isArray(observed?.userCustomFieldValues)) return;
+        return isDeepStrictEqual(predicted?.userCustomFieldValues, observed.userCustomFieldValues) ? [] : ["userCustomFieldValues"];
+    }
+    if (action === "users.updateUserCustomFieldValue") {
+        if (id(observed?.customFieldId) && id(observed.userId) && typeof observed.value === "string" && observed.value !== "redacted") {
+            return ["customFieldId", "userId", "value"].filter(key => predicted?.[key] !== observed[key]);
+        }
+        return;
+    }
     if (action.startsWith("scheduling.")) return assignmentDifferences(action, predicted, observed);
     const categories = action === "expenseCategories.list";
     if (categories || action === "customFields.listForWorkspace" || action === "customFields.listForProject") {
@@ -745,7 +792,8 @@ function fieldDifferences(action, predicted, observed) {
         return [...new Set(differences)];
     }
     const [family, verb] = action.split(".");
-    if (!record(observed) || (family !== "customFields" && action !== "expenseCategories.archive" && action !== "expenses.get" &&
+    if (!record(observed) || (family !== "customFields" && action !== "holidays.delete" &&
+        action !== "timeOffPolicies.get" && action !== "timeOffPolicies.updateStatus" && action !== "expenseCategories.archive" && action !== "expenses.get" &&
         !["create", "createForUser", "duplicate", "update", "updateForUser", "updateToken"].includes(verb))) return;
     if (!mutationFields[family]) return;
     const names = [...mutationFields[family]];

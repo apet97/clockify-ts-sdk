@@ -4,6 +4,8 @@ import {
     measuredProjectVisibility, measuredReport, membershipStates, privateSummary,
 } from "./emulator-admission.mjs";
 import { report } from "./emulator-reports.mjs";
+import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
+import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
 import { draftInvoice } from "./emulator-invoices.mjs";
@@ -150,6 +152,7 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     } else if (table === "groups") {
         record.workspaceId = workspaceId;
         record.userIds = [];
+        record.teamManagers = [];
     } else {
         record.workspaceId = workspaceId;
         record.archived = body.archived ?? (table === "tags" ? false : Boolean(current?.archived));
@@ -344,6 +347,8 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.source };
     if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
+    if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
+    if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
     if (table === "reports") return report(input, ctx, headers, measuredReport(prediction.source));
     if (table === "sharedReports") return sharedReport(input, ctx);
     if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);

@@ -73,12 +73,16 @@ export type EmulatorScope = {
 
 export interface EmulatorSeed extends WorkspaceSeed {
     readonly users?: readonly (EmulatorRow & { id: UserId })[];
+    /** Saved text field values, keyed by roster user ID, separate from users.list. */
+    readonly memberProfiles?: readonly { id: UserId; customFieldId: string; value: string }[];
     readonly approvals?: readonly (EmulatorRow & { id: string })[];
     readonly assignments?: readonly (EmulatorRow & { id: string; userId: UserId; projectId: string })[];
     readonly expenses?: readonly (EmulatorRow & { id: string })[];
     readonly expenseCategories?: readonly (EmulatorRow & { id: string; name: string; archived: boolean })[];
     readonly invoices?: readonly (EmulatorRow & { id: string })[];
     readonly webhooks?: readonly (EmulatorRow & { id: string })[];
+    readonly holidays?: readonly (EmulatorRow & { id: string; name: string })[];
+    readonly policies?: readonly (EmulatorRow & { id: string; name: string; archived: boolean })[];
     readonly groups?: readonly (EmulatorRow & { id: string; name: string; userIds: readonly UserId[] })[];
     readonly sharedReports?: readonly (EmulatorRow & {
         id: string; name: string; userId: UserId; type: "SUMMARY"; isPublic: false;
@@ -170,6 +174,9 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     readonly scope: EmulatorScope;
     readonly state: SeededWorkspace["state"] & {
         assignments: EmulatorRow[];
+        holidays: EmulatorRow[];
+        policies: EmulatorRow[];
+        memberProfiles: Array<{ id: UserId; customFieldId: string; value: string }>;
         tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[]; expenseCategories: EmulatorRow[]; groups: EmulatorRow[]; sharedReports: EmulatorRow[];
     };
     readonly requests: Array<MockRequest & {
