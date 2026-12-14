@@ -145,7 +145,7 @@ it("reviews a JSON plan in workerd and skips a journaled create", async () => {
 
 it("synchronizes through an injected adapter without loading a database in workerd", async () => {
   const workspaceId = "000000000000000000000001";
-  const tag = { workspaceId, id: "000000000000000000000002", name: "Worker" };
+  const tag = { workspaceId, id: "000000000000000000000002", name: "Worker", archived: false };
   const client = createClockifyClient({
     apiKey: "workers-compat",
     fetch: async (input, init) => {
