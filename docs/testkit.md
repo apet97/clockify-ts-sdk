@@ -380,6 +380,13 @@ the owner series. This option needs a build with the four-writer recording.
 
 `emulatorEvidence().timing` links each capture to its samples and zero-based row numbers. `parseReadAfterWrite(recording)` checks a completed capture and extracts the same intervals. The lower bound is zero if the first GET found the new record. Otherwise it is the dispatch time of the last missed GET minus the receipt time of the POST. The upper bound is the receipt time of the first confirmed GET minus the receipt time of the POST. The observations cannot identify an exact server propagation delay or a probability distribution.
 
+Project and task totals have a separate clock. `totalVisibility: "upper-bound"`
+uses completed measurements for one-minute entries. `emulatorEvidence().totals`
+lists the writes, read rows and samples used. If a minute never appeared during
+the measurement, `unfinished` records the last check and a lower bound. A zero
+after deleting an unseen minute cannot time the deletion. Neither read is used
+to set a delay. The option requires at least one completed measurement.
+
 ### Local webhooks
 
 Register `NEW_TAG` with the workspace webhook route and pass `onWebhook(request)` to the emulator. The handler receives a local Request and returns a Response. The registered URL remains inert. The [delivery recording](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213051338138.json) confirms this event, its payload and one successful status. The [retry recording](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213050547452.json) includes a RETRYING status.

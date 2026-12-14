@@ -8,6 +8,10 @@ const fail = index => { throw new TypeError("Invalid total visibility recording 
 const duration = minutes => minutes ? "PT" + minutes + "M" : "PT0S";
 
 export function parseTotalVisibility(recording) {
+    return parseTotalExperiment(recording).samples;
+}
+
+export function parseTotalExperiment(recording) {
     if (recording?.schemaVersion !== 1 || recording.feature !== "testkit-totals" || !Array.isArray(recording.rows)) fail(0);
     const { rows } = recording;
     const first = rows[0];
@@ -75,12 +79,25 @@ export function parseTotalVisibility(recording) {
     const task = (row, key) => row?.id === key && row.name === name && row.projectId === projectId && row.status === "ACTIVE";
     const taskId = create(projectPath + "/tasks", { name }, task);
     const taskPath = projectPath + "/tasks/" + taskId;
-    const saved = [], samples = [];
+    const saved = [], samples = [], unfinished = [];
     function checkTotals(label, writeRow, linked) {
         const pending = new Set(["projects", "tasks"]);
         const missed = { projects: [], tasks: [] };
         while (pending.size) {
             const index = cursor;
+            if (rows[index]?.case === "totals-window-tasks") {
+                // Only the first write has a known zero baseline for this
+                // early stop. The 12 remaining reads span over 100 seconds.
+                if (label !== "totals-created" || saved.length !== 1 || writeRow !== firstWrite) fail(index);
+                for (const resource of pending) {
+                    const misses = missed[resource];
+                    if (misses.length !== 12 || misses.some(i => rows[i].response.duration !== "PT0S")) fail(index);
+                    const lowerBoundMs = rows[misses.at(-1)].observed.sentMs - rows[writeRow].observed.receivedMs;
+                    if (lowerBoundMs < 100000) fail(index);
+                    unfinished.push({ resource, operation: "create", linked: true, writeRow, misses, lowerBoundMs });
+                }
+                break;
+            }
             const isTask = rows[index]?.request?.path === root + taskPath;
             const resource = isTask ? "tasks" : "projects";
             const result = take(label, "GET", isTask ? taskPath : projectPath);
@@ -93,7 +110,9 @@ export function parseTotalVisibility(recording) {
             }
             pending.delete(resource);
             // Reading the unchanged task verifies isolation but cannot time propagation.
-            if (writeRow === undefined || (isTask && !linked)) continue;
+            // Seeing zero after deletion cannot time propagation if this
+            // resource never showed the saved minute in the first place.
+            if (writeRow === undefined || (isTask && !linked) || unfinished.some(s => s.resource === resource)) continue;
             const start = rows[writeRow].observed.receivedMs;
             const misses = missed[resource];
             samples.push({ resource, operation: label === "totals-created" ? "create" : "delete",
@@ -101,9 +120,17 @@ export function parseTotalVisibility(recording) {
                 lowerBoundMs: misses.length ? rows[misses.at(-1)].observed.sentMs - start : 0,
                 upperBoundMs: result.observed.receivedMs - start });
         }
-        const listed = take("totals-task-list", "GET", projectPath + "/tasks", 200, { "page-size": "10" });
+        const limited = label === "totals-created" && unfinished.length > 0;
+        const listed = take(limited ? "totals-window-tasks" : "totals-task-list", "GET",
+            projectPath + "/tasks", 200, { "page-size": "10" });
         if (listed.lastPage === false || !Array.isArray(listed.response) || listed.response.length !== 1 ||
             !task(listed.response[0], taskId)) fail(cursor - 1);
+        if (limited) {
+            const savedList = take("totals-window-entry", "GET", "/user/" + userId + "/time-entries", 200,
+                { project: projectId, "page-size": "10" });
+            if (savedList.lastPage === false || !Array.isArray(savedList.response) || savedList.response.length !== 1) fail(cursor - 1);
+            verify(savedList.response[0], saved[0]);
+        }
     }
     let userId;
     function empty() {
@@ -123,6 +150,7 @@ export function parseTotalVisibility(recording) {
     }
     checkTotals("totals-initial");
     empty();
+    const firstWrite = cursor;
     for (let round = 0; round < 2; round++) {
         for (let offset = 0; offset < 3; offset++) {
             const index = round * 3 + offset;
@@ -135,6 +163,7 @@ export function parseTotalVisibility(recording) {
             verify(post.response, entry);
             saved.push(entry);
             checkTotals("totals-created", cursor - 1, linked);
+            if (unfinished.length) break;
         }
         while (saved.length) {
             const item = saved.pop();
@@ -145,6 +174,7 @@ export function parseTotalVisibility(recording) {
         }
         checkTotals("totals-restored");
         empty();
+        if (unfinished.length) break;
     }
     const archived = take("visibility-archive", "PUT", projectPath);
     if (archived.response?.id !== projectId || archived.response?.archived !== true ||
@@ -154,5 +184,5 @@ export function parseTotalVisibility(recording) {
     hooks();
     settings("visibility-workspace");
     if (cursor !== rows.length) fail(cursor);
-    return samples;
+    return { samples, unfinished };
 }

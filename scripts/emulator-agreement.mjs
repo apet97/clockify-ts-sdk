@@ -310,6 +310,7 @@ async function benchmark(model, selected) {
     const visibility = {};
     const totalVisibility = {};
     const totalSamples = evidence.totals.flatMap(({ samples }) => samples);
+    const incompleteTotals = evidence.totals.flatMap(({ file, unfinished }) => unfinished.map(row => ({ file, ...row })));
     requireThat(!selected || records.has(selected), "expected a registered recording path");
     for (const [file, record] of records) {
         if (selected && selected !== file) continue;
@@ -334,6 +335,7 @@ async function benchmark(model, selected) {
     return { schemaVersion: 1, inputSha256, modelSources: evidence.sources.length, supplemental, visibility,
         tagDelivery: await compareTagDelivery(model, delivery),
         ...(visibilitySources.length && { visibilitySources }),
+        ...(incompleteTotals.length && { incompleteTotals }),
         ...(totalSamples.length && { totalVisibility, totalSources: evidence.totals.map(({ file }) => file) }), ...card.result };
 }
 
@@ -359,7 +361,7 @@ const missingHttp = {
 };
 
 export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
-    visibilitySources = [], totalVisibility = {}, totalSources = [], disagreements = [], reportFields, tagDelivery }) {
+    visibilitySources = [], totalVisibility = {}, totalSources = [], incompleteTotals = [], disagreements = [], reportFields, tagDelivery }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
@@ -489,6 +491,12 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         }
         table.push("", "This is a calibration check on the same observations used for the delay series. " +
             "It scores duration reads separately from permissions, HTTP status and the write response.");
+    }
+    for (const { file, misses, resource, lowerBoundMs } of incompleteTotals) {
+        table.push("", "After one linked minute was saved, the [recorded " + resource + " reads](../" + file +
+            ") returned zero on all " + misses.length + " attempts. The last GET started " + lowerBoundMs +
+            " ms after the write response. The saved entry was still present. This gives no upper bound on the delay. " +
+            "Neither the write nor the subsequent zero after deletion supplies a calibration for this resource.");
     }
     if (tagDelivery) {
         const differences = Object.entries(tagDelivery.checks).filter(([, pass]) => !pass).map(([field]) => field);

@@ -145,11 +145,26 @@ export interface TotalVisibilitySample {
     readonly lowerBoundMs: number;
     readonly upperBoundMs: number;
 }
+/** A saved minute stayed invisible throughout a full observation window. No delay is imputed. */
+export interface UnfinishedTotal {
+    readonly resource: "projects" | "tasks";
+    readonly operation: "create";
+    readonly linked: true;
+    readonly writeRow: number;
+    readonly misses: readonly number[];
+    readonly lowerBoundMs: number;
+}
+/** Completed observations only. See emulatorEvidence().totals for unfinished measurements. */
 export function parseTotalVisibility(recording: unknown): readonly TotalVisibilitySample[];
 export function emulatorEvidence(): {
     readonly sources: readonly { readonly file: string; readonly sha256: string }[];
     readonly timing: readonly { readonly file: string; readonly sha256: string; readonly samples: readonly ReadAfterWriteSample[] }[];
-    readonly totals: readonly { readonly file: string; readonly sha256: string; readonly samples: readonly TotalVisibilitySample[] }[];
+    readonly totals: readonly {
+        readonly file: string;
+        readonly sha256: string;
+        readonly samples: readonly TotalVisibilitySample[];
+        readonly unfinished: readonly UnfinishedTotal[];
+    }[];
     /** SDK observation count, before request-specific entry and custom field controls. */
     readonly cases: number;
     readonly historicalScenarios: number;

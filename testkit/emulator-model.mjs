@@ -8,7 +8,7 @@ import { reportControl } from "./emulator-reports.mjs";
 import { entryReceipts, fieldReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
 import { entrySettings } from "./emulator-entry-controls.mjs";
 import { parseReadAfterWrite } from "./emulator-timing.mjs";
-import { parseTotalVisibility } from "./emulator-totals.mjs";
+import { parseTotalExperiment } from "./emulator-totals.mjs";
 
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url));
 const digest = (file) => createHash("sha256").update(file).digest("hex");
@@ -161,7 +161,7 @@ export function loadEmulatorModel() {
         if (feature !== "testkit-timing" && feature !== "testkit-totals") continue;
         const bytes = read(file);
         if (digest(bytes) !== sha256) throw new Error("Changed visibility recording " + file);
-        if (feature === "testkit-totals") totals.push({ file, sha256, samples: parseTotalVisibility(JSON.parse(bytes)) });
+        if (feature === "testkit-totals") totals.push({ file, sha256, ...parseTotalExperiment(JSON.parse(bytes)) });
         else timing.push({ file, sha256, samples: parseReadAfterWrite(JSON.parse(bytes)) });
     }
     const count = outcomes.reduce((total, group) => total + group.length, 0);
