@@ -68,7 +68,8 @@ export interface ChangePage {
 
 /** Bind each storage instance to one visibility boundary. All operations must be atomic per workspace. */
 export interface ChangeStorage {
-    load(workspaceId: IdInput<"workspace">): Promise<ChangeSnapshot>;
+    /** When given a consumer position, check retention in the same read before returning the mirror. */
+    load(workspaceId: IdInput<"workspace">, after?: ChangeCursor): Promise<ChangeSnapshot>;
     /** Fill limit changes strictly after the cursor or stop at the head. Reject gaps, expired or foreign cursors. */
     read(workspaceId: IdInput<"workspace">, after: ChangeCursor | null, limit: number): Promise<ChangePage>;
     /**

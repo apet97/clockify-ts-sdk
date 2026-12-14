@@ -5,7 +5,8 @@ import type { SyncRecord } from "../sync.js";
 
 import { ChangeCursorError, checkedCommit, checkedPage, checkedSnapshot, checkPosition, cursorOf, sameHead } from "./change-storage.js";
 import { parseId } from "./domain-ids.js";
-import { retryBusy, transaction } from "./sqlite-transaction.js";
+import { canonical } from "./plan-digest.js";
+import { prepareRead, retryBusy, transaction } from "./sqlite-transaction.js";
 
 const schema = `
     CREATE TABLE IF NOT EXISTS main.clockify_change_streams (
@@ -42,17 +43,18 @@ export function createSQLiteChangeStore(db: DatabaseSync, scope: string): SQLite
         throw new TypeError("Specify a nonempty change storage scope.");
     }
     transaction(db, "BEGIN", () => { db.exec(schema); });
-    const lookup = db.prepare(`SELECT stream, sequence, floor, revision FROM main.clockify_change_streams
+    const lookup = prepareRead(db, `SELECT stream, sequence, floor, revision FROM main.clockify_change_streams
         WHERE workspace_id = ? AND scope = ?`);
     const initialize = db.prepare(`INSERT INTO main.clockify_change_streams
         (workspace_id, scope, stream, sequence, revision) VALUES (?, ?, ?, ?, ?)`);
     const advance = db.prepare("UPDATE main.clockify_change_streams SET sequence = ?, revision = ? WHERE stream = ?");
-    const records = db.prepare("SELECT kind, id, data FROM main.clockify_change_records WHERE stream = ? ORDER BY kind, id");
+    const records = prepareRead(db, "SELECT kind, id, data FROM main.clockify_change_records WHERE stream = ? ORDER BY kind, id");
+    const current = prepareRead(db, "SELECT data FROM main.clockify_change_records WHERE stream = ? AND kind = ? AND id = ?");
     const remove = db.prepare("DELETE FROM main.clockify_change_records WHERE stream = ? AND kind = ? AND id = ?");
     const upsert = db.prepare(`INSERT INTO main.clockify_change_records (stream, kind, id, data) VALUES (?, ?, ?, ?)
         ON CONFLICT(stream, kind, id) DO UPDATE SET data = excluded.data`);
     const append = db.prepare("INSERT INTO main.clockify_change_log (stream, sequence, event) VALUES (?, ?, ?)");
-    const page = db.prepare(`SELECT sequence, event FROM main.clockify_change_log
+    const page = prepareRead(db, `SELECT sequence, event FROM main.clockify_change_log
         WHERE stream = ? AND sequence > ? ORDER BY sequence LIMIT ?`);
     const discard = db.prepare("DELETE FROM main.clockify_change_log WHERE stream = ? AND sequence <= ?");
     const prune = db.prepare("UPDATE main.clockify_change_streams SET floor = ? WHERE stream = ?");
@@ -68,9 +70,11 @@ export function createSQLiteChangeStore(db: DatabaseSync, scope: string): SQLite
 
     const optionalCursor = (value: ChangeCursor | null) => value === null ? null : cursorOf(value);
     return {
-        async load(workspaceId) {
+        async load(workspaceId, after) {
+            const start = after === undefined ? undefined : cursorOf(after);
             const { cursor, revision, rows } = await retryBusy(() => transaction(db, "BEGIN", () => {
-                const { cursor, revision } = state(workspaceId);
+                const { cursor, revision, floor } = state(workspaceId);
+                if (start) checkPosition(start, cursor, floor);
                 return { cursor, revision, rows: cursor ? records.all(cursor.stream) : [] };
             }));
             return checkedSnapshot(workspaceId, {
@@ -107,7 +111,19 @@ export function createSQLiteChangeStore(db: DatabaseSync, scope: string): SQLite
                 if (cursor) advance.run(sequence, last.revision, stream);
                 else initialize.run(workspaceId, scope, stream, sequence, last.revision);
                 for (const change of changes) {
-                    const { kind, id, after } = change;
+                    const { kind, id, before, after } = change;
+                    if (cursor) {
+                        // A caller of the public storage interface can supply
+                        // a well-formed batch that disagrees with the mirror.
+                        const prior = current.get(stream, kind, id);
+                        if (before === null ? prior !== undefined :
+                            !prior || canonical(JSON.parse(String(prior.data))) !== canonical(before)) {
+                            throw new TypeError("Change does not match the stored record.");
+                        }
+                        if (before !== null && after !== null && canonical(before) === canonical(after)) {
+                            throw new TypeError("An unchanged record cannot advance the change log.");
+                        }
+                    }
                     if (after === null) remove.run(stream, kind, id);
                     else upsert.run(stream, kind, id, JSON.stringify(after));
                     append.run(stream, change.cursor.sequence, JSON.stringify(change));

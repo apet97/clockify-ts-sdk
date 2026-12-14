@@ -31,6 +31,25 @@ function database() {
 }
 
 describe("durable change history", () => {
+    it.each([{ returnArrays: true }, { readBigInts: true }, { returnArrays: true, readBigInts: true }])(
+        "replays changes without altering the connection's query format %j", async (options) => {
+            const { ws } = await setup();
+            const db = new DatabaseSync(":memory:", options);
+            onTestFinished(() => db.close());
+            const read = () => db.prepare("SELECT 3 AS n").get();
+            const before = read();
+            const storage = createSQLiteChangeStore(db, "arrays");
+            const feed = ws.changes({ storage });
+            const initial = await feed.reconcile();
+            expect((await feed.snapshot()).cursor).toEqual(initial.cursor);
+            const replay = await collect(ws.changes({ storage, mode: "replay" }));
+            expect(replay).toHaveLength(initial.total);
+            expect(replay.at(-1)?.cursor).toEqual(initial.cursor);
+            expect(read()).toEqual(before);
+            await feed.close();
+        },
+    );
+
     it("reopens after a partial revision and recovers a missed delete from the previous mirror", async () => {
         const { ws, mock } = await setup();
         const file = database();
@@ -81,6 +100,27 @@ describe("durable change history", () => {
         await writer.close();
     });
 
+    it("stops buffered replay without delivering a pending event after cancellation", async () => {
+        const { ws, storage } = await setup();
+        const writer = ws.changes({ storage });
+        await writer.reconcile();
+        await writer.close();
+        const controller = new AbortController();
+        const reason = new Error("cancel reader");
+        const reader = ws.changes({ storage, mode: "replay", signal: controller.signal });
+        expect((await reader.next()).done).toBe(false);
+        const pending = reader.next();
+        queueMicrotask(() => controller.abort(reason));
+        await expect(pending).rejects.toBe(reason);
+
+        const closing = ws.changes({ storage, mode: "replay" });
+        expect((await closing.next()).done).toBe(false);
+        const last = closing.next();
+        queueMicrotask(() => { void closing.close(); });
+        await expect(last).resolves.toMatchObject({ done: true });
+        await closing.close();
+    });
+
     it("keeps workspace, scope and cursor boundaries even after pruning the entire log", async () => {
         const { ws, db, storage, mock, client } = await setup();
         expect(() => createSQLiteChangeStore(db, " ")).toThrow(/scope/);
@@ -109,6 +149,9 @@ describe("durable change history", () => {
         await expect(ws.changes({ storage, mode: "replay" }).next()).rejects.toMatchObject({ reason: "expired" });
         await expect(ws.changes({ storage, mode: "once", after: { ...cursor, sequence: cursor.sequence - 1 } }).next())
             .rejects.toMatchObject({ reason: "expired" });
+        const stale = ws.changes({ storage, after: { ...cursor, sequence: cursor.sequence - 1 } });
+        await expect(stale.reconcile()).rejects.toMatchObject({ reason: "expired" });
+        await stale.close();
         expect(mock.requests).toHaveLength(offset);
         await expect(storage.read(ws.workspaceId, { ...cursor, sequence: cursor.sequence - 1 }, 2))
             .rejects.toMatchObject({ reason: "expired" });
@@ -116,6 +159,28 @@ describe("durable change history", () => {
         await feed.reconcile();
         const changes = await collect(ws.changes({ storage, after: cursor, mode: "replay" }));
         expect(changes).toMatchObject([{ type: "removed", cursor: { sequence: cursor.sequence + 1 } }]);
+        await feed.close();
+    });
+
+    it("refuses a duplicate creation, an invented previous value or a no-op without advancing the head", async () => {
+        const { ws, storage } = await setup();
+        const feed = ws.changes({ storage });
+        const { cursor, total } = await feed.reconcile();
+        const page = await storage.read(ws.workspaceId, null, total);
+        const tag = page.changes.find(e => e.kind === "tags" && e.type === "created")!;
+        if (tag.kind !== "tags" || tag.type !== "created") throw new Error("Missing tag");
+        const repeated = {
+            ...tag, source: "reconcile" as const, revision: 2, cursor: { ...cursor, sequence: cursor.sequence + 1 },
+        };
+        await expect(storage.commit(ws.workspaceId, cursor, [repeated])).rejects.toThrow(/stored record/);
+        await expect(storage.commit(ws.workspaceId, cursor, [{
+            ...repeated, type: "updated", before: { ...tag.after, name: "Invented" },
+        }])).rejects.toThrow(/stored record/);
+        await expect(storage.commit(ws.workspaceId, cursor, [{
+            ...repeated, type: "updated", before: tag.after,
+        }])).rejects.toThrow(/unchanged/);
+        expect(await storage.read(ws.workspaceId, null, total + 1)).toEqual(page);
+        expect((await feed.snapshot()).cursor).toEqual(cursor);
         await feed.close();
     });
 

@@ -114,7 +114,7 @@ History includes earlier values of updated and removed records. Restrict access 
 
 `ChangeCursorError` from `@apet97/clockify115-sdk/changes` distinguishes an invalid cursor, a different stream (`foreign`), a position beyond the head (`ahead`), an expired checkpoint and a gap. A wrong cursor never silently jumps to the latest event. Check workspace, scope and database first. For expired history, rebuild from a snapshot. Investigate missing rows or storage damage before resuming.
 
-A custom `ChangeStorage` must provide consistent `load` and `read` results and an atomic conditional `commit`. Return contiguous rows through the requested limit or head and reject missing history. Check the expected cursor even on a no-op. On contention, return false without publishing anything. Keep the stream identity stable until the store is reset.
+A custom `ChangeStorage` must provide consistent `load` and `read` results and an atomic conditional `commit`. When `load(workspaceId, after)` receives a checkpoint, reject an expired position in the same read that returns the mirror. This lets a writer without a checkpoint keep working after pruning and stops a reader with an expired checkpoint before any further API requests. Return contiguous rows through the requested limit or head and reject missing history. Check the expected cursor even on a no-op. On contention, return false without publishing anything. Keep the stream identity stable until the store is reset.
 
 ## Scope and evidence
 

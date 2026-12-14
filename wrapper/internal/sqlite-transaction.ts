@@ -1,6 +1,15 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync, StatementSync } from "node:sqlite";
 
 import { isRecord } from "./is-record.js";
+
+// Each adapter stores safe integer positions and reads columns by name.
+// Override only our own statements. Older Node 22 releases always return objects.
+export function prepareRead(db: DatabaseSync, sql: string): StatementSync {
+    const statement = db.prepare(sql);
+    statement.setReadBigInts(false);
+    if (typeof statement.setReturnArrays === "function") statement.setReturnArrays(false);
+    return statement;
+}
 
 // A failed BEGIN (including a transaction owned by the caller) must never trigger our ROLLBACK.
 // No transaction crosses an await. On a failed rollback the outcome is uncertain, so do not retry.

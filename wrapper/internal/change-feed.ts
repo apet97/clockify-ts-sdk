@@ -53,7 +53,7 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
     const limits = scanLimits(options);
     const storage = supplied ?? volatileStorage();
     let position = options.after == null ? null : cursorOf(options.after);
-    const load = async () => checkedSnapshot(workspaceId, await storage.load(workspaceId));
+    const load = async (after?: ChangeCursor) => checkedSnapshot(workspaceId, await storage.load(workspaceId, after));
     const controller = new AbortController();
     let reconciled = false;
     let due = Infinity;
@@ -76,7 +76,10 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
         for (let attempt = 0; attempt < 3; attempt++) {
             controller.signal.throwIfAborted();
             const start = position;
-            const before = await load();
+            // A retained head can belong to a stream whose earlier changes
+            // have been pruned. Check the reader before making API requests.
+            // A producer with no after cursor can still publish to that stream.
+            const before = await load(start ?? undefined);
             checkPosition(start, before.cursor);
             const target = before.revision ? scope : undefined;
             const next = await refreshScope(ws, before.records, target, limits, controller.signal);
@@ -183,6 +186,7 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
         try {
             controller.signal.throwIfAborted();
             const result = await pull();
+            controller.signal.throwIfAborted();
             if (result.done) {
                 finished = true;
                 stop();

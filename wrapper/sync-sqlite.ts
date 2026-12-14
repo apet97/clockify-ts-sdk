@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
-import { retryBusy, transaction } from "./internal/sqlite-transaction.js";
+import { prepareRead, retryBusy, transaction } from "./internal/sqlite-transaction.js";
 import { validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { SyncRecord, SyncStorage } from "./sync.js";
 
@@ -24,8 +24,8 @@ const schema = `
  */
 export function createSQLiteAdapter(database: DatabaseSync): SyncStorage {
     transaction(database, "BEGIN", () => { database.exec(schema); });
-    const read = database.prepare("SELECT revision FROM main.clockify_sync_revisions WHERE workspace_id = ?");
-    const list = database.prepare("SELECT kind, id, data FROM main.clockify_sync_records WHERE workspace_id = ? ORDER BY kind, id");
+    const read = prepareRead(database, "SELECT revision FROM main.clockify_sync_revisions WHERE workspace_id = ?");
+    const list = prepareRead(database, "SELECT kind, id, data FROM main.clockify_sync_records WHERE workspace_id = ? ORDER BY kind, id");
     const initialize = database.prepare(`
         INSERT INTO main.clockify_sync_revisions (workspace_id, revision) VALUES (?, 1)
         ON CONFLICT (workspace_id) DO NOTHING`);

@@ -28,6 +28,17 @@ function change(name: string) {
 }
 
 describe("SQLite sync storage", () => {
+    it("reads object records on an array-mode connection without changing its defaults", async () => {
+        const db = new DatabaseSync(":memory:", { returnArrays: true, readBigInts: true });
+        onTestFinished(() => db.close());
+        const read = () => db.prepare("SELECT 3 AS n").get();
+        const before = read();
+        const storage = createSQLiteAdapter(db);
+        expect(await storage.commit("ws", 0, change("First"))).toBe(true);
+        expect(await storage.load("ws")).toEqual({ revision: 1, records: change("First").upserts });
+        expect(read()).toEqual(before);
+    });
+
     it("round-trips all eight collections from a composed testkit workspace", async () => {
         const mock = seedWorkspace({ scenarios: ["dst", "required-custom-fields", "multiple-currencies", "archived", "locked", "approved"] });
         onTestFinished(() => mock.close());
