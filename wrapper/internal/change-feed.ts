@@ -5,7 +5,7 @@ import type { Workspace } from "../scoped-client.js";
 import type { SyncRecord } from "../sync.js";
 import { createWebhookReceiver } from "../webhooks.js";
 
-import { checkedPage, checkedSnapshot, checkPosition, cursorOf, volatileStorage } from "./change-storage.js";
+import { type ChangeOrder, checkedPage, checkedSnapshot, checkPosition, cursorOf, volatileStorage } from "./change-storage.js";
 import { parseId } from "./domain-ids.js";
 import { snapshotJson } from "./plan-digest.js";
 import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery } from "./sync-scan.js";
@@ -146,6 +146,7 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
     let through: ChangeCursor | null | undefined;
     let backlog: number | undefined;
     let buffer: readonly RecordChange[] = [];
+    let previousPageEnd: ChangeOrder | undefined;
     let index = 0;
     async function pull(): Promise<IteratorResult<RecordChange, void>> {
         if (mode === "once" && !through) {
@@ -168,11 +169,14 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
             if (mode === "follow" && ((!reconciled && caughtUp) || performance.now() >= due)) await enqueue();
             controller.signal.throwIfAborted();
             const observed = version;
-            const page = checkedPage(workspaceId, position, readSize, await storage.read(workspaceId, position, readSize));
+            const stored = await storage.read(workspaceId, position, readSize);
+            const page = checkedPage(workspaceId, position, readSize, stored, previousPageEnd);
             backlog ??= page.head?.sequence ?? 0;
             if (mode === "replay" && through === undefined) through = page.head;
             if (through) checkPosition(through, page.head);
             buffer = page.changes;
+            const last = buffer.at(-1);
+            if (last) previousPageEnd = { revision: last.revision, kind: last.kind, id: last.id };
             index = 0;
             if (buffer.length || through !== undefined) continue;
             if (reconciled) await wait(observed);
@@ -207,6 +211,7 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
         await Promise.all([scans, reads]);
         finished = true;
         buffer = [];
+        previousPageEnd = undefined;
     }
     return {
         [Symbol.asyncIterator]() { return this; },

@@ -64,7 +64,11 @@ function checkData(workspaceId: string, change: RecordChange, data: unknown) {
     validateRows(workspaceId, [{ kind: change.kind, id: change.id, data }], []);
 }
 
-function checkChanges(workspaceId: string, after: ChangeCursor | null, rows: readonly RecordChange[]): void {
+export type ChangeOrder = Pick<RecordChange, "revision" | "kind" | "id">;
+
+function checkChanges(
+    workspaceId: string, after: ChangeCursor | null, rows: readonly RecordChange[], previous?: ChangeOrder,
+): void {
     let stream = after?.stream;
     let sequence = after?.sequence ?? 0;
     for (const row of rows) {
@@ -82,27 +86,31 @@ function checkChanges(workspaceId: string, after: ChangeCursor | null, rows: rea
         }
         if (row.before !== null) checkData(workspaceId, row, row.before);
         if (row.after !== null) checkData(workspaceId, row, row.after);
+        // A contiguous sequence alone cannot detect reordered or duplicated keys.
+        // Only compare adjacent records we actually have, never infer a pruned key.
+        if (row.revision > sequence || (previous && (row.revision === previous.revision
+            ? recordKey(row) <= recordKey(previous)
+            : row.revision !== previous.revision + 1))) {
+            throw new ChangeCursorError("gap");
+        }
+        previous = row;
     }
 }
 
 /** Check one proposed atomic publication before writing to durable storage. */
 export function checkedCommit(workspaceId: string, expected: ChangeCursor | null, rows: readonly RecordChange[]) {
     const changes = snapshotJson(rows);
-    const seen = new Set<string>();
     checkChanges(workspaceId, expected, changes);
     if (!expected && changes.length && !changes.some((change) => change.kind === "workspace")) {
         throw new TypeError("Initial publication requires a workspace.");
     }
-    for (const change of changes) {
-        if (seen.has(recordKey(change)) || change.revision !== changes[0]!.revision) {
-            throw new TypeError("Expected one change per key and a single revision.");
-        }
-        seen.add(recordKey(change));
-    }
+    if (changes.some((change) => change.revision !== changes[0]!.revision)) throw new TypeError("Expected a single revision.");
     return changes;
 }
 
-export function checkedPage(workspaceId: string, after: ChangeCursor | null, limit: number, value: ChangePage): ChangePage {
+export function checkedPage(
+    workspaceId: string, after: ChangeCursor | null, limit: number, value: ChangePage, previous?: ChangeOrder,
+): ChangePage {
     const head = value.head === null ? null : cursorOf(value.head);
     checkPosition(after, head);
     const changes = snapshotJson(value.changes);
@@ -110,7 +118,7 @@ export function checkedPage(workspaceId: string, after: ChangeCursor | null, lim
         (changes.length && changes[0]!.cursor.stream !== head?.stream)) {
         throw new ChangeCursorError("gap");
     }
-    checkChanges(workspaceId, after, changes);
+    checkChanges(workspaceId, after, changes, previous);
     return { head, changes };
 }
 

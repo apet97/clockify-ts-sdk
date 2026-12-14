@@ -1,16 +1,15 @@
-import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import { expect, it, onTestFinished } from "vitest";
 
-import { createReplay } from "../../testkit/cassettes.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { createSQLiteAdapter } from "../sync-sqlite.js";
 import { createSync, type SyncKind, type SyncSnapshot } from "../sync.js";
 import type { WebhookEventName } from "../webhook-events.js";
 import { CLOCKIFY_SIGNATURE_HEADER, CLOCKIFY_WEBHOOK_EVENT_HEADER } from "../webhooks.js";
 
-const capture = new URL("../../spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json", import.meta.url);
+import { recordedSyncWithSyntheticConfirmation } from "./sync-replay-fixture.js";
+
 const workspaceId = "000000000000000000000001";
 const prefix = "zz-sdk-test-20261213033725648-";
 
@@ -19,7 +18,7 @@ function keys(snapshot: SyncSnapshot) {
 }
 
 it("replays the recorded SQLite sync through duplicate, stale and missed deliveries", async () => {
-    const replay = createReplay(JSON.parse(readFileSync(capture, "utf8")) as unknown);
+    const replay = recordedSyncWithSyntheticConfirmation();
     const client = createClockifyClient({ apiKey: "offline", fetch: replay.fetch, maxRetries: 0, retryPolicy: false });
     const ws = await client.workspace(workspaceId).withSettings("owner");
     const db = new DatabaseSync(":memory:");

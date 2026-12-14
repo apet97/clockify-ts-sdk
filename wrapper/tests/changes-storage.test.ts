@@ -5,9 +5,9 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { ChangeCursorError, createSQLiteChangeStore, type ChangeStorage } from "../changes.js";
+import { ChangeCursorError, createSQLiteChangeStore, type ChangeStorage, type RecordChange } from "../changes.js";
 
-import { barrier, collect, setup } from "./changes-fixtures.js";
+import { barrier, collect, message, setup, token } from "./changes-fixtures.js";
 
 function database() {
     const directory = mkdtempSync(join(tmpdir(), "clockify-feed-"));
@@ -84,6 +84,101 @@ describe("durable change history", () => {
         expect(mock.requests.length).toBe(before);
         const empty = await collect(ws.changes({ storage, after: changes[1]!.cursor, mode: "once" }));
         expect(empty).toEqual([]);
+    });
+
+    it("preserves a moved entry as one update across a late old-user hint and a restart", async () => {
+        let deniedUser: string | undefined;
+        const { ws, mock } = await setup({}, async (input, init) => {
+            if (deniedUser && new Request(input, init).url.includes("/user/" + deniedUser + "/time-entries")) {
+                return Response.json({}, { status: 403 });
+            }
+            return fetch(input, init);
+        });
+        const file = database();
+        const first = file.open();
+        const writer = ws.changes({ storage: createSQLiteChangeStore(first, "moves") });
+        const initial = await writer.reconcile();
+        const entry = mock.state.entries.find((row) => row.id === mock.fixtures.entries.own.id)!;
+        const stale = message("TIME_ENTRY_DELETED", entry);
+        const receiver = writer.webhooks({ expectedToken: token });
+        const original = await writer.snapshot();
+        entry.userId = mock.fixtures.otherUserId;
+        deniedUser = mock.fixtures.otherUserId;
+        expect(await receiver.receive(stale)).toMatchObject({ status: 500 });
+        expect(await writer.snapshot()).toEqual(original);
+        deniedUser = undefined;
+        expect(await receiver.receive(stale)).toMatchObject({ status: 200 });
+        expect(await receiver.receive(stale)).toMatchObject({ status: 200 });
+        await writer.close();
+        file.close(first);
+
+        const storage = createSQLiteChangeStore(file.open(), "moves");
+        const resumed = await collect(ws.changes({ storage, after: initial.cursor, mode: "once" }));
+        expect(resumed).toMatchObject([{
+            source: "webhook", type: "updated", kind: "timeEntries", id: entry.id,
+            before: { userId: mock.userId }, after: { userId: mock.fixtures.otherUserId },
+            cursor: { sequence: initial.cursor.sequence + 1 },
+        }]);
+        expect(await collect(ws.changes({ storage, after: resumed[0]!.cursor, mode: "once" }))).toEqual([]);
+    });
+
+    it("rejects overlapping copies, then follows a task to another project even without a hint ID", async () => {
+        const { ws, mock, storage } = await setup();
+        const writer = ws.changes({ storage });
+        const initial = await writer.reconcile();
+        const original = await writer.snapshot();
+        const previous = mock.tasks[0]!;
+        const projectId = mock.tasks[1]!.projectId;
+        const hint = message("TASK_UPDATED", { projectId });
+        const receiver = writer.webhooks({ expectedToken: token });
+        mock.tasks.push({ ...previous, projectId });
+        expect(await receiver.receive(hint)).toMatchObject({ status: 500 });
+        expect(await writer.snapshot()).toEqual(original);
+
+        mock.tasks.shift();
+        expect(await receiver.receive(hint)).toMatchObject({ status: 200 });
+        await writer.close();
+        expect(await collect(ws.changes({ storage, after: initial.cursor, mode: "once" }))).toMatchObject([{
+            source: "webhook", type: "updated", kind: "tasks", id: previous.id,
+            before: { projectId: previous.projectId }, after: { projectId },
+        }]);
+    });
+
+    it("retains the previous head on an incomplete page until a successful scan after restart", async () => {
+        let fault: "false" | "invalid" | "oversized" | undefined;
+        const { ws, mock } = await setup({ seed: { tags: [{ name: "two" }, { name: "three" }] } }, async (input, init) => {
+            const url = new URL(new Request(input, init).url);
+            if (fault === "oversized" && url.pathname.endsWith("/tags")) {
+                return Response.json([{ id: "1".repeat(24) }, { id: "2".repeat(24) }]);
+            }
+            if (fault && url.pathname.endsWith("/tags") && url.searchParams.get("page") === "2") {
+                return Response.json([], { headers: { "Last-Page": fault } });
+            }
+            return fetch(input, init);
+        });
+        const file = database();
+        const first = file.open();
+        const writer = ws.changes({ storage: createSQLiteChangeStore(first, "pages"), pageSize: 1 });
+        const initial = await writer.reconcile();
+        const original = await writer.snapshot();
+        const removed = mock.state.tags.pop()!;
+        const receiver = writer.webhooks({ expectedToken: token });
+        fault = "false";
+        expect(await receiver.receive(message("TAG_DELETED", removed))).toMatchObject({ status: 500 });
+        expect(await writer.snapshot()).toEqual(original);
+        fault = "invalid";
+        await expect(writer.reconcile()).rejects.toThrow(/incomplete/i);
+        expect(await writer.snapshot()).toEqual(original);
+        fault = "oversized";
+        await expect(writer.reconcile()).rejects.toThrow(/incomplete/i);
+        expect(await writer.snapshot()).toEqual(original);
+        await writer.close();
+        file.close(first);
+
+        fault = undefined;
+        const storage = createSQLiteChangeStore(file.open(), "pages");
+        const changes = await collect(ws.changes({ storage, after: initial.cursor, mode: "once", pageSize: 1 }));
+        expect(changes).toMatchObject([{ source: "reconcile", type: "removed", kind: "tags", id: removed.id }]);
     });
 
     it("bounds a replay at its starting head even if another writer publishes more", async () => {
@@ -202,6 +297,54 @@ describe("durable change history", () => {
         });
         await expect(broken.next()).rejects.toMatchObject({ reason: "gap" });
         await feed.close();
+    });
+
+    it("rejects a reordered publication even with contiguous sequence numbers", async () => {
+        const { ws, storage, db } = await setup();
+        const writer = ws.changes({ storage });
+        const initial = await writer.reconcile();
+        const { changes } = await storage.read(ws.workspaceId, null, initial.total);
+        const alternate = createSQLiteChangeStore(db, "other-producer");
+        const reversed = [...changes].reverse().map((change, index) => ({
+            ...change, cursor: { stream: "reordered", sequence: index + 1 },
+        }));
+        await expect(alternate.commit(ws.workspaceId, null, reversed)).rejects.toMatchObject({ reason: "gap" });
+        expect((await alternate.load(ws.workspaceId)).cursor).toBeNull();
+        await writer.close();
+    });
+
+    it("rejects a duplicate key at a custom page boundary before exposing the duplicate", async () => {
+        const seed = { tags: Array.from({ length: 150 }, (_, i) => ({ name: `tag ${i}` })) };
+        const { ws, storage } = await setup({ seed });
+        const writer = ws.changes({ storage });
+        await writer.reconcile();
+        await writer.close();
+        let prior: RecordChange | undefined;
+        const replay = ws.changes({
+            mode: "replay",
+            storage: {
+                ...storage,
+                async read(...args) {
+                    const page = await storage.read(...args);
+                    const first = page.changes[0];
+                    if (prior && first) {
+                        return { ...page, changes: [{ ...prior, cursor: first.cursor }, ...page.changes.slice(1)] };
+                    }
+                    prior = page.changes.at(-1);
+                    return page;
+                },
+            },
+        });
+        const received = new Set<string>();
+        async function consume() {
+            for await (const row of replay) {
+                const key = row.kind + "/" + row.id;
+                expect(received.has(key)).toBe(false);
+                received.add(key);
+            }
+        }
+        await expect(consume()).rejects.toMatchObject({ reason: "gap" });
+        expect(received.size).toBeGreaterThan(0);
     });
 
     it("rolls the mirror, sequence and change log back together after a failed insert", async () => {

@@ -1,6 +1,7 @@
-import { iterAll, mapPage, type PaginatedRequest } from "../iter.js";
+import { iterAll, type PaginatedRequest } from "../iter.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
+import { HttpResponsePromise } from "../src/core/fetcher/HttpResponsePromise.js";
 import type { SyncKey, SyncKind, SyncOptions, SyncRecord } from "../sync.js";
 import type { WebhookDelivery } from "../webhooks.js";
 
@@ -41,7 +42,23 @@ export function scopeForDelivery(workspaceId: string, { event, payload }: Webhoo
     return { kind, ...(typeof parent === "string" && { parent }), ...(typeof payload.id === "string" && { id: payload.id }) };
 }
 
-type List = (request: PaginatedRequest) => PromiseLike<readonly unknown[]>;
+type List = (request: PaginatedRequest) => HttpResponsePromise<readonly unknown[]>;
+
+// An ordinary iterator may stop at an empty page. A mirror would treat every
+// unseen row as removed, so do not publish when the server indicates more data.
+function checkedListPage(kind: SyncKind, list: List, page: PaginatedRequest) {
+    return HttpResponsePromise.fromPromise(list(page).withRawResponse().then((response) => {
+        const { data, rawResponse } = response;
+        if (!Array.isArray(data)) throw new TypeError("Invalid " + kind + " list.");
+        const last = rawResponse.headers.get("Last-Page")?.trim().toLowerCase();
+        if ((last === "false" && data.length === 0) ||
+            (last !== undefined && last !== "true" && last !== "false") ||
+            (last === undefined && page["page-size"] !== undefined && data.length > page["page-size"])) {
+            throw new RangeError(`Incomplete ${kind} scan at page ${page.page ?? 1}.`);
+        }
+        return response;
+    }));
+}
 
 function isTextList(value: unknown): value is string[] {
     return Array.isArray(value) && value.every((item: unknown) => typeof item === "string");
@@ -133,53 +150,55 @@ export async function refreshScope(
     const requestOptions = signal && { abortSignal: signal };
     const next = new Map(previous.map((record) => [recordKey(record), record]));
     const full = !scope;
-    const clear = (kind: SyncKind, parent?: string) => {
-        for (const [key, row] of next) {
-            if (row.kind === kind && (parent === undefined || row.data[kind === "tasks" ? "projectId" : "userId"] === parent)) {
-                next.delete(key);
-            }
-        }
+    const clear = (kind: SyncKind) => {
+        for (const [key, row] of next) if (row.kind === kind) next.delete(key);
     };
-    async function collect(kind: SyncKind, list: List, parent?: string) {
+    async function collect(kind: SyncKind, list: List, parent?: string, into = next) {
         const seen = new Set<string>();
         const iterator = iterAll<PaginatedRequest, unknown>((page) => {
             signal?.throwIfAborted();
-            return mapPage(list(page), (items): readonly unknown[] => {
-                if (!Array.isArray(items)) throw new TypeError("Invalid " + kind + " list.");
-                return items;
-            });
+            return checkedListPage(kind, list, page);
         }, {}, {
             ...options, onTruncated() { throw new RangeError("Incomplete " + kind + " scan at maxPages."); },
         });
         for await (const item of iterator) {
             const row = rowFor(ws.workspaceId, kind, item, parent);
             const key = recordKey(row);
-            const duplicate = next.get(key);
+            const duplicate = into.get(key);
             if (seen.has(key) || (duplicate && canonical(duplicate.data) !== canonical(row.data))) {
                 throw new Error("Inconsistent " + kind + " result across pages or filters.");
             }
             seen.add(key);
-            next.set(key, row);
+            into.set(key, row);
         }
     }
-    async function tasks(projectId: string) {
+    async function tasks(projectId: string, into = next) {
         for (const active of [true, false]) {
-            await collect("tasks", (page) => ws.tasks.list({ ...page, projectId, "is-active": active }, requestOptions), projectId);
+            await collect("tasks", (page) => ws.tasks.list({ ...page, projectId, "is-active": active }, requestOptions), projectId, into);
         }
     }
-    async function entries(userId: string) {
-        await collect("timeEntries", (page) => ws.timeEntries.listForUser({ ...page, userId }, requestOptions), userId);
+    async function entries(userId: string, into = next) {
+        await collect("timeEntries", (page) => ws.timeEntries.listForUser({ ...page, userId }, requestOptions), userId, into);
     }
     if (scope && (scope.kind === "timeEntries" || scope.kind === "tasks")) {
         const task = scope.kind === "tasks";
         const parents = task ? "projects" : "users";
         const parent = scope.parent && next.get(parents + "/" + scope.parent);
         const old = scope.id && next.get(scope.kind + "/" + scope.id);
-        if (parent && (!old || old.data[task ? "projectId" : "userId"] === parent.id)) {
-            clear(scope.kind, parent.id);
-            if (task) await tasks(parent.id);
-            else await entries(parent.id);
-            return next;
+        const parentKey = task ? "projectId" : "userId";
+        if (parent && (!old || old.data[parentKey] === parent.id)) {
+            const fresh = new Map<string, SyncRecord>();
+            if (task) await tasks(parent.id, fresh);
+            else await entries(parent.id, fresh);
+            // A missing child may have moved. A child we knew under another parent
+            // may still be visible there too. Resolve both against a single broader
+            // scan, which rejects conflicting copies before committing anything.
+            const changedParent = previous.some((row) => row.kind === scope.kind &&
+                (row.data[parentKey] === parent.id) !== fresh.has(recordKey(row)));
+            if (!changedParent && (!scope.id || fresh.has(scope.kind + "/" + scope.id))) {
+                for (const [key, row] of fresh) next.set(key, row);
+                return next;
+            }
         }
         // Unknown or changed parents require rediscovery from the workspace.
     }
