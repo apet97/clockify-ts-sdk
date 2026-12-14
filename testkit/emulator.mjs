@@ -11,6 +11,7 @@ import { seedWorkspace } from "./scenarios.mjs";
 
 export { emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "./emulator-admission.mjs";
 export { parseReadAfterWrite } from "./emulator-timing.mjs";
+export { parseTotalVisibility } from "./emulator-totals.mjs";
 
 const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
@@ -166,7 +167,12 @@ export function createClockifyEmulator(options = {}) {
         (actors && !samples.some(sample => sample.writer)))) {
         throw new TypeError("Use upper-bound or actor-upper-bound with a testkit that includes the requested completed visibility measurement.");
     }
-    const view = replica(clock, state, options.visibilityDelayMs, samples);
+    const totals = options.totalVisibility === "upper-bound" ?
+        emulatorEvidence().totals.flatMap(capture => capture.samples) : [];
+    if (options.totalVisibility !== undefined && (!totals.length || options.visibilityDelayMs?.timeEntries !== undefined)) {
+        throw new TypeError("Total visibility needs upper-bound, completed samples and no explicit timeEntries delay.");
+    }
+    const view = replica(clock, state, options.visibilityDelayMs, samples, totals);
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings };

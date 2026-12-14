@@ -53,9 +53,41 @@ export function limiter(clock, plan, tokenType, option) {
     };
 }
 
+// Entry visibility and totals are separate reads. Keep the two total
+// projections independent and never publish a delayed write after a later
+// edit or deletion of the same entry.
+function totalProjection(clock, entries, resource, samples, apply) {
+    const rows = structuredClone(entries);
+    const series = new Map();
+    for (const sample of samples) {
+        if (sample.resource !== resource) continue;
+        const key = sample.operation + "/" + sample.linked;
+        if (!series.has(key)) series.set(key, { cursor: 0, delays: [] });
+        series.get(key).delays.push(sample.upperBoundMs);
+    }
+    const pending = new Map();
+    function write(id, next, operation) {
+        const entry = next ?? entries.find(row => row.id === id);
+        const interval = entry?.timeInterval;
+        const minute = entry?.projectId && entry.type === "REGULAR" &&
+            Date.parse(interval?.end) - Date.parse(interval?.start) === 60000;
+        const cycle = minute && series.get(operation + "/" + Boolean(entry.taskId));
+        const delay = cycle ? cycle.delays[cycle.cursor++ % cycle.delays.length] : 0;
+        const due = Math.max(pending.get(id) ?? clock.now(), clock.now() + delay);
+        const copy = structuredClone(next);
+        if (due <= clock.now()) return apply(rows, id, copy);
+        pending.set(id, due);
+        clock.schedule(due - clock.now(), () => {
+            apply(rows, id, copy);
+            if (pending.get(id) === due) pending.delete(id);
+        });
+    }
+    return { rows, write };
+}
+
 // Writes update primary state immediately. Keep a separate view for delayed
 // reads so two writes to the same ID become visible in commit order.
-export function replica(clock, state, visibilityDelayMs = {}, samples = []) {
+export function replica(clock, state, visibilityDelayMs = {}, samples = [], totals = []) {
     const delayed = new Map();
     const measured = new Map();
     if (!visibilityDelayMs || typeof visibilityDelayMs !== "object" || Array.isArray(visibilityDelayMs)) {
@@ -90,7 +122,13 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = []) {
         } else if (next) rows[index] = next;
         else rows.splice(index, 1);
     }
-    function write(table, id, next, writer) {
+    const projections = new Map();
+    if (totals.length) {
+        for (const resource of ["projects", "tasks"]) {
+            projections.set(resource, totalProjection(clock, state.entries, resource, totals, apply));
+        }
+    }
+    function write(table, id, next, writer, totalOperation) {
         // Only creation was timed. Subsequent changes to a pending record
         // cannot make it visible early or bring a deleted row back to life.
         const trace = measured.get(table);
@@ -102,6 +140,7 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = []) {
                 clock.schedule(delay, () => trace.hidden.delete(id));
             }
         }
+        if (table === "entries") for (const projection of projections.values()) projection.write(id, next, totalOperation);
         apply(state[table], id, next);
         const snapshot = delayed.get(table);
         if (snapshot) {
@@ -109,5 +148,5 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = []) {
             clock.schedule(snapshot.delay, () => apply(snapshot.rows, id, copy));
         }
     }
-    return { read, write };
+    return { read, write, totals: resource => projections.get(resource)?.rows ?? read("entries") };
 }

@@ -8,6 +8,7 @@ import { reportControl } from "./emulator-reports.mjs";
 import { entryReceipts, fieldReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
 import { entrySettings } from "./emulator-entry-controls.mjs";
 import { parseReadAfterWrite } from "./emulator-timing.mjs";
+import { parseTotalVisibility } from "./emulator-totals.mjs";
 
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url));
 const digest = (file) => createHash("sha256").update(file).digest("hex");
@@ -155,15 +156,16 @@ export function loadEmulatorModel() {
     if (!profiles.compact || (sdk.ADDITIONAL_SETTINGS && !profiles.current)) {
         throw new Error("Missing recorded emulator settings.");
     }
-    const timing = [];
+    const timing = [], totals = [];
     for (const { cassette: file, feature, sha256 } of registered.values()) {
-        if (feature !== "testkit-timing") continue;
+        if (feature !== "testkit-timing" && feature !== "testkit-totals") continue;
         const bytes = read(file);
         if (digest(bytes) !== sha256) throw new Error("Changed visibility recording " + file);
-        timing.push({ file, sha256, samples: parseReadAfterWrite(JSON.parse(bytes)) });
+        if (feature === "testkit-totals") totals.push({ file, sha256, samples: parseTotalVisibility(JSON.parse(bytes)) });
+        else timing.push({ file, sha256, samples: parseReadAfterWrite(JSON.parse(bytes)) });
     }
     const count = outcomes.reduce((total, group) => total + group.length, 0);
-    const evidence = { sources, timing, cases: count, historicalScenarios: historical.length };
+    const evidence = { sources, timing, totals, cases: count, historicalScenarios: historical.length };
     // In the newer panel the PUT probes check a full seed followed by each
     // possible omission. Its controls also distinguish tags on the timer.
     const entryControls = cases.some(([action, , third, fourth]) =>

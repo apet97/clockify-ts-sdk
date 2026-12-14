@@ -43,13 +43,15 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
         const recording = records.get(source);
         requireThat(recording && partition(recording) === "training", "invalid or withheld settings comparison");
     }
-    const timing = new Set([...records.values()].filter(r => r.feature === "testkit-timing").map(r => r.cassette));
-    for (const { file, sha256 } of evidence.timing ?? []) {
-        const recording = records.get(file);
-        requireThat(timing.delete(file) && recording.sha256 === sha256 && partition(recording) === "timing",
-            "invalid or withheld timing source");
+    for (const kind of ["timing", "totals"]) {
+        const timing = new Set([...records.values()].filter(r => r.feature === "testkit-" + kind).map(r => r.cassette));
+        for (const { file, sha256 } of evidence[kind] ?? []) {
+            const recording = records.get(file);
+            requireThat(timing.delete(file) && recording.sha256 === sha256 && partition(recording) === "timing",
+                "invalid or withheld timing source");
+        }
+        requireThat(!timing.size, "unaccounted timing source");
     }
-    requireThat(!timing.size, "unaccounted timing source");
     const allowed = new Map();
     for (const { file, sha256 } of evidence.sources) {
         const recording = records.get(file);

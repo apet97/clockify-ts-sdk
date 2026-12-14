@@ -31,7 +31,6 @@ export interface EmulatorPrediction {
     readonly entryReceiptSource?: string;
     readonly reason?: string;
     readonly recovery?: string;
-    readonly requiredRole?: SeedRole;
     readonly requiredPlan?: string;
     readonly requiredFeatures?: readonly string[];
     /** Available when the bundled SDK matcher explains the settings comparison. */
@@ -54,6 +53,7 @@ export interface EmulatorPrediction {
         readonly relevantSettings: Readonly<Record<string, string>>;
         readonly blockedSettings: readonly string[];
         readonly unrecordedSettings?: readonly string[];
+        readonly omittedMetadata?: readonly string[];
     };
 }
 
@@ -132,9 +132,24 @@ export interface ReadAfterWriteSample {
     readonly misses: readonly { readonly row: number; readonly status: 400 | 404; readonly lowerBoundMs: number }[];
 }
 export function parseReadAfterWrite(recording: unknown): readonly ReadAfterWriteSample[];
+/** Timing of owner-visible totals after a completed one-minute POST or DELETE. */
+export interface TotalVisibilitySample {
+    readonly resource: "projects" | "tasks";
+    readonly operation: "create" | "delete";
+    /** Whether the minute was linked to the task as well as its project. */
+    readonly linked: boolean;
+    readonly writeRow: number;
+    readonly readRow: number;
+    /** Unsettled detail GET row indexes, including successful HTTP responses. */
+    readonly misses: readonly number[];
+    readonly lowerBoundMs: number;
+    readonly upperBoundMs: number;
+}
+export function parseTotalVisibility(recording: unknown): readonly TotalVisibilitySample[];
 export function emulatorEvidence(): {
     readonly sources: readonly { readonly file: string; readonly sha256: string }[];
     readonly timing: readonly { readonly file: string; readonly sha256: string; readonly samples: readonly ReadAfterWriteSample[] }[];
+    readonly totals: readonly { readonly file: string; readonly sha256: string; readonly samples: readonly TotalVisibilitySample[] }[];
     /** SDK observation count, before request-specific entry and custom field controls. */
     readonly cases: number;
     readonly historicalScenarios: number;
@@ -152,6 +167,8 @@ export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>
     readonly visibilityDelayMs?: Partial<Record<EmulatorResource, number>>;
     /** Cycle recorded upper bounds for creates. An explicit resource delay takes precedence. */
     readonly readAfterWrite?: "upper-bound" | "actor-upper-bound";
+    /** Independent measured delays for project and task totals on owner-created minutes. */
+    readonly totalVisibility?: "upper-bound";
     /** Defaults to the documented quota for one caller. */
     readonly rateLimit?: boolean | EmulatorRateLimit;
     /** Local receiver only. Hook URLs are never contacted. */

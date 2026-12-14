@@ -202,3 +202,35 @@ test("the package exposes registered timing receipts separately from permissions
         }
     }
 });
+
+test("project and task totals may trail an already readable entry by different intervals", async () => {
+    const clock = createClock("2026-12-14T12:00:00Z");
+    const view = replica(clock, { entries: [] }, {}, [], [
+        { resource: "projects", operation: "create", linked: true, upperBoundMs: 130 },
+        { resource: "tasks", operation: "create", linked: true, upperBoundMs: 500 },
+        { resource: "projects", operation: "delete", linked: true, upperBoundMs: 25 },
+        { resource: "tasks", operation: "delete", linked: true, upperBoundMs: 110 },
+    ]);
+    const entry = { id: "saved", type: "REGULAR", projectId: "p", taskId: "t",
+        timeInterval: { start: "2026-12-01T15:00:00Z", end: "2026-12-01T15:01:00Z" } };
+    const visible = () => [view.read("entries"), view.totals("projects"), view.totals("tasks")].map(rows => rows.length);
+    view.write("entries", entry.id, entry, "owner", "create");
+    assert.deepEqual(visible(), [1, 0, 0]);
+    await clock.advance(130);
+    assert.deepEqual(visible(), [1, 1, 0]);
+    await clock.advance(370);
+    assert.deepEqual(visible(), [1, 1, 1]);
+    view.write("entries", entry.id, null, "owner", "delete");
+    assert.deepEqual(visible(), [0, 1, 1]);
+    await clock.advance(25);
+    assert.deepEqual(visible(), [0, 0, 1]);
+    await clock.advance(85);
+    assert.deepEqual(visible(), [0, 0, 0]);
+
+    // A faster deletion cannot be undone by a pending POST becoming visible.
+    view.write("entries", "quick", { ...entry, id: "quick" }, "owner", "create");
+    await clock.advance(10);
+    view.write("entries", "quick", null, "owner", "delete");
+    await clock.advance(1000);
+    assert.deepEqual(visible(), [0, 0, 0]);
+});

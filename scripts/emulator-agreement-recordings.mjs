@@ -28,7 +28,7 @@ export function partition({ cassette, feature }) {
     if (feature.includes("validation") || /-holdout-|\/(?:capabilities-validation-|reports-measures-subjects-verify-)/.test(cassette)) {
         return "heldOut";
     }
-    if (feature === "testkit-timing" || feature === "testkit-timing-incomplete") return "timing";
+    if (/^testkit-(?:timing|totals)(?:-incomplete)?$/.test(feature)) return "timing";
     if (feature === "capabilities-incomplete") return "interrupted";
     return ["capabilities", "testkit", "reports"].includes(feature) ? "training" : "other";
 }

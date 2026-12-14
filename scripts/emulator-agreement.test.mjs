@@ -1388,3 +1388,16 @@ test("actor measurements require a complete roster and never substitute owner fo
     assert.equal(report["timeEntries/team_manager"].immediate.compared, 0);
     assert.equal(report["timeEntries/member"].upperBound.compared, 0);
 });
+
+test("total timing cannot supply permission evidence, or replace a create-read delay", () => {
+    const file = folder + "testkit-totals-read-after-write-1.json";
+    const item = { cassette: file, feature: "testkit-totals", sha256: "sum" };
+    const registry = new Map([[file, item]]);
+    const sample = [{ file, sha256: "sum" }];
+    checkProvenance(registry, { sources: [], totals: sample });
+    assert.throws(() => checkProvenance(registry, { sources: [] }), /unaccounted/);
+    assert.throws(() => checkProvenance(registry, { sources: [], timing: sample }), /timing source/);
+    assert.throws(() => checkProvenance(registry, { sources: sample, totals: sample }), /held-out/);
+    registry.set(file, { ...item, feature: "testkit-totals-incomplete" });
+    assert.throws(() => checkProvenance(registry, { sources: [], totals: sample }), /timing source/);
+});

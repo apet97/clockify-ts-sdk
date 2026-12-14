@@ -93,7 +93,7 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     const tasks = table === "tasks";
     const projects = table === "projects";
     const id = params.taskId ?? params.projectId ?? params.tagId ?? params.clientId ?? params.groupId;
-    const withDuration = (row) => ({ ...row, duration: projectDuration(row.id, view.read("entries")) });
+    const withDuration = (row) => ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
     // The member-status-off controls hid duration on the member's project
     // GET, list and create and on individual task GET, create and update.
     // Keep the underlying totals intact for future reads.
@@ -277,7 +277,8 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
     if (verb === "delete") {
         if (!current) return;
         return () => {
-            view.write("entries", id, null);
+            const own = ctx.role === "owner" && current.userId === ctx.userId;
+            view.write("entries", id, null, ctx.role, own ? "delete" : undefined);
             return null;
         };
     }
@@ -332,7 +333,8 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
     };
     return () => {
         record.id = current?.id ?? nextId();
-        view.write("entries", record.id, record, ctx.role);
+        const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
+        view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
         return record;
     };
 }
