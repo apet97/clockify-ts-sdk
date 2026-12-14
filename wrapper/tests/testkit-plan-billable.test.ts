@@ -292,6 +292,21 @@ describe("entry edits outside the ordinary description controls", () => {
         expect(untagged.items[0]?.capability).toMatchObject(unknown);
     });
 
+    it("keeps another user's edit restricted when the tag change has no matching observation", async () => {
+        const { ws, edit, entry } = fixture();
+        const changes = [{ ...edit, patch: { tagIds: ["b".repeat(24)] } }];
+        Object.assign(entry, { userId: "d".repeat(24) });
+        const plan = await ws.plan(changes);
+        expect(plan.items[0]?.capability).toMatchObject({
+            status: "restricted", evidence: "inferred", source: expect.stringContaining("otherTime"),
+        });
+        expect(plan.counts.restricted).toBe(1);
+        await expect(ws.apply(plan, { budget: 1 })).rejects.toMatchObject({ code: "restricted" });
+        Object.assign(entry, { userId: null });
+        const missing = await ws.plan([{ ...changes[0]!, entity: { subject: "other" } }]);
+        expect(missing.items[0]?.capability).toMatchObject(unknown);
+    });
+
     it("keeps a required-tag removal separate from a confirmed tagged update", async () => {
         const { ws, edit, entry, settings } = fixture();
         const control = everyone.workspace.response as { workspaceSettings: Record<string, unknown> };

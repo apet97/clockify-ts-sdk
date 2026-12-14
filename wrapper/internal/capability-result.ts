@@ -12,7 +12,13 @@ export function expandedSettings(settings: CapabilityContext["settings"]): boole
 
 /** A routing or credential conflict invalidates even a plan-only answer. */
 export const transportConflict = Symbol("transportConflict");
-export type LookupContext = CapabilityContext & { [transportConflict]?: "region" | "tokenType" };
+/** A planner can prove a write is outside the recorded controls while
+ * still knowing the plan and the caller's base role. */
+export const outsideControls = Symbol("outsideControls");
+export type LookupContext = CapabilityContext & {
+    [transportConflict]?: "region" | "tokenType";
+    [outsideControls]?: string;
+};
 
 export function planDetails(plan: string | undefined): CapabilityMatch["plan"] {
     const supplied = plan ?? null;

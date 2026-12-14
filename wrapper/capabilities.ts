@@ -20,7 +20,7 @@ import {
     SETTINGS_EVIDENCE,
 } from "./internal/capability-data.js";
 import {
-    emptyMatch, expandedSettings, includesPlan, planDetails, transportConflict, unknownCapability, type LookupContext,
+    emptyMatch, expandedSettings, includesPlan, outsideControls, planDetails, transportConflict, unknownCapability, type LookupContext,
 } from "./internal/capability-result.js";
 import type { IdInput } from "./internal/domain-ids.js";
 import type { ClockifyRegion, ClockifyRegionHost } from "./internal/routing.js";
@@ -693,9 +693,10 @@ function resolve(context: LookupContext): (action: Action) => Capability {
             const { visibility: _visibility, ...facts } = state;
             target = facts;
         }
-        const observed = observedResult(action, role, target, plan, compare);
+        const outside = context[outsideControls];
+        const observed = outside ? unknownCapability(outside, emptyMatch(plan)) : observedResult(action, role, target, plan, compare);
         if (observed.status !== "unknown") return observed;
-        const creation = creationDecision(action, role, target, plan, context.settings, compare);
+        const creation = outside ? undefined : creationDecision(action, role, target, plan, context.settings, compare);
         if (creation) return creation;
         // The published rule must cover the target. Keep the settings
         // that prevented a direct match visible, even for this inference.

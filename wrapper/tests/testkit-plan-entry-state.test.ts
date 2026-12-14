@@ -151,6 +151,17 @@ describe("a time entry depending on an earlier change in the same plan", () => {
         },
     );
 
+    it("keeps the member deletion limit even on an assigned task", async () => {
+        const { ws, task, update, state } = batch();
+        Object.assign(task, { assigneeIds: [userId] });
+        const plan = await ws.plan([{ key: "remove", action: "tasks.delete", path: update("ACTIVE").path }]);
+        expect(plan.items[0]?.capability).toMatchObject({
+            status: "restricted", evidence: "inferred", reason: "role_permission_unavailable",
+        });
+        expect(plan.counts.restricted).toBe(1);
+        expect(state.writes).toEqual([]);
+    });
+
     it("withholds a dependent entry when the plan assigns the task or reopens an assigned task", async () => {
         const { ws, state, task, log, update } = batch();
         const assigned = await ws.plan([{ ...update("ACTIVE"), patch: { assigneeIds: ["c".repeat(24)] } }, log]);

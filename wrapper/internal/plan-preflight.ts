@@ -3,7 +3,7 @@ import type { PlannedChange, WorkspaceChange, ChangeDiff } from "../plan.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
 
-import { unconfirmedCapability } from "./capability-result.js";
+import { outsideControls, unconfirmedCapability } from "./capability-result.js";
 import { assignedTask, checkEntry, checkFields, checkPermission, entryFields, entryLock, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
 import { explicitInstant } from "./intent-time.js";
 import { isRecord } from "./is-record.js";
@@ -294,11 +294,13 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
         // only covered completed entries. A missing end cannot establish that state,
         // even if the caller supplies a completion time in the patch or a stale hint.
         const edit = action === "timeEntries.update" || action === "timeEntries.delete";
-        if (edit && (entity.running === true || entity.mode === "timer" ||
-            !completed(before?.timeInterval) || (action === "timeEntries.update" && !completed(body)))) {
+        const incomplete = edit && (entity.running === true || entity.mode === "timer" ||
+            !completed(before?.timeInterval) || (action === "timeEntries.update" && !completed(body)));
+        if (incomplete) {
             unconfirmed = "Only completed entries were observed for this operation.";
         }
-        const decision = ws.can(action, { ...context, entity });
+        const question = { ...context, entity, ...(unconfirmed && { [outsideControls]: unconfirmed }) };
+        const decision = ws.can(action, question);
         // Only re-read a linked task when a hint would otherwise select an
         // observation. An unrelated plan exclusion needs no task access.
         if (edit && !unconfirmed && decision.evidence === "observed" && entity.taskStatus !== undefined) {
@@ -308,8 +310,13 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
                 unconfirmed = "The observed entry requires the same task status and no user or group assignments.";
             }
         }
-        const capability: Capability = unconfirmed && decision.evidence !== "documented"
-            ? unconfirmedCapability(context, unconfirmed) : decision;
+        // A different target or payload invalidates the recorded operation,
+        // but independent role limits still apply to a verified subject.
+        const verifiedSubject = !edit || (!incomplete && context.userId !== undefined && typeof before?.userId === "string" &&
+            (before.type === undefined || before.type === "REGULAR") && (body?.type === undefined || body.type === "REGULAR"));
+        const independent = decision.evidence === "documented" ||
+            (verifiedSubject && decision.evidence === "inferred" && decision.status === "restricted");
+        const capability: Capability = unconfirmed && !independent ? unconfirmedCapability(context, unconfirmed) : decision;
         if (diff.kind === "unchanged") return { capability };
         try {
             if (entry) {
