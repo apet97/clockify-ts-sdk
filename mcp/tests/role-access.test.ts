@@ -455,6 +455,7 @@ describe("review", () => {
         expect(result.next).toEqual(
             expect.arrayContaining([{ tool: "clockify_approvals_submit", args: { date: "2026-01-05", dry_run: true }, reason: expect.stringContaining("approval") }]),
         );
+        expect(result.next).not.toContainEqual(expect.objectContaining({ tool: "clockify_log_work" }));
     });
 });
 

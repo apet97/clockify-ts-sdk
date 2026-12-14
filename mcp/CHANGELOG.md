@@ -5,6 +5,10 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- A weekly review with an approval preview no longer also suggests logging unspecified hours.
+
 ### Changed
 
 - The SDK peer dependency accepts 0.4.x through 0.11.x.
