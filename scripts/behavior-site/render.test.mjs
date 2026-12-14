@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { Window } from "happy-dom";
 
+import { emulatorReference } from "../lib/emulator-reference.mjs";
 import { writeSite } from "./render.mjs";
 
 const source = { row: 12, url: "https://github.com/apet97/clockify-ts-sdk/blob/main/spec/evidence/test.json#L39" };
@@ -24,10 +25,10 @@ const empty = {
     action:"files.uploadImage", operationId:"uploadImage", method:"POST", path:"/file/image",
     summary:"Upload an image", cases:[], historical:[], quirks:[],
 };
-function browse(t, route, operations = [empty,project]) {
+function browse(t, route, operations = [empty,project], emulator) {
     const root = mkdtempSync(join(tmpdir(), "behavior-site-"));
     t.after(() => rmSync(root,{recursive:true,force:true}));
-    writeSite({version:"0.12.0", settings, operations, recordedSettings: { "profile-a": "0.11" }}, root);
+    writeSite({version:"0.12.0", settings, operations, emulator, recordedSettings: { "profile-a": "0.11" }}, root);
     const url = new URL(route, "https://example.test/");
     const window = new Window({url:url.href, settings:{disableJavaScriptEvaluation:true,
         disableJavaScriptFileLoading:true, disableCSSFileLoading:true}});
@@ -168,4 +169,62 @@ test("a setting opens a pair of directly linked observations, while untested pat
     const untested = rules.querySelector("dd:last-child");
     assert.equal(untested.textContent, "forceTasks");
     assert.equal(untested.querySelector("a"), null);
+});
+
+const origin = "https://github.com/apet97/clockify-ts-sdk/blob/revision/";
+const file = "spec/evidence/cassettes/elevation/source.json";
+const counts = { rows: 3, responses: 2, http: { compared: 2, matched: 1 }, support: { compared: 1, matched: 1 },
+    code: { compared: 0, matched: 0 }, transport: { compared: 1, matched: 1 }, fields: { compared: 1, matched: 1 } };
+const report = {
+    schemaVersion: 1,
+    columns: ["source", "partition", "rows", "responses", "http.compared", "http.matched", "support.compared",
+        "support.matched", "code.compared", "code.matched", "transport.compared", "transport.matched",
+        "fields.compared", "fields.matched"],
+    recordings: [[file, "heldOut", 3, 2, 2, 1, 1, 1, 0, 0, 1, 1, 1, 1],
+        ["spec/evidence/role-access-matrix.json", "historical", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+    differences: { http: [file + "#rows/1"], support: [], code: [], transport: [], fields: [] },
+    totals: { ...counts, rows: 4 }, byAction: { "projects.create": counts },
+};
+const recorded = () => ({ links: [null, { row: 1, url: origin + file + "#L6" }] });
+
+test("recording comparisons distinguish coverage, a mismatch and a missing result", t => {
+    const model = emulatorReference(report, origin, recorded);
+    const ui = browse(t, "/emulator/?result=different", undefined, model);
+    assert.equal(ui.visible().length, 2);
+    ui.enable();
+    assert.equal(ui.visible().length, 1);
+    const [card] = ui.visible();
+    assert.equal(card.querySelector(".capture").href, origin + file);
+    assert.equal(card.querySelector(".differences a").href, origin + file + "#L6");
+    const [coverage, http, access, code] = card.querySelectorAll("dd");
+    assert.match(coverage.textContent, /66.67%.*2 \/ 3/);
+    assert.match(http.textContent, /50%.*1 \/ 2/);
+    assert.match(access.textContent, /100%.*1 \/ 1/);
+    assert.equal(code.textContent, "—");
+    ui.set("pool", "historical");
+    assert.equal(ui.visible().length, 0);
+    ui.set("result", "none");
+    assert.equal(ui.visible().length, 1);
+    assert.match(ui.visible()[0].textContent, /role-access-matrix/);
+    const op = browse(t, "/projects.create/", undefined, model);
+    assert.equal(op.visible().length, 2);
+    assert.match(op.document.querySelector(".local-model").textContent, /66.67%.*2 \/ 3/);
+    const missing = browse(t, "/files.uploadImage/", undefined, model);
+    assert.match(missing.document.querySelector(".local-model").textContent, /No recorded/);
+});
+
+test("a difference must open a real row in the matching recording", () => {
+    for (const corrupt of [
+        item => { item.differences.http.length = 0; },
+        item => { item.differences.http[0] = file + "#rows/3"; },
+        item => { item.recordings[0][0] = "../unrelated.json"; },
+        item => { item.totals.http.matched = 3; },
+        item => { item.recordings[0][2] = 12; },
+        item => { item.columns.reverse(); },
+    ]) {
+        const changed = structuredClone(report);
+        corrupt(changed);
+        assert.throws(() => emulatorReference(changed, origin, recorded));
+    }
+    assert.throws(() => emulatorReference(report, origin, () => ({links:[]})), /missing emulator comparison row/);
 });

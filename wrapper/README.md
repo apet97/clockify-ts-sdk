@@ -1234,6 +1234,8 @@ The in-memory journal belongs to the client. To resume across restarts, persist 
 
 ## Workspace testkit
 
+For offline SDK tests, the [Clockify emulator](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#emulate-a-workspace) in testkit 0.5 accepts requests through its own `fetch`. The [example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/emulator.mjs) delivers a webhook in memory, advances a delayed read and checks a required entry field. Check [agreement by operation](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md) before relying on a particular response.
+
 Use the [standalone testkit](https://github.com/apet97/clockify-ts-sdk/tree/main/testkit) in Node.js tests. It comes with four role fixtures, six scenario families and a cassette transport. The SDK has no dependency on the server.
 
 ```ts

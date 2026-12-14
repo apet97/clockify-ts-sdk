@@ -13,7 +13,7 @@ entries, or resume an import after a crash. Start with a [read-only SDK call](#s
 | [`@apet97/clockify115-sdk`](./wrapper/README.md) | Typed requests and responses for all 175 Clockify API operations in the [catalog](./docs/openapi-operations.md), plus workspace workflows. |
 | [`@apet97/clockify115-cli`](./cli/README.md) | 84 CLI commands for timers, projects, reports, invoices, batch jobs and more. |
 | [`@apet97/clockify115-mcp`](./mcp/README.md) | 165 MCP tools for agents, with a read-only mode and previews for sensitive changes. |
-| [`@apet97/clockify115-testkit`](./testkit/README.md) | A local HTTP server, seeded workspaces and replay of redacted requests and responses. |
+| [`@apet97/clockify115-testkit`](./testkit/README.md) | A Clockify emulator with a virtual clock, seeded workspaces, a local HTTP server and cassette replay. |
 
 > This is an unofficial, community-built project. It is not affiliated with, endorsed by or
 > sponsored by CAKE.com or Clockify. “Clockify” is a trademark of CAKE.com. See [NOTICE.md](./NOTICE.md).
@@ -65,6 +65,7 @@ The [TypeScript examples](./wrapper/examples/README.md) also cover
 | Edit one field | [Safe updates](./wrapper/examples/safe-update.ts) read the current record, preserve fields a replacement would overwrite and stop if a required value is missing. |
 | Review an import | [`ws.plan()`](./docs/plan.md) shows the diff without writing. `ws.apply()` takes a mutation budget and records outcomes. Use a durable journal to resume across restarts. |
 | Check time and money | [Report queries](./docs/report-query.md) stream entries, check elapsed time and compare earnings, cost and profit within each currency. [Domain types](./docs/domain.md) distinguish IDs, durations and monetary units. |
+| Test an integration | [Emulate a workspace](./docs/testkit.md#emulate-a-workspace) with role restrictions, delayed reads and webhook retries. Check [agreement against live recordings](./docs/emulator-agreement.md). |
 | Keep a local copy | [Workspace sync](./docs/sync.md) mirrors eight collections in SQLite or PostgreSQL. Verified webhooks trigger refreshes and reconciliation repairs missed changes. |
 
 Browse the [SDK cookbook](./docs/cookbook.md) for short recipes or follow a complete
@@ -110,6 +111,7 @@ make sdk-codegen
 npm run build -w wrapper
 npm run build -w testkit
 node examples/plan.mjs
+node examples/emulator.mjs
 node examples/report-measures.mjs
 node scripts/capability-evidence.mjs projects.create member
 ```
@@ -117,6 +119,9 @@ node scripts/capability-evidence.mjs projects.create member
 - The [import example](./examples/plan.mjs) stops after five of twelve entries. A new client
   reopens the [SQLite journal](./examples/plan-journal.mjs), skips those five and creates the
   remaining seven. The example checks that the local server received exactly twelve creates.
+- The [emulator example](./examples/emulator.mjs) receives a webhook before a tag is readable,
+  advances the clock and checks a required description. The [searchable report](https://apet97.github.io/clockify-ts-sdk/behavior/emulator/)
+  shows where the testkit agreed with Clockify and links to the requests that differed.
 - The [report example](./examples/report-measures.mjs) replays the time discrepancy above,
   a two-currency report and four rounding configurations.
 - The [evidence lookup](./scripts/capability-evidence.mjs) prints recorded contexts and source
