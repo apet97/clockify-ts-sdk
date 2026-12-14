@@ -11,6 +11,8 @@ const text = (value: unknown) => typeof value === "string";
 const flag = (value: unknown) => typeof value === "boolean";
 const optional = (check: Check): Check => value => value === undefined || check(value);
 const nullable = (check: Check): Check => value => value == null || check(value);
+const nullableText = nullable(text);
+const nullableObject = nullable(isRecord);
 const id = (value: unknown) => text(value) && value.length === 24 && looksLikeClockifyId(value);
 const interval = (value: unknown) => isRecord(value) &&
     (value.start === undefined || text(value.start)) &&
@@ -27,8 +29,16 @@ function oneOf<T extends string>(values: Record<T, true>): Check {
 // The generated clients return JSON without runtime validation. Keep the
 // required fields tied to the public projection as the wire types evolve.
 const named = { id, name: text, archived: flag, workspaceId: id };
+const resetOption = nullable(oneOf<NonNullable<ClockifyApi.TimeEstimateDto["resetOption"]>>({
+    WEEKLY: true, MONTHLY: true, YEARLY: true,
+}));
 const checks = {
-    workspace: { id },
+    workspace: {
+        id, memberships, costRate: rate, cakeOrganizationId: nullableText,
+        subdomain: optional(value => isRecord(value) && nullableText(value.name)),
+        workspaceSettings: optional(value => isRecord(value) && nullableObject(value.automaticLock) &&
+            nullableText(value.lockTimeEntries) && nullableText(value.lockTimeZone)),
+    },
     users: {
         id, name: text, email: optional(text), status: oneOf<ClockifyApi.AccountStatus>({
             ACTIVE: true, PENDING_EMAIL_VERIFICATION: true, DELETED: true,
@@ -37,19 +47,25 @@ const checks = {
     },
     projects: {
         ...named, billable: flag, public: flag, color: optional(text), template: optional(flag),
-        duration: nullable(text), costRate: rate, hourlyRate: rate, memberships,
+        duration: nullableText, costRate: rate, hourlyRate: rate, memberships,
+        budgetEstimate: nullableObject,
+        timeEstimate: optional(value => isRecord(value) && resetOption(value.resetOption)),
     },
     clients: named,
     tags: named,
     tasks: {
-        id, name: text, projectId: id, billable: flag, duration: nullable(text), costRate: rate, hourlyRate: rate,
+        id, name: text, projectId: id, billable: flag, duration: nullableText, costRate: rate, hourlyRate: rate,
+        assigneeId: nullableText,
         status: oneOf<ClockifyApi.TaskStatus>({ ACTIVE: true, DONE: true, ALL: true }),
     },
     timeEntries: {
-        id, workspaceId: id, userId: id, description: text, billable: flag, isLocked: flag, timeInterval: interval,
+        id, workspaceId: id, userId: id, billable: flag, isLocked: flag, timeInterval: interval,
+        // A submitted entry can have no description. A missing required
+        // property is still malformed and must not advance the mirror.
+        description: value => value === null || text(value),
         type: oneOf<ClockifyApi.TimeEntry["type"]>({ REGULAR: true, BREAK: true, TIMEOFF: true, HOLIDAY: true, OVERTIME: true }),
     },
-    customFields: { id, description: nullable(text) },
+    customFields: { id, description: nullableText },
 } satisfies { [K in SyncKind]: Checks<NonNullable<RecordChange<K>["after"]>> };
 
 // The scanner removes account preferences on ingress. A storage adapter

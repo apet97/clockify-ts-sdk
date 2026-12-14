@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import { expect, it, onTestFinished } from "vitest";
@@ -11,7 +12,13 @@ const workspaceId = "a".repeat(24);
 const other = "e".repeat(24);
 const tag = { id: "b".repeat(24), workspaceId, name: "Original", archived: false };
 
-function fixture() {
+function retained(name: string, index: number) {
+    const file = new URL("../../spec/evidence/cassettes/elevation/" + name + ".json", import.meta.url);
+    const capture = JSON.parse(readFileSync(file, "utf8")) as { rows: { response: Record<string, unknown> }[] };
+    return capture.rows[index]!.response;
+}
+
+function fixture(workspace: Record<string, unknown> = {}) {
     const rows: Record<string, unknown[]> = {
         tags: [tag],
         users: [{
@@ -34,7 +41,7 @@ function fixture() {
             const url = new URL(new Request(input, init).url);
             const collection = url.pathname.split("/").at(-1)!;
             const excluded = url.searchParams.get("archived") === "true" || url.searchParams.get("is-active") === "false";
-            const data = collection === workspaceId ? { id: workspaceId } : excluded ? [] : rows[collection] ?? [];
+            const data = collection === workspaceId ? { ...workspace, id: workspaceId } : excluded ? [] : rows[collection] ?? [];
             return Promise.resolve(Response.json(data, { headers: { "Last-Page": "true" } }));
         },
     });
@@ -82,6 +89,48 @@ it("rejects unknown task status and malformed entry intervals before initializin
     await expect(feed.reconcile()).rejects.toThrow(/timeEntries/);
     expect(await feed.snapshot()).toEqual({ cursor: null, revision: 0, records: [] });
     await feed.close();
+});
+
+it("keeps an omitted description distinct from an explicit null or empty string through replay", async () => {
+    const { ws, rows } = fixture();
+    const storage = store();
+    const feed = ws.changes({ storage });
+    const first = await feed.reconcile();
+    // Replay the retained POST shape in a synthetic list, as the offline
+    // emulator can do. The recording did not establish a null on a live list.
+    const created = retained("capabilities-fields-baseline-20261213060435134", 7);
+    expect(created.description).toBeNull();
+    const entry = { ...created, workspaceId, userId: "c".repeat(24) };
+    rows["time-entries"] = [entry];
+    const second = await feed.reconcile();
+    expect(second.changes).toBe(1);
+    const missing: Record<string, unknown> = { ...entry };
+    delete missing.description;
+    for (const invalid of [missing, { ...entry, description: false }]) {
+        rows["time-entries"] = [invalid];
+        await expect(feed.reconcile()).rejects.toThrow(/timeEntries/);
+        expect((await feed.snapshot()).cursor).toEqual(second.cursor);
+    }
+    rows["time-entries"] = [{ ...entry, description: "" }];
+    expect((await feed.reconcile()).changes).toBe(1);
+    expect((await feed.reconcile()).changes).toBe(0);
+    await feed.close();
+    expect(await collect(ws.changes({ storage, mode: "replay", after: first.cursor }))).toMatchObject([
+        { kind: "timeEntries", type: "created", after: { description: null } },
+        { kind: "timeEntries", type: "updated", before: { description: null }, after: { description: "" } },
+    ]);
+});
+
+it("retains nullable workspace locks and membership rates from workspace reads", async () => {
+    const { workspaceSettings } = retained("capabilities-assignments-20261213022022951", 0);
+    const { memberships } = retained("capabilities-access-20261213065314687", 0);
+    const { ws } = fixture({ workspaceSettings, memberships });
+    const changes = await collect(ws.changes({ mode: "once" }));
+    const workspace = changes.find(change => change.kind === "workspace");
+    expect(workspace?.after?.workspaceSettings).toMatchObject({
+        lockTimeEntries: null, lockTimeZone: null, automaticLock: null,
+    });
+    expect(workspace?.after?.memberships).toContainEqual(expect.objectContaining({ costRate: null, hourlyRate: null }));
 });
 
 it("retains sparse list observations and rejects account preferences returned by storage", async () => {

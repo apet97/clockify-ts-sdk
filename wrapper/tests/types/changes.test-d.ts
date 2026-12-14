@@ -9,7 +9,7 @@ test("change delivery narrows both the collection and transition", () => {
     expectTypeOf<ChangeFeed>().toExtend<AsyncIterable<RecordChange>>();
     const consume = (change: RecordChange) => {
         if (change.kind === "timeEntries" && change.type === "updated") {
-            expectTypeOf(change.before.description).toEqualTypeOf<string>();
+            expectTypeOf(change.before.description).toEqualTypeOf<string | null>();
             expectTypeOf(change.after.timeInterval.end).toEqualTypeOf<string | null | undefined>();
             // @ts-expect-error The received nested state cannot be edited in place.
             change.after.timeInterval.end = null;
@@ -27,10 +27,29 @@ test("change delivery narrows both the collection and transition", () => {
             // @ts-expect-error User account preferences outside this workspace are omitted.
             void change.after.activeWorkspace;
         }
+        if (change.kind === "workspace" && change.type === "created") {
+            expectTypeOf(change.after.cakeOrganizationId).toEqualTypeOf<string | null | undefined>();
+            expectTypeOf(change.after.subdomain?.name).toEqualTypeOf<string | null | undefined>();
+            expectTypeOf<null>().toExtend<typeof change.after.costRate>();
+            const settings = change.after.workspaceSettings;
+            if (settings) {
+                expectTypeOf(settings.lockTimeEntries).toEqualTypeOf<string | null | undefined>();
+                expectTypeOf(settings.lockTimeZone).toEqualTypeOf<string | null | undefined>();
+                expectTypeOf<null>().toExtend<typeof settings.automaticLock>();
+                expectTypeOf(settings.forceDescription).toEqualTypeOf<boolean | undefined>();
+            }
+            const membership = change.after.memberships?.[0];
+            if (membership) {
+                expectTypeOf<null>().toExtend<typeof membership.hourlyRate>();
+                expectTypeOf<null>().toExtend<typeof membership.costRate>();
+            }
+        }
         if (change.kind === "projects" && change.type === "updated") {
             expectTypeOf(change.before.color).toEqualTypeOf<string | undefined>();
             expectTypeOf(change.after.template).toEqualTypeOf<boolean | undefined>();
             expectTypeOf(change.after.duration).toEqualTypeOf<string | null | undefined>();
+            expectTypeOf<null>().toExtend<typeof change.after.budgetEstimate>();
+            expectTypeOf(change.after.timeEstimate?.resetOption).toEqualTypeOf<"WEEKLY" | "MONTHLY" | "YEARLY" | null | undefined>();
             expectTypeOf<null>().toExtend<typeof change.after.hourlyRate>();
             expectTypeOf<null>().toExtend<typeof change.after.costRate>();
             const member = change.after.memberships?.[0];
@@ -40,6 +59,7 @@ test("change delivery narrows both the collection and transition", () => {
             }
         }
         if (change.kind === "tasks" && change.type === "created") {
+            expectTypeOf(change.after.assigneeId).toEqualTypeOf<string | null | undefined>();
             expectTypeOf(change.after.duration).toEqualTypeOf<string | null | undefined>();
             expectTypeOf<null>().toExtend<typeof change.after.hourlyRate>();
             expectTypeOf<null>().toExtend<typeof change.after.costRate>();

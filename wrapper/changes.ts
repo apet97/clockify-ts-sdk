@@ -17,19 +17,28 @@ export interface ChangeCursor {
 // color and the template flag. Never manufacture those fields on replay.
 type Projected<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 type NullableFields<T, K extends keyof T> = { [P in keyof T]: P extends K ? T[P] | null : T[P] };
+// Workspace has an index signature. A mapped replacement keeps the known
+// properties and their optionality instead of erasing them with Omit.
+type ReplaceFields<T, Fields> = { [P in keyof T]: P extends keyof Fields ? Fields[P] : T[P] };
 type RateFields = "costRate" | "hourlyRate";
-type ListedProject = Omit<ClockifyApi.Project, "memberships"> & {
-    memberships?: NullableFields<ClockifyApi.MembershipDtoV1, RateFields>[];
-};
+type ListedWorkspace = ReplaceFields<NullableFields<ClockifyApi.Workspace, "costRate" | "cakeOrganizationId">, {
+    memberships: NullableFields<ClockifyApi.WorkspacesMembershipDtoV1, RateFields>[];
+    subdomain: NullableFields<ClockifyApi.WorkspaceSubdomainDtoV1, "name">;
+    workspaceSettings: NullableFields<ClockifyApi.WorkspaceSettingsDtoV1, "automaticLock" | "lockTimeEntries" | "lockTimeZone">;
+}>;
+type ListedProject = ReplaceFields<ClockifyApi.Project, {
+    memberships: NullableFields<ClockifyApi.MembershipDtoV1, RateFields>[];
+    timeEstimate: NullableFields<ClockifyApi.TimeEstimateDto, "resetOption">;
+}>;
 
 interface Collections {
-    workspace: ClockifyApi.Workspace;
+    workspace: ListedWorkspace;
     users: Projected<Omit<ClockifyApi.UserDtoV1, "activeWorkspace" | "defaultWorkspace">, "email">;
-    projects: NullableFields<Projected<ListedProject, "color" | "template">, "duration" | RateFields>;
+    projects: NullableFields<Projected<ListedProject, "color" | "template">, "duration" | "budgetEstimate" | RateFields>;
     clients: ClockifyApi.Client;
     tags: ClockifyApi.Tag;
-    tasks: NullableFields<ClockifyApi.Task, "duration" | RateFields>;
-    timeEntries: ClockifyApi.TimeEntry;
+    tasks: NullableFields<ClockifyApi.Task, "duration" | "assigneeId" | RateFields>;
+    timeEntries: NullableFields<ClockifyApi.TimeEntry, "description">;
     customFields: NullableFields<ClockifyApi.CustomField, "description">;
 }
 

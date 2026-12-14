@@ -30,6 +30,14 @@ it("repairs late visibility and a missed rename without duplicating a change aft
         db.close();
     });
     const { cursor } = await feed.reconcile();
+    const { records } = await feed.snapshot();
+    expect(records.find(row => row.kind === "tasks")?.data).toMatchObject({ assigneeId: null });
+    expect(records.find(row => row.kind === "projects")?.data).toMatchObject({
+        budgetEstimate: null, timeEstimate: { resetOption: null },
+    });
+    expect(records.find(row => row.kind === "workspace")?.data).toMatchObject({
+        costRate: null, cakeOrganizationId: null, subdomain: { name: null },
+    });
     const hook = await ws.webhooks.create({
         name: "Receiver", webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID",
         triggerSource: [], url: "https://never-contact.invalid/delivery",
