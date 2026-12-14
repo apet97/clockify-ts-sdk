@@ -215,6 +215,7 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
             // An entity fixture was still missing from both archive and
             // cleanup after 1000 ms despite a successful tag creation.
             if (op.name === "tags.create") await wait(observation.case === "entity-fixture" ? 2500 : 1000);
+            if (op.name === "clients.create" && observation.case === "entity-fixture") await wait(3000);
             // One new timer was already listed while stopping it still
             // returned 404. Give starts more time before the single check.
             // In a held-out run the project total changed from four

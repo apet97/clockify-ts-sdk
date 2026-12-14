@@ -395,7 +395,24 @@ async function named(ctx, role, resource) {
             throw new Error("changed_named_entity");
         }
     }
-    let closed = false, deleted = false;
+    // A fresh client can still be missing when the owner tries to
+    // archive it. Wait for the exact GET, without repeating a role probe.
+    async function activeClient() {
+        for (const delay of [0, 750, 2000, 5000]) {
+            if (delay) await wait(delay);
+            try {
+                const item = await store.get(ref);
+                if (item?.id !== key || item.name !== name || item.workspaceId !== workspaceId ||
+                    item.archived !== false) throw new Error("changed_named_entity");
+                return;
+            } catch (error) {
+                if (![400, 404].includes(error?.statusCode) || last().code !== 501) throw error;
+            }
+        }
+        throw new Error("unconfirmed_active_client");
+    }
+    if (resource === "clients") await activeClient();
+    let closed = false, deleted = false, archiving = false;
     try {
         if (activeDelete) {
             await attempt(role, remove, active, ref);
@@ -405,7 +422,9 @@ async function named(ctx, role, resource) {
             }
             if (last().status === 400 && !actions.includes("delete")) actions.push("delete");
         }
+        archiving = true;
         confirm(await store.update({ ...ref, name, archived: true }), name);
+        archiving = false;
         closed = true;
         for (const method of actions) {
             const body = method === "update" ? { ...ref, name: name + "-edit", archived: true } : ref;
@@ -415,9 +434,14 @@ async function named(ctx, role, resource) {
             else confirm(result, body.name ?? name);
         }
     } finally {
-        if (!deleted) {
+        // A lost PUT has an unknown outcome. Keep the receipt for a
+        // verified inventory instead of sending the archive twice.
+        if (!deleted && !archiving) {
             mark("entity-cleanup");
-            if (!closed && resource === "clients") confirm(await store.update({ ...ref, name, archived: true }), name);
+            if (!closed && resource === "clients") {
+                await activeClient();
+                confirm(await store.update({ ...ref, name, archived: true }), name);
+            }
             await store.delete(ref);
         }
     }

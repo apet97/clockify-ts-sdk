@@ -92,6 +92,11 @@ function sandbox(fault) {
         if (fault === "delayed" && op.name === "projects.get" && rows.filter((r) => r.action === op.name).length === 1) {
             return invalid();
         }
+        if (op.name === "clients.get" && role === "owner") {
+            if (fault === "client-delay" && rows.filter(r => r.action === op.name).length === 1) return invalid();
+            if (fault === "changed-client") return reply({ ...target, name: "unrelated" });
+        }
+        if (op.name === "clients.update" && fault === "client-archive") return invalid();
         if (method === "get") return reply(target);
         if (role !== "owner" && resource !== "tasks") return deny();
         if (method === "delete") {
@@ -263,4 +268,23 @@ test("a linked team manager request carries the known grant without adding the g
         assert.equal(row.request.body?.teamManagerCreation, undefined);
     }
     assert.equal(fixtures.size, 0);
+});
+
+const memberClient = (action, { role, entity }) => action === "clients.delete" && role === "member" && !entity.archived;
+test("a delayed client is readable before a member's single delete and the owner's archive", async () => {
+    const { rows, run, fixtures, probes } = sandbox("client-delay");
+    await run(memberClient);
+    assert.deepEqual(rows.filter(row => row.action === "clients.get").map(row => row.status), [400, 200]);
+    assert.equal(probes().filter(row => row.action === "clients.delete").length, 1);
+    assert.equal(rows.filter(row => row.action === "clients.update").length, 1);
+    assert.equal(fixtures.size, 0);
+});
+
+test("a different client or unconfirmed archive never triggers a blind cleanup write", async () => {
+    for (const mode of ["changed-client", "client-archive"]) {
+        const { run, rows } = sandbox(mode);
+        await assert.rejects(run(memberClient));
+        assert.equal(rows.filter(row => row.action === "clients.update").length, mode === "changed-client" ? 0 : 1);
+        assert.ok(!rows.some(row => row.action === "clients.delete" && row.role === "owner"));
+    }
 });
