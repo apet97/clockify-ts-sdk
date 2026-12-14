@@ -167,24 +167,28 @@ describe("durable change history", () => {
         }]);
     });
 
-    it.each(["partial-list", "range-only", "partial-workspace"] as const)(
-        "does not infer removals or updates from a %s response", async fault => {
+    it.each(["partial-list", "range-only", "partial-workspace", "nonfinal-workspace", "oversized-final"] as const)(
+        "leaves the log unchanged after an incomplete response (%s)", async fault => {
             let incomplete = false;
             const { ws, mock, storage } = await setup({ seed: { tags: [{ name: "Blue" }, { name: "Green" }] } },
                 async (input, init) => {
                     const url = new URL(new Request(input, init).url);
-                    if (incomplete && fault === "partial-workspace" && url.pathname.endsWith("/" + mock.workspaceId)) {
-                        return Response.json({ ...mock.workspace, name: "Truncated" }, { status: 206 });
+                    if (incomplete && fault.endsWith("-workspace") && url.pathname.endsWith("/" + mock.workspaceId)) {
+                        const problem = fault === "partial-workspace" ? { status: 206 } : { headers: { "Last-Page": "false" } };
+                        return Response.json({ ...mock.workspace, name: "Truncated" }, problem);
                     }
-                    if (incomplete && fault !== "partial-workspace" && url.pathname.endsWith("/tags") &&
+                    if (incomplete && !fault.endsWith("-workspace") && url.pathname.endsWith("/tags") &&
                         url.searchParams.get("archived") === "false") {
+                        if (fault === "oversized-final") {
+                            return Response.json(mock.state.tags.slice(0, 2), { headers: { "Last-Page": "true" } });
+                        }
                         return Response.json(mock.state.tags.slice(0, 1), {
                             status: fault === "range-only" ? 200 : 206, headers: { "Content-Range": "items 0-0/3" },
                         });
                     }
                     return fetch(input, init);
                 });
-            const feed = ws.changes({ storage });
+            const feed = ws.changes({ storage, pageSize: fault === "oversized-final" ? 1 : 200 });
             const baseline = await feed.reconcile();
             const before = await feed.snapshot();
             expect(before.records.filter(row => row.kind === "tags")).toHaveLength(3);

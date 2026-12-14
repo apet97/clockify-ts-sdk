@@ -48,9 +48,12 @@ type List = (request: PaginatedRequest) => HttpResponsePromise<readonly unknown[
 // A partial response may contain well-formed JSON or even a complete
 // record. Treat absence as removal only after a full representation.
 function checkComplete(kind: SyncKind, response: RawResponse) {
-    if (response.status !== 200 || response.headers.has("Content-Range")) {
+    const last = response.headers.get("Last-Page")?.trim().toLowerCase();
+    if (response.status !== 200 || response.headers.has("Content-Range") ||
+        (last !== undefined && last !== "true" && (kind === "workspace" || last !== "false"))) {
         throw new RangeError("Incomplete " + kind + " response.");
     }
+    return last;
 }
 
 // An ordinary iterator may stop at an empty page. A mirror would treat every
@@ -58,12 +61,10 @@ function checkComplete(kind: SyncKind, response: RawResponse) {
 function checkedListPage(kind: SyncKind, list: List, page: PaginatedRequest) {
     return HttpResponsePromise.fromPromise(list(page).withRawResponse().then((response) => {
         const { data, rawResponse } = response;
-        checkComplete(kind, rawResponse);
+        const last = checkComplete(kind, rawResponse);
         if (!Array.isArray(data)) throw new TypeError("Invalid " + kind + " list.");
-        const last = rawResponse.headers.get("Last-Page")?.trim().toLowerCase();
         if ((last === "false" && data.length === 0) ||
-            (last !== undefined && last !== "true" && last !== "false") ||
-            (last === undefined && page["page-size"] !== undefined && data.length > page["page-size"])) {
+            (page["page-size"] !== undefined && data.length > page["page-size"])) {
             throw new RangeError(`Incomplete ${kind} scan at page ${page.page ?? 1}.`);
         }
         return response;
