@@ -7,20 +7,24 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
 | Historical role matrix | 1,211 | 1,125/1,211 (92.90%) | 1,125/1,125 (100.00%) | 1,125/1,125 (100.00%) | 365/365 (100.00%) |
-| Training pool | 9,350 | 7,174/9,350 (76.73%) | 7,174/7,174 (100.00%) | 7,005/7,005 (100.00%) | 1,233/1,233 (100.00%) |
+| Training pool | 9,350 | 7,162/9,350 (76.60%) | 7,162/7,162 (100.00%) | 7,005/7,005 (100.00%) | 1,224/1,224 (100.00%) |
 | Held-out recordings | 1,305 | 1,114/1,305 (85.36%) | 1,114/1,114 (100.00%) | 1,110/1,110 (100.00%) | 279/279 (100.00%) |
 | Other recordings | 545 | 510/545 (93.58%) | 510/510 (100.00%) | 510/510 (100.00%) | — |
-| **All rows** | 12,411 | 9,923/12,411 (79.95%) | 9,923/9,923 (100.00%) | 9,750/9,750 (100.00%) | 1,877/1,877 (100.00%) |
+| **All rows** | 12,411 | 9,911/12,411 (79.86%) | 9,911/9,911 (100.00%) | 9,750/9,750 (100.00%) | 1,868/1,868 (100.00%) |
 
-Across all rows, including abstentions, the model matched HTTP on **9,923/12,411 (79.95%)**. Support was comparable on 9,750/12,411 (78.56%). The recordings include 12,381 HTTP replies.
+Across all rows, the model matched HTTP on **9,911/12,411 (79.86%)**. Support was comparable on 9,750/12,411 (78.56%).
+
+Of 12,381 recorded HTTP replies, 2,470 had no HTTP prediction. A further 30 rows had no reply or a missing prerequisite.
+
+Among the abstentions, the weekly report predictor lacked a verified actor for 12 rows.
 
 | In-memory fetch | HTTP coverage | Exact HTTP | Write response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 4,783/9,350 (51.16%) | 4,783/4,783 (100.00%) | 961/961 (100.00%) |
-| Held-out recordings | 596/1,305 (45.67%) | 596/596 (100.00%) | 111/111 (100.00%) |
+| Training pool | 4,810/9,350 (51.44%) | 4,810/4,810 (100.00%) | 984/984 (100.00%) |
+| Held-out recordings | 598/1,305 (45.82%) | 598/598 (100.00%) | 116/116 (100.00%) |
 | Other recordings | 382/545 (70.09%) | 382/382 (100.00%) | 80/80 (100.00%) |
-| **All rows** | 5,761/12,411 (46.42%) | 5,761/5,761 (100.00%) | 1,152/1,152 (100.00%) |
+| **All rows** | 5,790/12,411 (46.65%) | 5,790/5,790 (100.00%) | 1,180/1,180 (100.00%) |
 
 The older manifest lists 134 successful operations. Its campaign receipt summarizes the same work and counts 2 deferred probe failures. The differential receipt lists 18 checked and 26 skipped operations. The repository also contains 5 golden fixtures and 3 replay examples.
 
@@ -34,15 +38,15 @@ The held-out row includes every validation attempt, including interrupted or sup
 
 ## What the scores measure
 
-- **Exact HTTP** compares the predicted status with the recorded number. Historical rows use the role, original profile and named scenario. Workspace probes use settings, role and the recorded pre-request entity facts. For requests without a labeled target, the emulator derives context from the redacted wire request and earlier verified state.
+- **Exact HTTP** compares the predicted status with the recorded number. Historical rows use the role, original profile and named scenario. Workspace probes use settings, role and the recorded pre-request entity facts. For requests without a labeled target, the emulator derives context from the redacted request and earlier verified state. Dated weekly reports always use the request predictor for HTTP because the permission question omits the date range. The permission answer remains separately scored.
 - **Support or restriction** measures whether the operation was accepted. A 2xx reply counts as accepted except for unconfirmed probes. A 403 counts as restricted. A 400 needs a named entry refusal, and a 401 needs a controlled audit-log denial. Other failures remain unclassified. A successful list request alone says nothing about which rows were visible.
 - **Numeric error code** compares the application code where both sides provided one. A matching status can still have the wrong code.
 - **In-memory fetch** sends the projected request through a fresh emulator when the actor's identity is established. It measures exact HTTP again through the public transport. A local 501 for an unmodeled request and other synthetic replies are abstentions.
-- **Write response fields** compares the [fixed field sets](../scripts/emulator-agreement-recordings.mjs) retained on successful creates and updates. All comparable fields on a write must match. These include archive and visibility flags, task status, billing flags, entry links, custom field references, duration and interval boundaries. Timestamps compare by instant. Redacted placeholders and generated IDs are excluded.
+- **Write response fields** compares the [fixed field sets](../scripts/emulator-agreement-recordings.mjs) retained on successful creates, duplicates, updates and bulk entry deletions. All comparable fields on a write must match. These include archive and visibility flags, task status, billing flags, entry links, custom field references, duration and interval boundaries. Bulk replies match by existing target ID regardless of order. Timestamps compare by instant. Redacted placeholders and newly generated IDs are excluded.
 
 ## Evidence limits
 
-Each recording starts with an empty history. The first workspace read establishes the plan and settings for later calls. Prior successful reads and writes supply local targets, including the owner identified by the roster and the users identified by their own entries. The model receives no current response, expected status, outcome annotation or source pointer. Each fetch starts from the preceding recorded state. This measures one request at a time and cannot guarantee a full workflow.
+Each recording starts with an empty history. The first workspace read establishes the plan and settings for later calls. Prior successful reads and writes supply local targets, including the owner identified by the roster and the users identified by their own entries. A stale list cannot restore a deleted record. When the recorder masks an empty timer description as `Example`, a matching earlier POST with a confirmed omission preserves the blank. The model receives no current response, expected status, outcome annotation or source pointer. Each fetch starts from the preceding recorded state. This measures one request at a time and cannot guarantee a full workflow.
 
 The [visibility experiment](../scripts/emulator-agreement-timing.mjs) uses only completed, timestamped runs. It creates each resource in two independent local emulators with the recorded owner role and a synthetic owner ID. The default makes new objects readable immediately. The optional `upper-bound` mode uses the measured time from the POST response to the first successful GET response, including network and polling time. Both receive the same requests. Each GET checks the newly generated ID at dispatch and receipt because the server's lookup could occur anywhere in that interval. The JSON lists both endpoint scores and the number of comparable reads.
 

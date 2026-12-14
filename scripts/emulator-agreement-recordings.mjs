@@ -50,7 +50,7 @@ const collections = new Map([
 // setting, manager override or seed across a file boundary.
 function memory() {
     return {
-        actor: new Map(), entryInputs: new Map(), switches: new Map(),
+        actor: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
         workspace: undefined,
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
@@ -63,6 +63,24 @@ function rememberActor(state, role, userId) {
         throw new Error("conflicting actor identity in recording");
     }
     state.actor.set(role, userId);
+}
+
+// Clockify can return a blank description on an in-progress GET after a
+// POST with no description. The recorder masks blanks and arbitrary text
+// alike as "Example". Recover only a verified omission on that exact timer.
+function timerRead(state, row, entry) {
+    const input = state.entryInputs.get(entry.id);
+    const previous = state.seed.entries.get(entry.id);
+    if (entry.description === "Example" && input && !Object.hasOwn(input, "description") &&
+        previous?.description === null && previous.userId === entry.userId && previous.workspaceId === entry.workspaceId &&
+        input.end == null && previous.timeInterval.end === null && entry.timeInterval.end === null &&
+        Date.parse(input.start) === Date.parse(entry.timeInterval.start) &&
+        Date.parse(previous.timeInterval.start) === Date.parse(entry.timeInterval.start) &&
+        row.request.path === "/workspaces/" + entry.workspaceId + "/user/" + entry.userId + "/time-entries" &&
+        row.request.query["in-progress"] === "true" && row.lastPage === true && row.response.length === 1) {
+        return { ...entry, description: null };
+    }
+    return entry;
 }
 
 function remember(state, action, row, settings) {
@@ -84,29 +102,28 @@ function remember(state, action, row, settings) {
         const owners = response.filter((user) => user.roles?.some((binding) => binding.role === "WORKSPACE_OWN"));
         if (owners.length === 1) rememberActor(state, "owner", owners[0].id);
     }
-    if (verb === "delete" || verb === "deleteForWorkspace") {
-        const key = request.path.split("/").at(-1);
+    function remove(key) {
         objects.delete(key);
-        state.entryInputs.delete(key);
-        return;
+        state.deleted.add(family + "/" + key);
+        if (family === "timeEntries") state.entryInputs.delete(key);
     }
+    if (verb === "delete" || verb === "deleteForWorkspace") return remove(request.path.split("/").at(-1));
     if (action === "timeEntries.deleteMany") {
-        for (const key of request.query["time-entry-ids"] ?? []) {
-            objects.delete(key);
-            state.entryInputs.delete(key);
-        }
+        for (const key of request.query["time-entry-ids"] ?? []) remove(key);
         return;
     }
     const data = action === "webhooks.list" ? response?.webhooks : response;
     for (const item of Array.isArray(data) ? data : [data]) {
-        if (!id(item?.id)) continue;
+        // A lagging list response must not reintroduce a confirmed deletion
+        // into the authoritative local state for a later write.
+        if (!id(item?.id) || state.deleted.has(family + "/" + item.id)) continue;
         if (family === "timeEntries") {
             if (!item.timeInterval || !id(item.userId)) continue;
             if (["create", "createForUser", "update"].includes(verb)) {
                 state.entryInputs.set(item.id, request.body);
             }
         }
-        objects.set(item.id, item);
+        objects.set(item.id, action === "timeEntries.listForUser" ? timerRead(state, row, item) : item);
     }
 }
 
@@ -206,13 +223,24 @@ async function transport(model, action, request, context) {
     if (kind !== "observed") return { reason: "synthetic-transport" };
     const requestLog = emulator.requests.at(-1);
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
-    const text = ok(response.status) && ["POST", "PATCH", "PUT"].includes(request.method) ? await response.text() : "";
+    const writes = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany";
+    const text = ok(response.status) && writes ? await response.text() : "";
     return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null };
 }
 
 function fieldDifferences(action, predicted, observed) {
+    if (action === "timeEntries.startTimer" || action === "timeEntries.deleteMany") {
+        if (!Array.isArray(observed) || !observed.length || observed.some(r => !id(r.id))) return;
+        if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["id"];
+        const items = new Map(predicted.map(item => [item.id, item]));
+        if (observed.some(item => !items.has(item.id))) return ["id"];
+        const differences = observed.flatMap(item =>
+            fieldDifferences("timeEntries.update", items.get(item.id), item) ?? []);
+        return [...new Set(differences)];
+    }
     const [family, verb] = action.split(".");
-    if (!["create", "createForUser", "update", "updateForUser", "updateToken"].includes(verb) || !record(observed)) return;
+    if (!["create", "createForUser", "duplicate", "update", "updateForUser", "updateToken"].includes(verb) ||
+        !record(observed)) return;
     const names = mutationFields[family];
     if (!names) return;
     const read = (item, key) => {
@@ -247,14 +275,14 @@ export function observedSupport(action, row, previous) {
         ["settings", "role", "region", "tokenType", "plan"].every(key => previous[key] === row[key])) return "restricted";
 }
 
-function outcomes(action, row, previous, prediction, trial) {
+function outcomes(action, row, previous, prediction, trial, permission, unmodeled) {
     const actual = observedSupport(action, row, previous);
     const fields = trial.differences;
     const numeric = Number.isSafeInteger;
     return {
-        http: numeric(prediction.http) ? prediction.http === row.status : "no-http-prediction",
-        support: !actual ? "ambiguous-observation" : prediction.status === "unknown" ? "no-support-prediction" :
-            prediction.status === actual,
+        http: numeric(prediction.http) ? prediction.http === row.status : unmodeled ?? "no-http-prediction",
+        support: !actual ? "ambiguous-observation" : (permission ?? prediction).status === "unknown" ?
+            "no-support-prediction" : (permission ?? prediction).status === actual,
         code: !numeric(row.code) ? "no-observed-code" : !numeric(prediction.code) ? "no-code-prediction" :
             prediction.code === row.code,
         transport: trial.reason ?? (trial.http === row.status),
@@ -281,7 +309,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             yield skip(historical ? "prerequisite-missing" : "no-response");
             continue;
         }
-        let prediction;
+        let prediction, permission, unmodeled;
         let trial = { reason: "historical-no-wire-request" };
         if (historical) {
             prediction = model.predictClockifyResponse(action, { role, plan: row.plan, region: "global",
@@ -309,6 +337,10 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             if (row.entity?.subject === "self" && userIndex >= 0) {
                 rememberActor(state, role, path.split("/")[userIndex]);
             }
+            if (action === "reports.weekly" && row.entity?.subject === "self" &&
+                body?.users?.contains === "CONTAINS" && body.users.ids?.length === 1) {
+                rememberActor(state, role, body.users.ids[0]);
+            }
             const userId = state.actor.get(role);
             const seed = Object.fromEntries(Object.entries(state.seed).map(([k, values]) => [k, [...values.values()]]));
             const context = { role, plan, settings, region, tokenType };
@@ -323,6 +355,14 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 prediction = model.predictClockifyResponse(action, { ...context, entity });
                 const switches = ["kiosk", "teamManagerCreation", "managerEntryVisibility", "managerBillableEdit", "managedUser"];
                 for (const key of switches) if (Object.hasOwn(entity, key)) wire.scope[key] = entity[key];
+                // The permission context has no date range. Score the wire
+                // status of every dated weekly request via its actual input.
+                if (action === "reports.weekly" && (body?.dateRangeStart || body?.dateRangeEnd)) {
+                    permission = { status: prediction.status, source: prediction.source };
+                    prediction = model.predictClockifyRequest(request, wire);
+                    if (!userId) unmodeled = "weekly-actor-not-established";
+                    else if (permission.status !== "unknown") unmodeled = "weekly-request-not-modeled";
+                }
             } else {
                 prediction = model.predictClockifyRequest(request, wire);
             }
@@ -331,15 +371,21 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
         }
         if (!["supported", "restricted", "unknown"].includes(prediction.status) ||
             (prediction.action && prediction.action !== action)) throw new Error("invalid benchmark prediction");
+        if (prediction.status === "unknown" && !unmodeled) {
+            if (historical) unmodeled = "no-historical-rule";
+            else if (kind === "request" && !prediction.entity) unmodeled = "unmodeled-request-or-target";
+            else unmodeled = "no-matching-context";
+        }
         if (ok(row.status) && trial.http) trial.differences = fieldDifferences(action, trial.body, row.response);
         yield {
             index, kind, action, role,
             http: row.status, code: row.code ?? null,
             support: observedSupport(action, row, run.rows[index - 1]) ?? null,
             predicted: { status: prediction.status, http: prediction.http, code: prediction.code, source: prediction.source },
+            permission,
             transport: trial.http ?? null, transportSource: trial.source,
             differingFields: trial.differences,
-            results: outcomes(action, row, run.rows[index - 1], prediction, trial),
+            results: outcomes(action, row, run.rows[index - 1], prediction, trial, permission, unmodeled),
         };
     }
 }

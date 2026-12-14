@@ -230,6 +230,7 @@ async function benchmark(model, selected) {
         if (times) recordVisibility(visibility, times);
         for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
             validate(row.predicted);
+            if (row.permission) validate({ ...row.permission, http: null, code: null });
             if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null });
             if (selected) console.log(JSON.stringify({ ...row, visibility: times?.get(row.index) }));
             counter.append(row);
@@ -243,9 +244,10 @@ const rate = (numerator, denominator) => !denominator ? "—" :
     numerator.toLocaleString("en-US") + "/" + denominator.toLocaleString("en-US") +
     " (" + (100 * numerator / denominator).toFixed(2) + "%)";
 const agreement = ({ matched, compared }) => rate(matched, compared);
+const countLabel = (n, name, suffix = "s") => n.toLocaleString("en-US") + " " + name + (n === 1 ? "" : suffix);
 const first = "<!-- emulator-agreement:start -->";
 const last = "<!-- emulator-agreement:end -->";
-export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, visibility = {} }) {
+export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, omitted, visibility = {} }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
@@ -258,10 +260,23 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         table.push("| " + [label, g.rows.toLocaleString("en-US"), rate(g.http.compared, g.rows), agreement(g.http),
             agreement(g.support), agreement(g.code)].join(" | ") + " |");
     }
-    table.push("", "Across all rows, including abstentions, the model matched HTTP on **" +
-        rate(totals.http.matched, totals.rows) + "**. Support was comparable on " +
-        rate(totals.support.compared, totals.rows) + ". The recordings include " +
-        totals.responses.toLocaleString("en-US") + " HTTP replies.", "",
+    const unknown = totals.responses - totals.http.compared;
+    table.push("", "Across all rows, the model matched HTTP on **" + rate(totals.http.matched, totals.rows) +
+        "**. Support was comparable on " + rate(totals.support.compared, totals.rows) + ".",
+        "", "Of " + totals.responses.toLocaleString("en-US") + " recorded HTTP replies, " +
+        unknown.toLocaleString("en-US") + " had no HTTP prediction. A further " +
+        countLabel(totals.rows - totals.responses, "row") + " had no reply or a missing prerequisite.");
+    const missingActor = omitted.http["weekly-actor-not-established"]?.count ?? 0;
+    const missingShape = omitted.http["weekly-request-not-modeled"]?.count ?? 0;
+    const gaps = [missingActor && "a verified actor for " + countLabel(missingActor, "row"),
+        missingShape && "a modeled request shape for " + countLabel(missingShape, "row")].filter(Boolean);
+    if (gaps.length) table.push("", "Among the abstentions, the weekly report predictor lacked " + gaps.join(" and ") + ".");
+    const misses = (key) => totals[key].compared - totals[key].matched;
+    if (metrics.some(misses)) table.push("", "Disagreements affected " + countLabel(misses("http"), "HTTP prediction") +
+        ", " + countLabel(misses("support"), "support outcome") + ", " + countLabel(misses("code"), "numeric code") +
+        ", " + countLabel(misses("transport"), "in-memory fetch", "es") + " and " +
+        countLabel(misses("fields"), "write projection") + ". A row can differ in more than one comparison.");
+    table.push("",
         "| In-memory fetch | HTTP coverage | Exact HTTP | Write response fields |",
         "|---|---:|---:|---:|");
     for (const [key, label] of Object.entries({ ...partitions, totals: "**All rows**" })) {

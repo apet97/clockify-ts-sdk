@@ -18,6 +18,11 @@ const routes = [
     ["projects.get", "GET", "/projects/{projectId}"],
     ["projects.delete", "DELETE", "/projects/{projectId}"],
     ["timeEntries.create", "POST", "/time-entries"],
+    ["timeEntries.update", "PUT", "/time-entries/{timeEntryId}"],
+    ["timeEntries.listForUser", "GET", "/user/{userId}/time-entries"],
+    ["timeEntries.updateForUser", "PATCH", "/user/{userId}/time-entries"],
+    ["timeEntries.deleteMany", "DELETE", "/user/{userId}/time-entries"],
+    ["reports.weekly", "POST", "/reports/weekly"],
     ["auditLogReport.search", "POST", "/audit-log"],
     ["tasks.create", "POST", "/projects/{projectId}/tasks"],
     ["tasks.get", "GET", "/projects/{projectId}/tasks/{taskId}"],
@@ -31,13 +36,16 @@ const largeProfile = { forceDescription: false,
 
 function call(action, overrides = {}) {
     const { method, path, operationId } = routes.find(route => route.operationId === action);
-    const request = { path: path.replace("{workspaceId}", workspaceId).replace("{projectId}", project), query: {} };
+    const request = { path: path.replace("{workspaceId}", workspaceId).replace("{projectId}", project)
+        .replace("{userId}", actor), query: {} };
     return { method, path, operationId, request, settings: "before", plan: "TRIAL", role: "owner",
         region: "global", tokenType: "apiKey", case: "probe", status: 200, response: null, ...overrides };
 }
 
 const snapshot = call("workspaces.get", { response: { id: workspaceId, workspaceSettings: largeProfile } });
 const roster = call("users.list", { response: [{ id: actor, roles: [{ role: "WORKSPACE_OWN" }] }] });
+const noTransport = () => ({ fetch: async () =>
+    new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } }) });
 
 async function collect(rows, options = {}) {
     const run = { settings: { before: largeProfile, after: { ...largeProfile, forceDescription: true } }, rows };
@@ -156,6 +164,82 @@ test("explicit request facts include required fields and reject contradictions o
     for (const row of rows.slice(2)) assert.equal(row.results.http, "missing-or-conflicting-request-facts");
 });
 
+test("a masked timer read preserves a proven blank and a later edit supersedes it", async () => {
+    const start = "2026-01-01T00:00:00Z";
+    const timer = { id: "4".padStart(24, "0"), userId: actor, workspaceId, description: null,
+        timeInterval: { start, end: null } };
+    const create = call("timeEntries.create", { status: 201, response: timer });
+    create.request.body = { start };
+    const read = call("timeEntries.listForUser", { lastPage: true, response: [{ ...timer, description: "Example" }] });
+    read.request.query = { "in-progress": "true" };
+    const stop = call("timeEntries.updateForUser", { status: 400, code: 501 });
+    stop.request.body = { end: "2026-01-01T01:00:00Z" };
+    const update = call("timeEntries.update", { response: { ...timer, description: "edited" } });
+    update.request.path = update.request.path.replace("{timeEntryId}", timer.id);
+    update.request.body = { start, description: "edited" };
+    const observed = [];
+    await collect([snapshot, create, read, stop, update, stop, read, stop], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, context) {
+            if (request.method === "PATCH") observed.push(context.seed.entries[0].description);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(observed, [null, "edited", "Example"]);
+});
+
+test("an immediate stale list after a confirmed bulk delete cannot resurrect its targets", async () => {
+    const entries = [4, 5].map(n => ({ id: String(n).padStart(24, "0"), userId: actor, workspaceId,
+        timeInterval: { start: "2026-01-01T00:00:00Z", end: "2026-01-01T01:00:00Z" } }));
+    const list = call("timeEntries.listForUser", { response: entries });
+    const remove = call("timeEntries.deleteMany", { response: entries });
+    remove.request.query = { "time-entry-ids": entries.map(entry => entry.id) };
+    const seen = [];
+    const rows = await collect([snapshot, roster, list, remove, list, list], { model: {
+        createClockifyEmulator: () => ({
+            requests: [{ action: "timeEntries.deleteMany", source }],
+            fetch: async (url, options) => options.method === "DELETE" ?
+                Response.json([...entries].reverse(), { headers: { "X-Clockify-Emulator": "observed" } }) :
+                noTransport().fetch(url, options),
+        }),
+        predictClockifyRequest(request, { seed }) {
+            seen.push(seed.entries.length);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen, [0, 0, 2, 0, 0]);
+    assert.equal(rows[3].results.fields, true);
+});
+
+test("dated weekly requests check wire eligibility separately from permission, even with an explicit entity", async () => {
+    const weekly = call("reports.weekly", { entity: { subject: "self" } });
+    weekly.request.body = { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-11T23:59:59.999Z" };
+    const day = structuredClone(weekly);
+    day.request.body.dateRangeEnd = "2026-01-05T23:59:59.999Z";
+    day.status = 400;
+    const supported = reply("supported", 200);
+    const seen = [];
+    const records = await collect([snapshot, roster, day, weekly], { model: {
+        createClockifyEmulator: noTransport, predictClockifyResponse: () => supported,
+        predictClockifyRequest(request) {
+            if (request.method !== "POST") return abstain;
+            seen.push(request.body.dateRangeEnd);
+            return seen.length === 1 ? abstain : supported;
+        },
+    } });
+    assert.deepEqual(seen, [day.request.body.dateRangeEnd, weekly.request.body.dateRangeEnd]);
+    assert.equal(records[2].permission.status, "supported");
+    assert.equal(records[2].results.http, "weekly-request-not-modeled");
+    assert.equal(records[2].results.support, "ambiguous-observation");
+    assert.equal(records[3].results.http, true);
+    assert.equal(records[3].results.support, true);
+    const [, missing] = await collect([snapshot, { ...weekly, entity: { subject: "other" } }], {
+        model: { predictClockifyResponse: () => supported },
+    });
+    assert.equal(missing.results.http, "weekly-actor-not-established");
+    assert.equal(missing.results.support, true);
+});
+
 test("an unconfirmed success and an unexplained 400 or 401 give no permission verdict", () => {
     const refusal = { status: 400, code: 501, observed: "required-description" };
     assert.equal(observedSupport("timeEntries.create", refusal), "restricted");
@@ -244,6 +328,8 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
     const text = "intro\n<!-- emulator-agreement:start -->\n<!-- emulator-agreement:end -->\nend";
     const rendered = updateDocumentation(text, report);
     assert.match(rendered, /2\/3 \(66\.67%\).*1\/2 \(50\.00%\)/);
+    assert.match(rendered, /1 had no HTTP prediction/);
+    assert.match(rendered, /Disagreements affected 1 HTTP/);
     assert.equal(updateDocumentation(rendered, report), rendered);
     checkFiles([["docs", rendered]], () => rendered);
     assert.throws(() => checkFiles([["docs", rendered]], () => text), /stale/);
