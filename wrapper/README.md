@@ -2,12 +2,11 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/apet97/clockify-ts-sdk/ci.yml?branch=main&label=CI)](https://github.com/apet97/clockify-ts-sdk/actions/workflows/ci.yml)
 [![CodeQL](https://img.shields.io/github/actions/workflow/status/apet97/clockify-ts-sdk/codeql.yml?branch=main&label=CodeQL)](https://github.com/apet97/clockify-ts-sdk/actions/workflows/codeql.yml)
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/LICENSE)
 
 **Reference docs:** <https://apet97.github.io/clockify-ts-sdk/>
 
-On the npm page, this README's relative links do not resolve. Use these
-absolute pointers:
+Browse the [operation behavior reference](https://apet97.github.io/clockify-ts-sdk/behavior/) for recorded role checks, settings and API quirks.
 
 - API behavior the specification does not state: <https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md>
 - SDK Helper Cookbook: <https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md>
@@ -42,7 +41,7 @@ Requires Node.js `>=22.13.0`.
 
 ---
 
-See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for client setup and Reports App support.
+See the [MCP host compatibility guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/mcp-host-compatibility.md) for client setup and Reports App support.
 
 ## Table of contents
 
@@ -169,7 +168,7 @@ const client = createClockifyClient({
 ### Service routing
 
 `routing` is a typed, validated way to select a per-service base URL from the
-[H02-ROUTING-approved](../spec/surface/service-routing-matrix.json) profile set,
+[H02-ROUTING-approved](https://github.com/apet97/clockify-ts-sdk/blob/main/spec/surface/service-routing-matrix.json) profile set,
 instead of the single blanket `environment`/`baseUrl` override (the two are
 mutually exclusive — pass one or the other, never both — and an invalid
 `routing` value throws synchronously, before the client is constructed).
@@ -341,7 +340,7 @@ co-exist; the table summarises which is which.
 | OperationId-derived | `files.uploadImage`, `expenseReport.generateDetailedReportV1`, per-user `workspaces.updateUser*`, plus a handful of action verbs inside the stamped modules (`timeEntries.deleteMany`, `scheduling.changeRecurringPeriod`, `webhooks.getWebhookEventStatusesWithLatestLog`) | Already verb-noun; rename buys nothing                                                      |
 
 All 175 generated SDK operations are listed in
-[`docs/resources/`](./docs/resources/), one page per module.
+[`docs/resources/`](https://github.com/apet97/clockify-ts-sdk/tree/main/wrapper/docs/resources), one page per module.
 
 ## Pagination
 
@@ -1167,7 +1166,7 @@ const snapshot = ws.capabilities();
 console.log(decision.status, decision.evidence, Object.keys(snapshot).length);
 ```
 
-Missing evidence returns `unknown`. Use `withContext` for an offline context and pass entity state when an action depends on it. The [capabilities guide](../docs/capabilities.md) covers settings, roles, historical cases and the [runnable example](../examples/capabilities.mjs).
+Missing evidence returns `unknown`. Use `withContext` for an offline context and pass entity state when an action depends on it. The [capabilities guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/capabilities.md) covers settings, roles, historical cases and the [runnable example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/capabilities.mjs).
 
 For a project entry, distinguish a taskless request from a task whose status is known. This example checks a completed time entry against the current settings without sending a write.
 
@@ -1183,9 +1182,9 @@ console.log(permission.status, permission.reason, permission.source);
 
 For measured private projects, also supply `projectMember`. On report requests the selected `measure` and `subject` can change the outcome. A different cutoff, missing task status or untested combination can leave the answer unknown.
 
-Clockify can return the same workspace settings for different manager permissions. For reads of another person’s time when `onlyAdminsSeeAllTimeEntries` is true, include the manager’s `managerEntryVisibility` (`"all"`, `"public"` or `"own"`) in `entity`. For billable edits when `onlyAdminsCanChangeBillableStatus` is true, use `managerBillableEdit` (`true` or `false`). Check each role in Roles & permissions. Omit those manager fields for the owner and regular member. The [visibility examples](../docs/capabilities.md#visibility-of-another-persons-entries) show why a direct lookup and a report can give different answers.
+Clockify can return the same workspace settings for different manager permissions. For reads of another person’s time when `onlyAdminsSeeAllTimeEntries` is true, include the manager’s `managerEntryVisibility` (`"all"`, `"public"` or `"own"`) in `entity`. For billable edits when `onlyAdminsCanChangeBillableStatus` is true, use `managerBillableEdit` (`true` or `false`). Check each role in Roles & permissions. Omit those manager fields for the owner and regular member. The [visibility examples](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/capabilities.md#visibility-of-another-persons-entries) show why a direct lookup and a report can give different answers.
 
-From a checkout, `node scripts/capability-evidence.mjs tasks.update member` lists observed contexts and their source rows offline. The [workspace evidence guide](../docs/workspace-evidence.md) explains coverage and keeps historical observations separate. For required custom fields, [this example](../examples/entry-fields.mjs) shows how to check a missing value and preserve an explicit false.
+From a checkout, `node scripts/capability-evidence.mjs tasks.update member` lists observed contexts and their source rows offline. The [workspace evidence guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/workspace-evidence.md) explains coverage and keeps historical observations separate. For required custom fields, [this example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/entry-fields.mjs) shows how to check a missing value and preserve an explicit false.
 
 ## Workspace intents
 
@@ -1201,7 +1200,7 @@ const log = await ws.work.log({
 console.log(log.sent.input.start, log.sent.input.end, log.warnings);
 ```
 
-Use `ws.work.start()` and `ws.work.stop()` for the caller's timer. Projects, clients and tags support `ensure(name)`. Every receipt identifies the resolved values, the mutation sent (or `null`), the response and warnings. Import `IntentResolutionError` and `IntentRefusedError` from `@apet97/clockify115-sdk/intents`. See the [intent guide](../docs/intents.md) and [offline example](../examples/intents.mjs).
+Use `ws.work.start()` and `ws.work.stop()` for the caller's timer. Projects, clients and tags support `ensure(name)`. Every receipt identifies the resolved values, the mutation sent (or `null`), the response and warnings. Import `IntentResolutionError` and `IntentRefusedError` from `@apet97/clockify115-sdk/intents`. See the [intent guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/intents.md) and [offline example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/intents.mjs).
 
 ## Plan and apply
 
@@ -1217,7 +1216,7 @@ const result = await ws.apply(plan, { budget: 1, onProgress(row) { console.log(r
 console.log(result.complete, result.applied, result.skipped);
 ```
 
-The in-memory journal belongs to the client. To resume across restarts, persist the reviewed JSON plan and supply a durable journal. An interrupted or ambiguous create waits for reconciliation. See the [plan guide](../docs/plan.md), [SQLite journal](../examples/plan-journal.mjs) and [offline recovery example](../examples/plan.mjs).
+The in-memory journal belongs to the client. To resume across restarts, persist the reviewed JSON plan and supply a durable journal. An interrupted or ambiguous create waits for reconciliation. See the [plan guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/plan.md), [SQLite journal](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/plan-journal.mjs) and [offline recovery example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/plan.mjs).
 
 ## Workspace testkit
 
@@ -1237,7 +1236,7 @@ try {
 }
 ```
 
-The [testkit guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) covers redaction, offline replay, custom fields and evidence limits. Set `lockSchedule: "weekly"` with `scenarios: ["locked"]` to replay the captured December cutoff. Run [the six lock cases](../examples/lock-schedules.mjs) to check how many requests a refused entry sends.
+The [testkit guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) covers redaction, offline replay, custom fields and evidence limits. Set `lockSchedule: "weekly"` with `scenarios: ["locked"]` to replay the captured December cutoff. Run [the six lock cases](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/lock-schedules.mjs) to check how many requests a refused entry sends.
 
 ## Workspace sync
 
@@ -1282,7 +1281,7 @@ console.log(check.time, check.money, check.differences);
 
 `pages()` and `entries()` fetch on demand. The totals on a page cover the full query. Read `amounts.byCurrency` once and inspect `amounts.unknown` for unlabeled or conflicting data. Reconciliation compares durations and the selected earned, cost or profit measure per currency. Missing rates can leave money unknown. A rounding difference can trigger a second report request with rounding disabled.
 
-Use `week.amounts("COST").reconcile("summary", { compareEarned: true })` to investigate zero billable time with an extra earnings request when the other time totals match. See the [report guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/report-query.md) and [offline comparison](../examples/report-measures.mjs).
+Use `week.amounts("COST").reconcile("summary", { compareEarned: true })` to investigate zero billable time with an extra earnings request when the other time totals match. See the [report guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/report-query.md) and [offline comparison](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/report-measures.mjs).
 
 ## Domain types
 
@@ -1353,7 +1352,7 @@ reports an attempt that got no usable response: a transport failure, an abort or
 a blocked redirect. Hooks receive the live `ctx.headers`, which carry `X-Api-Key`
 or `X-Addon-Token`, and the unredacted `ctx.url`. Redact both if you log them.
 For a wired Pino-shaped logger see
-[`examples/structured-logging.ts`](./examples/structured-logging.ts).
+[`examples/structured-logging.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/structured-logging.ts).
 
 During development, `debug` prints one `console.debug` line per request,
 response, error and retry. It logs no headers and redacts credential-shaped
@@ -1659,9 +1658,9 @@ restructures the success path.
 
 Archive/delete helpers take an `ArchiveThenDeleteAdapter<TCurrent>` with typed
 `getCurrent`, `archive`, and `delete` callbacks; see the compile-checked
-[`SDK Helper Cookbook`](../docs/cookbook.md#archive-then-delete). Clients must preserve editable
+[`SDK Helper Cookbook`](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md#archive-then-delete). Clients must preserve editable
 state in the replacement-body archive request; see the compile-checked
-[`client adapter example`](./examples/archive-then-delete-client-adapter.ts).
+[`client adapter example`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/archive-then-delete-client-adapter.ts).
 
 The `ensure` helpers are pure (you inject `list`/`create`/`archive`/`delete`),
 so they reuse instead of duplicating on a re-run — Clockify does not enforce
@@ -1756,9 +1755,9 @@ The SDK requires Node 22.13 or newer and is tested on Node 22.13, 24, and 26.
 
 ## Changelog and issues
 
-- Changelog: [`CHANGELOG.md`](./CHANGELOG.md).
+- Changelog: [`CHANGELOG.md`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/CHANGELOG.md).
 - Issues: [github.com/apet97/clockify-ts-sdk/issues](https://github.com/apet97/clockify-ts-sdk/issues).
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+MIT — see [LICENSE](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/LICENSE).

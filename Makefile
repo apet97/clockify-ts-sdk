@@ -347,6 +347,7 @@ doc-integrity:
 	node --test scripts/check-doc-links.test.mjs
 	node scripts/check-doc-links.mjs --format=json
 docs-quality: doc-integrity docs-counts
+	node --test scripts/lib/behavior-reference.test.mjs scripts/behavior-site/*.test.mjs
 
 performance-budgets:
 	node scripts/check-performance-budgets.mjs
