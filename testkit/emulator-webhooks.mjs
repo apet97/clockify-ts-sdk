@@ -76,6 +76,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
         const headers = {
             "Content-Type": "application/json", "Clockify-Signature": hook.authToken,
             "Clockify-Webhook-Event-Type": "NEW_TAG", "Idempotency-Key": id,
+            "Action-Url": "https://app.clockify.me/tags",
         };
         let statusCode = 0;
         try {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { checkFiles, checkProvenance, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
+import { checkFiles, checkProvenance, compareTagDelivery, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
 import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
 import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
@@ -1421,4 +1421,20 @@ test("total timing cannot supply permission evidence, or replace a create-read d
     assert.throws(() => checkProvenance(registry, { sources: sample, totals: sample }), /held-out/);
     registry.set(file, { ...item, feature: "testkit-totals-incomplete" });
     assert.throws(() => checkProvenance(registry, { sources: [], totals: sample }), /timing source/);
+});
+
+test("the live delivery comparison detects missing headers or fields without publishing values", async () => {
+    const model = await import("../testkit/emulator.mjs");
+    const fixture = JSON.parse(readFileSync(new URL("../wrapper/tests/fixtures/webhook-events/new-tag.json", import.meta.url)));
+    const result = await compareTagDelivery(model, fixture);
+    assert.equal(result.matched, true);
+    assert.ok(!JSON.stringify(result).includes(fixture.expectedToken));
+    const altered = structuredClone(fixture);
+    altered.headers["Action-Url"] = "https://example.invalid/";
+    altered.payload.unexpected = true;
+    const comparison = await compareTagDelivery(model, altered);
+    assert.equal(comparison.matched, false);
+    assert.equal(comparison.checks.actionUrl, false);
+    assert.equal(comparison.checks.payloadKeys, false);
+    assert.equal(comparison.checks.signed, true);
 });

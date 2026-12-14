@@ -81,6 +81,68 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
     };
 }
 
+// A delivery tests an outbound payload and header contract, independently
+// of the HTTP responses to registering a webhook or creating the tag.
+const webhookFixtures = "wrapper/tests/fixtures/webhook-events/";
+const tagDelivery = webhookFixtures + "new-tag.json";
+function recordedDelivery(index) {
+    let recorded;
+    for (const name of list(webhookFixtures)) {
+        requireThat(fileName.test(name), "unexpected delivery fixture");
+        const path = webhookFixtures + name;
+        const item = index(path);
+        if (item.source?.startsWith("constructed ")) continue;
+        requireThat(path === tagDelivery && item.source?.startsWith("recorded from a live delivery"),
+            "new webhook delivery needs an agreement comparison");
+        recorded = item;
+    }
+    requireThat(recorded, "missing recorded tag delivery");
+    return recorded;
+}
+
+export async function compareTagDelivery({ createClockifyEmulator }, fixture) {
+    const events = [];
+    const local = createClockifyEmulator({ onWebhook: async request => {
+        events.push({ headers: request.headers, payload: await request.json() });
+        return new Response(null, { status: 200 });
+    } });
+    try {
+        async function create(resource, body) {
+            const res = await local.fetch("/workspaces/" + local.workspaceId + "/" + resource,
+                { method: "POST", body: JSON.stringify(body) });
+            requireThat(res.status === 201, "local delivery fixture was not created");
+            return res.json();
+        }
+        const hook = await create("webhooks", { name: "Tag observer", webhookEvent: "NEW_TAG",
+            url: "https://never-contact.invalid/receive", triggerSourceType: "WORKSPACE_ID", triggerSource: [] });
+        const tag = await create("tags", { name: "Delivery sample" });
+        await local.advance(0);
+        const { headers, payload } = events[0] ?? {};
+        const recorded = new Headers(fixture.headers);
+        const payloadKeys = Object.keys(fixture.payload).sort();
+        const actualKeys = Object.keys(payload ?? {}).sort();
+        const sameKeys = (a, b) => a.length === b.length && a.every((key, i) => b[i] === key);
+        // The IDs, name and token belong to independent workspaces. Compare
+        // their relationships, never the recorded or local secret strings.
+        const checks = {
+            once: events.length === 1,
+            headerNames: sameKeys([...recorded.keys()], [...(headers?.keys() ?? [])]),
+            contentType: headers?.get("Content-Type") === recorded.get("Content-Type"),
+            event: headers?.get("Clockify-Webhook-Event-Type") === recorded.get("Clockify-Webhook-Event-Type"),
+            actionUrl: headers?.get("Action-Url") === recorded.get("Action-Url"),
+            signed: Boolean(hook.authToken && fixture.expectedToken) &&
+                recorded.get("Clockify-Signature") === fixture.expectedToken && headers?.get("Clockify-Signature") === hook.authToken,
+            idempotency: Boolean(recorded.get("Idempotency-Key") && headers?.get("Idempotency-Key")),
+            payloadKeys: sameKeys(actualKeys, payloadKeys),
+            identity: Boolean(payload && payload.id === tag.id && payload.workspaceId === local.workspaceId &&
+                payload.name === tag.name && payload.archived === fixture.payload.archived),
+        };
+        return { file: tagDelivery, checks, matched: Object.values(checks).every(Boolean) };
+    } finally {
+        await local.close();
+    }
+}
+
 function auxiliary(index, oldRows) {
     const manifest = index(base + "live-evidence-manifest.json");
     const differential = index(base + "live-differential-receipt.json");
@@ -132,7 +194,7 @@ function inventory() {
     const settings = base + "capability-settings.json";
     const settingSources = existsSync(new URL(settings, root)) ? index(settings).sources : [];
     return { records, legacy, policyFiles, settingSources, actionFor: operationIndex(catalog.operations),
-        supplemental: auxiliary(index, registry.rows), inputSha256: inputs.digest("hex") };
+        delivery: recordedDelivery(index), supplemental: auxiliary(index, registry.rows), inputSha256: inputs.digest("hex") };
 }
 
 function load(record, legacy) {
@@ -241,7 +303,7 @@ export function scorecard() {
 }
 
 async function benchmark(model, selected) {
-    const { records, legacy, policyFiles, settingSources, actionFor, supplemental, inputSha256 } = inventory();
+    const { records, legacy, policyFiles, settingSources, actionFor, delivery, supplemental, inputSha256 } = inventory();
     const evidence = model.emulatorEvidence();
     const validate = checkProvenance(records, evidence, policyFiles, settingSources);
     const card = scorecard();
@@ -270,6 +332,7 @@ async function benchmark(model, selected) {
     }
     const visibilitySources = evidence.timing.map(({ file }) => file);
     return { schemaVersion: 1, inputSha256, modelSources: evidence.sources.length, supplemental, visibility,
+        tagDelivery: await compareTagDelivery(model, delivery),
         ...(visibilitySources.length && { visibilitySources }),
         ...(totalSamples.length && { totalVisibility, totalSources: evidence.totals.map(({ file }) => file) }), ...card.result };
 }
@@ -296,7 +359,7 @@ const missingHttp = {
 };
 
 export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
-    visibilitySources = [], totalVisibility = {}, totalSources = [], disagreements = [], reportFields }) {
+    visibilitySources = [], totalVisibility = {}, totalSources = [], disagreements = [], reportFields, tagDelivery }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
@@ -426,6 +489,14 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         }
         table.push("", "This is a calibration check on the same observations used for the delay series. " +
             "It scores duration reads separately from permissions, HTTP status and the write response.");
+    }
+    if (tagDelivery) {
+        const differences = Object.entries(tagDelivery.checks).filter(([, pass]) => !pass).map(([field]) => field);
+        table.push("", "The separate [NEW_TAG delivery](../" + tagDelivery.file + ") matched **" +
+            (tagDelivery.matched ? "1/1" : "0/1") + "** recorded deliveries. The local receiver checks the header names, " +
+            "event, content type, action URL, token relationship, presence of an idempotency key and the new tag’s fields. " +
+            "It excludes the four constructed examples and does not add deliveries to the HTTP denominator." +
+            (differences.length ? " Differences were found in " + differences.join(", ") + "." : ""));
     }
     table.push("", "The older manifest lists " + supplemental.manifest.records["live-success"] +
         " successful operations. Its campaign receipt summarizes the same work and counts " +
