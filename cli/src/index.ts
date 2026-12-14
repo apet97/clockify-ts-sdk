@@ -11,6 +11,7 @@ import { registerApprovalsCommand } from "./commands/approvals.js";
 import { registerAuditLogCommand } from "./commands/auditlog.js";
 import { registerAuthCommand } from "./commands/auth.js";
 import { registerBatchCommand } from "./commands/batch.js";
+import { registerChangesCommands } from "./commands/changes.js";
 import { registerClientsCommand } from "./commands/clients.js";
 import { registerDoctorCommand } from "./commands/doctor.js";
 import { registerEntriesCommand } from "./commands/entries.js";
@@ -80,6 +81,7 @@ export function buildProgram(services: Services = defaultServices): Command {
     registerApiCommand(program, services);
     registerOperationsCommand(program, services);
     registerBatchCommand(program, services);
+    registerChangesCommands(program, services);
     registerStatusCommand(program, services);
     registerAuthCommand(program, services);
     registerDoctorCommand(program, services);

@@ -70,6 +70,8 @@ const TOOL_TAXONOMY: ReadonlyArray<readonly [string, string, string]> = [
     ["audit_log_", "audit_log", "admin"],
     ["entity_changes_", "entity_changes", "admin"],
     ["workspace_", "workspace", "admin"],
+    ["can", "workspace", "admin"],
+    ["apply_plan", "workspace", "admin"],
 ];
 
 export function toolTaxonomyFor(name: string): { group: string; category: string } | undefined {
@@ -159,6 +161,8 @@ const WORKFLOW_VOCABULARY: Readonly<Record<string, string>> = {
     clockify_doctor: "diagnostic configuration health check troubleshooting credentials clock skew",
     clockify_tools_guide: "which workflows available capabilities tools inventory overview",
     clockify_plan_change: "plan proposed changes steps explain before modifying",
+    clockify_can: "can I permission capability evidence access",
+    clockify_apply_plan: "apply reviewed SDK plan mutation budget",
     clockify_docs_search: "documentation SDK CLI MCP reference help usage",
     clockify_sdk_snippet: "code example TypeScript JavaScript snippet sample",
     clockify_operation_guide: "map SDK operation endpoint CLI command tool",

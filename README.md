@@ -11,9 +11,9 @@ entries, or resume an import after a crash. Start with a [read-only SDK call](#s
 | Package | What you get |
 |---|---|
 | [`@apet97/clockify115-sdk`](./wrapper/README.md) | Typed requests and responses for all 175 Clockify API operations in the [catalog](./docs/openapi-operations.md), plus workspace workflows. |
-| [`@apet97/clockify115-cli`](./cli/README.md) | 84 CLI commands for timers, projects, reports, invoices, batch jobs and more. |
-| [`@apet97/clockify115-mcp`](./mcp/README.md) | 165 MCP tools for agents, with a read-only mode and previews for sensitive changes. |
-| [`@apet97/clockify115-testkit`](./testkit/README.md) | A local HTTP server, seeded workspaces and replay of redacted requests and responses. |
+| [`@apet97/clockify115-cli`](./cli/README.md) | 87 CLI commands for timers, projects, reports, invoices, batch jobs and more. |
+| [`@apet97/clockify115-mcp`](./mcp/README.md) | 167 MCP tools for agents, with a read-only mode and previews for sensitive changes. |
+| [`@apet97/clockify115-testkit`](./testkit/README.md) | A Clockify emulator with a virtual clock, seeded workspaces, a local HTTP server and cassette replay. |
 
 > This is an unofficial, community-built project. It is not affiliated with, endorsed by or
 > sponsored by CAKE.com or Clockify. “Clockify” is a trademark of CAKE.com. See [NOTICE.md](./NOTICE.md).
@@ -65,6 +65,8 @@ The [TypeScript examples](./wrapper/examples/README.md) also cover
 | Edit one field | [Safe updates](./wrapper/examples/safe-update.ts) read the current record, preserve fields a replacement would overwrite and stop if a required value is missing. |
 | Review an import | [`ws.plan()`](./docs/plan.md) shows the diff without writing. `ws.apply()` takes a mutation budget and records outcomes. Use a durable journal to resume across restarts. |
 | Check time and money | [Report queries](./docs/report-query.md) stream entries, check elapsed time and compare earnings, cost and profit within each currency. [Domain types](./docs/domain.md) distinguish IDs, durations and monetary units. |
+| Test an integration | [Emulate a workspace](./docs/testkit.md#emulate-a-workspace) with role restrictions, delayed reads and webhook retries. Check [agreement against live recordings](./docs/emulator-agreement.md). |
+| React to changes | [Stream changes with `ws.changes()`](./docs/changes.md), save a cursor and recover after a missed webhook. |
 | Keep a local copy | [Workspace sync](./docs/sync.md) mirrors eight collections in SQLite or PostgreSQL. Verified webhooks trigger refreshes and reconciliation repairs missed changes. |
 
 Browse the [SDK cookbook](./docs/cookbook.md) for short recipes or follow a complete
@@ -85,18 +87,20 @@ To check access before creating a project, continue the quickstart with the call
 ```js
 const member = await ws.withSettings("member");
 const decision = member.can("projects.create");
-console.log(decision.status, decision.source, decision.recovery);
+console.log(decision.status, decision.evidence, decision.recovery);
+if (decision.status === "unknown") console.log(decision.match.blockedSettings);
 ```
 
-The [SDK 0.11.0 evidence snapshot](./docs/workspace-evidence.md) contains 2,520 decisions for
-138 actions across four roles and 25 settings profiles. All 556 predictions in ten
-separate validation runs matched. These measurements used API keys on a **Trial workspace
-at the global endpoint**. Lookups return `unknown` outside the recorded cases, including on
-other plans and in other regions.
+SDK 0.12 uses [recorded requests](./docs/workspace-evidence.md) from four API-key roles.
+Trial observations apply to Pro and to the same features on Enterprise. Region controls
+routing. The SDK ignores a setting only where a four-role comparison supports it.
+Missing evidence leaves the result `unknown`.
 
-A `supported` or `restricted` result points to a recorded case. Clockify still decides each
-request. See [how to describe the target](./docs/capabilities.md) and
-[which permissions depend on the role](./docs/roles-and-permissions.md).
+On any recognized plan the SDK can explain a missing feature. For example,
+`canPerform("invoices.create", { plan: "BASIC" })` returns `restricted` and points to
+Standard. A documented role rule also needs a matching recording. Clockify still decides
+each request. See [how to describe the target and read the evidence](./docs/capabilities.md)
+and [which permissions depend on the role](./docs/roles-and-permissions.md).
 
 ## Offline examples
 
@@ -108,6 +112,9 @@ make sdk-codegen
 npm run build -w wrapper
 npm run build -w testkit
 node examples/plan.mjs
+node examples/emulator.mjs
+node examples/changes.mjs
+node examples/emulator-changes.mjs
 node examples/report-measures.mjs
 node scripts/capability-evidence.mjs projects.create member
 ```
@@ -115,6 +122,12 @@ node scripts/capability-evidence.mjs projects.create member
 - The [import example](./examples/plan.mjs) stops after five of twelve entries. A new client
   reopens the [SQLite journal](./examples/plan-journal.mjs), skips those five and creates the
   remaining seven. The example checks that the local server received exactly twelve creates.
+- The [emulator example](./examples/emulator.mjs) receives a webhook before a tag is readable,
+  advances the clock and checks a required description. The [searchable report](https://apet97.github.io/clockify-ts-sdk/behavior/emulator/)
+  shows where the testkit agreed with Clockify and links to the requests that differed.
+- The [change feed example](./examples/changes.mjs) closes SQLite after one event and resumes from
+  its cursor. The [emulator version](./examples/emulator-changes.mjs) receives a tag creation by
+  webhook and discovers the rename and deletion during reconciliation.
 - The [report example](./examples/report-measures.mjs) replays the time discrepancy above,
   a two-currency report and four rounding configurations.
 - The [evidence lookup](./scripts/capability-evidence.mjs) prints recorded contexts and source
@@ -131,10 +144,15 @@ With the same environment variables, try these read-only commands.
 ```sh
 npm install --global @apet97/clockify115-cli
 clk115 status
+clk115 can projects.create --json
 clk115 projects list --limit 5 --json
 clk115 reports summary --period this_month
 clk115 operations show timeEntries.create
 ```
+
+Use `clk115 plan @changes.json` for a read-only preview of a [batch](./docs/plan.md).
+Save the full JSON privately. `clk115 apply` checks the plan, a mutation budget and a
+persistent journal before writing.
 
 The [CLI guide](./cli/README.md) covers profiles, timers, batches and table, JSON, NDJSON and
 CSV output. On macOS or Linux with Secret Service, `clk115 auth login` can store the key in
@@ -154,6 +172,10 @@ Ask the agent to call `clockify_status`, then find a workflow with `clockify_too
 By default the server lists a small set of tools and makes the rest discoverable through search.
 With writes enabled, routine changes can run in one call. Business, privileged and destructive
 writes require a preview with `dry_run: true` and a second call with the returned `confirm_token`.
+
+Use `clockify_can` to inspect the same evidence as `clk115 can`. Pass `changes` to
+`clockify_plan_change` for an SDK diff. Review the values and any unknown permissions
+before previewing `clockify_apply_plan`. A free-text goal gives offline suggestions only.
 
 The [MCP guide](./mcp/README.md) covers the Claude Desktop bundle and tool catalog.
 See the [host guide](./docs/mcp-host-compatibility.md) for Codex, Cursor and VS Code,

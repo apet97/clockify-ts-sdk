@@ -14,7 +14,7 @@
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
 	breaking-typecheck published-surface-diff \
-	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety lint-config \
+	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety workflow-parity lint-config \
 	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
 	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality \
 	wrapper-gates cli-gates mcp-gates \
@@ -55,7 +55,7 @@ contract-gates: \
 	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run mcp-context-budget \
-	cli-contract cli-write-safety lint-config \
+	cli-contract cli-write-safety workflow-parity lint-config \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
 	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality
 
@@ -181,6 +181,8 @@ testkit-check:
 	npm run type-check -w @apet97/clockify115-testkit
 	npm test -w @apet97/clockify115-testkit
 	node scripts/testkit-consumer.mjs
+	node --test scripts/emulator-agreement.test.mjs
+	node scripts/emulator-agreement.mjs --check
 
 mock-contract:
 	node --import tsx --test scripts/behavior-parity/behavior-parity.test.mjs
@@ -191,8 +193,9 @@ replay-fixtures:
 	node --import tsx scripts/check-replay-fixtures.mjs
 cassettes-run:
 	node --import tsx scripts/check-cassettes.mjs
-	node --test scripts/live/elevation-*.test.mjs scripts/live/workspace-only.test.mjs scripts/generate-capabilities.test.mjs
+	node --test scripts/live/elevation-*.test.mjs scripts/live/capability-*.test.mjs scripts/live/workspace-only.test.mjs scripts/generate-capabilities.test.mjs scripts/capability-*.test.mjs
 	node scripts/live/elevation-evidence.mjs
+	node scripts/capability-coverage.mjs --check
 fixture-mock-parity:
 	node scripts/check-fixture-mock-parity.mjs
 
@@ -209,6 +212,7 @@ examples-run:
 	node --test scripts/run-mock-examples.test.mjs
 	node scripts/run-mock-examples.mjs
 	node --import tsx --test examples/expenses-date.test.mjs
+	node --test examples/emulator-changes.test.mjs
 snippet-compile:
 	node scripts/check-snippet-compile.mjs
 	node scripts/check-sdk-readme-samples.mjs
@@ -243,6 +247,8 @@ cli-contract:
 	node scripts/check-cli-contract.mjs
 cli-write-safety:
 	node scripts/check-cli-write-safety.mjs
+workflow-parity:
+	node scripts/check-workflow-parity.mjs
 lint-config:
 	node --test scripts/eslint-config.test.mjs
 

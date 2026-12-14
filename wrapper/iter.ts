@@ -1,4 +1,5 @@
 import { pageFingerprint } from "./internal/page-fingerprint.js";
+import { type HeadersLike, pageMetadata } from "./internal/response-page.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 
 export type PaginatedRequest = {
@@ -11,6 +12,9 @@ export interface IterOptions {
     maxPages?: number;
     startPage?: number;
     onPage?: (info: { page: number; count: number }) => void;
+    /** Called before yielding incomplete data, an oversized page or an empty page marked nonfinal.
+     * Lookup callers can throw here when they need to prove uniqueness or absence. */
+    onPartialPage?: (info: { page: number; count: number }) => void;
     onTruncated?: (info: { lastPage: number; pageSize: number }) => void;
 }
 
@@ -64,14 +68,10 @@ export async function* iterAll<TRequest, TItem>(
     }
 }
 
-interface HeadersLike {
-    get(name: string): string | null;
-}
-
 interface RawResponseAware<T> extends PromiseLike<T> {
     withRawResponse(): Promise<{
         readonly data: T;
-        readonly rawResponse: { readonly headers: HeadersLike };
+        readonly rawResponse: { readonly headers: HeadersLike; readonly status?: number };
     }>;
 }
 
@@ -79,21 +79,24 @@ function hasWithRawResponse<T>(value: PromiseLike<T>): value is RawResponseAware
     return typeof (value as { withRawResponse?: unknown }).withRawResponse === "function";
 }
 
-function lastPageOf(headers: HeadersLike): boolean | undefined {
-    const value = headers.get("Last-Page")?.trim().toLowerCase();
-    return value === "true" ? true : value === "false" ? false : undefined;
-}
-
 export interface ReadPage<T> {
     data: T;
     lastPageHeader?: boolean;
+    /** The response is partial or has an invalid last-page marker. */
+    partial?: true;
 }
 
 export async function readPage<T>(response: PromiseLike<T>): Promise<ReadPage<T>> {
     if (!hasWithRawResponse(response)) return { data: await response };
     const { data, rawResponse } = await response.withRawResponse();
-    const lastPageHeader = lastPageOf(rawResponse.headers);
-    return { data, ...(lastPageHeader !== undefined && { lastPageHeader }) };
+    return { data, ...pageMetadata(rawResponse) };
+}
+
+/** Require the complete GET result before using it as a write target or replacement. */
+export async function readCompleteRecord<T>(response: PromiseLike<T>): Promise<T> {
+    const { data, partial, lastPageHeader } = await readPage(response);
+    if (partial || lastPageHeader === false) throw new Error("Clockify returned an incomplete record. No change can be prepared from it.");
+    return data;
 }
 
 export function mapPage<Page, Item>(
@@ -189,7 +192,10 @@ export async function* iterPages<TRequest, TItem>(
             "page-size": pageSize,
         } as TRequest;
 
-        const { data: items, lastPageHeader: lastPageFromHeader } = await readPage(fetcher(request));
+        const { data: items, lastPageHeader: lastPageFromHeader, partial } = await readPage(fetcher(request));
+        if (partial || items.length > pageSize || (lastPageFromHeader === false && items.length === 0)) {
+            options.onPartialPage?.({ page, count: items.length });
+        }
 
         const hasNextPage =
             lastPageFromHeader === true ? false

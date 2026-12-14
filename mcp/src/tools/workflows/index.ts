@@ -20,7 +20,6 @@ import {
     setupWebhook,
 } from "./business.js";
 import { demoCleanup, demoDayBounds, demoSeed, executeDemoCleanup } from "./demo.js";
-import { planChange } from "./plan.js";
 import { createWorkPackage, defaultRecovery } from "./resolve.js";
 import { reviewInputSchema, reviewPeriod } from "./review.js";
 import { runWorkflow } from "./run.js";
@@ -32,6 +31,7 @@ import {
     switchWork,
     timeEntryInputSchema,
 } from "./time-tracking.js";
+import { registerPlanTools } from "./workspace-plan.js";
 
 export function registerWorkflowTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -133,26 +133,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
             ),
     );
 
-    defineTool(
-        server,
-        "clockify_plan_change",
-        {
-            title: "Plan a change (read-only)",
-            description:
-                'Read-only plan for a change: the tools it needs in order, which ones write, and which need a dry_run preview. Takes a free-text `goal` such as "invoice Acme". Makes no API calls.',
-            inputSchema: {
-                goal: z.string().min(1),
-                entity: z.string().optional(),
-            },
-        },
-        async (args) => {
-            const planArgs = {
-                goal: args.goal,
-                ...(args.entity !== undefined ? { entity: args.entity } : {}),
-            };
-            return runWorkflow("clockify_plan_change", planArgs, () => planChange(ctx, planArgs));
-        },
-    );
+    registerPlanTools(server, ctx);
 
     defineTool(
         server,
@@ -199,7 +180,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         "clockify_start_work",
         {
             title: "Start work",
-            description: "Start a running work timer using human-friendly names or returned IDs.",
+            description: "Start a timer using names or IDs.",
             inputSchema: timeEntryInputSchema({ finished: false }),
         },
         async (args) => runWorkflow("clockify_start_work", args, () => startWork(ctx, args)),
@@ -229,7 +210,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         "clockify_switch_work",
         {
             title: "Switch work",
-            description: "Stop the current timer and start a new timer in one workflow call.",
+            description: "Stop the current timer and start another.",
             inputSchema: timeEntryInputSchema({ finished: false }),
         },
         async (args) => runWorkflow("clockify_switch_work", args, () => switchWork(ctx, args)),
@@ -241,7 +222,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Review day",
             description:
-                "Review one day of entries for totals, running timers, and missing details.",
+                "Review a day for totals, running timers and missing details.",
             inputSchema: reviewInputSchema({ week: false }),
         },
         async (args) =>
@@ -256,7 +237,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Review week",
             description:
-                "Review a week of entries for totals, running timers, and missing details.",
+                "Review a week for totals, running timers and missing details.",
             inputSchema: reviewInputSchema({ week: true }),
         },
         async (args) =>
@@ -304,7 +285,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Invoice client work",
             description:
-                "Admins only. Create a draft invoice for a client name or ID.",
+                "Requires invoice management access. Draft by client name or ID.",
             inputSchema: {
                 client: z.string().optional(),
                 client_id: z.string().optional(),

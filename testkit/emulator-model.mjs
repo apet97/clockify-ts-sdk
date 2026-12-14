@@ -1,0 +1,178 @@
+// Source checkout only. The package build bundles the SDK matcher with these
+// status pairs. Consumers need neither a working tree nor a TypeScript loader.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { isDeepStrictEqual } from "node:util";
+import { reportControl } from "./emulator-reports.mjs";
+import { entryReceipts, fieldReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
+import { entrySettings } from "./emulator-entry-controls.mjs";
+import { parseReadAfterWrite } from "./emulator-timing.mjs";
+import { parseTotalExperiment } from "./emulator-totals.mjs";
+
+const read = (file) => readFileSync(new URL("../" + file, import.meta.url));
+const digest = (file) => createHash("sha256").update(file).digest("hex");
+const baselines = new Map([
+    ["spec/evidence/cassettes/elevation/capabilities-baseline-20261213022839566.json", "compact"],
+    ["spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001756817.json", "current"],
+]);
+
+export function loadEmulatorModel() {
+    const { require: load } = createRequire(import.meta.url)("tsx/cjs/api");
+    const { canPerform } = load("../wrapper/capabilities.ts", import.meta.url);
+    const sdk = load("../wrapper/internal/capability-data.ts", import.meta.url);
+    const { CAPABILITY_SOURCES: files, CAPABILITY_ROWS: cases, HISTORICAL_ROWS: historical } = sdk;
+    const ledger = JSON.parse(read("spec/evidence/live-probe-ledger.json"));
+    const registered = new Map(ledger.elevation.runs.map((run) => [run.cassette, run]));
+    const matrix = "spec/evidence/role-access-matrix.json";
+    const sources = [{ file: matrix, sha256: digest(read(matrix)) }];
+    const catalog = JSON.parse(read("spec/surface/operation-parity.json"));
+    const actionFor = operationIndex(catalog.operations);
+    const actions = Object.fromEntries(catalog.operations.map(({ sdk, operationId }) => [sdk.slice(7), operationId]));
+    const routes = catalog.operations.map(({ method, path, sdk }) => [method, path, sdk.slice(7)]);
+    // The 0.11 SDK has one row per case. Larger sets group observations
+    // under a shared action, actor and entity. Keep this adapter build-only.
+    const indices = files.map(() => []);
+    for (const row of cases) {
+        const [action, role] = row;
+        const observations = Array.isArray(row[3]) ? row[3] : [[row[2], row[4], row[5], row[6]]];
+        for (const [profile, verdict, file, offset] of observations) indices[file].push({ action, role, verdict, offset, profile });
+    }
+    const outcomes = files.map(() => []);
+    const profiles = {};
+    const manualPosts = [];
+    const projectBilling = {};
+    const verifiedPosts = new Map();
+    const verifiedDeletes = new Map();
+    const verifiedFields = new Map();
+    // Keep at most one parsed recording in memory during a build.
+    for (const [index, file] of files.entries()) {
+        const run = registered.get(file);
+        if (!run || partition(run) !== "training") {
+            throw new Error("Unregistered or withheld emulator recording " + file);
+        }
+        const bytes = read(file);
+        if (digest(bytes) !== run.sha256) throw new Error("Changed emulator recording " + file);
+        sources.push({ file, sha256: run.sha256 });
+        const recording = JSON.parse(bytes);
+        const { rows, settings } = recording;
+        if (run.feature === "capabilities") {
+            const bySettings = new Map();
+            const profileOf = settings => {
+                if (!bySettings.has(settings)) {
+                    const measured = entrySettings(settings);
+                    bySettings.set(settings, sdk.CAPABILITY_PROFILES.findIndex(p =>
+                        p.plan === "TRIAL" && isDeepStrictEqual(p.settings, measured)));
+                }
+                return bySettings.get(settings);
+            };
+            for (const target of fieldReceipts(recording, actionFor)) {
+                const profile = profileOf(target.settings);
+                if (profile < 0) continue;
+                const key = profile + "/" + target.shape;
+                // A conflicting HTTP response or returned definition vetoes
+                // this control even if another recording corroborates it.
+                if (target.status === null) verifiedFields.set(key, null);
+                else if (!verifiedFields.has(key)) {
+                    verifiedFields.set(key, [profile, target.shape, index, target.index, target.status]);
+                }
+            }
+            for (const target of entryReceipts(recording, actionFor)) {
+                const profile = profileOf(target.settings);
+                if (profile < 0) continue;
+                if (target.action === "timeEntries.create") {
+                    const { status, role, shape, billable } = target;
+                    if (status === 403 && indices[index].some(r => r.offset === target.index && r.verdict === "restricted")) {
+                        manualPosts.push([index, target.index, shape, role, profile]);
+                    }
+                    const key = [profile, role, shape].join("/");
+                    const previous = verifiedPosts.get(key);
+                    if (status !== 201 || billable === undefined || (previous && previous[5] !== billable)) verifiedPosts.set(key, null);
+                    else if (!verifiedPosts.has(key)) {
+                        verifiedPosts.set(key, [index, target.index, shape, role, profile, billable]);
+                    }
+                    continue;
+                }
+                if (!sdk.ADDITIONAL_SETTINGS) continue;
+                const key = profile + "/" + target.shape;
+                // A different HTTP status vetoes this exact shape, even if
+                // the run also contains a successful request for it.
+                if (target.status !== 204) verifiedDeletes.set(key, null);
+                else if (!verifiedDeletes.has(key)) {
+                    verifiedDeletes.set(key, [profile, target.shape, index, target.index, target.prior]);
+                }
+            }
+        }
+        // Only ship unlocked defaults verified against a training workspace
+        // receipt. Never fill additional fields from another settings run.
+        const baseline = baselines.get(file);
+        if (baseline) {
+            const first = rows[0];
+            const snapshot = settings[first.settings];
+            const profile = sdk.CAPABILITY_PROFILES.find((p) => isDeepStrictEqual(p.settings, snapshot));
+            if (first.role !== "owner" || first.status !== 200 || first.method !== "GET" ||
+                first.path !== "/workspaces/{workspaceId}" || first.plan !== "TRIAL" ||
+                !isDeepStrictEqual(first.response?.workspaceSettings, snapshot) ||
+                !profile || snapshot.lockTimeEntries !== null || snapshot.automaticLock !== null ||
+                Object.keys(snapshot).length !== (baseline === "compact" ? 30 : 64)) {
+                throw new Error("Unverified emulator settings " + file);
+            }
+            profiles[baseline] = snapshot;
+        }
+        for (const { action, role, verdict, offset, profile } of indices[index]) {
+            const row = rows[offset];
+            if (row.role !== role || row.operationId !== actions[action] || !Number.isInteger(row.status) ||
+                (verdict === "supported") !== (row.status >= 200 && row.status < 300) || row.status === 401) {
+                throw new Error("Inconsistent emulator observation " + file + "#rows/" + offset);
+            }
+            const receipt = [offset, row.status, row.code ?? null];
+            if (action.startsWith("reports.") && verdict === "supported" && run.feature === "capabilities") {
+                const report = reportControl(action.slice(8), row, sdk.CAPABILITY_PROFILES[profile].settings);
+                if (report) receipt.push({ report });
+            }
+            if (action === "projects.create" && verdict === "supported" &&
+                row.request.body?.billable === undefined && typeof row.response?.billable === "boolean") {
+                const setting = settings[row.settings]?.defaultBillableProjects;
+                const variant = row.request.body?.isPublic ?? "omitted";
+                const key = [role, variant, setting ?? "compact"].join("/");
+                if (Object.hasOwn(projectBilling, key) && projectBilling[key] !== row.response.billable) {
+                    throw new Error("Conflicting project billability " + file + "#rows/" + offset);
+                }
+                projectBilling[key] = row.response.billable;
+            }
+            if (action === "projects.create" && verdict === "supported" && row.request.body?.isPublic === undefined) {
+                // A permission match does not establish what an omitted
+                // visibility flag produced. Keep both booleans from the
+                // actual profile and the returned project on this receipt.
+                const setting = settings[row.settings]?.isProjectPublicByDefault;
+                if (typeof setting !== "boolean" || typeof row.response?.public !== "boolean") {
+                    throw new Error("Unverified default visibility " + file + "#rows/" + offset);
+                }
+                receipt.push({ setting, public: row.response.public });
+            }
+            outcomes[index].push(receipt);
+        }
+    }
+    if (!profiles.compact || (sdk.ADDITIONAL_SETTINGS && !profiles.current)) {
+        throw new Error("Missing recorded emulator settings.");
+    }
+    const timing = [], totals = [];
+    for (const { cassette: file, feature, sha256 } of registered.values()) {
+        if (feature !== "testkit-timing" && feature !== "testkit-totals") continue;
+        const bytes = read(file);
+        if (digest(bytes) !== sha256) throw new Error("Changed visibility recording " + file);
+        if (feature === "testkit-totals") totals.push({ file, sha256, ...parseTotalExperiment(JSON.parse(bytes)) });
+        else timing.push({ file, sha256, samples: parseReadAfterWrite(JSON.parse(bytes)) });
+    }
+    const count = outcomes.reduce((total, group) => total + group.length, 0);
+    const evidence = { sources, timing, totals, cases: count, historicalScenarios: historical.length };
+    // In the newer panel the PUT probes check a full seed followed by each
+    // possible omission. Its controls also distinguish tags on the timer.
+    const entryControls = cases.some(([action, , third, fourth]) =>
+        action === "timeEntries.update" && (Array.isArray(fourth) ? third : fourth).kiosk === false);
+    for (const receipt of verifiedPosts.values()) if (receipt) manualPosts.push(receipt);
+    const ownerDeletes = [...verifiedDeletes.values()].filter(Boolean);
+    const fieldControls = [...verifiedFields.values()].filter(Boolean);
+    return { canPerform, files, workspaceProfiles: sdk.CAPABILITY_PROFILES,
+        data: { routes, outcomes, evidence, entryControls, profiles, projectBilling, manualPosts, ownerDeletes, fieldControls } };
+}

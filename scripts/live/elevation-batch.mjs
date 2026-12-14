@@ -1,8 +1,10 @@
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
 
+import { referenceSection } from "./capability-reference.mjs";
 import { failRun, roleNames, runElevation } from "./elevation.mjs";
 import { identify } from "./elevation-entities.mjs";
 
@@ -45,7 +47,7 @@ export function createBatchProbe(verify = false) {
         }
     }
 
-    return { beforeRequest, execute: (ctx) => probe(ctx, dispatch, verify) };
+    return { beforeRequest, execute: (ctx, actors) => probe(ctx, dispatch, verify, actors) };
 }
 
 function confirm(entry, { workspaceId, userId, description, timeEntryId }) {
@@ -57,17 +59,23 @@ function confirm(entry, { workspaceId, userId, description, timeEntryId }) {
         Date.parse(entry.timeInterval?.end) !== Date.parse(interval.end)) throw new Error("unexpected_batch_entry");
 }
 
-async function probe(ctx, dispatch, verify) {
+async function probe(ctx, dispatch, verify, sweepActors) {
     const { clients, workspaceId, workspace, prefix, mark, calls, last } = ctx;
     const settings = workspace.workspaceSettings;
+    // A held-out sweep already established the actors from their own keys.
+    // All batch fixtures have a description, including when it is required.
+    if (sweepActors && referenceSection(ctx) !== "entries" && ctx.observations?.().feature !== "capabilities-validation") {
+        throw new Error("expected_held_out_capture");
+    }
     if (!id(workspaceId) || workspace.id !== workspaceId || !/^zz-sdk-test-\d{17}-$/.test(prefix) ||
         settings.lockTimeEntries !== null || settings.automaticLock !== null || settings.invoicingEnabled !== true ||
-        ["forceProjects", "forceTasks", "forceTags", "forceDescription"].some((k) => settings[k] !== false)) {
+        (!sweepActors && settings.forceDescription !== false) ||
+        ["forceProjects", "forceTasks", "forceTags"].some((k) => settings[k] !== false)) {
         throw new Error("batch_baseline_required");
     }
     const owner = clients.owner.workspace(workspaceId);
-    const actors = await identify(ctx, owner);
-    const issued = new Set();
+    const actors = sweepActors ?? await identify(ctx, owner);
+    const issued = new Set([workspaceId, ...actors.values()]);
     const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
 
     for (const role of roleNames) for (const subject of ["self", "other"]) {
@@ -136,11 +144,20 @@ async function probe(ctx, dispatch, verify) {
                 (failed ? row.status !== failed : !(row.status >= 200 && row.status < 300))) {
                 throw new Error("operation_mismatch");
             }
-            const after = await inspect();
+            let after = await inspect();
             if (remove && !failed) {
                 if (!Array.isArray(result) || result.length > 2 || new Set(result.map((r) => r?.id)).size !== result.length ||
                     result.some((item) => !fixtures.has(item?.id))) throw new Error("unexpected_deleted_ids");
                 for (const item of result) confirm(item, fixtures.get(item.id));
+                // The owner list can briefly contain both entries after the
+                // API returned both as deleted. Keep partial results distinct.
+                if (result.length === 2) {
+                    for (const delay of [500, 1500, 3000]) {
+                        if (after.length !== 2) break;
+                        await wait(delay);
+                        after = await inspect();
+                    }
+                }
             }
             const complete = failed ? after.length === 2 && after.every((e) =>
                 before.find((x) => x.id === e.id)?.invoiced === e.invoiced) :
@@ -151,6 +168,7 @@ async function probe(ctx, dispatch, verify) {
                     after.every((e) => e.invoiced === invoiced) ? "both-flags-confirmed" : "accepted-flag-not-exposed";
             const status = !complete ? "unknown" : !failed ? "supported" : failed === 403 ? "restricted" : "unknown";
             if (complete) row.case = "probe";
+            else if (sweepActors) row.case = "core-unconfirmed";
             counts[status]++;
             if (verify && expected.status !== status) counts.mismatches++;
             return { after, complete, failed };
@@ -196,10 +214,26 @@ async function probe(ctx, dispatch, verify) {
                     mark("batch-cleanup");
                     await owner.timeEntries.delete({ timeEntryId: entry.id });
                 }
-                if (rows.length && (await inspect()).length) throw new Error("batch_cleanup_unverified");
+                if (rows.length) {
+                    // Acknowledged individual deletes can still be visible together.
+                    // Re-read only this pair. Never resend either cleanup mutation.
+                    let remaining = await inspect();
+                    for (const delay of [500, 1500, 3000]) {
+                        if (!remaining.length) break;
+                        if (!remaining.every(e => rows.some(prior => prior.id === e.id))) {
+                            throw new Error("batch_cleanup_unverified");
+                        }
+                        await wait(delay);
+                        remaining = await inspect();
+                    }
+                    if (remaining.length) throw new Error("batch_cleanup_unverified");
+                }
                 last().observed = "batch-cleanup-confirmed";
             }
         }
+    }
+    if (sweepActors && counts.supported + counts.restricted + counts.unknown !== roleNames.length * 6) {
+        throw new Error("incomplete_validation_batch");
     }
     if (counts.mismatches) throw new Error("batch_predictions_changed");
     return counts;

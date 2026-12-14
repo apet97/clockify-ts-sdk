@@ -4,8 +4,10 @@ Use a stable key from each source row. Planning validates the entire list before
 
 ```ts
 import type { WorkspaceChange } from "@apet97/clockify115-sdk/plan";
+import { loadWorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 
-const ws = (await client.workspace(workspaceId).withSettings("member")).withContext({ userId });
+const caller = await loadWorkspaceCaller(client, workspaceId);
+const ws = client.workspace(workspaceId).withContext(caller.context);
 const changes: WorkspaceChange[] = [
     { key: "hours-42", action: "timeEntries.create", body: {
         projectId, start: "2026-03-10T09:00:00Z", end: "2026-03-10T10:00:00Z", description: "Planning",
@@ -22,13 +24,55 @@ console.log(plan.counts);
 
 Each item carries the prior record, proposed request and changed field names. Actions combine `timeEntries`, `projects`, `clients`, `tags` or `tasks` with `.create`, `.update` or `.delete`. A create takes a generated body. Supply a task's parent project in `path`. Entry creates require a start and end instant. Updates take a path and patch, using the SDK's safe replacement helpers. A delete takes the record path. No implicit archival or cascading action is added by the planner. Use one change per existing record. Plans require plain JSON data. Omit unset fields.
 
+For JSON input, `parseWorkspaceChanges(value)` from `/plan` validates the array and returns a
+frozen copy before you select a workspace. Planning then checks for repeated keys, duplicate
+targets and unsafe replacements. Caller discovery uses fresh workspace and role reads. If roles
+are hidden or mixed, the SDK can still enforce plan restrictions.
+
+## Review from the CLI or MCP
+
+The [CLI](../cli/README.md#review-and-apply-changes) takes the same array in
+`clk115 plan @changes.json` and writes the full SDK snapshot by default. Review it privately,
+then pass it to `clk115 apply @plan.json --budget 3 --journal changes.sqlite`. Keep the same
+journal across attempts. A failed or uncertain result has a nonzero exit code.
+
+The [MCP server](../mcp/README.md#check-access-and-review-a-batch) accepts the array as
+`clockify_plan_change.changes`. It returns the proposed fields, counts and plan ID. Preview and
+confirm `clockify_apply_plan` with the exact changes and budget. The server reconstructs the
+SDK plan and compares the digest at each stage. Its client-local journal does not persist across
+restarts. Check the recorded progress before planning any outstanding work.
+
 ## Review and execution
 
 Running entries and entries without a verifiable end have separate risks. The [completed-entry controls](../spec/evidence/cassettes/elevation/capabilities-time-entries-20261213052308810.json) apply only to completed entries. When the original interval is incomplete or a replacement would omit its end, the plan cannot assume the observed update or deletion permission. An unsafe replacement can still fail validation.
 
 For a new time entry linked to a task, supply both IDs. Planning and applying each read the task under its project and check the current status. Changes sharing a task reuse that read within one pass. The SDK refuses a locked entry without a known exception. It will not use an observation for a taskless entry to authorize a task. For an existing entry, bind the actor's `userId` so preflight can compare it with the owner on the fetched record.
 
+For a team manager editing another person's time, specify `entity.managedUser` on each
+change. A workspace-level assignment also needs `entity.userId` matching the entry's
+owner. A plan that references two employees cannot assume that the manager oversees
+both. Changing a bound caller's user ID or role is for local comparisons only. Use the
+intended caller's client for both planning and applying. A saved comparison that conflicts
+with the client's region or token type, or selects a named historical case, makes
+both methods reject with code `scope` before dispatch.
+
 Inspect the diff and use a budget you have chosen independently. Each planned mutation counts once, including committed changes on resume. Unchanged items and reads cost zero. A plan over budget or with a known restriction stops before its first write. Supply known entity state on the change, such as `entity: { approved: true }`, for checks that need information beyond the record. An enabled approval feature does not establish approval of an individual entry.
+
+Inspect `item.capability.evidence` to distinguish a documented plan restriction from a measured
+refusal. A documented exclusion includes the required plan, features and an upgrade suggestion.
+For example, creating a private project on Free requires Basic. Changing an existing project's
+visibility uses the requested visibility in the patch. Updating an unrelated field on the
+project does not request a visibility change. See the [feature conditions](./capabilities.md#plans-and-regions).
+
+The recorded project creations contained no tasks. The recorded task writes used unassigned
+tasks. The planner leaves permission unknown for a project with embedded tasks or a task
+with user or group assignments, including their removal. A documented plan restriction can
+still exclude such a request.
+
+A time entry replacement that changes billability gets a plan check even when it links to a
+project or moves between projects. The role controls for that particular change cover only
+projectless entries. Clearing a task or tag also differs from retaining it. A local required-field
+rule can still block an edit whose permission is unknown.
 
 An unknown capability stays visible for review. Check `item.restriction` as well. Local safeguards can block an unmeasured change. For example, an earlier project archive, visibility edit or task status change can affect a later entry. The planner checks the proposed state and refuses to proceed if permission in that state is unknown. Apply verifies the affected project or task again before writing the dependent item. A resume checks the current state of completed dependencies. See the [plan tests](../wrapper/tests/testkit-plan-entry-state.test.ts).
 
@@ -64,6 +108,12 @@ if (row?.status === "reconcile" && row.record && verifiedEntryId) {
 Use `{ outcome: "not-applied" }` only after confirming the write never took effect. Leave an inconclusive outcome unresolved. A new apply skips committed changes and can continue after a decision.
 
 ## Verification
+
+After `npm run build`, run `make workflow-parity` to [compare all three clients](../scripts/check-workflow-parity.mjs)
+on one local emulator. The test compares complete permission answers and two plan IDs,
+including a project whose fields are in a different order. It runs an MCP preview and
+confirmation, then applies a separate SDK plan through the CLI.
+A fresh CLI process reopens the journal and makes no additional write.
 
 For a completed, projectless entry, the planner reads the current `billable` value and compares it with the full replacement. It derives `changesBillable`, including when loading a serialized plan. Neither a stale flag nor a claimed actor overrides a verified owner and body. Supply the caller's ID and the known approval state. When member edits are disabled, the two manager roles also need `entity.managerBillableEdit` from the role settings. See the [billable controls](./capabilities.md#billable-status-on-an-existing-entry).
 

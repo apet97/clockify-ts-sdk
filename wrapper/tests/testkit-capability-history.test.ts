@@ -23,7 +23,7 @@ function capture(name: string) {
 async function bind(run: ReturnType<typeof capture>, role: WorkspaceRole, remaining: Row[] = []) {
     const replay = createReplay({ schemaVersion: 1, rows: [run.workspace, ...remaining] });
     const sdk = createClockifyClient({ apiKey: "offline", fetch: replay.fetch, retryPolicy: false });
-    const ws = await sdk.workspace(run.id).withSettings(role);
+    const ws = (await sdk.workspace(run.id).withSettings(role)).withContext({ recordedSettings: "0.11" });
     return { ws, replay };
 }
 
@@ -81,7 +81,12 @@ describe("history access for a single change tracker document type", () => {
             }
             expect(ws.can(action, { entity: { ...entity, subject: "self" } })).toMatchObject(unknown);
             expect(ws.can(action, { entity, plan: "FREE" })).toMatchObject(unknown);
-            expect(ws.can(action, { entity, settings: { ...changes.settings, schedulingEnabled: false } })).toMatchObject(unknown);
+            const scheduling = ws.can(action, { entity, settings: { ...changes.settings, schedulingEnabled: false } });
+            expect(scheduling).toMatchObject({ status: "supported", evidence: "observed" });
+            expect(scheduling.match.ignoredSettings.schedulingEnabled).toContain("/irrelevant/");
+            const missing = ws.can(action, { entity, settings: { ...changes.settings, lockTimeZone: "Pacific/Apia" } });
+            expect(missing).toMatchObject(unknown);
+            expect(missing.match.blockedSettings).toContain("lockTimeZone");
         }
         replay.assertDone();
     });
@@ -144,7 +149,7 @@ describe("access to a different workspace member", () => {
         const self = role === "owner" ? selfOwner : projects;
         const { onlyAdminsSeeAllTimeEntries, ...incomplete } = other.settings;
         expect(onlyAdminsSeeAllTimeEntries).toBe(false);
-        // Each switch has its own control. Neither control covers both at once.
+        // Compare visibility with and without the separate billable switch.
         const altered = { ...other.settings, onlyAdminsSeeAllTimeEntries: true, onlyAdminsCanChangeBillableStatus: true };
         for (const [operationId, action] of Object.entries(reads)) {
             const matches = (row: Row) => row.role === role && row.case === "probe" && row.operationId === operationId;
@@ -173,7 +178,34 @@ describe("access to a different workspace member", () => {
             }
             expect(ws.can(action, { entity })).toMatchObject(unknown);
             expect(bound.can(action, { entity: { ...entity, subject: "self" } })).toMatchObject(unknown);
-            for (const settings of [incomplete, altered]) expect(bound.can(action, { settings, entity })).toMatchObject(unknown);
+            const partial = bound.can(action, { settings: incomplete, entity });
+            // Without the workspace flag, a manager could also need a separate role-editor choice.
+            if (!role.endsWith("_manager") && ["memberProfiles.get", "users.findUserTeamManagers", "holidays.listInPeriod",
+                "scheduling.getUserCapacity"].includes(action)) {
+                expect(partial).toMatchObject({ status: row.status === 200 ? "supported" : "restricted", evidence: "observed" });
+                expect(partial.match.ignoredSettings.onlyAdminsSeeAllTimeEntries).toContain("/irrelevant/onlyAdminsSeeAllTimeEntries");
+            } else {
+                expect(partial).toMatchObject(unknown);
+                expect(partial.match.blockedSettings).toEqual(["onlyAdminsSeeAllTimeEntries"]);
+            }
+            const combined = bound.can(action, { settings: altered, entity });
+            if (role.endsWith("_manager")) {
+                expect(combined).toMatchObject(unknown);
+                expect(combined.reason).toContain("managerEntryVisibility");
+            } else {
+                expect(combined.match.ignoredSettings.onlyAdminsCanChangeBillableStatus)
+                    .toContain("/irrelevant/onlyAdminsCanChangeBillableStatus");
+                if (role === "member" && action.startsWith("reports.")) {
+                    expect(combined).toMatchObject(unknown);
+                    expect(combined.match.blockedSettings).toContain("onlyAdminsSeeAllTimeEntries");
+                } else {
+                    // The member still sees holidays. Entry reads now use the
+                    // measured refusal for another user's projectless time.
+                    const allowed = role === "owner" || action === "holidays.listInPeriod";
+                    expect(combined).toMatchObject({ status: allowed ? "supported" : "restricted", evidence: "observed" });
+                }
+            }
+            expect(bound.can(action, { settings: { ...altered, timeViewMode: "DURATION_ONLY" }, entity })).toMatchObject(unknown);
         }
         replay.assertDone();
     });

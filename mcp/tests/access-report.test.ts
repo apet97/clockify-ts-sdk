@@ -3,7 +3,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { accessReport, type WorkspaceAccess } from "../src/role-access.js";
+import { accessReport } from "../src/capability-report.js";
+import { type WorkspaceAccess } from "../src/workspace-diagnostics.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const MATRIX = JSON.parse(fs.readFileSync(path.join(ROOT, "spec/evidence/role-access-matrix.json"), "utf8")) as { rows: Array<{ case: string }> };
@@ -32,24 +33,27 @@ const statementsOf = (report: unknown) => (report as { statements: Statement[] }
 const about = (report: unknown, pattern: RegExp) => statementsOf(report).filter((statement) => pattern.test(statement.text));
 
 describe("the access report", () => {
-    it("lets a project manager approve when Approve timesheets is given to project managers", () => {
+    it("shows the project approval scope without inferring authority from an approval role", () => {
         const report = accessReport(["PROJECT_MANAGER"], toProjectManagers);
         const [approval] = about(report, /approve .*timesheets/);
-        expect(approval).toMatchObject({ state: "allowed", source: "matrix:approval.approve_other_switch_on" });
+        expect(approval).toMatchObject({ state: "unknown", source: "docs:approvals", evidence: "none", action: "approvals.updateStatus" });
         expect(approval!.text).toContain("projects you manage");
         expect(report.cannot.join(" ")).not.toMatch(/approve .*timesheets/);
     });
 
-    it("does not let a team manager approve when Approve timesheets is given to project managers", () => {
+    it("identifies the configured project approval role without promoting the team manager", () => {
         const report = accessReport(["TEAM_MANAGER"], toProjectManagers);
-        expect(about(report, /approve .*timesheets/).map((statement) => statement.state)).toEqual(["denied"]);
+        expect(about(report, /approve .*timesheets/)).toMatchObject([
+            { state: "unknown", evidence: "none", text: expect.stringContaining("configured role project manager") },
+        ]);
         expect(report.can.join(" ")).not.toMatch(/approve .*timesheets/);
     });
 
-    it("lets a team manager approve the timesheets of the users they manage when it is theirs", () => {
+    it("separates the configured team approval role from a supported API operation", () => {
         const report = accessReport(["TEAM_MANAGER"], toTeamManagers);
         const [approval] = about(report, /approve .*timesheets/);
-        expect(approval).toMatchObject({ state: "allowed" });
+        expect(approval).toMatchObject({ state: "unknown", action: "approvals.updateStatus", evidence: "none" });
+        expect(report.can).not.toContain(approval!.text);
         expect(approval!.text).toContain("users you manage");
     });
 

@@ -6,7 +6,9 @@ An API key acts as the user it belongs to. Clockify describes the API as followi
 lists what the public API answered to a Member, a Project manager and a Team manager, and which workspace settings
 change the answer.
 
-Everything here was measured on a workspace on a trial of the top plan. Clockify can change any of it without notice.
+The measurements here used a [trial with Pro features](https://clockify.me/learn/resources/discovering-clockifys-extra-features/).
+Enterprise-only services such as the audit log need a separate plan check. See [workspace capabilities](./capabilities.md)
+for the evidence and settings behind each SDK decision.
 
 - [The roles](#the-roles)
 - [Where the permissions are set](#where-the-permissions-are-set)
@@ -80,9 +82,13 @@ can read the settings before it calls.
 | View everyone’s assignments on | `schedulingSettings.everyoneCanSeeAllAssignments` is true |
 | Approve timesheets given to the Project manager | `approvalSettings.approvalRoles` holds `PROJECT_MANAGER` in place of `TEAM_MANAGER` |
 
-The settings hold one value for the workspace, and the web app holds one switch for each role. `PROJECT` was read
-with the switch off for the Member, the other values with the switch off for all three roles. A value does not say
-for which role the switch is off: with `PROJECT` in the list, a Project manager gets the same answers as without it.
+Read the settings with the same key as the intended action. The returned values can depend on the caller.
+In the [creation comparisons](./capabilities.md#creation-switches), the owner saw
+`ADMINS_AND_PROJECT_MANAGERS` for project and client creation, both managers saw `EVERYONE` and the member saw
+`ADMINS`. A single response cannot reconstruct all the checkboxes in the role editor.
+
+In the earlier measurements, `PROJECT` was read with the switch off for the Member, the other values with
+the switch off for all three roles. With `PROJECT` in the list, a Project manager got the same answers as without it.
 `canManagerEditUsersTime` and `everyoneCanSeeAllAssignments` were read with Edit time and expenses for others on for
 the Team manager and View everyone’s assignments on for the Member and the Team manager. The approval roles were read
 with the owner's key.
@@ -220,6 +226,9 @@ Creating a shared report answered the three roles with 403 and `You don't have a
 Member got the same answer for a public report grouped by project. The Team manager was measured while the account
 was Project manager as well. The owner created a shared report (200), read it by its ID with
 `GET /shared-reports/{id}` (200) and deleted it (204).
+
+Those results describe the earlier setup. The [private report with no recipients](../spec/evidence/cassettes/elevation/capabilities-sweep-member-rates-on-20261214044552030.json)
+succeeded for a Member with hourly rates and amounts visible. That check says nothing about publishing a public link.
 
 These answers are for a report that hides amounts, `amountShown: "HIDE_AMOUNT"`. A report asks for amounts unless it
 says so. While View hourly rates and amounts is off for a role, a summary report that asks for them answered a Member
@@ -431,11 +440,17 @@ The single invoice and the single webhook were asked for with an ID that names n
 refused before the ID is looked up.
 
 The invoice was for a client that exists; the owner creates it (201).
+Clockify also documents [financial management access](https://clockify.me/help/projects/invoicing).
+A caller with that additional grant falls outside these role comparisons.
 
-Not measured for the three roles: the payments of an invoice, the deliveries of a webhook, reading a shared report
-that another user made, the balance of one user under one policy, the expense of a user other than the Member,
-the writes on an invoice that exists, and every write on webhooks. The audit log was not measured either: its
-host answered the owner's key with 401 on this workspace.
+The original role matrix left gaps for invoice payments and edits, webhooks, shared reports,
+balances and other users' expenses. The [newer workspace comparisons](./workspace-evidence.md)
+cover additional targets. Use `node scripts/capability-evidence.mjs` with an action and a role
+to see the specific requests recorded for that pair.
+
+All four roles received HTTP 401 from the [Enterprise audit service](https://clockify.me/help/administration/audit-log)
+on the trial. The SDK checks the plan first. Those responses cannot establish which roles have
+access on Enterprise.
 
 ## What the switches change
 
@@ -656,7 +671,7 @@ result, it takes that route. Where none does, the error names the web-app settin
 
 | Situation | What the server does |
 |---|---|
-| The role and its limits are unknown | `clockify_status` returns `access`: the role, the fields every time entry needs, and one line per switch that limits the role, with the place of the switch in the web app. `clockify_doctor` has the same as a check. `access.statements` marks each statement allowed, denied, conditional or unknown, keeps its scope (the users or projects the user manages), and names the measured case or the section of this page it rests on. Approval rights follow the workspace's approval roles. |
+| The role and its limits are unknown | `clockify_status` shows common examples from the SDK. `clockify_doctor` shows the full set of examples. Only decided statements enter `can` or `cannot`, with an evidence grade and source in `statements`. `clockify_can` explains a specific action, including missing settings when the result is unknown. Cached switches give context only. |
 | A task is named and the task list is closed (Access projects information off) | The workflow tools and `clockify_tasks_list` read the tasks from the project instead. `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_stop_work`, `clockify_fix_entry` and `clockify_create_work_package` take the task by name as before. |
 | No route can look the name up | The error code is [`role_access_restricted`](./error-codes.md). The recovery names the switch, where it is, who can change it, what was tried, and says to pass the ID. |
 | A required field is missing from a finished entry | `clockify_log_work` and `clockify_fix_entry` stop before the write with `invalid_request` and name the field and the setting, Time entry required fields. |
@@ -665,9 +680,9 @@ result, it takes that route. Where none does, the error names the web-app settin
 | A project name is not found | The recovery says that a private project is visible only to the people on its Access tab. |
 | A report asks for amounts the role may not see | `clockify_reports_summary`, `clockify_reports_detailed` and `clockify_reports_weekly` run the report again without amounts and warn with `amounts_hidden`. The totals cover the time entries the user is allowed to see; `meta.coverage` says so. |
 | The week is to be submitted | `clockify_review_week` offers `clockify_approvals_submit`, which takes any `date` of the period and works out the period and its first day. |
-| Clockify answers 403 | The recovery names the switch or the role the action needs, for tasks, projects, clients, tags, people, other users' time and expenses, expense categories, approvals, time off, invoices, webhooks, scheduling and the creation of a shared report. For approvals it names Approve timesheets and Approve expenses, which one of the two manager roles holds. For any other tool it says that the role is the cause and the key is fine. |
-| A tool is for owners and admins only | The descriptions of the invoice tools, the webhook tools, `clockify_entity_changes_list` and `clockify_shared_reports_create` start with `Admins only.` |
-| A shared report is to be created | The API refuses it to the three roles. The recovery of `clockify_shared_reports_create` says so and names the step in the web app: open the report under Reports and click the share icon. `clockify_status` lists it under `cannot`. |
+| Clockify answers 403 | Recovery checks for a documented plan exclusion, then points to a relevant setting or role to check. HTTP 403 alone cannot identify the cause. |
+| A tool requires a particular permission | Invoice descriptions name invoice management access. The webhook tools and `clockify_entity_changes_list` start with `Admins only.` |
+| A shared report is to be created | Check rate visibility before sharing privately. Check public sharing separately. `clockify_status` scopes its decision to a private report with no recipients. |
 | Other people's assignments or another user's time are refused | The recovery says whether View everyone’s assignments or Edit time and expenses for others is on, as the workspace settings show it. `clockify_status` lists the two switches while they are off. |
 | The scheduling totals of a project are refused | The recovery of `clockify_scheduling_assignments_list_per_project` names Create and manage assignments, and says that View everyone’s assignments opens the list of assignments and not these totals. |
 | A rate on a project or on a task is refused | The recovery of `clockify_projects_set_member_rate` and `clockify_tasks_set_rate` names View hourly rates and amounts for the Project manager role and who can turn it on. It does so for both messages of Clockify, `Access Denied` and `Enable rates in your workspace settings`. |
@@ -676,7 +691,7 @@ result, it takes that route. Where none does, the error names the web-app settin
 | A tag, a client or a task cannot be changed or deleted | The recovery says that tags and clients are edited and deleted by owners and admins, and that a task is deleted by the project's manager; for the task it offers `clockify_tasks_update` with the status `DONE`. |
 | An expense category is to be created | The API refuses it to the three roles. The recovery of `clockify_expenses_categories_create` says so and points to `clockify_expenses_categories_list`. |
 
-What stays closed, because no public route gives it to the role:
+These were the limits observed in the original role matrix.
 
 - the timers that are running for other people, and the entries of another user where Their own only is set;
 - the list of people and groups while Access team information is off; a user or a group is then taken by ID only;
@@ -692,6 +707,6 @@ What stays closed, because no public route gives it to the role:
 - adding or changing time for another user: a Team manager can do it for the users they manage while Edit time and
   expenses for others is on, no other role below admin can;
 - the own approval requests, which the API lists for approvers only;
-- creating a shared report, which the API gives to owners and admins.
+- creating a shared report under the original rate and sharing settings.
 
 The `clk115` command line looks a task up through the project in the same way when the task list is closed.

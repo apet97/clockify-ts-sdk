@@ -64,12 +64,19 @@ export function routingFromRegion(
     return { profile: region, acknowledgeUnconfirmedRegion: true };
 }
 
-const REGIONAL_PREFIX_HOST: Readonly<Record<ClockifyRegionalPrefix, string>> = {
+const REGIONAL_PREFIX_HOST = {
     eu: "euc1",
     us: "use2",
     uk: "euw2",
     au: "apse2",
-};
+} as const satisfies Readonly<Record<ClockifyRegionalPrefix, string>>;
+
+export type ClockifyRegionHost = (typeof REGIONAL_PREFIX_HOST)[ClockifyRegionalPrefix];
+
+/** Accept either the routing name or the corresponding data-center prefix. */
+export function regionName(region: ClockifyRegion | ClockifyRegionHost): ClockifyRegion | ClockifyRegionHost {
+    return CLOCKIFY_REGIONAL_PREFIXES.find((name) => REGIONAL_PREFIX_HOST[name] === region) ?? region;
+}
 
 function regionalServiceUrl(service: ClockifyService, region: ClockifyRegion): string | undefined {
     if (region === "global") return undefined;

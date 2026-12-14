@@ -1,7 +1,7 @@
 {
   "name": "@apet97/clockify115-testkit",
-  "version": "0.4.0",
-  "description": "Standalone, offline Clockify mock server, seed scenarios and cassette replay for Node.js tests. Unofficial and unaffiliated with CAKE.com.",
+  "version": "0.5.0",
+  "description": "Offline Clockify emulator, local mock server, seed scenarios and cassette replay for Node.js tests. Unofficial and unaffiliated with CAKE.com.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -53,6 +53,16 @@
       "require": {
         "types": "./dist/scenarios.d.cts",
         "default": "./dist/scenarios.cjs"
+      }
+    },
+    "./emulator": {
+      "import": {
+        "types": "./dist/emulator.d.mts",
+        "default": "./dist/emulator.mjs"
+      },
+      "require": {
+        "types": "./dist/emulator.d.cts",
+        "default": "./dist/emulator.cjs"
       }
     },
     "./cassettes": {

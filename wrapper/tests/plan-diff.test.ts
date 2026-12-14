@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from "vites
 import { createMockClockifyServer, MOCK_ROLE_FIXTURES as fixtures, type MockClockifyServer } from "../../testkit/index.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { changeDiff, validateChange, type WorkspaceChange } from "../internal/plan-diff.js";
+import { parseWorkspaceChanges, previousPlanValues } from "../plan.js";
 import type { ClockifyApiClient } from "../src/index.js";
 import { UnsafeUpdateError } from "../updates.js";
 
@@ -33,6 +34,31 @@ function diff(change: WorkspaceChange) {
 }
 
 describe("planning workspace changes", () => {
+    it("validates detached JSON batches before reading any record", () => {
+        const input = [{ key: "e", action: "tags.update", path: { tagId }, patch: { name: "Red" } }];
+        const parsed = parseWorkspaceChanges(input);
+        input[0]!.patch.name = "Green";
+        expect(parsed[0]).toMatchObject({ action: "tags.update", patch: { name: "Red" } });
+        expect(() => parseWorkspaceChanges([input[0], { key: "cross", action: "tasks.delete", path: { taskId } }])).toThrow();
+        expect(() => parseWorkspaceChanges({ changes: input })).toThrow(TypeError);
+        expect(mock.requests).toHaveLength(0);
+    });
+
+    it("compares public visibility, interval and custom field edits without carrying response metadata", async () => {
+        const change: WorkspaceChange = { key: "public", action: "projects.update", path: { projectId }, patch: { isPublic: true } };
+        expect(previousPlanValues({ ...await diff(change), change })).toEqual({ isPublic: false });
+        const customFieldId = "a".repeat(24);
+        mock.state.entries[0]!.customFieldValues = [{ customFieldId, value: "old", sourceType: "TIMEENTRY", name: "Internal" }];
+        const edit: WorkspaceChange = {
+            key: "edit", action: "timeEntries.update", path: { timeEntryId },
+            patch: { end: "2026-03-14T11:00:00Z", customFields: [{ customFieldId, value: "new" }] },
+        };
+        const old = previousPlanValues({ ...await diff(edit), change: edit });
+        expect(old).toEqual({ end, customFields: [{ customFieldId, value: "old" }] });
+        const create: WorkspaceChange = { key: "new", action: "tags.create", body: { name: "Review" } };
+        expect(previousPlanValues({ ...await diff(create), change: create })).toEqual({});
+    });
+
     it("types completed entries, task parents and patch-only updates", () => {
         type Base = { key: string };
         expectTypeOf<Base & { action: "timeEntries.create"; body: { start: string } }>().not.toMatchTypeOf<WorkspaceChange>();
@@ -59,6 +85,18 @@ describe("planning workspace changes", () => {
             kind: "create", request: { path: { projectId }, body: { name: "Example" } },
         });
         expect(mock.requests).toHaveLength(0);
+    });
+
+    it("keeps the manager relationship in the change journal and off the wire", async () => {
+        const change = {
+            key: "edit", action: "timeEntries.update", path: { timeEntryId }, patch: { description: "Updated" },
+            entity: { subject: "other", managedUser: false },
+        } as const;
+        const saved: WorkspaceChange = JSON.parse(JSON.stringify(change));
+        const plan = await diff(saved);
+        expect(plan.request.body).toMatchObject({ description: "Updated" });
+        expect(plan.request.body).not.toHaveProperty("managedUser");
+        expect(saved.entity).toEqual(change.entity);
     });
 
     it("reports exactly the modified fields while preserving writable data for full replacements", async () => {
@@ -104,6 +142,32 @@ describe("planning workspace changes", () => {
         expect(mock.requests).toHaveLength(3);
     });
 
+    it.each(["settings", "record", "project"] as const)("stops on a partial %s even if the expected fields are present", async stage => {
+        const id = mock.workspaceId;
+        const methods: string[] = [];
+        const sdk = createClockifyClient({ apiKey: "mock", maxRetries: 0, fetch: async (input, init) => {
+            const req = new Request(input, init);
+            methods.push(req.method);
+            const path = new URL(req.url).pathname;
+            if (path.endsWith("/" + id)) return Response.json({
+                id, featureSubscriptionType: "PRO", workspaceSettings: {},
+            }, { status: stage === "settings" ? 206 : 200 });
+            if (path.endsWith("/" + tagId)) return Response.json({
+                id: tagId, workspaceId: id, name: "Current", archived: false,
+            }, { status: 206 });
+            if (path.endsWith("/" + projectId)) return Response.json({
+                id: projectId, workspaceId: id, public: true,
+            }, { headers: { "last-page": "false" } });
+            throw new Error("Unexpected record");
+        } });
+        const ws = sdk.workspace(id);
+        if (stage === "settings") await expect(ws.withSettings("owner")).rejects.toThrow(/incomplete/);
+        const edit: WorkspaceChange = { key: "edit", action: "tags.update", path: { tagId }, patch: { name: "Changed" } };
+        const task: WorkspaceChange = { key: "task", action: "tasks.create", path: { projectId }, body: { name: "Review" } };
+        await expect(ws.plan([stage === "project" ? task : edit])).rejects.toThrow(/incomplete/);
+        expect(methods).toEqual(["GET", "GET"]);
+    });
+
     it("reads exactly one scoped record for each proposed delete", async () => {
         const clientId = String(mock.state.clients[0]!.id);
         const deletions: WorkspaceChange[] = [
@@ -131,6 +195,9 @@ describe("planning workspace changes", () => {
             { ...create, action: "users.create" }, { ...create, action: "tags.get" }, { ...create, action: "tags.create.more" },
             { ...create, path: {} }, { ...create, body: { name: " " } }, { ...create, body: { name: "Name", extra: true } },
             { ...create, entity: { approved: "no" } }, { ...create, entity: { role: "owner" } }, { ...create, entity: null },
+            { ...create, entity: { requestedVisibility: "all" } }, { ...create, entity: { budget: 1 } },
+            { ...create, entity: { assignedRole: "owner" } }, { ...create, entity: { addonFilter: "installed" } },
+            { ...create, entity: { managedUser: "false" } },
             { ...update, path: {} }, { ...update, path: { tagId: "" } }, { ...update, path: { tagId: "../target" } },
             { ...update, path: { tagId: tagId + " " } },
             { ...update, path: { tagId, workspaceId: mock.workspaceId } }, { ...update, patch: { archived: "yes" } },

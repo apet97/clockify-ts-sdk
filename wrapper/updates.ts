@@ -175,15 +175,16 @@ function canonical(value: unknown): string {
     );
 }
 
+function previousValue(entity: string, current: unknown, key: string, field: Field, prefix = ""): unknown {
+    try {
+        return isRecord(current) ? carryField(entity, prefix + key, key, field, current) : undefined;
+    } catch (error) {
+        if (error instanceof UnsafeUpdateError) return undefined;
+        throw error;
+    }
+}
+
 function changedFields(entity: string, fields: Fields, current: unknown, patch: object, prefix = ""): string[] {
-    const before = (key: string, field: Field): unknown => {
-        try {
-            return isRecord(current) ? carryField(entity, prefix + key, key, field, current) : undefined;
-        } catch (error) {
-            if (error instanceof UnsafeUpdateError) return undefined;
-            throw error;
-        }
-    };
     return definedEntries(patch)
         .filter(([key, value]) => {
             const field = fieldOf(entity, fields, key, prefix + key);
@@ -192,7 +193,7 @@ function changedFields(entity: string, fields: Fields, current: unknown, patch: 
                 return changedFields(entity, field.fields, part, value, `${prefix}${key}.`).length > 0;
             }
             const next = patched(entity, fields, key, current, value, prefix);
-            return canonical(before(key, field)) !== canonical(next);
+            return canonical(previousValue(entity, current, key, field, prefix)) !== canonical(next);
         })
         .map(([key]) => key);
 }
@@ -212,13 +213,22 @@ function entityUpdate<Ref, Body extends object, Entity, Patch extends object = U
     entity: string,
     fields: FieldsOf<Body>,
     { read, write, finish = (body) => body }: Access<Ref, Body, Entity>,
-): EntityUpdate<Ref, Body, Entity, Patch> {
+): EntityUpdate<Ref, Body, Entity, Patch> & {
+    /** Project only the requested fields to their writable names, without response metadata. */
+    previous(current: unknown, keys: readonly string[]): Json;
+} {
     const body = (current: unknown, patch: object = {}) =>
         finish(merge(entity, fields, current, patch) as Body, current, patch);
     const changed = (current: unknown, patch: Patch) => changedFields(entity, fields, current, patch);
     return {
         body,
         changed,
+        previous(current, keys) {
+            return Object.fromEntries(keys.flatMap(key => {
+                const value = previousValue(entity, current, key, fieldOf(entity, fields, key));
+                return value === undefined ? [] : [[key, value]];
+            }));
+        },
         async apply(client, ref, patch, options) {
             const current = await read(client, ref, options);
             if (current === undefined) throw new Error(`The ${entity} was not found.`);

@@ -61,18 +61,18 @@ describe("mcp tool manifest", () => {
         expect(manifest.schemaVersion).toBe(2);
         expect(summary.totalTools).toBe(tools.length);
         expect(summary.workflowTools + summary.domainTools).toBe(summary.totalTools);
-        expect(summary.totalTools).toBe(165);
+        expect(summary.totalTools).toBe(167);
         expect(summary.workflowTools).toBe(25);
-        expect(summary.domainTools).toBe(140);
-        expect(summary.destructiveTools).toBe(25);
-        expect(summary.guardedTools).toBe(73);
+        expect(summary.domainTools).toBe(142);
+        expect(summary.destructiveTools).toBe(26);
+        expect(summary.guardedTools).toBe(74);
         expect(summary.riskDistribution).toEqual({
-            read: 66,
+            read: 67,
             routine_write: 25,
             business_write: 42,
             external_side_effect: 5,
             privileged: 3,
-            destructive: 24,
+            destructive: 25,
         });
     });
 
@@ -112,7 +112,7 @@ describe("mcp tool manifest", () => {
     });
 
     it("generator floor is satisfied by the live server", () => {
-        expect(liveNames()).toHaveLength(165);
+        expect(liveNames()).toHaveLength(167);
     });
 
     it("committed idempotentHint equals a fresh live introspection for every tool", () => {

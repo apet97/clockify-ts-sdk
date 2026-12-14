@@ -37,6 +37,15 @@ afterEach(async () => {
 });
 
 describe("workspace work intents", () => {
+    it("a prior break context cannot turn a regular log into a paid break", async () => {
+        const ws = (await workspace()).withContext({
+            plan: "FREE", settings: { forceProjects: true }, entity: { entryType: "BREAK" },
+        });
+        const result = await ws.work.log({ start, duration: 60, description: "Handover", project: project.name });
+        expect(result.sent.input).not.toHaveProperty("type");
+        expect(writes()).toHaveLength(1);
+    });
+
     it("logs elapsed time across the spring clock change and identifies the exact records sent", async () => {
         const base = await workspace();
         const ws = (await base.withSettings("member")).withContext({ timeZone: "America/New_York" });

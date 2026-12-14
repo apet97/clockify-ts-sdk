@@ -1,9 +1,10 @@
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
 import { entryListBounds, entryStartsIn, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
-import { classifyWriteOutcome, clockifyErrorDetail, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
-import { iterAll, iterPages, mapPage } from "@apet97/clockify115-sdk/iter";
+import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
+import { IntentResolutionError, readProjectTasks, resolveIntentRef, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
+import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
-import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolve";
+import { matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { accountNow, dayIn, daysIntoWeek, type CalendarContext } from "../../calendar.js";
@@ -13,11 +14,9 @@ import {
     isForbidden,
     type RequiredField,
     ROLE_SETTINGS,
-    RoleRestrictedError,
     taskLookupRestricted,
     userLookupRestricted,
-} from "../../role-access.js";
-import { collectPagedList } from "../paging.js";
+} from "../../workspace-diagnostics.js";
 
 import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
@@ -43,31 +42,18 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     if (!clientId && str(args.client)) {
         const clientName = str(args.client);
+        const found = upsert ? await findReusable(ctx, { kind: "client", name: clientName }) : undefined;
         const clientWrite = createTracker();
         steps.push({
             label: "client",
             classifyFailure: clientWrite.classify,
             required: false,
             run: async () => {
-                if (upsert) {
-                    const found = await findOneByName(
-                        await collectPagedList((page) =>
-                            ctx.client.clients.list({
-                                workspaceId: ctx.workspaceId,
-                                name: clientName,
-                                page,
-                                "page-size": 200,
-                            }),
-                        ),
-                        clientName,
-                        "client",
-                    );
-                    if (found) {
-                        clientId = idOf(found);
-                        data.client = found;
-                        pushChanged(changed, "reused", ref("client", found));
-                        return { kind: "done", reused: [ref("client", found)] };
-                    }
+                if (found) {
+                    clientId = idOf(found);
+                    data.client = found;
+                    pushChanged(changed, "reused", ref("client", found));
+                    return { kind: "done", reused: [ref("client", found)] };
                 }
                 clientWrite.sending();
                 const created = await dispatchedWrite(ctx.client.clients.create({
@@ -113,17 +99,15 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
         run: async () => {
             if (projectId) return { kind: "done" };
             if (upsert) {
-                const listed = await collectPagedList((page) =>
-                    ctx.client.projects.list({
-                        workspaceId: ctx.workspaceId,
-                        name: projectName,
-                        ...(clientId ? { clients: [clientId] } : {}),
-                        page,
-                        "page-size": 200,
-                    }),
-                );
-                const found = await findOneByName(listed, projectName, "project");
+                const found = await findReusable(ctx, { kind: "project", name: projectName, ...(clientId && { clientId }) });
                 if (found) {
+                    // A best-effort client create can fail. Never substitute a project
+                    // selected without the requested client for a dependent write.
+                    if (!clientId && str(args.client)) {
+                        throw new GuidedError("invalid_request", "Could not verify the requested client for this project name.", {
+                            hint: "Check the client and project IDs before continuing.", retryable: false,
+                        });
+                    }
                     projectId = idOf(found);
                     data.project = found;
                     pushChanged(changed, "reused", ref("project", found));
@@ -175,16 +159,8 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             classifyFailure: taskWrite.classify,
             required: true,
             run: async () => {
-                let lookupClosed: RoleRestrictedError | undefined;
                 if (upsert) {
-                    let listed: readonly unknown[] = [];
-                    try {
-                        listed = await tasksNamed(ctx, projectId, taskName);
-                    } catch (err) {
-                        if (!(err instanceof RoleRestrictedError)) throw err;
-                        lookupClosed = err;
-                    }
-                    const found = await findOneByName(listed, taskName, "task");
+                    const found = await findReusable(ctx, { kind: "task", name: taskName, projectId });
                     if (found) {
                         taskId = idOf(found);
                         data.task = found;
@@ -197,10 +173,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     workspaceId: ctx.workspaceId,
                     projectId,
                     name: taskName,
-                })).catch((err: unknown) => {
-                    // The name is taken, and the lookup could not say by which task.
-                    throw lookupClosed && /already exists/i.test(clockifyErrorDetail(err)) ? lookupClosed : err;
-                });
+                }));
                 taskId = idOf(created);
                 data.task = created;
                 const r = ref("task", created, taskName);
@@ -238,31 +211,20 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     const tagNames = [...arrayOfStrings(args.tags), ...(str(args.tag) ? [str(args.tag)] : [])];
     for (const name of tagNames) {
+        const existing = upsert ? await findReusable(ctx, { kind: "tag", name }) : undefined;
         const tagWrite = createTracker();
         steps.push({
             label: `tag:${name}`,
             classifyFailure: tagWrite.classify,
             required: false,
             run: async () => {
-                if (upsert) {
-                    const found = await findOneByName(
-                        await collectPagedList((page) =>
-                            ctx.client.tags.list({
-                                workspaceId: ctx.workspaceId,
-                                name,
-                                page,
-                                "page-size": 200,
-                            }),
-                        ),
-                        name,
-                        "tag",
-                    );
-                    if (found) {
-                        tagIds.push(idOf(found));
-                        tags.push(found);
-                        pushChanged(changed, "reused", ref("tag", found));
-                        return { kind: "done", reused: [ref("tag", found)] };
-                    }
+                // Another step can have just created a tag repeated in the same package.
+                const found = existing ?? (upsert && tags.find((tag) => matchByName([{ name: str((tag as AnyRecord).name) }], name).kind === "one"));
+                if (found) {
+                    tagIds.push(idOf(found));
+                    tags.push(found);
+                    pushChanged(changed, "reused", ref("tag", found));
+                    return { kind: "done", reused: [ref("tag", found)] };
                 }
                 tagWrite.sending();
                 const created = await dispatchedWrite(ctx.client.tags.create({
@@ -287,6 +249,10 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     const outcome = await runComposition(steps);
     if (outcome.status.kind === "failed") {
+        // Preserve the candidate picker only when there are no writes or uncertain outcomes to report.
+        const error = outcome.status.error;
+        if (error instanceof AmbiguousNameError && error.field === "task"
+            && !outcome.created.length && !outcome.status.rollbackWarnings.length && !outcome.warnings.length) throw error;
         const head = `create_work_package failed at ${outcome.status.label}: `;
         const tail = `. ${leftBehindNote(outcome.status.rollbackWarnings)}`;
         throw new PartialWorkflowError(
@@ -655,197 +621,164 @@ export function reviewWindow(
     return { start: instant(range.start, args.start), end: instant(range.end, args.end) };
 }
 
-class NameNotFound extends Error {}
+const labels = {
+    project: "project", client: "client", tag: "tag", task: "task", user: "user",
+    category: "expense category", policy: "time-off policy",
+} as const;
 
-function notFound(noun: string, value: string): Error {
-    return new NameNotFound(
-        `no ${noun} named ${JSON.stringify(value)} (not found); pass a 24-character id or an exact name`,
-    );
+function lookup(ctx: Context, input: IntentLookup): Promise<ResolvedIntentRef>;
+function lookup(ctx: Context, input: IntentLookup, allowMissing: true): Promise<ResolvedIntentRef | undefined>;
+async function lookup(
+    ctx: Context, input: IntentLookup, allowMissing = false,
+): Promise<ResolvedIntentRef | undefined> {
+    try {
+        return await resolveIntentRef(ctx.client, ctx.workspaceId, input);
+    } catch (error) {
+        if (!(error instanceof IntentResolutionError)) throw error;
+        if (error.cause instanceof RepeatedPageError) throw error.cause;
+        const value = input.name ?? input.value;
+        const label = labels[input.kind];
+        if (error.kind === "ambiguous") {
+            throw new AmbiguousNameError(label, value, error.candidates.map((item) => ref(label, item)));
+        }
+        if (error.kind === "not-found") {
+            if (allowMissing && error.candidates.length) {
+                throw new GuidedError("invalid_request", `Only archived ${label} records match this name.`, {
+                    hint: "Choose an active record by ID or use a different name.", retryable: false,
+                });
+            }
+            if (allowMissing) return undefined;
+            const message = `no ${label} named ${JSON.stringify(value)} (not found); pass a 24-character id or an exact name`;
+            if (input.kind === "project") {
+                throw new GuidedError("not_found", message, {
+                    hint: "No project you can see has that name. A private project is visible only to its members: ask its manager or an admin to add you under Projects > the project > Access. clockify_tools_search finds the tool that lists your projects.",
+                    retryable: false,
+                });
+            }
+            if (input.kind === "task") {
+                const setting = ROLE_SETTINGS.createTasks;
+                throw new GuidedError("not_found", message, {
+                    hint: `No task on the project has that name. To add it, call clockify_tasks_create; the role needs "${setting.name}" (${setting.where}).`,
+                    tool: "clockify_tasks_create",
+                    args: { projectId: input.projectId, name: value },
+                    retryable: false,
+                });
+            }
+            throw new Error(message);
+        }
+        if (error.reason === "access") {
+            if (error.fallbackError instanceof Error) throw error.fallbackError;
+            if (input.kind === "user") throw userLookupRestricted(value, error.cause);
+            if (input.kind === "task" && input.projectId) {
+                const tried = ["the project's task list (refused)", projectRead(error.refused)];
+                const own = await tasksOfOwnEntries(ctx, input.projectId, tried);
+                const match = matchByName(own, value);
+                if (match.kind !== "none") {
+                    const rows = match.kind === "one" ? [match.entity] : match.matches;
+                    throw new AmbiguousNameError("task", value, rows.map((item) => ref("task", item)),
+                        "Your time entries mention this task name, but the project's task list could not be verified. Which task_id should I use?");
+                }
+                throw taskLookupRestricted(value, tried, error.cause);
+            }
+        }
+        throw new GuidedError("invalid_request", error.message, {
+            hint: `Pass the 24-character ID for the ${label} in this workspace.`, retryable: false,
+        }, { cause: error });
+    }
 }
 
-async function resolveByName(
-    value: string,
-    label: string,
-    list: () => Promise<readonly unknown[]>,
-    keys?: string[],
-): Promise<string> {
-    if (looksLikeClockifyId(value)) return value;
-    const found = await findOneByName(await list(), value, label, keys);
-    if (!found) throw notFound(label, value);
-    return idOf(found);
+async function findReusable(ctx: Context, input: IntentLookup & { name: string }): Promise<AnyRecord | undefined> {
+    return (await lookup(ctx, input, true))?.record;
+}
+
+async function resolveId(ctx: Context, input: IntentLookup): Promise<string> {
+    return (await lookup(ctx, input)).id;
 }
 
 export function resolveClientId(ctx: Context, value: string): Promise<string> {
-    return resolveByName(value, "client", () =>
-        collectPagedList((page) =>
-            ctx.client.clients.list({
-                workspaceId: ctx.workspaceId,
-                name: value,
-                page,
-                "page-size": 200,
-            }),
-        ),
-    );
+    return resolveId(ctx, { kind: "client", value });
 }
 
 export function resolveProjectId(ctx: Context, value: string): Promise<string> {
-    return resolveByName(value, "project", () =>
-        collectPagedList((page) =>
-            ctx.client.projects.list({
-                workspaceId: ctx.workspaceId,
-                name: value,
-                page,
-                "page-size": 200,
-            }),
-        ),
-    ).catch((err: unknown) => {
-        if (!(err instanceof NameNotFound)) throw err;
-        throw new GuidedError("not_found", err.message, {
-            hint: "No project you can see has that name. A private project is visible only to its members: ask its manager or an admin to add you under Projects > the project > Access. clockify_tools_search finds the tool that lists your projects.",
-            retryable: false,
-        });
-    });
+    return resolveId(ctx, { kind: "project", value });
 }
 
 export function resolveTaskId(ctx: Context, projectId: string, value: string): Promise<string> {
-    if (!projectId)
-        throw new Error("project_id or project is required when resolving task by name");
-    return resolveByName(value, "task", () => tasksNamed(ctx, projectId, value)).catch((err: unknown) => {
-        if (!(err instanceof NameNotFound)) throw err;
-        const setting = ROLE_SETTINGS.createTasks;
-        throw new GuidedError("not_found", err.message, {
-            hint: `No task on the project has that name. To add it, call clockify_tasks_create; the role needs "${setting.name}" (${setting.where}).`,
-            tool: "clockify_tasks_create",
-            args: { projectId, name: value },
-            retryable: false,
-        });
-    });
+    if (!projectId) throw new Error("project_id or project is required when resolving task by name");
+    return resolveId(ctx, { kind: "task", projectId, value });
 }
 
-/** The one visible project with an open task of this name; the web app's picker finds a task across projects the same way. */
+export function resolveTagId(ctx: Context, value: string): Promise<string> {
+    return resolveId(ctx, { kind: "tag", value });
+}
+
+export function resolveExpenseCategoryId(ctx: Context, value: string): Promise<string> {
+    return resolveId(ctx, { kind: "category", value });
+}
+
+export function resolvePolicyId(ctx: Context, value: string): Promise<string> {
+    return resolveId(ctx, { kind: "policy", value });
+}
+
+export function resolveUserId(ctx: Context, value: string): Promise<string> {
+    return resolveId(ctx, { kind: "user", value });
+}
+
 export async function resolveTaskAcrossProjects(ctx: Context, taskName: string): Promise<{ projectId: string; taskId: string }> {
-    const wanted = taskName.trim().toLowerCase();
-    const holders: Array<{ projectId: string; projectName: string; taskId: string }> = [];
-    let capped = false;
-    let scanned = 0;
-    const pages = iterPages(
-        (request: Parameters<typeof ctx.client.projects.list>[0]) => ctx.client.projects.list(request),
-        { workspaceId: ctx.workspaceId, hydrated: true, archived: false },
-        { pageSize: 200, maxPages: HYDRATED_PROJECT_PAGES, onTruncated: () => (capped = true) },
-    );
-    for await (const { items } of pages) {
-        scanned += items.length;
-        for (const project of items) {
-            const tasks = (project as { tasks?: unknown }).tasks;
-            for (const task of Array.isArray(tasks) ? (tasks as AnyRecord[]) : []) {
-                if (str(task.name).trim().toLowerCase() !== wanted || task.status === "DONE") continue;
-                holders.push({ projectId: idOf(project), projectName: str(project.name), taskId: idOf(task) });
-            }
+    try {
+        const task = await resolveIntentRef(ctx.client, ctx.workspaceId, { kind: "task", name: taskName });
+        if (!task.projectId) throw new IntentResolutionError("incomplete", "task");
+        return { projectId: task.projectId, taskId: task.id };
+    } catch (error) {
+        if (!(error instanceof IntentResolutionError)) throw error;
+        const name = JSON.stringify(taskName);
+        if (error.kind === "incomplete") {
+            const reason = error.reason === "cap" ? `stopped after ${error.scanned} projects` : "was incomplete";
+            throw new GuidedError("invalid_request", `the search for task ${name} ${reason}, so it cannot tell which project holds it`, {
+                hint: "Pass project or project_id with the task.", retryable: false,
+            });
         }
-    }
-    const [only] = holders;
-    const name = JSON.stringify(taskName);
-    if (capped && holders.length < 2) {
-        // Projects past the page limit were not read, so one match may not be the only one, and none may not be none.
-        throw new GuidedError(
-            "invalid_request",
-            `the search for task ${name} stopped after ${scanned} projects, so it cannot tell which project holds it`,
-            { hint: "Pass project or project_id with the task.", retryable: false },
-        );
-    }
-    if (only && holders.length === 1) return only;
-    if (!only) {
-        throw new GuidedError("not_found", `no open task named ${name} on a project you can see`, {
-            hint: "Pass project or project_id with the task. A private project is visible only to its members.",
-            retryable: false,
+        if (error.kind === "not-found") {
+            throw new GuidedError("not_found", `no open task named ${name} on a project you can see`, {
+                hint: "Pass project or project_id with the task. A private project is visible only to its members.",
+                retryable: false,
+            });
+        }
+        const projects = error.candidates.slice(0, 5).map((item) => JSON.stringify(item.projectName)).join(", ");
+        throw new GuidedError("invalid_request", `multiple open tasks named ${name} on these projects: ${projects}`, {
+            hint: "Pass project or project_id to say which one, or use task_id.", retryable: false,
         });
     }
-    const projects = holders.slice(0, 5).map((holder) => JSON.stringify(holder.projectName)).join(", ");
-    throw new GuidedError("invalid_request", `task ${name} is on ${capped ? "at least " : ""}${holders.length} projects: ${projects}`, {
-        hint: "Pass project or project_id to say which one.",
-        retryable: false,
-    });
 }
 
-/** The project's tasks with that name, by the task list or, when the role may not read it, by another route. */
-async function tasksNamed(ctx: Context, projectId: string, name: string): Promise<readonly unknown[]> {
-    try {
-        return await collectPagedList((page) =>
-            ctx.client.tasks.list({
-                workspaceId: ctx.workspaceId,
-                projectId,
-                name,
-                page,
-                "page-size": 200,
-            }),
-        );
-    } catch (err) {
-        if (!isForbidden(err)) throw err;
-        const tried = ["the project's task list (refused)"];
-        const embedded = await tasksOfProject(ctx, projectId, tried);
-        if (embedded) return embedded;
-        const own = await tasksOfOwnEntries(ctx, projectId, tried);
-        if (matchByName(own, name, { includeArchived: true }).kind !== "none") return own;
-        throw taskLookupRestricted(name, tried, err);
-    }
+function projectRead(refused: boolean): string {
+    return `the project read with its tasks (${refused ? "refused" : "no tasks in the answer"})`;
 }
 
-const HYDRATED_PROJECT_PAGES = 5;
-
-/** A project read with hydrated=true carries its tasks even when the task list is closed to the role. */
-/** The tasks Clockify embeds in a project read; this route stays open when the task list is closed to a role. */
 export async function tasksOfProject(ctx: Context, projectId: string, tried: string[] = []): Promise<readonly unknown[] | undefined> {
-    const embeddedTasks = (project: unknown): unknown[] | undefined => {
-        const tasks = (project as AnyRecord | undefined)?.tasks;
-        return Array.isArray(tasks) ? (tasks as unknown[]) : undefined;
-    };
-    let refused = 0;
-    let projectName = "";
-    try {
-        const project = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId, hydrated: true });
-        const tasks = embeddedTasks(project);
-        if (tasks) return tasks;
-        projectName = str(project.name);
-    } catch (err) {
-        if (!isForbidden(err)) throw err;
-        refused += 1;
-    }
-    try {
-        for (let page = 1; page <= HYDRATED_PROJECT_PAGES; page += 1) {
-            const projects = await ctx.client.projects.list({
-                workspaceId: ctx.workspaceId,
-                ...(projectName ? { name: projectName, "strict-name-search": true } : {}),
-                hydrated: true,
-                page,
-                "page-size": 200,
-            });
-            const tasks = embeddedTasks(projects.find((project) => idOf(project) === projectId));
-            if (tasks) return tasks;
-            if (projects.length < 200) break;
-        }
-    } catch (err) {
-        if (!isForbidden(err)) throw err;
-        refused += 1;
-    }
-    tried.push(`the project read with its tasks (${refused === 2 ? "refused" : "no tasks in the answer"})`);
-    return undefined;
+    const { tasks, refused } = await readProjectTasks(ctx.client, ctx.workspaceId, projectId);
+    if (!tasks) tried.push(projectRead(refused));
+    return tasks;
 }
 
-/** The tasks the user has already tracked time on. They show that a task exists, never that it does not. */
+/** History can suggest an explicit task ID, but cannot establish a unique current match. */
 async function tasksOfOwnEntries(ctx: Context, projectId: string, tried: string[]): Promise<Array<{ id: string; name: string }>> {
     const tasks = new Map<string, { id: string; name: string }>();
     try {
         const userId = ctx.currentUserId ? await ctx.currentUserId() : idOf(await ctx.client.users.getCurrentUser());
-        const entries: readonly unknown[] = await ctx.client.timeEntries.listForUser({
-            workspaceId: ctx.workspaceId,
-            userId,
-            project: projectId,
-            hydrated: true,
-            "page-size": 200,
+        if (!userId) return [];
+        const entries = await ctx.client.timeEntries.listForUser({
+            workspaceId: ctx.workspaceId, userId, project: projectId, hydrated: true, "page-size": 200,
         });
-        for (const entry of entries) {
-            const task = (entry as AnyRecord).task;
-            if (idOf(task) && str((task as AnyRecord).name)) tasks.set(idOf(task), { id: idOf(task), name: str((task as AnyRecord).name) });
+        for (const row of entries) {
+            const task = row.task;
+            const id = idOf(task);
+            const name = str(task?.name);
+            if (!task || !id || !name || row.projectId !== projectId || row.taskId !== id) continue;
+            if (("workspaceId" in row && row.workspaceId !== ctx.workspaceId) || ("userId" in row && row.userId !== userId)
+                || ("workspaceId" in task && task.workspaceId !== ctx.workspaceId)
+                || ("projectId" in task && task.projectId !== projectId)) continue;
+            tasks.set(id, { id, name });
         }
         tried.push("your own time entries on the project (none on that task)");
     } catch (err) {
@@ -855,93 +788,13 @@ async function tasksOfOwnEntries(ctx: Context, projectId: string, tried: string[
     return [...tasks.values()];
 }
 
-export function resolveTagId(ctx: Context, value: string): Promise<string> {
-    return resolveByName(value, "tag", () =>
-        collectPagedList((page) =>
-            ctx.client.tags.list({
-                workspaceId: ctx.workspaceId,
-                name: value,
-                page,
-                "page-size": 200,
-            }),
-        ),
-    );
-}
-
-function expenseCategoryEnvelopeItems(data: unknown): readonly unknown[] {
-    if (Array.isArray(data)) return data;
-    if (
-        data == null ||
-        typeof data !== "object" ||
-        !Array.isArray((data as { categories?: unknown }).categories)
-    ) {
-        throw new TypeError("Cannot resolve expense category: category list is invalid.");
-    }
-    return (data as { categories: unknown[] }).categories;
-}
-
-export function resolveExpenseCategoryId(ctx: Context, value: string): Promise<string> {
-    return resolveByName(value, "expense category", () =>
-        collectPagedList(
-            (page) =>
-                mapPage(
-                    ctx.client.expenseCategories.list({
-                        workspaceId: ctx.workspaceId,
-                        page,
-                        "page-size": 200,
-                    }),
-                    expenseCategoryEnvelopeItems,
-                ),
-            { pageSize: 200 },
-        ),
-    );
-}
-
-export function resolvePolicyId(ctx: Context, value: string): Promise<string> {
-    return resolveByName(value, "time-off policy", () =>
-        collectPagedList((page) =>
-            ctx.client.timeOffPolicies.list({
-                workspaceId: ctx.workspaceId,
-                page: String(page),
-                "page-size": 200,
-            }),
-        ),
-    );
-}
-
-export function resolveUserId(ctx: Context, value: string): Promise<string> {
-    return resolveByName(
-        value,
-        "user",
-        () =>
-            collectPagedList((page) =>
-                ctx.client.users.list({
-                    workspaceId: ctx.workspaceId,
-                    name: value,
-                    "include-roles": false,
-                    page,
-                    "page-size": 200,
-                }),
-            ),
-        ["name", "email"],
-    ).catch(async (err: unknown) => {
-        if (!isForbidden(err)) throw err;
-        // The user list is closed to the role. The caller still knows who they are.
-        const self: { name?: string; email?: string } = await ctx.client.users.getCurrentUser();
-        if (matchByName([{ name: str(self.name), email: str(self.email) }], value, { matchKeys: ["name", "email"] }).kind === "one") {
-            return idOf(self);
-        }
-        throw userLookupRestricted(value, err);
-    });
-}
-
 export class AmbiguousNameError extends Error {
     readonly field: string;
     readonly value: string;
     readonly candidates: EntityRef[];
 
-    constructor(label: string, value: string, candidates: EntityRef[]) {
-        super(`multiple ${label}s match ${JSON.stringify(value)}; provide an id`);
+    constructor(label: string, value: string, candidates: EntityRef[], readonly question?: string) {
+        super(question ?? `multiple ${label}s match ${JSON.stringify(value)}; provide an id`);
         this.name = "AmbiguousNameError";
         this.field = label;
         this.value = value;
@@ -961,24 +814,6 @@ function createTracker(): {
         },
         classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),
     };
-}
-
-async function findOneByName(
-    items: unknown,
-    name: string,
-    label: string,
-    keys = ["name"],
-): Promise<AnyRecord | null> {
-    const rows = (Array.isArray(items) ? items : []) as Array<{ name: string; archived?: boolean }>;
-    const match = matchByName(rows, name, { includeArchived: true, matchKeys: keys });
-    if (match.kind === "many") {
-        throw new AmbiguousNameError(
-            label,
-            name,
-            match.matches.map((m) => ref(label, m)),
-        );
-    }
-    return match.kind === "one" ? match.entity : null;
 }
 
 export function entryIds(

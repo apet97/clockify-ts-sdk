@@ -89,6 +89,23 @@ table:not(.settings) th:nth-child(3) {width:43%}
 .history dl {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:14px}
 .history p {margin:6px 0;font-size:14px}
 .history dt {font-size:13px;color:var(--muted)}
+.rules ul,.rules dl {margin-top:12px}
+.rules li {margin-bottom:5px}
+.rules .controls li {margin-bottom:16px;overflow-wrap:anywhere}
+.rules .controls .facts {margin:6px 0}
+.rules .controls dt {margin:0;font-weight:400}
+.rules .controls dd {display:inline;margin:0}
+.rules .controls .muted {display:block;font-size:13px}
+.rules dt {font-weight:600;margin-top:16px}
+.rules dd {display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.rules dd code {background:var(--paper);padding:2px 7px;border:1px solid var(--line);border-radius:5px;max-width:100%}
+.rules .pair {margin:0;padding:0;max-width:100%;overflow-wrap:anywhere}
+.rules .pair summary {color:var(--accent);padding:2px 0}
+.rules .pair[open] {flex-basis:100%}
+.rules .pair ul {margin:6px 0 12px;padding:4px 12px;border-left:2px solid var(--accent)}
+.rules .pair li {display:grid;gap:6px 16px;grid-template-columns:1fr 2fr 2fr;font-size:14px}
+.rules .pair li+li {padding-top:6px;border-top:1px solid var(--line)}
+@media (max-width:760px) {.rules .pair li {grid-template-columns:1fr}}
 .profile-actions {display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:18px}
 @media (max-width:880px) {
     .metrics div {padding:0 16px}
@@ -129,4 +146,26 @@ table:not(.settings) th:nth-child(3) {width:43%}
     :root {--paper:#101927;--bg:#17263a;--ink:#e2edf9;--muted:#a4bad4;--accent:#78c1ff;--line:#2a4059;
         --blue:#1c3354;--green:#60e4ba;--mint:#103832;--amber:#ffd189;--sand:#422f1a}
     .DELETE {background:#432735;color:#ffafb9}
+}
+
+.overall {margin-top:24px;padding:20px 12px;background:var(--blue);border-radius:10px}
+.scores {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;text-align:center;font-variant-numeric:tabular-nums}
+.scores dt,.scores small {display:block;font-size:12px;color:var(--muted)}
+.scores strong {font-size:17px;font-weight:650;letter-spacing:-.035em}
+.scores .differs strong {color:var(--amber)}
+.overall .scores strong {font-size:clamp(18px,2.5vw,28px)}
+.local-model .scores {margin-top:16px}
+.metric-key ul {margin-top:12px}
+.recordings article {display:grid;grid-template-columns:28% minmax(0,1fr);align-items:center;gap:12px 20px;padding:18px 0;border-top:1px solid var(--line)}
+.recordings .pool {display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+.recordings .capture {font:14px/1.45 var(--mono);overflow-wrap:anywhere}
+.differences {display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;grid-column:1/-1}
+.differences strong {color:var(--amber)}
+@media (max-width:920px) {
+    .recordings article {grid-template-columns:1fr}
+}
+@media (max-width:690px) {
+    .scores {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px}
+    .scores small {font-size:11px}
+    .scores strong {font-size:16px}
 }

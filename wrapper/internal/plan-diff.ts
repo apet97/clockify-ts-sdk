@@ -1,7 +1,7 @@
 import type { CapabilityEntity } from "../capabilities.js";
+import { readCompleteRecord } from "../iter.js";
 import { callOperation, OperationInputError, operationInputProblems, operations, type Operation, type OperationSchema } from "../operations.js";
 import type { ClockifyApi, ClockifyRequestBody } from "../requests.js";
-import { looksLikeClockifyId } from "../resolve.js";
 import type { ClockifyApiClient } from "../src/index.js";
 import {
     clientUpdate, type ClientUpdateBody, projectUpdate, type ProjectUpdateBody,
@@ -9,6 +9,7 @@ import {
     timeEntryUpdate, type TimeEntryUpdateBody, type UpdatePatch,
 } from "../updates.js";
 
+import { checkEntity, identifier } from "./capability-entity.js";
 import type { UnbrandedNumber, UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
 import type { MinorUnits } from "./domain-money.js";
@@ -86,56 +87,6 @@ const resources = {
     tags: { read: "tags.get", id: "tagId", update: tagUpdate },
     tasks: { read: "tasks.get", id: "taskId", update: taskUpdate },
 } as const;
-
-function identifier(value: unknown, field: string): void {
-    if (typeof value !== "string" || value.trim() !== value || !looksLikeClockifyId(value)) {
-        throw new TypeError(`${field} must be a 24-character hexadecimal ID.`);
-    }
-}
-
-// Every capability dimension must survive a journal round trip. Reject unknown
-// keys and values before preparing a request, even for JSON plans from disk.
-const flag = [true, false] as const;
-const entityValues = {
-    subject: ["self", "other"], mode: ["manual", "timer"], taskStatus: ["ACTIVE", "DONE"],
-    visibility: ["public", "private"], measure: ["HIDE_AMOUNT", "COST", "EARNED", "PROFIT"],
-    invoiceStatus: ["UNSENT"], approvalState: ["APPROVED", "PENDING", "WITHDRAWN_APPROVAL"],
-    policyScope: ["none", "emptyGroup"], fieldTarget: ["TIMEENTRY", "USER"], webhookEvent: ["NEW_TAG"],
-    fieldStatus: ["INACTIVE", "VISIBLE"],
-    managerEntryVisibility: ["all", "public", "own"],
-    teamManagerCreation: flag, managerBillableEdit: flag, customFieldSupplied: flag, customFieldChecked: flag, changesBillable: flag,
-    approved: flag, archived: flag, locked: flag, project: flag, managed: flag, task: flag, kiosk: flag,
-    requiredCustomField: flag, tag: flag, description: flag, projectMember: flag, running: flag,
-    billable: flag, invoiced: flag, empty: flag, template: flag, unchanged: flag, fieldOverride: flag,
-    recurring: flag, published: flag, notifyUsers: flag, groupOnly: flag, receipt: flag, onlyAdminCanEdit: flag,
-} as const satisfies { [K in Exclude<keyof CapabilityEntity, "userId" | "changes" | "fieldType" | "checkboxDefault">]-?: readonly NonNullable<CapabilityEntity[K]>[] };
-
-function checkEntity(entity: unknown): void {
-    if (!isRecord(entity)) throw new TypeError("Expected an entity context.");
-    for (const [key, value] of Object.entries(entity)) {
-        if (key === "checkboxDefault" && (value === null || typeof value === "boolean")) continue;
-        if (key === "userId") {
-            identifier(value, key);
-            continue;
-        }
-        if (key === "changes") {
-            const query = operations().get("entityChangesExperimental.listCreated")?.input.properties?.query;
-            const allowed = query?.properties?.type?.items?.enum;
-            if (Array.isArray(value) ? value.length < 2 || !Array.from<unknown>(value).every((item) => allowed?.includes(item))
-                : !allowed?.includes(value)) throw new TypeError("Invalid entity field changes.");
-            continue;
-        }
-        if (key === "fieldType") {
-            const body = operations().get("customFields.createForWorkspace")?.input.properties?.body;
-            if (!body?.properties?.type?.enum?.includes(value)) throw new TypeError("Invalid entity field fieldType.");
-            continue;
-        }
-        if (!Object.hasOwn(entityValues, key) ||
-            !entityValues[key as keyof typeof entityValues].some((option) => option === value)) {
-            throw new TypeError(`Invalid entity field ${key}.`);
-        }
-    }
-}
 
 // Some catalog body schemas are open. A plan only accepts fields exposed by its generated
 // request type, including inside arrays. A custom field's polymorphic value can hold arbitrary JSON.
@@ -215,6 +166,24 @@ export function validateChange(change: WorkspaceChange): void {
     checked(change, "0".repeat(24));
 }
 
+/** Parse JSON changes before selecting a route or reading a workspace. Each entry uses the SDK plan validator. */
+export function parseWorkspaceChanges(value: unknown): readonly WorkspaceChange[] {
+    if (!Array.isArray(value)) throw new TypeError("Expected a list of workspace changes.");
+    // A confirmation or a file formatter can reorder object fields. Preserve
+    // the batch and array order, but give the changed-field list a stable order.
+    const changes: readonly WorkspaceChange[] = snapshotJson(value, true);
+    for (const change of changes) validateChange(change);
+    return changes;
+}
+
+/** Return the old writable values in the same field names as a proposed patch.
+ * Omit unrelated fields, server metadata and values the SDK cannot project safely. */
+export function previousPlanValues(item: ChangeDiff & { change: WorkspaceChange }): Json {
+    if (!item.before || item.kind !== "update") return {};
+    const resource = item.change.action.split(".")[0] as keyof Resources;
+    return resources[resource].update.previous(item.before, item.changed);
+}
+
 /** Prepare one request using local validation and, for an update or deletion, a single scoped read. */
 export async function changeDiff(client: ClockifyApiClient, workspaceId: string, change: WorkspaceChange): Promise<ChangeDiff> {
     identifier(workspaceId, "workspaceId");
@@ -223,7 +192,7 @@ export async function changeDiff(client: ClockifyApiClient, workspaceId: string,
         return { kind: "create", before: null, request, changed: Object.keys(request.body!) };
     }
     const path = request.path!;
-    const before: unknown = await callOperation(client, resource.read, { workspaceId, path });
+    const before = await readCompleteRecord<unknown>(callOperation(client, resource.read, { workspaceId, path }));
     if (!isRecord(before) || before.id !== path[resource.id]
         || (resource.id === "taskId" && before.projectId !== path.projectId)
         || ((resource.id !== "taskId" || "workspaceId" in before) && before.workspaceId !== workspaceId)) {

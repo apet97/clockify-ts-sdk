@@ -6,7 +6,7 @@ import { zNumberLike } from "../arg-shapes.js";
 import { dayIn } from "../calendar.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
-import { GuidedError } from "../role-access.js";
+import { GuidedError } from "../workspace-diagnostics.js";
 
 import { pageWithMeta } from "./paging.js";
 import { validateDatePrefix } from "./workflows/resolve.js";
@@ -86,7 +86,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     .string()
                     .min(1)
                     .optional()
-                    .describe("RFC3339 timestamp for the start of the period."),
+                    .describe("Period start (RFC3339)."),
             },
         },
         {
@@ -174,7 +174,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 periodStart: z
                     .string()
                     .min(1)
-                    .describe("RFC3339 timestamp for the start of the period."),
+                    .describe("Period start (RFC3339)."),
                 type: z.enum(APPROVAL_SELF_TYPES).default("TIMESHEET"),
             },
         },
@@ -212,7 +212,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 periodStart: z
                     .string()
                     .min(1)
-                    .describe("RFC3339 timestamp for the start of the period."),
+                    .describe("Period start (RFC3339)."),
             },
         },
         {
@@ -249,7 +249,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 periodStart: z
                     .string()
                     .min(1)
-                    .describe("RFC3339 timestamp for the start of the period."),
+                    .describe("Period start (RFC3339)."),
             },
         },
         {

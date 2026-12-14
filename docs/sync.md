@@ -1,5 +1,7 @@
 # Workspace sync
 
+For individual changes with typed before and after values, use the [workspace change feed](./changes.md). It shares the scanner and webhook rules with sync and keeps its own mirror and replay log.
+
 Mirror the records visible to one workspace credential. Follow the [offline setup](../examples/README.md#offline-workspace-examples) and run `node examples/sync.mjs` to [try it offline](../examples/sync.mjs). The example writes 24 local records, processes two deliveries for the same tag, and repairs a missed deletion. It requires no API key.
 
 ## First scan
@@ -67,7 +69,7 @@ const receiver = sync.webhooks({
 
 The engine uses the SDK's [webhook receiver](../wrapper/webhooks.ts). Configure a dedicated endpoint and token for each workspace. Some [event shapes](../wrapper/webhook-events.ts) omit the workspace ID. A conflicting workspace ID is rejected. The receiver checks the expected token in `fetch`, `node` and `receive`. It treats events as signals to refresh a collection. It never applies payload fields directly. A first delivery can initialize the mirror.
 
-- Entry and timer events refresh the known user's entries. Task events refresh the known project's tasks. Unknown or changed parents trigger a broader scan.
+- Entry and timer events refresh the known user's entries. Task events refresh the known project's tasks. Unknown or changed parents trigger a broader scan. When a task or entry disappears from one list, the engine checks all visible parents for a move. A refresh of a single parent cannot detect a second copy elsewhere. If one scan returns the same ID under two different parents, the scan fails and preserves the previous mirror.
 - User events refresh the roster and its entries. Project events refresh projects and tasks. Client and tag events refresh their corresponding collections.
 - Other event names have no immediate effect. Workspace settings and custom fields refresh on reconciliation.
 
@@ -89,7 +91,7 @@ await schedule.stop();
 
 ## Evidence and verification
 
-The [SQLite capture](../spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json) covers 332 records, including 300 entries. A duplicate tag notification did not publish another revision. A delayed delete notification preserved the live rename. Reconciliation repaired an omitted entry creation and tag deletion. A separate entry read confirmed the repaired fields. Both test records were removed. This run simulated deliveries locally through the receiver.
+The [SQLite capture](../spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json) covers 332 records, including 300 entries. A duplicate tag notification did not publish another revision. A delayed delete notification preserved the live rename. Reconciliation repaired an omitted entry creation and tag deletion. A separate entry read confirmed the repaired fields. Both test records were removed. This run simulated deliveries locally through the receiver. The offline test replays the 64 recorded requests, then uses [nine synthetic responses](../wrapper/tests/sync-replay-fixture.ts) to check for a move after the final deletion.
 
 The [PostgreSQL run](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213051338138.json) received one live `NEW_TAG` callback through a temporary HTTPS relay. The [receiver](../scripts/live/elevation-receiver.mjs) verified the token, event, tag ID and name. Sync fetched the tags from Clockify and committed the new tag. Clockify recorded `SUCCEEDED`, HTTP 200 and zero retries. The [probe](../scripts/live/elevation-delivery.mjs) then removed the subscription and deleted the tag. A fresh engine on the same database found the stored tag with `await reopened.snapshot()`. Calling `await reopened.reconcile()` removed it and brought the count back to 332.
 

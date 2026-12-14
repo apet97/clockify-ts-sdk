@@ -1,6 +1,7 @@
 // The operator selects the workspace switch in the UI. This probe only edits and
 // deletes its own four projectless, completed entries and never changes a rate.
 import { pathToFileURL } from "node:url";
+import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 
 import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
@@ -32,11 +33,15 @@ export function createBillableProbe({ adminsOnly, managersEnabled = false, verif
         if (!expected || expected.name !== op.name || expected.method !== op.method || expected.role !== role ||
             expected.url !== url.href || !isDeepStrictEqual(expected.body, dataSent)) throw new Error("unexpected_billable_request");
     }
-    async function execute(ctx) {
+    async function execute(ctx, { supplement = false, createOnly = false } = {}) {
+        if (supplement && ctx.observations?.().feature !== "capabilities-validation") throw new Error("expected_held_out_capture");
+        if (createOnly && (initial || verify || !["capabilities", "capabilities-validation"].includes(ctx.observations?.().feature))) {
+            throw new Error("unexpected_billable_sweep");
+        }
         if (started) throw new Error("billable_probe_reused");
         started = true;
         async function send(role, name, input = {}) {
-            if (pending || !allowed.has(name) || !roleNames.includes(role) ||
+            if (pending || !allowed.has(name) || !roleNames.includes(role) || (createOnly && name === action) ||
                 (role !== "owner" && !["timeEntries.create", action].includes(name))) throw new Error("invalid_billable_scope");
             const op = operations().get(name);
             const fields = { ...input, workspaceId: ctx.workspaceId };
@@ -65,17 +70,18 @@ export function createBillableProbe({ adminsOnly, managersEnabled = false, verif
                 return result;
             } finally { pending = undefined; }
         }
-        return await measure(ctx, send, adminsOnly, verify, managersEnabled, initial);
+        return await measure(ctx, send, adminsOnly, verify, managersEnabled, initial, supplement || createOnly, createOnly);
     }
     return { beforeRequest, execute };
 }
 
-function checkProfile(ctx, workspace, adminsOnly) {
+function checkProfile(ctx, workspace, adminsOnly, supplement) {
     const settings = workspace.workspaceSettings;
     if (!id(ctx.workspaceId) || workspace.id !== ctx.workspaceId || workspace.featureSubscriptionType !== "TRIAL" ||
         !/^zz-sdk-test-\d{17}-$/.test(ctx.prefix) || settings?.onlyAdminsCanChangeBillableStatus !== adminsOnly ||
         ctx.project(settings)?.onlyAdminsCanChangeBillableStatus !== adminsOnly || settings.lockTimeEntries !== null ||
-        settings.automaticLock !== null || ["forceProjects", "forceTasks", "forceDescription", "forceTags"]
+        settings.automaticLock !== null || (!supplement && settings.forceDescription !== false) ||
+        ["forceProjects", "forceTasks", "forceTags"]
             .some((key) => settings[key] !== false)) throw new Error("unexpected_billable_profile");
 }
 
@@ -87,9 +93,9 @@ function checkEntry(entry, target) {
         Date.parse(entry.timeInterval?.end) !== Date.parse(interval.end)) throw new Error("unverified_billable_entry");
 }
 
-async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial) {
+async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial, supplement, createOnly) {
     const { workspaceId, workspace, prefix, clients, mark, last, calls } = ctx;
-    checkProfile(ctx, workspace, adminsOnly);
+    checkProfile(ctx, workspace, adminsOnly, supplement);
     const owner = (name, input) => send("owner", name, input);
     mark("billable-listeners");
     const listeners = await owner("webhooks.list");
@@ -124,10 +130,11 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial) 
         if ((await search(user.id, label)).length) throw new Error("billable_fixture_present");
     }
 
-    async function sample(role) {
+    const controls = new Map();
+    async function sample(role, billable = initial) {
         const name = label + role.replace("_", "-");
         const names = [name + "-start", name + "-control", name + "-change"];
-        let target;
+        let target, absent = false;
         function claim(entry) {
             const ref = { workspaceId, id: entry?.id, userId: entry?.userId, names };
             checkEntry(entry, ref);
@@ -207,28 +214,60 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial) 
             const predicted = verify && initial && clients[role].workspace(workspaceId).can("timeEntries.create", {
                 role, entity, settings: workspace.workspaceSettings, plan: workspace.featureSubscriptionType,
             });
-            mark("billable-fixture", initial ? { entity } : {});
-            const created = await send(role, "timeEntries.create", {
-                ...(initial ? logInterval : interval), description: names[0], billable: initial,
-            });
+            mark("billable-fixture", billable ? { entity } : {});
+            const start = calls();
+            let created;
+            try {
+                created = await send(role, "timeEntries.create", {
+                    ...(createOnly || initial ? logInterval : interval), description: names[0], billable,
+                });
+            } catch (error) {
+                const row = last();
+                if (!createOnly || !billable || !controls.has(role) || ![400, 403, 404, 409, 422].includes(error?.statusCode) ||
+                    calls() !== start + 1 || row.status !== error.statusCode || row.role !== role ||
+                    row.operationId !== operations().get("timeEntries.create").operationId) throw error;
+                // A failed reply is not sufficient. Check that this actor has
+                // no matching record after the accepted control was removed.
+                mark("billable-refusal-check");
+                if ((await search(controls.get(role), names[0])).length) throw new Error("billable_refusal_created_entry");
+                absent = true;
+                const named = row.status === 400 && row.code === 501 && /\bbillable\b/i.test(clockifyErrorDetail(error));
+                const restricted = row.status === 403 || named;
+                row.observed = restricted ? "billable-create-refused" : "billable-create-unconfirmed";
+                observations.push({ row, predicted, status: restricted ? "restricted" : "unknown" });
+                return;
+            }
             const row = last();
             claim(created);
             const user = active.find((item) => item.id === target.userId);
-            if (row.status !== 201 || created.billable !== initial || actors.has(user.id) ||
+            const paired = createOnly && billable;
+            if (row.status !== 201 || (!paired && created.billable !== billable) ||
+                (paired ? controls.get(role) !== user.id : actors.has(user.id)) ||
                 (role === "member" ? user.roles.length : !user.roles.some((item) => item.role === assigned[role]))) {
                 throw new Error("unexpected_billable_actor");
             }
             actors.add(user.id);
             const original = await current();
-            if (original.description !== names[0] || original.billable !== initial) throw new Error("changed_billable_fixture");
-            if (initial) {
+            if (original.description !== names[0] || original.billable !== created.billable) throw new Error("changed_billable_fixture");
+            if (createOnly && !billable) {
+                controls.set(role, user.id);
+                row.observed = "billable-control-confirmed";
+                return;
+            }
+            if (billable) {
+                if (!original.billable) {
+                    row.observed = "billable-create-unconfirmed";
+                    observations.push({ row, predicted, status: "unknown" });
+                    return;
+                }
                 row.observed = "billable-create-confirmed";
                 observations.push({ row, predicted, status: "supported" });
             }
+            if (createOnly) return;
             const control = await edit(original, false);
             await edit(control, true);
         } finally {
-            if (!target) {
+            if (!target && !absent) {
                 // A lost POST reply never authorizes a second POST. Recover only
                 // a single exact fixture absent from every actor's baseline.
                 mark("billable-recovery");
@@ -245,24 +284,58 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial) 
                 await current();
                 mark("billable-cleanup");
                 await owner("timeEntries.delete", { timeEntryId: target.id });
-                if ((await search(target.userId, name)).length) throw new Error("billable_cleanup_failed");
+                if (last().status !== 204) throw new Error("billable_cleanup_failed");
+                let [remaining] = await search(target.userId, name);
+                for (const delay of [500, 1500, 3000]) {
+                    if (!remaining) break;
+                    // Only recheck the single confirmed identity after its 204.
+                    checkEntry(remaining, target);
+                    await wait(delay);
+                    [remaining] = await search(target.userId, name);
+                }
+                if (remaining) throw new Error("billable_cleanup_failed");
             }
         }
     }
-    for (const role of roleNames) await sample(role);
+    for (const role of roleNames) {
+        await sample(role);
+        if (createOnly) await sample(role, true);
+    }
     mark("billable-settings");
     const final = await owner("workspaces.get");
-    checkProfile(ctx, final, adminsOnly);
+    checkProfile(ctx, final, adminsOnly, supplement);
     confirmSettings(ctx, final);
-    if (observations.length !== roleNames.length * (initial ? 3 : 2)) throw new Error("incomplete_billable_observations");
+    if (observations.length !== roleNames.length * (createOnly ? 1 : initial ? 3 : 2)) {
+        throw new Error("incomplete_billable_observations");
+    }
     const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
     for (const { predicted, status } of observations) {
         counts[status]++;
         if (verify && predicted.status !== status) counts.mismatches++;
     }
     if (counts.mismatches) throw new Error("billable_predictions_changed");
-    for (const { row, status } of observations) if (status !== "unknown") row.case = verify ? "billable-verified" : "probe";
+    for (const { row, status } of observations) {
+        if (status !== "unknown") row.case = verify ? "billable-verified" : "probe";
+        // The sweep compares every prediction separately against the wire
+        // controls. Never promote a successful but unconfirmed edit.
+        else if (supplement) row.case = row.status >= 200 && row.status < 300 ? "core-unconfirmed" : "probe";
+    }
     return counts;
+}
+
+// The workspace switch is about edits. Test the initial value independently
+// with two otherwise identical, separately confirmed POSTs and no PUTs.
+export async function probeBillableStart(ctx) {
+    const settings = ctx.workspace.workspaceSettings;
+    if (settings.timeTrackingMode !== "DEFAULT" || typeof settings.forceDescription !== "boolean" ||
+        (settings.forceDescription && ctx.kiosk !== false)) throw new Error("unexpected_billable_profile");
+    const guard = createBillableProbe({ adminsOnly: settings.onlyAdminsCanChangeBillableStatus });
+    ctx.setGuard(guard.beforeRequest);
+    try {
+        return await guard.execute(ctx, { createOnly: true });
+    } finally {
+        ctx.setGuard(undefined);
+    }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 
 import { registeredCapabilities, roles } from "../generate-capabilities.mjs";
+import { settingValues } from "./capability-settings.mjs";
+import { timerInterval } from "./capability-requirements.mjs";
+import { emulatorReference } from "./emulator-reference.mjs";
 import { privileged } from "./operation-policy.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -16,15 +19,18 @@ function recordings(base) {
     return (file) => {
         if (!cache.has(file)) {
             const text = read(file);
-            const { rows, profiles } = JSON.parse(text);
+            const { rows, profiles, settings } = JSON.parse(text);
             const lines = text.split(/\r?\n/);
-            const start = lines.indexOf('  "rows": [');
+            const compact = lines[0].endsWith(',"rows":[');
+            const start = compact ? 0 : lines.indexOf('  "rows": [');
             const links = [];
-            for (let i = start + 1; i < lines.length && !lines[i].startsWith("  ]"); i++) {
-                if (lines[i] === "    {") links.push({ file, row: links.length, url: base + file + "#L" + (i + 1) });
+            for (let i = start + 1; i < lines.length && !lines[i].startsWith(compact ? "]}" : "  ]"); i++) {
+                if (compact ? lines[i].startsWith("{") : lines[i] === "    {") {
+                    links.push({ file, row: links.length, url: base + file + "#L" + (i + 1) });
+                }
             }
             if (start < 0 || links.length !== rows.length) throw new Error("Cannot locate recording rows in " + file);
-            cache.set(file, { rows, profiles, links });
+            cache.set(file, { rows, profiles, settings, links });
         }
         return cache.get(file);
     };
@@ -32,11 +38,13 @@ function recordings(base) {
 
 const reasons = {
     locked: "The entry falls in a locked period.",
+    "force-timer": "Clockify returned 4030 for this request with Force timer enabled.",
     approved: "Clockify refused to change an entry in an approved period.",
     archived: "Clockify refused this entry on an archived project.",
     "required-field": "The entry lacked a required project.",
     "required-task": "The entry lacked a required task.",
     "required-tag": "The entry lacked a required tag.",
+    "bulk-required-tag": "Clockify required a tag. This bulk PUT has no tagIds field. Use timeEntries.update with tagIds for each entry.",
     "required-description": "The entry lacked a required description.",
     "required-custom-field": "The entry lacked a required custom text field.",
     "required-number-field": "The entry lacked a required custom number field.",
@@ -48,6 +56,9 @@ const reasons = {
     "active-client": "Clockify refused to delete an active client. Archive it first.",
     "visible-field": "Clockify refused to remove a workspace-visible field from this project.",
     "billable-change": "Clockify refused to change the entry from nonbillable to billable.",
+    "billable-create": "Clockify refused to create a billable entry.",
+    "cost-report": "Clockify refused the requested cost or profit measure with cost rates disabled.",
+    "duplicate-requirement": "A required field was missing on the entry being duplicated.",
 };
 
 function reason(status, cause, http) {
@@ -57,6 +68,39 @@ function reason(status, cause, http) {
 
 function quirk(operation, text, source) {
     if (!operation.quirks.some((note) => note.text === text)) operation.quirks.push({ text, url: source.url });
+}
+
+// Both writes returned success. Only the inventory reads establish when the
+// field became required. These setup rows never become permission cases.
+function requiredFieldExamples(byAction, recording, sources) {
+    const create = byAction.get("customFields.createForWorkspace");
+    const update = byAction.get("customFields.updateForWorkspace");
+    const paired = new Map();
+    for (const file of sources.filter(path => path.includes("/capabilities-sweep-reference-field-"))) {
+        const { rows, links } = recording(file);
+        const index = rows.findIndex(row => row.case === "entry-field-setup" &&
+            row.operationId === create.operationId && row.request.body?.required === true);
+        if (index < 0) continue;
+        const [post, first, put, last] = rows.slice(index, index + 4);
+        const { id, type, entityType, required } = post.response ?? {};
+        const confirmed = (row, value) => row?.operationId === "listWorkspaceCustomFields" && row.status === 200 &&
+            row.response?.some(field => field.id === id && field.type === type && field.required === value);
+        if (!id || entityType !== "TIMEENTRY" || post.status !== 201 || required !== false ||
+            !confirmed(first, false) || put?.operationId !== update.operationId || put.status !== 200 ||
+            !put.request.path.endsWith("/" + id) || put.request.body?.required !== true ||
+            put.response?.id !== id || put.response.required !== true || !confirmed(last, true)) {
+            throw new Error("Cannot confirm required field transition in " + file);
+        }
+        paired.set(type, [links[index], links[index + 2]]);
+    }
+    for (const type of ["TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX"]) {
+        if (!paired.has(type)) throw new Error("Missing required field comparison for " + type);
+    }
+    const [created, updated] = paired.get("TXT");
+    quirk(create, "For six time-entry field types, POST with required set to true returned an optional field. " +
+        "The first list confirmed it. Update the field separately and check the result.", created);
+    quirk(update, "PUT enabled the requirement after POST left the field optional. " +
+        "The next workspace field list showed required set to true.", updated);
 }
 
 // These examples from docs/api-behavior.md require a matching recording.
@@ -206,20 +250,86 @@ function historicalExamples(byAction, matrix) {
 }
 
 /** Generate the public reference offline, with the SDK compiler deciding which observations qualify. */
-export function buildBehaviorReference({ revision = "main" } = {}) {
+export function buildBehaviorReference({ revision = "main", agreement } = {}) {
     if (typeof revision !== "string" || revision.split("/").some((part) => !/^[\w-][\w.-]*$/.test(part))) {
         throw new TypeError("Use a Git revision such as main, a release tag or a commit hash.");
     }
     const { version, repository } = JSON.parse(read("wrapper/package.json"));
-    const recording = recordings(repository.url.replace(/\.git$/, "") + "/blob/" + revision + "/");
+    const base = repository.url.replace(/\.git$/, "") + "/blob/" + revision + "/";
+    const recording = recordings(base);
     const compiled = registeredCapabilities();
+    const planFile = "spec/evidence/capability-plans.json";
+    const roleFile = "spec/evidence/capability-roles.json";
+    const settingsFile = "spec/evidence/capability-settings.json";
+    const tables = new Map([planFile, roleFile, settingsFile].map(file => [file, read(file).split("\n")]));
+    function reference(file, key) {
+        const line = tables.get(file).findLastIndex(s => s.startsWith("    " + JSON.stringify(key) + ":"));
+        if (line === -1) throw new Error("Missing reference for " + key);
+        return base + file + "#L" + (line + 1);
+    }
+    function receipt(text) {
+        const [file, row] = text.split("#rows/");
+        const link = recording(file).links[Number(row)];
+        if (!link) throw new Error("Missing recording for " + text);
+        return link;
+    }
+    // Link to each side of the controlled comparison, including a changed
+    // saved interval when the two HTTP responses alone look identical.
+    function settingPairs(proof) {
+        const pairs = {};
+        for (const [name, example] of Object.entries({ ...proof.relevant, ...proof.irrelevant })) {
+            const byRole = example.role ? { [example.role]: example.rows } : example;
+            pairs[name] = Object.entries(byRole).map(([role, indices]) => ({
+                role, observations: indices.map(([file, i]) => {
+                    const { rows, settings, links } = recording(compiled.settings.sources[file]);
+                    const row = rows[i];
+                    const value = settingValues(settings[row.settings])[name];
+                    if (value === undefined || row.role !== role) throw new Error("Unconfirmed comparison for " + name);
+                    const timing = timerInterval(rows, i);
+                    return { value, http: row.status, source: links[i], ...(timing && { savedSeconds: timing.saved / 1000 }) };
+                }),
+            }));
+        }
+        return pairs;
+    }
     const { paths } = parse(read("spec/corrected/clockify.corrected.openapi.yaml"));
     const catalog = JSON.parse(read("spec/surface/operation-parity.json"));
     const operations = catalog.operations.map(({ sdk, operationId, method, path }) => {
         const action = sdk.slice("client.".length);
         const summary = action === "timeEntries.deleteMany" ? "Delete selected time entries for a user" :
             paths[path][method.toLowerCase()].summary ?? privileged[operationId];
-        return { action, operationId, method, path, summary, cases: [], historical: [], quirks: [] };
+        const plan = compiled.plans.requirements[action], role = compiled.roleLimits[action];
+        // These receipts corroborate the plan boundary. They cannot establish
+        // which roles can use the operation on a workspace with that feature.
+        const { excluded } = compiled.settings;
+        const planDenial = excluded.action === action ? {
+            url: reference(planFile, excluded.source.split("/").at(-1)),
+            responses: excluded.responses.map(({ role, source }) => {
+                const link = receipt(source);
+                const { plan, status: http } = recording(link.file).rows[link.row];
+                return { role, plan, http, source: link };
+            }),
+        } : undefined;
+        const proof = compiled.settings.actions[action];
+        const limits = role && {
+            url: reference(roleFile, role.source.split("/").at(-1)),
+            recovery: role.recovery,
+            ...(role.subject && { subject: role.subject }),
+            roles: Object.entries(role.cases).map(([actor, row]) => ({ actor, source: receipt(row) })),
+        };
+        const policy = compiled.creation[action];
+        const creation = policy && {
+            url: reference(roleFile, action),
+            controls: policy.pairs.map(({ cases, ...pair }) => ({
+                ...pair, disabled: receipt(cases[0]), enabled: receipt(cases[1]),
+            })),
+        };
+        const comparison = {
+            url: reference(settingsFile, action), relevant: Object.keys(proof.relevant),
+            irrelevant: Object.keys(proof.irrelevant), untested: proof.untested, pairs: settingPairs(proof),
+        };
+        return { action, operationId, method, path, summary, cases: [], historical: [], quirks: [],
+            requirement: { ...plan, url: reference(planFile, action) }, planDenial, limits, comparison, creation };
     });
     const byAction = new Map(operations.map((operation) => [operation.action, operation]));
     const settings = {};
@@ -229,16 +339,18 @@ export function buildBehaviorReference({ revision = "main" } = {}) {
         settings[id] = profile.settings;
         return id;
     });
-    for (const [action, role, profile, entity, status, file, row, cause] of compiled.rows) {
+    for (const [action, role, profile, entity, status, file, row, cause, caller, ownerPolicy] of compiled.rows) {
         const operation = byAction.get(action);
         const { plan, region } = compiled.profiles[profile];
         const { rows, links } = recording(compiled.sources[file]);
         const source = links[row];
         const http = rows[row].status;
+        const explanation = action === "timeEntries.startTimer" && cause === "required-tag" ? "bulk-required-tag" : cause;
         operation.cases.push({
-            role, plan, region, entity, settingsId: ids[profile], status, http, reason: reason(status, cause, http), source,
+            role, plan, region, entity, settingsId: ids[profile], status, http, reason: reason(status, explanation, http), source,
+            ...(caller !== undefined && { caller: links[caller], ownerPolicy }),
         });
-        if (reasons[cause]) quirk(operation, reasons[cause], source);
+        if (reasons[explanation]) quirk(operation, reasons[explanation], source);
     }
     const matrix = recording(matrixFile);
     for (const [action, profile, scenario, statuses, codes] of compiled.historical) {
@@ -257,7 +369,22 @@ export function buildBehaviorReference({ revision = "main" } = {}) {
             });
         }
     }
+    // A successful PATCH alone does not establish that the requested
+    // interval was saved. Link the exact counterexample, outside cases.
+    const stop = "timeEntries.updateForUser";
+    for (const [source, index] of compiled.settings.actions[stop].relevant.durationFormat?.rows ?? []) {
+        const { rows, settings: profiles, links } = recording(compiled.settings.sources[source]);
+        const timing = timerInterval(rows, index);
+        if (!timing || timing.requested === timing.saved) continue;
+        const format = profiles[rows[index].settings].durationFormat;
+        quirk(byAction.get(stop), `With ${format} duration, a ${timing.requested / 1000}-second timer stop returned HTTP 200 ` +
+            `and saved ${timing.saved / 1000} seconds. Check the returned end time.`, links[index]);
+    }
     recordedExamples(byAction, recording);
+    requiredFieldExamples(byAction, recording, compiled.sources);
     historicalExamples(byAction, matrix);
-    return { version, operations, settings };
+    const recordedSettings = Object.fromEntries(compiled.profiles.flatMap((profile, i) =>
+        profile.recordedSettings ? [[ids[i], profile.recordedSettings]] : []));
+    return { version, operations, settings, recordedSettings,
+        ...(agreement && { emulator: emulatorReference(agreement, base, recording) }) };
 }

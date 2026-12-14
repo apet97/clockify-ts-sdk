@@ -1,0 +1,1440 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import { checkFiles, checkProvenance, compareTagDelivery, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
+import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
+import { recordTotalVisibility, recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
+import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
+
+const folder = "spec/evidence/cassettes/elevation/";
+const compactRun = JSON.parse(readFileSync(new URL("../" + folder + "capabilities-baseline-20261213022839566.json", import.meta.url)));
+const training = folder + "capabilities-baseline-1.json";
+const source = training + "#rows/1";
+const workspaceId = "1".padStart(24, "0"), actor = "2".padStart(24, "0"), project = "3".padStart(24, "0");
+const root = "/workspaces/{workspaceId}";
+const routes = [
+    ["workspaces.get", "GET", ""],
+    ["users.list", "GET", "/users"],
+    ["users.filterWorkspaceUsers", "POST", "/users/info"],
+    ["users.findUserTeamManagers", "GET", "/users/{userId}/managers"],
+    ["webhooks.list", "GET", "/webhooks"],
+    ["expenseCategories.list", "GET", "/expenses/categories"],
+    ["scheduling.list", "GET", "/scheduling/assignments/all"],
+    ["scheduling.createRecurring", "POST", "/scheduling/assignments/recurring"],
+    ["clients.create", "POST", "/clients"],
+    ["invoices.filter", "POST", "/invoices/info"],
+    ["invoices.get", "GET", "/invoices/{invoiceId}"],
+    ["invoicePayments.list", "GET", "/invoices/{invoiceId}/payments"],
+    ["invoiceItems.create", "POST", "/invoices/{invoiceId}/items"],
+    ["expenseCategories.create", "POST", "/expenses/categories"],
+    ["expenses.create", "POST", "/expenses"],
+    ["expenses.update", "PUT", "/expenses/{expenseId}"],
+    ["expenses.get", "GET", "/expenses/{expenseId}"],
+    ["projects.create", "POST", "/projects"],
+    ["projects.list", "GET", "/projects"],
+    ["projects.get", "GET", "/projects/{projectId}"],
+    ["projects.update", "PUT", "/projects/{projectId}"],
+    ["projects.updateTemplate", "PATCH", "/projects/{projectId}/template"],
+    ["templateDeprecated.getTemplates", "GET", "/templates"],
+    ["projects.delete", "DELETE", "/projects/{projectId}"],
+    ["customFields.createForWorkspace", "POST", "/custom-fields"],
+    ["customFields.listForWorkspace", "GET", "/custom-fields"],
+    ["customFields.listForProject", "GET", "/projects/{projectId}/custom-fields"],
+    ["customFields.updateForProject", "PATCH", "/projects/{projectId}/custom-fields/{customFieldId}"],
+    ["userGroups.create", "POST", "/user-groups"],
+    ["sharedReports.list", "GET", "/shared-reports"],
+    ["sharedReports.create", "POST", "/shared-reports"],
+    ["sharedReports.delete", "DELETE", "/shared-reports/{sharedReportId}"],
+    ["timeEntries.create", "POST", "/time-entries"],
+    ["timeEntries.get", "GET", "/time-entries/{timeEntryId}"],
+    ["timeEntries.delete", "DELETE", "/time-entries/{timeEntryId}"],
+    ["timeEntries.update", "PUT", "/time-entries/{timeEntryId}"],
+    ["timeEntries.listForUser", "GET", "/user/{userId}/time-entries"],
+    ["timeEntries.updateForUser", "PATCH", "/user/{userId}/time-entries"],
+    ["timeEntries.deleteMany", "DELETE", "/user/{userId}/time-entries"],
+    ["timeEntries.markInvoiced", "PATCH", "/time-entries/invoiced"],
+    ["reports.weekly", "POST", "/reports/weekly"],
+    ["auditLogReport.search", "POST", "/audit-log"],
+    ["tasks.create", "POST", "/projects/{projectId}/tasks"],
+    ["tasks.list", "GET", "/projects/{projectId}/tasks"],
+    ["tasks.get", "GET", "/projects/{projectId}/tasks/{taskId}"],
+].map(([name, method, path]) => ({ sdk: "client." + name, method, path: root + path, operationId: name }));
+const actionFor = operationIndex(routes);
+const reply = (status, http, code = null) => ({ status, http, code, ...(status !== "unknown" && { source }) });
+const accepted = reply("supported", 201);
+const abstain = reply("unknown", null);
+const largeProfile = { forceDescription: false,
+    ...Object.fromEntries(Array.from({ length: 63 }, (_, i) => ["setting" + i, true])) };
+
+function call(action, overrides = {}) {
+    const { method, path, operationId } = routes.find(route => route.operationId === action);
+    const request = { path: path.replace("{workspaceId}", workspaceId).replace("{projectId}", project)
+        .replace("{userId}", actor).replace("{sharedReportId}", project).replace("{invoiceId}", project), query: {} };
+    return { method, path, operationId, request, settings: "before", plan: "TRIAL", role: "owner",
+        region: "global", tokenType: "apiKey", case: "probe", status: 200, response: null, ...overrides };
+}
+
+const snapshot = call("workspaces.get", { response: { id: workspaceId, workspaceSettings: largeProfile } });
+const updatedSnapshot = call("workspaces.get", { settings: "after",
+    response: { id: workspaceId, workspaceSettings: { ...largeProfile, forceDescription: true } } });
+const roster = call("users.list", { response: [{ id: actor, status: "ACTIVE",
+    roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] }] });
+const noTransport = () => ({ fetch: async () =>
+    new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } }) });
+
+async function collect(rows, options = {}) {
+    const run = { settings: { before: options.settings ?? largeProfile, after: { ...largeProfile, forceDescription: true } },
+        recordedAt: options.recordedAt, rows };
+    const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain,
+        createClockifyEmulator: () => assert.fail("unexpected transport call"), ...options.model };
+    return Array.fromAsync(compareRecording({ run, model, historical: options.historical, actionFor }));
+}
+
+test("historical requests use the exact named scenario and keep skipped prerequisites in the denominator", async () => {
+    const item = { role: "member", plan: "TRIAL", profile: "a", method: "GET", case: "project.list",
+        route: root + "/projects?hydrated=true", status: 403, code: 501 };
+    const seen = [];
+    const rows = await collect([item, { ...item, status: null, observed: "prerequisite_missing" }], {
+        historical: true,
+        model: { predictClockifyResponse(action, context) {
+            seen.push([action, context]);
+            return reply("restricted", 403, 999);
+        } },
+    });
+    assert.deepEqual(seen, [["projects.list", { role: "member", plan: "TRIAL", region: "global",
+        tokenType: "apiKey", historical: { profile: "a", case: "project.list" } }]]);
+    assert.equal(rows[0].results.http, true);
+    assert.equal(rows[0].results.support, true);
+    assert.equal(rows[0].results.code, false);
+    assert.equal(rows[1].results.http, "prerequisite-missing");
+    assert.throws(() => actionFor({ ...item, operationId: "projects.create" }), /unrecognized/);
+});
+
+test("a conflicting owner snapshot invalidates the prior workspace until a fresh matching read", async () => {
+    const item = call("projects.create", { status: 201, entity: {} });
+    const model = { predictClockifyResponse: () => accepted, predictClockifyRequest: () => accepted };
+    for (const wrong of [{ id: project }, { featureSubscriptionType: "FREE" },
+        { workspaceSettings: { forceDescription: true } }]) {
+        const invalid = { ...snapshot, response: { ...snapshot.response, ...wrong } };
+        const rows = await collect([snapshot, item, invalid, item, snapshot, item], { model });
+        assert.equal(rows[1].results.http, true);
+        assert.equal(rows[3].results.http, "no-prior-workspace-snapshot");
+        assert.equal(rows[5].results.http, true);
+    }
+    const sorted = ["OWNER", "TEAM_MANAGER"];
+    const withOrder = { ...largeProfile, approvalSettings: { approvalRoles: sorted } };
+    const source = { ...snapshot, response: { ...snapshot.response, workspaceSettings: {
+        ...withOrder, approvalSettings: { approvalRoles: sorted.toReversed() },
+    } } };
+    assert.equal((await collect([source, item], { model, settings: withOrder }))[1].results.http, true);
+});
+
+test("a response, annotation or later settings snapshot cannot change the input to its own prediction", async () => {
+    const create = call("projects.create", { entity: {}, status: 201, response: { name: "hidden observation" } });
+    const seen = [];
+    const rows = await collect([
+        snapshot, create, { ...create, status: 403, code: 501, case: "attempt", observed: "http-403" },
+        call("workspaces.get", { entity: {}, settings: "after", response: { workspaceSettings: { forceDescription: true } } }),
+        { ...create, settings: "after" },
+    ], { model: { predictClockifyResponse(action, context) { seen.push([action, context]); return accepted; } } });
+    assert.equal(rows[0].results.http, "no-prior-workspace-snapshot");
+    assert.equal(seen.length, 4);
+    assert.deepEqual(seen[0], seen[1]);
+    assert.deepEqual(seen[0][1], { role: "owner", region: "global", tokenType: "apiKey", plan: "TRIAL",
+        settings: largeProfile, entity: {} });
+    assert.equal(seen[2][1].settings.forceDescription, false);
+    assert.equal(seen[3][1].settings.forceDescription, true);
+    assert.equal(rows[1].results.http, true);
+    assert.equal(rows[2].results.http, false);
+    assert.equal(rows[2].results.support, false);
+    assert.equal(JSON.stringify(rows).includes("hidden observation"), false);
+});
+
+test("request inference sees only confirmed earlier targets, with isolation between recordings", async () => {
+    const seen = [], paths = [];
+    const model = {
+        predictClockifyRequest(request, context) {
+            seen.push({ request, user: context.userId, projects: context.seed.projects.map(r => r.id) });
+            return abstain;
+        },
+        createClockifyEmulator() {
+            return { fetch: async path => {
+                paths.push(path);
+                return new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } });
+            } };
+        },
+    };
+    const create = call("projects.create", { status: 201, response: { id: project, public: true } });
+    const remove = call("projects.delete");
+    const read = call("projects.get");
+    read.request.query = { type: ["TAGS", "PROJECTS"] };
+    const rows = await collect([snapshot, roster, create, read, { ...remove, status: 403 }, remove, read,
+        call("projects.list", { status: null })], { model });
+    await collect([snapshot, read], { model });
+    assert.deepEqual(seen.map(item => item.projects), [[], [], [project], [project], [project], [], []]);
+    assert.equal(seen[1].user, actor);
+    assert.equal(seen.at(-1).user, undefined);
+    assert.deepEqual(seen[2].request, { method: "GET", path: read.request.path, query: read.request.query });
+    assert.ok(paths.includes(read.request.path + "?type=TAGS&type=PROJECTS"));
+    assert.equal(rows[2].results.transport, "transport-abstained");
+    assert.equal(rows.at(-1).results.http, "no-response");
+});
+
+test("a read preserves earlier evidence of a client-free project but an edit invalidates it", async () => {
+    const prior = { ...snapshot, response: { ...snapshot.response, featureSubscriptionType: "TRIAL" } };
+    const projectRow = { workspaceId, id: project, public: true, name: "Fresh", clientId: "redacted" };
+    const create = call("projects.create", { status: 201, response: projectRow });
+    create.request.body = { name: "Fresh", isPublic: true, billable: false };
+    const toggle = call("projects.updateTemplate", { response: { ...projectRow, template: true } });
+    toggle.request.body = { isTemplate: true };
+    const read = call("projects.get", { response: projectRow });
+    const update = call("projects.update", { response: projectRow });
+    update.request.body = { name: "Fresh", clientId: "redacted" };
+    const masks = [];
+    const model = { createClockifyEmulator: noTransport, predictClockifyRequest(request, { seed }) {
+        if (request.path.endsWith("/template")) masks.push(seed.projects[0].clientId);
+        return abstain;
+    } };
+    await collect([prior, roster, create, read, toggle, update, read, toggle], { model });
+    await collect([prior, roster, read, toggle], { model });
+    assert.deepEqual(masks, [undefined, "redacted", "redacted"]);
+});
+
+test("a filtered template search never supplies a caller's full inventory", async () => {
+    const list = call("templateDeprecated.getTemplates", { response: [] });
+    const filtered = { ...list, request: { ...list.request, query: { name: "Schedule", "page-size": "1" } } };
+    const seeded = [];
+    await collect([snapshot, roster, filtered, list, filtered], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, { seed }) {
+            if (request.path.endsWith("/templates")) seeded.push(seed.templates);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seeded, [undefined, undefined, []]);
+});
+
+test("only an earlier verified read or edit can confirm a DELETE target", async () => {
+    const before = { ...largeProfile, automaticLock: null, lockTimeEntries: null };
+    const owner = call("workspaces.get", { response: { id: workspaceId, featureSubscriptionType: "TRIAL", workspaceSettings: before } });
+    const entry = { id: project, userId: actor, workspaceId, type: "REGULAR", billable: false, isLocked: false,
+        description: "Meeting", customFieldValues: [], projectId: null, taskId: null, tagIds: null,
+        timeInterval: { start: "2026-12-14T08:00:00Z", end: "2026-12-14T08:01:00Z" } };
+    const create = call("timeEntries.create", { status: 201, response: entry });
+    const read = call("timeEntries.get", { response: entry });
+    const update = call("timeEntries.update", { response: entry });
+    const remove = call("timeEntries.delete", { status: 204 });
+    for (const row of [read, update, remove]) row.request.path = row.request.path.replace("{timeEntryId}", entry.id);
+    const history = (...prior) => ({ settings: { before }, rows: [owner, roster, create, ...prior, remove] });
+    const memberRead = { ...read, role: "member" };
+    const otherEdit = { ...update, role: "team_manager" };
+    const refusedEdit = { ...otherEdit, status: 403, response: null };
+    const mark = call("timeEntries.markInvoiced", { status: 204 });
+    mark.request.body = { timeEntryIds: [entry.id], invoiced: true };
+    for (const prior of [[], [{ ...read, status: 404 }], [{ ...read, response: { ...entry, id: actor } }],
+        [{ ...read, request: { path: read.request.path.replace(entry.id, actor), query: {} } }],
+        [memberRead], [otherEdit], [read, otherEdit], [read, mark],
+        [{ ...read, plan: "PRO" }], [{ ...read, response: { ...entry, isLocked: true } }]]) {
+        assert.deepEqual([...entryReceipts(history(...prior), actionFor)], []);
+    }
+    for (const row of [memberRead, refusedEdit]) {
+        const [control] = entryReceipts(history(read, row), actionFor);
+        assert.equal(control.prior, 3);
+    }
+    for (const prior of [read, update]) {
+        const [control] = entryReceipts(history(prior), actionFor);
+        assert.equal(control.index, 4);
+        assert.equal(control.prior, 3);
+        assert.equal(control.status, 204);
+    }
+    const future = history();
+    future.rows.push(read);
+    assert.deepEqual([...entryReceipts(future, actionFor)], []);
+
+    const observed = [];
+    const model = {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, context) {
+            if (request.method === "DELETE") observed.push(structuredClone(context.entryReceipt));
+            return abstain;
+        },
+    };
+    const denied = history(read);
+    denied.rows[4] = { ...remove, status: 400, response: { code: 501 } };
+    const [control] = entryReceipts(denied, actionFor);
+    assert.equal(control.status, 400);
+    const missingConfirmation = [];
+    for (const run of [history(), history(read), denied, history(memberRead), history(read, otherEdit),
+        history(read, memberRead), history(read, refusedEdit), history(read, mark)]) {
+        const last = (await Array.fromAsync(compareRecording({ run, model, actionFor }))).at(-1);
+        missingConfirmation.push(last.results.http === "unconfirmed-owner-delete");
+    }
+    assert.deepEqual(missingConfirmation, [true, false, false, true, true, false, false, true]);
+    const confirmation = { method: "GET", status: 200, entry };
+    assert.deepEqual(observed, [undefined, confirmation, confirmation, undefined, undefined, confirmation, confirmation, undefined]);
+});
+
+test("a narrow user lookup preserves an earlier roster and cannot supply an absent role", async () => {
+    const users = call("users.list", { response: [{ id: actor, status: "ACTIVE", name: "Owner",
+        roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] }] });
+    const filtered = call("users.filterWorkspaceUsers", { response: [{ id: actor, name: "Updated" }] });
+    const managers = call("users.findUserTeamManagers", { response: [{ id: actor }] });
+    const check = call("projects.list");
+    const seen = [];
+    await collect([snapshot, filtered, check, users, filtered, managers, check], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, context) {
+            if (request.path.endsWith("/projects")) seen.push(context.seed.users[0]);
+            return abstain;
+        },
+    } });
+    assert.equal(seen[0].roles, undefined);
+    assert.deepEqual(seen[1], { ...users.response[0], name: "Updated" });
+});
+
+test("an incomplete or stale owner assignment cannot establish a benchmark caller", async () => {
+    const check = call("webhooks.list");
+    for (const override of [{ roles: [{ role: "WORKSPACE_OWN" }] }, { status: "INACTIVE" }, { roles: undefined }]) {
+        const missing = call("users.list", { response: [{ ...roster.response[0], ...override }] });
+        for (const earlier of [[], [roster]]) {
+            const rows = await collect([snapshot, ...earlier, missing, check], { model: { createClockifyEmulator: noTransport } });
+            assert.equal(rows.at(-1).results.transport, "actor-not-established");
+        }
+    }
+});
+
+test("the manager's grant uses an earlier confirmed entry owner even when the current reply is different", async () => {
+    const target = "5".padStart(24, "0");
+    const first = call("timeEntries.create", { role: "team_manager", status: 201,
+        response: { id: actor, userId: actor, timeInterval: {} } });
+    const entry = { id: project, userId: target, workspaceId, timeInterval: {} };
+    const read = call("timeEntries.get", { response: entry });
+    const edit = call("timeEntries.update", { role: "team_manager", entity: { subject: "other", managedUser: true },
+        response: { ...entry, userId: actor } });
+    for (const row of [edit, read]) row.request.path = row.request.path.replace("{timeEntryId}", entry.id);
+    const seen = [];
+    await collect([snapshot, first, read, edit], { model: {
+        createClockifyEmulator(options) {
+            if (options.scope.managedUser) seen.push(options.scope.userId);
+            return noTransport();
+        },
+    } });
+    assert.deepEqual(seen, [target]);
+});
+
+test("field setup verifies the saved definition and conflicting override reads veto their earlier shape", () => {
+    const owner = { ...snapshot, response: { ...snapshot.response, featureSubscriptionType: "TRIAL" } };
+    const id = "5".padStart(24, "0");
+    const body = { name: "Cost center", type: "TXT", entityType: "TIMEENTRY", required: false, status: "INACTIVE" };
+    const field = { ...body, id, workspaceId, onlyAdminCanEdit: false };
+    const create = call("customFields.createForWorkspace", { status: 201, response: field });
+    create.request.body = body;
+    const target = call("projects.get", { response: { workspaceId, id: project, public: true, archived: false } });
+    const patch = call("customFields.updateForProject", { response: field });
+    patch.request.path = patch.request.path.replace("{customFieldId}", id);
+    patch.request.body = { status: "VISIBLE", defaultValue: "Value" };
+    const read = call("customFields.listForProject", { response: [field] });
+    read.request.query = { "entity-type": "TIMEENTRY" };
+    const controls = (...rows) => [...fieldReceipts({ settings: { before: largeProfile }, rows }, actionFor)];
+    assert.deepEqual(controls(owner, create), []);
+    assert.deepEqual(controls(owner, roster, target, patch), []);
+    assert.deepEqual(controls(owner, roster, create, patch).map(row => row.index), [2]);
+    const [wrong] = controls(owner, roster, { ...create, response: { ...field, status: "VISIBLE" } });
+    assert.equal(wrong.status, null);
+    const receipts = controls(owner, roster, target, create, patch, read, { ...read, response: [] });
+    assert.deepEqual(receipts.map(receipt => receipt.status), [201, 200, 200, null]);
+    assert.equal(receipts.at(-1).shape, receipts.at(-2).shape);
+    assert.doesNotMatch(JSON.stringify(receipts), /Cost center|Value/);
+});
+
+async function compareBody(action, observed, predicted) {
+    const target = call(action, { response: observed });
+    target.request.path = target.request.path.replace("{timeEntryId}", project);
+    const rows = await collect([snapshot, roster, target], { model: {
+        createClockifyEmulator: () => ({ requests: [{ action, source }], fetch: async () =>
+            Response.json(predicted, { headers: { "X-Clockify-Emulator": "observed" } }) }),
+    } });
+    const check = rows.at(-1);
+    assert.equal(check.results.transport, true);
+    return check;
+}
+
+test("a correct GET status can conceal a different project or task duration", async () => {
+    const owner = call("workspaces.get", { response: { ...snapshot.response, featureSubscriptionType: "TRIAL" } });
+    const taskId = "4".padStart(24, "0");
+    const create = call("projects.create", { status: 201,
+        response: { id: project, workspaceId, public: true, name: "New", duration: "PT0S" } });
+    create.request.body = { name: "New", isPublic: true };
+    const add = call("tasks.create", { status: 201,
+        response: { id: taskId, projectId: project, status: "ACTIVE", name: "Testing", duration: "PT0S" } });
+    add.request.body = { name: "Testing" };
+    const projectTotal = call("projects.get", { response: { id: project, duration: "PT4M" } });
+    const taskTotal = call("tasks.get", { response: { id: taskId, projectId: project, duration: "PT1M" } });
+    taskTotal.request.path = taskTotal.request.path.replace("{taskId}", taskId);
+    const code = { headers: { "X-Clockify-Emulator": "observed" } };
+    let reply = { id: taskId, duration: "PT0S" };
+    const model = { createClockifyEmulator: () => {
+        const requests = [];
+        return { requests, fetch: async path => {
+            if (!path.endsWith(project) && !path.endsWith(taskId)) return noTransport().fetch();
+            const task = path.endsWith(taskId);
+            requests.push({ action: task ? "tasks.get" : "projects.get", source });
+            return Response.json(task ? reply : { id: project, duration: "PT0S" }, code);
+        } };
+    } };
+    const rows = await collect([owner, roster, create, add, projectTotal, taskTotal], { model });
+    for (const item of rows.slice(-2)) {
+        assert.equal(item.results.transport, true);
+        assert.equal(item.results.fields, false);
+        assert.deepEqual(item.differingFields, ["duration"]);
+    }
+    // A projected null does not erase a confirmed total. Replay with a transport
+    // that reads the last known task, without access to the current GET result.
+    const listed = call("tasks.list", { response: [{ ...add.response, duration: null }] });
+    const seeded = { createClockifyEmulator: ({ seed }) => {
+        const requests = [];
+        return { requests, fetch: async path => {
+            if (!path.endsWith(taskId)) return noTransport().fetch();
+            requests.push({ action: "tasks.get", source });
+            return Response.json(seed.tasks[0], code);
+        } };
+    } };
+    const projected = await collect([owner, roster, create, add, listed, { ...taskTotal, response: add.response }],
+        { model: seeded });
+    assert.equal(projected.at(-1).results.fields, true);
+    reply = { id: taskId, duration: null };
+    const hidden = await collect([owner, roster, create, add, { ...taskTotal,
+        response: { id: taskId, projectId: project, duration: null } }], { model });
+    assert.equal(hidden.at(-1).results.fields, true);
+    reply = { id: project, duration: "PT1M" };
+    const wrong = await collect([owner, roster, create, add, taskTotal], { model });
+    assert.deepEqual(wrong.at(-1).differingFields, ["id"]);
+    const unknown = await collect([owner, roster, projectTotal], { model });
+    assert.equal(typeof unknown.at(-1).results.fields, "string");
+    const masked = await collect([owner, roster, create, { ...projectTotal,
+        response: { id: project, duration: "redacted" } }], { model });
+    assert.equal(typeof masked.at(-1).results.fields, "string");
+});
+
+test("field agreement detects edits of the wrong target without comparing fresh IDs", async () => {
+    const wrong = "4".padStart(24, "0");
+    for (const action of ["timeEntries.update", "projects.update", "timeEntries.updateForUser"]) {
+        const observed = { id: project, billable: true };
+        const check = await compareBody(action, observed, { ...observed, id: wrong });
+        assert.equal(check.results.fields, false);
+        assert.deepEqual(check.differingFields, ["id"]);
+    }
+    const created = await compareBody("projects.create", { id: project, name: "sample" }, { id: wrong, name: "sample" });
+    assert.equal(created.results.fields, true);
+});
+
+test("field agreement consumes each matching list target once in either response order", async () => {
+    const first = { id: project, billable: false, name: "Test", workspaceId };
+    const second = { ...first, id: "4".padStart(24, "0") };
+    for (const action of ["scheduling.list", "customFields.listForWorkspace", "expenseCategories.list", "timeEntries.deleteMany"]) {
+        const wrap = list => action === "expenseCategories.list" ? { categories: list, count: 2 } : list;
+        const both = wrap([first, second]);
+        const repeated = wrap([first, first]);
+        assert.equal((await compareBody(action, both, wrap([second, first]))).results.fields, true);
+        assert.deepEqual((await compareBody(action, repeated, both)).differingFields, ["id"]);
+        assert.deepEqual((await compareBody(action, both, repeated)).differingFields, ["id"]);
+    }
+});
+
+test("the field benchmark checks the stored requirement and the prior list target, excluding fresh generated IDs", async () => {
+    const id = "5".padStart(24, "0");
+    const body = { name: "Internal label", type: "TXT", entityType: "TIMEENTRY", required: true,
+        onlyAdminCanEdit: false, status: "VISIBLE" };
+    const field = { ...body, id, workspaceId, required: false };
+    const create = call("customFields.createForWorkspace", { status: 201, response: field });
+    create.request.body = body;
+    const list = call("customFields.listForWorkspace", { response: [field] });
+    const seen = [];
+    const rows = await collect([snapshot, roster, create, list], { model: {
+        createClockifyEmulator({ seed }) {
+            const creating = !seed.customFields.length;
+            seen.push(seed.customFields.map(item => item.required));
+            const action = creating ? "customFields.createForWorkspace" : "customFields.listForWorkspace";
+            return { requests: [{ action, source }], fetch: async () => Response.json(
+                creating ? { ...field, id: "generated", required: true } : [{ ...field, id: "wrong" }],
+                { status: creating ? 201 : 200, headers: { "X-Clockify-Emulator": "observed" } },
+            ) };
+        },
+    } });
+    assert.deepEqual(seen, [[], [false]]);
+    assert.deepEqual(rows[2].differingFields, ["required"]);
+    assert.deepEqual(rows[3].differingFields, ["id"]);
+    assert.doesNotMatch(JSON.stringify(rows), /Internal label|generated/);
+});
+
+test("a delayed assignment list stays a disagreement and cannot erase a confirmed draft", async () => {
+    const item = { id: "4".padStart(24, "0"), projectId: project, workspaceId, userId: actor, hoursPerDay: 1 };
+    const create = call("scheduling.createRecurring", { status: 201, response: [item] });
+    const scan = call("scheduling.list", { response: [] });
+    const views = [];
+    const rows = await collect([snapshot, roster, create, scan, call("scheduling.list", { response: [item] })], { model: {
+        createClockifyEmulator({ seed }) {
+            views.push(seed.assignments.length);
+            if (!seed.assignments.length) return noTransport();
+            return { requests: [{ action: "scheduling.list", source }], fetch: async () =>
+                Response.json(seed.assignments, { headers: { "X-Clockify-Emulator": "observed" } }) };
+        },
+    } });
+    assert.deepEqual(views, [0, 1, 1]);
+    assert.deepEqual(rows[3].differingFields, ["length"]);
+    assert.deepEqual(rows[4].differingFields, []);
+});
+
+test("category lists check counts and saved names without seeding their own responses", async () => {
+    const category = { id: project, workspaceId, archived: false, name: "Mileage" };
+    const response = { count: 1, categories: [category] };
+    const page = call("expenseCategories.list", { response });
+    const seen = [];
+    const rows = await collect([snapshot, roster, page, page], { model: {
+        createClockifyEmulator({ seed }) {
+            seen.push(seed.expenseCategories.map(item => item.name));
+            const result = seen.length === 1 ? { ...response, count: 0 }
+                : { ...response, categories: [{ ...category, name: "Old name" }] };
+            return { requests: [{ action: "expenseCategories.list", source }], fetch: async () => Response.json(
+                result, { headers: { "X-Clockify-Emulator": "observed" } },
+            ) };
+        },
+    } });
+    assert.deepEqual(seen, [[], ["Mileage"]]);
+    assert.deepEqual(rows[2].differingFields, ["count"]);
+    assert.deepEqual(rows[3].differingFields, ["name"]);
+    assert.doesNotMatch(JSON.stringify(rows), /Mileage|Old name/);
+});
+
+test("invoice reads check paid, items and the payments page against prior evidence only", async () => {
+    const currencyId = "4".padStart(24, "0");
+    const workspace = call("workspaces.get", { response: {
+        ...snapshot.response, featureSubscriptionType: "TRIAL", currencies: [{ id: currencyId, code: "USD", isDefault: true }],
+    } });
+    const draft = { id: project, userId: actor, status: "UNSENT", amount: 0, paid: null, items: [] };
+    const read = call("invoices.get", { response: draft });
+    const payments = call("invoicePayments.list", { response: [], lastPage: true });
+    payments.request.query = { "page-size": "5" };
+    const seen = [];
+    const model = { createClockifyEmulator({ seed }) {
+        const requests = [], currencies = [{ id: "fixture" }];
+        return { workspace: { currencies }, requests, fetch: async path => {
+            if (path.endsWith("/items")) return noTransport().fetch();
+            assert.equal(currencies[0].id, currencyId);
+            seen.push(seed.invoices);
+            const list = path.includes("/payments?");
+            requests.push({ action: list ? "invoicePayments.list" : "invoices.get", source });
+            return Response.json(list ? [] : draft, { headers: { "X-Clockify-Emulator": "observed", "Last-Page": "true" } });
+        } };
+    } };
+    const withLine = { ...draft, paid: 0, items: [{ description: "Private item" }] };
+    const rows = await collect([workspace, roster, read, payments, call("invoiceItems.create"),
+        { ...read, response: withLine },
+        { ...payments, response: [{ amount: 1 }], lastPage: false }, read], { model });
+    assert.deepEqual(seen, [[], [draft], [{ id: project }], [withLine], [{ id: project }]]);
+    assert.equal(rows[2].results.fields, true);
+    assert.equal(rows[3].results.fields, true);
+    assert.deepEqual(rows[5].differingFields, ["paid", "items"]);
+    assert.deepEqual(rows[6].differingFields, ["payments", "Last-Page"]);
+    assert.doesNotMatch(JSON.stringify(rows), /Private item/);
+    const missing = await collect([snapshot, roster, read], { model: {
+        createClockifyEmulator: () => assert.fail("a default currency cannot fill an absent workspace receipt"),
+    } });
+    assert.equal(missing[2].results.transport, "transport-abstained");
+});
+
+test("an empty invoice filter needs a client created earlier in the same recording", async () => {
+    const workspace = call("workspaces.get", { response: { ...snapshot.response,
+        featureSubscriptionType: "TRIAL", currencies: [{ id: "4".padStart(24, "0"), code: "USD", isDefault: true }] } });
+    const client = call("clients.create", { status: 201, response: { id: project, name: "Drafts", workspaceId, archived: false } });
+    client.request.body = { name: "Drafts" };
+    const page = call("invoices.filter", { response: { total: 0, invoices: [] }, lastPage: true });
+    page.request.body = { clients: { contains: "CONTAINS", ids: [project], status: "ACTIVE" }, page: 1, pageSize: 1 };
+    const rows = await collect([workspace, roster, page, client, page], { model: {
+        createClockifyEmulator({ seed }) {
+            if (!seed.clients.length) return noTransport();
+            return { workspace: { currencies: [{}] }, requests: [{ action: "invoices.filter", source }],
+                fetch: async () => Response.json({ total: 2, invoices: [] }, {
+                    headers: { "X-Clockify-Emulator": "observed", "Last-Page": "true" },
+                }) };
+        },
+    } });
+    assert.equal(rows[2].results.transport, "transport-abstained");
+    assert.equal(rows[4].results.transport, true);
+    assert.deepEqual(rows[4].differingFields, ["total"]);
+});
+
+test("wire fields are checked even when HTTP matches, with no fabricated redacted values", async () => {
+    const create = call("projects.create", { status: 201,
+        response: { name: "secret fixture name", clientId: "redacted", archived: false, public: true } });
+    const model = {
+        createClockifyEmulator({ userId, seed, rateLimit }) {
+            assert.equal(userId, actor);
+            assert.deepEqual(seed.projects, []);
+            assert.equal(rateLimit, false);
+            return {
+                requests: [{ action: "projects.create", source }],
+                fetch: async () => Response.json({ name: "secret fixture name", archived: false, public: false, clientId: "" },
+                    { status: 201, headers: { "X-Clockify-Emulator": "observed" } }),
+            };
+        },
+    };
+    const rows = await collect([snapshot, roster, create], { model });
+    assert.equal(rows[2].results.transport, true);
+    assert.equal(rows[2].results.fields, false);
+    assert.deepEqual(rows[2].differingFields, ["public"]);
+    assert.equal(JSON.stringify(rows).includes("secret fixture name"), false);
+});
+
+test("only a verified pre-dispatch offset sets the timer replay clock", async () => {
+    const defaults = { recordedAt: "2026-12-14T07:09:00Z", start: "2026-12-14T07:10:00.000Z",
+        timerStart: "current", offset: 987, status: 201 };
+    async function replay(overrides) {
+        const { recordedAt, start, timerStart, offset, status } = { ...defaults, ...overrides };
+        const row = call("timeEntries.create", {
+            entity: { mode: "timer", timerStart, subject: "self", project: true, task: true, tag: true,
+                taskStatus: "ACTIVE", visibility: "public", archived: false, approved: false, locked: false },
+            observed: { startOffsetMs: offset, unrelated: "not a request fact" },
+            status, code: status === 403 ? 4030 : null, response: { marker: "current reply " + status },
+        });
+        row.request.body = { start, description: "Planning", projectId: project, taskId: "4".padStart(24, "0"),
+            tagIds: ["5".padStart(24, "0")], ...overrides.body };
+        const decisions = [], clocks = [];
+        const results = await collect([snapshot, roster, row], { recordedAt, model: {
+            predictClockifyResponse(action, context) {
+                decisions.push({ action, context });
+                return accepted;
+            },
+            createClockifyEmulator(context) {
+                clocks.push(context);
+                return noTransport();
+            },
+        } });
+        return { results: results[2].results, decisions, clocks };
+    }
+    const start = await replay({});
+    const refusal = await replay({ status: 403 });
+    assert.equal(start.results.http, true);
+    assert.equal(refusal.results.http, false);
+    assert.deepEqual(start.decisions, refusal.decisions);
+    assert.deepEqual(start.clocks, refusal.clocks);
+    assert.equal(start.clocks[0].now, "2026-12-14T07:10:00.987Z");
+    assert.equal(start.decisions[0].context.entity.timerStart, "current");
+    assert.doesNotMatch(JSON.stringify(start), /startOffsetMs|not a request fact|current reply/);
+    const earlier = await replay({ timerStart: "backdated", start: "2026-12-14T07:08:55Z", offset: 65987 });
+    assert.equal(earlier.clocks[0].now, start.clocks[0].now);
+    assert.equal(earlier.decisions[0].context.entity.timerStart, "backdated");
+    for (const invalid of [
+        { offset: undefined }, { offset: 1000 }, { offset: 10.5 }, { offset: -1 }, { offset: 65100 },
+        { timerStart: "backdated", offset: 64999 }, { timerStart: "backdated", offset: 66000 },
+        { recordedAt: undefined }, { recordedAt: "2026-12-14T07:10:01Z" }, { start: "invalid" },
+        { body: { tagIds: [] } }, { body: { taskId: undefined } }, { body: { end: "2026-12-14T07:11:01Z" } },
+    ]) {
+        const { results, decisions, clocks } = await replay(invalid);
+        assert.equal(results.http, "missing-or-conflicting-request-facts");
+        assert.deepEqual(decisions, []);
+        assert.deepEqual(clocks, []);
+    }
+});
+
+test("an entity annotation cannot admit nested tasks or override an assignment known before the write", async () => {
+    const task = "4".padStart(24, "0");
+    const nested = call("projects.create", { entity: {} });
+    nested.request.body = { name: "Parent", isPublic: true, tasks: [{ name: "Nested" }] };
+    const assigned = call("tasks.create", { entity: { managed: true }, status: 201,
+        // This redacted response omits the requested assignee.
+        response: { id: task, projectId: project, status: "ACTIVE", userGroupIds: [] } });
+    assigned.request.body = { name: "Assigned", assigneeIds: [actor] };
+    const linked = call("timeEntries.create", { entity: { mode: "manual", taskStatus: "ACTIVE" } });
+    linked.request.body = { start: "2026-12-14T07:00:00Z", end: "2026-12-14T07:01:00Z", projectId: project, taskId: task };
+    const rows = await collect([snapshot, roster, nested, assigned, linked], {
+        model: { predictClockifyResponse: () => assert.fail("unexpected bare permission") },
+    });
+    assert.equal(rows.length, 5);
+    for (const row of rows.slice(2)) {
+        assert.equal(row.results.support, "missing-or-conflicting-request-facts");
+        assert.equal(row.results.transport, "missing-or-conflicting-request-facts");
+    }
+});
+
+test("only verified compact receipts opt in to replay across entity, wire and transport predictions", async () => {
+    const label = compactRun.rows[0].settings;
+    const compact = compactRun.settings[label];
+    const actorSettings = { ...compact, onlyAdminsSeeAllTimeEntries: true };
+    const actorRead = call("workspaces.get", { role: "member", response: {
+        id: workspaceId, featureSubscriptionType: "TRIAL", workspaceSettings: actorSettings,
+    } });
+    const list = call("projects.list");
+    const rows = [snapshot, roster, { ...list, entity: {} }, list, actorRead, { ...list, role: "member" },
+        { ...actorRead, response: { ...actorRead.response, workspaceSettings: { ...actorSettings, timeOff: { active: false } } } },
+        { ...list, role: "member" }].map(row => ({ ...row, settings: label }));
+    const seen = [];
+    const note = (route, context) => {
+        seen.push([route, context.recordedSettings, context.settings.onlyAdminsSeeAllTimeEntries]);
+        return abstain;
+    };
+    const model = {
+        predictClockifyRequest(request, context) {
+            return request.path.endsWith("/projects") ? note("request", context) : abstain;
+        },
+        predictClockifyResponse: (_, context) => note("entity", context),
+        createClockifyEmulator(context) { note("transport", context); return noTransport(); },
+    };
+    for (const settings of [compact, { ...compact, forceTags: true }, largeProfile]) {
+        const run = { schemaVersion: compactRun.schemaVersion, rows, settings: { [label]: settings } };
+        // The incoming GET carries the response whose profile we are testing.
+        rows[0] = { ...rows[0], response: { ...rows[0].response, workspaceSettings: settings } };
+        seen.length = 0;
+        await Array.fromAsync(compareRecording({ run, model, actionFor }));
+        if (settings !== compact) {
+            assert.ok(seen.length && seen.every(([, marker]) => marker === undefined));
+            continue;
+        }
+        assert.deepEqual(seen, [
+            ["entity", "0.11", false], ["transport", "0.11", false],
+            ["request", "0.11", false], ["transport", "0.11", false],
+            ["request", "0.11", true], ["request", undefined, true],
+        ]);
+    }
+});
+
+test("only prior caller settings from this workspace and profile adjust actor-specific flags", async () => {
+    const role = "team_manager";
+    const seen = [];
+    const check = call("projects.list", { role });
+    const effective = { ...largeProfile, setting1: false };
+    const caller = (workspaceSettings = effective, id = workspaceId) =>
+        call("workspaces.get", { role, response: { id, featureSubscriptionType: "TRIAL", workspaceSettings } });
+    await collect([snapshot, check, caller(), check, { ...check, role: "member" }, snapshot, check,
+        caller({ setting1: false }), check, caller(effective, project), check, caller(), check,
+        updatedSnapshot, { ...check, settings: "after" }, snapshot, check],
+    { model: {
+        predictClockifyRequest(request, context) {
+            if (request.path.endsWith("/projects")) seen.push(context.settings.setting1);
+            if (context.role === role && !request.path.endsWith("/projects")) seen.push("prior:" + context.settings.setting1);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen, [true, "prior:true", false, true, false, "prior:false", true,
+        "prior:true", true, "prior:true", false, true, true]);
+});
+
+test("a sparse report list never supplies ownership and never erases a confirmed creator", async () => {
+    const sparse = { id: project, name: "Synthetic", type: "SUMMARY", isPublic: false,
+        visibleToUsers: [], visibleToUserGroups: [] };
+    const list = call("sharedReports.list", { response: { count: 1, reports: [sparse] } });
+    const create = call("sharedReports.create", { response: {
+        ...sparse, workspaceId, userId: actor, visibleToUsers: null, visibleToUserGroups: null,
+    } });
+    create.request.body = { isPublic: false };
+    const seen = [];
+    await collect([snapshot, list, create, list, call("sharedReports.delete", { status: 204 }), list], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, context) {
+            seen.push([context.userId, context.seed.sharedReports.map((r) => r.userId)]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen, [[undefined, []], [undefined, []], [actor, [actor]], [actor, [actor]], [actor, []]]);
+});
+
+test("a successful group receipt with an unexpected member fails the field comparison", async () => {
+    const create = call("userGroups.create", { status: 201, response: { workspaceId, userIds: [] } });
+    const rows = await collect([snapshot, roster, create], { model: {
+        createClockifyEmulator: () => ({
+            requests: [{ action: "userGroups.create", source }],
+            fetch: async () => Response.json({ workspaceId, userIds: [actor] },
+                { status: 201, headers: { "X-Clockify-Emulator": "observed" } }),
+        }),
+    } });
+    assert.equal(rows[2].results.transport, true);
+    assert.equal(rows[2].results.fields, false);
+    assert.deepEqual(rows[2].differingFields, ["userIds"]);
+});
+
+test("the wire input distinguishes private creation from project defaults and detects contradictory labels", async () => {
+    const create = (body, entity = {}) => {
+        const row = call("projects.create", { status: 201, entity });
+        row.request.body = { name: "Synthetic", ...body };
+        return row;
+    };
+    const seen = [];
+    const rows = await collect([snapshot, create({}), create({ isPublic: false }), create({ isPublic: true }),
+        create({ isPublic: true }, { usesProjectDefault: true })], { model: {
+        predictClockifyResponse(action, context) {
+            seen.push(context.entity);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen, [{ usesProjectDefault: true }, { visibility: "private" }, {}]);
+    assert.equal(rows.at(-1).results.http, "missing-or-conflicting-request-facts");
+});
+
+test("explicit request facts include required fields and reject contradictions or injected answers", async () => {
+    const create = call("timeEntries.create", { settings: "after", entity: { subject: "self" }, status: 400, code: 501 });
+    create.request.body = { start: "2026-01-01T00:00:00Z", end: "2026-01-01T00:01:00Z" };
+    const seen = [];
+    const rows = await collect([updatedSnapshot, create,
+        { ...create, entity: { description: true } }, { ...create, entity: { mode: "timer" } },
+        { ...create, entity: { observed: "expected failure" } },
+    ], { model: { predictClockifyResponse(action, context) {
+        seen.push(context.entity);
+        return reply("restricted", 400, 501);
+    } } });
+    assert.deepEqual(seen, [{ subject: "self", mode: "manual", description: false }]);
+    assert.equal(rows[1].results.http, true);
+    assert.equal(rows[1].results.support, "ambiguous-observation");
+    for (const row of rows.slice(2)) assert.equal(row.results.http, "missing-or-conflicting-request-facts");
+});
+
+function recordedExpense() {
+    const categoryId = "4".padStart(24, "0");
+    const body = { amount: 1, billable: false, categoryId, userId: actor, date: "2026-12-16T11:50:00Z" };
+    const dto = { id: "5".padStart(24, "0"), workspaceId, userId: actor, date: body.date, locked: false,
+        billable: false, fileId: null, projectId: null, taskId: null };
+    const category = call("expenseCategories.create", { status: 201,
+        response: { id: categoryId, name: "Travel", archived: false, workspaceId } });
+    category.request.body = { name: "Travel" };
+    const create = call("expenses.create", { status: 201, response: dto });
+    create.request.body = body;
+    const read = call("expenses.get", { response: dto });
+    const update = call("expenses.update", { response: dto, entity: {
+        subject: "self", billable: false, locked: false, project: false,
+    } });
+    update.request.body = { ...body, changeFields: "NOTES" };
+    for (const row of [update, read]) row.request.path = row.request.path.replace("{expenseId}", dto.id);
+    return { category, create, read, update };
+}
+
+test("redacted expense forms supply permission facts and never reach the scored transport", async () => {
+    const { category, create, read, update } = recordedExpense();
+    const sparse = structuredClone(read);
+    delete sparse.response.billable;
+    const changed = { ...read, response: { ...read.response, locked: true } };
+    const permissions = [], targets = [];
+    const rows = await collect([snapshot, roster, category, create, sparse, update, changed], {
+        settings: { ...largeProfile, lockTimeEntries: null, automaticLock: null },
+        model: {
+            predictClockifyResponse(action, context) {
+                permissions.push([action, context.entity]);
+                return action === "expenses.create" ? accepted : reply("supported", 200);
+            },
+            createClockifyEmulator({ seed }) {
+                return { requests: [{ action: "expenses.get", source }], async fetch(path, init) {
+                    if (path.endsWith("/categories")) return noTransport().fetch(path, init);
+                    assert.equal(init.method, "GET");
+                    assert.equal(init.body, undefined);
+                    const [target] = seed.expenses;
+                    targets.push(target);
+                    return Response.json(target, { headers: { "X-Clockify-Emulator": "observed" } });
+                } };
+            },
+        },
+    });
+    assert.deepEqual(permissions, [
+        ["expenses.create", { subject: "self", project: false, billable: false }],
+        ["expenses.update", update.entity],
+    ]);
+    for (const row of [rows[3], rows[5]]) {
+        assert.equal(row.results.http, true);
+        assert.equal(row.results.transport, "expense-form-redacted");
+        assert.equal(row.results.fields, "expense-form-redacted");
+    }
+    const expected = { ...read.response, categoryId: category.response.id, quantity: 1 };
+    assert.deepEqual(targets, [expected, expected]);
+    assert.equal(rows[4].results.fields, true);
+    assert.equal(rows[6].results.fields, false);
+    assert.deepEqual(rows[6].differingFields, ["locked"]);
+});
+
+test("expense reads never inherit a failed creation, an unseen field or a different target's inputs", async () => {
+    const { category, create, read } = recordedExpense();
+    const failed = { ...create, status: 403 };
+    const mismatch = { ...read, response: { ...read.response, date: "2026-12-01T00:00:00Z" } };
+    const earlier = [];
+    await collect([snapshot, roster, category, failed, read, read, create, mismatch, read], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, { seed }) {
+            if (request.path === read.request.path) earlier.push(seed.expenses[0]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(earlier, [undefined, read.response,
+        { ...read.response, categoryId: category.response.id, quantity: 1 }, mismatch.response]);
+});
+
+test("recorded expense transport requires an earlier roster entry for the target", async () => {
+    const { category, create, read } = recordedExpense();
+    const missing = "9".padStart(24, "0");
+    create.request.body.userId = missing;
+    create.response = { ...create.response, userId: missing };
+    read.response = create.response;
+    const rows = await collect([snapshot, roster, category, create, read], { model: {
+        createClockifyEmulator: () => ({ fetch(path) {
+            assert.equal(path, category.request.path);
+            return noTransport().fetch(path);
+        } }),
+    } });
+    assert.equal(rows.at(-1).results.transport, "transport-abstained");
+});
+
+test("a masked timer read preserves a proven blank and a later edit supersedes it", async () => {
+    const start = "2026-01-01T00:00:00Z";
+    const timer = { id: "4".padStart(24, "0"), userId: actor, workspaceId, description: null,
+        timeInterval: { start, end: null } };
+    const create = call("timeEntries.create", { status: 201, response: timer });
+    create.request.body = { start };
+    const read = call("timeEntries.listForUser", { lastPage: true, response: [{ ...timer, description: "Example" }] });
+    read.request.query = { "in-progress": "true" };
+    const stop = call("timeEntries.updateForUser", { status: 400, code: 501 });
+    stop.request.body = { end: "2026-01-01T01:00:00Z" };
+    const update = call("timeEntries.update", { response: { ...timer, description: "edited" } });
+    update.request.path = update.request.path.replace("{timeEntryId}", timer.id);
+    update.request.body = { start, description: "edited" };
+    const observed = [];
+    await collect([snapshot, create, read, stop, update, stop, read, stop], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, context) {
+            if (request.method === "PATCH") observed.push(context.seed.entries[0].description);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(observed, [null, "edited", "Example"]);
+});
+
+test("an immediate stale list after a confirmed bulk delete cannot resurrect its targets", async () => {
+    const entries = [4, 5].map(n => ({ id: String(n).padStart(24, "0"), userId: actor, workspaceId,
+        timeInterval: { start: "2026-01-01T00:00:00Z", end: "2026-01-01T01:00:00Z" } }));
+    const list = call("timeEntries.listForUser", { response: entries });
+    const remove = call("timeEntries.deleteMany", { response: entries });
+    remove.request.query = { "time-entry-ids": entries.map(entry => entry.id) };
+    const seen = [];
+    const rows = await collect([snapshot, roster, list, remove, list, list], { model: {
+        createClockifyEmulator: () => ({
+            requests: [{ action: "timeEntries.deleteMany", source }],
+            fetch: async (url, options) => options.method === "DELETE" ?
+                Response.json([...entries].reverse(), { headers: { "X-Clockify-Emulator": "observed" } }) :
+                noTransport().fetch(url, options),
+        }),
+        predictClockifyRequest(request, { seed }) {
+            seen.push(seed.entries.length);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seen, [0, 0, 2, 0, 0]);
+    assert.equal(rows[3].results.fields, true);
+});
+
+test("dated weekly requests check wire eligibility separately from permission, even with an explicit entity", async () => {
+    const weekly = call("reports.weekly", { entity: { subject: "self" } });
+    weekly.request.body = { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-11T23:59:59.999Z" };
+    const day = structuredClone(weekly);
+    day.request.body.dateRangeEnd = "2026-01-05T23:59:59.999Z";
+    day.status = 400;
+    const supported = reply("supported", 200);
+    const seen = [];
+    const records = await collect([snapshot, roster, day, weekly], { model: {
+        createClockifyEmulator: noTransport, predictClockifyResponse: () => supported,
+        predictClockifyRequest(request) {
+            if (request.method !== "POST") return abstain;
+            seen.push(request.body.dateRangeEnd);
+            return seen.length === 1 ? abstain : supported;
+        },
+    } });
+    assert.deepEqual(seen, [day.request.body.dateRangeEnd, weekly.request.body.dateRangeEnd]);
+    assert.equal(records[2].permission.status, "supported");
+    assert.equal(records[2].results.http, "weekly-request-not-modeled");
+    assert.equal(records[2].results.support, "ambiguous-observation");
+    assert.equal(records[3].results.http, true);
+    assert.equal(records[3].results.support, true);
+    const [, missing] = await collect([snapshot, { ...weekly, entity: { subject: "other" } }], {
+        model: { predictClockifyResponse: () => supported },
+    });
+    assert.equal(missing.results.http, "weekly-actor-not-established");
+    assert.equal(missing.results.support, true);
+});
+
+test("report field checks catch leaked amounts and daily drift despite matching HTTP and totals", async () => {
+    const workspace = structuredClone(snapshot);
+    workspace.response.currencies = [{ code: "USD", isDefault: true }];
+    const users = structuredClone(roster);
+    users.response[0].status = "ACTIVE";
+    const request = call("reports.weekly", { entity: { subject: "self" } });
+    request.request.body = { amountShown: "HIDE_AMOUNT", users: { ids: [actor], contains: "CONTAINS" } };
+    request.response = {
+        totals: [{ _id: "redacted", totalTime: 60, entriesCount: 1, amounts: [] }],
+        groupOne: [{ _id: actor, duration: 60, amounts: [], children: [{ duration: 60 }] }],
+        totalsByDay: [{ date: "2026-12-01", duration: 60 }],
+    };
+    const normal = structuredClone(request.response);
+    delete normal.totals[0]._id;
+    const wrong = structuredClone(normal);
+    wrong.groupOne[0].amount = 0;
+    wrong.totalsByDay[0].duration = 0;
+    const replies = [normal, wrong];
+    const rows = await collect([workspace, users, request, request, snapshot, users, request], { model: {
+        predictClockifyResponse: () => reply("supported", 200),
+        createClockifyEmulator: () => ({
+            requests: [{ action: "reports.weekly", source }],
+            fetch: async (path) => path.endsWith("/reports/weekly") ?
+                Response.json(replies.shift(), { headers: { "X-Clockify-Emulator": "observed" } }) : noTransport().fetch(),
+        }),
+    } });
+    assert.equal(rows[2].results.fields, true);
+    assert.equal(rows[3].results.transport, true);
+    assert.equal(rows[3].results.fields, false);
+    assert.deepEqual(rows[3].differingFields, ["groupOne", "totalsByDay"]);
+    assert.equal(rows[6].results.transport, "transport-abstained");
+    const card = scorecard();
+    const counter = card.recording({ cassette: training, feature: "capabilities", calls: rows.length });
+    rows.forEach(row => counter.append(row));
+    counter.finish();
+    assert.deepEqual(card.result.reportFields.training["reports.weekly"], { compared: 2, matched: 1 });
+    assert.equal(card.result.totals.fields.compared, 2);
+    const template = "<!-- emulator-agreement:start -->\n<!-- emulator-agreement:end -->";
+    const rendered = updateDocumentation(template, { ...card.result, supplemental: {
+        manifest: { records: {} }, campaign: { deferred: 0 }, differential: { checked: 0, skipped: 0 },
+        fixtures: [], replayExamples: [],
+    } });
+    assert.match(rendered, /Training pool \| — \| — \| 1\/2 \(50\.00%\)/);
+});
+
+test("an unconfirmed success and an unexplained 400 or 401 give no permission verdict", () => {
+    const refusal = { status: 400, code: 501, observed: "required-description" };
+    assert.equal(observedSupport("timeEntries.create", refusal), "restricted");
+    assert.equal(observedSupport("projects.create", refusal), undefined);
+    assert.equal(observedSupport("projects.list", { status: 200, case: "core-unconfirmed" }), undefined);
+    assert.equal(observedSupport("reports.detailed", { status: 200, case: "unconfirmed-report",
+        observed: "seconds-0-billable-0-usd-unavailable" }), undefined);
+    assert.equal(observedSupport("reports.weekly", { status: 200, case: "request-unverified-weekly" }), undefined);
+    const audit = call("auditLogReport.search", { status: 401, observed: "plan-feature-unavailable" });
+    const credential = { ...snapshot, case: "audit-credential-control" };
+    assert.equal(observedSupport("auditLogReport.search", audit), undefined);
+    assert.equal(observedSupport("auditLogReport.search", audit, { ...credential, role: "member" }), undefined);
+    assert.equal(observedSupport("auditLogReport.search", audit, credential), "restricted");
+});
+
+test("documented restrictions count toward support without inventing a status or numeric code", async () => {
+    const file = "spec/evidence/capability-plans.json";
+    const result = { ...reply("restricted", null), source: file + "#/actions/auditLogReport.search" };
+    checkProvenance(new Map(), { sources: [] }, [file])(result);
+    const audit = call("auditLogReport.search", { status: 401, entity: {}, observed: "plan-feature-unavailable" });
+    const [, row] = await collect([{ ...snapshot, case: "audit-credential-control" }, audit], {
+        model: { predictClockifyResponse: () => result },
+    });
+    assert.equal(row.results.http, "no-http-prediction");
+    assert.equal(row.results.support, true);
+    assert.equal(row.results.code, "no-observed-code");
+});
+
+test("recording errors never echo arbitrary wire values", async () => {
+    for (const overrides of [{ code: "private" }, { status: "private" }, { request: { path: "/private" } }]) {
+        await assert.rejects(collect([snapshot, call("projects.list", overrides)]), {
+            message: "invalid or unredacted recording row",
+        });
+    }
+});
+
+test("validation inputs cannot enter the trusted source set through relabeling or an indirect prediction", () => {
+    const primary = { cassette: training, feature: "capabilities", sha256: "digest", calls: 3 };
+    const records = new Map([[training, primary]]);
+    const certify = (file, sha256 = "digest") => checkProvenance(records, { sources: [{ file, sha256 }] });
+    const check = certify(training);
+    check(accepted);
+    const deletion = { ...accepted, http: 204, entryReceiptSource: training + "#rows/0" };
+    check(deletion);
+    for (const entryReceiptSource of [source, training + "#rows/2", folder + "other.json#rows/0"]) {
+        assert.throws(() => check({ ...deletion, entryReceiptSource }), /precede/);
+    }
+    assert.throws(() => certify(training, "changed"), /changed/);
+    const partial = folder + "capabilities-sweep-1.json";
+    records.set(partial, { ...primary, cassette: partial, feature: "capabilities-incomplete" });
+    assert.equal(partition(records.get(partial)), "interrupted");
+    assert.throws(() => certify(partial), /held-out/);
+    assert.throws(() => check({ ...accepted, source: training + "#rows/3" }), /invalid/);
+    assert.throws(() => check({ ...abstain, http: 200 }), /invalid/);
+    for (const [file, feature] of [
+        ["capabilities-validation-incomplete-1", "capabilities"],
+        ["renamed-1", "capabilities-validation-mismatch"],
+        ["capabilities-sweep-holdout-a-1", "capabilities"],
+        ["reports-measures-subjects-verify-1", "reports"],
+    ]) {
+        const cassette = folder + file + ".json";
+        const run = { ...primary, cassette, feature };
+        records.set(cassette, run);
+        assert.equal(partition(run), "heldOut");
+        assert.throws(() => certify(cassette), /held-out/);
+        assert.throws(() => checkProvenance(records, { sources: [] }, [], [cassette]), /withheld/);
+        assert.throws(() => check({ ...accepted, source: cassette + "#rows/0" }), /withheld/);
+        assert.throws(() => check({ ...deletion, entryReceiptSource: cassette + "#rows/0" }), /precede/);
+    }
+});
+
+test("the report counts attempts once, exposes both differences and gaps, and fails when stale", async () => {
+    const card = scorecard();
+    const cassette = folder + "capabilities-validation-1.json";
+    const counter = card.recording({ cassette, feature: "capabilities-validation", calls: 3 });
+    const rows = await collect([snapshot, call("projects.create", { entity: {}, status: 403 }),
+        call("projects.create", { entity: {}, status: 201 })], {
+        model: { predictClockifyResponse: () => accepted },
+    });
+    counter.append(rows[0]);
+    assert.throws(() => counter.finish(), /omitted/);
+    assert.throws(() => counter.append(rows[0]), /duplicated/);
+    for (const row of rows.slice(1)) counter.append(row);
+    counter.finish();
+    const report = JSON.parse(renderJson(card.result));
+    assert.equal(report.totals.rows, 3);
+    assert.equal(report.byAction["workspaces.get"].rows, 1);
+    assert.equal(report.byAction["workspaces.get"].http.compared, 0);
+    assert.deepEqual(report.byAction["projects.create"].http, { compared: 2, matched: 1 });
+    assert.deepEqual(report.cohorts.heldOut.http, { compared: 2, matched: 1 });
+    assert.equal(report.cohorts.training.rows, 0);
+    assert.deepEqual(report.differences.http, [cassette + "#rows/1"]);
+    assert.equal(report.omitted.http["no-prior-workspace-snapshot"].count, 1);
+    assert.equal(report.recordings.length, 1);
+    report.supplemental = { manifest: { records: { "live-success": 1 } }, campaign: { deferred: 0 },
+        differential: { checked: 0, skipped: 0 },
+        fixtures: [], replayExamples: [] };
+    const text = "intro\n<!-- emulator-agreement:start -->\n<!-- emulator-agreement:end -->\nend";
+    const rendered = updateDocumentation(text, report);
+    assert.match(rendered, /2\/3 \(66\.67%\).*1\/2 \(50\.00%\)/);
+    assert.match(rendered, /1 had no HTTP prediction/);
+    assert.ok(rendered.includes("| No earlier workspace read | 1 | [Row 0](../" + cassette + ") |"));
+    assert.match(rendered, /\x60projects\.create\x60 \| 2 \| 2\/2 \(100\.00%\) \| 1\/2 \(50\.00%\)/);
+    assert.match(rendered, /\x60workspaces\.get\x60 \| 1 \| 0\/1 \(0\.00%\) \| —/);
+    assert.match(rendered, /Disagreements affected 1 HTTP/);
+    assert.match(rendered, /projects\.create.*403.*201.*http, support/);
+    assert.ok(rendered.includes("[Row 1](../" + cassette + ")"));
+    assert.equal(updateDocumentation(rendered, report), rendered);
+    checkFiles([["docs", rendered]], () => rendered);
+    assert.throws(() => checkFiles([["docs", rendered]], () => text), /stale/);
+    const timing = { compared: 1, compatible: 1 };
+    const calibrated = updateDocumentation(text, { ...report, visibilitySources: [folder + "timed.json"], visibility: {
+        clients: { creates: 1, misses: 0, reads: 1, firstReceiptMinMs: 10, firstReceiptMaxMs: 10,
+            immediate: timing, upperBound: timing },
+    } });
+    assert.ok(calibrated.includes("](../" + folder + "timed.json)"));
+    assert.match(calibrated, /each lower bound is zero/);
+
+    // A first stale reply, followed by a current one. The request and
+    // receipt may straddle a change, but they are one read in the report.
+    const totalVisibility = {};
+    const deleted = { resource: "tasks", operation: "delete", linked: true };
+    const never = { dispatched: false, received: false };
+    const always = { dispatched: true, received: true };
+    recordTotalVisibility(totalVisibility, new Map([
+        [4, { ...deleted, elapsedMs: 42, current: false, immediate: never, upperBound: always }],
+        [5, { ...deleted, elapsedMs: 251, current: true, immediate: always,
+            upperBound: { dispatched: false, received: true } }],
+    ]));
+    const aggregate = updateDocumentation(text, { ...report, totalVisibility, totalSources: [folder + "totals.json"] });
+    assert.ok(aggregate.includes("](../" + folder + "totals.json)"));
+    assert.ok(aggregate.includes("| tasks | Task | DELETE | 1 | 2 | 1 | 251–251 ms | 1/2 (50.00%) | 2/2 (100.00%) |"));
+    assert.equal(totalVisibility["tasks/delete/linked"].upperBound.atDispatch, 1);
+    assert.equal(totalVisibility["tasks/delete/linked"].upperBound.atReceipt, 2);
+});
+
+test("the scorecard retains every disagreement, with one example per response pattern", () => {
+    const card = scorecard();
+    const run = card.recording({ cassette: training, feature: "capabilities", calls: 8 });
+    for (let index = 0; index < 8; index++) {
+        run.append({ index, kind: "request", role: "owner", action: "projects.update", http: 200,
+            differingFields: index ? ["duration"] : ["archived"], predicted: { http: 200 },
+            results: { http: true, support: true, code: "absent", transport: true, fields: false } });
+    }
+    run.finish();
+    const report = JSON.parse(renderJson(card.result));
+    assert.equal(report.differences.fields.length, 8);
+    assert.deepEqual(report.byAction["projects.update"].fields, { compared: 8, matched: 0 });
+    assert.deepEqual(report.byAction["projects.update"].transport, { compared: 8, matched: 8 });
+    assert.equal(report.differences.fields.at(-1), training + "#rows/7");
+    assert.deepEqual(report.disagreements.map(({ fields, count }) => [fields, count]), [[["archived"], 1], [["duration"], 7]]);
+});
+
+test("five held-out profiles include manager, audit, interrupted and disputed attempts only as scored rows", () => {
+    const card = scorecard();
+    const records = new Map();
+    for (const label of ["a", "b", "c", "d", "e"]) {
+        for (const [section, suffix] of [["sweep", ""], ["sweep", "-manager-all"], ["audit", "-member"],
+            ["sweep", "-entries"], ["sweep", "-field-link"]]) {
+            const cassette = folder + "capabilities-validation-" + section + "-holdout-" + label + suffix + "-123.json";
+            const state = suffix === "-entries" ? "-incomplete" : suffix === "-field-link" ? "-mismatch" : "";
+            const record = { cassette, feature: "capabilities-validation" + state, calls: 1, sha256: "digest" };
+            records.set(cassette, record);
+            assert.throws(() => checkProvenance(records, { sources: [{ file: cassette, sha256: "digest" }] }), /held-out/);
+            const group = card.recording(record);
+            group.append({ role: "member", kind: "entity", index: 0, http: 403,
+                results: { http: true, support: true, code: true, transport: true, fields: "no-write" } });
+            group.finish();
+        }
+    }
+    const { holdoutProfiles, cohorts } = card.result;
+    assert.equal(cohorts.training.rows, 0);
+    assert.equal(cohorts.heldOut.rows, 25);
+    assert.equal(Object.keys(holdoutProfiles).length, 5);
+    assert.equal(holdoutProfiles["holdout-e"].rows, 5);
+    assert.equal(holdoutProfiles["holdout-a"].disagreements, 1);
+    assert.equal(holdoutProfiles["holdout-b"].incomplete, 1);
+});
+
+test("timing calibration requires all completed timing recordings and refuses interrupted ones", () => {
+    const file = folder + "testkit-timing-run-123.json";
+    const record = { feature: "testkit-timing", cassette: file, sha256: "digest" };
+    const registry = new Map([[file, record]]);
+    const evidence = { sources: [], timing: [{ file, sha256: "digest" }] };
+    checkProvenance(registry, evidence);
+    assert.throws(() => checkProvenance(registry, { sources: [] }), /unaccounted/);
+    assert.throws(() => checkProvenance(registry, { ...evidence, sources: evidence.timing }), /held-out/);
+    registry.set(file, { ...record, feature: "testkit-timing-incomplete" });
+    assert.throws(() => checkProvenance(registry, evidence), /timing source/);
+});
+
+test("the timing experiment independently queries both clocks at dispatch and receipt, including misses", async () => {
+    const post = call("projects.create", { case: "visibility-create", status: 201, response: { id: project },
+        observed: { sentMs: 10, receivedMs: 20 } });
+    post.request.body = { name: "transient name", isPublic: true };
+    const miss = call("projects.get", { case: "visibility-read", status: 404, observed: { sentMs: 26, receivedMs: 42 } });
+    const get = call("projects.get", { case: "visibility-read", response: { id: project },
+        observed: { sentMs: 55, receivedMs: 60 } });
+    const run = { feature: "testkit-timing", rows: [snapshot, post, miss, get], settings: { before: largeProfile } };
+    const observed = [];
+    const fake = { createClockifyEmulator(options) {
+        assert.equal(options.role, "owner");
+        assert.equal(options.rateLimit, false);
+        assert.equal(options.recordedSettings, undefined);
+        let clock = 1_000;
+        const measured = options.readAfterWrite === "upper-bound";
+        return {
+            now: () => clock, async advance(ms) { clock += ms; },
+            async fetch(path, request) {
+                if (request?.method === "POST") {
+                    assert.equal(clock, 1_020);
+                    return Response.json({ id: "local" }, { status: 201 });
+                }
+                assert.equal(path, post.request.path + "/local");
+                observed.push([measured, clock]);
+                return measured && clock < 1_060 ? Response.json({ code: 501 }, { status: 400 }) :
+                    Response.json({ id: "local" });
+            },
+        };
+    } };
+    const times = await visibilityTrial(fake, run, actionFor);
+    const report = {};
+    recordVisibility(report, times);
+    assert.deepEqual(observed.filter(([calibrated]) => calibrated).map(([, time]) => time), [1026, 1042, 1055, 1060]);
+    assert.equal(report.projects.creates, 1);
+    assert.equal(report.projects.misses, 1);
+    assert.equal(report.projects.firstReceiptMaxMs, 40);
+    assert.equal(report.projects.immediate.compatible, 1);
+    assert.equal(report.projects.upperBound.compatible, 2);
+    assert.equal(report.projects.upperBound.atDispatch, 1);
+    assert.equal(report.projects.upperBound.atReceipt, 2);
+    assert.equal(JSON.stringify([...times]).includes("transient name"), false);
+});
+
+test("both visibility simulations use the prior compact workspace recording, never the built-in default", async () => {
+    const settings = compactRun.rows[0].settings;
+    const post = call("projects.create", { settings, case: "visibility-create", status: 201, response: { id: project },
+        observed: { sentMs: 10, receivedMs: 20 } });
+    const get = call("projects.get", { settings, case: "visibility-read", response: { id: project },
+        observed: { sentMs: 25, receivedMs: 31 } });
+    const run = { schemaVersion: compactRun.schemaVersion, feature: "testkit-timing", settings: compactRun.settings,
+        rows: [{ ...snapshot, settings, response: compactRun.rows[0].response }, post, get] };
+    const seen = [];
+    const model = { createClockifyEmulator(options) {
+        seen.push([options.readAfterWrite, options.recordedSettings]);
+        assert.deepEqual(options.settings, compactRun.settings[settings]);
+        return { now: () => 0, async advance() {}, async fetch(_, init) {
+            return Response.json({ id: "local" }, { status: init ? 201 : 200 });
+        } };
+    } };
+    await visibilityTrial(model, run, actionFor);
+    assert.deepEqual(seen, [[undefined, "0.11"], ["upper-bound", "0.11"]]);
+    await assert.rejects(visibilityTrial(model, { ...run, settings: {} }, actionFor), /invalid visibility/);
+});
+
+test("a 200 for another item cannot count as a correct owner visibility miss", async () => {
+    const post = call("projects.create", { case: "visibility-create", status: 201,
+        response: { id: project }, observed: { sentMs: 1, receivedMs: 2 } });
+    const miss = call("projects.get", { case: "visibility-read", status: 404, observed: { sentMs: 3, receivedMs: 4 } });
+    const hit = call("projects.get", { case: "visibility-read", response: { id: project }, observed: { sentMs: 5, receivedMs: 6 } });
+    const run = { feature: "testkit-timing", rows: [snapshot, post, miss, hit], settings: { before: largeProfile } };
+    const model = { createClockifyEmulator() {
+        let reads = 0;
+        return { now: () => 0, async advance() {}, async fetch(_, init) {
+            return Response.json({ id: !init && reads++ < 2 ? "unrelated" : "local" }, { status: init ? 201 : 200 });
+        } };
+    } };
+    await assert.rejects(visibilityTrial(model, run, actionFor), /invalid visibility/);
+});
+
+test("timing measurements follow the newly generated project ID for each simulator's task", async () => {
+    const taskId = "4".padStart(24, "0");
+    const sample = (action, id, start) => {
+        const create = action.endsWith(".create");
+        const row = call(action, { case: create ? "visibility-create" : "visibility-read",
+            status: create ? 201 : 200, response: { id }, observed: { sentMs: start, receivedMs: start + 1 } });
+        row.request.path = row.request.path.replace("{taskId}", taskId);
+        return row;
+    };
+    const rows = [snapshot, sample("projects.create", project, 1), sample("projects.get", project, 3),
+        sample("tasks.create", taskId, 5), sample("tasks.get", taskId, 7)];
+    const run = { feature: "testkit-timing", rows, settings: { before: largeProfile } };
+    let links = 0;
+    const model = { createClockifyEmulator(options) {
+        const local = options.readAfterWrite ? "measured" : "immediate";
+        return {
+            now: () => 0, async advance() {},
+            async fetch(path, init) {
+                if (init && path.endsWith("/tasks")) {
+                    assert.ok(path.endsWith("/projects/" + local + "/tasks"));
+                    links++;
+                }
+                const id = path.includes("/tasks") ? "task" : local;
+                if (!init) assert.ok(path.endsWith("/" + id));
+                return Response.json({ id }, { status: init ? 201 : 200 });
+            },
+        };
+    } };
+    const trials = await visibilityTrial(model, run, actionFor);
+    assert.equal(trials.size, 2);
+    assert.equal(links, 2);
+});
+
+test("owner reads follow generated IDs across four local writers with independent timing totals", async () => {
+    const run = actorTiming();
+    const posts = run.rows.filter(row => row.case === "visibility-create");
+    const recordedIds = new Set(posts.map(row => row.response.userId));
+    let writes = 0, reads = 0;
+    // Neither engine may seed the local writer from a future POST receipt
+    // or choose when to check visibility from the GET outcome.
+    for (const [row, ready] of [[run.rows[3], () => writes >= 2], [run.rows[4], () => reads >= 4]]) {
+        for (const field of ["response", "status"]) {
+            const value = row[field];
+            Object.defineProperty(row, field, { get() { assert.ok(ready()); return value; } });
+        }
+    }
+    const modes = [];
+    const model = { createClockifyEmulator(options) {
+        modes.push(options.readAfterWrite);
+        assert.equal(options.role, "owner");
+        assert.equal(options.rateLimit, false);
+        const { users } = options.seed;
+        assert.deepEqual(users.map(user => user.roles), [[{ role: "TEAM_MANAGER" }], [{ role: "PROJECT_MANAGER" }], []]);
+        assert.ok(users.every(user => user.status === "ACTIVE"));
+        const local = [options.userId, ...users.map(user => user.id)];
+        assert.equal(new Set(local).size, 4);
+        assert.ok(local.every(id => !recordedIds.has(id)));
+        let index = 0, now = 0, target, visibleAt;
+        function post(userId, path, init) {
+            assert.equal(init.method, "POST");
+            assert.equal(path, posts[index].request.path);
+            assert.equal(userId, local[index % 4]);
+            const body = JSON.parse(init.body);
+            assert.deepEqual(body, posts[index].request.body);
+            target = { id: "local-" + index, userId, description: body.description };
+            visibleAt = now + (options.readAfterWrite ? index === 1 ? 24 : 8 : 0);
+            index++;
+            writes++;
+            return Response.json(target, { status: 201 });
+        }
+        return {
+            now: () => now, advance(ms) { now += ms; },
+            asUser(id, { settings }) {
+                assert.notEqual(id, options.userId);
+                assert.deepEqual(settings, run.settings.profile);
+                return { fetch: (path, init) => post(id, path, init) };
+            },
+            fetch(path, init) {
+                if (init) return post(options.userId, path, init);
+                reads++;
+                assert.ok(path.endsWith("/" + target.id));
+                return now >= visibleAt ? Response.json(target) : Response.json({ code: 501 }, { status: 400 });
+            },
+        };
+    } };
+    const trials = await visibilityTrial(model, run, actionFor);
+    assert.deepEqual(modes, [undefined, "actor-upper-bound"]);
+    assert.equal(writes, 160);
+    assert.equal(reads, 328);
+    const visibility = {};
+    const owner = { ...trials.get(4) };
+    delete owner.writer;
+    recordVisibility(visibility, new Map([[0, owner]]));
+    recordVisibility(visibility, trials);
+    assert.equal(visibility.timeEntries.creates, 1);
+    for (const role of ["owner", "team_manager", "project_manager", "member"]) {
+        const group = visibility["timeEntries/" + role];
+        assert.equal(group.creates, 20);
+        assert.equal(group.immediate.compatible, 20);
+        assert.equal(group.upperBound.compatible, role === "team_manager" ? 22 : 20);
+    }
+    const rendered = updateDocumentation("<!-- emulator-agreement:start -->\n<!-- emulator-agreement:end -->", {
+        ...scorecard().result, visibility, visibilitySources: [folder + "timed.json"],
+        supplemental: { manifest: { records: {} }, campaign: { deferred: 0 }, differential: { checked: 0, skipped: 0 },
+            fixtures: [], replayExamples: [] },
+    });
+    assert.ok(rendered.includes("timeEntries / team_manager | 20 | 22 | 2 | 8–24 ms"));
+    assert.ok(rendered.includes("timeEntries (original owner run) | 1 | 1 | 0"));
+    assert.ok(rendered.includes("last missed GET"));
+    assert.ok(rendered.includes("fresh emulator at the first delay"));
+});
+
+test("actor measurements require a complete roster and never substitute owner for an unsupported actor", async () => {
+    const run = actorTiming();
+    let creates = 0;
+    const model = { createClockifyEmulator({ userId }) {
+        let entry;
+        return {
+            now: () => 0, advance() {},
+            fetch(_, init) {
+                if (init) {
+                    const { description } = JSON.parse(init.body);
+                    entry = { id: "local-" + creates++, userId, description };
+                }
+                return Response.json(entry, { status: init ? 201 : 200 });
+            },
+        };
+    } };
+    run.rows[2].lastPage = false;
+    await assert.rejects(visibilityTrial(model, run, actionFor), /invalid visibility/);
+    assert.equal(creates, 0);
+    run.rows[2].lastPage = true;
+    const report = {};
+    recordVisibility(report, await visibilityTrial(model, run, actionFor));
+    assert.equal(creates, 40);
+    assert.equal(report["timeEntries/owner"].immediate.compared, 20);
+    assert.equal(report["timeEntries/team_manager"].immediate.compared, 0);
+    assert.equal(report["timeEntries/member"].upperBound.compared, 0);
+});
+
+test("total timing cannot supply permission evidence, or replace a create-read delay", () => {
+    const file = folder + "testkit-totals-read-after-write-1.json";
+    const item = { cassette: file, feature: "testkit-totals", sha256: "sum" };
+    const registry = new Map([[file, item]]);
+    const sample = [{ file, sha256: "sum" }];
+    checkProvenance(registry, { sources: [], totals: sample });
+    assert.throws(() => checkProvenance(registry, { sources: [] }), /unaccounted/);
+    assert.throws(() => checkProvenance(registry, { sources: [], timing: sample }), /timing source/);
+    assert.throws(() => checkProvenance(registry, { sources: sample, totals: sample }), /held-out/);
+    registry.set(file, { ...item, feature: "testkit-totals-incomplete" });
+    assert.throws(() => checkProvenance(registry, { sources: [], totals: sample }), /timing source/);
+});
+
+test("the live delivery comparison detects missing headers or fields without publishing values", async () => {
+    const model = await import("../testkit/emulator.mjs");
+    const fixture = JSON.parse(readFileSync(new URL("../wrapper/tests/fixtures/webhook-events/new-tag.json", import.meta.url)));
+    const result = await compareTagDelivery(model, fixture);
+    assert.equal(result.matched, true);
+    assert.ok(!JSON.stringify(result).includes(fixture.expectedToken));
+    const altered = structuredClone(fixture);
+    altered.headers["Action-Url"] = "https://example.invalid/";
+    altered.payload.unexpected = true;
+    const comparison = await compareTagDelivery(model, altered);
+    assert.equal(comparison.matched, false);
+    assert.equal(comparison.checks.actionUrl, false);
+    assert.equal(comparison.checks.payloadKeys, false);
+    assert.equal(comparison.checks.signed, true);
+});

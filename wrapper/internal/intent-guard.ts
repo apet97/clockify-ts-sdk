@@ -1,7 +1,15 @@
 import type { Action, Capability, CapabilityContext, CapabilityEntity } from "../capabilities.js";
+import { readCompleteRecord } from "../iter.js";
 import type { Workspace } from "../scoped-client.js";
 import { brandErrorClass } from "../src/errors/brand.js";
 import { entryLacks, requiredEntryFields } from "../timer.js";
+
+import { isRecord } from "./is-record.js";
+
+export function assignedTask(task: unknown): boolean {
+    return isRecord(task) && ((task.assigneeId != null && task.assigneeId !== "") ||
+        [task.assigneeIds, task.userGroupIds].some((ids) => ids != null && (!Array.isArray(ids) || ids.length > 0)));
+}
 
 export class IntentRefusedError extends Error {
     constructor(readonly action: Action, readonly reason: string, readonly recovery?: string) {
@@ -18,7 +26,7 @@ export interface WorkspaceContext extends CapabilityContext {
 
 export async function entryContext(ws: Workspace, bound: WorkspaceContext): Promise<WorkspaceContext> {
     if (bound.settings) return bound;
-    const workspace = await ws.workspaces.get();
+    const workspace = await readCompleteRecord(ws.workspaces.get());
     if (workspace.id !== ws.workspaceId || !workspace.workspaceSettings) {
         throw new Error("Workspace settings could not be confirmed before writing time.");
     }
@@ -52,7 +60,7 @@ export function entryFields(
 
 export function checkPermission(action: Action, permission: Capability): string[] {
     if (permission.status === "restricted") {
-        throw new IntentRefusedError(action, permission.reason ?? "This action was refused.", permission.recovery);
+        throw new IntentRefusedError(action, permission.reason, permission.recovery);
     }
     return permission.status === "unknown" ? ["Permission for " + action + " was unknown before the request."] : [];
 }

@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import test from "node:test";
+
+import { createClockifyEmulator, emulatorSettings, predictClockifyRequest } from "../emulator.mjs";
+
+const current = existsSync(new URL("../../spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001756817.json", import.meta.url));
+const text = { name: "Purchase order", type: "TXT", entityType: "TIMEENTRY", required: false, status: "VISIBLE" };
+const inactive = { ...text, status: "INACTIVE" };
+const required = { ...text, required: true, onlyAdminCanEdit: false };
+const minute = { start: "2026-12-01T08:00:00Z", end: "2026-12-01T08:01:00Z", description: "Estimate" };
+const workspace = "/custom-fields";
+const project = e => "/projects/" + e.fixtures.projects.public.id + workspace;
+const request = (e, method, path, body, caller = e) => caller.fetch("/workspaces/" + e.workspaceId + path, {
+    method, ...(body && { body: JSON.stringify(body) }),
+});
+async function send(e, status, method, path, body, caller) {
+    const response = await request(e, method, path, body, caller);
+    assert.equal(response.status, status, method + " " + path);
+    assert.equal(response.headers.get("X-Clockify-Emulator"), status === 501 ? "unknown" : "observed");
+    if (status === 204) return assert.equal(await response.text(), "");
+    return response.json();
+}
+
+test("one fresh field is shared between callers, while unauthorized writes leave its definition unchanged", async () => {
+    for (const role of ["member", "team_manager", "project_manager"]) {
+        const e = createClockifyEmulator();
+        const user = e.state.users.find(row => row.id === e.fixtures.otherUserId);
+        if (role !== "member") user.roles = [{ role: role.toUpperCase(), entities: [] }];
+        const caller = e.asUser(user.id, { settings: e.settings, recordedSettings: e.recordedSettings });
+        await send(e, 403, "POST", workspace, text, caller);
+        assert.deepEqual(e.state.customFields, []);
+        const field = await send(e, 201, "POST", workspace, text);
+        assert.equal(field.onlyAdminCanEdit, false);
+        const ref = "/" + field.id;
+        const assigned = { status: "VISIBLE", defaultValue: "Internal" };
+        const rename = { name: "Billing code", required: false, status: "VISIBLE", type: "TXT" };
+        assert.deepEqual(await send(e, 200, "GET", project(e) + "?entity-type=TIMEENTRY", null, caller), [field]);
+        await send(e, 403, "PATCH", project(e) + ref, assigned, caller);
+        await send(e, 403, "PUT", workspace + ref, rename, caller);
+        await send(e, 403, "DELETE", workspace + ref, null, caller);
+        assert.deepEqual(e.state.customFields, [field]);
+        const renamed = await send(e, 200, "PUT", workspace + ref, rename);
+        assert.equal(renamed.id, field.id);
+        assert.equal(renamed.name, rename.name);
+        assert.deepEqual(await send(e, 200, "GET", workspace + "?name=illing&status=VISIBLE"), [renamed]);
+        assert.deepEqual(await send(e, 200, "GET", workspace + "?entity-type=USER"), []);
+        await send(e, 204, "DELETE", workspace + ref);
+        assert.deepEqual(await send(e, 200, "GET", workspace), []);
+    }
+});
+
+test("an inactive workspace field can be attached, inspected and removed on a single project", async () => {
+    const e = createClockifyEmulator();
+    const id = e.fixtures.projects.public.id;
+    const field = await send(e, 201, "POST", workspace, inactive);
+    const ref = project(e) + "/" + field.id;
+    const list = project(e) + "?entity-type=TIMEENTRY";
+    assert.deepEqual(await send(e, 200, "GET", list), []);
+    assert.deepEqual(await send(e, 200, "GET", workspace + "?status=INACTIVE"), [field]);
+    await send(e, 501, "DELETE", ref);
+    const patch = { status: "VISIBLE", defaultValue: "Customer choice" };
+    const attached = await send(e, 200, "PATCH", ref, patch);
+    assert.equal(attached.status, "INACTIVE");
+    assert.deepEqual(attached.projectDefaultValues, [{ projectId: id, status: "VISIBLE", value: patch.defaultValue }]);
+    assert.deepEqual(await send(e, 200, "GET", list), [attached]);
+    assert.deepEqual(await send(e, 200, "GET", list + "&status=VISIBLE"), [attached]);
+    await send(e, 501, "POST", "/time-entries", { ...minute, projectId: id });
+    await send(e, 501, "PATCH", ref, patch);
+    assert.deepEqual((await send(e, 200, "DELETE", ref)).projectDefaultValues, []);
+    assert.deepEqual(await send(e, 200, "GET", list), []);
+    assert.equal(e.state.customFields[0].status, "INACTIVE");
+    await send(e, 204, "DELETE", workspace + "/" + field.id);
+    assert.deepEqual(e.state.customFields, []);
+});
+
+test("removing an overridden globally visible field fails without removing its default or the field", async () => {
+    const e = createClockifyEmulator();
+    const field = await send(e, 201, "POST", workspace, text);
+    const ref = project(e) + "/" + field.id;
+    const updated = await send(e, 200, "PATCH", ref, { status: "VISIBLE", defaultValue: "Pending" });
+    await send(e, 501, "POST", "/time-entries", { ...minute, projectId: e.fixtures.projects.public.id });
+    assert.equal((await send(e, 400, "DELETE", ref)).code, 501);
+    assert.deepEqual(e.state.customFields, [updated]);
+    await send(e, 204, "DELETE", workspace + "/" + field.id);
+});
+
+test("a workspace profile field remains separate from time entry fields", async () => {
+    const e = createClockifyEmulator();
+    const field = await send(e, 201, "POST", workspace, { ...text, entityType: "USER", onlyAdminCanEdit: false });
+    assert.deepEqual(await send(e, 200, "GET", workspace + "?entity-type=USER"), [field]);
+    assert.deepEqual(await send(e, 200, "GET", workspace + "?entity-type=TIMEENTRY"), []);
+    await send(e, 501, "PATCH", project(e) + "/" + field.id, { status: "VISIBLE" });
+    await send(e, 204, "DELETE", workspace + "/" + field.id);
+});
+
+const values = new Map([
+    ["TXT", "Ready"], ["NUMBER", 42], ["LINK", "https://example.org/work"], ["CHECKBOX", false],
+    ["DROPDOWN_SINGLE", "North"], ["DROPDOWN_MULTIPLE", ["North", "South"]],
+]);
+
+test("required setup uses the saved optional field, then enables, validates and disables each measured type", async () => {
+    for (const [type, value] of values) {
+        const e = createClockifyEmulator();
+        const options = { name: "Order details", type, required: true, onlyAdminCanEdit: false, status: "VISIBLE",
+            ...(type.startsWith("DROPDOWN") && { allowedValues: ["North", "South"] }) };
+        const identity = { ...options, entityType: "TIMEENTRY" };
+        const created = await send(e, current ? 201 : 501, "POST", workspace, identity);
+        if (!current) {
+            assert.deepEqual(e.state.customFields, []);
+            continue;
+        }
+        assert.equal(created.required, false);
+        if (type === "CHECKBOX") assert.equal(created.workspaceDefaultValue, false);
+        const [file, offset] = e.requests.at(-1).source.split("#rows/");
+        const proof = JSON.parse(readFileSync(new URL("../../" + file, import.meta.url))).rows[Number(offset)];
+        assert.equal(proof.request.body.type, type);
+        assert.equal(proof.request.body.required, true);
+        assert.equal(proof.response.required, false);
+        const path = workspace + "/" + created.id;
+        const enabled = await send(e, 200, "PUT", path, options);
+        assert.equal(enabled.required, true);
+        assert.equal(enabled.id, created.id);
+        if (type === "CHECKBOX") assert.equal(enabled.workspaceDefaultValue, null);
+        const query = "?entity-type=TIMEENTRY&page=1&page-size=200";
+        assert.deepEqual(await send(e, 200, "GET", project(e) + query), [enabled]);
+        assert.deepEqual(await send(e, 200, "GET", workspace + query), [enabled]);
+        const route = "/user/" + e.userId + "/time-entries";
+        await send(e, 400, "POST", route, minute);
+        const disabled = await send(e, 200, "PUT", path, { ...options, required: false });
+        assert.equal(disabled.required, false);
+        await send(e, 204, "DELETE", path);
+        assert.deepEqual(e.state.customFields, []);
+
+        const field = await send(e, 201, "POST", workspace, identity);
+        assert.notEqual(field.id, created.id);
+        await send(e, 200, "PUT", workspace + "/" + field.id, options);
+        const customFields = [{ customFieldId: field.id, sourceType: "WORKSPACE", value }];
+        const saved = await send(e, 201, "POST", route, { ...minute, customFields });
+        assert.deepEqual(saved.customFieldValues, customFields);
+        await send(e, 501, "DELETE", workspace + "/" + field.id);
+    }
+});
+
+test("a fresh required field permits a timer start and refuses the unfilled stop", async () => {
+    const e = createClockifyEmulator();
+    const field = await send(e, current ? 201 : 501, "POST", workspace, required);
+    if (!current) return assert.deepEqual(e.state.customFields, []);
+    const path = workspace + "/" + field.id;
+    const toggle = { name: required.name, type: required.type, status: "VISIBLE", required: true, onlyAdminCanEdit: false };
+    await send(e, 200, "PUT", path, toggle);
+    const timer = await send(e, 201, "POST", "/time-entries", { description: minute.description, start: minute.start });
+    assert.deepEqual(timer.customFieldValues, [{ customFieldId: field.id }]);
+    await send(e, 400, "PATCH", "/user/" + e.userId + "/time-entries", { end: minute.end });
+    assert.equal(e.state.entries.find(entry => entry.id === timer.id).timeInterval.end, null);
+    await send(e, 501, "PUT", path, { ...toggle, required: false });
+    assert.equal(e.state.customFields[0].required, true);
+});
+
+test("extra controls need exact settings, supported wire inputs, target identity and unambiguous assignments", async () => {
+    const e = createClockifyEmulator();
+    for (const body of [
+        { ...required, type: "DROPDOWN_SINGLE" }, { ...required, type: "DROPDOWN_MULTIPLE", allowedValues: ["A", "A"] },
+        { ...text, workspaceDefaultValue: "Guess" }, { ...text, status: "INVISIBLE" },
+        { ...text, entityType: "USER" }, { ...text, projectIds: ["project"] },
+    ]) await send(e, 501, "POST", workspace, body);
+    const incomplete = emulatorSettings();
+    delete incomplete.lockTimeZone;
+    const request = { path: "/workspaces/" + e.workspaceId + workspace, method: "POST", body: inactive };
+    const base = { role: "owner", settings: e.settings, userId: e.userId, workspaceId: e.workspaceId, seed: e.state };
+    for (const extra of [{ settings: incomplete }, { plan: "PRO" }, { tokenType: "addonToken" }]) {
+        assert.equal(predictClockifyRequest(request, { ...base, ...extra }).http, null);
+    }
+    if (current) {
+        const result = predictClockifyRequest(request, { ...base, plan: "BASIC" });
+        assert.equal(result.requiredPlan, "PRO");
+        assert.equal(result.http, null);
+        // The project list was empty immediately after a successful assignment
+        // in one training profile. Its other successes cannot erase that miss.
+        const name = "capabilities-sweep-default-billability-off-fields-20261214091130893.json";
+        const file = new URL("../../spec/evidence/cassettes/elevation/" + name, import.meta.url);
+        const settings = JSON.parse(readFileSync(file)).rows[0].response.workspaceSettings;
+        const conflicting = createClockifyEmulator({ settings });
+        const dormant = await send(conflicting, 201, "POST", workspace, inactive);
+        await send(conflicting, 200, "PATCH", project(conflicting) + "/" + dormant.id,
+            { status: "VISIBLE", defaultValue: "Assigned" });
+        await send(conflicting, 501, "GET", project(conflicting) + "?entity-type=TIMEENTRY&page-size=200");
+    }
+    const field = await send(e, 201, "POST", workspace, text);
+    await send(e, 501, "POST", workspace, text);
+    await send(e, 501, "DELETE", workspace + "/absent");
+    await send(e, 501, "GET", workspace + "?entity-type=USER&entity-type=TIMEENTRY");
+    const manager = e.state.users.find(row => row.id === e.fixtures.otherUserId);
+    manager.roles = [{ role: "PROJECT_MANAGER" }];
+    const caller = e.asUser(manager.id, { settings: e.settings, recordedSettings: e.recordedSettings });
+    await send(e, 501, "GET", project(e) + "?entity-type=TIMEENTRY", null, caller);
+    assert.deepEqual(e.state.customFields, [field]);
+});
+
+test("refused and unmodeled field operations cannot partially change the workspace or spend extra quota", async () => {
+    const e = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 1000 } });
+    await send(e, 501, "POST", workspace, { ...text, type: "UNKNOWN" });
+    const field = await send(e, 201, "POST", workspace, text);
+    assert.equal((await request(e, "DELETE", workspace + "/" + field.id)).status, 429);
+    assert.deepEqual(e.state.customFields, [field]);
+    await e.advance(1000);
+    await send(e, 204, "DELETE", workspace + "/" + field.id);
+});

@@ -266,11 +266,12 @@ export {
 } from "./compose.js";
 
 export type { ClockifyApi as ClockifyRequestTypes } from "./requests.js";
-export type { Action, Capability, CapabilityContext, CapabilityEntity, CapabilitySnapshot, WorkspaceRole } from "./capabilities.js";
-export type { WorkspaceAccess } from "./workspace-access.js";
-export type { EnsureIntentReceipt, IntentCandidate, IntentRef, NamedIntents, ResolvedWork, WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopInput, WorkStopReceipt, WorkspaceContext } from "./intents.js";
+export type { Action, Capability, CapabilityContext, CapabilityEntity, CapabilityMatch, CapabilityPlan, CapabilitySnapshot, WorkspaceRole } from "./capabilities.js";
+export type { WorkspaceAccess, WorkspaceCaller } from "./workspace-access.js";
+export type { EnsureIntentReceipt, IntentCandidate, IntentLookup, IntentRef, NamedIntents, ResolvedIntentRef, ResolvedWork, WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopInput, WorkStopReceipt, WorkspaceContext } from "./intents.js";
 export type { ApplyOptions, ApplyResult, ChangeDiff, JournalRecord, PlanCounts, PlanJournal, PlanProgress, PlannedChange, WorkspaceChange, WorkspacePlan } from "./plan.js";
 export type { SyncKind, SyncKey, SyncRecord, SyncSnapshot, SyncBatch, SyncStorage, SyncOptions, SyncResult, ReconciliationOptions, ReconciliationSchedule, SyncWebhookOptions, SyncReceiver, WorkspaceSync } from "./sync.js";
 export type { SyncPostgresPool } from "./sync-postgres.js";
+export type { ChangeCursor, RecordChange, ChangeSnapshot, ChangeCheckpoint, ChangePage, ChangeStorage, SQLiteChangeStore, ChangeFeedOptions, ChangeWebhookOptions, ChangeFeed } from "./changes.js";
 export type { ReportDateRange, ReportFilters, ReportMeasure, ReportKind, ReportTimeTotals, ReportResult, DetailedPage, ReportQuery, CurrencyAmounts, ReportAmountBreakdown, ReportAmountType, UnknownReportAmount, ReportPageOptions, ReportDifference, ReportReconciliation, ReportWarning } from "./report-query.js";
 export type { EntityKind, EntityId, IdInput, WorkspaceId, ProjectId, UserId, ClientId, TagId, TaskId, TimeEntryId, CustomFieldId, AddonId, AssignmentId, BalanceAssignmentId, CategoryId, ExpenseId, FileId, HolidayId, InvoiceId, PolicyId, RequestId, WebhookId, CurrencyId, MinorUnits, MajorUnits, ReportedMinorUnits, DurationSeconds } from "./domain.js";

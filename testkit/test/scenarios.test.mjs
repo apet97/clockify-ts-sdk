@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, MOCK_ROLES } from "../mock-clockify-server.mjs";
-import { roleMatrix } from "../fixtures.mjs";
+import { lockProfile, roleMatrix } from "../fixtures.mjs";
 import { seedWorkspace } from "../scenarios.mjs";
 
 async function serve(t, mock) {
@@ -26,6 +26,15 @@ async function serve(t, mock) {
 
 const before = { description: "Before lock", start: "2026-01-15T10:00:00Z", end: "2026-01-15T10:01:00Z" };
 const after = { description: "After lock", start: "2026-12-14T08:00:00Z", end: "2026-12-14T08:01:00Z" };
+
+test("measured scenarios return complete recorded settings without unrelated historical or private defaults", async (t) => {
+    for (const scenario of ["locked", "archived", "required-custom-fields"]) {
+        const mock = seedWorkspace({ role: "member", scenarios: [scenario] });
+        const { get } = await serve(t, mock);
+        const expected = scenario === "locked" ? lockProfile : { ...lockProfile, lockTimeEntries: null };
+        assert.deepEqual((await get("")).workspaceSettings, expected);
+    }
+});
 
 for (const role of MOCK_ROLES) {
     test(role + " selects the measured invoice outcome and its own role fixture", async (t) => {

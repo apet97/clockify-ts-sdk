@@ -286,9 +286,10 @@ export function createClockifyClient(options: CreateClockifyClientOptions = {}):
         ...(Object.keys(serviceBaseUrls).length > 0 ? { serviceBaseUrls } : {}),
     };
 
-    // An explicit host or custom subdomain does not establish a measured region.
-    const region = rawBaseUrl !== undefined || rawEnvironment !== undefined ||
-        routing?.profile === "custom" || routing?.profile === "subdomain" ? {} : { region: routing?.profile ?? "global" as const };
+    // Preserve the bound routing region for conflicting-context checks. A
+    // custom host alone does not establish a region.
+    const region = rawBaseUrl !== undefined || rawEnvironment !== undefined || routing?.profile === "custom"
+        ? {} : { region: routing?.profile === "subdomain" ? routing.region : routing?.profile ?? "global" as const };
     if (effectiveApiKey != null) {
         return attachHealth(
             attachWorkspace(

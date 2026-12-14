@@ -7,6 +7,7 @@
 // and immediately attempts to stop each actor's own fresh timer.
 // Kiosk is a separate UI observation. This script never changes that setting.
 import { createHash } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -264,10 +265,14 @@ async function probe(ctx, { mode, type, receipt, withProject, verify, optional, 
     if (mode === "--cleanup") {
         mark("entry-field-cleanup");
         await owner("customFields.deleteForWorkspace", { customFieldId: field.id });
-        const remaining = await inventory();
-        if (remaining.some((row) => row.name === name || row.id === field.id) ||
-            !isDeepStrictEqual(remaining, initial.filter((row) => row.id !== field.id))) throw new Error("entry_field_cleanup_failed");
-        return { removed: true };
+        const expected = initial.filter((row) => row.id !== field.id);
+        for (const delay of [0, 500, 1500, 3000]) {
+            if (delay) await wait(delay);
+            const remaining = await inventory();
+            if (isDeepStrictEqual(remaining, expected)) return { removed: true };
+            if (!isDeepStrictEqual(remaining, initial)) break;
+        }
+        throw new Error("entry_field_cleanup_failed");
     }
     const actors = verifyActors(await roster(), receipt);
     if (mode === "--inspect") return { required: field.required, visible: true, identitiesConfirmed: actors.size };
@@ -372,15 +377,17 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
     const issued = new Set([workspaceId, field.id, ...actors.values()]);
     let projectId;
 
-    async function confirmProject() {
+    async function confirmProject(archived = false) {
         mark("entry-field-project-check");
         const p = await owner("projects.get", { projectId });
         if (p.id !== projectId || p.workspaceId !== workspaceId || p.name !== projectName || p.public !== true ||
-            p.archived !== false || p.clientId || p.tasks?.length || p.template || !Array.isArray(p.memberships) ||
+            typeof p.archived !== "boolean" || p.clientId || p.tasks?.length || p.template || !Array.isArray(p.memberships) ||
             p.userGroupIds?.length || p.memberships.some((m) => m.userId !== actors.get("owner") ||
                 m.membershipStatus !== "ACTIVE" || (m.targetId != null && m.targetId !== projectId))) {
             throw new Error("unverified_entry_field_project");
         }
+        if (!archived && p.archived) throw new Error("unexpected_archived_entry_field_project");
+        return p.archived;
     }
     async function removeProject() {
         await confirmProject();
@@ -388,6 +395,12 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
         const archived = await owner("projects.update", { projectId, name: projectName, isPublic: true, archived: true });
         if (archived.id !== projectId || archived.workspaceId !== workspaceId || archived.name !== projectName ||
             archived.archived !== true) throw new Error("entry_field_project_archive_failed");
+        for (const delay of [0, 500, 1500, 3000]) {
+            if (delay) await wait(delay);
+            if (await confirmProject(true)) break;
+            if (delay === 3000) throw new Error("entry_field_project_archive_not_visible");
+        }
+        mark("entry-field-project-cleanup");
         await owner("projects.delete", { projectId });
         const remaining = await owner("projects.list", { name: projectName, archived: true, "page-size": 2 });
         if (!Array.isArray(remaining) || remaining.length || last().lastPage === false) throw new Error("entry_field_project_cleanup_failed");
@@ -418,8 +431,18 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
         if (!id(running?.id) || running.workspaceId !== workspaceId) throw new Error("active_timer");
         return running;
     }
-    async function checkIdle(role, userId) {
-        if (await currentTimer(role, userId)) throw new Error("active_timer");
+    async function checkIdle(role, userId, deleted) {
+        // A caller can still see the exact timer after the owner confirmed
+        // its deletion. Never wait out a replacement or a partial listing.
+        for (const delay of [0, 500, 1500, 3000]) {
+            if (delay) await wait(delay);
+            const running = await currentTimer(role, userId);
+            if (delay && last().lastPage !== true) break;
+            if (!running) return;
+            if (!deleted || last().lastPage !== true || running.id !== deleted.id ||
+                running.userId !== userId || running.description !== deleted.description) break;
+        }
+        throw new Error("active_timer");
     }
 
     function contextForEntry() {
@@ -429,11 +452,39 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
         };
     }
 
+    // A fresh 201 can precede the owner's first readable copy. Only retry
+    // the setup read, on the same ID, for the observed missing-entry response.
+    // The stop, its verification and every actor measurement remain single-shot.
+    async function firstEntryRead(timeEntryId) {
+        const read = () => owner("timeEntries.get", { timeEntryId });
+        for (const delay of [500, 1500, 3000]) {
+            try {
+                return await read();
+            } catch (error) {
+                const missing = error?.statusCode === 404 && last().code === undefined;
+                if (!missing && !([400, 404].includes(error?.statusCode) && last().code === 501)) throw error;
+                await wait(delay);
+            }
+        }
+        return read();
+    }
+
     async function removeEntry(timeEntryId, userId, description) {
         mark("entry-field-entry-cleanup");
         await owner("timeEntries.delete", { timeEntryId });
-        const remaining = await owner("timeEntries.listForUser", { userId, description, "page-size": 2 });
-        if (!Array.isArray(remaining) || remaining.length || last().lastPage === false) throw new Error("entry_field_entry_cleanup_failed");
+        // A 204 can be followed by a stale listing. Only poll if the single
+        // visible record is the exact item just deleted. Never repeat DELETE.
+        if (last().status !== 204) throw new Error("entry_field_entry_cleanup_failed");
+        for (const delay of [0, 500, 1500, 3000]) {
+            if (delay) await wait(delay);
+            const remaining = await owner("timeEntries.listForUser", { userId, description, "page-size": 2 });
+            if (!Array.isArray(remaining) || last().lastPage === false) break;
+            if (!remaining.length) return;
+            const [item] = remaining;
+            if (remaining.length !== 1 || item?.id !== timeEntryId || item?.userId !== userId ||
+                item?.workspaceId !== workspaceId || item?.description !== description) break;
+        }
+        throw new Error("entry_field_entry_cleanup_failed");
     }
 
     // Stopping addresses a user rather than a timer ID. Never retry it. The last
@@ -477,7 +528,7 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
             issued.add(timeEntryId);
             if (last().status !== 201) throw new Error("unconfirmed_field_timer_start");
             mark("entry-field-stop-before");
-            confirm(await owner("timeEntries.get", { timeEntryId }));
+            confirm(await firstEntryRead(timeEntryId));
             confirm(await currentTimer(role, userId));
             const end = new Date(Math.floor(Date.now() / 1000) * 1000).toISOString();
             if (Date.parse(start) >= Date.parse(end)) throw new Error("invalid_field_timer_end");
@@ -574,11 +625,15 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
                 if (!sameEntry(created)) throw new Error("unexpected_entry_field_state");
                 if (supplied) {
                     mark("entry-field-value-check");
-                    const saved = await owner("timeEntries.get", { timeEntryId });
+                    const saved = await firstEntryRead(timeEntryId);
                     if (!sameEntry(saved)) throw new Error("unexpected_entry_field_readback");
                     row.observed = classifyReadback(saved, field, suppliedValue);
                     if (row.observed === "field-readback-confirmed") outcome = "supported";
                 } else {
+                    // Check visibility to the owner before the single cleanup
+                    // DELETE, even if this actor didn't supply a value.
+                    mark("entry-field-omission-check");
+                    if (!sameEntry(await firstEntryRead(timeEntryId))) throw new Error("unexpected_entry_field_readback");
                     row.observed = "omission-accepted";
                     outcome = "supported";
                 }
@@ -592,7 +647,7 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
             row.observed = omissionCategory(error, field);
             if (row.observed === "omission-refused") outcome = "restricted";
         }
-        if (timer) await checkIdle(role, userId);
+        if (timer) await checkIdle(role, userId, created);
         counts[outcome]++;
         if (verify && outcome !== "unknown" && prediction.status !== outcome) counts.mismatches++;
         if (outcome !== "unknown") observed.push(row);

@@ -8,7 +8,7 @@ function dataField(record: object, key: string): unknown {
     return descriptor.value;
 }
 
-function copyJson(value: unknown, ancestors: Set<object>): unknown {
+function copyJson(value: unknown, ancestors: Set<object>, orderKeys: boolean): unknown {
     if (value === null || typeof value === "string" || typeof value === "boolean") return value;
     if (typeof value === "number" && Number.isFinite(value) && !Object.is(value, -0)) return value;
     if (typeof value !== "object") throw new TypeError("Plan value cannot round-trip through JSON.");
@@ -23,14 +23,15 @@ function copyJson(value: unknown, ancestors: Set<object>): unknown {
         if (prototype !== Array.prototype || length !== keys.length - 1) {
             throw new TypeError("Plan arrays must be dense and have no extra properties.");
         }
-        copy = Array.from({ length }, (_, index) => copyJson(dataField(value, String(index)), ancestors));
+        copy = Array.from({ length }, (_, index) => copyJson(dataField(value, String(index)), ancestors, orderKeys));
     } else {
         if (prototype !== Object.prototype && prototype !== null) throw new TypeError("Plans require plain JSON records.");
+        if (orderKeys && keys.every(key => typeof key === "string")) keys.sort();
         copy = Object.fromEntries(keys.map((key) => {
             if (typeof key !== "string" || ["__proto__", "constructor", "prototype", "toJSON"].includes(key)) {
                 throw new TypeError("Unsafe plan property.");
             }
-            return [key, copyJson(dataField(value, key), ancestors)];
+            return [key, copyJson(dataField(value, key), ancestors, orderKeys)];
         }));
     }
     ancestors.delete(value);
@@ -38,8 +39,8 @@ function copyJson(value: unknown, ancestors: Set<object>): unknown {
 }
 
 /** Detach and freeze the exact JSON data to inspect, hash and send before the first asynchronous step. */
-export function snapshotJson<T>(value: T): T {
-    return copyJson(value, new Set()) as T;
+export function snapshotJson<T>(value: T, orderKeys = false): T {
+    return copyJson(value, new Set(), orderKeys) as T;
 }
 
 // Sort keys at serialization time so that even integer-like names use lexical order.

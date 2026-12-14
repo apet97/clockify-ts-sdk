@@ -67,6 +67,7 @@ See the [MCP host compatibility guide](https://github.com/apet97/clockify-ts-sdk
 - [Plan and apply](#plan-and-apply)
 - [Workspace testkit](#workspace-testkit)
 - [Workspace sync](#workspace-sync)
+- [Workspace change feed](#workspace-change-feed)
 - [Report queries](#report-queries)
 - [Domain types](#domain-types)
 - [Operation catalog](#operation-catalog)
@@ -1157,16 +1158,40 @@ console.log(stopped.running ? `stopped ${stopped.entry.id}` : "no timer was runn
 
 ## Workspace capabilities
 
-Pass the known credential role to `withSettings` for one workspace read. Then check an action or take a snapshot locally.
+Use the same caller lookup as the CLI and MCP server to check an action. It reads
+your identity, the workspace and a filtered list of roles with your client.
+
+```ts
+import { loadWorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
+
+const { context, roles } = await loadWorkspaceCaller(client, workspaceId);
+const caller = client.workspace(workspaceId).withContext(context);
+console.log(roles, caller.can("projects.create"));
+```
+
+If the role list is hidden, incomplete or outside the recorded role combinations,
+the SDK leaves the role unknown. The plan can still rule out an unavailable feature.
+
+If you already know the credential role, pass it to `withSettings` for one workspace read.
+Then check an action or take a snapshot locally.
 
 ```ts
 const ws = await client.workspace(workspaceId).withSettings("member");
 const decision = ws.can("invoices.list");
 const snapshot = ws.capabilities();
 console.log(decision.status, decision.evidence, Object.keys(snapshot).length);
+if (decision.status === "unknown") console.log(decision.match.blockedSettings);
+if (decision.requiredPlan) console.log(decision.requiredPlan, decision.recovery);
 ```
 
+A missing plan feature returns `restricted` with `evidence: "documented"`. Trial observations apply to Pro and to the same features on Enterprise. A region selects the endpoint. Each action ignores only settings with four-role comparison evidence. Look in `decision.match` for the observation, plan and settings behind a result.
+
 Missing evidence returns `unknown`. Use `withContext` for an offline context and pass entity state when an action depends on it. The [capabilities guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/capabilities.md) covers settings, roles, historical cases and the [runnable example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/capabilities.mjs).
+
+Different callers can see different workspace settings. If you change the role or replace a
+known user ID on a workspace returned by `withSettings`, supply the other caller's own
+settings, ID and role-specific facts for comparisons. For planning, applying and intents,
+use that caller’s client. A context override cannot switch the credential.
 
 For a project entry, distinguish a taskless request from a task whose status is known. This example checks a completed time entry against the current settings without sending a write.
 
@@ -1179,6 +1204,11 @@ const permission = ws.can("timeEntries.create", {
 });
 console.log(permission.status, permission.reason, permission.source);
 ```
+
+On a workspace with [Force timer](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/capabilities.md#force-timer),
+`timeEntries.create` with `mode: "timer"` has separate controls for the current UTC second
+(`timerStart: "current"`) and a start 65 seconds earlier (`timerStart: "backdated"`).
+Omit the hint for other offsets. The `timeEntries.startTimer` method sends a bulk replacement.
 
 For measured private projects, also supply `projectMember`. On report requests the selected `measure` and `subject` can change the outcome. A different cutoff, missing task status or untested combination can leave the answer unknown.
 
@@ -1220,6 +1250,8 @@ The in-memory journal belongs to the client. To resume across restarts, persist 
 
 ## Workspace testkit
 
+For offline SDK tests, the [Clockify emulator](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#emulate-a-workspace) in testkit 0.5 accepts requests through its own `fetch`. The [example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/emulator.mjs) delivers a webhook in memory, advances a delayed read and checks a required entry field. Check [agreement by operation](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md) before relying on a particular response.
+
 Use the [standalone testkit](https://github.com/apet97/clockify-ts-sdk/tree/main/testkit) in Node.js tests. It comes with four role fixtures, six scenario families and a cassette transport. The SDK has no dependency on the server.
 
 ```ts
@@ -1260,6 +1292,45 @@ try {
 ```
 
 See the [sync guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/sync.md) for PostgreSQL, verified webhook delivery, scheduled repair, and visibility limits.
+
+## Workspace change feed
+
+Use `ws.changes()` to follow the same eight collections as sync. A verified webhook triggers a fresh read.
+Periodic reconciliation catches missed changes. The first scan emits each visible record as a creation.
+Subsequent scans emit only observed changes, in local commit order. For a scheduled job, use
+`mode: "once"` with your workspace, saved cursor and checkpoint function.
+
+```ts
+import { DatabaseSync } from "node:sqlite";
+import type { ChangeCursor, Workspace } from "@apet97/clockify115-sdk";
+import { createSQLiteChangeStore } from "@apet97/clockify115-sdk/changes";
+
+async function checkBillableEdits(
+    ws: Workspace,
+    after: ChangeCursor | null,
+    saveCursor: (cursor: ChangeCursor) => Promise<void>,
+) {
+    const db = new DatabaseSync("changes.sqlite");
+    try {
+        const storage = createSQLiteChangeStore(db, "reporting-owner");
+        for await (const change of ws.changes({ storage, mode: "once", after })) {
+            if (change.kind === "timeEntries" && change.type === "updated" &&
+                change.before.billable !== change.after.billable) {
+                console.log("Billable status changed at sequence", change.cursor.sequence);
+            }
+            await saveCursor(change.cursor);
+        }
+    } finally {
+        db.close();
+    }
+}
+```
+
+Supply the last saved cursor or `null` for a new consumer. In production, save the cursor together with the
+work it acknowledges. Give each credential and visibility boundary its own storage scope. A removal
+means the record left the caller's visible data. Changes between reads can go unseen.
+See the [feed guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/changes.md) and
+[offline restart example](../examples/changes.mjs).
 
 ## Report queries
 

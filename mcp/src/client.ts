@@ -9,6 +9,7 @@ import {
     type ClockifyRoutingOptions,
     type ClockifyService,
 } from "@apet97/clockify115-sdk/create-client";
+import { readCompleteRecord } from "@apet97/clockify115-sdk/iter";
 
 import { createCalendarMemo, type CalendarContext } from "./calendar.js";
 import {
@@ -17,10 +18,10 @@ import {
 } from "./orchestration/confirmation.js";
 import { rateLimitBudgetFetch } from "./rate-limit-budget.js";
 import { currentRequestSignal, requestSignalFetch } from "./request-cancellation.js";
-import { createWorkspaceAccessMemo, type WorkspaceAccessMemo } from "./role-access.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import type { ToolAuthorizer } from "./tool-authorization.js";
 import { requireResolvedUserId } from "./tools/user-refs.js";
+import { createWorkspaceAccessMemo, type WorkspaceAccessMemo } from "./workspace-diagnostics.js";
 
 export { MissingCredentialsError };
 export {
@@ -119,7 +120,7 @@ export function createCurrentUserIdMemo(client: ClockifyClient): () => Promise<s
 
         const unresolvedState = state;
         const lookup = (async () => {
-            const user = (await client.users.getCurrentUser()) as
+            const user = (await readCompleteRecord(client.users.getCurrentUser())) as
                 | { id?: string; _id?: string }
                 | undefined;
             return requireResolvedUserId(user?.id?.trim() || user?._id);
@@ -191,7 +192,7 @@ export function createContext(config: ClockifyContextConfig): Context {
               });
 
     const serviceClients = new Map<string, ClockifyClient>();
-    const workspaceAccess = createWorkspaceAccessMemo(() => client.workspaces.get({ workspaceId }));
+    const workspaceAccess = createWorkspaceAccessMemo(() => readCompleteRecord(client.workspaces.get({ workspaceId })));
     return {
         client,
         workspaceId,

@@ -1,4 +1,4 @@
-import type { WorkspaceAccess } from "./role-access.js";
+import type { WorkspaceAccess } from "./workspace-diagnostics.js";
 
 /** The time zone and the first day of the week that the account's days and weeks are counted in. */
 export interface CalendarContext {

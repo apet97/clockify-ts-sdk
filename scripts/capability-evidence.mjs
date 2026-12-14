@@ -28,11 +28,12 @@ export function capabilityEvidence(data, args = []) {
         };
     }
     const cases = [];
-    for (const [name, actor, profile, entity, status, source, index] of data.rows) {
+    for (const [name, actor, profile, entity, status, source, index, , caller, ownerCreationPolicy] of data.rows) {
         if (name !== action || (role && actor !== role)) continue;
         cases.push({
             context: { role: actor, ...data.profiles[profile], entity },
             status, source: data.sources[source] + "#rows/" + index,
+            ...(caller !== undefined && { callerSettingsSource: data.sources[source] + "#rows/" + caller, ownerCreationPolicy }),
         });
     }
     const historical = [];
@@ -48,7 +49,20 @@ export function capabilityEvidence(data, args = []) {
             });
         }
     }
-    return { action, cases, historical };
+    const proof = data.settings.actions[action];
+    return {
+        action,
+        plan: data.plans.requirements[action],
+        roleLimit: data.roleLimits[action],
+        creationPolicy: data.creation[action],
+        settings: {
+            relevant: Object.keys(proof.relevant),
+            irrelevant: Object.keys(proof.irrelevant),
+            untested: proof.untested,
+            source: "spec/evidence/capability-settings.json#/actions/" + action,
+        },
+        cases, historical,
+    };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -40,7 +40,7 @@ async function fixture(rows: Read[], role: Role, archived = false) {
         },
     });
     const id = (key: string) => reads.find((r) => r.path.endsWith("{" + key + "}"))!.request.path.split("/").at(-1)!;
-    const ws = await sdk.workspace(id("workspaceId")).withSettings(role);
+    const ws = (await sdk.workspace(id("workspaceId")).withSettings(role)).withContext({ recordedSettings: "0.11" });
     return { ws, id };
 }
 
@@ -89,18 +89,25 @@ describe("planning against recorded client, tag, project and task permissions", 
             const entity = { managed: role === "owner" };
             const edits = await ws.plan([
                 { key: "new-project", action: "projects.create", body },
+                { key: "public-project", action: "projects.create", body: { ...body, isPublic: true } },
                 { key: "new-task", action: "tasks.create", path: project, body, entity },
                 // Explicitly clear the client so a redacted clientId is never carried into the PUT.
                 { key: "project", action: "projects.update", path: project, patch: { ...body, clientId: "" }, entity },
                 { key: "task", action: "tasks.update", path: task, patch: taskPatch, entity },
             ]);
             expect(edits.items.map((i) => i.capability)).toMatchObject([
-                supported, supported, role === "owner" ? supported : restricted, supported,
+                unknown, supported, supported, role === "owner" ? supported : restricted, unknown,
             ]);
+            // This older profile only measured explicit public creation. The
+            // task GET omits estimates, so the patch also requests a budget.
+            expect(edits.items[4]?.capability.reason).toMatch(/entity/);
+            expect(ws.can("tasks.update", { entity: {
+                ...entity, archived, visibility: "public", taskStatus: "ACTIVE",
+            } })).toMatchObject(supported);
 
             // Stale caller hints must not override the project and task states returned by GET.
             const stale = { ...entity, archived: !archived };
-            const create = { key: "new", action: "projects.create", body } as const;
+            const create = { key: "new", action: "projects.create", body: { ...body, isPublic: true } } as const;
             const removeProject = { key: "project", action: "projects.delete", path: project, entity: stale } as const;
             const removeTask = { key: "task", action: "tasks.delete", path: task, entity: { ...stale, taskStatus: "DONE" } } as const;
             const deletes = await ws.plan([create, removeProject, removeTask]);

@@ -5,9 +5,17 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ## [Unreleased]
 
-### Changed
+## [0.3.0] — 2026-12-14
 
-- The SDK peer dependency accepts 0.3.x through 0.11.x.
+### Added
+
+- `clk115 can` returns SDK capability evidence for the current workspace, with optional entity facts.
+- `clk115 plan` emits a read-only SDK plan. `clk115 apply` takes a reviewed plan, a mutation budget and a private SQLite journal. It stops on a failed or uncertain write.
+
+### Breaking changes
+
+- This release requires SDK 0.14.x. Install the new peer version before upgrading.
+- Names resolve through the SDK’s intent lookup. Ambiguous, incomplete and repeated results require clarification before a dependent write.
 
 ## [0.2.0] — 2026-12-11
 

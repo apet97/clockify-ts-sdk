@@ -1,6 +1,8 @@
 import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
+import { readCompleteRecord } from "@apet97/clockify115-sdk/iter";
 import type { McpServer } from "@modelcontextprotocol/server";
 
+import type { AccessReport } from "../capability-report.js";
 import type { Context } from "../client.js";
 import { failureHint } from "../diagnose.js";
 import { httpCredentialSource } from "../http-context.js";
@@ -18,6 +20,28 @@ function statusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
     return base;
 }
 
+/** Keep orientation small. Doctor includes all checks and setting explanations.
+ * An undecided example is guidance only and has no permission source. */
+function statusAccess(report: AccessReport) {
+    const { role, roles, admin, plan, settings, requiredFields } = report;
+    const common = report.statements.filter(({ action, entity }) =>
+        action === "projects.create" || action === "tasks.create" || action === "invoices.list" ||
+        action === "sharedReports.create" || action === "timeEntries.createForUser" ||
+        (action === "timeEntries.create" && entity?.mode === "manual") ||
+        (action === "approvals.updateStatus" && entity?.approvalType === "TIMESHEET"));
+    return {
+        role, roles, admin, ...(plan && { plan }), ...(settings && { settings }), requiredFields,
+        limits: report.limits.map(({ setting, where, state }) => ({ setting, where, state })),
+        can: common.filter(s => s.state === "allowed").map(s => s.text),
+        cannot: common.filter(s => s.state === "denied").map(s => s.text),
+        statements: common.map(({ action, state, evidence, text, source, entity, reason }) => ({
+            action, state, evidence, text,
+            ...(evidence !== "none" && { source, ...(entity && { entity }), ...(reason && { reason }) }),
+        })),
+        details: "clockify_doctor",
+    };
+}
+
 export function registerStatusTool(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -28,7 +52,7 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async () => {
-            const user: { email?: string; name?: string; settings?: { timeZone?: string } } = await ctx.client.users.getCurrentUser();
+            const user: { email?: string; name?: string; settings?: { timeZone?: string } } = await readCompleteRecord(ctx.client.users.getCurrentUser());
             const userId = entityId(user) ?? "";
             const running = await findRunningEntry(ctx, userId);
             const access = await readAccessReport(ctx, { id: userId, ...(user.email ? { email: user.email } : {}) });
@@ -43,20 +67,16 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
                     },
                     runningEntry: running,
                     time: { now: new Date().toISOString(), ...(user.settings?.timeZone ? { timeZone: user.settings.timeZone } : {}) },
-                    ...(access ? { access } : {}),
+                    ...(access ? { access: statusAccess(access) } : {}),
                 },
                 entryRateMeta(running ? [running] : undefined),
                 {
                     entity: "workspace",
                     ids: { workspaceId: ctx.workspaceId, userId },
                     next: [
-                        // A role that is not an admin tracks time on projects that exist; creating them may be closed to it.
-                        access && !access.admin
-                            ? { tool: "clockify_log_work", reason: "Log finished work on a project by name." }
-                            : {
-                                  tool: "clockify_create_work_package",
-                                  reason: "Create or reuse project/task/tag objects before logging work.",
-                              },
+                        access?.statements.some(s => s.action === "projects.create" && s.state === "allowed")
+                            ? { tool: "clockify_create_work_package", reason: "Create or reuse work items after checking visibility and task access." }
+                            : { tool: "clockify_review_day", reason: "Check today's entries for missing details before logging work." },
                         {
                             tool: running ? "clockify_stop_work" : "clockify_start_work",
                             reason: running ? "Stop the currently running timer." : "Start a timer for current work.",

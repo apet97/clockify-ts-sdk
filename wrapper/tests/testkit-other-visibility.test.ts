@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 
 import { describe, expect, it } from "vitest";
 
@@ -7,7 +8,7 @@ import type { Action, CapabilityEntity, WorkspaceRole } from "../capabilities.js
 import { createClockifyClient } from "../create-client.js";
 import type { Workspace } from "../scoped-client.js";
 
-type Row = CassetteRow & { case: string; entity?: CapabilityEntity };
+type Row = CassetteRow & { case: string; operationId: string; entity?: CapabilityEntity };
 type Entry = { id: string; userId: string; description: string; projectId: string | null };
 type Visibility = NonNullable<CapabilityEntity["managerEntryVisibility"]>;
 type Profile = {
@@ -30,6 +31,23 @@ const profiles: Profile[] = [
 ];
 const roles = ["owner", "team_manager", "project_manager", "member"] as const;
 const unknown = { status: "unknown", evidence: "none" } as const;
+
+// These four runs cover the combinations missing from the original access study.
+const managerControls = {
+    all: "manager-all-20261213223418320",
+    public: "manager-public-20261213223554033",
+    own: "manager-own-20261213223638107",
+    memberPublic: "manager-own-member-public-20261213223704042",
+};
+const recordings = new Map<string, Row[]>();
+function recording(name: string) {
+    if (!recordings.has(name)) {
+        const path = "../../spec/evidence/cassettes/elevation/capabilities-" + name + ".json";
+        const { rows } = JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as { rows: Row[] };
+        recordings.set(name, rows);
+    }
+    return recordings.get(name)!;
+}
 
 // Build the calls from the seeded target, independently of cassette paths and probe annotations.
 function reads(ws: Workspace, { id, userId, description, projectId }: Entry) {
@@ -90,8 +108,7 @@ function confirmed(action: Action, value: unknown, target: Entry) {
 
 describe("other-user visibility from the recorded workspace and manager controls", () => {
     it.each(profiles)("replays $capture with members $members and managers $managers", async (profile) => {
-        const path = "../../spec/evidence/cassettes/elevation/capabilities-access-" + profile.capture + ".json";
-        const { rows } = JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as { rows: Row[] };
+        const rows = recording("access-" + profile.capture);
         const workspace = rows.find((row) => row.case === "workspace")!;
         const publicEntry = profile.capture.startsWith("public-entry-");
         const project = rows.find((row) => row.case === "other-project-create")?.response as { id: string } | undefined;
@@ -112,7 +129,7 @@ describe("other-user visibility from the recorded workspace and manager controls
             const replay = createReplay({ schemaVersion: 1, rows: [workspace, ...probes] });
             const sdk = createClockifyClient({ apiKey: "offline", fetch: replay.fetch, retryPolicy: false });
             const ws = (await sdk.workspace(workspace.request.path.split("/").at(-1)!).withSettings(role))
-                .withContext({ userId: actor.userId });
+                .withContext({ recordedSettings: "0.11", userId: actor.userId });
             const scoped = role.endsWith("_manager") && profile.members !== "all";
             for (const [i, [action, state, read]] of reads(ws, target).entries()) {
                 const row = probes[i]!;
@@ -123,9 +140,24 @@ describe("other-user visibility from the recorded workspace and manager controls
                 const prediction = ws.can(action, { entity: { ...base, ...scope } });
                 if (scoped) expect(ws.can(action, { entity: base })).toMatchObject(unknown);
                 for (const level of ["all", "public", "own"] as const) {
-                    if (scoped && profiles.some((p) => p.members === profile.members && p.managers === level &&
-                        p.capture.startsWith("public-entry-") === publicEntry)) continue;
-                    expect(ws.can(action, { entity: { ...base, managerEntryVisibility: level } })).toMatchObject(unknown);
+                    const answer = ws.can(action, { entity: { ...base, managerEntryVisibility: level } });
+                    if (!role.endsWith("_manager")) {
+                        expect(answer).toMatchObject(unknown);
+                        continue;
+                    }
+                    const earlier = scoped && profiles.find((p) => p.members === profile.members && p.managers === level &&
+                        p.capture.startsWith("public-entry-") === publicEntry);
+                    const name = earlier ? "access-" + earlier.capture : "sweep-" +
+                        (profile.members === "all" ? managerControls[level] : managerControls.memberPublic);
+                    const control = recording(name).filter((r) => r.role === role && r.operationId === row.operationId &&
+                        isDeepStrictEqual(r.entity, { ...facts, subject: "other", managerEntryVisibility: level }));
+                    expect(control).toHaveLength(1);
+                    const measured = control[0]!;
+                    expect([200, 403]).toContain(measured.status);
+                    // A 200 that did not contain the seeded entry is inconclusive.
+                    expect(answer).toMatchObject(measured.case !== "probe" ? unknown : {
+                        status: measured.status === 403 ? "restricted" : "supported", evidence: "observed",
+                    });
                 }
                 if (row.status === 403) {
                     await expect(read()).rejects.toMatchObject({ statusCode: 403 });

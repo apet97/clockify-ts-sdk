@@ -15,12 +15,12 @@ import {
 } from "../src/tool-risk.js";
 
 const EXPECTED_DISTRIBUTION = {
-    read: 66,
+    read: 67,
     routine_write: 25,
     business_write: 42,
     external_side_effect: 5,
     privileged: 3,
-    destructive: 24,
+    destructive: 25,
 } satisfies Record<ToolRisk, number>;
 
 function fakeContext(): Context {
@@ -38,16 +38,16 @@ function liveRegistrations() {
 }
 
 describe("MCP tool risk registry", () => {
-    it("classifies exactly the live 165-tool surface once", () => {
+    it("classifies exactly the live 167-tool surface once", () => {
         const governedNames = Object.keys(TOOL_RISK_BY_NAME).sort((a, b) => a.localeCompare(b));
         const liveNames = [...liveRegistrations().keys()].sort((a, b) => a.localeCompare(b));
 
         expect(governedNames).toEqual(liveNames);
-        expect(governedNames).toHaveLength(165);
-        expect(new Set(governedNames).size).toBe(165);
+        expect(governedNames).toHaveLength(167);
+        expect(new Set(governedNames).size).toBe(167);
     });
 
-    it("pins the six required risk totals and 73 guarded tools", () => {
+    it("pins the six required risk totals and 74 guarded tools plus the write executor", () => {
         const distribution = Object.values(TOOL_RISK_BY_NAME).reduce(
             (counts, risk) => ({ ...counts, [risk]: counts[risk] + 1 }),
             {
@@ -65,7 +65,7 @@ describe("MCP tool risk registry", () => {
             Object.values(TOOL_RISK_BY_NAME).filter((risk) =>
                 GUARDED_TOOL_RISKS.includes(risk as (typeof GUARDED_TOOL_RISKS)[number]),
             ),
-        ).toHaveLength(74);
+        ).toHaveLength(75);
     });
 
     it("fails closed for an ungoverned tool name", () => {

@@ -68,6 +68,8 @@ function sandbox(mode, publish = false) {
                 assert.equal(role, "owner");
                 assert.deepEqual([...url.searchParams.keys()].sort(), ["end", "page", "page-size", "start"]);
                 if (mode !== "missing-page") row.lastPage = mode !== "multiple";
+                if (mode === "delayed" && assignments.size === 1 && rows.at(-2)?.action === "scheduling.createRecurring" &&
+                    rows.filter(r => r.action === "scheduling.createRecurring").length === 1) return reply([]);
                 if (mode === "occupied" || (published && mode === "after")) return reply([{ id: id() }]);
                 return reply([...assignments.values()].map((item) => ({ ...item,
                     userId: mode === "drift" ? id() : item.userId, published: undefined, recurring: undefined })));
@@ -142,6 +144,16 @@ test("isolates each actor's draft, checks owner seeding and removes each copy an
         for (const row of probes) assert.deepEqual(row.entity, { subject: "self", visibility: "public", archived: false,
             managed: role === "owner", published: false, recurring: false });
     }
+});
+
+test("a fresh draft missing on the first complete page is confirmed before the first edit", async () => {
+    const { run, rows, assignments, projects } = sandbox("delayed");
+    await run();
+    const start = rows.findIndex(r => r.action === "scheduling.createRecurring");
+    assert.ok(start > 0);
+    assert.deepEqual(rows.slice(start, start + 4).map(r => r.action),
+        ["scheduling.createRecurring", "scheduling.list", "scheduling.list", "scheduling.updateRecurring"]);
+    assert.equal(assignments.size + projects.size, 0);
 });
 
 test("only publishes on an empty interval checked immediately before and after every role", async () => {

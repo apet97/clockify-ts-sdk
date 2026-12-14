@@ -53,6 +53,12 @@ function sandbox(mode, url = callback, rotate = false, mutate) {
         };
         if (op.name === "webhooks.list") {
             assert.equal(role, "owner");
+            if (["stale-list", "missing-list"].includes(mode) && store.size === Number(preexisting) &&
+                rows.some(r => r.name === "webhooks.delete" && r.status === 200) &&
+                (mode === "missing-list" || rows.every(r => r.status !== 404))) {
+                row.code = 501;
+                return response({ code: 501, message: "Missing" }, 404);
+            }
             if (mode === "appeared" && rows.at(-2)?.name === "webhooks.get") {
                 return response({ webhooks: [...store.values(), existing], workspaceWebhookCount: store.size + 1 });
             }
@@ -142,8 +148,29 @@ function sandbox(mode, url = callback, rotate = false, mutate) {
         assert.deepEqual(listener, { opens: 1, closes: 1 });
         assert.ok(!/trycloudflare|DUMMY_|Private Hook|a{24}|b{24}|f{24}|d{23}|authToken/.test(JSON.stringify(rows)));
     };
-    return { rows, listener, run, clean, beforeRequest };
+    return { rows, listener, run, clean, beforeRequest, ctx };
 }
+
+test("both managers exercise the six owner-targeted questions under confirmed visibility", async () => {
+    const pairs = new Set();
+    for (const rotate of [false, true]) {
+        const { ctx, run, clean, rows } = sandbox(undefined, callback, rotate);
+        Object.assign(ctx, { explicitManagers: true, managerEntryVisibility: "all" });
+        await run();
+        for (const row of rows.filter(r => r.case === "probe")) {
+            assert.ok(["team_manager", "project_manager"].includes(row.role));
+            if (row.name === "webhooks.create") assert.equal(row.entity.managerEntryVisibility, undefined);
+            else {
+                assert.equal(row.entity.managerEntryVisibility, "all");
+                assert.equal(row.entity.subject, "other");
+                assert.equal(row.status, 403);
+                pairs.add(row.name + "/" + row.role);
+            }
+        }
+        clean();
+    }
+    assert.equal(pairs.size, 12);
+});
 
 test("four roles exercise only fresh registrations and distinguish the creator after explicit refusals", async () => {
     const { run, rows, clean } = sandbox();
@@ -187,6 +214,25 @@ test("incomplete inventory or an active tag listener stops before opening the re
         await assert.rejects(run(), /webhook_inventory_incomplete|other_tag_listener/);
         assert.equal(listener.opens, 0);
         assert.equal(rows.length, 1);
+    }
+});
+
+test("a missing cleanup listing requires successful confirmation and never repeats DELETE", async () => {
+    for (const rotate of [false, true]) {
+        const { run, rows, clean } = sandbox("stale-list", callback, rotate);
+        await run();
+        const index = rows.findIndex(r => r.status === 404);
+        assert.equal(rows[index - 1].name, "webhooks.delete");
+        assert.equal(rows[index + 1].name, "webhooks.list");
+        assert.equal(rows[index + 1].observed, "hook-inventory-restored");
+        assert.equal(rows.filter(r => r.name === "webhooks.delete" && r.status === 200).length, 4);
+        clean();
+
+        const missing = sandbox("missing-list", callback, rotate);
+        await assert.rejects(missing.run(), rotate ? /disposable_hook_unconfirmed/ : { statusCode: 404 });
+        assert.equal(missing.rows.filter(r => r.status === 404).length, 2);
+        assert.equal(missing.rows.filter(r => r.name === "webhooks.delete").length, 1);
+        missing.clean();
     }
 });
 

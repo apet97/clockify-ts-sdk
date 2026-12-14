@@ -14,7 +14,7 @@ const modes = ["--reads", "--policies", "--group-policy", "--counterparts"];
 const approved = { approvalState: "APPROVED" };
 const readGrants = "balanceAssignment.getBalanceAssignmentsForUserAndPolicy";
 
-function policyBody(name, groupId) {
+export function policyBody(name, groupId) {
     const nobody = () => ({ contains: "CONTAINS", ids: [], status: "ACTIVE" });
     return {
         name, color: "#8BC34A", timeUnit: "DAYS", allowHalfDay: false, hasExpiration: false,
@@ -24,7 +24,7 @@ function policyBody(name, groupId) {
     };
 }
 
-function checkPolicy(record, workspaceId, policyId, name, archived, groupId) {
+export function checkPolicy(record, workspaceId, policyId, name, archived, groupId) {
     const groups = record?.userGroupIds;
     const matched = groupId ? Array.isArray(groups) && groups.length === 1 && groups[0] === groupId : empty(groups);
     if (record?.id !== policyId || record.workspaceId !== workspaceId || record.name !== name ||
@@ -237,6 +237,15 @@ async function fixture(ctx, owner, userId, role, probe, canSetUp, group) {
         await probe("timeOffPolicies.get", scope, ref, (value) => check(value));
         await probe("balances.listForPolicy", scope, { ...ref, "page-size": 5 });
         await probe(readGrants, { ...scope, ...self(role) }, { ...ref, userId });
+        if (group && ctx.ids) {
+            // The settings batch already verified the four role keys against the roster.
+            const target = ctx.ids[role === "owner" ? "member" : role];
+            if (!id(target) || target === userId) throw new Error("unverified_counterpart");
+            const subject = role === "owner" ? "other" : "self";
+            await probe(readGrants, { ...scope, subject }, { ...ref, userId: target }, (grants) => {
+                if (!empty(grants)) throw new Error("unexpected_policy_assignment");
+            });
+        }
 
         // Replace only our own fixture with its original empty scope. The corrected
         // update schema omits timeUnit and supports explicitly ignoring new users.

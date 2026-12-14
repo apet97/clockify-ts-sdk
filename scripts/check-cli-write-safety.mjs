@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { inspectCli, withoutCredentials } from "./lib/cli-program.mjs";
 
-const SUITES = ["command-risk", "mutation-leaves", "exit-contract", "operations", "batch", "auth"];
+const SUITES = ["command-risk", "mutation-leaves", "exit-contract", "operations", "batch", "auth", "changes"];
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { riskPaths } = JSON.parse(readFileSync(path.join(root, "scripts/contracts/cli-write-safety-contract.json"), "utf8"));

@@ -8,6 +8,7 @@ dist/commands/auditlog.js
 dist/commands/auth.js
 dist/commands/balanceAssignment.js
 dist/commands/batch.js
+dist/commands/changes.js
 dist/commands/clients.js
 dist/commands/doctor.js
 dist/commands/entries.js
@@ -45,6 +46,7 @@ dist/generated/version.js
 dist/index.js
 dist/interrupts.js
 dist/output.js
+dist/plan-journal.js
 dist/receipt.js
 dist/stdin.js
 dist/stdout.js

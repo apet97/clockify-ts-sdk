@@ -51,6 +51,18 @@
       "description": "Run many operations from NDJSON rows. Every row is checked before the first request."
     },
     {
+      "command": "clk115 can <action> [--entity JSON|@file|-]",
+      "description": "Check one SDK action for the current workspace and caller, with evidence."
+    },
+    {
+      "command": "clk115 plan <@file|->",
+      "description": "Preview workspace changes and emit a complete SDK plan as JSON by default."
+    },
+    {
+      "command": "clk115 apply <@file|-> --budget N --journal path",
+      "description": "Apply a reviewed SDK plan in order, resuming from a private journal."
+    },
+    {
       "command": "clk115 commands",
       "description": "List every command with its arguments, options and risk, for scripts and agents."
     },

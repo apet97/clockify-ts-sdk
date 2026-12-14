@@ -1,0 +1,8 @@
+# Keep review focused on the compiler and the source tables. All generated
+# outputs and redacted HTTP rows remain available in the diff and repository.
+spec/evidence/cassettes/elevation/*.json linguist-generated=true
+spec/evidence/live-probe-ledger.json linguist-generated=true
+spec/evidence/capability-settings.json linguist-generated=true
+spec/evidence/capability-coverage.json linguist-generated=true
+wrapper/internal/capability-data.ts linguist-generated=true
+spec/evidence/emulator-agreement.json linguist-generated=true

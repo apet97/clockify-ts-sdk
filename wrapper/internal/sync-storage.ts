@@ -18,7 +18,7 @@ function scope(workspaceId: string, revision: number): void {
     if (!Number.isSafeInteger(revision) || revision < 0) throw new RangeError("Invalid sync revision.");
 }
 
-function validateRows(workspaceId: string, records: readonly SyncRecord[], removals: readonly SyncKey[]): void {
+export function validateRows(workspaceId: string, records: readonly SyncRecord[], removals: readonly SyncKey[]): void {
     if (![records, removals].every(Array.isArray)) throw new TypeError("Expected sync record arrays.");
     const seen = new Set<string>();
     const key = (row: SyncKey) => {

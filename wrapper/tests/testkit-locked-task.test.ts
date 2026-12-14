@@ -12,7 +12,7 @@ async function lockedOwner() {
     const mock = seedWorkspace({ role: "owner", scenarios: ["locked"] });
     onTestFinished(() => mock.close());
     const sdk = createClockifyClient({ apiKey: "mock", baseUrl: await mock.listen() });
-    const ws = (await sdk.workspace(mock.workspaceId).withSettings("owner")).withContext({ region: "global" });
+    const ws = (await sdk.workspace(mock.workspaceId).withSettings("owner")).withContext({ recordedSettings: "0.11", region: "global" });
     return { ws, mock, projectId: mock.fixtures.projects.public.id, taskId: mock.fixtures.tasks.public.id };
 }
 

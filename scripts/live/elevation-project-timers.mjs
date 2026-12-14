@@ -1,10 +1,12 @@
 // Project-linked counterpart to elevation-time.mjs. No role edits, assignments or invitations.
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
-import { runningEntryOf } from "@apet97/clockify115-sdk/timer";
+import { entryLacks, refusedEntryFields, requiredEntryFields, runningEntryOf } from "@apet97/clockify115-sdk/timer";
 
+import { referenceSection } from "./capability-reference.mjs";
 import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
 import { identify } from "./elevation-entities.mjs";
 
@@ -12,6 +14,8 @@ const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 const empty = (values) => Array.isArray(values) && values.length === 0;
 const manual = { start: "2026-12-03T10:00:00Z", end: "2026-12-03T10:01:00Z" };
 const instant = (offset = 0) => new Date(Math.floor(Date.now() / 1000) * 1000 + offset).toISOString();
+const supplementalEntries = new Set(["timeEntries.get", "timeEntries.create", "timeEntries.createForUser", "timeEntries.listForUser",
+    "timeEntries.update", "timeEntries.startTimer", "timeEntries.updateForUser", "timeEntries.duplicate", "timeEntries.delete"]);
 
 // A PATCH addresses a user, not an entry. Only the exact one-shot request following
 // a successful current-timer check may reach the guarded workspace transport.
@@ -26,7 +30,10 @@ export function createProjectTimerProbe(verify = false) {
         if (!expected || role !== expected.role || op.name !== expected.name || op.method !== expected.method ||
             url.href !== expected.url || !isDeepStrictEqual(dataSent, expected.body)) throw new Error("unexpected_timer_request");
     }
-    async function execute(ctx) {
+    async function execute(ctx, supplement) {
+        if (supplement && referenceSection(ctx) !== "entries" && ctx.observations?.().feature !== "capabilities-validation") {
+            throw new Error("expected_held_out_capture");
+        }
         async function send(role, name, request = {}) {
             const op = operations().get(name);
             if (pending || !roleNames.includes(role) || !op?.path.startsWith("/workspaces/{workspaceId}")) {
@@ -40,10 +47,12 @@ export function createProjectTimerProbe(verify = false) {
                 return value;
             });
             const url = new URL(op.server + path);
-            const query = op.method === "GET" || op.method === "DELETE";
+            // The duplicate POST has path and query inputs only.
+            const query = !Object.hasOwn(op.input.properties, "body");
             if (query) for (const [key, value] of Object.entries(fields)) url.searchParams.set(key, String(value));
             url.searchParams.sort();
-            pending = { role, name, method: op.method, url: url.href, body: query ? undefined : structuredClone(fields) };
+            const body = name === "timeEntries.startTimer" ? fields.body : fields;
+            pending = { role, name, method: op.method, url: url.href, body: query ? undefined : structuredClone(body) };
             const [resource, method] = name.split(".");
             try {
                 const result = await ctx.clients[role].workspace(ctx.workspaceId)[resource][method](request);
@@ -53,17 +62,18 @@ export function createProjectTimerProbe(verify = false) {
                 pending = undefined;
             }
         }
-        return await probe(ctx, send, verify);
+        return await probe(ctx, send, verify, supplement);
     }
     return { execute, beforeRequest };
 }
 
-async function probe(ctx, send, verify) {
+async function probe(ctx, send, verify, supplement) {
     const { workspaceId, workspace, prefix, clients, mark, calls, last } = ctx;
     const settings = workspace.workspaceSettings;
     if (!id(workspaceId) || workspace.id !== workspaceId || !/^zz-sdk-test-\d{17}-$/.test(prefix) ||
         settings.lockTimeEntries !== null || settings.automaticLock !== null ||
-        ["forceProjects", "forceTasks", "forceTags", "forceDescription"].some((key) => settings[key] !== false)) {
+        ["forceProjects", "forceTasks", "forceTags", "forceDescription"].some((key) =>
+            supplement ? typeof settings[key] !== "boolean" : settings[key] !== false)) {
         throw new Error("unlocked_optional_fields_required");
     }
     const owner = (name, input) => send("owner", name, input);
@@ -88,7 +98,7 @@ async function probe(ctx, send, verify) {
         },
     });
     const identities = Object.fromEntries(roleNames.map((role) => [role, { workspace: () => scoped(role) }]));
-    const actors = await identify({ ...ctx, clients: identities }, scoped("owner"));
+    const actors = supplement?.actors ?? await identify({ ...ctx, clients: identities }, scoped("owner"));
     const issued = new Set([workspaceId, ...actors.values()]);
     const name = prefix + "timer-project", taskName = prefix + "timer-task", tagName = prefix + "timer-tag";
     let projectId, taskId, tagId;
@@ -107,22 +117,47 @@ async function probe(ctx, send, verify) {
             }
         }
     }
-    async function checkLinks() {
+    // Only the first owner GET of each newly issued fixture can be
+    // delayed. Nothing here retries a timer measurement or a mutation.
+    const checked = new Set();
+    async function ownerLink(action, ref) {
+        if (checked.has(action)) return owner(action, ref);
+        checked.add(action);
+        for (const delay of [500, 1500, 3000]) {
+            try {
+                return await owner(action, ref);
+            } catch (error) {
+                if (![400, 404].includes(error?.statusCode) || last().code !== 501) throw error;
+                await wait(delay);
+            }
+        }
+        return owner(action, ref);
+    }
+    async function checkLinks(confirmMinute = false) {
         mark("timer-links");
-        const project = await owner("projects.get", { projectId });
+        const project = await ownerLink("projects.get", { projectId });
         if (project?.id !== projectId || project.name !== name || project.workspaceId !== workspaceId ||
             project.public !== true || project.archived !== false || project.template || project.clientId || project.userGroupIds?.length ||
-            project.duration !== "PT0S" || !Array.isArray(project.memberships) || project.memberships.some((m) =>
+            !Array.isArray(project.memberships) || project.memberships.some((m) =>
                 m.userId !== actors.get("owner") || m.membershipStatus !== "ACTIVE" || (m.targetId && m.targetId !== projectId))) {
             throw new Error("unexpected_timer_project");
         }
+        // A just-deleted completed minute can still appear in the project
+        // total. Check absence for all four actors and all running timers
+        // before a single fresh read. It must confirm a zero duration.
+        if (confirmMinute && project.duration === "PT1M") {
+            await noEntries();
+            await wait(500);
+            return checkLinks();
+        }
+        if (project.duration !== "PT0S") throw new Error("unexpected_timer_project");
         if (taskId) {
-            const task = await owner("tasks.get", { projectId, taskId });
+            const task = await ownerLink("tasks.get", { projectId, taskId });
             if (task?.id !== taskId || task.projectId !== projectId || task.name !== taskName || task.status !== "ACTIVE" ||
                 task.assigneeIds?.length || task.userGroupIds?.length || task.duration !== "PT0S") throw new Error("unexpected_timer_task");
         }
         if (tagId) {
-            const tag = await owner("tags.get", { tagId });
+            const tag = await ownerLink("tags.get", { tagId });
             if (tag?.id !== tagId || tag.workspaceId !== workspaceId || tag.name !== tagName || tag.archived !== false) {
                 throw new Error("unexpected_timer_tag");
             }
@@ -138,7 +173,7 @@ async function probe(ctx, send, verify) {
         if (!id(running?.id) || running.workspaceId !== workspaceId) throw new Error("invalid_running_entry");
         return running;
     }
-    async function measure(role, action, entity, request) {
+    async function measure(role, action, entity, request, active) {
         const predicted = verify && clients[role].workspace(workspaceId).can(action, {
             role, settings, plan: workspace.featureSubscriptionType, entity,
         });
@@ -149,6 +184,12 @@ async function probe(ctx, send, verify) {
         catch (error) {
             if (![400, 403, 404, 409, 422].includes(error?.statusCode)) throw error;
             refused = error.statusCode;
+            if (supplement) {
+                const [field, ...rest] = refusedEntryFields(error);
+                if (field && !rest.length && entryLacks(requiredEntryFields(settings), active ?? request).includes(field)) {
+                    last().observed = field === "project" ? "required-field" : "required-" + field;
+                }
+            }
         }
         const row = last();
         if (calls() !== before + 1 || row.role !== role || row.operationId !== operations().get(action).operationId ||
@@ -201,7 +242,7 @@ async function probe(ctx, send, verify) {
                 const active = await current(role);
                 confirm(active);
                 const end = instant();
-                const stopped = await measure(role, "timeEntries.updateForUser", { ...entity, running: true }, { userId, end });
+                const stopped = await measure(role, "timeEntries.updateForUser", { ...entity, running: true }, { userId, end }, body);
                 if (stopped) confirm(stopped, end);
             }
             completed = true;
@@ -246,13 +287,26 @@ async function probe(ctx, send, verify) {
         mark("setup");
         taskId = claim(await owner("tasks.create", { projectId, name: taskName, status: "ACTIVE" }), taskName, projectId);
         tagId = claim(await owner("tags.create", { name: tagName }), tagName);
+        if (supplement) {
+            await checkLinks();
+            await supplement.entries((role, name, input) => {
+                if (!supplementalEntries.has(name)) throw new Error("invalid_validation_operation");
+                return send(role, name, input);
+            }, projectId);
+        }
         for (const role of roleNames) {
             await noListeners();
-            await checkLinks();
+            await checkLinks(supplement && role === "owner");
             for (const [task, tag] of [[false, false], [true, false], [false, true], [true, true]]) {
+                // The sweep already measured fully linked timers. Its
+                // required-field panel covers the completed POST variants.
+                if (supplement && task && tag) continue;
                 if (!await sample(role, task, tag, true)) break;
-                if (tag && !await sample(role, task, tag, false)) break;
+                if (tag && !supplement && !await sample(role, task, tag, false)) break;
             }
+            // A task total can still include the just-deleted timer after
+            // the project has reached zero. Keep both zero checks intact.
+            if (supplement) await wait(2000);
         }
     } finally {
         await noListeners();
@@ -279,10 +333,11 @@ async function probe(ctx, send, verify) {
     mark("timer-settings");
     confirmSettings(ctx, await owner("workspaces.get"));
     for (const { row, predicted, status } of observations) {
-        if (status !== "unknown") row.case = verify ? "project-timer-verified" : "probe";
+        if (status !== "unknown" || supplement) row.case = verify ? "project-timer-verified" : "probe";
         counts[status]++;
         if (verify && predicted.status !== status) counts.mismatches++;
     }
+    if (supplement && counts.skipped) throw new Error("incomplete_validation_timers");
     if (counts.mismatches) throw new Error("project_timer_predictions_changed");
     return counts;
 }

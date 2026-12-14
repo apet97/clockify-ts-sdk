@@ -110,6 +110,14 @@ export function validateElevationCassette(run) {
         throw new Error("invalid cassette metadata or empty capture");
     }
     for (const [index, row] of run.rows.entries()) {
+        if (/^testkit-(?:timing|totals)(?:-incomplete)?$/.test(run.feature) && row.status !== null) {
+            const value = row.observed;
+            if (!fields(value, ["sentMs", "receivedMs"]) || !Number.isSafeInteger(value.sentMs) ||
+                !Number.isSafeInteger(value.receivedMs) || value.sentMs < 0 || value.receivedMs < value.sentMs ||
+                (index && value.sentMs < run.rows[index - 1].observed?.receivedMs)) {
+                throw new Error("invalid measurement time");
+            }
+        }
         const operation = operations.get(row?.operationId);
         if (!operation || row.method !== operation.method || row.path !== operation.path
             || !matchesPath(row.path, row.request?.path)) {

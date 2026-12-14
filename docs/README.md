@@ -17,7 +17,9 @@ Then:
 | [`domain.md`](./domain.md) | Validate IDs, elapsed seconds and monetary units. |
 | [`report-query.md`](./report-query.md) | Query and stream reports, then compare earned, cost, profit and rounded totals per currency. |
 | [`sync.md`](./sync.md) | Mirror eight collections and repair missed updates. |
-| [`testkit.md`](./testkit.md) | Seed local workspaces with measured lock and rounding rules and replay redacted requests. |
+| [`changes.md`](./changes.md) | Follow ordered changes, checkpoint a consumer and replay missed updates and removals. |
+| [`testkit.md`](./testkit.md) | Emulate a workspace with a virtual clock, configure seeded scenarios and replay recorded requests. |
+| [`emulator-agreement.md`](./emulator-agreement.md) | Check per-operation coverage, exact HTTP results and selected response fields across the recordings. |
 | [`plan.md`](./plan.md) | Review a diff and resume a journaled import. |
 | [`intents.md`](./intents.md) | Log time, run timers and ensure named records with receipts. |
 | [`api-behavior.md`](./api-behavior.md) | What the Clockify API does that its documentation does not say, and the helper that handles it. |

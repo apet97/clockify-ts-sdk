@@ -78,6 +78,13 @@ export async function probeCalendar(ctx, mode) {
         throw new Error("unlocked_baseline_required");
     }
     const actors = await identify(ctx, clients.owner.workspace(workspaceId));
+    return probeCalendarForActors(ctx, mode, actors);
+}
+
+// The settings batch verifies its actors once with an entry satisfying the
+// active requirements. Calendar controls never write entries themselves.
+export async function probeCalendarForActors(ctx, mode, actors) {
+    if (!modes.includes(mode)) throw new Error("choose_holidays_or_reports");
     const pending = [];
     const run = (group) => observe(ctx, mode, actors, group, pending);
     const counts = mode === "--group-holiday" ? await withEmptyGroup(ctx, run) : await run();
@@ -168,10 +175,17 @@ async function observe({ clients, workspaceId, prefix, mark, last, calls, projec
             ...(automatic !== undefined && { automaticTimeEntryCreation: automatic === false ? false : { enabled: false } }) };
     }
 
-    async function confirm(creator, id, name) {
-        const items = await list(creator);
+    async function confirm(creator, id, name, created = false) {
+        let items = await list(creator);
+        const same = (item) => item.id === id || item.name === name;
+        // A fresh group holiday can be absent on the first complete
+        // owner list. A conflicting ID, name or assignment still fails.
+        if (created && !reports && !items.some(same)) {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            items = await list(creator);
+        }
         const row = last();
-        const matches = items.filter((item) => item.id === id || item.name === name);
+        const matches = items.filter(same);
         if (matches.length !== 1) unknown(row, "calendar_fixture_unconfirmed");
         const value = checked(matches[0], creator, id, name, row, true);
         const projected = reports ? row.response.reports : row.response;
@@ -197,6 +211,8 @@ async function observe({ clients, workspaceId, prefix, mark, last, calls, projec
     }
 
     for (const role of roleNames) {
+        // A private report is verifiable only through its creator's own list.
+        if (reports && !actors.has(role)) continue;
         const name = prefix + role.replace("_", "-");
         let creator = role;
         let previous = await absent(creator, undefined, name);
@@ -222,7 +238,7 @@ async function observe({ clients, workspaceId, prefix, mark, last, calls, projec
         fixture.row.response = checked(fixture.data, creator, id, name, fixture.row);
         const ref = reports ? { sharedReportId: parseId("sharedReport", id) } : { holidayId: parseId("holiday", id) };
         const entity = reports ? { ...scope, subject: role === creator ? "self" : "other" } : scope;
-        await confirm(creator, id, name);
+        await confirm(creator, id, name, true);
         const edit = await send(role, "update", ref, name + "-edit", entity);
         const current = edit.ok ? name + "-edit" : name;
         if (edit.ok) edit.row.response = checked(edit.data, creator, id, current, edit.row);

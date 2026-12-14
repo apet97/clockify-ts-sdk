@@ -15,7 +15,7 @@ export { UsageError } from "./output.js";
 
 export class LookupError extends Error {
     constructor(
-        readonly lookupState: "not_found" | "ambiguous" | "capped",
+        readonly lookupState: "not_found" | "ambiguous" | "capped" | "incomplete",
         message: string,
         /** For an ambiguous name: the IDs that match it (at most a few), and a command that lists them. */
         readonly candidates?: { ids: readonly string[]; lookup?: string },

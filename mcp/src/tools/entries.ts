@@ -194,7 +194,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "Get several time entries",
             description:
-                "Fetch several time entries by ID in one call. The endpoint silently omits IDs it cannot resolve, so the result can be shorter than timeEntryIds; compare `count` against the number of IDs you sent.",
+                "Fetch entries by ID. Unresolved IDs are silently omitted. Compare `count` with the number of IDs sent.",
             inputSchema: {
                 timeEntryIds: zStringList(z.array(z.string().min(1)).min(1).max(200)),
                 hydrated: z
@@ -227,7 +227,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "Update a time entry",
             description:
-                "Destructive full REPLACE of a time entry (PUT semantics): every optional field you omit — end, description, projectId, taskId, tagIds, billable, and any custom-field values — is CLEARED on the entry. Supply every field you want to keep, or use clockify_fix_entry, which reads the entry first and preserves untouched fields.",
+                "Destructive full REPLACE (PUT). Omitted end, description, projectId, taskId, tagIds, billable and custom fields are CLEARED. Supply all fields to keep or use clockify_fix_entry to preserve them.",
             inputSchema: {
                 timeEntryId: z.string().min(1),
                 start: z.string().min(1),

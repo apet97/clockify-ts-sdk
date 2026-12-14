@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "reviewed": "2026-12-14",
+  "scope": "One known role with no supplementary grants, using an API key. Check the plan and direct observations first. The otherTime restriction requires a confirmed different user. The catalog names the bulk edit PUT timeEntries.startTimer. An editable checkbox does not establish its value. Project, client, task and tag creation additionally require both controlled values of the team manager grant and a matching observation for the other role.",
+  "sources": {
+    "api": {"evidence":"documented","url":"https://clockify.me/help/getting-started/clockify-api-overview","fact":"API requests use the app's role and access model."},
+    "permissions": {"evidence":"documented","url":"https://clockify.me/help/administration/user-roles-and-permissions/edit-role-permissions","fact":"Role permissions combine. An editable grant is not necessarily enabled. Invoice management is unavailable to the three base roles below."},
+    "creation": {"evidence":"documented","url":"https://clockify.me/help/getting-started/workspace-settings","fact":"Workspace creation choices apply separately to projects and clients, to tasks, and to tags. The role editor additionally exposes a team manager choice for each."},
+    "webhooks": {"evidence":"documented","url":"https://clockify.me/help/administration/api-webhook-settings","fact":"Webhook settings are reserved for workspace owners and admins."},
+    "invoices": {"evidence":"documented","url":"https://clockify.me/help/projects/invoicing","fact":"Other users can be given financial management access. A role with additional financial permissions is outside this comparison."},
+    "addTime": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/add-time-for-others","fact":"Owners, administrators and team managers with the appropriate grant can add time on behalf of another user."},
+    "editTime": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/editing-time-entries","fact":"Only owners, administrators and team managers with the appropriate grant can edit another user's entries."},
+    "taskRates": {"evidence":"documented","url":"https://clockify.me/help/reports/task-rates","fact":"Administrators and authorized project managers set task rates."},
+    "member": {"evidence":"documented","url":"https://clockify.me/help/administration/user-roles-and-permissions/regular-users","fact":"Viewing rates does not give regular users permission to modify rates."},
+    "userValues": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/user-fields","fact":"Workspace owners and administrators enter user field values."},
+    "tasks": {"evidence":"documented","url":"https://clockify.me/help/projects/working-with-tasks","fact":"Task deletion requires an administrator or a project manager."},
+    "fields": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/custom-fields","fact":"Only owners and administrators configure workspace custom fields. Entering values on time entries is a separate permission."},
+    "organization": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/categorizing-time-entries","fact":"Owners and administrators control editing and deleting tags and deleting clients. Creation is a separate permission."},
+    "groups": {"evidence":"documented","url":"https://clockify.me/help/administration/user-groups","fact":"Changing user groups requires ownership, administration or manager permissions."},
+    "timeOff": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/create-manage-time-off-policy","fact":"Workspace owners and admins manage time-off policies and holidays."},
+    "holidays": {"evidence":"documented","url":"https://clockify.me/help/getting-started/getting-started-as-admin-and-workspace-owner/create-manage-holidays-time-off-policies","fact":"The policy and holiday setup controls belong to workspace owners and admins."}
+  },
+  "creation": {
+    "projects.create": {"sources":["api","permissions","creation"],"flag":"onlyAdminsCreateProject","policy":"whoCanCreateProjectsAndClients"},
+    "clients.create": {"sources":["api","permissions","creation"],"flag":"onlyAdminsCreateProject","policy":"whoCanCreateProjectsAndClients"},
+    "tasks.create": {"sources":["api","permissions","creation","tasks"],"flag":"onlyAdminsCreateTask","policy":"whoCanCreateTasks"},
+    "tags.create": {"sources":["api","permissions","creation"],"flag":"onlyAdminsCreateTag","policy":"whoCanCreateTags"}
+  },
+  "rules": {
+    "webhooks": {
+      "sources": ["api","permissions","webhooks"],
+      "roles": ["team_manager","project_manager","member"],
+      "actions": ["webhooks.list","webhooks.create","webhooks.get","webhooks.update","webhooks.delete","webhooks.updateToken","webhooks.searchLogs","webhooks.getWebhookEventStatusesWithLatestLog"],
+      "recovery": "Ask a workspace owner or administrator to manage the webhook."
+    },
+    "invoices": {
+      "sources": ["api","permissions","invoices"],
+      "roles": ["team_manager","project_manager","member"],
+      "actions": ["invoices.list","invoices.create","invoices.filter","invoices.get","invoices.update","invoices.delete","invoices.duplicate","invoices.export","invoices.updateStatus","invoiceItems.create","invoiceItems.import","invoiceItems.delete","invoicePayments.list"],
+      "recovery": "Ask someone with invoice management access to handle this invoice."
+    },
+    "otherTime": {
+      "sources": ["api","permissions","addTime","editTime"],
+      "roles": ["project_manager","member"],
+      "subject": "other",
+      "actions": ["timeEntries.createForUser","timeEntries.update","timeEntries.startTimer"],
+      "recovery": "Ask the user to enter their own time, or contact a workspace administrator or an authorized team manager."
+    },
+    "tasks": {
+      "sources": ["api","permissions","tasks"],
+      "roles": ["team_manager","member"],
+      "actions": ["tasks.delete"],
+      "recovery": "Ask an administrator or a manager of the project to delete the task."
+    },
+    "taskRates": {
+      "sources": ["api","permissions","taskRates","member"],
+      "roles": ["team_manager","member"],
+      "actions": ["tasks.updateBillableRate","tasks.updateCostRate"],
+      "recovery": "Ask an administrator or an authorized manager of this project to change task rates."
+    },
+    "userValues": {
+      "sources": ["api","permissions","userValues"],
+      "roles": ["team_manager","project_manager","member"],
+      "actions": ["users.updateUserCustomFieldValue"],
+      "recovery": "Ask a workspace owner or administrator to enter the user field value."
+    },
+    "tagsAndClients": {
+      "sources": ["api","permissions","organization"],
+      "roles": ["team_manager","project_manager","member"],
+      "actions": ["tags.update","tags.delete","clients.delete"],
+      "recovery": "Ask a workspace owner or administrator to change the tag or delete the client."
+    },
+    "groups": {
+      "sources": ["api","permissions","groups"],
+      "roles": ["member"],
+      "actions": ["userGroups.create","userGroups.update","userGroups.delete"],
+      "recovery": "Ask an administrator or a manager with team management access to change the group."
+    },
+    "workspaceFields": {
+      "sources": ["api","permissions","fields"],
+      "roles": ["team_manager","project_manager","member"],
+      "actions": ["customFields.createForWorkspace","customFields.updateForWorkspace","customFields.deleteForWorkspace"],
+      "recovery": "Ask a workspace owner or administrator to change the custom field definition."
+    },
+    "timeOff": {
+      "sources": ["api","permissions","timeOff","holidays"],
+      "roles": ["team_manager","project_manager","member"],
+      "actions": ["timeOffPolicies.create","timeOffPolicies.update","timeOffPolicies.updateStatus","timeOffPolicies.delete","holidays.create","holidays.update","holidays.delete"],
+      "recovery": "Ask a workspace owner or administrator to change the policy or holiday."
+    }
+  }
+}

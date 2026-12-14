@@ -14,10 +14,12 @@ describe("buildProgram", () => {
         expect(program.version()).toBe(PACKAGE_VERSION);
         expect(commandNames).toEqual([
             "api",
+            "apply",
             "approvals",
             "audit-log",
             "auth",
             "batch",
+            "can",
             "clients",
             "commands",
             "completion",
@@ -27,6 +29,7 @@ describe("buildProgram", () => {
             "invoices",
             "log",
             "operations",
+            "plan",
             "projects",
             "reports",
             "scheduling",
@@ -41,6 +44,6 @@ describe("buildProgram", () => {
             "users",
             "webhooks",
         ]);
-        expect(commandNames).toHaveLength(27);
+        expect(commandNames).toHaveLength(30);
     });
 });

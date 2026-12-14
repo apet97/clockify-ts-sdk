@@ -1,0 +1,395 @@
+import { isoDuration, projectDuration } from "./entry-shapes.mjs";
+import {
+    accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
+    measuredProjectVisibility, measuredReport, membershipStates, privateSummary,
+} from "./emulator-admission.mjs";
+import { report } from "./emulator-reports.mjs";
+import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
+import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
+import { memberProfile } from "./emulator-member-profiles.mjs";
+import { assignment } from "./emulator-assignments.mjs";
+import { expenseCategory } from "./emulator-categories.mjs";
+import { draftInvoice } from "./emulator-invoices.mjs";
+import { expense } from "./emulator-expenses.mjs";
+import { prepareField } from "./emulator-fields.mjs";
+
+const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
+const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
+const find = (rows, id) => rows.find((row) => row.id === id);
+
+// A filter never turns a missing field into a non-match. The OpenAPI
+// substring filters do not specify case folding, so decline ambiguous rows.
+function matching(rows, field, needle, exact = false) {
+    if (needle === undefined) return rows;
+    const compare = (text, term) => exact ? text === term : text.includes(term);
+    const matches = [];
+    for (const row of rows) {
+        const value = row[field];
+        if (value === null && field === "description") continue;
+        if (typeof value !== "string" || value === "redacted") return;
+        if (compare(value, needle)) matches.push(row);
+        else if (compare(value.toLowerCase(), needle.toLowerCase())) return;
+    }
+    return matches;
+}
+
+function listed(rows, query) {
+    for (const [key, value] of [["archived", query.archived], ["billable", query.billable],
+        ["template", query["is-template"]], ["public", query.access]]) {
+        if (value === undefined) continue;
+        if (rows.some(row => typeof row[key] !== "boolean")) return;
+        rows = rows.filter(row => row[key] === (value === "true" || value === "PUBLIC"));
+    }
+    if (query["is-active"] !== undefined) {
+        if (rows.some(row => !["ACTIVE", "DONE"].includes(row.status))) return;
+        rows = rows.filter(row => row.status === (query["is-active"] === "true" ? "ACTIVE" : "DONE"));
+    }
+    if (query["excluded-ids"]) rows = rows.filter(row => row.id !== query["excluded-ids"]);
+    return matching(rows, "name", query.name, query["strict-name-search"] === "true");
+}
+
+function listedUsers(rows, query, page, workspaceId) {
+    const accounts = query["account-statuses"] ? [query["account-statuses"]] : defaultAccounts;
+    if (rows.some(row => !accountStates.includes(row.status))) return;
+    rows = rows.filter(row => accounts.includes(row.status));
+    rows = matching(rows, "name", query.name);
+    if (!rows) return;
+    rows = matching(rows, "email", query.email);
+    if (!rows) return;
+    const selected = [];
+    const filterMembership = query.status && query.status !== "ALL";
+    for (const { memberships, roles, ...user } of rows) {
+        if (filterMembership || query.memberships === "WORKSPACE") {
+            if (!Array.isArray(memberships)) return;
+            const bindings = memberships.filter(item => item?.membershipType === "WORKSPACE" && item.targetId === workspaceId);
+            if (bindings.length !== 1 || (bindings[0].userId !== undefined && bindings[0].userId !== user.id) ||
+                !membershipStates.includes(bindings[0].membershipStatus)) return;
+            if (filterMembership && bindings[0].membershipStatus !== query.status) continue;
+            if (query.memberships === "WORKSPACE") user.memberships = bindings;
+        }
+        if (query["include-roles"] === "true") {
+            if (!Array.isArray(roles)) return;
+            user.roles = roles;
+        }
+        selected.push(user);
+    }
+    // The default order is ascending email. A partial or masked address
+    // cannot place a user on a specific page.
+    if (selected.every(user => typeof user.email === "string" && user.email !== "redacted")) {
+        selected.sort((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
+    } else if (selected.length > Number(query["page-size"] ?? 50)) return;
+    return page(selected);
+}
+
+function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
+    const { state, view, nextId, workspaceId, userId, hooks, role } = ctx;
+    const tasks = table === "tasks";
+    const projects = table === "projects";
+    const id = params.taskId ?? params.projectId ?? params.tagId ?? params.clientId ?? params.groupId;
+    const withDuration = (row) => ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
+    // The member-status-off controls hid duration on the member's project
+    // GET, list and create and on individual task GET, create and update.
+    // Keep the underlying totals intact for future reads.
+    const statusSetting = ctx.workspace.workspaceSettings.onlyAdminsSeeProjectStatus;
+    const hidden = role === "member" && statusSetting === true;
+    // Permission can match without this flag. A duration projection cannot.
+    const missingStatus = role === "member" && (projects || tasks) && typeof statusSetting !== "boolean";
+    const present = (row) => {
+        const visible = projects ? projectRateView(row, ctx) : row;
+        return visible && hidden && (projects || tasks) ? { ...visible, duration: null } : visible;
+    };
+    if (verb === "list") {
+        let rows = view.read(table);
+        if (projects && role !== "owner") rows = rows.filter((project) => project.public ||
+            project.memberships?.some((m) => m.userId === userId && m.membershipStatus === "ACTIVE"));
+        if (projects) {
+            rows = rows.map((row) => present(withDuration(row)));
+            if (rows.some(row => !row)) return;
+        }
+        // An untimed task shows PT0S on create and detail, but null in lists.
+        // Keep the stored value intact for a later GET.
+        if (tasks) rows = rows.filter((task) => task.projectId === params.projectId)
+            .map((task) => task.duration === "PT0S" ? { ...task, duration: null } : task);
+        if ((missingStatus || (hidden && tasks)) && rows.length) return; // The measured hidden task list was empty.
+        rows = listed(rows, query);
+        if (!rows) return;
+        if (table === "groups" && query.includeTeamManagers !== "true") {
+            rows = rows.map(({ teamManagers: _managers, ...group }) => group);
+        }
+        return page(rows);
+    }
+    if (missingStatus) return;
+    if (verb === "get") {
+        const row = find(view.read(table), id);
+        return row ? present(projects ? withDuration(row) : row) : ctx.notVisible;
+    }
+    const current = !tasks || params.taskId ? find(state[table], id) : undefined;
+    if (projects && current && !present(current)) return;
+    if (verb === "delete" && current) {
+        // A permission result does not establish what becomes of children
+        // after deletion. Neither erase them nor leave a broken reference.
+        if (projects && state.tasks.some(task => task.projectId === id)) return;
+        if (projects || tasks) {
+            const field = projects ? "projectId" : "taskId";
+            if ([state.entries, state.assignments, state.expenses].some(rows => rows.some(row => row[field] === id))) return;
+        }
+        if (table === "clients" && [state.projects, state.invoices].some(rows => rows.some(row => row.clientId === id))) return;
+        if (table === "tags" && state.entries.some(row => row.tagIds?.includes(id))) return;
+        return () => {
+            view.write(table, id, null);
+            return projects ? present(current) : current;
+        };
+    }
+    if (verb !== "create" && verb !== "update") return;
+    const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
+    if (projects && !current && role === "owner") fields.push("billable");
+    if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
+        (body.archived !== undefined && typeof body.archived !== "boolean") ||
+        (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
+        (body.status !== undefined && !["ACTIVE", "DONE"].includes(body.status))) return;
+    if (state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
+        row.name?.toLowerCase() === body.name.toLowerCase())) return;
+    let visibility = body.isPublic;
+    if (projects && visibility === undefined) {
+        visibility = current ? false : measuredProjectVisibility(source, ctx.workspace.workspaceSettings.isProjectPublicByDefault);
+        if (visibility === undefined) return;
+    }
+    const record = { ...current, name: body.name };
+    if (tasks) {
+        record.projectId = params.projectId;
+        record.status = body.status ?? current?.status ?? "ACTIVE";
+        record.duration ??= "PT0S";
+        // The task controls inherit the last verified project rate flag.
+        record.billable ??= find(state.projects, params.projectId)?.billable;
+    } else if (table === "groups") {
+        record.workspaceId = workspaceId;
+        record.userIds = [];
+        record.teamManagers = [];
+    } else {
+        record.workspaceId = workspaceId;
+        record.archived = body.archived ?? (table === "tags" ? false : Boolean(current?.archived));
+        if (projects) {
+            record.public = visibility;
+            if (!current) record.memberships = [{ userId, membershipStatus: "ACTIVE" }];
+            record.template ??= false;
+            // Permission may ignore the workspace default while the POST
+            // response depends on it. A replacement PUT has its own behavior.
+            record.billable = body.billable ?? (current ? false : measuredProjectBillable(
+                role, body.isPublic, ctx.workspace.workspaceSettings.defaultBillableProjects, ctx.recordedSettings));
+            if (record.billable === undefined) return;
+            record.clientId ??= "";
+        }
+    }
+    return () => {
+        record.id ??= nextId();
+        if (projects) record.duration = projectDuration(record.id, state.entries);
+        view.write(table, record.id, record);
+        if (table === "tags" && verb === "create") hooks.newTag(record);
+        return present(record);
+    };
+}
+
+function sharedReport({ verb, params, body, page }, { state, userId, workspaceId, nextId }) {
+    const reports = state.sharedReports;
+    if (verb === "list") {
+        if (!reports.every(privateSummary)) return;
+        const own = reports.filter((row) => row.userId === userId);
+        // The sparse list returned empty arrays. The detailed writes
+        // returned null for those same two unassigned audiences.
+        const items = page(own.map(({ id, name, type, isPublic }) => ({
+            id, name, type, isPublic, visibleToUsers: [], visibleToUserGroups: [],
+        })));
+        if (items) return { reports: items, count: own.length };
+        return;
+    }
+    const index = reports.findIndex((row) => row.id === params.sharedReportId);
+    if (verb === "delete" && index >= 0) return () => {
+        reports.splice(index, 1);
+        return null;
+    };
+    if (reports.some((row) => row.name === body.name)) return;
+    if (verb === "update" && index >= 0) return () => {
+        reports[index] = { ...reports[index], name: body.name, visibleToUsers: null, visibleToUserGroups: null };
+        return reports[index];
+    };
+    if (verb !== "create") return;
+    return () => {
+        const result = { id: nextId(), workspaceId, userId, name: body.name, type: "SUMMARY",
+            isPublic: false, visibleToUsers: null, visibleToUserGroups: null };
+        reports.push(result);
+        return result;
+    };
+}
+
+function entries({ verb, params, body, query, page, entity, source }, ctx) {
+    const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
+    const { timeEntryId: id } = params;
+    const visible = view.read("entries");
+    if (verb === "get") return find(visible, id) ?? notVisible;
+    if (verb === "listInProgress") {
+        if (visible.some(row => !listInstant(row.timeInterval?.start) ||
+            (row.timeInterval.end !== null && !listInstant(row.timeInterval.end)))) return;
+        const timers = visible.filter(row => row.timeInterval.end === null);
+        // The corrected description says 50, while the schema default is 10.
+        if (query["page-size"] === undefined && timers.length > 10) return;
+        return page(timers);
+    }
+    if (verb === "listForUser") {
+        let rows = visible.filter((r) => r.userId === params.userId);
+        if (rows.some(row => !listInstant(row.timeInterval?.start))) return;
+        for (const key of ["project", "task"]) {
+            if (query[key] === undefined && query[key + "-required"] !== "true") continue;
+            const field = key + "Id";
+            if (rows.some(row => row[field] !== null && typeof row[field] !== "string")) return;
+            rows = rows.filter(row => query[key] ? row[field] === query[key] : Boolean(row[field]));
+        }
+        if (query.tags) {
+            if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return;
+            rows = rows.filter(row => row.tagIds?.includes(query.tags));
+        }
+        if (query["in-progress"] === "true") {
+            if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return;
+            rows = rows.filter(row => row.timeInterval.end === null);
+        }
+        rows = matching(rows, "description", query.description);
+        if (!rows) return;
+        if (query.start || query.end) {
+            const lower = query.start ? Date.parse(query.start) : -Infinity;
+            const upper = query.end ? Date.parse(query.end) : Infinity;
+            // The list endpoint may interpret Z as user wall time. Without
+            // UTC, only keep results independent of the offset (see entryListBounds).
+            if (find(state.users, params.userId)?.settings?.timeZone !== "UTC" && rows.some(row => {
+                const start = Date.parse(row.timeInterval.start);
+                return Math.min(Math.abs(start - lower), Math.abs(start - upper)) <= 14 * 3600000;
+            })) return;
+            rows = rows.filter(row => lower <= Date.parse(row.timeInterval.start) && Date.parse(row.timeInterval.start) <= upper);
+        }
+        rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
+        return page(rows);
+    }
+    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id));
+    // The PATCH was accepted and both records survived. The follow-up
+    // reads did not expose the invoiced flag, so don't add one to the DTO.
+    if (verb === "markInvoiced") return null;
+    if (verb === "startTimer") {
+        const [{ id: timeEntryId, ...input }] = body;
+        const update = entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: [] }, entity }, ctx);
+        if (update) return () => [update()];
+        return;
+    }
+    const current = find(state.entries, id);
+    if (verb === "delete") {
+        if (!current) return;
+        return () => {
+            const own = ctx.role === "owner" && current.userId === ctx.userId;
+            view.write("entries", id, null, ctx.role, own ? "delete" : undefined);
+            return null;
+        };
+    }
+    if (verb === "deleteMany") {
+        const rows = query["time-entry-ids"].map((key) => find(state.entries, key));
+        if (rows.some((r) => !r)) return;
+        return () => {
+            for (const row of rows) view.write("entries", row.id, null);
+            return rows;
+        };
+    }
+    if (verb === "duplicate") {
+        if (!current) return;
+        return () => {
+            const copy = { ...structuredClone(current), id: nextId() };
+            view.write("entries", copy.id, copy, ctx.role);
+            return copy;
+        };
+    }
+    if (verb === "updateForUser") {
+        const timer = state.entries.find((e) => e.userId === params.userId && e.timeInterval?.end === null);
+        if (!timer) return;
+        const { start } = timer.timeInterval;
+        const end = stamp(body.end);
+        const updated = { ...timer, timeInterval: { start, end, duration: isoDuration(start, end) } };
+        return () => {
+            view.write("entries", timer.id, updated);
+            return updated;
+        };
+    }
+    if (!["create", "createForUser", "update"].includes(verb)) return;
+    if (!only(body, ["start", "end", "type", "billable", "description", "projectId", "taskId", "tagIds", "customFields"]) ||
+        (body.description !== undefined && typeof body.description !== "string") ||
+        (body.billable !== undefined && typeof body.billable !== "boolean") ||
+        (body.tagIds != null && (!Array.isArray(body.tagIds) ||
+            body.tagIds.some((key) => find(state.tags, key)?.archived !== false)))) return;
+    if (body.taskId && find(state.tasks, body.taskId)?.projectId !== body.projectId) return;
+    if (verb === "createForUser" && !find(state.users, params.userId)) return;
+    const start = stamp(body.start);
+    const end = body.end ? stamp(body.end) : null;
+    const record = {
+        userId: current?.userId ?? params.userId ?? userId, workspaceId,
+        description: body.description ?? null, billable: measuredEntryBillable(source) ?? body.billable ?? false, type: "REGULAR",
+        projectId: body.projectId ?? null, taskId: body.taskId ?? null,
+        // The owner PUTs returned [] for omitted tags, other roles returned null.
+        tagIds: body.tagIds ?? (verb === "update" && ctx.role === "owner" ? [] : null),
+        timeInterval: { start, end, duration: end ? isoDuration(start, end) : null }, isLocked: entity.locked,
+        // The omission controls returned a field reference without a value.
+        customFieldValues: body.customFields ?? (entity.requiredCustomField === undefined ? [] :
+            state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
+                .map((f) => ({ customFieldId: f.id }))),
+    };
+    return () => {
+        record.id = current?.id ?? nextId();
+        const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
+        view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
+        return record;
+    };
+}
+
+// Return a read projection, a synchronous commit function, or undefined
+// for an unsupported shape. Preparation never allocates an ID or mutates.
+export function prepareRequest(route, request, prediction, ctx, headers) {
+    const { params, action } = route;
+    const [table, verb] = action.split(".");
+    const { body = {}, query = {} } = request;
+    const { state, hooks, workspace } = ctx;
+    // A plain read does not establish hydration, pagination of embedded
+    // collections or alternative duration formats.
+    if (verb === "get" && ["projects", "tasks", "timeEntries", "clients", "tags"].includes(table) &&
+        Object.keys(query).length) return;
+    function page(rows, zeroBased = false) {
+        const offset = Number(query.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
+        const size = Math.min(200, Number(query["page-size"] ?? query.pageSize ?? query.size ?? 50));
+        if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) || size < 1) return;
+        const start = offset * size;
+        headers["Last-Page"] = String(start + size >= rows.length);
+        return rows.slice(start, start + size);
+    }
+    const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.source };
+    if (table === "templateDeprecated" || (table === "projects" &&
+        ["updateTemplate", "setMembers", "updateMemberships"].includes(verb))) return projectControl(action, params, request, ctx);
+    if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
+    if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
+    if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
+    if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
+    if (table === "reports") return report(input, ctx, headers, measuredReport(prediction.source));
+    if (table === "sharedReports") return sharedReport(input, ctx);
+    if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
+    if (table === "scheduling") return assignment(input, ctx);
+    if (table === "expenseCategories") return expenseCategory(input, ctx);
+    if (table === "invoices" || table === "invoicePayments") return draftInvoice(input, ctx);
+    if (table === "expenses") return expense(input, ctx);
+    if (table === "timeEntries") return entries(input, ctx);
+    if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
+    switch (action) {
+        case "workspaces.get": return workspace;
+        case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId);
+        case "holidays.list": return page(state.holidays);
+        case "timeOffPolicies.list": {
+            let rows = matching(state.policies, "name", query.name);
+            if (!rows) return;
+            if (query.status && query.status !== "ALL") {
+                if (rows.some(row => typeof row.archived !== "boolean")) return;
+                rows = rows.filter(row => row.archived === (query.status === "ARCHIVED"));
+            }
+            return page(rows);
+        }
+    }
+}

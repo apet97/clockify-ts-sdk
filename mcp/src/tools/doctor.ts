@@ -1,9 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 
+import { accessSummary, type AccessReport } from "../capability-report.js";
 import type { Context } from "../client.js";
 import { failureCode, failureHint } from "../diagnose.js";
 import { defineTool, entityId, successResult } from "../result.js";
-import { accessSummary, type AccessReport } from "../role-access.js";
 
 import { readAccessReport } from "./access.js";
 

@@ -22,6 +22,40 @@ try {
 }
 ```
 
+## Resolve one reference
+
+Use the read-only resolver when you need an ID for a separate call. The CLI and MCP adapters
+share this search. A `value` that looks like a Clockify ID passes through without a read.
+A `name` always means a literal name, including a string of 24 hexadecimal characters.
+The resolver trims the search term. It compares Unicode spellings locally so a literal
+server filter cannot hide an equivalent accent. Two matching IDs require a choice.
+
+Names skip returned archives by default. With `includeArchived: true` an archive
+returned by the list can also match. The option does not expand a server’s list.
+When a literal name matches only archived records in the results, the default
+lookup reports `not-found` with those candidates. The MCP work package stops
+before creating or reusing that name. Choose an active record by ID or another name.
+
+```ts
+import { resolveIntentRef } from "@apet97/clockify115-sdk/intents";
+
+const project = await resolveIntentRef(client, workspaceId, {
+    kind: "project", name: "Handover", clientId,
+});
+const task = await resolveIntentRef(client, workspaceId, {
+    kind: "task", value: "Review", projectId: project.id,
+});
+```
+
+The resolver supports projects, clients, tasks, tags, users, time-off policies and expense
+categories. Give a task its project ID to avoid searching hydrated project lists. The
+workspace-wide task search stops after five pages and reports incomplete coverage.
+`readProjectTasks(client, workspaceId, projectId)` distinguishes a refused project read
+from a verified list. Partial results cannot prove that a new object is needed.
+A missing ID cannot select someone whose name happens to match the ID. If a requested
+client could not be created, the work package will not reuse another client’s project
+by name.
+
 ## References and receipts
 
 A string or `{ name }` must match the full visible name after the SDK's Unicode normalization, trimming and case folding. Use `{ id }` to choose an ID, even for a name that looks like an ID. A task with a project is resolved inside that project. Without a project the SDK can search all active projects and infer the task's parent. Scope the task when possible to reduce reads. Repeated tags appear once.
@@ -36,7 +70,30 @@ A duration is a positive integer number of elapsed seconds or a string such as `
 
 Pass the authenticated user's ID through `withContext` or on a timer call. `ws.work.start({ project, description })` checks for an existing timer and refuses to replace it. `ws.work.stop()` checks the running entry, then sends the end time. If there is no running timer both `sent` and `returned` are null. Avoid concurrent timer changes since another device can modify a timer between the read and the write.
 
+Check the stop receipt’s `warnings` and `returned.timeInterval`. An HTTP 200 can still
+save a different end time under [Compact duration](./capabilities.md#timer-duration).
+The SDK compares whole seconds, preserves the request and response and sends no
+second write if the saved end differs or is missing.
+
+The time entry controls used tasks without individual or group assignments. If the resolved
+task has an assignment, the work intent warns that permission is unknown. Any documented
+plan exclusion or local check still applies. A known locked or approved period needs a
+matching success before an intent writes.
+
+Use the intended caller's client. The work and ensure methods reject a different role
+or user ID after binding that caller with `withSettings`. A local capability comparison
+cannot change who sends a write. A conflicting region or token type also raises
+`IntentRefusedError` before a request. Use a current workspace for work and project
+intents. Only a name-only client or tag ensure can replay a named historical case
+without current settings or entity facts.
+
 Bind fresh settings before an import. A work call without settings loads the workspace before writing. The SDK checks required project, task, tag and description fields, including on timer starts as a local precaution. Include `entity: { kiosk: false }` in `withContext` if that matches your workspace and you need to compare against the required tag and description observations.
+
+The [capability check](./capabilities.md#reading-a-decision) uses the request about to be sent.
+For example, a name-only project ensure uses the [workspace visibility default](./capabilities.md#creation-switches)
+and ignores a visibility or rate supplied for an earlier operation.
+A regular work log cannot inherit a break type from
+an earlier lookup. A documented plan restriction stops the write even if the role is unknown.
 
 For fixed and automatic locks the SDK compares the start instant with Clockify's current `lockTimeEntries` value. It never calculates the next cutoff. With the date's zone and settings already bound, a measured member refusal needs no HTTP call. A locked entry with a task also needs a known task state for an exception. If you know the task is active, pass `entity: { taskStatus: "ACTIVE" }`. The resolved task still has to match.
 

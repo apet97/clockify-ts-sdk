@@ -130,7 +130,7 @@ function appendSeed(mock, seed) {
 export function seedWorkspace({
     role, profile = "a", scenarios = [], reportRounding, lockSchedule, customFieldType,
     now = "2026-12-16T12:00:00Z", workspaceId = id("1"), userId = id("2"), seed = {},
-} = {}) {
+} = {}, listener) {
     const rounding = roundingProfiles.get(reportRounding);
     if (reportRounding !== undefined && !rounding) throw new TypeError("Unknown report rounding profile.");
     if (!Array.isArray(scenarios) || scenarios.some((name) => !SCENARIO_NAMES.includes(name))) {
@@ -169,19 +169,19 @@ export function seedWorkspace({
     const matrix = !snapshot && (locked || archived) ? { ...roleMatrix, rows: [
         ...roleMatrix.rows, { role, profile, case: "entry.create_past_without_project", status: 201, code: null },
     ] } : roleMatrix;
+    // Replay the exact recorded projection. Merging a lock or archive
+    // control into historical role defaults would introduce unrelated
+    // settings that were never recorded in this experiment.
+    const scenarioSettings = !snapshot && (locked || archived || required)
+        ? { ...lockProfile, ...(!locked && { lockTimeEntries: null }) } : undefined;
     const mock = createMockClockifyServer({
-        workspaceId, userId, roleProfile: { role, profile, now, matrix, lockSnapshot: snapshot, entryField }, exactLastPage: true,
+        workspaceId, userId, roleProfile: { role, profile, now, matrix, lockSnapshot: snapshot, entryField, scenarioSettings },
+        exactLastPage: true,
         userTimeZone: dst ? "America/Los_Angeles" : "UTC", entryListWindow: dst ? "user_wall_clock" : "instant",
-    });
+    }, listener);
     const { state, workspace } = mock;
     state.scenarios = Object.freeze([...selected]);
     const own = state.entries.find((row) => row.id === FX.entries.own.id);
-    if (!snapshot && (locked || archived || required)) {
-        // capabilities-baseline-20261213022839566 differs from capabilities-locked-20261213022453367
-        // only in the cutoff. Restore in place because role mode retains the original settings reference.
-        Object.assign(workspace.workspaceSettings, structuredClone(lockProfile));
-        if (!locked) workspace.workspaceSettings.lockTimeEntries = null;
-    }
     if (dst) {
         // Both elapsed intervals were checked across four roles in intent-dst-20261213080659368.
         state.entries.push(

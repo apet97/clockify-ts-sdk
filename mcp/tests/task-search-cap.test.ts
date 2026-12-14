@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { GuidedError } from "../src/role-access.js";
 import { resolveTaskAcrossProjects } from "../src/tools/workflows/resolve.js";
 import type { WorkflowContext as Context } from "../src/tools/workflows/types.js";
+import { GuidedError } from "../src/workspace-diagnostics.js";
 
 // The search reads at most five pages of 200 hydrated projects. A fifth page that is full may not be the last one.
 function workspace(holdersOn: (page: number) => boolean, pages: number) {

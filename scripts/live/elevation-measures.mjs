@@ -1,6 +1,7 @@
 // Probe explicit measures, including a hidden-amount control. Only the temporary project
 // carries rates. No role memberships or workspace, user or task rates are changed.
 import { readFileSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -10,6 +11,7 @@ import { callOperation, operations } from "@apet97/clockify115-sdk/operations";
 import { reportQuery } from "@apet97/clockify115-sdk/report-query";
 import { detailedEntries, detailedFilter, summaryFilter, weeklyFilter } from "@apet97/clockify115-sdk/reports";
 
+import { referenceSection } from "./capability-reference.mjs";
 import { period } from "./elevation-report-data.mjs";
 import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
 
@@ -205,7 +207,7 @@ const roles = { owner: "WORKSPACE_OWN", team_manager: "TEAM_MANAGER", project_ma
 
 // Check every generated request at dispatch. A fallback report, a retried write,
 // another user or an extra filter cannot consume the same authorization.
-export function createSubjectMeasureProbe(verify = false) {
+export function createSubjectMeasureProbe(verify = false, { supplement = false } = {}) {
     let pending;
     function beforeRequest({ role, op, url, dataSent }) {
         const expected = pending;
@@ -218,7 +220,14 @@ export function createSubjectMeasureProbe(verify = false) {
     }
     async function execute(ctx) {
         const scope = measureScope(ctx);
-        sameMeasureSettings(ctx);
+        if (!supplement) sameMeasureSettings(ctx);
+        else {
+            const settings = ctx.workspace.workspaceSettings;
+            if ((referenceSection(ctx) !== "reports" && ctx.observations?.().feature !== "capabilities-validation") ||
+                verify || settings.forceTasks ||
+                settings.forceTags || settings.lockTimeEntries || settings.automaticLock ||
+                settings.timeTrackingMode !== "DEFAULT") throw new Error("unexpected_measure_profile");
+        }
         if (!/^zz-sdk-test-\d{17}-$/.test(ctx.prefix)) throw new Error("invalid_measure_prefix");
         async function send(role, name, input = {}, request) {
             const op = operations().get(name);
@@ -236,7 +245,7 @@ export function createSubjectMeasureProbe(verify = false) {
                 pending = undefined;
             }
         }
-        return await subjects(ctx, send, verify);
+        return await subjects(ctx, send, verify, supplement);
     }
     return { execute, beforeRequest };
 }
@@ -470,7 +479,7 @@ async function subjectReports(ctx, send, role, fixture, verify, observations) {
     }
 }
 
-async function subjects(ctx, send, verify) {
+async function subjects(ctx, send, verify, supplement) {
     const { workspaceId: scope, prefix, mark, last } = ctx;
     const name = prefix + "measure-subjects";
     const owner = (action, input) => send("owner", action, input);
@@ -503,12 +512,75 @@ async function subjects(ctx, send, verify) {
     }
     issued.add(id);
     const path = { projectId: id };
-    async function checkProject() {
-        mark("measure-project-check");
+    const hours = count => count ? "PT" + count + "H" : "PT0S";
+    async function projectTotal(marker) {
+        mark(marker);
         const info = await owner("projects.get", { path });
         if (info.id !== id || info.workspaceId !== scope || info.name !== name || info.public !== true ||
-            info.archived !== false || info.billable !== true || info.clientId || info.duration !== "PT0S" ||
+            info.archived !== false || info.billable !== true || info.clientId ||
             usd(info.hourlyRate) !== hourly || usd(info.costRate) !== cost) throw new Error("changed_measure_project");
+        return info.duration;
+    }
+    // A project's total can remain at zero even with a saved entry. Before
+    // continuing, reconcile a scoped, complete report with each exact GET.
+    // Use EARNED because HIDE_AMOUNT can omit the billable seconds.
+    async function confirmSubjects(remaining) {
+        const pending = new Map(remaining.map(f => [f.id, f]));
+        for (const fixture of remaining) {
+            mark("measure-source-confirm");
+            checkEntry(await owner("timeEntries.get", { path: { timeEntryId: fixture.id } }), fixture);
+        }
+        mark("measure-source-total");
+        const body = reportBody("detailed", "EARNED", remaining[0]);
+        delete body.users;
+        const report = await owner("reports.detailed", { body });
+        const totals = report?.totals;
+        const rows = report?.timeentries ?? report?.timeEntries;
+        if (last().status !== 200 || last().lastPage === false || !Array.isArray(rows) ||
+            rows.length !== pending.size || !Array.isArray(totals) || totals.length !== 1 ||
+            totals[0]?.entriesCount !== pending.size || totals[0].totalTime !== pending.size * 3600 ||
+            totals[0].totalBillableTime !== pending.size * 3600) throw new Error("unconfirmed_measure_sources");
+        for (const entry of rows) {
+            const fixture = pending.get(entry?._id);
+            if (!fixture || entry.projectId !== id || entry.userId !== fixture.author ||
+                entry.description !== fixture.body.description || entry.type !== "REGULAR" ||
+                entry.isLocked !== false || entry.billable !== true || entry.approvalRequestId ||
+                entry.taskId || entry.tags?.length || entry.tagIds?.length ||
+                Date.parse(entry.timeInterval?.start) !== Date.parse(fixture.body.start) ||
+                Date.parse(entry.timeInterval?.end) !== Date.parse(fixture.body.end) ||
+                entry.timeInterval.duration !== 3600) throw new Error("changed_measure_source");
+            pending.delete(entry._id);
+        }
+        if (pending.size) throw new Error("incomplete_measure_sources");
+    }
+    let delayed;
+    async function checkProject(expected = 0, previous) {
+        for (const delay of [0, 750, 1500, 3000, 5000, 7500, 10000, 15000, 30000, 30000, 45000]) {
+            if (delay) await wait(delay);
+            const duration = await projectTotal("measure-project-check");
+            if (duration === hours(expected)) {
+                delayed = undefined;
+                if (previous !== undefined && await projectTotal("measure-total-confirm") !== duration) {
+                    throw new Error("unstable_measure_total");
+                }
+                return;
+            }
+            // Only the previous total or the last independently reconciled
+            // stale value is a candidate. Never accept a negative count.
+            if (previous === undefined || (duration !== hours(previous) && duration !== delayed)) {
+                throw new Error("changed_measure_project");
+            }
+            if (expected > 0 && delay >= 3000) {
+                const remaining = entries.slice(-expected);
+                if (remaining.length !== expected) throw new Error("missing_measure_sources");
+                await confirmSubjects(remaining);
+                await wait(1500);
+                await confirmSubjects(remaining);
+                delayed = duration;
+                return;
+            }
+        }
+        throw new Error("unconfirmed_measure_total");
     }
     async function rates(role, fixture) {
         mark("entry-rates", { entity: { subject: role === fixture.role ? "self" : "other" } });
@@ -542,19 +614,28 @@ async function subjects(ctx, send, verify) {
                 entries.some((entry) => entry !== fixture && entry.author === fixture.author)) throw new Error("wrong_measure_actor");
             await rates("owner", fixture);
             if (role !== "owner") await rates(role, fixture);
+            if (supplement) await checkProject(entries.length, entries.length - 1);
         }
         for (const fixture of entries) {
             await subjectReports(ctx, send, fixture.role, fixture, verify, observations);
             if (fixture.role === "member") await subjectReports(ctx, send, "owner", fixture, verify, observations);
+            if (supplement && fixture.role === "owner") {
+                for (const peer of roleNames.filter((item) => item !== "owner")) {
+                    await subjectReports(ctx, send, peer, fixture, verify, observations);
+                }
+            }
         }
     } finally {
-        mark("measure-cleanup");
         let failed = false;
+        let remaining = entries.length;
         for (const fixture of entries) {
             const ref = { path: { timeEntryId: fixture.id } };
             try {
+                mark("measure-cleanup");
                 checkEntry(await owner("timeEntries.get", ref), fixture);
                 await owner("timeEntries.delete", ref);
+                remaining--;
+                if (supplement) await checkProject(remaining, remaining + 1);
             } catch { failed = true; }
         }
         if (failed) throw new Error("subject_entry_cleanup_failed");
@@ -565,6 +646,10 @@ async function subjects(ctx, send, verify) {
             throw new Error("subject_project_cleanup_failed");
         }
         await owner("projects.delete", { path });
+        // In profile E the archived list still included this exact project
+        // immediately after DELETE returned 200. Space the reads and require
+        // both lists to be empty before accepting any comparison.
+        if (supplement) await wait(2000);
         await absent();
     }
     mark("measure-settings-confirmed");
@@ -575,6 +660,7 @@ async function subjects(ctx, send, verify) {
     for (const { row, status, predicted } of observations) {
         counts[status]++;
         if (status !== "unknown") row.case = verify ? "measure-verified" : "probe";
+        else if (supplement) row.case = "core-unconfirmed";
         if (verify && status !== "unknown" && predicted.status !== status) counts.mismatches++;
     }
     if (counts.mismatches) throw new Error("measure_predictions_changed");

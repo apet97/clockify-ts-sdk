@@ -1,4 +1,4 @@
-import type { Action } from "../capabilities.js";
+import type { Action, CapabilityEntity } from "../capabilities.js";
 import { ensureClient, ensureProject, ensureTag, type NamedRecord } from "../ensure.js";
 import type { Workspace } from "../scoped-client.js";
 
@@ -27,6 +27,7 @@ export async function ensureNamed<K extends keyof typeof targets>(
     noun: K,
     name: string,
     scopeKey: string,
+    hint?: CapabilityEntity,
 ): Promise<EnsureIntentReceipt<K>> {
     const trimmed = name.trim();
     if (!trimmed) throw new TypeError(`A ${noun} name is required.`);
@@ -38,7 +39,14 @@ export async function ensureNamed<K extends keyof typeof targets>(
         scopeKey,
         list: () => listForEnsure(ws, noun, trimmed),
         create: (value) => {
-            attempt.warnings = checkPermission(action, ws.can(action));
+            // Ensure only sends a name. Retain the role switch, but avoid
+            // treating a previous operation's rate or visibility as input.
+            const actor = hint?.teamManagerCreation;
+            const query = hint || noun === "project" ? { entity: {
+                ...(actor !== undefined && { teamManagerCreation: actor }),
+                ...(noun === "project" && { usesProjectDefault: true as const }),
+            } } : {};
+            attempt.warnings = checkPermission(action, ws.can(action, query));
             const input = { name: value };
             attempt.sent = { action, input };
             return ws[resource].create(input);

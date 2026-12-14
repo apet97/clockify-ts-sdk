@@ -1,5 +1,6 @@
 // Run one mode at a time. Targets are fresh objects. No users are added
 // to groups or projects and no contact fields are sent.
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 import { clockifyErrorDetail, getErrorCode } from "@apet97/clockify115-sdk/errors";
@@ -75,16 +76,21 @@ function checkBlankProject(project, allowed) {
         project.clientId || project.tasks?.length) throw new Error("unexpected_project_assignment");
 }
 
-export async function probeCrud(context, mode) {
+export async function probeCrud(context, mode, verifiedActors) {
     const { clients, workspaceId, workspace, mark, prefix, last, calls } = context;
     const settings = workspace.workspaceSettings;
-    if (!modes.includes(mode) || settings.automaticLock !== null || settings.lockTimeEntries !== null ||
-        (mode === "scoped-project-field" && (!valid(workspaceId) || !/^zz-sdk-test-\d{17}-$/.test(prefix))) ||
-        ["forceProjects", "forceTasks", "forceTags"].some((key) => settings[key] !== false)) {
+    // The sweep already proved the four actors using every required field.
+    // These modes never write time or change required-field policy.
+    const batchFields = verifiedActors !== undefined && ["fields", "project-fields", "project-override", "scoped-project-field"].includes(mode) &&
+        verifiedActors instanceof Map && roleNames.every((role) => valid(verifiedActors.get(role))) &&
+        new Set(verifiedActors.values()).size === roleNames.length;
+    if (!modes.includes(mode) || (!batchFields && (settings.automaticLock !== null || settings.lockTimeEntries !== null ||
+        ["forceProjects", "forceTasks", "forceTags"].some((key) => settings[key] !== false))) ||
+        (mode === "scoped-project-field" && (!valid(workspaceId) || !/^zz-sdk-test-\d{17}-$/.test(prefix)))) {
         throw new Error("unlocked_baseline_required");
     }
     const owner = clients.owner.workspace(workspaceId);
-    const ids = await actors(context, owner);
+    const ids = batchFields ? verifiedActors : await actors(context, owner);
     const created = new Set();
     const rows = [];
     const checks = new Set();
@@ -185,15 +191,36 @@ export async function probeCrud(context, mode) {
             }
         }
 
+        // In profile D the new field source returned 404, then 400/501.
+        // Only repeat unscored GETs of this newly claimed project. All
+        // identity and empty-project checks still precede each mutation.
+        async function readSource(projectId) {
+            const delays = [1500, 3500];
+            for (;;) {
+                try {
+                    return await owner.projects.get({ projectId });
+                } catch (error) {
+                    const delay = delays.shift();
+                    if (!delay || (error?.statusCode !== 404 &&
+                        !(error?.statusCode === 400 && getErrorCode(error) === "501"))) throw error;
+                    await wait(delay);
+                }
+            }
+        }
+
         // Re-read before archiving. A project that gained unrelated occupants must be left
         // alone, even if this run originally created it.
         async function dropProject(projectId, name, allowed) {
             mark("cleanup-project");
-            const current = await owner.projects.get({ projectId });
+            const current = await readSource(projectId);
             check(current, { id: projectId, name, workspaceId, archived: false, public: true });
             checkBlankProject(current, allowed);
             if (current.template === true) await owner.projects.updateTemplate({ projectId, isTemplate: false });
-            await owner.projects.update({ projectId, name, archived: true });
+            const closed = await owner.projects.update({ projectId, name, isPublic: true, archived: true });
+            check(closed, { id: projectId, name, workspaceId, archived: true, public: true });
+            const archived = await owner.projects.get({ projectId });
+            check(archived, { id: projectId, name, workspaceId, archived: true, public: true });
+            checkBlankProject(archived, allowed);
             await owner.projects.delete({ projectId });
         }
 
@@ -203,7 +230,7 @@ export async function probeCrud(context, mode) {
             const source = await owner.projects.create({ name, isPublic: true });
             const projectId = claim(source, name, "projects");
             try {
-                const project = Array.isArray(source.memberships) ? source : await owner.projects.get({ projectId });
+                const project = Array.isArray(source.memberships) ? source : await readSource(projectId);
                 check(project, { id: projectId, workspaceId, archived: false, public: true, template: false });
                 checkBlankProject(project, [ids.get("owner")]);
                 await run(projectId);
@@ -261,7 +288,7 @@ export async function probeCrud(context, mode) {
             }
             async function confirm(attached) {
                 mark("verify-field-project");
-                const project = await owner.projects.get({ projectId });
+                const project = await readSource(projectId);
                 check(project, { id: projectId, workspaceId, name: base + "-source", public: true, archived: false, template: false });
                 checkBlankProject(project, [ids.get("owner")]);
                 const workspaceField = select(await inventory());
