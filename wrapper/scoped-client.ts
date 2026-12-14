@@ -200,7 +200,8 @@ export class Workspace {
 
     /** Compute a serializable workspace diff. No mutations are sent. */
     async plan(changes: readonly WorkspaceChange[]): Promise<WorkspacePlan> {
-        const snapshot = snapshotJson(changes);
+        // Match the field order used by JSON consumers before deriving the diff and its ID.
+        const snapshot = snapshotJson(changes, true);
         const { buildPlan } = await import("./internal/plan-engine.js");
         return buildPlan(this, this.client, this.writeContext(), snapshot);
     }

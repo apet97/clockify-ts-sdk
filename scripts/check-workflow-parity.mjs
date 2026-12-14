@@ -64,6 +64,17 @@ try {
         assert.deepEqual(tool, sdk);
     }
 
+    // A file formatter can reorder fields. The SDK must accept the same
+    // confirmation the terminal and the server show for that proposal.
+    const project = { key: "public", action: "projects.create", body: { name: "Roadmap", isPublic: true } };
+    const reordered = { ...project, body: { isPublic: true, name: "Roadmap" } };
+    const direct = await ws.plan([project]);
+    await writeFile(join(work, "project.json"), JSON.stringify([reordered]));
+    assert.deepEqual(await cli("plan", "@project.json"), direct);
+    const proposal = await call("clockify_plan_change", { changes: [project] });
+    assert.equal(proposal.data.plan_id, direct.id);
+    assert.deepEqual(await ws.plan([reordered]), direct);
+
     // The MCP confirmation is the first operation permitted to write.
     const changes = [{ key: "review", action: "tags.create", body: { name: "Review" } }];
     await writeFile(join(work, "changes.json"), JSON.stringify(changes));
@@ -97,7 +108,7 @@ try {
     assert.equal(local.state.tags.filter(t => t.name === "Archive").length, 1);
     assert.deepEqual(local.requests.filter(r => r.method !== "GET").map(r => [r.action, r.status]),
         [["tags.create", 201], ["tags.create", 201]]);
-    console.info("SDK, CLI and MCP agreed on five complete decisions and one plan. Two local writes, no replayed mutation.");
+    console.info("SDK, CLI and MCP agreed on five complete decisions and two plans. Two local writes, no replayed mutation.");
 } finally {
     try {
         await mcp.close();

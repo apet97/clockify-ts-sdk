@@ -110,8 +110,9 @@ Use `{ outcome: "not-applied" }` only after confirming the write never took effe
 ## Verification
 
 After `npm run build`, run `make workflow-parity` to [compare all three clients](../scripts/check-workflow-parity.mjs)
-on one local emulator. The test checks complete permission answers, compares the plan ID,
-runs an MCP preview and confirmation, then applies a second SDK plan through the CLI.
+on one local emulator. The test compares complete permission answers and two plan IDs,
+including a project whose fields are in a different order. It runs an MCP preview and
+confirmation, then applies a separate SDK plan through the CLI.
 A fresh CLI process reopens the journal and makes no additional write.
 
 For a completed, projectless entry, the planner reads the current `billable` value and compares it with the full replacement. It derives `changesBillable`, including when loading a serialized plan. Neither a stale flag nor a claimed actor overrides a verified owner and body. Supply the caller's ID and the known approval state. When member edits are disabled, the two manager roles also need `entity.managerBillableEdit` from the role settings. See the [billable controls](./capabilities.md#billable-status-on-an-existing-entry).

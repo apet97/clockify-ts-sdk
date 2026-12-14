@@ -16,6 +16,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Breaking changes
 
+- `ws.plan()` now sorts object keys before computing the diff. Multi-field changes may have a new `changed` order and plan ID. Preserve a reviewed plan and its journal together when resuming. Batch and array order stay intact.
 - When verifying IDs, a missing 24-character hexadecimal ID no longer falls back to a user or group with that display name. Use an explicit name for a name search.
 - Intent searches reject incomplete or repeated pages. Planning and workspace settings reads reject partial records. Health checks can report HTTP success with `userState: "unavailable"` when the identity response is incomplete.
 - A partial task list or historical name alone cannot establish a unique current task. Supply a verified ID to disambiguate.
