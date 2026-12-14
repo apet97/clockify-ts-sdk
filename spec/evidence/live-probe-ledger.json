@@ -1776,6 +1776,22 @@
         "calls": 98
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-billable-off-20261214032900249.json",
+        "sha256": "ff0fd853dac1721bf4655c366a58ba0a79d37e3eb54de677192d309f283fe2b4",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities",
+        "recordedAt": "2026-12-14T03:29:00.249Z",
+        "calls": 2040
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-project-info-off-20261214041339747.json",
+        "sha256": "297a0093d11f969499caa6989d12537b924c36697f2200e826d88078222621b1",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities",
+        "recordedAt": "2026-12-14T04:13:39.747Z",
+        "calls": 1942
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214024724146.json",
         "sha256": "4b582d0d5b2a234310daf6af3c2a1131a7ccd2fbf069b5b99be9fd5ca0286d61",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -1808,6 +1824,38 @@
         "calls": 1043
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-rates-on-20261214044552030.json",
+        "sha256": "8142168d460d6608438d4bb1c4db3457aa930c4bdb83985428d597475c35cb08",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities",
+        "recordedAt": "2026-12-14T04:45:52.030Z",
+        "calls": 1927
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-reports-off-20261214034751591.json",
+        "sha256": "04b46dc0a64f3354259b1957d247a97e9397df8700446e5e471423a84bc10c5b",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-incomplete",
+        "recordedAt": "2026-12-14T03:47:51.591Z",
+        "calls": 276
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-reports-off-20261214040456452.json",
+        "sha256": "9ced7d9331d9742f4211d4a26500f779c5c373832fd50b2c0f4ec1dbace5666e",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities",
+        "recordedAt": "2026-12-14T04:04:56.452Z",
+        "calls": 1942
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-status-off-20261214033822007.json",
+        "sha256": "9601b5709b61e34535f07491823c4163167f5dbef57630d59f6c4346cf3e9559",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities",
+        "recordedAt": "2026-12-14T03:38:22.007Z",
+        "calls": 1942
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-tags-off-20261214032245349.json",
         "sha256": "80ebfc6eb31c22a6eadc2668cc00e0c81287d604f3dad12c6ee0d558b50252f9",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -1822,6 +1870,30 @@
         "feature": "capabilities",
         "recordedAt": "2026-12-14T03:17:41.139Z",
         "calls": 1050
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-team-off-20261214042306841.json",
+        "sha256": "ed4c9ac0a1091fdf1fd6d2df80ae650935af0a3672bd64fc9f34b3d5b674f876",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-incomplete",
+        "recordedAt": "2026-12-14T04:23:06.841Z",
+        "calls": 1279
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-team-off-20261214043038309.json",
+        "sha256": "e7434412c8d0184ec72dd2e2e6f26d723f66746e4d0575e5a1cd63a178019d26",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-incomplete",
+        "recordedAt": "2026-12-14T04:30:38.309Z",
+        "calls": 1206
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-member-team-off-20261214043658590.json",
+        "sha256": "377deedf5e90434b107cc4578f24901d6fc156af9328c1e40678a0fe8e7358dd",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities",
+        "recordedAt": "2026-12-14T04:36:58.590Z",
+        "calls": 1942
       },
       {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-members-own-20261213224901749.json",
@@ -1862,6 +1934,14 @@
         "feature": "capabilities",
         "recordedAt": "2026-12-13T23:32:32.141Z",
         "calls": 2040
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-rates-expenses-20261214045438427.json",
+        "sha256": "f2b456e07542026dcfbb2b36daa2d31ebb967c0b20e90375b9f02ca5172d7872",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities",
+        "recordedAt": "2026-12-14T04:54:38.427Z",
+        "calls": 75
       },
       {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-addon-20261214005727289.json",
@@ -2544,6 +2624,38 @@
         "calls": 20
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-reports-setup-checked-20261214035142155.json",
+        "sha256": "e7089169742f5e8408a1bd6d2bfa106dd21a74cfc4c16ed791854249bc727263",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T03:51:42.155Z",
+        "calls": 5
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-reports-setup-checked-20261214035204974.json",
+        "sha256": "ffdb675dabbd5e0cd0dad19d678009a0ef21d1e0a7272ef1184949876c56c47f",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T03:52:04.974Z",
+        "calls": 5
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-reports-setup-checked-20261214035224106.json",
+        "sha256": "1ecd5856804cb8541ae7157f54d5ad1358c10f215653504ae05d05b5d4e316bc",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T03:52:24.106Z",
+        "calls": 5
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-reports-tag-restored-20261214035341242.json",
+        "sha256": "84e4f97edc460135577700d6cf6d4e8c7a06fcd906ee0c955bb77289d78fb733",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T03:53:41.242Z",
+        "calls": 9
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-restored-20261213091450912.json",
         "sha256": "2be7d5f9096dced90b2bbb13d730311033b198111c2ab0ba5c2d395284fa909c",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -2968,6 +3080,118 @@
         "calls": 1
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214033801348.json",
+        "sha256": "a95fd50a7c5aa6580f9f70041a523c7e7d24cefacf736c4940934524167fdfe0",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T03:38:01.348Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214033817314.json",
+        "sha256": "3fe3d7a00a096ad8562b7eceadc7c727a2483fac1087c2b07e4f387a091d5187",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T03:38:17.314Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214034718437.json",
+        "sha256": "a1a5f93d873512ea2a0228b1e8bd4899f1290b8f0394979f9503d052bc68b7cf",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T03:47:18.437Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214034747441.json",
+        "sha256": "742aba50b2d9538e3e8861e04c8a83bc2821f3723937de55b20c26eb22a8ac2f",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T03:47:47.441Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214035504307.json",
+        "sha256": "3af0fd30729bdcf00f9633870b7040d2f803f64735637047a42b5806763c8f93",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T03:55:04.307Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214040452306.json",
+        "sha256": "e385b5d98d9d9041a9683942c7680436fbf353eccf843a940055e9e462667c84",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:04:52.306Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214041318446.json",
+        "sha256": "38224077cdabdc1e23d3dd07abd4830ac18846701105280e988452f1443ebe68",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:13:18.446Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214041335347.json",
+        "sha256": "670df13ca10b8f4db0cdfc9eedf219374142e9f1decf70310236579700d080e2",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:13:35.347Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214042248630.json",
+        "sha256": "76e7ba4b96ef259d8c3d767215f579f59b9275cc0c8ebaf4566eca78df4bfdf3",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:22:48.630Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214042302655.json",
+        "sha256": "e59f2de3380e10d473ef21975db4976b7354536547d2629e35e4521b6cbb914a",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:23:02.655Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214044532731.json",
+        "sha256": "92f74d03c436d6adec54deca9bf78468646de5ebc2656bcdf70f74104da63ddb",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:45:32.731Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214044547491.json",
+        "sha256": "358f68fc20fbd63109c9d1bcda6a46d13a4d0e15195fcba992d74f560c03b6c3",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:45:47.491Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214045512169.json",
+        "sha256": "a2c0e9d84e3cb208b97fe36751b231cd3a0f28fc93d08c16ba2ad755ca06bbbc",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:55:12.169Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214045721538.json",
+        "sha256": "f53b0a936823bf09ae24047ba8a7c4d280aacdda037531dabb6b3f53b1fd184f",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:57:21.538Z",
+        "calls": 1
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-preflight-20261213213125289.json",
         "sha256": "586a35cf999e874f0f07284a2a93fc9256e70ea33e2833ccda569f62514f93cb",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -2990,6 +3214,30 @@
         "feature": "capabilities-validation",
         "recordedAt": "2026-12-14T00:50:24.980Z",
         "calls": 5
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-stale-draft-check-20261214042913426.json",
+        "sha256": "c30ea419e122589a74e6d04776224d78c50bc1c8322cb704b866a97bb0a39b1b",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:29:13.426Z",
+        "calls": 4
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-stale-draft-restored-20261214042953513.json",
+        "sha256": "342bef46b54889592c414975139b0adea0e37dcd5ebfbd8c9b0afd3094e7dfed",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:29:53.513Z",
+        "calls": 10
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-clean-category-20261214043640976.json",
+        "sha256": "5a42b27e4cc7de70821dcfa694c0c00b63f75075b23ad87401be29cf6fb5d842",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T04:36:40.976Z",
+        "calls": 9
       },
       {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-template-inventory-20261214013149129.json",
@@ -3358,6 +3606,14 @@
         "feature": "testkit",
         "recordedAt": "2026-12-13T03:16:29.901Z",
         "calls": 4
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214045524081.json",
+        "sha256": "6372a455417ef9fa65ecaa56520c06d01ae276e1a3c980f95cd93e6a26ad725b",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "testkit-timing",
+        "recordedAt": "2026-12-14T04:55:24.081Z",
+        "calls": 268
       }
     ]
   }
