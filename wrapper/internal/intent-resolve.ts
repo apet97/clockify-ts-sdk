@@ -115,8 +115,8 @@ export function pages(noun: Noun, maxPages = 1000, scanned?: () => number): Iter
 
 /** A partial detail response cannot establish the complete embedded list or caller identity. */
 export async function readIntentDetail<T>(noun: Noun, response: PromiseLike<T>): Promise<T> {
-    const { data, partial } = await readPage(response);
-    if (partial) throw new IntentResolutionError("incomplete", noun, [], { reason: "partial" });
+    const { data, partial, lastPageHeader } = await readPage(response);
+    if (partial || lastPageHeader === false) throw new IntentResolutionError("incomplete", noun, [], { reason: "partial" });
     return data;
 }
 

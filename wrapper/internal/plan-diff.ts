@@ -1,4 +1,5 @@
 import type { CapabilityEntity } from "../capabilities.js";
+import { readCompleteRecord } from "../iter.js";
 import { callOperation, OperationInputError, operationInputProblems, operations, type Operation, type OperationSchema } from "../operations.js";
 import type { ClockifyApi, ClockifyRequestBody } from "../requests.js";
 import type { ClockifyApiClient } from "../src/index.js";
@@ -9,7 +10,6 @@ import {
 } from "../updates.js";
 
 import { checkEntity, identifier } from "./capability-entity.js";
-import { completeDetail } from "./complete-detail.js";
 import type { UnbrandedNumber, UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
 import type { MinorUnits } from "./domain-money.js";
@@ -192,7 +192,7 @@ export async function changeDiff(client: ClockifyApiClient, workspaceId: string,
         return { kind: "create", before: null, request, changed: Object.keys(request.body!) };
     }
     const path = request.path!;
-    const before = await completeDetail<unknown>(callOperation(client, resource.read, { workspaceId, path }));
+    const before = await readCompleteRecord<unknown>(callOperation(client, resource.read, { workspaceId, path }));
     if (!isRecord(before) || before.id !== path[resource.id]
         || (resource.id === "taskId" && before.projectId !== path.projectId)
         || ((resource.id !== "taskId" || "workspaceId" in before) && before.workspaceId !== workspaceId)) {

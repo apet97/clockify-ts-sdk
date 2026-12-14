@@ -75,13 +75,17 @@ describe("intent references from a command or assistant", () => {
         expect(getCurrentUser).not.toHaveBeenCalled();
     });
 
-    it("does not infer a unique match or permission to create from a partial HTTP response", async () => {
+    it.each([
+        { status: 206, headers: { "Last-Page": "true" } },
+        { status: 200, headers: { "Content-Range": "items 0-0/5" } },
+        { status: 200, headers: { "Last-Page": "ambiguous" } },
+    ] as const)("does not infer uniqueness or permission to create from an incomplete response %o", async responseInit => {
         const methods: string[] = [];
         const api = createClockifyClient({ apiKey: "fake", fetch: async (input, init) => {
             const request = new Request(input, init);
             methods.push(request.method);
             const body = methods.length === 1 ? [{ id: "p", name: "Launch" }] : [];
-            return Response.json(body, { status: 206, headers: { "Last-Page": "true" } });
+            return Response.json(body, responseInit);
         } });
         await expect(resolveIntentRef(api, workspace, { kind: "project", name: "Launch" }))
             .rejects.toMatchObject({ kind: "incomplete", reason: "partial" });

@@ -101,6 +101,7 @@ describe("client.health()", () => {
 
 it.each([
     ["a named user", () => Response.json({ id: crypto.randomUUID() }), true, "identified"],
+    ["a partial identity", () => Response.json({ id: crypto.randomUUID() }, { status: 206 }), true, "unavailable"],
     ["an empty 204", () => new Response(null, { status: 204 }), true, "unavailable"],
     ["an empty object", () => Response.json({}), true, "unavailable"],
     ["a null body", () => Response.json(null), true, "unavailable"],

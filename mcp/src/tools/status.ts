@@ -1,4 +1,5 @@
 import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
+import { readCompleteRecord } from "@apet97/clockify115-sdk/iter";
 import type { McpServer } from "@modelcontextprotocol/server";
 
 import type { AccessReport } from "../capability-report.js";
@@ -51,7 +52,7 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async () => {
-            const user: { email?: string; name?: string; settings?: { timeZone?: string } } = await ctx.client.users.getCurrentUser();
+            const user: { email?: string; name?: string; settings?: { timeZone?: string } } = await readCompleteRecord(ctx.client.users.getCurrentUser());
             const userId = entityId(user) ?? "";
             const running = await findRunningEntry(ctx, userId);
             const access = await readAccessReport(ctx, { id: userId, ...(user.email ? { email: user.email } : {}) });

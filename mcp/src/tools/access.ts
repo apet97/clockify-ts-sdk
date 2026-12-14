@@ -10,11 +10,11 @@ export async function readAccessReport(ctx: Context, user: { id: string; email?:
     const { access, settings } = await diagnosticAccess(ctx.workspaceAccess);
     let roles: WorkspaceCaller["roles"] = "unknown";
     try {
-        const { data: users, partial } = await readPage(ctx.client.users.list({
+        const { data: users, partial, lastPageHeader } = await readPage(ctx.client.users.list({
             workspaceId: ctx.workspaceId, ...(user.email && { email: user.email }),
             "include-roles": true, "page-size": 50,
         }));
-        if (!partial) roles = readWorkspaceRoles(users, ctx.workspaceId, user.id);
+        if (!partial && lastPageHeader !== false && users.length <= 50) roles = readWorkspaceRoles(users, ctx.workspaceId, user.id);
     } catch (err) {
         if (isForbidden(err)) roles = "hidden";
     }

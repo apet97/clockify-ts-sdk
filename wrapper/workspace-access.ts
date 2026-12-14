@@ -120,19 +120,19 @@ export function readWorkspaceRoles(
  */
 export async function loadWorkspaceCaller(client: ClockifyApiClient, workspaceId: IdInput<"workspace">): Promise<WorkspaceCaller> {
     if (!workspaceId.trim()) throw new TypeError("A workspace ID is required.");
-    const { data: self, partial: partialUser } = await readPage(client.users.getCurrentUser());
+    const { data: self, partial: partialUser, lastPageHeader: finalUser } = await readPage(client.users.getCurrentUser());
     const userId: unknown = self.id;
-    if (partialUser || typeof userId !== "string" || !userId.trim()) throw new TypeError("Clockify did not identify the current user.");
-    const { data: workspace, partial: partialWorkspace } = await readPage(client.workspaces.get({ workspaceId }));
+    if (partialUser || finalUser === false || typeof userId !== "string" || !userId.trim()) throw new TypeError("Clockify did not identify the current user.");
+    const { data: workspace, partial: partialWorkspace, lastPageHeader: finalWorkspace } = await readPage(client.workspaces.get({ workspaceId }));
     const { workspaceSettings: settings, featureSubscriptionType: plan } = workspace;
-    if (partialWorkspace || workspace.id !== workspaceId || !isRecord(settings) || !plan) {
+    if (partialWorkspace || finalWorkspace === false || workspace.id !== workspaceId || !isRecord(settings) || !plan) {
         throw new TypeError("The workspace, settings and plan could not be confirmed.");
     }
     let roles: WorkspaceCaller["roles"];
     try {
-        const { data: users, partial } = await readPage(client.users.list({ workspaceId, "include-roles": true, "page-size": 200,
+        const { data: users, partial, lastPageHeader } = await readPage(client.users.list({ workspaceId, "include-roles": true, "page-size": 200,
             ...(self.email && { email: self.email }) }));
-        roles = partial ? "unknown" : readWorkspaceRoles(users, workspaceId, userId);
+        roles = partial || lastPageHeader === false || users.length > 200 ? "unknown" : readWorkspaceRoles(users, workspaceId, userId);
     } catch (error) {
         if (!isRecord(error) || error.statusCode !== 403) throw error;
         roles = "hidden";

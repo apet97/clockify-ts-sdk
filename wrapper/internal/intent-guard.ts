@@ -1,9 +1,9 @@
 import type { Action, Capability, CapabilityContext, CapabilityEntity } from "../capabilities.js";
+import { readCompleteRecord } from "../iter.js";
 import type { Workspace } from "../scoped-client.js";
 import { brandErrorClass } from "../src/errors/brand.js";
 import { entryLacks, requiredEntryFields } from "../timer.js";
 
-import { completeDetail } from "./complete-detail.js";
 import { isRecord } from "./is-record.js";
 
 export function assignedTask(task: unknown): boolean {
@@ -26,7 +26,7 @@ export interface WorkspaceContext extends CapabilityContext {
 
 export async function entryContext(ws: Workspace, bound: WorkspaceContext): Promise<WorkspaceContext> {
     if (bound.settings) return bound;
-    const workspace = await completeDetail(ws.workspaces.get());
+    const workspace = await readCompleteRecord(ws.workspaces.get());
     if (workspace.id !== ws.workspaceId || !workspace.workspaceSettings) {
         throw new Error("Workspace settings could not be confirmed before writing time.");
     }

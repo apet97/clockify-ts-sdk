@@ -62,6 +62,14 @@ describe("workspace callers", () => {
         expect(ws.can("auditLogReport.search")).toMatchObject({ status: "restricted", evidence: "documented" });
     });
 
+    it("keeps a role unknown when a filtered roster has another page", async () => {
+        const page = Response.json([active], { headers: { "Last-Page": "false" } });
+        const { client } = local(user, workspace, page);
+        const { context } = await loadWorkspaceCaller(client, workspace.id);
+        expect(context.role).toBeUndefined();
+        expect(canPerform("projects.create", context).status).toBe("unknown");
+    });
+
     it("does not bind another workspace, a missing caller or a failed roster call", async () => {
         await expect(loadWorkspaceCaller(local().client, " ")).rejects.toThrow("workspace ID");
         await expect(loadWorkspaceCaller(local({}).client, workspace.id)).rejects.toThrow("identify");
