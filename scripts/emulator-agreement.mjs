@@ -171,9 +171,10 @@ export function scorecard() {
     const cohorts = Object.fromEntries(Object.keys(partitions).map(key => [key, counts()]));
     const omitted = Object.fromEntries(metrics.map(k => [k, {}]));
     const differences = Object.fromEntries(metrics.map(k => [k, []]));
-    const byInput = {}, byRole = {}, holdoutProfiles = {}, recordings = [];
+    const byInput = {}, byRole = {}, holdoutProfiles = {}, recordings = [], disagreements = [];
+    const groups = new Map();
     return {
-        result: { totals, cohorts, holdoutProfiles, byInput, byRole, omitted, differences, columns, recordings },
+        result: { totals, cohorts, holdoutProfiles, byInput, byRole, omitted, differences, disagreements, columns, recordings },
         recording(record) {
             const lane = partition(record);
             const group = counts();
@@ -195,12 +196,28 @@ export function scorecard() {
                     for (const counter of [totals, cohorts[lane], group, byInput[row.kind] ??= counts(),
                         byRole[row.role] ??= counts()]) add(counter, row);
                     if (profile) add(profile, row);
+                    const failed = metrics.filter(key => row.results[key] === false);
+                    if (failed.length) {
+                        // Only retain operation names, status numbers and field paths.
+                        // One request can disagree on several independent metrics.
+                        const result = { action: row.action, metrics: failed, observed: row.http,
+                            ...(failed.includes("http") && { predicted: row.predicted.http }),
+                            ...(failed.includes("transport") && { transport: row.transport }),
+                            ...(failed.includes("fields") && { fields: row.differingFields }) };
+                        const key = JSON.stringify(result);
+                        if (!groups.has(key)) {
+                            const detail = { ...result, count: 0, example: reference };
+                            groups.set(key, detail);
+                            disagreements.push(detail);
+                        }
+                        groups.get(key).count++;
+                    }
                     for (const metric of metrics) {
                         const outcome = row.results[metric];
                         if (typeof outcome === "string") {
                             const skip = omitted[metric][outcome] ??= { count: 0, example: reference };
                             skip.count++;
-                        } else if (!outcome && differences[metric].length < 5) {
+                        } else if (!outcome) {
                             differences[metric].push(reference);
                         }
                     }
@@ -250,7 +267,7 @@ const countLabel = (n, name, suffix = "s") => n.toLocaleString("en-US") + " " + 
 const first = "<!-- emulator-agreement:start -->";
 const last = "<!-- emulator-agreement:end -->";
 export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, omitted, visibility = {},
-    visibilitySources = [] }) {
+    visibilitySources = [], disagreements = [] }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
@@ -279,6 +296,17 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         ", " + countLabel(misses("support"), "support outcome") + ", " + countLabel(misses("code"), "numeric code") +
         ", " + countLabel(misses("transport"), "in-memory fetch", "es") + " and " +
         countLabel(misses("fields"), "write projection") + ". A row can differ in more than one comparison.");
+    if (disagreements.length) {
+        table.push("", "Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.", "",
+            "| Action | Rows | Live HTTP | Model HTTP | Fetch HTTP | Differences | Example |",
+            "|---|---:|---:|---:|---:|---|---|");
+        for (const { action, count, observed, predicted, transport, metrics, fields, example } of disagreements) {
+            const [file, index] = example.split("#rows/");
+            const details = metrics.map(key => key === "fields" ? fields.map(k => "`" + k + "`").join(", ") : key);
+            table.push("| " + ["`" + action + "`", count, observed, predicted ?? "—", transport ?? "—",
+                details.join(", "), "[Row " + index + "](../" + file + ")"].join(" | ") + " |");
+        }
+    }
     table.push("",
         "| In-memory fetch | HTTP coverage | Exact HTTP | Write response fields |",
         "|---|---:|---:|---:|");

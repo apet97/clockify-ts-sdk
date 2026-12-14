@@ -449,6 +449,8 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
     assert.match(rendered, /2\/3 \(66\.67%\).*1\/2 \(50\.00%\)/);
     assert.match(rendered, /1 had no HTTP prediction/);
     assert.match(rendered, /Disagreements affected 1 HTTP/);
+    assert.match(rendered, /projects\.create.*403.*201.*http, support/);
+    assert.ok(rendered.includes("[Row 1](../" + cassette + ")"));
     assert.equal(updateDocumentation(rendered, report), rendered);
     checkFiles([["docs", rendered]], () => rendered);
     assert.throws(() => checkFiles([["docs", rendered]], () => text), /stale/);
@@ -459,6 +461,21 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
     } });
     assert.ok(calibrated.includes("](../" + folder + "timed.json)"));
     assert.match(calibrated, /each lower bound is zero/);
+});
+
+test("the scorecard retains every disagreement, with one example per response pattern", () => {
+    const card = scorecard();
+    const run = card.recording({ cassette: training, feature: "capabilities", calls: 8 });
+    for (let index = 0; index < 8; index++) {
+        run.append({ index, kind: "request", role: "owner", action: "projects.update", http: 200,
+            differingFields: index ? ["duration"] : ["archived"], predicted: { http: 200 },
+            results: { http: true, support: true, code: "absent", transport: true, fields: false } });
+    }
+    run.finish();
+    const report = JSON.parse(renderJson(card.result));
+    assert.equal(report.differences.fields.length, 8);
+    assert.equal(report.differences.fields.at(-1), training + "#rows/7");
+    assert.deepEqual(report.disagreements.map(({ fields, count }) => [fields, count]), [[["archived"], 1], [["duration"], 7]]);
 });
 
 test("five held-out profiles include manager, audit, interrupted and disputed attempts only as scored rows", () => {
