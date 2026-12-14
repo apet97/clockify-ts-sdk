@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { createClockifyClient } from "../create-client.js";
 import { IntentResolutionError, readProjectTasks, resolveIntentRef } from "../intents.js";
 import type { ClockifyApiClient } from "../src/index.js";
 
@@ -8,9 +9,9 @@ const exact = "Aa".repeat(12);
 const refused = Object.assign(new Error("refused"), { statusCode: 403 });
 const client = (resources: object) => resources as ClockifyApiClient;
 
-function page(data: unknown, last: boolean) {
+function page(data: unknown, last: boolean, status = 200) {
     return Object.assign(Promise.resolve(data), {
-        withRawResponse: async () => ({ data, rawResponse: { headers: new Headers({ "Last-Page": String(last) }) } }),
+        withRawResponse: async () => ({ data, rawResponse: { status, headers: new Headers({ "Last-Page": String(last) }) } }),
     });
 }
 
@@ -72,6 +73,45 @@ describe("intent references from a command or assistant", () => {
         const api = client({ users: { list, getCurrentUser } });
         await expect(resolveIntentRef(api, workspace, { kind: "user", value: "Pat" })).rejects.toMatchObject({ kind: "incomplete" });
         expect(getCurrentUser).not.toHaveBeenCalled();
+    });
+
+    it("does not infer a unique match or permission to create from a partial HTTP response", async () => {
+        const methods: string[] = [];
+        const api = createClockifyClient({ apiKey: "fake", fetch: async (input, init) => {
+            const request = new Request(input, init);
+            methods.push(request.method);
+            const body = methods.length === 1 ? [{ id: "p", name: "Launch" }] : [];
+            return Response.json(body, { status: 206, headers: { "Last-Page": "true" } });
+        } });
+        await expect(resolveIntentRef(api, workspace, { kind: "project", name: "Launch" }))
+            .rejects.toMatchObject({ kind: "incomplete", reason: "partial" });
+        await expect(api.workspace(workspace).tags.ensure("Design")).rejects.toMatchObject({ kind: "incomplete" });
+        expect(methods).toEqual(["GET", "GET"]);
+    });
+
+    it("rejects a contradictory empty page after an apparent match and a partial category envelope", async () => {
+        const tag = { id: "t", name: "Design" };
+        const list = vi.fn().mockReturnValueOnce(page([tag], false)).mockReturnValueOnce(page([], false));
+        const categories = () => page({ categories: [tag] }, true, 206);
+        const api = client({ tags: { list }, expenseCategories: { list: categories } });
+        for (const kind of ["tag", "category"] as const) {
+            await expect(resolveIntentRef(api, workspace, { kind, value: tag.name }))
+                .rejects.toMatchObject({ kind: "incomplete", reason: "partial" });
+        }
+        expect(list).toHaveBeenCalledTimes(2);
+    });
+
+    it("rejects a partial project detail or current-user fallback after the list was refused", async () => {
+        const list = async () => { throw refused; };
+        const row = { id: "t", name: "Design" };
+        const api = client({
+            users: { list, getCurrentUser: () => page(row, true, 206) }, tasks: { list },
+            projects: { get: () => page({ id: "p", tasks: [row] }, true, 206) },
+        });
+        await expect(resolveIntentRef(api, workspace, { kind: "user", value: row.name }))
+            .rejects.toMatchObject({ kind: "incomplete", reason: "partial" });
+        await expect(resolveIntentRef(api, workspace, { kind: "task", projectId: "p", value: row.name }))
+            .rejects.toMatchObject({ kind: "incomplete", reason: "partial" });
     });
 
     it("does not resolve from repeated or overlapping pages", async () => {

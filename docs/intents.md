@@ -22,6 +22,32 @@ try {
 }
 ```
 
+## Resolve one reference
+
+Use the read-only resolver when you need an ID for a separate call. The CLI and MCP adapters
+share this search. A `value` that looks like a Clockify ID passes through without a read.
+A `name` always means a literal name, including a string of 24 hexadecimal characters.
+
+```ts
+import { resolveIntentRef } from "@apet97/clockify115-sdk/intents";
+
+const project = await resolveIntentRef(client, workspaceId, {
+    kind: "project", name: "Handover", clientId,
+});
+const task = await resolveIntentRef(client, workspaceId, {
+    kind: "task", value: "Review", projectId: project.id,
+});
+```
+
+The resolver supports projects, clients, tasks, tags, users, time-off policies and expense
+categories. Give a task its project ID to avoid searching hydrated project lists. The
+workspace-wide task search stops after five pages and reports incomplete coverage.
+`readProjectTasks(client, workspaceId, projectId)` distinguishes a refused project read
+from a verified list. Partial results cannot prove that a new object is needed.
+A missing ID cannot select someone whose name happens to match the ID. If a requested
+client could not be created, the work package will not reuse another client’s project
+by name.
+
 ## References and receipts
 
 A string or `{ name }` must match the full visible name after the SDK's Unicode normalization, trimming and case folding. Use `{ id }` to choose an ID, even for a name that looks like an ID. A task with a project is resolved inside that project. Without a project the SDK can search all active projects and infer the task's parent. Scope the task when possible to reduce reads. Repeated tags appear once.

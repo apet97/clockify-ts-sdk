@@ -50,6 +50,18 @@ describe("workspace callers", () => {
         expect(canPerform("invoices.create", context)).toMatchObject({ status: "restricted", requiredPlan: "STANDARD" });
     });
 
+    it("does not bind a partial identity, workspace or role assignment", async () => {
+        const partial = (value: unknown) => Response.json(value, { status: 206 });
+        await expect(loadWorkspaceCaller(local(partial(user), workspace, [active]).client, workspace.id)).rejects.toThrow("identify");
+        await expect(loadWorkspaceCaller(local(user, partial(workspace), [active]).client, workspace.id)).rejects.toThrow("confirmed");
+        const { client } = local(user, workspace, partial([active]));
+        const caller = await loadWorkspaceCaller(client, workspace.id);
+        expect(caller.roles).toBe("unknown");
+        const ws = client.workspace(workspace.id).withContext(caller.context);
+        expect(ws.can("projects.create").status).toBe("unknown");
+        expect(ws.can("auditLogReport.search")).toMatchObject({ status: "restricted", evidence: "documented" });
+    });
+
     it("does not bind another workspace, a missing caller or a failed roster call", async () => {
         await expect(loadWorkspaceCaller(local().client, " ")).rejects.toThrow("workspace ID");
         await expect(loadWorkspaceCaller(local({}).client, workspace.id)).rejects.toThrow("identify");

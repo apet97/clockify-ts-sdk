@@ -101,6 +101,13 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             if (upsert) {
                 const found = await findReusable(ctx, { kind: "project", name: projectName, ...(clientId && { clientId }) });
                 if (found) {
+                    // A best-effort client create can fail. Never substitute a project
+                    // selected without the requested client for a dependent write.
+                    if (!clientId && str(args.client)) {
+                        throw new GuidedError("invalid_request", "Could not verify the requested client for this project name.", {
+                            hint: "Check the client and project IDs before continuing.", retryable: false,
+                        });
+                    }
                     projectId = idOf(found);
                     data.project = found;
                     pushChanged(changed, "reused", ref("project", found));

@@ -11,6 +11,9 @@ export interface IterOptions {
     maxPages?: number;
     startPage?: number;
     onPage?: (info: { page: number; count: number }) => void;
+    /** Called before yielding HTTP 206, an oversized page, or an empty page marked nonfinal.
+     * Lookup callers can throw here when they need to prove uniqueness or absence. */
+    onPartialPage?: (info: { page: number; count: number }) => void;
     onTruncated?: (info: { lastPage: number; pageSize: number }) => void;
 }
 
@@ -71,7 +74,7 @@ interface HeadersLike {
 interface RawResponseAware<T> extends PromiseLike<T> {
     withRawResponse(): Promise<{
         readonly data: T;
-        readonly rawResponse: { readonly headers: HeadersLike };
+        readonly rawResponse: { readonly headers: HeadersLike; readonly status?: number };
     }>;
 }
 
@@ -87,13 +90,15 @@ function lastPageOf(headers: HeadersLike): boolean | undefined {
 export interface ReadPage<T> {
     data: T;
     lastPageHeader?: boolean;
+    /** Present only for HTTP 206 Partial Content. */
+    partial?: true;
 }
 
 export async function readPage<T>(response: PromiseLike<T>): Promise<ReadPage<T>> {
     if (!hasWithRawResponse(response)) return { data: await response };
     const { data, rawResponse } = await response.withRawResponse();
     const lastPageHeader = lastPageOf(rawResponse.headers);
-    return { data, ...(lastPageHeader !== undefined && { lastPageHeader }) };
+    return { data, ...(lastPageHeader !== undefined && { lastPageHeader }), ...(rawResponse.status === 206 && { partial: true }) };
 }
 
 export function mapPage<Page, Item>(
@@ -189,7 +194,10 @@ export async function* iterPages<TRequest, TItem>(
             "page-size": pageSize,
         } as TRequest;
 
-        const { data: items, lastPageHeader: lastPageFromHeader } = await readPage(fetcher(request));
+        const { data: items, lastPageHeader: lastPageFromHeader, partial } = await readPage(fetcher(request));
+        if (partial || items.length > pageSize || (lastPageFromHeader === false && items.length === 0)) {
+            options.onPartialPage?.({ page, count: items.length });
+        }
 
         const hasNextPage =
             lastPageFromHeader === true ? false

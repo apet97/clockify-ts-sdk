@@ -1,6 +1,7 @@
 import type { CapabilityContext, WorkspaceRole } from "./capabilities.js";
 import type { IdInput } from "./internal/domain-ids.js";
 import { isRecord } from "./internal/is-record.js";
+import { readPage } from "./iter.js";
 import type { ClockifyApiClient } from "./src/index.js";
 import { requiredEntryFields, type RequiredEntryField } from "./timer.js";
 
@@ -119,19 +120,19 @@ export function readWorkspaceRoles(
  */
 export async function loadWorkspaceCaller(client: ClockifyApiClient, workspaceId: IdInput<"workspace">): Promise<WorkspaceCaller> {
     if (!workspaceId.trim()) throw new TypeError("A workspace ID is required.");
-    const self = await client.users.getCurrentUser();
+    const { data: self, partial: partialUser } = await readPage(client.users.getCurrentUser());
     const userId: unknown = self.id;
-    if (typeof userId !== "string" || !userId.trim()) throw new TypeError("Clockify did not identify the current user.");
-    const workspace = await client.workspaces.get({ workspaceId });
+    if (partialUser || typeof userId !== "string" || !userId.trim()) throw new TypeError("Clockify did not identify the current user.");
+    const { data: workspace, partial: partialWorkspace } = await readPage(client.workspaces.get({ workspaceId }));
     const { workspaceSettings: settings, featureSubscriptionType: plan } = workspace;
-    if (workspace.id !== workspaceId || !isRecord(settings) || !plan) {
+    if (partialWorkspace || workspace.id !== workspaceId || !isRecord(settings) || !plan) {
         throw new TypeError("The workspace, settings and plan could not be confirmed.");
     }
     let roles: WorkspaceCaller["roles"];
     try {
-        const users = await client.users.list({ workspaceId, "include-roles": true, "page-size": 200,
-            ...(self.email && { email: self.email }) });
-        roles = readWorkspaceRoles(users, workspaceId, userId);
+        const { data: users, partial } = await readPage(client.users.list({ workspaceId, "include-roles": true, "page-size": 200,
+            ...(self.email && { email: self.email }) }));
+        roles = partial ? "unknown" : readWorkspaceRoles(users, workspaceId, userId);
     } catch (error) {
         if (!isRecord(error) || error.statusCode !== 403) throw error;
         roles = "hidden";

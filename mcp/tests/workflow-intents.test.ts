@@ -31,6 +31,19 @@ describe("work package names", () => {
         expect(create).not.toHaveBeenCalled();
     });
 
+    it("never attaches work to a namesake project when the requested client could not be created", async () => {
+        const create = vi.fn();
+        const createClient = vi.fn(async () => { throw new Error("Could not confirm creation"); });
+        const result = await workPackage({
+            clients: { list: async () => [], create: createClient },
+            projects: { list: async () => [{ id: "other", clientId: "different", name: "Launch" }], create },
+            tasks: { list: async () => [], create },
+        }, { client: "Acme", project: "Launch", task: "QA" });
+        expect(result).toMatchObject({ ok: false, error: { message: expect.stringContaining("verify the requested client") } });
+        expect(createClient).toHaveBeenCalledTimes(1);
+        expect(create).not.toHaveBeenCalled();
+    });
+
     it("refuses to attach a namesake task from a different project", async () => {
         const create = vi.fn();
         const list = async () => [{ id: "t", projectId: "other", name: "Design" }];

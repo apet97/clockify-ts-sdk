@@ -5,7 +5,7 @@ import type { ClockifyApiClient } from "../src/index.js";
 
 import type { UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
-import { forbidden, IntentResolutionError, matches, pages, readEmbeddedTasks } from "./intent-resolve.js";
+import { forbidden, IntentResolutionError, matches, pages, readEmbeddedTasks, readIntentDetail } from "./intent-resolve.js";
 import { isRecord } from "./is-record.js";
 
 type Kind = IntentResolutionError["noun"];
@@ -161,7 +161,7 @@ export async function resolveIntentRef(
             {}, pages(kind, across ? HYDRATED_PROJECT_PAGES : 1000, () => scanned),
         );
         for await (const { items } of results) {
-            if (!Array.isArray(items) || items.length > 200) incomplete(kind);
+            if (!Array.isArray(items)) incomplete(kind);
             scanned += items.length;
             const current = new Map<string, Row>();
             for (const item of items) {
@@ -201,7 +201,7 @@ export async function resolveIntentRef(
             if (!tasks) throw new IntentResolutionError("incomplete", kind, [], { cause, reason: "access", refused });
             [found] = matches(kind, [...tasks], wanted, { includeArchived, source: "project" });
         } else if (kind === "user") {
-            const self = named("user", scoped("user", await client.users.getCurrentUser(), workspaceId));
+            const self = named("user", scoped("user", await readIntentDetail("user", client.users.getCurrentUser()), workspaceId));
             [found] = matches(kind, self ? [self] : [], wanted);
             if (!found) throw new IntentResolutionError("incomplete", kind, [], { cause, reason: "access" });
         } else throw cause;

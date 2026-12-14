@@ -1,5 +1,5 @@
 import type { NamedRecord } from "../ensure.js";
-import { iterAll, type IterOptions, RepeatedPageError } from "../iter.js";
+import { iterAll, type IterOptions, readPage, RepeatedPageError } from "../iter.js";
 import type { ClockifyApi } from "../requests.js";
 import { matchByName } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
@@ -108,8 +108,16 @@ function requireOne<T extends NamedRecord>(noun: Noun, items: T[], ref: Query): 
 export function pages(noun: Noun, maxPages = 1000, scanned?: () => number): IterOptions {
     return {
         pageSize: 200, maxPages,
+        onPartialPage() { throw new IntentResolutionError("incomplete", noun, [], { reason: "partial", scanned: scanned?.() ?? 0 }); },
         onTruncated() { throw new IntentResolutionError("incomplete", noun, [], { reason: "cap", scanned: scanned?.() ?? 0 }); },
     };
+}
+
+/** A partial detail response cannot establish the complete embedded list or caller identity. */
+export async function readIntentDetail<T>(noun: Noun, response: PromiseLike<T>): Promise<T> {
+    const { data, partial } = await readPage(response);
+    if (partial) throw new IntentResolutionError("incomplete", noun, [], { reason: "partial" });
+    return data;
 }
 
 function validRow(item: unknown, workspaceId: string): item is NamedRecord {
@@ -177,7 +185,7 @@ export async function readEmbeddedTasks<Project, Task>(
     let detail: Project | undefined;
     let refusals = 0;
     try {
-        detail = await get();
+        detail = await readIntentDetail("task", get());
     } catch (error) {
         if (!forbidden(error)) throw error;
         refusals++;
