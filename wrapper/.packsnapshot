@@ -46,6 +46,8 @@ dist/cjs/internal/change-sqlite.d.ts
 dist/cjs/internal/change-sqlite.js
 dist/cjs/internal/change-storage.d.ts
 dist/cjs/internal/change-storage.js
+dist/cjs/internal/change-value.d.ts
+dist/cjs/internal/change-value.js
 dist/cjs/internal/domain-brand.d.ts
 dist/cjs/internal/domain-brand.js
 dist/cjs/internal/domain-duration.d.ts
@@ -1641,6 +1643,8 @@ dist/esm/internal/change-sqlite.d.ts
 dist/esm/internal/change-sqlite.js
 dist/esm/internal/change-storage.d.ts
 dist/esm/internal/change-storage.js
+dist/esm/internal/change-value.d.ts
+dist/esm/internal/change-value.js
 dist/esm/internal/domain-brand.d.ts
 dist/esm/internal/domain-brand.js
 dist/esm/internal/domain-duration.d.ts
