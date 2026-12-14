@@ -92,6 +92,10 @@ jobs:
           npm test -w @apet97/clockify115-sdk
           npm run build:smoke -w @apet97/clockify115-sdk
 
+      - name: Build workspaces for contract gates
+        working-directory: .
+        run: npm run build
+
       - name: Run release-blocking contract proof
         working-directory: .
         run: make contract-gates
