@@ -646,6 +646,10 @@ async function subjects(ctx, send, verify, supplement) {
             throw new Error("subject_project_cleanup_failed");
         }
         await owner("projects.delete", { path });
+        // In profile E the archived list still included this exact project
+        // immediately after DELETE returned 200. Space the reads and require
+        // both lists to be empty before accepting any comparison.
+        if (supplement) await wait(2000);
         await absent();
     }
     mark("measure-settings-confirmed");
