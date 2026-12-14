@@ -134,4 +134,9 @@ The scanner covers the [eight sync collections](./sync.md#first-scan). It omits 
 
 Removal can reflect a visibility change. The SDK reads each collection separately, so concurrent edits during pagination can leave drift until another scan. Records created and removed between reads can be invisible. The [experimental entity operations](../wrapper/docs/resources/entityChangesExperimental.md) expose separate date-range queries for creations, updates and deletions. The [Clockify OpenAPI](../spec/official/clockify.official.openapi.yaml) describes exclusions when creation and a later update or deletion fall in the same window. The feed uses ordinary list reads and its own cursor. It cannot reconstruct a complete audit trail.
 
+The [emulator integration test](../wrapper/tests/changes-emulator.test.ts) sends a tag
+notification before the tag is readable, then loses two acknowledgements. Three
+deliveries publish one creation. A later reconciliation picks up the rename
+without a notification. Resuming from the creation cursor returns only that rename.
+
 The [offline replay test](../wrapper/tests/changes-replay.test.ts) consumes all 64 requests from the [recorded sync run](../spec/evidence/cassettes/elevation/sync-sqlite-20261213033725648.json). The recording ends after reading the original user's empty entry list. The test then uses [nine synthetic responses](../wrapper/tests/sync-replay-fixture.ts) for the extra roster and entry checks. After 332 initial records, it observes a creation, a rename, two repairs in one revision and a final removal. Duplicate delivery adds no change. These delivery hints were simulated. The [storage tests](../wrapper/tests/changes-storage.test.ts) cover restart, contention and rollback locally.
