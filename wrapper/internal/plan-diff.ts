@@ -165,6 +165,14 @@ export function validateChange(change: WorkspaceChange): void {
     checked(change, "0".repeat(24));
 }
 
+/** Parse JSON changes before selecting a route or reading a workspace. Each entry uses the SDK plan validator. */
+export function parseWorkspaceChanges(value: unknown): readonly WorkspaceChange[] {
+    if (!Array.isArray(value)) throw new TypeError("Expected a list of workspace changes.");
+    const changes: readonly WorkspaceChange[] = snapshotJson(value);
+    for (const change of changes) validateChange(change);
+    return changes;
+}
+
 /** Prepare one request using local validation and, for an update or deletion, a single scoped read. */
 export async function changeDiff(client: ClockifyApiClient, workspaceId: string, change: WorkspaceChange): Promise<ChangeDiff> {
     identifier(workspaceId, "workspaceId");

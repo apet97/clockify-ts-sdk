@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from "vites
 import { createMockClockifyServer, MOCK_ROLE_FIXTURES as fixtures, type MockClockifyServer } from "../../testkit/index.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { changeDiff, validateChange, type WorkspaceChange } from "../internal/plan-diff.js";
+import { parseWorkspaceChanges } from "../plan.js";
 import type { ClockifyApiClient } from "../src/index.js";
 import { UnsafeUpdateError } from "../updates.js";
 
@@ -33,6 +34,16 @@ function diff(change: WorkspaceChange) {
 }
 
 describe("planning workspace changes", () => {
+    it("validates detached JSON batches before reading any record", () => {
+        const input = [{ key: "e", action: "tags.update", path: { tagId }, patch: { name: "Red" } }];
+        const parsed = parseWorkspaceChanges(input);
+        input[0]!.patch.name = "Green";
+        expect(parsed[0]).toMatchObject({ action: "tags.update", patch: { name: "Red" } });
+        expect(() => parseWorkspaceChanges([input[0], { key: "cross", action: "tasks.delete", path: { taskId } }])).toThrow();
+        expect(() => parseWorkspaceChanges({ changes: input })).toThrow(TypeError);
+        expect(mock.requests).toHaveLength(0);
+    });
+
     it("types completed entries, task parents and patch-only updates", () => {
         type Base = { key: string };
         expectTypeOf<Base & { action: "timeEntries.create"; body: { start: string } }>().not.toMatchTypeOf<WorkspaceChange>();

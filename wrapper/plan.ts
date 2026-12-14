@@ -5,7 +5,7 @@ import type { ChangeDiff, PlanEntityId, WorkspaceChange } from "./internal/plan-
 import type { JournalRecord, PlanJournal } from "./internal/plan-journal.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 
-export type { ChangeDiff, WorkspaceChange } from "./internal/plan-diff.js";
+export { parseWorkspaceChanges, type ChangeDiff, type WorkspaceChange } from "./internal/plan-diff.js";
 export {
     MemoryPlanJournal, PlanJournalError, resolveMutation, type JournalRecord, type PlanJournal,
 } from "./internal/plan-journal.js";
