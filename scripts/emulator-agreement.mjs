@@ -168,9 +168,9 @@ export function scorecard() {
     const cohorts = Object.fromEntries(Object.keys(partitions).map(key => [key, counts()]));
     const omitted = Object.fromEntries(metrics.map(k => [k, {}]));
     const differences = Object.fromEntries(metrics.map(k => [k, []]));
-    const byInput = {}, byRole = {}, holdoutProfiles = {}, recordings = [], disagreements = [];
+    const byAction = Object.create(null), byInput = {}, byRole = {}, holdoutProfiles = {}, recordings = [], disagreements = [];
     const groups = new Map();
-    const result = { totals, cohorts, holdoutProfiles, byInput, byRole, omitted, differences, disagreements, columns, recordings };
+    const result = { totals, cohorts, holdoutProfiles, byAction, byInput, byRole, omitted, differences, disagreements, columns, recordings };
     return {
         result,
         recording(record) {
@@ -194,6 +194,7 @@ export function scorecard() {
                     for (const counter of [totals, cohorts[lane], group, byInput[row.kind] ??= counts(),
                         byRole[row.role] ??= counts()]) add(counter, row);
                     if (profile) add(profile, row);
+                    if (row.action) add(byAction[row.action] ??= counts(), row);
                     if (row.action?.startsWith("reports.") && typeof row.results.fields === "boolean") {
                         const reports = result.reportFields ??= {};
                         const actions = reports[lane] ??= {};
@@ -272,7 +273,7 @@ const agreement = ({ matched, compared }) => rate(matched, compared);
 const countLabel = (n, name, suffix = "s") => n.toLocaleString("en-US") + " " + name + (n === 1 ? "" : suffix);
 const first = "<!-- emulator-agreement:start -->";
 const last = "<!-- emulator-agreement:end -->";
-export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, omitted, visibility = {},
+export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
     visibilitySources = [], disagreements = [], reportFields }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
@@ -341,6 +342,20 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
             table.push("| " + [label, g.files, g.rows, rate(g.http.compared, g.rows), agreement(g.http),
                 agreement(g.support)].join(" | ") + " |");
         }
+    }
+    const operations = Object.entries(byAction).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    if (operations.length) {
+        table.push("", "<details>", "<summary>Agreement by SDK operation (" + operations.length + " recorded)</summary>",
+            "", "Coverage counts predictions against every recorded attempt for that operation. " +
+            "Agreement counts matches among comparable results. A dash means there was no comparison.", "",
+            "| Operation | Rows | HTTP coverage | Exact HTTP | Support or restriction | Fetch coverage | Exact fetch HTTP | Response fields |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|");
+        for (const [action, g] of operations) {
+            table.push("| " + ["`" + action + "`", g.rows.toLocaleString("en-US"), rate(g.http.compared, g.rows),
+                agreement(g.http), agreement(g.support), rate(g.transport.compared, g.rows),
+                agreement(g.transport), agreement(g.fields)].join(" | ") + " |");
+        }
+        table.push("", "</details>");
     }
     if (Object.keys(visibility).length) {
         const links = visibilitySources.map((file, i) => "[capture " + (i + 1) + "](../" + file + ")");

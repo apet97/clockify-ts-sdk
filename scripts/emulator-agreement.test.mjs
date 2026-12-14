@@ -989,6 +989,9 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
     counter.finish();
     const report = JSON.parse(renderJson(card.result));
     assert.equal(report.totals.rows, 3);
+    assert.equal(report.byAction["workspaces.get"].rows, 1);
+    assert.equal(report.byAction["workspaces.get"].http.compared, 0);
+    assert.deepEqual(report.byAction["projects.create"].http, { compared: 2, matched: 1 });
     assert.deepEqual(report.cohorts.heldOut.http, { compared: 2, matched: 1 });
     assert.equal(report.cohorts.training.rows, 0);
     assert.deepEqual(report.differences.http, [cassette + "#rows/1"]);
@@ -1001,6 +1004,8 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
     const rendered = updateDocumentation(text, report);
     assert.match(rendered, /2\/3 \(66\.67%\).*1\/2 \(50\.00%\)/);
     assert.match(rendered, /1 had no HTTP prediction/);
+    assert.match(rendered, /\x60projects\.create\x60 \| 2 \| 2\/2 \(100\.00%\) \| 1\/2 \(50\.00%\)/);
+    assert.match(rendered, /\x60workspaces\.get\x60 \| 1 \| 0\/1 \(0\.00%\) \| —/);
     assert.match(rendered, /Disagreements affected 1 HTTP/);
     assert.match(rendered, /projects\.create.*403.*201.*http, support/);
     assert.ok(rendered.includes("[Row 1](../" + cassette + ")"));
@@ -1027,6 +1032,8 @@ test("the scorecard retains every disagreement, with one example per response pa
     run.finish();
     const report = JSON.parse(renderJson(card.result));
     assert.equal(report.differences.fields.length, 8);
+    assert.deepEqual(report.byAction["projects.update"].fields, { compared: 8, matched: 0 });
+    assert.deepEqual(report.byAction["projects.update"].transport, { compared: 8, matched: 8 });
     assert.equal(report.differences.fields.at(-1), training + "#rows/7");
     assert.deepEqual(report.disagreements.map(({ fields, count }) => [fields, count]), [[["archived"], 1], [["duration"], 7]]);
 });
