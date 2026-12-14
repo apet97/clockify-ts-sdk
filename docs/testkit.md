@@ -94,6 +94,34 @@ The emulator models name-only category creation and renaming. Archive a category
 
 Use `seed.expenseCategories` to add records with an ID, name and explicit archive flag. Lists return `{ count, categories }`. The first page supports prefix filters and separate active and archived results when all matches fit. Ambiguous name matches, later pages and restoring an archived category return the local 501 response. See the [recorded workflow](../scripts/live/elevation-finance.mjs).
 
+### Expenses
+
+Use the SDK or send `FormData` through `local.fetch` or the loopback server. The [expense probes](../scripts/live/elevation-finance.mjs) exercised a nonbillable expense for one active user, with an active category and no project, task or file. Keep the amount at 1 and supply a whole-second UTC timestamp and nonempty notes. Only a notes change was measured.
+
+```js
+import assert from "node:assert/strict";
+import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
+import { createClockifyEmulator } from "@apet97/clockify115-testkit/emulator";
+
+const local = createClockifyEmulator();
+const ws = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPolicy: false })
+    .workspace(local.workspaceId);
+const category = await ws.expenseCategories.create({ name: "Transit" });
+const fields = {
+    categoryId: category.id, userId: local.fixtures.otherUserId,
+    amount: 1, billable: false, notes: "Airport bus", date: "2026-12-16T11:50:00Z",
+};
+const { id: expenseId } = await ws.expenses.create(fields);
+assert.equal((await ws.expenses.get({ expenseId })).quantity, 1);
+await ws.expenses.update({ ...fields, expenseId, notes: "Return trip", changeFields: ["NOTES"] });
+await ws.expenses.delete({ expenseId });
+assert.equal(local.state.expenses.length, 0);
+```
+
+On the default profile the owner can create an expense for a member. That member can read and delete it, but receives 403 when creating or editing it. See the [shared workspace tests](../testkit/test/emulator-expenses.test.mjs) for the difference between the caller and the user on the expense.
+
+The emulator returns the entered amount as `quantity` and omits the computed total. Receipt uploads, receipt bytes, successful expense list bodies and expenses in locked workspaces remain unmodeled. The [agreement benchmark](./emulator-agreement.md) checks retained fields on individual reads. Recordings omit notes and file contents, so the transport skips expense POSTs and PUTs. The permission comparison still uses the available request facts.
+
 ### Empty draft invoices
 
 The [finance probes](../scripts/live/elevation-finance.mjs) used an active client without contact details, one workspace currency (USD) and a zero-value `UNSENT` draft. The owner could read the draft, add a note and delete it. Both managers and the member received HTTP 403 with code 501. All requests in this example stay in memory.

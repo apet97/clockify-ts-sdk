@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { assignedTask, conflictingCaller, outsideTaskControls, rosterAssignment, timerStartAt } from "../testkit/emulator-controls.mjs";
 import { changedEntries, entrySettings, manualPostShape, ownerDeleteShape, rememberEntryReceipt } from "../testkit/emulator-entry-controls.mjs";
+import { expenseFacts, expenseInput } from "../testkit/emulator-expenses.mjs";
 import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
@@ -119,6 +120,33 @@ function timerRead(state, row, entry) {
     return entry;
 }
 
+// The recorder omits notes, quantity and category from expense DTOs. A
+// successful no-file POST retains the category and submitted amount. Carry
+// those two inputs forward only while the target and its other facts agree.
+function savedExpense(state, verb, params, body, item) {
+    if (item.workspaceId !== params.workspaceId || (params.expenseId && params.expenseId !== item.id)) return;
+    if (verb === "create") {
+        const category = state.seed.expenseCategories.get(body?.categoryId);
+        if (expenseInput(verb, body, true) && category?.workspaceId === item.workspaceId && category.archived === false &&
+            item.userId === body.userId && item.date === body.date && item.billable === body.billable &&
+            (item.categoryId === undefined || item.categoryId === body.categoryId) &&
+            item.fileId === null && item.taskId === null && item.projectId === null && item.locked === false) {
+            return { categoryId: body.categoryId, quantity: body.amount, ...item };
+        }
+        return item;
+    }
+    const prior = state.seed.expenses.get(item.id);
+    if (!prior || !["workspaceId", "userId", "date", "locked", "fileId", "projectId", "taskId"]
+        .every(key => item[key] === prior[key]) || !id(prior.categoryId) || prior.quantity !== 1 ||
+        (item.categoryId !== undefined && item.categoryId !== prior.categoryId)) return item;
+    // Some GET projections omit billability. Reads cannot mutate the earlier
+    // explicit false value. A changed value or a partial PUT invalidates it.
+    if (item.billable !== prior.billable && (verb !== "get" || Object.hasOwn(item, "billable"))) return item;
+    if (verb === "update" && (!expenseInput(verb, body, true) || body.userId !== prior.userId ||
+        body.categoryId !== prior.categoryId || body.amount !== prior.quantity || body.date !== prior.date)) return item;
+    return { categoryId: prior.categoryId, quantity: prior.quantity, billable: prior.billable, ...item };
+}
+
 function remember(state, action, row, run, index) {
     const { response, role, status, entity, request } = row;
     if (role === "team_manager" && typeof entity?.teamManagerCreation === "boolean" &&
@@ -228,6 +256,14 @@ function remember(state, action, row, run, index) {
         // A lagging list response must not reintroduce a confirmed deletion
         // into the authoritative local state for a later write.
         if (!id(item?.id) || state.deleted.has(family + "/" + item.id)) continue;
+        if (family === "expenses") {
+            if (!["create", "get", "update"].includes(verb)) continue;
+            const params = routeParams(row.path, request.path);
+            const saved = savedExpense(state, verb, params, request.body, item);
+            if (saved) objects.set(item.id, saved);
+            else if (params.expenseId) objects.delete(params.expenseId);
+            continue;
+        }
         if ((action === "users.filterWorkspaceUsers" || action === "users.findUserTeamManagers") &&
             !Object.hasOwn(item, "roles") && objects.has(item.id)) {
             // These projections do not include assignments. Keep a complete
@@ -495,6 +531,7 @@ function entityFor(state, action, { entity, role, settings: label }, settings, r
 
 const mutationFields = {
     expenseCategories: ["name", "workspaceId", "archived"],
+    expenses: ["id", "workspaceId", "userId", "categoryId", "date", "quantity", "billable", "locked", "projectId", "taskId", "fileId"],
     projects: ["name", "archived", "public", "billable", "clientId", "template", "duration"],
     clients: ["name", "archived"], tags: ["name", "archived"], tasks: ["name", "status", "projectId", "billable", "duration"],
     timeEntries: ["userId", "description", "type", "billable", "projectId", "taskId", "tagIds", "isLocked",
@@ -506,7 +543,18 @@ const mutationFields = {
 };
 // Re-execute independent, single-request trials on the public in-memory
 // transport. No preloaded response, request index, case, or target outcome.
-async function transport(model, action, request, context, workspace) {
+async function transport(model, action, request, context, workspace, pathParams) {
+    // Expense forms omit the submitted notes and any file bytes. Do not
+    // turn a projected JSON object into a synthetic multipart request.
+    if (action === "expenses.create" || action === "expenses.update") return { reason: "expense-form-redacted" };
+    // The built-in user and category fixtures cannot establish a target.
+    if (pathParams.expenseId && action.startsWith("expenses.")) {
+        const target = context.seed.expenses.find(item => item.id === pathParams.expenseId);
+        if (!target || !context.seed.users.some(user => user.id === target.userId) ||
+            (action !== "expenses.downloadReceipt" && !context.seed.expenseCategories.some(item => item.id === target.categoryId))) {
+            return { reason: "transport-abstained" };
+        }
+    }
     if (!context.userId || conflictingCaller(context.seed.users, context.userId, context.role, context.workspaceId)) {
         return { reason: "actor-not-established" };
     }
@@ -540,7 +588,7 @@ async function transport(model, action, request, context, workspace) {
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
     const compareBody = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany" ||
         action === "expenseCategories.list" || action.startsWith("customFields.") ||
-        action.startsWith("scheduling.") || drafts.has(action);
+        action === "expenses.get" || action.startsWith("scheduling.") || drafts.has(action);
     const text = ok(response.status) && compareBody ? await response.text() : "";
     return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null,
         entryReceiptSource: requestLog.entryReceiptSource,
@@ -636,7 +684,7 @@ function fieldDifferences(action, predicted, observed) {
         return [...new Set(differences)];
     }
     const [family, verb] = action.split(".");
-    if (!record(observed) || (family !== "customFields" && action !== "expenseCategories.archive" &&
+    if (!record(observed) || (family !== "customFields" && action !== "expenseCategories.archive" && action !== "expenses.get" &&
         !["create", "createForUser", "duplicate", "update", "updateForUser", "updateToken"].includes(verb))) return;
     const names = family === "expenseCategories" && verb !== "create" ? [...mutationFields.expenseCategories, "id"] :
         action === "projects.create" ? [...mutationFields.projects, "memberships"] :
@@ -781,6 +829,13 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                     if (!userId) unmodeled = "weekly-actor-not-established";
                     else if (permission.status !== "unknown") unmodeled = "weekly-request-not-modeled";
                 }
+            } else if (action === "expenses.create" && role === "owner" && id(userId) && id(body?.userId) &&
+                rosterAssignment(seed.users, userId, workspaceId)?.role === role &&
+                expenseFacts("create", params, request, wire, true)) {
+                // Unlabelled setups retain the permission inputs even when
+                // redaction prevents us from exercising the multipart form.
+                const subject = userId === body.userId ? "self" : "other";
+                prediction = model.predictClockifyResponse(action, { ...context, entity: { subject, project: false, billable: false } });
             } else {
                 prediction = model.predictClockifyRequest(request, wire);
             }
@@ -790,7 +845,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 ![userId, body?.users?.ids?.[0]].every(target => seed.users.some(user =>
                     user.id === target && user.status === "ACTIVE" && Array.isArray(user.roles))))) {
                 trial = { reason: "transport-abstained" };
-            } else trial = await transport(model, action, request, wire, workspace);
+            } else trial = await transport(model, action, request, wire, workspace, params);
             remember(state, action, row, run);
         }
         if (!["supported", "restricted", "unknown"].includes(prediction.status) ||

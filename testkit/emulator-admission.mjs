@@ -7,6 +7,7 @@ import { roleMatrix } from "./fixtures.mjs";
 import { assignmentFacts } from "./emulator-assignments.mjs";
 import { categoryFacts } from "./emulator-categories.mjs";
 import { invoiceFacts } from "./emulator-invoices.mjs";
+import { expenseFacts } from "./emulator-expenses.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { modeledWebhookInput } from "./emulator-webhooks.mjs";
 
@@ -515,7 +516,6 @@ function summaryInput(body) {
 
 const simpleReads = new Set([
     "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
-    "expenses.list",
     "timeOff.list", "timeOffPolicies.list", "holidays.list",
     "sharedReports.list", "templateDeprecated.getTemplates", "reports.attendance", "expenseReport.generateDetailedReportV1",
     "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
@@ -625,14 +625,12 @@ function requestFacts({ action, params }, request, ctx) {
         return { webhookEvent: hook.webhookEvent, subject: subject(userId, hook.userId) };
     }
     if (resource === "expenses") {
-        const target = verb === "create" ? body : byId(seed, "expenses", params.expenseId);
-        if (typeof target?.billable !== "boolean" || !subject(userId, target.userId)) return;
-        const facts = { subject: subject(userId, target.userId), billable: target.billable, project: Boolean(target.projectId) };
-        if (verb === "downloadReceipt") {
-            if (!target.fileId || target.fileId !== params.fileId) return;
-            facts.receipt = true;
-        } else if (verb !== "create") facts.locked = target.locked;
-        return managerFacts(facts, ctx, ["create", "update", "delete"].includes(verb) ? target.userId : undefined);
+        const control = expenseFacts(verb, params, request, ctx);
+        if (!control || verb === "list") return control?.facts;
+        const actor = subject(userId, control.userId);
+        if (!actor) return;
+        const writeTarget = ["create", "update", "delete"].includes(verb) ? control.userId : undefined;
+        return managerFacts({ ...control.facts, subject: actor }, ctx, writeTarget);
     }
 }
 

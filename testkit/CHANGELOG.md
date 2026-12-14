@@ -10,6 +10,7 @@
 - Model a self-assigned draft on a public project, including hours, billability, single-occurrence copies and deletion.
 - Create, rename, archive and delete unused expense categories. Compare active and archived lists to recorded counts and category fields.
 - Create, inspect, annotate and delete empty USD invoice drafts locally. Check empty payments, the unchanged `UNSENT` status and a client filter after deletion. Compare retained draft fields and page contents against recordings.
+- Create, read, edit notes and delete nonbillable expenses for a selected user. Accept measured multipart forms on both local transports. Check retained expense reads separately from redacted writes in the agreement report.
 - Exercise one disposable workspace field through the SDK. Model the separate required-field update, project overrides and measured role refusals. Compare retained field definitions and list contents in the agreement report.
 - Return summary, detailed and weekly reports for the measured one-minute UTC entry. Preserve hidden amounts and require explicit zero USD entry rates for visible measures.
 - Use the virtual clock for the two recorded Force timer starts. Keep other start ages, assigned tasks and project requests with nested tasks outside the measured controls.

@@ -27,6 +27,10 @@ const routes = [
     ["invoices.get", "GET", "/invoices/{invoiceId}"],
     ["invoicePayments.list", "GET", "/invoices/{invoiceId}/payments"],
     ["invoiceItems.create", "POST", "/invoices/{invoiceId}/items"],
+    ["expenseCategories.create", "POST", "/expenses/categories"],
+    ["expenses.create", "POST", "/expenses"],
+    ["expenses.update", "PUT", "/expenses/{expenseId}"],
+    ["expenses.get", "GET", "/expenses/{expenseId}"],
     ["projects.create", "POST", "/projects"],
     ["projects.list", "GET", "/projects"],
     ["projects.get", "GET", "/projects/{projectId}"],
@@ -74,7 +78,7 @@ const noTransport = () => ({ fetch: async () =>
     new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } }) });
 
 async function collect(rows, options = {}) {
-    const run = { settings: { before: largeProfile, after: { ...largeProfile, forceDescription: true } },
+    const run = { settings: { before: options.settings ?? largeProfile, after: { ...largeProfile, forceDescription: true } },
         recordedAt: options.recordedAt, rows };
     const model = { predictClockifyResponse: () => abstain, predictClockifyRequest: () => abstain,
         createClockifyEmulator: () => assert.fail("unexpected transport call"), ...options.model };
@@ -626,6 +630,97 @@ test("explicit request facts include required fields and reject contradictions o
     assert.equal(rows[1].results.http, true);
     assert.equal(rows[1].results.support, "ambiguous-observation");
     for (const row of rows.slice(2)) assert.equal(row.results.http, "missing-or-conflicting-request-facts");
+});
+
+function recordedExpense() {
+    const categoryId = "4".padStart(24, "0");
+    const body = { amount: 1, billable: false, categoryId, userId: actor, date: "2026-12-16T11:50:00Z" };
+    const dto = { id: "5".padStart(24, "0"), workspaceId, userId: actor, date: body.date, locked: false,
+        billable: false, fileId: null, projectId: null, taskId: null };
+    const category = call("expenseCategories.create", { status: 201,
+        response: { id: categoryId, name: "Travel", archived: false, workspaceId } });
+    category.request.body = { name: "Travel" };
+    const create = call("expenses.create", { status: 201, response: dto });
+    create.request.body = body;
+    const read = call("expenses.get", { response: dto });
+    const update = call("expenses.update", { response: dto, entity: {
+        subject: "self", billable: false, locked: false, project: false,
+    } });
+    update.request.body = { ...body, changeFields: "NOTES" };
+    for (const row of [update, read]) row.request.path = row.request.path.replace("{expenseId}", dto.id);
+    return { category, create, read, update };
+}
+
+test("redacted expense forms supply permission facts and never reach the scored transport", async () => {
+    const { category, create, read, update } = recordedExpense();
+    const sparse = structuredClone(read);
+    delete sparse.response.billable;
+    const changed = { ...read, response: { ...read.response, locked: true } };
+    const permissions = [], targets = [];
+    const rows = await collect([snapshot, roster, category, create, sparse, update, changed], {
+        settings: { ...largeProfile, lockTimeEntries: null, automaticLock: null },
+        model: {
+            predictClockifyResponse(action, context) {
+                permissions.push([action, context.entity]);
+                return action === "expenses.create" ? accepted : reply("supported", 200);
+            },
+            createClockifyEmulator({ seed }) {
+                return { requests: [{ action: "expenses.get", source }], async fetch(path, init) {
+                    if (path.endsWith("/categories")) return noTransport().fetch(path, init);
+                    assert.equal(init.method, "GET");
+                    assert.equal(init.body, undefined);
+                    const [target] = seed.expenses;
+                    targets.push(target);
+                    return Response.json(target, { headers: { "X-Clockify-Emulator": "observed" } });
+                } };
+            },
+        },
+    });
+    assert.deepEqual(permissions, [
+        ["expenses.create", { subject: "self", project: false, billable: false }],
+        ["expenses.update", update.entity],
+    ]);
+    for (const row of [rows[3], rows[5]]) {
+        assert.equal(row.results.http, true);
+        assert.equal(row.results.transport, "expense-form-redacted");
+        assert.equal(row.results.fields, "expense-form-redacted");
+    }
+    const expected = { ...read.response, categoryId: category.response.id, quantity: 1 };
+    assert.deepEqual(targets, [expected, expected]);
+    assert.equal(rows[4].results.fields, true);
+    assert.equal(rows[6].results.fields, false);
+    assert.deepEqual(rows[6].differingFields, ["locked"]);
+});
+
+test("expense reads never inherit a failed creation, an unseen field or a different target's inputs", async () => {
+    const { category, create, read } = recordedExpense();
+    const failed = { ...create, status: 403 };
+    const mismatch = { ...read, response: { ...read.response, date: "2026-12-01T00:00:00Z" } };
+    const earlier = [];
+    await collect([snapshot, roster, category, failed, read, read, create, mismatch, read], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, { seed }) {
+            if (request.path === read.request.path) earlier.push(seed.expenses[0]);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(earlier, [undefined, read.response,
+        { ...read.response, categoryId: category.response.id, quantity: 1 }, mismatch.response]);
+});
+
+test("recorded expense transport requires an earlier roster entry for the target", async () => {
+    const { category, create, read } = recordedExpense();
+    const missing = "9".padStart(24, "0");
+    create.request.body.userId = missing;
+    create.response = { ...create.response, userId: missing };
+    read.response = create.response;
+    const rows = await collect([snapshot, roster, category, create, read], { model: {
+        createClockifyEmulator: () => ({ fetch(path) {
+            assert.equal(path, category.request.path);
+            return noTransport().fetch(path);
+        } }),
+    } });
+    assert.equal(rows.at(-1).results.transport, "transport-abstained");
 });
 
 test("a masked timer read preserves a proven blank and a later edit supersedes it", async () => {

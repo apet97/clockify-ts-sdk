@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
+import { expenseForm } from "./emulator-expenses.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
@@ -33,7 +34,7 @@ function queryObject(params) {
 }
 
 // Both transports share this dispatch path. Never follow a URL or forward HTTP
-// headers to another computer. Request bodies are limited to 1 MiB of JSON.
+// headers to another computer. The 1 MiB limit includes multipart framing.
 function listener(dispatch) {
     return async (req, res) => {
         let response;
@@ -45,7 +46,7 @@ function listener(dispatch) {
                 if (size <= 1048576) chunks.push(chunk);
             }
             response = size > 1048576 ? unknown("Body too large.") :
-                await dispatch(req.method, new URL(req.url, origin), Buffer.concat(chunks).toString("utf8"));
+                await dispatch(req.method, new URL(req.url, origin), Buffer.concat(chunks), req.headers["content-type"]);
         } catch {
             response = unknown("The request could not be processed.");
         }
@@ -214,21 +215,27 @@ export function createClockifyEmulator(options = {}) {
         return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
     }
 
-    function dispatch(method, url, text, actor = primary) {
+    async function dispatch(method, url, bytes, contentType, actor = primary, signal) {
+        const request = { method, path: url.pathname, query: queryObject(url.searchParams) };
+        const route = matchRoute(request);
+        if (!route || route.params.workspaceId !== workspaceId) return unknown("Unknown operation or workspace.");
+        try {
+            if (route.action === "expenses.create" || route.action === "expenses.update") {
+                request.body = await expenseForm(bytes, contentType);
+                if (!request.body) return unknown("Expected a measured multipart expense form.");
+            } else if (bytes.length) {
+                if (/^multipart\//i.test(contentType)) return unknown("Multipart input is unavailable here.");
+                request.body = JSON.parse(new TextDecoder().decode(bytes));
+            }
+        } catch {
+            return unknown("The request body could not be decoded.");
+        }
+        signal?.throwIfAborted();
         const { identity, local, budget, entryReceipts } = actor;
         const { role, userId, settings } = identity;
         if (users.get(userId) !== actor || !valid(actor, assignment(userId))) {
             return unknown("The local actor or role changed. Bind the caller again.");
         }
-        let body;
-        try {
-            if (text) body = JSON.parse(text);
-        } catch {
-            return unknown("Only JSON request bodies are modeled.");
-        }
-        const request = { method, path: url.pathname, query: queryObject(url.searchParams), body };
-        const route = matchRoute(request);
-        if (!route || route.params.workspaceId !== workspaceId) return unknown("Unknown operation or workspace.");
         const seed = { ...state };
         // A delayed delete can still be visible. Use the last readable entity
         // for access checks, or the current record for a not-yet-visible create.
@@ -285,10 +292,10 @@ export function createClockifyEmulator(options = {}) {
     async function localFetch(input, init, actor = primary) {
         const request = new Request(typeof input === "string" ? new URL(input, origin) : input, init);
         request.signal.throwIfAborted();
-        const text = await request.text();
+        const bytes = Buffer.from(await request.arrayBuffer());
         request.signal.throwIfAborted();
-        if (Buffer.byteLength(text) > 1048576) return unknown("Body too large.");
-        return dispatch(request.method, new URL(request.url), text, actor);
+        if (bytes.length > 1048576) return unknown("Body too large.");
+        return dispatch(request.method, new URL(request.url), bytes, request.headers.get("content-type"), actor, request.signal);
     }
 
     return {

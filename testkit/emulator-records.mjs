@@ -4,6 +4,7 @@ import { report } from "./emulator-reports.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
 import { draftInvoice } from "./emulator-invoices.mjs";
+import { expense } from "./emulator-expenses.mjs";
 import { prepareField } from "./emulator-fields.mjs";
 
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -256,6 +257,7 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
     if (table === "invoices" || table === "invoicePayments") return draftInvoice(input, ctx);
+    if (table === "expenses") return expense(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
