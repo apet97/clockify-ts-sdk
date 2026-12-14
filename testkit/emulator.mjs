@@ -1,4 +1,6 @@
+import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile } from "./emulator-admission.mjs";
+import { rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
@@ -138,6 +140,15 @@ export function createClockifyEmulator(options = {}) {
     workspace.workspaceSettings = settings;
     workspace.featureSubscriptionType = plan;
     const state = dataTables(mock, extra, scenarios);
+    // The generic seeder defaults an absent description to "". Preserve a
+    // recorded null on an explicit input so an exact target check stays exact.
+    const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
+    for (const entry of state.entries) if (blank.has(entry.id)) entry.description = null;
+    const entryReceipts = new Map();
+    if (options.entryReceipt?.entry?.id) {
+        entryReceipts.set(options.entryReceipt.entry.id, structuredClone(options.entryReceipt));
+    }
+    let receiptSettings = entryReceipts.size ? structuredClone(settings) : undefined;
     const nextId = uniqueIds(state);
     const clock = createClock(now);
     const budget = limiter(clock, plan, tokenType, options.rateLimit);
@@ -174,7 +185,12 @@ export function createClockifyEmulator(options = {}) {
                 seed[table] = visible.concat(state[table].filter((r) => !ids.has(r.id)));
             }
         }
-        const prediction = predictClockifyRequest(request, { ...identity, seed, now: new Date(clock.now()).toISOString() });
+        if (receiptSettings && !isDeepStrictEqual(receiptSettings, settings)) {
+            entryReceipts.clear();
+            receiptSettings = undefined;
+        }
+        const entryReceipt = entryReceipts.get(route.params.timeEntryId);
+        const prediction = predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
         let result;
         const { http, status, reason, code, source } = prediction;
         // Unsupported projections abstain even when the quota is exhausted.
@@ -191,11 +207,18 @@ export function createClockifyEmulator(options = {}) {
         else {
             const response = typeof prepared === "function" ? prepared() : prepared;
             if (response === notVisible) result = json(400, { code: 501, message: "Record doesn't belong to Workspace" }, {}, "synthetic");
-            else result = json(http, response, headers, "observed");
+            else {
+                result = json(http, response, headers, "observed");
+                rememberEntryReceipt(entryReceipts, route.action, method, http, response, route.params);
+                if (route.action === "timeEntries.delete") entryReceipts.delete(route.params.timeEntryId);
+                if (route.action === "timeEntries.deleteMany") for (const row of response) entryReceipts.delete(row.id);
+                if (entryReceipts.size && !receiptSettings) receiptSettings = structuredClone(settings);
+            }
         }
         if (requests.length >= 10000) requests.shift();
         requests.push({ method, path: request.path, status: result.status, action: route.action,
-            at: clock.now(), kind: result.headers.get(marker), ...(source && { source }) });
+            at: clock.now(), kind: result.headers.get(marker), ...(source && { source }),
+            ...(prediction.entryReceiptSource && { entryReceiptSource: prediction.entryReceiptSource }) });
         return result;
     }
 

@@ -20,6 +20,12 @@ const call: EmulatorPrediction = predictClockifyRequest(
         now: new Date(emulator.now()).toISOString() },
 );
 const http: number | null = call.http;
+const confirmed = predictClockifyRequest({ method: "DELETE", path: "/workspaces/demo/time-entries/id" }, {
+    workspaceId: workspace, role: "owner", settings: emulator.settings,
+    entryReceipt: { method: "GET", status: 200, entry: { id: "id", timeInterval: { start: "2026-12-14T08:00:00Z" } } },
+});
+const prior: string | undefined = confirmed.entryReceiptSource ?? emulator.requests[0]?.entryReceiptSource;
+void prior;
 const timing: readonly ReadAfterWriteSample[] = parseReadAfterWrite({});
 const sources: readonly string[] = emulatorEvidence().timing.map(({ file }) => file);
 void [transport, http, timing, sources];
@@ -36,6 +42,8 @@ void format;
 createClockifyEmulator({ recordedSettings: "0.12" });
 // @ts-expect-error A boolean cannot identify a recording format.
 emulatorSettings({ recordedSettings: true });
+// @ts-expect-error A creation is not a verified read or edit.
+createClockifyEmulator({ entryReceipt: { method: "POST", status: 201, entry: { timeInterval: { start: "start" } } } });
 // @ts-expect-error An unsupported actor cannot stand in for an observed role.
 createClockifyEmulator({ role: "administrator" });
 // @ts-expect-error Delays are scoped to measured resources.

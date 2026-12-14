@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isDeepStrictEqual } from "node:util";
 import { reportControl } from "./emulator-reports.mjs";
+import { entryReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
+import { entrySettings } from "./emulator-entry-controls.mjs";
 import { parseReadAfterWrite } from "./emulator-timing.mjs";
 
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url));
@@ -24,6 +26,7 @@ export function loadEmulatorModel() {
     const matrix = "spec/evidence/role-access-matrix.json";
     const sources = [{ file: matrix, sha256: digest(read(matrix)) }];
     const catalog = JSON.parse(read("spec/surface/operation-parity.json"));
+    const actionFor = operationIndex(catalog.operations);
     const actions = Object.fromEntries(catalog.operations.map(({ sdk, operationId }) => [sdk.slice(7), operationId]));
     const routes = catalog.operations.map(({ method, path, sdk }) => [method, path, sdk.slice(7)]);
     // The 0.11 SDK has one row per case. Larger sets group observations
@@ -36,16 +39,53 @@ export function loadEmulatorModel() {
     }
     const outcomes = files.map(() => []);
     const profiles = {};
+    const manualPosts = [];
+    const verifiedPosts = new Map();
+    const verifiedDeletes = new Map();
     // Keep at most one parsed recording in memory during a build.
     for (const [index, file] of files.entries()) {
         const run = registered.get(file);
-        if (!run || run.feature.includes("validation") || /-holdout-|reports-measures-subjects-verify-/.test(file)) {
+        if (!run || partition(run) !== "training") {
             throw new Error("Unregistered or withheld emulator recording " + file);
         }
         const bytes = read(file);
         if (digest(bytes) !== run.sha256) throw new Error("Changed emulator recording " + file);
         sources.push({ file, sha256: run.sha256 });
-        const { rows, settings } = JSON.parse(bytes);
+        const recording = JSON.parse(bytes);
+        const { rows, settings } = recording;
+        if (run.feature === "capabilities") {
+            const bySettings = new Map();
+            for (const target of entryReceipts(recording, actionFor)) {
+                if (!bySettings.has(target.settings)) {
+                    const measured = entrySettings(target.settings);
+                    bySettings.set(target.settings, sdk.CAPABILITY_PROFILES.findIndex(p =>
+                        p.plan === "TRIAL" && isDeepStrictEqual(p.settings, measured)));
+                }
+                const profile = bySettings.get(target.settings);
+                if (profile < 0) continue;
+                if (target.action === "timeEntries.create") {
+                    const { status, role, shape, billable } = target;
+                    if (status === 403 && indices[index].some(r => r.offset === target.index && r.verdict === "restricted")) {
+                        manualPosts.push([index, target.index, shape, role, profile]);
+                    }
+                    const key = [profile, role, shape].join("/");
+                    const previous = verifiedPosts.get(key);
+                    if (status !== 201 || billable === undefined || (previous && previous[5] !== billable)) verifiedPosts.set(key, null);
+                    else if (!verifiedPosts.has(key)) {
+                        verifiedPosts.set(key, [index, target.index, shape, role, profile, billable]);
+                    }
+                    continue;
+                }
+                if (!sdk.ADDITIONAL_SETTINGS) continue;
+                const key = profile + "/" + target.shape;
+                // A different HTTP status vetoes this exact shape, even if
+                // the run also contains a successful request for it.
+                if (target.status !== 204) verifiedDeletes.set(key, null);
+                else if (!verifiedDeletes.has(key)) {
+                    verifiedDeletes.set(key, [profile, target.shape, index, target.index, target.prior]);
+                }
+            }
+        }
         // Only ship unlocked defaults verified against a training workspace
         // receipt. Never fill additional fields from another settings run.
         const baseline = baselines.get(file);
@@ -102,5 +142,8 @@ export function loadEmulatorModel() {
     // possible omission. Its controls also distinguish tags on the timer.
     const entryControls = cases.some(([action, , third, fourth]) =>
         action === "timeEntries.update" && (Array.isArray(fourth) ? third : fourth).kiosk === false);
-    return { canPerform, files, data: { routes, outcomes, evidence, entryControls, profiles } };
+    for (const receipt of verifiedPosts.values()) if (receipt) manualPosts.push(receipt);
+    const ownerDeletes = [...verifiedDeletes.values()].filter(Boolean);
+    return { canPerform, files, workspaceProfiles: sdk.CAPABILITY_PROFILES,
+        data: { routes, outcomes, evidence, entryControls, profiles, manualPosts, ownerDeletes } };
 }

@@ -1,5 +1,5 @@
 import { formatDuration, isoDuration } from "./entry-shapes.mjs";
-import { measuredProjectVisibility, measuredReport, privateSummary } from "./emulator-admission.mjs";
+import { measuredEntryBillable, measuredProjectVisibility, measuredReport, privateSummary } from "./emulator-admission.mjs";
 import { report } from "./emulator-reports.mjs";
 
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -134,7 +134,7 @@ function sharedReport({ verb, params, body, page }, { state, userId, workspaceId
     };
 }
 
-function entries({ verb, params, body, query, page, entity }, ctx) {
+function entries({ verb, params, body, query, page, entity, source }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
     const visible = view.read("entries");
@@ -207,7 +207,7 @@ function entries({ verb, params, body, query, page, entity }, ctx) {
     const end = body.end ? stamp(body.end) : null;
     const record = {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
-        description: body.description ?? null, billable: body.billable ?? false, type: "REGULAR",
+        description: body.description ?? null, billable: measuredEntryBillable(source) ?? body.billable ?? false, type: "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
         // The owner PUTs returned [] for omitted tags, other roles returned null.
         tagIds: body.tagIds ?? (verb === "update" && ctx.role === "owner" ? [] : null),

@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { compareRecording, metrics, operationIndex } from "./emulator-agreement-recordings.mjs";
+import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
 import { recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -29,15 +29,7 @@ const partitions = {
     other: "Other recordings",
 };
 
-export function partition({ cassette, feature }) {
-    if (cassette === matrix) return "historical";
-    if (feature.includes("validation") || /-holdout-|\/(?:capabilities-validation-|reports-measures-subjects-verify-)/.test(cassette)) {
-        return "heldOut";
-    }
-    if (feature === "testkit-timing" || feature === "testkit-timing-incomplete") return "timing";
-    if (feature === "capabilities-incomplete") return "interrupted";
-    return ["capabilities", "testkit", "reports"].includes(feature) ? "training" : "other";
-}
+export { partition };
 
 class BenchmarkError extends Error {}
 function requireThat(condition, message) {
@@ -67,11 +59,11 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
     }
     return (prediction) => {
         if (!prediction) return;
-        const { status, http, code, source } = prediction;
+        const { status, http, code, source, entryReceiptSource } = prediction;
         const measured = Number.isInteger(http) && http >= 100 && http < 600;
         requireThat((measured || http === null) && ((measured && Number.isSafeInteger(code)) || code === null) &&
             (status !== "unknown" || (!measured && code === null)), "invalid emulator prediction");
-        if (!source && status === "unknown") return;
+        if (!source && status === "unknown" && entryReceiptSource === undefined) return;
         const [file, reference, extra] = (source ?? "").split("#");
         const row = /^rows\/(\d+)$/.exec(reference);
         const observed = allowed.has(file) && (file === matrix
@@ -79,6 +71,11 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
             : row && Number(row[1]) < allowed.get(file));
         const policy = policyFiles.includes(file) && /^\/(actions|rules|creation|sources)\/[\w.]+$/.test(reference);
         requireThat(extra === undefined && (observed || policy), "prediction cites a missing, invalid or withheld source");
+        if (entryReceiptSource !== undefined) {
+            const prior = /^([^#]+)#rows\/(\d+)$/.exec(entryReceiptSource);
+            requireThat(http === 204 && observed && row && prior?.[1] === file && Number(prior[2]) < Number(row[1]),
+                "entry confirmation must precede the DELETE in the same training recording");
+        }
     };
 }
 
@@ -256,7 +253,8 @@ async function benchmark(model, selected) {
         for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
             validate(row.predicted);
             if (row.permission) validate({ ...row.permission, http: null, code: null });
-            if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null });
+            if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
+                entryReceiptSource: row.transportEntryReceiptSource });
             if (selected) console.log(JSON.stringify({ ...row, visibility: times?.get(row.index) }));
             counter.append(row);
         }

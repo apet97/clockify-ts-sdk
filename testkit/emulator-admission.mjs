@@ -1,5 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
 import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
 import { outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
+import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { modeledWebhookInput } from "./emulator-webhooks.mjs";
@@ -7,7 +9,16 @@ import { modeledWebhookInput } from "./emulator-webhooks.mjs";
 let compiled;
 function model() {
     if (compiled) return compiled;
-    const { canPerform, files, data } = loadEmulatorModel();
+    const { canPerform, files, data, workspaceProfiles } = loadEmulatorModel();
+    const manualPosts = new Map(data.manualPosts.map(([file, index, shape, role, profile, billable]) =>
+        [files[file] + "#rows/" + index, { shape, role, settings: workspaceProfiles[profile].settings, billable }]));
+    const ownerDeletes = new Map();
+    for (const [profile, shape, file, index, prior] of data.ownerDeletes) {
+        const settings = workspaceProfiles[profile].settings;
+        if (!ownerDeletes.has(settings)) ownerDeletes.set(settings, new Map());
+        const source = files[file] + "#rows/";
+        ownerDeletes.get(settings).set(shape, { source: source + index, entryReceiptSource: source + prior });
+    }
     const outcomes = new Map();
     for (const [i, rows] of data.outcomes.entries()) {
         for (const [offset, http, code, control] of rows) {
@@ -23,7 +34,8 @@ function model() {
         const parts = path.split("/").slice(1);
         return { method, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
     }).sort((a, b) => b.literals - a.literals);
-    compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls, profiles: data.profiles };
+    compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls,
+        profiles: data.profiles, manualPosts, ownerDeletes };
     return compiled;
 }
 
@@ -38,6 +50,10 @@ export function measuredProjectVisibility(source, setting) {
 
 export function measuredReport(source) {
     return model().outcomes.get(source)?.[2]?.report;
+}
+
+export function measuredEntryBillable(source) {
+    return model().manualPosts.get(source)?.billable;
 }
 
 // Only a built-in fixture knows its recording format. A caller's 30 keys
@@ -178,13 +194,6 @@ function customFieldFacts(field, action, entry, ctx) {
     return { ...facts, customFieldSupplied: true };
 }
 
-export function isApproved(entry, seed) {
-    const start = Date.parse(entry.start ?? entry.timeInterval?.start);
-    return entry.approved === true || entry.approvalStatus === "APPROVED" || Boolean(seed.approvals?.some((a) =>
-        a.status?.state === "APPROVED" && a.type !== "EXPENSE" && a.owner?.userId === entry.userId &&
-        Date.parse(a.dateRange?.start) <= start && start <= Date.parse(a.dateRange?.end)));
-}
-
 function attachments(entry, seed, missingProjectControl = false) {
     if (entry.tagIds != null && (!Array.isArray(entry.tagIds) || entry.tagIds.length > 1 ||
         entry.tagIds.some((id) => byId(seed, "tags", id)?.archived !== false))) return;
@@ -229,11 +238,11 @@ function controlledEntry(action, entry, body, ctx, base, links) {
         Object.assign(facts, project);
     }
     const complete = submitted.tag && submitted.task && description;
-    if (base.mode === "manual" && settings.timeTrackingMode === "STOPWATCH_ONLY") {
-        // The complete Force timer POST kept billable false. It was not
-        // one of the controls varying a missing field or Kiosk.
-        if (complete && project && submitted.taskStatus === "ACTIVE" && body.billable === false &&
-            only(body, ["start", "end", "description", "projectId", "taskId", "tagIds", "billable"])) return facts;
+    if (base.mode === "manual" && (settings.timeTrackingMode === "STOPWATCH_ONLY" ||
+        (scope.kiosk === undefined && settings.kioskEnabled === undefined))) {
+        // A complete POST has its own controls. A compact workspace may
+        // lack Kiosk, in which case the field-omission controls cannot apply.
+        if (complete && project && submitted.taskStatus === "ACTIVE" && completeManualPost(body)) return facts;
         return;
     }
     if (action === "timeEntries.delete" || action === "timeEntries.deleteMany" ||
@@ -631,5 +640,38 @@ export function predictClockifyRequest(request, options) {
         settings.onlyAdminsCanChangeBillableStatus && typeof scope.managerBillableEdit === "boolean") {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
-    return { ...predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity }), entity };
+    const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
+    if (action === "timeEntries.create" && decision.evidence === "observed" && completeManualControl(entity)) {
+        const shape = manualPostShape(request, { seed, settings, workspaceId, userId });
+        const { manualPosts } = model();
+        const direct = manualPosts.get(decision.source);
+        const workspace = entrySettings(settings);
+        if (!shape || direct?.shape !== shape || !isDeepStrictEqual(workspace, direct.settings)) {
+            // The permission entity predates the distinction between a
+            // false flag and no flag. Require a receipt for this request.
+            for (const [source, candidate] of manualPosts) {
+                if (candidate.role === role && candidate.shape === shape && decision.http === 201 &&
+                    typeof candidate.billable === "boolean" && isDeepStrictEqual(workspace, candidate.settings)) {
+                    return { action, entity, source, status: "supported", evidence: "observed", http: 201, code: null };
+                }
+            }
+            return unknown("No matching POST confirms this entry and its billing flags.", action);
+        }
+    }
+    if (action === "timeEntries.delete" && plan === "TRIAL" && tokenType === "apiKey" &&
+        decision.status === "unknown" && decision.match?.blockedSettings.length === 0 &&
+        decision.match.matchedSettings.length === 0 && (recordedSettings === undefined || recordedSettings === "0.11")) {
+        const shape = ownerDeleteShape(params.timeEntryId, request, { ...options, seed });
+        if (shape) {
+            const workspace = entrySettings(settings);
+            for (const [profile, controls] of model().ownerDeletes) {
+                if (Object.keys(profile).length === 30 && recordedSettings !== "0.11") continue;
+                const receipt = controls.get(shape);
+                if (receipt && isDeepStrictEqual(profile, workspace)) {
+                    return { action, entity, ...receipt, status: "supported", evidence: "observed", http: 204, code: null };
+                }
+            }
+        }
+    }
+    return { ...decision, entity };
 }

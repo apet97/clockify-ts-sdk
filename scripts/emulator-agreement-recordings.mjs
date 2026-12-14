@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
 import { assignedTask, outsideTaskControls, timerStartAt } from "../testkit/emulator-controls.mjs";
+import { entrySettings, manualPostShape, ownerDeleteShape, rememberEntryReceipt } from "../testkit/emulator-entry-controls.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
 
@@ -15,6 +16,18 @@ const reports = new Set(["reports.summary", "reports.detailed", "reports.weekly"
 const compactKeys = Object.keys(lockProfile);
 const compact = (settings) => record(settings) && Object.keys(settings).length === compactKeys.length &&
     compactKeys.every(key => Object.hasOwn(settings, key));
+
+// The source-only model loader and the benchmark must make the same
+// decision even if a validation filename and its manifest label disagree.
+export function partition({ cassette, feature }) {
+    if (cassette === "spec/evidence/role-access-matrix.json") return "historical";
+    if (feature.includes("validation") || /-holdout-|\/(?:capabilities-validation-|reports-measures-subjects-verify-)/.test(cassette)) {
+        return "heldOut";
+    }
+    if (feature === "testkit-timing" || feature === "testkit-timing-incomplete") return "timing";
+    if (feature === "capabilities-incomplete") return "interrupted";
+    return ["capabilities", "testkit", "reports"].includes(feature) ? "training" : "other";
+}
 
 // Only the registered recorder may identify a legacy snapshot. Check the
 // exact projection and the recorder's profile digest, never just a key count.
@@ -71,7 +84,7 @@ const collections = new Map([
 function memory() {
     return {
         actor: new Map(), callerSettings: new Map(), entryInputs: new Map(), switches: new Map(), deleted: new Set(),
-        workspace: undefined, unverifiedTasks: new Set(),
+        workspace: undefined, unverifiedTasks: new Set(), entryReceipts: new Map(),
         seed: Object.fromEntries([...collections.values()].map((name) => [name, new Map()])),
     };
 }
@@ -103,13 +116,18 @@ function timerRead(state, row, entry) {
     return entry;
 }
 
-function remember(state, action, row, run) {
+function remember(state, action, row, run, index) {
     const { response, role, status, entity, request } = row;
     if (role === "team_manager" && typeof entity?.teamManagerCreation === "boolean" &&
         ["projects.create", "tasks.create"].includes(action)) {
         state.switches.set(row.settings + "/" + action.split(".")[0], entity.teamManagerCreation);
     }
     if (!ok(status)) return;
+    if (action.startsWith("timeEntries.") && state.workspace?.confirmed &&
+        row.settings === state.workspace.label && row.plan === state.workspace.plan &&
+        request.path.split("/")[2] === state.workspace.workspaceId) {
+        rememberEntryReceipt(state.entryReceipts, action, row.method, status, response, routeParams(row.path, request.path), index);
+    }
     if (action === "workspaces.get") {
         const workspaceId = request.path.split("/")[2];
         const current = state.workspace;
@@ -118,10 +136,17 @@ function remember(state, action, row, run) {
             if (!same) {
                 state.callerSettings.clear();
                 state.switches.clear();
+                state.entryReceipts.clear();
             }
             const singleUsd = response?.id === workspaceId && response.currencies?.length === 1 &&
                 response.currencies[0].code === "USD" && response.currencies[0].isDefault === true;
-            state.workspace = { ...recordedProfile(run, row.settings), plan: row.plan, label: row.settings, workspaceId, singleUsd };
+            const profile = recordedProfile(run, row.settings);
+            const raw = response?.workspaceSettings;
+            const confirmed = record(raw) && response.id === workspaceId && response.featureSubscriptionType === row.plan &&
+                isDeepStrictEqual(entrySettings(profile.settings), entrySettings(raw)) &&
+                (!compact(raw) || profile.recordedSettings === "0.11");
+            if (!confirmed) state.entryReceipts.clear();
+            state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, confirmed };
         } else if (same) {
             // The owner and this actor can receive different values for
             // the same workspace flag. Use a complete, prior response by
@@ -149,7 +174,10 @@ function remember(state, action, row, run) {
     function remove(key) {
         objects.delete(key);
         state.deleted.add(family + "/" + key);
-        if (family === "timeEntries") state.entryInputs.delete(key);
+        if (family === "timeEntries") {
+            state.entryInputs.delete(key);
+            state.entryReceipts.delete(key);
+        }
     }
     if (verb === "delete" || verb === "deleteForWorkspace") return remove(request.path.split("/").at(-1));
     if (action === "timeEntries.deleteMany") {
@@ -230,6 +258,71 @@ function routeParams(template, path) {
     const parts = path.split("/");
     return Object.fromEntries(template.split("/").flatMap((key, index) =>
         key.startsWith("{") ? [[key.slice(1, -1), parts[index]]] : []));
+}
+
+function snapshot(state) {
+    return Object.fromEntries(Object.entries(state.seed).map(([key, values]) => [key, [...values.values()]]));
+}
+
+// A self POST has no actor ID in the request. Confirm its saved user
+// against the earlier roster for training. This never establishes an
+// actor for prediction or fetch before the POST actually succeeds.
+function confirmedPost({ body }, reply, context) {
+    if (!id(reply?.id) || !id(reply.userId) || reply.workspaceId !== context.workspaceId ||
+        (context.userId && reply.userId !== context.userId)) return false;
+    const user = context.seed.users.find(user => user.id === reply.userId);
+    if (user?.status !== "ACTIVE" || !Array.isArray(user.roles)) return false;
+    const bindings = user.roles.map(binding => binding.role);
+    const role = { owner: "WORKSPACE_OWN", team_manager: "TEAM_MANAGER", project_manager: "PROJECT_MANAGER" }[context.role];
+    const identified = role ? bindings.includes(role) && (context.role === "owner" || bindings.length === 1) :
+        context.role === "member" && bindings.length === 0;
+    return identified && reply.type === "REGULAR" && reply.isLocked === false &&
+        typeof reply.billable === "boolean" && reply.description === body.description &&
+        reply.projectId === body.projectId && reply.taskId === body.taskId &&
+        isDeepStrictEqual(reply.tagIds, body.tagIds) &&
+        (isDeepStrictEqual(reply.customFieldValues, []) ||
+            (context.recordedSettings === "0.11" && reply.customFieldValues === undefined)) &&
+        Date.parse(reply.timeInterval?.start) === Date.parse(body.start) &&
+        Date.parse(reply.timeInterval?.end) === Date.parse(body.end);
+}
+
+function entryControl(state, action, row, index) {
+    const workspace = state.workspace;
+    if (action !== "timeEntries.create" && !(action === "timeEntries.delete" && row.role === "owner")) return;
+    if (row.tokenType !== "apiKey" || row.plan !== "TRIAL" || !workspace?.confirmed ||
+        workspace.plan !== row.plan || workspace.label !== row.settings) return;
+    const params = routeParams(row.path, row.request.path);
+    if (params.workspaceId !== workspace.workspaceId) return;
+    const entryReceipt = state.entryReceipts.get(params.timeEntryId);
+    if (action === "timeEntries.delete" && !entryReceipt) return;
+    const request = { ...row.request, method: row.method };
+    const seed = snapshot(state);
+    if (outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) return;
+    const { role, status } = row;
+    const settings = state.callerSettings.get(role) ?? workspace.settings;
+    const context = { ...workspace, role, settings, userId: state.actor.get(role), entryReceipt, seed };
+    if (action === "timeEntries.create") {
+        const shape = manualPostShape(request, context);
+        if (shape) {
+            const billable = confirmedPost(request, row.response, context) ? row.response.billable : undefined;
+            return { action, settings, index, status, role, shape, billable };
+        }
+    } else {
+        const shape = ownerDeleteShape(params.timeEntryId, request, context);
+        if (shape) return { action, settings, index, status, shape, prior: entryReceipt.index };
+    }
+}
+
+// Build-only adapter for registered training files. Match the target to
+// prior reads or writes before looking at the current operation's outcome.
+export function* entryReceipts(run, actionFor) {
+    const state = memory();
+    for (const [index, row] of run.rows.entries()) {
+        const action = actionFor(row);
+        const receipt = entryControl(state, action, row, index);
+        if (receipt) yield receipt;
+        remember(state, action, row, run, index);
+    }
 }
 
 // Early recordings omitted some target facts. Fill them only from this input
@@ -320,6 +413,7 @@ async function transport(model, action, request, context) {
     const writes = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany";
     const text = ok(response.status) && writes ? await response.text() : "";
     return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null,
+        entryReceiptSource: requestLog.entryReceiptSource,
         lastPage: response.headers.get("Last-Page") };
 }
 
@@ -454,7 +548,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 rememberActor(state, role, body.users.ids[0]);
             }
             const userId = state.actor.get(role);
-            const seed = Object.fromEntries(Object.entries(state.seed).map(([k, values]) => [k, [...values.values()]]));
+            const seed = snapshot(state);
             const now = dispatchClock(action, request, row.entity, row.observed?.startOffsetMs, run.recordedAt, settings);
             if (now === false || outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) {
                 yield skip("missing-or-conflicting-request-facts");
@@ -464,6 +558,9 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             const context = { role, plan, settings, region, tokenType,
                 ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
             const wire = { ...context, workspaceId, userId, seed, ...(now && { now }), scope: { kiosk: settings.kioskEnabled } };
+            if (action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
+                wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
+            }
             if (kind === "entity") {
                 const entity = entityFor(state, action, row, settings, request);
                 if (!entity) {
@@ -507,9 +604,11 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             index, kind, action, role,
             http: row.status, code: row.code ?? null,
             support: observedSupport(action, row, run.rows[index - 1]) ?? null,
-            predicted: { status: prediction.status, http: prediction.http, code: prediction.code, source: prediction.source },
+            predicted: { status: prediction.status, http: prediction.http, code: prediction.code, source: prediction.source,
+                ...(prediction.entryReceiptSource && { entryReceiptSource: prediction.entryReceiptSource }) },
             permission,
             transport: trial.http ?? null, transportSource: trial.source,
+            ...(trial.entryReceiptSource && { transportEntryReceiptSource: trial.entryReceiptSource }),
             differingFields: trial.differences,
             results: outcomes(action, row, run.rows[index - 1], prediction, trial, permission, unmodeled),
         };

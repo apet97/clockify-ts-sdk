@@ -27,6 +27,8 @@ export interface EmulatorPrediction {
     readonly code: number | null;
     readonly evidence: "observed" | "documented" | "inferred" | "none";
     readonly source?: string;
+    /** Earlier read or update that confirmed the training target for an owner DELETE. */
+    readonly entryReceiptSource?: string;
     readonly reason?: string;
     readonly recovery?: string;
     readonly requiredRole?: SeedRole;
@@ -85,6 +87,12 @@ export interface EmulatorRequestContext extends Omit<EmulatorContext, "entity" |
     readonly workspaceId: WorkspaceId;
     /** Local dispatch instant with UTC offset. Needed to reproduce a measured Force timer start. */
     readonly now?: string;
+    /** A successful read or update of the same entry. Local fetch records these automatically. */
+    readonly entryReceipt?: {
+        readonly method: "GET" | "PUT" | "PATCH";
+        readonly status: 200;
+        readonly entry: NonNullable<WorkspaceSeed["entries"]>[number];
+    };
     readonly scope?: EmulatorScope;
     readonly seed?: EmulatorSeed;
 }
@@ -114,6 +122,7 @@ export function parseReadAfterWrite(recording: unknown): readonly ReadAfterWrite
 export function emulatorEvidence(): {
     readonly sources: readonly { readonly file: string; readonly sha256: string }[];
     readonly timing: readonly { readonly file: string; readonly sha256: string; readonly samples: readonly ReadAfterWriteSample[] }[];
+    /** SDK observation count, before request-specific entry controls. */
     readonly cases: number;
     readonly historicalScenarios: number;
 };
@@ -157,6 +166,7 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     };
     readonly requests: Array<MockRequest & {
         action: string; at: number; kind: "observed" | "unknown" | "synthetic"; source?: string;
+        entryReceiptSource?: string;
     }>;
     readonly events: readonly EmulatorEvent[];
     readonly rateLimit: EmulatorRateLimit | false;

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { checkFiles, checkProvenance, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
-import { compareRecording, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
+import { compareRecording, entryReceipts, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
 import { recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
 
 const folder = "spec/evidence/cassettes/elevation/";
@@ -24,6 +24,8 @@ const routes = [
     ["sharedReports.create", "POST", "/shared-reports"],
     ["sharedReports.delete", "DELETE", "/shared-reports/{sharedReportId}"],
     ["timeEntries.create", "POST", "/time-entries"],
+    ["timeEntries.get", "GET", "/time-entries/{timeEntryId}"],
+    ["timeEntries.delete", "DELETE", "/time-entries/{timeEntryId}"],
     ["timeEntries.update", "PUT", "/time-entries/{timeEntryId}"],
     ["timeEntries.listForUser", "GET", "/user/{userId}/time-entries"],
     ["timeEntries.updateForUser", "PATCH", "/user/{userId}/time-entries"],
@@ -130,6 +132,52 @@ test("request inference sees only confirmed earlier targets, with isolation betw
     assert.ok(paths.includes(read.request.path + "?type=TAGS&type=PROJECTS"));
     assert.equal(rows[2].results.transport, "transport-abstained");
     assert.equal(rows.at(-1).results.http, "no-response");
+});
+
+test("only an earlier verified read or edit can confirm a DELETE target", async () => {
+    const before = { ...largeProfile, automaticLock: null, lockTimeEntries: null };
+    const owner = call("workspaces.get", { response: { id: workspaceId, featureSubscriptionType: "TRIAL", workspaceSettings: before } });
+    const entry = { id: project, userId: actor, workspaceId, type: "REGULAR", billable: false, isLocked: false,
+        description: "Meeting", customFieldValues: [], projectId: null, taskId: null, tagIds: null,
+        timeInterval: { start: "2026-12-14T08:00:00Z", end: "2026-12-14T08:01:00Z" } };
+    const create = call("timeEntries.create", { status: 201, response: entry });
+    const read = call("timeEntries.get", { response: entry });
+    const update = call("timeEntries.update", { response: entry });
+    const remove = call("timeEntries.delete", { status: 204 });
+    for (const row of [read, update, remove]) row.request.path = row.request.path.replace("{timeEntryId}", entry.id);
+    const history = (...prior) => ({ settings: { before }, rows: [owner, roster, create, ...prior, remove] });
+    for (const prior of [[], [{ ...read, status: 404 }], [{ ...read, response: { ...entry, id: actor } }],
+        [{ ...read, request: { path: read.request.path.replace(entry.id, actor), query: {} } }],
+        [{ ...read, plan: "PRO" }], [{ ...read, response: { ...entry, isLocked: true } }]]) {
+        assert.deepEqual([...entryReceipts(history(...prior), actionFor)], []);
+    }
+    for (const prior of [read, update]) {
+        const [control] = entryReceipts(history(prior), actionFor);
+        assert.equal(control.index, 4);
+        assert.equal(control.prior, 3);
+        assert.equal(control.status, 204);
+    }
+    const future = history();
+    future.rows.push(read);
+    assert.deepEqual([...entryReceipts(future, actionFor)], []);
+
+    const observed = [];
+    const model = {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, context) {
+            if (request.method === "DELETE") observed.push(structuredClone(context.entryReceipt));
+            return abstain;
+        },
+    };
+    const denied = history(read);
+    denied.rows[4] = { ...remove, status: 400, response: { code: 501 } };
+    const [control] = entryReceipts(denied, actionFor);
+    assert.equal(control.status, 400);
+    for (const run of [history(), history(read), denied]) {
+        await Array.fromAsync(compareRecording({ run, model, actionFor }));
+    }
+    const confirmation = { method: "GET", status: 200, entry };
+    assert.deepEqual(observed, [undefined, confirmation, confirmation]);
 });
 
 test("wire fields are checked even when HTTP matches, with no fabricated redacted values", async () => {
@@ -515,6 +563,11 @@ test("validation inputs cannot enter the trusted source set through relabeling o
     const certify = (file, sha256 = "digest") => checkProvenance(records, { sources: [{ file, sha256 }] });
     const check = certify(training);
     check(accepted);
+    const deletion = { ...accepted, http: 204, entryReceiptSource: training + "#rows/0" };
+    check(deletion);
+    for (const entryReceiptSource of [source, training + "#rows/2", folder + "other.json#rows/0"]) {
+        assert.throws(() => check({ ...deletion, entryReceiptSource }), /precede/);
+    }
     assert.throws(() => certify(training, "changed"), /changed/);
     const partial = folder + "capabilities-sweep-1.json";
     records.set(partial, { ...primary, cassette: partial, feature: "capabilities-incomplete" });
@@ -535,6 +588,7 @@ test("validation inputs cannot enter the trusted source set through relabeling o
         assert.throws(() => certify(cassette), /held-out/);
         assert.throws(() => checkProvenance(records, { sources: [] }, [], [cassette]), /withheld/);
         assert.throws(() => check({ ...accepted, source: cassette + "#rows/0" }), /withheld/);
+        assert.throws(() => check({ ...deletion, entryReceiptSource: cassette + "#rows/0" }), /precede/);
     }
 });
 

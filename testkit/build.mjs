@@ -25,9 +25,9 @@ async function emulator() {
                     resolveDir: directory,
                     contents: `
                         import { canPerform } from "../wrapper/capabilities.ts";
-                        import { CAPABILITY_SOURCES as files } from "../wrapper/internal/capability-data.ts";
+                        import { CAPABILITY_SOURCES as files, CAPABILITY_PROFILES as workspaceProfiles } from "../wrapper/internal/capability-data.ts";
                         export function loadEmulatorModel() {
-                            return { canPerform, files, data: ${JSON.stringify(data)} };
+                            return { canPerform, files, workspaceProfiles, data: ${JSON.stringify(data)} };
                         }
                     `,
                 }));

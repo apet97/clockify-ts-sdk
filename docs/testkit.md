@@ -66,6 +66,14 @@ Weekly report admission uses the measured seven-day range with an inclusive end 
 
 The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
 
+### Completed entries
+
+A complete manual POST uses a description, a public project, an active unassigned task on that project, one active tag and both timestamps. The emulator checks the project and task billing flags and distinguishes an omitted `billable` from explicit `false`. In the recorded member workspace with `onlyAdminsCanChangeBillableStatus: true`, omitting the flag on a billable project and task saved a billable entry. The baseline saved a nonbillable entry. Other combinations need their own [recorded controls](../testkit/test/emulator-entry-controls.test.mjs).
+
+The expanded evidence covers additional owner DELETEs after a successful read or edit of a completed, nonbillable entry. Local fetch remembers each confirmed entry automatically. The target must still match that snapshot in the same settings profile. A create alone cannot establish visibility. A failed DELETE leaves the entry intact.
+
+When using `predictClockifyRequest` directly, supply `entryReceipt: { method: "GET", status: 200, entry }` alongside the same entry in `seed.entries`. A confirmed PUT or PATCH can supply the corresponding receipt. The prediction and request log cite the recorded DELETE in `source` and its earlier read or edit in `entryReceiptSource`. This extra control applies only to measured owner requests on the trial. The ordinary SDK permission rules still apply independently.
+
 ### Force timer
 
 With the [timer comparison](../testkit/test/emulator-force-timer.test.mjs) in the bundled evidence, use `timeTrackingMode: "STOPWATCH_ONLY"` to exercise Force timer. The measured start included a description, an active public project, an active unassigned task on that project and one active tag. Use the caller's own unlocked, unapproved time.
