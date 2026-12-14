@@ -35,6 +35,8 @@ const routes = [
     ["projects.list", "GET", "/projects"],
     ["projects.get", "GET", "/projects/{projectId}"],
     ["projects.update", "PUT", "/projects/{projectId}"],
+    ["projects.updateTemplate", "PATCH", "/projects/{projectId}/template"],
+    ["templateDeprecated.getTemplates", "GET", "/templates"],
     ["projects.delete", "DELETE", "/projects/{projectId}"],
     ["customFields.createForWorkspace", "POST", "/custom-fields"],
     ["customFields.listForWorkspace", "GET", "/custom-fields"],
@@ -177,6 +179,40 @@ test("request inference sees only confirmed earlier targets, with isolation betw
     assert.ok(paths.includes(read.request.path + "?type=TAGS&type=PROJECTS"));
     assert.equal(rows[2].results.transport, "transport-abstained");
     assert.equal(rows.at(-1).results.http, "no-response");
+});
+
+test("a read preserves earlier evidence of a client-free project but an edit invalidates it", async () => {
+    const prior = { ...snapshot, response: { ...snapshot.response, featureSubscriptionType: "TRIAL" } };
+    const projectRow = { workspaceId, id: project, public: true, name: "Fresh", clientId: "redacted" };
+    const create = call("projects.create", { status: 201, response: projectRow });
+    create.request.body = { name: "Fresh", isPublic: true, billable: false };
+    const toggle = call("projects.updateTemplate", { response: { ...projectRow, template: true } });
+    toggle.request.body = { isTemplate: true };
+    const read = call("projects.get", { response: projectRow });
+    const update = call("projects.update", { response: projectRow });
+    update.request.body = { name: "Fresh", clientId: "redacted" };
+    const masks = [];
+    const model = { createClockifyEmulator: noTransport, predictClockifyRequest(request, { seed }) {
+        if (request.path.endsWith("/template")) masks.push(seed.projects[0].clientId);
+        return abstain;
+    } };
+    await collect([prior, roster, create, read, toggle, update, read, toggle], { model });
+    await collect([prior, roster, read, toggle], { model });
+    assert.deepEqual(masks, [undefined, "redacted", "redacted"]);
+});
+
+test("a filtered template search never supplies a caller's full inventory", async () => {
+    const list = call("templateDeprecated.getTemplates", { response: [] });
+    const filtered = { ...list, request: { ...list.request, query: { name: "Schedule", "page-size": "1" } } };
+    const seeded = [];
+    await collect([snapshot, roster, filtered, list, filtered], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, { seed }) {
+            if (request.path.endsWith("/templates")) seeded.push(seed.templates);
+            return abstain;
+        },
+    } });
+    assert.deepEqual(seeded, [undefined, undefined, []]);
 });
 
 test("only an earlier verified read or edit can confirm a DELETE target", async () => {

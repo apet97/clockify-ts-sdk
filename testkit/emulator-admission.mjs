@@ -3,6 +3,7 @@ import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes
 import { assignedTask, conflictingCaller, outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
+import { projectControlFacts } from "./emulator-project-controls.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
@@ -563,7 +564,7 @@ const listQueries = {
 const simpleReads = new Set([
     "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
     "timeOff.list", "timeOffPolicies.list", "holidays.list",
-    "sharedReports.list", "templateDeprecated.getTemplates", "reports.attendance", "expenseReport.generateDetailedReportV1",
+    "sharedReports.list", "reports.attendance", "expenseReport.generateDetailedReportV1",
     "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
 ]);
 
@@ -576,6 +577,7 @@ function requestFacts({ action, params }, request, ctx) {
     if (filters && (!Object.entries(query).every(([key, value]) => Object.hasOwn(filters, key) && filters[key](value)) ||
         (query.start && query.end && Date.parse(query.start) > Date.parse(query.end)))) return;
     if (simpleReads.has(action)) return {};
+    if (action === "templateDeprecated.getTemplates") return projectControlFacts(action, params, request, ctx);
     if (action.startsWith("timeEntries.")) return timeFacts(action, params, query, body, ctx);
     const [resource, verb] = action.split(".");
     if (["invoices", "invoicePayments", "invoiceItems", "invoiceSettings"].includes(resource)) {
@@ -648,7 +650,9 @@ function requestFacts({ action, params }, request, ctx) {
         if (resource === "projects") {
             if (verb === "update" && (!nonempty(body.name) || body.hourlyRate || body.costRate ||
                 body.memberships || (body.isPublic != null && body.isPublic !== project.public))) return;
-            if (verb === "updateTemplate") return { ...facts, template: project.template };
+            if (["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
+                return projectControlFacts(action, params, request, ctx, facts);
+            }
             if (params.userId) return { ...facts, subject: subject(userId, params.userId) };
             if (!["get", "update", "delete", "updateEstimate"].includes(verb)) return;
         }
@@ -704,7 +708,7 @@ export function predictClockifyRequest(request, options) {
     }
     for (const [key, rows] of Object.entries(seed)) {
         if (!["users", "entries", "projects", "tasks", "tags", "clients", "invoices", "expenses", "approvals",
-            "webhooks", "customFields", "assignments", "expenseCategories", "sharedReports", "groups", "memberProfiles", "holidays", "policies"].includes(key)) continue;
+            "webhooks", "customFields", "assignments", "expenseCategories", "sharedReports", "groups", "memberProfiles", "holidays", "policies", "templates"].includes(key)) continue;
         if (!Array.isArray(rows) || rows.some((row) => !plain(row) ||
             (row.workspaceId != null && row.workspaceId !== workspaceId))) {
             return unknown("A seed record is invalid or belongs to another workspace.", action);

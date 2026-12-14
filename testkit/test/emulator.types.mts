@@ -12,7 +12,7 @@ const emulator: ClockifyEmulator = createClockifyEmulator({
     seed: {
         projects: [{ id: "public", archived: false, public: true }],
         memberProfiles: [{ id: "actor", customFieldId: "note", value: "North" }],
-        policies: [{ id: "days", name: "Leave", archived: false }], holidays: [],
+        policies: [{ id: "days", name: "Leave", archived: false }], holidays: [], templates: [],
     },
     rateLimit: { limit: 1, windowMs: 1000 }, visibilityDelayMs: { projects: 200 },
     onWebhook: async (request) => new Response(await request.text()),

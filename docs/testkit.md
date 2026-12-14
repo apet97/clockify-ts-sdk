@@ -271,7 +271,11 @@ Request JSON, UTC and `rounding: false`. Use the full UTC day for summary and de
 
 ### Empty groups and private reports
 
-The emulator models name-only group creation, listing, renaming and removal. Supply an empty `userIds` array in `seed.groups` for a known empty group. An assigned user or a team manager blocks the measured empty-group controls. Membership changes are outside this model.
+The emulator models name-only group creation, listing, renaming and removal. Supply an empty `userIds` array in `seed.groups` for a known empty group. An assigned user or a team manager blocks the measured empty-group controls.
+
+The [project controls](../testkit/test/emulator-project-controls.test.mjs) start with a new public project owned by its only active member and an empty group. On this fixture, `projects.setMembers` with `remove: false`, no user IDs and one group **adds** the group. On a separate fresh project, `projects.updateMemberships` with an empty membership list and one group **replaces** the owner’s project membership. Both replies put the group ID in the `userId` slot. These operations leave the workspace roster intact. Use an explicit empty `teamManagers` array on a seeded group. Other membership edits remain unsupported.
+
+A project template switch is separate from the deprecated personal time-entry templates. Use `seed: { templates: [] }` only when the personal lists are empty for all callers. A list permission can be known even if the local fetch has no modeled list to return. The project read tests also check that hiding a member’s zero USD rate leaves the owner’s copy intact.
 
 The [calendar examples](../testkit/test/emulator-calendar.test.mjs) use one empty group with no managers. The owner can create a days policy without accrual, check the empty balances, rename it, archive it and then delete it. An assignment read depends on the caller and the requested user. The holiday controls cover only June 1, 2099, without annual repetition or automatic time entries. Remove the linked policy, holiday or project before editing or deleting the group. Other audiences and dates lack equivalent controls.
 

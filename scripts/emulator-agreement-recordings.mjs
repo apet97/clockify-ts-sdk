@@ -198,6 +198,8 @@ function remember(state, action, row, run, index) {
             state.workspace = { ...profile, plan: row.plan, label: row.settings, workspaceId, singleUsd, confirmed,
                 currencyId: singleUsd ? response.currencies[0].id : undefined, createdClients: new Set(),
                 createdProjects: same && confirmed ? current.createdProjects : new Set(),
+                unlinked: same && confirmed ? current.unlinked : new Map(),
+                emptyTemplates: same && confirmed ? current.emptyTemplates : new Set(),
                 createdTasks: same && confirmed ? current.createdTasks : new Map() };
         } else if (same) {
             // The owner and this actor can receive different values for
@@ -221,6 +223,10 @@ function remember(state, action, row, run, index) {
         const root = "/workspaces/" + workspaceId + "/projects";
         if (action === "projects.create" && request.path === root && response.workspaceId === workspaceId) {
             createdProjects.add(response.id);
+            if (role === "owner" && request.body.isPublic === true &&
+                Object.keys(request.body).every(key => ["name", "isPublic", "billable"].includes(key))) {
+                state.workspace.unlinked.set(response.id, response.name);
+            }
         }
         if (action === "tasks.create" && createdProjects.has(response.projectId) &&
             request.path === root + "/" + response.projectId + "/tasks") {
@@ -249,6 +255,20 @@ function remember(state, action, row, run, index) {
             if (id(invoiceId) && !state.deleted.has("invoices/" + invoiceId)) state.seed.invoices.set(invoiceId, { id: invoiceId });
             return;
         }
+    }
+    if (family === "templateDeprecated") {
+        // A filtered empty page cannot prove that a caller has no templates.
+        const prior = state.workspace?.emptyTemplates;
+        if (prior && role && state.actor.has(role)) {
+            if (verb === "getTemplates" && !Object.keys(request.query).length && row.lastPage !== false &&
+                Array.isArray(response) && !response.length) prior.add(role);
+            else if (verb !== "getTemplates" || response?.length) prior.delete(role);
+        }
+        return;
+    }
+    if (family === "projects" && row.method !== "GET" &&
+        !["create", "updateTemplate", "setMembers", "updateMemberships"].includes(verb)) {
+        state.workspace?.unlinked.delete(routeParams(row.path, request.path).projectId);
     }
     if (action === "memberProfiles.get") return;
     if (action === "memberProfiles.update" || action === "users.updateUserCustomFieldValue") {
@@ -793,11 +813,15 @@ function fieldDifferences(action, predicted, observed) {
     }
     const [family, verb] = action.split(".");
     if (!record(observed) || (family !== "customFields" && action !== "holidays.delete" &&
+        !["projects.setMembers", "projects.updateMemberships", "projects.updateTemplate"].includes(action) &&
         action !== "timeOffPolicies.get" && action !== "timeOffPolicies.updateStatus" && action !== "expenseCategories.archive" && action !== "expenses.get" &&
         !["create", "createForUser", "duplicate", "update", "updateForUser", "updateToken"].includes(verb))) return;
     if (!mutationFields[family]) return;
     const names = [...mutationFields[family]];
     if (action === "projects.create") names.push("memberships");
+    if (["projects.setMembers", "projects.updateMemberships", "projects.updateTemplate"].includes(action)) {
+        names.push("workspaceId", "memberships", "hourlyRate", "costRate");
+    }
     if (!["create", "createForUser", "createForWorkspace", "duplicate"].includes(verb)) names.push("id");
     const read = (item, key) => {
         const value = key.split(".").reduce((parent, part) => parent?.[part], item);
@@ -902,6 +926,18 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             }
             const userId = state.actor.get(role);
             const seed = snapshot(state);
+            if (workspace.emptyTemplates.has(role)) seed.templates = [];
+            if (["projects.updateTemplate", "projects.setMembers", "projects.updateMemberships"].includes(action)) {
+                // Only this recording's earlier client-free creation establishes
+                // the omitted link. A masked ID is not itself evidence of absence.
+                seed.projects = seed.projects.map(project => {
+                    if (project.id !== params.projectId || project.clientId !== "redacted" ||
+                        project.workspaceId !== workspaceId || !workspace.unlinked.has(project.id) ||
+                        workspace.unlinked.get(project.id) !== project.name) return project;
+                    const { clientId: _masked, ...fresh } = project;
+                    return fresh;
+                });
+            }
             const now = dispatchClock(action, request, row.entity, row.observed?.startOffsetMs, run.recordedAt, settings);
             if (now === false || outsideTaskControls(action, params, request, seed, state.unverifiedTasks)) {
                 yield skip("missing-or-conflicting-request-facts");

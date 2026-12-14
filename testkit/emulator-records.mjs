@@ -5,6 +5,7 @@ import {
 } from "./emulator-admission.mjs";
 import { report } from "./emulator-reports.mjs";
 import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
+import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
 import { memberProfile } from "./emulator-member-profiles.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -100,12 +101,18 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     const hidden = role === "member" && statusSetting === true;
     // Permission can match without this flag. A duration projection cannot.
     const missingStatus = role === "member" && (projects || tasks) && typeof statusSetting !== "boolean";
-    const present = (row) => row && hidden && (projects || tasks) ? { ...row, duration: null } : row;
+    const present = (row) => {
+        const visible = projects ? projectRateView(row, ctx) : row;
+        return visible && hidden && (projects || tasks) ? { ...visible, duration: null } : visible;
+    };
     if (verb === "list") {
         let rows = view.read(table);
         if (projects && role !== "owner") rows = rows.filter((project) => project.public ||
             project.memberships?.some((m) => m.userId === userId && m.membershipStatus === "ACTIVE"));
-        if (projects) rows = rows.map((row) => present(withDuration(row)));
+        if (projects) {
+            rows = rows.map((row) => present(withDuration(row)));
+            if (rows.some(row => !row)) return;
+        }
         // An untimed task shows PT0S on create and detail, but null in lists.
         // Keep the stored value intact for a later GET.
         if (tasks) rows = rows.filter((task) => task.projectId === params.projectId)
@@ -124,9 +131,10 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         return row ? present(projects ? withDuration(row) : row) : ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
+    if (projects && current && !present(current)) return;
     if (verb === "delete" && current) return () => {
         view.write(table, id, null);
-        return current;
+        return projects ? present(current) : current;
     };
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
@@ -345,6 +353,8 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
         return rows.slice(start, start + size);
     }
     const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.source };
+    if (table === "templateDeprecated" || (table === "projects" &&
+        ["updateTemplate", "setMembers", "updateMemberships"].includes(verb))) return projectControl(action, params, request, ctx);
     if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
     if (calendarAction(action)) return calendarRequest(action, params, request, ctx);

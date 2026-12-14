@@ -89,6 +89,10 @@ function dataTables(mock, seed, scenarios) {
         approval.owner.userName = state.users.find((user) => user.id === target.userId)?.name;
     }
     for (const [key, list] of Object.entries(seed)) {
+        if (key === "templates" && Array.isArray(list) && list.length === 0) {
+            state.templates = [];
+            continue;
+        }
         if (!["users", "approvals", "assignments", "expenses", "expenseCategories", "invoices", "webhooks", "groups", "sharedReports", "memberProfiles", "holidays", "policies"].includes(key) ||
             !Array.isArray(list)) {
             throw new TypeError("Unknown or invalid emulator seed " + key);
