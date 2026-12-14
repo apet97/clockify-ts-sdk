@@ -135,8 +135,18 @@ function sandbox() {
                     return reply(mode === "busy" ? [{ id: original.id }] : [...entries.values()].filter((e) => !e.timeInterval.end));
                 case "timeEntries.listForUser":
                     row.lastPage = true;
+                    if (state.stale && marker.case === "entry-field-entry-cleanup") {
+                        const item = state.stale;
+                        state.stale = null;
+                        return reply([item]);
+                    }
                     if (url.searchParams.has("in-progress")) {
                         assert.equal(parts.at(-2), actor.id);
+                        if (state.staleCaller) {
+                            const item = state.staleCaller;
+                            state.staleCaller = null;
+                            return reply([item]);
+                        }
                         const active = [...entries.values()].filter((entry) => entry.userId === actor.id && !entry.timeInterval.end);
                         if (mode === "race") return reply([{ id: original.id }]);
                         if (active.length && mode === "stop-many") return reply([...active, { id: original.id }]);
@@ -146,9 +156,20 @@ function sandbox() {
                     }
                     return reply([...entries.values()].filter((item) => item.description === url.searchParams.get("description")));
                 case "timeEntries.get": {
+                    if (mode === "not-yet-visible" && rows.filter(r => r.action === op.name).length === 1) {
+                        return reply({}, 404);
+                    }
+                    if (mode === "delayed-timer" && rows.filter((r) => r.action === op.name).length === 1) {
+                        return reply({ code: 501 }, 400);
+                    }
                     const entry = structuredClone(entries.get(target));
                     if (mode === "stop-wrong-read" && marker.case === "entry-field-stop-before") entry.userId = original.id;
                     if (mode === "stop-wrong-after" && marker.case === "entry-field-stop-after") entry.timeInterval.end = null;
+                    if (marker.case === "entry-field-omission-check") {
+                        assert.equal(role, owner);
+                        assert.deepEqual(entry.customFieldValues, []);
+                        return reply(entry);
+                    }
                     const value = entry.customFieldValues[0];
                     if (mode === "empty") value.value = null;
                     if (mode === "absent") entry.customFieldValues = [];
@@ -183,6 +204,17 @@ function sandbox() {
                 }
                 case "timeEntries.delete":
                     assert.equal(role, owner);
+                    if (!state.checkedCleanup && ["late-delete", "different-entry"].includes(mode)) {
+                        state.checkedCleanup = true;
+                        state.stale = structuredClone(entries.get(target));
+                        if (mode === "different-entry") state.stale.id = original.id;
+                    }
+                    if (!state.checkedCleanup && ["late-actor", "foreign-actor"].includes(mode) &&
+                        !entries.get(target).timeInterval.end) {
+                        state.checkedCleanup = true;
+                        state.staleCaller = structuredClone(entries.get(target));
+                        if (mode === "foreign-actor") state.staleCaller.id = original.id;
+                    }
                     assert.ok(entries.delete(target));
                     return reply(null, 204);
                 case "timeEntries.createForUser":
@@ -320,6 +352,56 @@ for (const [type, suffix] of variants) test(type + " stop-only checks all four n
         assert.equal(s.entries.size, 0);
         assert.equal(s.project, null);
         assertRedacted(s.rows);
+    }
+});
+
+for (const [mode, status] of [["delayed-timer", 400], ["not-yet-visible", 404]]) test(
+    "a newly created timer can appear late without creating, stopping or deleting it twice after " + status, async () => {
+    const s = sandbox();
+    const { receipt } = await s.run("--setup", flagged, "--number");
+    s.mode = mode;
+    const result = await s.run("--measure", receipt, flagged, "--stop-only", "--project");
+    assert.equal(result.supported, 4);
+    const missed = s.rows.findIndex((r) => r.action === "timeEntries.get" && r.status === status);
+    assert.ok(missed > 0);
+    assert.equal(s.rows[missed + 1].request.path, s.rows[missed].request.path);
+    assert.equal(s.rows[missed + 1].status, 200);
+    for (const action of ["timeEntries.create", "timeEntries.updateForUser", "timeEntries.delete"]) {
+        assert.equal(s.rows.filter((row) => row.action === action).length, 4);
+    }
+    assert.equal(s.entries.size, 0);
+});
+
+test("cleanup waits for a deleted timer to disappear and refuses a substituted ID", async () => {
+    for (const mode of ["late-delete", "different-entry"]) {
+        const s = sandbox();
+        const { receipt } = await s.run("--setup", flagged, "--single");
+        s.mode = mode;
+        const batch = s.run("--measure", receipt, flagged, "--stop-only");
+        if (mode === "late-delete") assert.equal((await batch).supported, 4);
+        else await assert.rejects(batch, /entry_field_entry_cleanup_failed/);
+        const deletes = s.rows.filter((row) => row.action === "timeEntries.delete");
+        assert.equal(deletes.length, mode === "late-delete" ? 4 : 1);
+        assert.equal(new Set(deletes.map((r) => r.request.path)).size, deletes.length);
+        assert.equal(s.entries.size, 0);
+    }
+});
+
+test("a deleted running entry can outlive its owner listing only for that exact caller timer", async () => {
+    for (const mode of ["late-actor", "foreign-actor"]) {
+        const s = sandbox();
+        const { receipt } = await s.run("--setup", flagged, "--single");
+        s.mode = mode;
+        const batch = s.run("--measure", receipt, flagged, "--project");
+        if (mode === "late-actor") assert.equal((await batch).supported, 8);
+        else await assert.rejects(batch, /active_timer/);
+        const timers = s.rows.filter(row => row.action === "timeEntries.create" && !row.request.body.end);
+        assert.equal(timers.length, mode === "late-actor" ? 4 : 1);
+        for (const timer of timers) {
+            const deletes = s.rows.filter(r => r.action === "timeEntries.delete" && r.request.path.endsWith("/" + timer.response.id));
+            assert.equal(deletes.length, 1);
+        }
+        assert.equal(s.entries.size, 0);
     }
 });
 

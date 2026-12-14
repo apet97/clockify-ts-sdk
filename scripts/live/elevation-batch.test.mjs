@@ -23,6 +23,7 @@ const settings = {
 // entry belongs to the same user and is never eligible for any write or cleanup.
 function sandbox(mode, tamper) {
     const { beforeRequest, execute } = createBatchProbe();
+    let stale, firstDelete = true;
     const unrelated = { id: otherId, workspaceId, userId: users[0].id, description: "private" };
     const entries = new Map([[otherId, unrelated]]);
     const project = projectEvidence(workspaceId);
@@ -67,6 +68,11 @@ function sandbox(mode, tamper) {
         if (op.name === "timeEntries.listForUser") {
             const key = url.searchParams.get("description");
             assert.ok(key.startsWith(prefix + "batch-"));
+            if (stale) {
+                const rows = stale;
+                stale = undefined;
+                return respond(rows);
+            }
             const matches = [...entries.values()].filter((e) => e.userId === userId && e.description.startsWith(key));
             if (mode === "polluted") matches.push(unrelated);
             return respond(matches.reverse());
@@ -81,6 +87,9 @@ function sandbox(mode, tamper) {
             assert.notEqual(id, otherId);
             assert.ok(entries.get(id).description.startsWith(prefix));
             assert.ok(!entries.get(id).invoiced);
+            if (mode === "stale-cleanup" && entries.get(id).description.startsWith(prefix + "batch-team-manager-other-")) {
+                (stale ??= []).push(entries.get(id));
+            }
             entries.delete(id);
             return respond(null);
         }
@@ -99,6 +108,8 @@ function sandbox(mode, tamper) {
                 return respond({}, 403);
             }
             if (role !== "owner" && actor.id !== userId) return respond({}, 403);
+            if (firstDelete && mode === "stale-list") stale = pair;
+            firstDelete = false;
             entries.delete(ids[0]);
             if (mode !== "partial") entries.delete(ids[1]);
             if (mode === "unexpected-deleted") return respond([pair[0], unrelated]);
@@ -138,6 +149,28 @@ test("four roles measure both requested flags and delete only verified pairs for
         assert.deepEqual(group[2].query["time-entry-ids"], ids);
     }
     assert.equal(rows.filter((r) => r.case === "batch-undo").length, 0);
+    clean();
+});
+
+test("the owner can confirm a delayed bulk removal without resending it", async () => {
+    const { run, rows, clean } = sandbox("stale-list");
+    assert.deepEqual(await run(), { supported: 9, restricted: 15, unknown: 0, mismatches: 0 });
+    const deletes = rows.filter((r) => r.action === "timeEntries.deleteMany");
+    assert.equal(deletes.length, 8);
+    assert.equal(deletes[0].observed, "both-entries-absent-returned-2");
+    clean();
+});
+
+test("a stale pair after two cleanup acknowledgements is confirmed by reads alone", async () => {
+    const { run, rows, clean } = sandbox("stale-cleanup");
+    assert.deepEqual(await run(), { supported: 9, restricted: 15, unknown: 0, mismatches: 0 });
+    const removed = rows.filter(row => row.case === "batch-cleanup");
+    assert.equal(removed.length, 6);
+    assert.equal(new Set(removed.map(row => row.path)).size, 6);
+    const after = rows.indexOf(removed[1]) + 1;
+    assert.equal(rows[after].response.length, 2);
+    assert.equal(rows[after + 1].observed, "batch-cleanup-confirmed");
+    assert.deepEqual(rows[after + 1].response, []);
     clean();
 });
 

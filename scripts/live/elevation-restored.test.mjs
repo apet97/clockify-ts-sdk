@@ -6,7 +6,7 @@ import { operations } from "@apet97/clockify115-sdk/operations";
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 
 import { checkInventory, checkRestoration, verifyWorkspace } from "./elevation-restored.mjs";
-import { createRecordInventory, recordInventory } from "./elevation-restored-records.mjs";
+import { createRecordInventory, recordInventory, unmarkedEntryWindows } from "./elevation-restored-records.mjs";
 import { elevationRoute } from "./elevation.mjs";
 
 const sample = new URL("../../spec/evidence/cassettes/elevation/capabilities-creation-start-20261213062807598.json", import.meta.url);
@@ -51,8 +51,8 @@ test("an incomplete list, a test timer or an unexpected listener cannot certify 
     ]) assert.throws(() => check(...input));
 });
 
-async function recordCheck(mode, history) {
-    const { execute, beforeRequest } = createRecordInventory();
+async function recordCheck(mode, history, windows) {
+    const { execute, beforeRequest } = createRecordInventory(windows);
     const actor = "b".repeat(24), other = "c".repeat(24);
     const client = createClockifyClient({ apiKey: "mock", retryPolicy: false, maxRetries: 0, fetch: async (request) => {
         const { op, url } = elevationRoute(request, (path) => path);
@@ -65,6 +65,17 @@ async function recordCheck(mode, history) {
             case "workspaces.get": return Response.json(before);
             case "users.list": return Response.json([{ id: actor }, { id: other }]);
             case "timeEntries.listForUser":
+                if (url.searchParams.has("start")) {
+                    assert.equal(url.searchParams.has("description"), false);
+                    assert.equal(url.searchParams.get("start"), "2026-11-16T00:00:00.000Z");
+                    assert.equal(url.searchParams.get("end"), "2026-11-18T23:59:59.000Z");
+                    const userId = url.pathname.split("/").at(-2);
+                    const entry = { id: "d".repeat(24), userId, workspaceId: before.id, description: "",
+                        timeInterval: { start: "2026-11-17T10:05:00Z" } };
+                    if (mode === "partial") history.at(-1).lastPage = false;
+                    return Response.json(userId === other ? [{ ...entry,
+                        description: mode === "blank" ? "" : "Unrelated work" }] : []);
+                }
                 assert.equal(url.searchParams.get("description"), "zz-sdk-test-");
                 return Response.json(mode === "leftover" ? [{ id: "d".repeat(24) }] : []);
             case "templateDeprecated.getTemplates":
@@ -96,4 +107,17 @@ test("mismatched counts, foreign IDs and test-labelled records require investiga
     assert.throws(() => check(item, 1), /needs_review/);
     assert.throws(() => check(item, 2), /incomplete/);
     assert.throws(() => check({ ...item, workspaceId: "e".repeat(24) }, 1), /incomplete/);
+});
+
+test("blank receipts require a wide search, including for the last user, without saving unrelated records", async () => {
+    const row = { operationId: operations().get("timeEntries.create").operationId, status: 201, method: "POST",
+        response: { description: null, timeInterval: { start: "2026-11-17T10:05:00.000Z" } } };
+    const windows = unmarkedEntryWindows([[row, row, { ...row, status: 403, response: null }]]);
+    const history = [];
+    assert.equal((await recordCheck("", history, windows)).checks, 11);
+    assert.ok(history.slice(1).every(item => item.response === null));
+    await assert.rejects(recordCheck("partial", [], windows), /incomplete/);
+    const found = [];
+    await assert.rejects(recordCheck("blank", found, windows), /needs_review/);
+    assert.ok(found.slice(1).every(item => item.response === null));
 });

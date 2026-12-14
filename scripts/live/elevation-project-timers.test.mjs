@@ -88,6 +88,10 @@ function sandbox(mode, change) {
                 return respond(task, 201);
             case "tasks.get":
                 assert.equal(key, taskId);
+                if (mode === "new-task" && rows.filter(r => r.name === "tasks.get").length === 1) {
+                    row.code = 501;
+                    return respond({ code: 501 }, 400);
+                }
                 return respond(task);
             case "tasks.update":
                 assert.equal(key, taskId);
@@ -202,6 +206,17 @@ function sandbox(mode, change) {
     };
     return { run, rows, clean, predictions };
 }
+
+test("a delayed first task read repeats only the owner GET on the newly issued ID", async () => {
+    const { run, rows, clean } = sandbox("new-task");
+    assert.equal((await run()).supported, 40);
+    const first = rows.findIndex(row => row.name === "tasks.get");
+    assert.deepEqual(rows.slice(first, first + 2).map(row => [row.name, row.role, row.status]),
+        [["tasks.get", "owner", 400], ["tasks.get", "owner", 200]]);
+    assert.deepEqual(rows[first + 1].request, rows[first].request);
+    assert.equal(rows.filter(row => row.name === "tasks.create").length, 1);
+    clean();
+});
 
 test("four role keys start and stop every task and tag combination, and log both tagged minutes", async () => {
     const { run, rows, clean } = sandbox();

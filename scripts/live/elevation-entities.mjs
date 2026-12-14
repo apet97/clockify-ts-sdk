@@ -10,15 +10,23 @@ import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.m
 const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 const assigned = { owner: "WORKSPACE_OWN", project_manager: "PROJECT_MANAGER", team_manager: "TEAM_MANAGER" };
 
-function checkProject(data, projectId, workspaceId, archived, isPublic) {
+export function checkProject(data, projectId, workspaceId, archived, isPublic) {
     if (!id(projectId) || data?.id !== projectId || data.workspaceId !== workspaceId ||
         data.archived !== archived || data.public !== isPublic) throw new Error("unexpected_project_state");
 }
 
-function checkTask(data, projectId, taskId, status) {
+export function checkTask(data, projectId, taskId, status) {
     if (!id(taskId) || data?.id !== taskId || data.projectId !== projectId || data.status !== status) {
         throw new Error("unexpected_task_state");
     }
+}
+
+// Only owner-created projects without additional grantees are eligible.
+export function ownerOnlyMembership(project, ownerId, actorId) {
+    if (!Array.isArray(project.memberships) || project.memberships.some((m) =>
+        m.userId !== ownerId || m.membershipStatus !== "ACTIVE" ||
+        (m.targetId && m.targetId !== project.id))) throw new Error("unexpected_memberships");
+    return project.memberships.some((m) => m.userId === actorId);
 }
 
 // Verify each key against the workspace roster, never an account-wide endpoint.
@@ -104,10 +112,7 @@ export async function probeEntities(context, { isPublic = true, done = false, en
             }
             // Membership is independent of management. These owner-created projects have no
             // other grantees, role changes or invitations. Do not label an unexpected member.
-            if (!Array.isArray(current.memberships) || current.memberships.some((m) =>
-                m.userId !== actors.get("owner") || m.membershipStatus !== "ACTIVE" ||
-                (m.targetId && m.targetId !== projectId))) throw new Error("unexpected_memberships");
-            const projectMember = current.memberships.some((m) => m.userId === actors.get(role));
+            const projectMember = ownerOnlyMembership(current, actors.get("owner"), actors.get(role));
             const entity = { visibility, archived, managed: role === "owner", ...(!isPublic && { projectMember }) };
 
             async function probe(action, state, call, validate) {

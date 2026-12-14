@@ -20,6 +20,16 @@ const run = {
     settings: { a: { forceDescription: true } }, rows: [row],
 };
 
+test("read-after-write timing receipts require serial, monotonic, relative milliseconds", () => {
+    const capture = (t) => validateElevationCassette({ ...run, feature: "testkit-timing",
+        rows: [{ ...row, observed: { sentMs: 3, receivedMs: 37 } }, { ...row, observed: t }] });
+    capture({ sentMs: 37, receivedMs: 41 });
+    for (const observed of [{ sentMs: 38 }, { sentMs: 12, receivedMs: 39 }, { sentMs: 41, receivedMs: 40 },
+        { sentMs: 37.5, receivedMs: 69 }, { sentMs: 37, receivedMs: 82, detail: "extra" }]) {
+        assert.throws(() => capture(observed), /measurement time/);
+    }
+});
+
 test("a capture needs a pinned workspace, scoped operation and complete observation context", () => {
     assert.doesNotThrow(() => validateElevationCassette(run));
     assert.doesNotThrow(() => validateElevationCassette({ ...run, rows: [{ ...row, lastPage: false }] }));

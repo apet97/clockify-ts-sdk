@@ -1,5 +1,6 @@
 // Select the corresponding settings in the sandbox UI before running. This script never changes
 // settings. It checks them before the first write and again before the observations are compiled.
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -7,6 +8,7 @@ import { operations } from "@apet97/clockify115-sdk/operations";
 import { entryLacks, refusedEntryFields, requiredEntryFields } from "@apet97/clockify115-sdk/timer";
 
 import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
+import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 
 const modes = {
     baseline: [], locked: [], automatic: [],
@@ -91,8 +93,33 @@ function refusal(row, error, body, settings) {
     return fields[0] === "project" ? "required-field" : "required-" + fields[0];
 }
 
-export async function probeRequired(context, mode, { kioskOff = false } = {}) {
+// A successful manual POST can precede owner visibility, even after a
+// pause. Only retry reads of this exact ID. A blank description can come
+// back as either null or an empty string.
+async function confirmCleanup({ mark, last }, owner, entry) {
+    for (const delay of [0, 500, 1500, 4000]) {
+        if (delay) await wait(delay);
+        mark("field-cleanup-readback");
+        let saved;
+        try {
+            saved = await owner.timeEntries.get({ timeEntryId: entry.id });
+        } catch (error) {
+            if (delay < 4000 && (error?.statusCode === 404 || (error?.statusCode === 400 && last().code === 501))) continue;
+            throw error;
+        }
+        if (saved?.id !== entry.id || saved.userId !== entry.userId || saved.workspaceId !== entry.workspaceId ||
+            (saved.description ?? "") !== (entry.description ?? "") || (saved.projectId ?? null) !== (entry.projectId ?? null) ||
+            (saved.taskId ?? null) !== (entry.taskId ?? null) || !isDeepStrictEqual(saved.tagIds ?? [], entry.tagIds ?? []) ||
+            saved.approvalRequestId || saved.billable !== entry.billable || saved.isLocked !== entry.isLocked ||
+            Date.parse(saved.timeInterval?.start) !== Date.parse(entry.timeInterval?.start) ||
+            Date.parse(saved.timeInterval?.end) !== Date.parse(entry.timeInterval?.end)) throw new Error("changed_cleanup_entry");
+        return;
+    }
+}
+
+export async function probeRequired(context, mode, { kioskOff = false, supplement = false } = {}) {
     const { clients, workspaceId, workspace, prefix, mark, last } = context;
+    if (supplement && context.observations?.().feature !== "capabilities-validation") throw new Error("expected_held_out_capture");
     const settings = workspace.workspaceSettings;
     const cutoff = checkProfile(mode, settings, last());
     if (Boolean(settings.forceTags || settings.forceDescription) !== kioskOff) throw new Error("unexpected_kiosk_control");
@@ -172,6 +199,7 @@ export async function probeRequired(context, mode, { kioskOff = false } = {}) {
                             (sample.project && entry.projectId !== project.id) || (sample.task && entry.taskId !== task.id) ||
                             (sample.tag && !entry.tagIds?.includes(tag.id))) throw new Error("unexpected_entry_state");
                     } finally {
+                        if (supplement) await confirmCleanup(context, owner, entry);
                         mark("cleanup");
                         await owner.timeEntries.delete({ timeEntryId: entry.id });
                     }
@@ -200,16 +228,40 @@ export async function probeRequired(context, mode, { kioskOff = false } = {}) {
             }
         }
     }
-    for (const row of observations) row.case = "settings-probe";
+    for (const row of observations) {
+        if (supplement) {
+            // The independent held-out scorer consumes the SDK's public
+            // entity shape. Do not pass a validation run to the compiler.
+            row.entity = { ...row.entity, mode: "manual", ...(row.entity.project && { visibility: "public" }) };
+            row.case = "probe";
+        } else row.case = "settings-probe";
+    }
     console.info({
         probes: observations.length, accepted: observations.filter((row) => row.status === 201).length,
         named: observations.filter((row) => row.observed).length,
     });
 }
 
+// The standalone panel also needs the complete current workspace response.
+// The other callers already guard their own listener inventory.
+export async function recordRequired(ctx, mode, kioskOff) {
+    const { workspace, workspaceId, clients, mark, last } = ctx;
+    if (kioskOff) {
+        if (workspace.workspaceSettings.kioskEnabled !== false) throw new Error("unexpected_kiosk_control");
+        last().observed = "ui-kiosk-off";
+    }
+    const owner = clients.owner.workspace(workspaceId);
+    mark("field-hook-inventory");
+    if (checkedHookInventory(await owner.webhooks.list(), workspaceId).length) throw new Error("nonempty_hook_inventory");
+    mark("field-profile");
+    confirmSettings(ctx, await owner.workspaces.get());
+    return probeRequired(ctx, mode, { kioskOff });
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const mode = process.argv[2];
     const kioskOff = process.argv[3] === "--kiosk-off";
     if (process.argv.length !== (kioskOff ? 4 : 3) || !Object.hasOwn(modes, mode)) throw new Error("unknown_required_profile");
-    await runElevation("capabilities", "fields-" + mode, (ctx) => probeRequired(ctx, mode, { kioskOff })).catch(failRun);
+    await runElevation("capabilities", "fields-" + mode, (ctx) => recordRequired(ctx, mode, kioskOff),
+        { expanded: true }).catch(failRun);
 }

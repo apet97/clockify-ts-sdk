@@ -12,7 +12,7 @@ const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 
 // Keep only a bounded size and a recognized file type on a disagreement.
 // Never log, hash or persist the content of a downloaded file.
-async function compare(response) {
+export async function compare(response) {
     const reader = response?.stream()?.getReader();
     if (!reader) return "missing-stream";
     const chunks = [];
@@ -68,13 +68,19 @@ async function download(ctx, role, entity, ref, verify, counts) {
 }
 
 export async function probeReceipt(ctx, verify = false) {
-    const { workspaceId, workspace, clients, prefix, mark } = ctx;
+    const { workspaceId, workspace, clients, prefix } = ctx;
     const settings = workspace.workspaceSettings;
     if (!id(workspaceId) || workspace.id !== workspaceId || !/^zz-sdk-test-\d{17}-$/.test(prefix) ||
         settings.expensesEnabled !== true || settings.lockTimeEntries || settings.automaticLock ||
         settings.forceProjects || settings.forceTasks || settings.forceTags) throw new Error("receipt_baseline_required");
     const owner = clients.owner.workspace(workspaceId);
     const actors = await identify(ctx, owner);
+    return probeReceiptForActors(ctx, actors, verify);
+}
+
+export async function probeReceiptForActors(ctx, actors, verify = false) {
+    const { workspaceId, clients, prefix, mark } = ctx;
+    const owner = clients.owner.workspace(workspaceId);
     const userId = actors.get("owner");
     const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
     const name = prefix + "receipt";

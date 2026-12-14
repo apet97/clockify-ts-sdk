@@ -75,16 +75,21 @@ function checkBlankProject(project, allowed) {
         project.clientId || project.tasks?.length) throw new Error("unexpected_project_assignment");
 }
 
-export async function probeCrud(context, mode) {
+export async function probeCrud(context, mode, verifiedActors) {
     const { clients, workspaceId, workspace, mark, prefix, last, calls } = context;
     const settings = workspace.workspaceSettings;
-    if (!modes.includes(mode) || settings.automaticLock !== null || settings.lockTimeEntries !== null ||
-        (mode === "scoped-project-field" && (!valid(workspaceId) || !/^zz-sdk-test-\d{17}-$/.test(prefix))) ||
-        ["forceProjects", "forceTasks", "forceTags"].some((key) => settings[key] !== false)) {
+    // The sweep already proved the four actors using every required field.
+    // These modes never write time or change required-field policy.
+    const batchFields = verifiedActors !== undefined && ["fields", "project-fields", "project-override", "scoped-project-field"].includes(mode) &&
+        verifiedActors instanceof Map && roleNames.every((role) => valid(verifiedActors.get(role))) &&
+        new Set(verifiedActors.values()).size === roleNames.length;
+    if (!modes.includes(mode) || (!batchFields && (settings.automaticLock !== null || settings.lockTimeEntries !== null ||
+        ["forceProjects", "forceTasks", "forceTags"].some((key) => settings[key] !== false))) ||
+        (mode === "scoped-project-field" && (!valid(workspaceId) || !/^zz-sdk-test-\d{17}-$/.test(prefix)))) {
         throw new Error("unlocked_baseline_required");
     }
     const owner = clients.owner.workspace(workspaceId);
-    const ids = await actors(context, owner);
+    const ids = batchFields ? verifiedActors : await actors(context, owner);
     const created = new Set();
     const rows = [];
     const checks = new Set();
@@ -193,7 +198,11 @@ export async function probeCrud(context, mode) {
             check(current, { id: projectId, name, workspaceId, archived: false, public: true });
             checkBlankProject(current, allowed);
             if (current.template === true) await owner.projects.updateTemplate({ projectId, isTemplate: false });
-            await owner.projects.update({ projectId, name, archived: true });
+            const closed = await owner.projects.update({ projectId, name, isPublic: true, archived: true });
+            check(closed, { id: projectId, name, workspaceId, archived: true, public: true });
+            const archived = await owner.projects.get({ projectId });
+            check(archived, { id: projectId, name, workspaceId, archived: true, public: true });
+            checkBlankProject(archived, allowed);
             await owner.projects.delete({ projectId });
         }
 

@@ -19,7 +19,7 @@ const query = { "entity-type": ["USER"], page: 1, "page-size": 200 };
 
 // No retries, extra query parameters, built-in profile attributes or additional
 // array elements. Validate the final serialized request, including setup/cleanup.
-export function createProfileFieldProbe({ admin = false, verify = false } = {}) {
+export function createProfileFieldProbe({ admin = false, verify = false, managerControls = false } = {}) {
     let pending;
     function beforeRequest({ role, op, url, dataSent }) {
         const grant = pending;
@@ -51,16 +51,24 @@ export function createProfileFieldProbe({ admin = false, verify = false } = {}) 
             }
         }
     }
-    return { beforeRequest, execute: (ctx) => probe(ctx, dispatch, admin, verify) };
+    return { beforeRequest, execute: (ctx, actors) => probe(ctx, dispatch, admin, verify, actors, managerControls) };
 }
 
-async function probe(ctx, dispatch, admin, verify) {
+async function probe(ctx, dispatch, admin, verify, verifiedActors, managerControls) {
     const { clients, workspaceId, workspace, prefix, mark, calls, last, project } = ctx;
     const settings = workspace.workspaceSettings;
+    // A sweep supplies freshly verified actors. Only the standalone identity
+    // step needs to write a projectless entry under baseline settings.
+    const preverified = verifiedActors instanceof Map && roleNames.every((role) => valid(verifiedActors.get(role))) &&
+        new Set(verifiedActors.values()).size === roleNames.length;
     if (!valid(workspaceId) || workspace.id !== workspaceId || !/^zz-sdk-test-\d{17}-$/.test(prefix) ||
-        typeof admin !== "boolean" || settings.lockTimeEntries !== null || settings.automaticLock !== null ||
-        ["forceProjects", "forceTasks", "forceTags", "forceDescription"].some((key) => settings[key] !== false)) {
+        typeof admin !== "boolean" || (!preverified && (settings.lockTimeEntries !== null || settings.automaticLock !== null ||
+        ["forceProjects", "forceTasks", "forceTags", "forceDescription"].some((key) => settings[key] !== false)))) {
         throw new Error("profile_field_baseline_required");
+    }
+    if (managerControls && (admin || verify || !preverified || ctx.observations?.().feature !== "capabilities-validation" ||
+        ctx.explicitManagers || ctx.managerEntryVisibility !== "all" || settings.onlyAdminsSeeAllTimeEntries !== false)) {
+        throw new Error("invalid_manager_control");
     }
     const name = prefix + (admin ? "profile-admin" : "profile");
     const field = { name, type: "TXT", entityType: "USER", required: false, status: "VISIBLE", onlyAdminCanEdit: admin };
@@ -126,7 +134,7 @@ async function probe(ctx, dispatch, admin, verify) {
     }
 
     if ((await inventory()).length) throw new Error("existing_user_fields");
-    const actors = await identify(ctx, clients.owner.workspace(workspaceId));
+    const actors = preverified ? verifiedActors : await identify(ctx, clients.owner.workspace(workspaceId));
     for (const userId of actors.values()) await confirmProfile(userId, true);
     mark("profile-field-create");
     const created = await owner(create, {}, field);
@@ -138,14 +146,21 @@ async function probe(ctx, dispatch, admin, verify) {
         for (const role of roleNames) for (const subject of ["self", "other"]) {
             const target = subject === "self" ? role : role === "member" ? "owner" : "member";
             const userId = actors.get(target);
-            const entity = { subject, fieldType: "TXT", fieldTarget: "USER", requiredCustomField: false, onlyAdminCanEdit: admin };
+            const facts = { subject, fieldType: "TXT", fieldTarget: "USER", requiredCustomField: false, onlyAdminCanEdit: admin };
+            const requests = [{ action: put, entity: facts }, { action: patch, entity: facts }];
+            // Only the editable PUT has a second predicted question. Use
+            // its own synthetic value, inventory check and owner readback.
+            if (managerControls && role.endsWith("_manager") && subject === "other") {
+                requests.push({ action: put, entity: { ...facts, managerEntryVisibility: "all" } });
+            }
             await confirmProfile(userId);
-            for (const action of [put, patch]) {
+            for (const { action, entity } of requests) {
                 await confirmOnlyField();
                 const expected = verify && clients[role].workspace(workspaceId).can(action, {
                     role, plan: workspace.featureSubscriptionType, settings, entity,
                 });
-                const value = prefix + role.replace("_", "-") + "-" + subject + (action === patch ? "-patch" : "-put");
+                const value = prefix + role.replace("_", "-") + "-" + subject + (action === patch ? "-patch" : "-put") +
+                    (entity.managerEntryVisibility ? "-all" : "");
                 const path = action === patch ? { userId } : { userId, customFieldId };
                 const body = action === patch ? { userCustomFields: [{ customFieldId, value }] } : { value };
                 const before = calls();

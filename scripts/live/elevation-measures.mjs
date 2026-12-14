@@ -10,6 +10,7 @@ import { callOperation, operations } from "@apet97/clockify115-sdk/operations";
 import { reportQuery } from "@apet97/clockify115-sdk/report-query";
 import { detailedEntries, detailedFilter, summaryFilter, weeklyFilter } from "@apet97/clockify115-sdk/reports";
 
+import { referenceSection } from "./capability-reference.mjs";
 import { period } from "./elevation-report-data.mjs";
 import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
 
@@ -205,7 +206,7 @@ const roles = { owner: "WORKSPACE_OWN", team_manager: "TEAM_MANAGER", project_ma
 
 // Check every generated request at dispatch. A fallback report, a retried write,
 // another user or an extra filter cannot consume the same authorization.
-export function createSubjectMeasureProbe(verify = false) {
+export function createSubjectMeasureProbe(verify = false, { supplement = false } = {}) {
     let pending;
     function beforeRequest({ role, op, url, dataSent }) {
         const expected = pending;
@@ -218,7 +219,14 @@ export function createSubjectMeasureProbe(verify = false) {
     }
     async function execute(ctx) {
         const scope = measureScope(ctx);
-        sameMeasureSettings(ctx);
+        if (!supplement) sameMeasureSettings(ctx);
+        else {
+            const settings = ctx.workspace.workspaceSettings;
+            if ((referenceSection(ctx) !== "reports" && ctx.observations?.().feature !== "capabilities-validation") ||
+                verify || settings.forceTasks ||
+                settings.forceTags || settings.lockTimeEntries || settings.automaticLock ||
+                settings.timeTrackingMode !== "DEFAULT") throw new Error("unexpected_measure_profile");
+        }
         if (!/^zz-sdk-test-\d{17}-$/.test(ctx.prefix)) throw new Error("invalid_measure_prefix");
         async function send(role, name, input = {}, request) {
             const op = operations().get(name);
@@ -236,7 +244,7 @@ export function createSubjectMeasureProbe(verify = false) {
                 pending = undefined;
             }
         }
-        return await subjects(ctx, send, verify);
+        return await subjects(ctx, send, verify, supplement);
     }
     return { execute, beforeRequest };
 }
@@ -470,7 +478,7 @@ async function subjectReports(ctx, send, role, fixture, verify, observations) {
     }
 }
 
-async function subjects(ctx, send, verify) {
+async function subjects(ctx, send, verify, supplement) {
     const { workspaceId: scope, prefix, mark, last } = ctx;
     const name = prefix + "measure-subjects";
     const owner = (action, input) => send("owner", action, input);
@@ -546,6 +554,11 @@ async function subjects(ctx, send, verify) {
         for (const fixture of entries) {
             await subjectReports(ctx, send, fixture.role, fixture, verify, observations);
             if (fixture.role === "member") await subjectReports(ctx, send, "owner", fixture, verify, observations);
+            if (supplement && fixture.role === "owner") {
+                for (const peer of roleNames.filter((item) => item !== "owner")) {
+                    await subjectReports(ctx, send, peer, fixture, verify, observations);
+                }
+            }
         }
     } finally {
         mark("measure-cleanup");
@@ -575,6 +588,7 @@ async function subjects(ctx, send, verify) {
     for (const { row, status, predicted } of observations) {
         counts[status]++;
         if (status !== "unknown") row.case = verify ? "measure-verified" : "probe";
+        else if (supplement) row.case = "core-unconfirmed";
         if (verify && status !== "unknown" && predicted.status !== status) counts.mismatches++;
     }
     if (counts.mismatches) throw new Error("measure_predictions_changed");

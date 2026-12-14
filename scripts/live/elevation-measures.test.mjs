@@ -48,7 +48,10 @@ function sandbox(mode, tamper, comparison = false) {
     workspace.workspaceSettings.approvalSettings.approvalRoles.reverse();
     if (mode === "profile") workspace.workspaceSettings.forceProjects = true;
     const rounded = comparison === "rounded";
-    const { execute, beforeRequest } = comparison ? createComparisonMeasureProbe({ rounded }) : createSubjectMeasureProbe(mode === "verify");
+    const supplement = mode === "held-out";
+    if (supplement) workspace.workspaceSettings.isProjectPublicByDefault = false;
+    const { execute, beforeRequest } = comparison ? createComparisonMeasureProbe({ rounded }) :
+        createSubjectMeasureProbe(mode === "verify", { supplement });
     const projection = projectEvidence(workspaceId, { reports: true });
     const rows = [{ case: "workspace" }], entries = new Map();
     let project, marker;
@@ -74,7 +77,8 @@ function sandbox(mode, tamper, comparison = false) {
             const selected = dataSent.users.ids[0];
             assert.deepEqual(dataSent.projects, { ids: [projectId], contains: "CONTAINS" });
             assert.deepEqual(dataSent.users, { ids: [selected], contains: "CONTAINS" });
-            assert.ok(selected === actor(role) || (role === "owner" && selected === actor("member")));
+            if (supplement && role !== "owner" && selected !== actor(role)) assert.equal(selected, actor("owner"));
+            else assert.ok(selected === actor(role) || (role === "owner" && selected === actor("member")));
             assert.equal(dataSent.rounding, rounded && row.case.endsWith("-on"));
             assert.equal(dataSent.timeZone, "UTC");
             assert.equal(dataSent.dateRangeStart, "2026-11-29T00:00:00.000Z");
@@ -193,6 +197,7 @@ function sandbox(mode, tamper, comparison = false) {
         workspaceId, prefix: "zz-sdk-test-20261213091550111-", workspace: structuredClone(workspace), clients,
         project: projection.clean, mark(name, extra = {}) { marker = { case: name, ...extra }; },
         calls: () => rows.length, last: () => rows.at(-1),
+        ...(supplement && { observations: () => ({ feature: "capabilities-validation" }) }),
     });
     const clean = () => {
         assert.equal(project, undefined);
@@ -352,4 +357,21 @@ test("wrong identity, listeners, profile drift, unconfirmed owner rates and fail
         if (!["retained", "changed"].includes(mode)) assert.ok(rows.every((r) => !r.action?.startsWith("reports.")));
         if (mode !== "retained") clean();
     }
+});
+
+
+test("the held-out report panel includes every subject, measure, report type and actor", async () => {
+    const { run, rows, clean } = sandbox("held-out");
+    await run();
+    const probes = rows.filter((row) => row.case === "probe");
+    assert.equal(probes.length, 96);
+    for (const role of roleNames) for (const subject of ["self", "other"]) {
+        const calls = probes.filter((row) => row.role === role && row.entity.subject === subject);
+        assert.equal(new Set(calls.map((r) => r.action + r.entity.measure)).size, 12);
+        for (const row of calls) {
+            const own = rows.find((r) => r.action === "timeEntries.create" && r.role === role);
+            assert.equal(row.request.body.users.ids[0] === own.response.userId, subject === "self");
+        }
+    }
+    clean();
 });
