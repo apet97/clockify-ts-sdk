@@ -200,6 +200,11 @@ The [empty-draft checks](../spec/evidence/cassettes/elevation/capabilities-finan
 
 Use a fresh emulator to exercise one field at a time. The [field tests](../testkit/test/emulator-fields.test.mjs) cover workspace creation, renaming, deletion, project reads, overrides and role refusals. A non-owner can read a public project's optional text field yet receive HTTP 403 when editing it. A project manager's roster must include the project assignments, even if the list is empty.
 
+For workspace and project field lists, use the first page and omit `page-size`
+or specify 50 or 200. The emulator returns a local 501 for other sizes and later
+pages. This also applies when a workspace scan reads custom fields. Use the
+[seeded mock server](../testkit/README.md) for a pagination test with smaller pages.
+
 With the full settings sweep, creating a field with `required: true` saved it as **optional**. Enable it with a second request. This example uses the SDK and an entirely local transport.
 
 ```js
