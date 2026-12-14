@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
-import { conflictingCaller, outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
+import { assignedTask, conflictingCaller, outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { fieldRequest } from "./emulator-fields.mjs";
 import { roleMatrix } from "./fixtures.mjs";
@@ -426,6 +426,7 @@ function timeFacts(action, params, query, body, ctx) {
     if (action === "timeEntries.listForUser") {
         const target = subject(userId, params.userId);
         if (!target) return;
+        if (query.task && seed.tasks?.some(task => task.id === query.task && assignedTask(task))) return;
         const entity = { subject: target };
         if (query.project) {
             const project = projectFacts(byId(seed, "projects", query.project), ctx, false);
@@ -514,6 +515,46 @@ function summaryInput(body) {
         filter.summaryFilter.groups.length === 1 && filter.summaryFilter.groups[0] === "USER";
 }
 
+// Project only filters whose meaning is known on this route. Repeated
+// scalar filters, sorts and joins cannot borrow a plain list's HTTP result.
+const flag = value => value === "true" || value === "false";
+const positive = value => typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
+const size = value => positive(value) && Number(value) <= 200;
+const page = { page: positive, "page-size": size };
+const named = { ...page, name: nonempty };
+const searchable = { ...named, "strict-name-search": flag };
+const singleId = value => nonempty(value) && !value.includes(",");
+export function listInstant(value) {
+    if (!finiteInstant(value) || !value.endsWith("Z")) return false;
+    const stamp = new Date(value).toISOString();
+    return value === stamp || value === stamp.replace(".000Z", "Z");
+}
+// UserDtoV1.status is the account state. The status query selects
+// MembershipDtoV1.membershipStatus on the requested workspace instead.
+export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
+export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
+export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED_DELETED"];
+const listQueries = {
+    "users.list": { ...named, email: nonempty, "include-roles": flag,
+        status: value => value === "ALL" || membershipStates.includes(value),
+        memberships: value => value === "NONE" || value === "WORKSPACE",
+        "account-statuses": value => accountStates.includes(value) },
+    "tasks.list": { ...searchable, "is-active": flag },
+    "projects.list": { ...searchable, archived: flag, "is-template": flag, billable: value => value === "true",
+        access: value => ["PUBLIC", "PRIVATE"].includes(value), hydrated: value => value === "false" },
+    "clients.list": { ...named, archived: flag },
+    "tags.list": { ...searchable, archived: flag, "excluded-ids": singleId },
+    "userGroups.list": { ...named, includeTeamManagers: flag },
+    "sharedReports.list": { page: positive, pageSize: size, sharedReportsFilter: value => value === "ALL" },
+    "timeEntries.listInProgress": page,
+    "timeEntries.listForUser": { ...page, description: nonempty, start: listInstant, end: listInstant,
+        project: singleId, task: singleId, tags: singleId, "project-required": flag, "task-required": flag,
+        "in-progress": value => value === "true", hydrated: value => value === "false",
+        timeViewMode: value => value === "TIME_SENSITIVE_VIEW" },
+    "timeOffPolicies.list": { ...named, status: value => ["ACTIVE", "ARCHIVED", "ALL"].includes(value) },
+    "holidays.list": page,
+};
+
 const simpleReads = new Set([
     "workspaces.get", "users.list", "users.filterWorkspaceUsers", "projects.list", "clients.list", "tags.list",
     "timeOff.list", "timeOffPolicies.list", "holidays.list",
@@ -526,6 +567,9 @@ function requestFacts({ action, params }, request, ctx) {
     const { query = {}, body = {} } = request;
     if (!plain(query) || (!plain(body) && !(action === "timeEntries.startTimer" && Array.isArray(body)))) return;
     if (outsideTaskControls(action, params, request, seed)) return;
+    const filters = listQueries[action];
+    if (filters && (!Object.entries(query).every(([key, value]) => Object.hasOwn(filters, key) && filters[key](value)) ||
+        (query.start && query.end && Date.parse(query.start) > Date.parse(query.end)))) return;
     if (simpleReads.has(action)) return {};
     if (action.startsWith("timeEntries.")) return timeFacts(action, params, query, body, ctx);
     const [resource, verb] = action.split(".");

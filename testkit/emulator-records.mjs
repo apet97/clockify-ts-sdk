@@ -1,5 +1,8 @@
 import { formatDuration, isoDuration } from "./entry-shapes.mjs";
-import { measuredEntryBillable, measuredProjectBillable, measuredProjectVisibility, measuredReport, privateSummary } from "./emulator-admission.mjs";
+import {
+    accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
+    measuredProjectVisibility, measuredReport, membershipStates, privateSummary,
+} from "./emulator-admission.mjs";
 import { report } from "./emulator-reports.mjs";
 import { assignment } from "./emulator-assignments.mjs";
 import { expenseCategory } from "./emulator-categories.mjs";
@@ -18,16 +21,68 @@ function projectDuration(projectId, entries) {
     return Number.isFinite(elapsed) && elapsed >= 0 ? formatDuration(Math.floor(elapsed / 1000)) : undefined;
 }
 
+// A filter never turns a missing field into a non-match. The OpenAPI
+// substring filters do not specify case folding, so decline ambiguous rows.
+function matching(rows, field, needle, exact = false) {
+    if (needle === undefined) return rows;
+    const compare = (text, term) => exact ? text === term : text.includes(term);
+    const matches = [];
+    for (const row of rows) {
+        const value = row[field];
+        if (value === null && field === "description") continue;
+        if (typeof value !== "string" || value === "redacted") return;
+        if (compare(value, needle)) matches.push(row);
+        else if (compare(value.toLowerCase(), needle.toLowerCase())) return;
+    }
+    return matches;
+}
+
 function listed(rows, query) {
-    if (query.archived === "true" || query.archived === "false") {
-        rows = rows.filter((r) => r.archived === (query.archived === "true"));
+    for (const [key, value] of [["archived", query.archived], ["billable", query.billable],
+        ["template", query["is-template"]], ["public", query.access]]) {
+        if (value === undefined) continue;
+        if (rows.some(row => typeof row[key] !== "boolean")) return;
+        rows = rows.filter(row => row[key] === (value === "true" || value === "PUBLIC"));
     }
-    if (typeof query.name === "string") {
-        const needle = query.name.toLowerCase();
-        rows = rows.filter((r) => query["strict-name-search"] === "true" ?
-            r.name?.toLowerCase() === needle : r.name?.toLowerCase().includes(needle));
+    if (query["is-active"] !== undefined) {
+        if (rows.some(row => !["ACTIVE", "DONE"].includes(row.status))) return;
+        rows = rows.filter(row => row.status === (query["is-active"] === "true" ? "ACTIVE" : "DONE"));
     }
-    return rows;
+    if (query["excluded-ids"]) rows = rows.filter(row => row.id !== query["excluded-ids"]);
+    return matching(rows, "name", query.name, query["strict-name-search"] === "true");
+}
+
+function listedUsers(rows, query, page, workspaceId) {
+    const accounts = query["account-statuses"] ? [query["account-statuses"]] : defaultAccounts;
+    if (rows.some(row => !accountStates.includes(row.status))) return;
+    rows = rows.filter(row => accounts.includes(row.status));
+    rows = matching(rows, "name", query.name);
+    if (!rows) return;
+    rows = matching(rows, "email", query.email);
+    if (!rows) return;
+    const selected = [];
+    const filterMembership = query.status && query.status !== "ALL";
+    for (const { memberships, roles, ...user } of rows) {
+        if (filterMembership || query.memberships === "WORKSPACE") {
+            if (!Array.isArray(memberships)) return;
+            const bindings = memberships.filter(item => item?.membershipType === "WORKSPACE" && item.targetId === workspaceId);
+            if (bindings.length !== 1 || (bindings[0].userId !== undefined && bindings[0].userId !== user.id) ||
+                !membershipStates.includes(bindings[0].membershipStatus)) return;
+            if (filterMembership && bindings[0].membershipStatus !== query.status) continue;
+            if (query.memberships === "WORKSPACE") user.memberships = bindings;
+        }
+        if (query["include-roles"] === "true") {
+            if (!Array.isArray(roles)) return;
+            user.roles = roles;
+        }
+        selected.push(user);
+    }
+    // The default order is ascending email. A partial or masked address
+    // cannot place a user on a specific page.
+    if (selected.every(user => typeof user.email === "string" && user.email !== "redacted")) {
+        selected.sort((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
+    } else if (selected.length > Number(query["page-size"] ?? 50)) return;
+    return page(selected);
 }
 
 function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
@@ -51,7 +106,12 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         if (projects) rows = rows.map((row) => present(withDuration(row)));
         if (tasks) rows = rows.filter((task) => task.projectId === params.projectId);
         if ((missingStatus || (hidden && tasks)) && rows.length) return; // The measured hidden task list was empty.
-        return page(listed(rows, query));
+        rows = listed(rows, query);
+        if (!rows) return;
+        if (table === "groups" && query.includeTeamManagers !== "true") {
+            rows = rows.map(({ teamManagers: _managers, ...group }) => group);
+        }
+        return page(rows);
     }
     if (missingStatus) return;
     if (verb === "get") {
@@ -148,14 +208,44 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
     const { timeEntryId: id } = params;
     const visible = view.read("entries");
     if (verb === "get") return find(visible, id) ?? notVisible;
-    if (verb === "listInProgress") return page(visible.filter((entry) => !entry.timeInterval.end));
+    if (verb === "listInProgress") {
+        if (visible.some(row => !listInstant(row.timeInterval?.start) ||
+            (row.timeInterval.end !== null && !listInstant(row.timeInterval.end)))) return;
+        const timers = visible.filter(row => row.timeInterval.end === null);
+        // The corrected description says 50, while the schema default is 10.
+        if (query["page-size"] === undefined && timers.length > 10) return;
+        return page(timers);
+    }
     if (verb === "listForUser") {
         let rows = visible.filter((r) => r.userId === params.userId);
-        if (query.project) rows = rows.filter((e) => e.projectId === query.project);
-        if (query["in-progress"] !== undefined) rows = rows.filter((e) => !e.timeInterval.end === (query["in-progress"] === "true"));
-        if (query.start) rows = rows.filter((r) => Date.parse(r.timeInterval.start) >= Date.parse(query.start));
-        if (query.end) rows = rows.filter((r) => Date.parse(r.timeInterval.start) <= Date.parse(query.end));
-        if (typeof query.description === "string") rows = rows.filter((r) => r.description?.includes(query.description));
+        if (rows.some(row => !listInstant(row.timeInterval?.start))) return;
+        for (const key of ["project", "task"]) {
+            if (query[key] === undefined && query[key + "-required"] !== "true") continue;
+            const field = key + "Id";
+            if (rows.some(row => row[field] !== null && typeof row[field] !== "string")) return;
+            rows = rows.filter(row => query[key] ? row[field] === query[key] : Boolean(row[field]));
+        }
+        if (query.tags) {
+            if (rows.some(row => row.tagIds !== null && !Array.isArray(row.tagIds))) return;
+            rows = rows.filter(row => row.tagIds?.includes(query.tags));
+        }
+        if (query["in-progress"] === "true") {
+            if (rows.some(row => row.timeInterval.end !== null && !listInstant(row.timeInterval.end))) return;
+            rows = rows.filter(row => row.timeInterval.end === null);
+        }
+        rows = matching(rows, "description", query.description);
+        if (!rows) return;
+        if (query.start || query.end) {
+            const lower = query.start ? Date.parse(query.start) : -Infinity;
+            const upper = query.end ? Date.parse(query.end) : Infinity;
+            // The list endpoint may interpret Z as user wall time. Without
+            // UTC, only keep results independent of the offset (see entryListBounds).
+            if (find(state.users, params.userId)?.settings?.timeZone !== "UTC" && rows.some(row => {
+                const start = Date.parse(row.timeInterval.start);
+                return Math.min(Math.abs(start - lower), Math.abs(start - upper)) <= 14 * 3600000;
+            })) return;
+            rows = rows.filter(row => lower <= Date.parse(row.timeInterval.start) && Date.parse(row.timeInterval.start) <= upper);
+        }
         rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
         return page(rows);
     }
@@ -262,8 +352,16 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
         case "workspaces.get": return workspace;
-        case "users.list": return page(state.users);
-        case "holidays.list": return state.holidays;
-        case "timeOffPolicies.list": return page(state.policies);
+        case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId);
+        case "holidays.list": return page(state.holidays);
+        case "timeOffPolicies.list": {
+            let rows = matching(state.policies, "name", query.name);
+            if (!rows) return;
+            if (query.status && query.status !== "ALL") {
+                if (rows.some(row => typeof row.archived !== "boolean")) return;
+                rows = rows.filter(row => row.archived === (query.status === "ARCHIVED"));
+            }
+            return page(rows);
+        }
     }
 }
