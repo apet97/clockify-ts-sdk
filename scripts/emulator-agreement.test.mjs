@@ -34,6 +34,7 @@ const routes = [
     ["projects.create", "POST", "/projects"],
     ["projects.list", "GET", "/projects"],
     ["projects.get", "GET", "/projects/{projectId}"],
+    ["projects.update", "PUT", "/projects/{projectId}"],
     ["projects.delete", "DELETE", "/projects/{projectId}"],
     ["customFields.createForWorkspace", "POST", "/custom-fields"],
     ["customFields.listForWorkspace", "GET", "/custom-fields"],
@@ -72,6 +73,8 @@ function call(action, overrides = {}) {
 }
 
 const snapshot = call("workspaces.get", { response: { id: workspaceId, workspaceSettings: largeProfile } });
+const updatedSnapshot = call("workspaces.get", { settings: "after",
+    response: { id: workspaceId, workspaceSettings: { ...largeProfile, forceDescription: true } } });
 const roster = call("users.list", { response: [{ id: actor, status: "ACTIVE",
     roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] }] });
 const noTransport = () => ({ fetch: async () =>
@@ -103,6 +106,25 @@ test("historical requests use the exact named scenario and keep skipped prerequi
     assert.equal(rows[0].results.code, false);
     assert.equal(rows[1].results.http, "prerequisite-missing");
     assert.throws(() => actionFor({ ...item, operationId: "projects.create" }), /unrecognized/);
+});
+
+test("a conflicting owner snapshot invalidates the prior workspace until a fresh matching read", async () => {
+    const item = call("projects.create", { status: 201, entity: {} });
+    const model = { predictClockifyResponse: () => accepted, predictClockifyRequest: () => accepted };
+    for (const wrong of [{ id: project }, { featureSubscriptionType: "FREE" },
+        { workspaceSettings: { forceDescription: true } }]) {
+        const invalid = { ...snapshot, response: { ...snapshot.response, ...wrong } };
+        const rows = await collect([snapshot, item, invalid, item, snapshot, item], { model });
+        assert.equal(rows[1].results.http, true);
+        assert.equal(rows[3].results.http, "no-prior-workspace-snapshot");
+        assert.equal(rows[5].results.http, true);
+    }
+    const sorted = ["OWNER", "TEAM_MANAGER"];
+    const withOrder = { ...largeProfile, approvalSettings: { approvalRoles: sorted } };
+    const source = { ...snapshot, response: { ...snapshot.response, workspaceSettings: {
+        ...withOrder, approvalSettings: { approvalRoles: sorted.toReversed() },
+    } } };
+    assert.equal((await collect([source, item], { model, settings: withOrder }))[1].results.http, true);
 });
 
 test("a response, annotation or later settings snapshot cannot change the input to its own prediction", async () => {
@@ -284,6 +306,43 @@ test("field setup verifies the saved definition and conflicting override reads v
     assert.deepEqual(receipts.map(receipt => receipt.status), [201, 200, 200, null]);
     assert.equal(receipts.at(-1).shape, receipts.at(-2).shape);
     assert.doesNotMatch(JSON.stringify(receipts), /Cost center|Value/);
+});
+
+async function compareBody(action, observed, predicted) {
+    const target = call(action, { response: observed });
+    target.request.path = target.request.path.replace("{timeEntryId}", project);
+    const rows = await collect([snapshot, roster, target], { model: {
+        createClockifyEmulator: () => ({ requests: [{ action, source }], fetch: async () =>
+            Response.json(predicted, { headers: { "X-Clockify-Emulator": "observed" } }) }),
+    } });
+    const check = rows.at(-1);
+    assert.equal(check.results.transport, true);
+    return check;
+}
+
+test("field agreement detects edits of the wrong target without comparing fresh IDs", async () => {
+    const wrong = "4".padStart(24, "0");
+    for (const action of ["timeEntries.update", "projects.update", "timeEntries.updateForUser"]) {
+        const observed = { id: project, billable: true };
+        const check = await compareBody(action, observed, { ...observed, id: wrong });
+        assert.equal(check.results.fields, false);
+        assert.deepEqual(check.differingFields, ["id"]);
+    }
+    const created = await compareBody("projects.create", { id: project, name: "sample" }, { id: wrong, name: "sample" });
+    assert.equal(created.results.fields, true);
+});
+
+test("field agreement consumes each matching list target once in either response order", async () => {
+    const first = { id: project, billable: false, name: "Test", workspaceId };
+    const second = { ...first, id: "4".padStart(24, "0") };
+    for (const action of ["scheduling.list", "customFields.listForWorkspace", "expenseCategories.list", "timeEntries.deleteMany"]) {
+        const wrap = list => action === "expenseCategories.list" ? { categories: list, count: 2 } : list;
+        const both = wrap([first, second]);
+        const repeated = wrap([first, first]);
+        assert.equal((await compareBody(action, both, wrap([second, first]))).results.fields, true);
+        assert.deepEqual((await compareBody(action, repeated, both)).differingFields, ["id"]);
+        assert.deepEqual((await compareBody(action, both, repeated)).differingFields, ["id"]);
+    }
 });
 
 test("the field benchmark checks the stored requirement and the prior list target, excluding fresh generated IDs", async () => {
@@ -552,7 +611,7 @@ test("only prior caller settings from this workspace and profile adjust actor-sp
         call("workspaces.get", { role, response: { id, featureSubscriptionType: "TRIAL", workspaceSettings } });
     await collect([snapshot, check, caller(), check, { ...check, role: "member" }, snapshot, check,
         caller({ setting1: false }), check, caller(effective, project), check, caller(), check,
-        { ...snapshot, settings: "after" }, { ...check, settings: "after" }, snapshot, check],
+        updatedSnapshot, { ...check, settings: "after" }, snapshot, check],
     { model: {
         predictClockifyRequest(request, context) {
             if (request.path.endsWith("/projects")) seen.push(context.settings.setting1);
@@ -619,7 +678,7 @@ test("explicit request facts include required fields and reject contradictions o
     const create = call("timeEntries.create", { settings: "after", entity: { subject: "self" }, status: 400, code: 501 });
     create.request.body = { start: "2026-01-01T00:00:00Z", end: "2026-01-01T00:01:00Z" };
     const seen = [];
-    const rows = await collect([ { ...snapshot, settings: "after" }, create,
+    const rows = await collect([updatedSnapshot, create,
         { ...create, entity: { description: true } }, { ...create, entity: { mode: "timer" } },
         { ...create, entity: { observed: "expected failure" } },
     ], { model: { predictClockifyResponse(action, context) {
@@ -849,6 +908,9 @@ test("an unconfirmed success and an unexplained 400 or 401 give no permission ve
     assert.equal(observedSupport("timeEntries.create", refusal), "restricted");
     assert.equal(observedSupport("projects.create", refusal), undefined);
     assert.equal(observedSupport("projects.list", { status: 200, case: "core-unconfirmed" }), undefined);
+    assert.equal(observedSupport("reports.detailed", { status: 200, case: "unconfirmed-report",
+        observed: "seconds-0-billable-0-usd-unavailable" }), undefined);
+    assert.equal(observedSupport("reports.weekly", { status: 200, case: "request-unverified-weekly" }), undefined);
     const audit = call("auditLogReport.search", { status: 401, observed: "plan-feature-unavailable" });
     const credential = { ...snapshot, case: "audit-credential-control" };
     assert.equal(observedSupport("auditLogReport.search", audit), undefined);
@@ -1069,6 +1131,21 @@ test("both visibility simulations use the prior compact workspace recording, nev
     await visibilityTrial(model, run, actionFor);
     assert.deepEqual(seen, [[undefined, "0.11"], ["upper-bound", "0.11"]]);
     await assert.rejects(visibilityTrial(model, { ...run, settings: {} }, actionFor), /invalid visibility/);
+});
+
+test("a 200 for another item cannot count as a correct owner visibility miss", async () => {
+    const post = call("projects.create", { case: "visibility-create", status: 201,
+        response: { id: project }, observed: { sentMs: 1, receivedMs: 2 } });
+    const miss = call("projects.get", { case: "visibility-read", status: 404, observed: { sentMs: 3, receivedMs: 4 } });
+    const hit = call("projects.get", { case: "visibility-read", response: { id: project }, observed: { sentMs: 5, receivedMs: 6 } });
+    const run = { feature: "testkit-timing", rows: [snapshot, post, miss, hit], settings: { before: largeProfile } };
+    const model = { createClockifyEmulator() {
+        let reads = 0;
+        return { now: () => 0, async advance() {}, async fetch(_, init) {
+            return Response.json({ id: !init && reads++ < 2 ? "unrelated" : "local" }, { status: init ? 201 : 200 });
+        } };
+    } };
+    await assert.rejects(visibilityTrial(model, run, actionFor), /invalid visibility/);
 });
 
 test("timing measurements follow the newly generated project ID for each simulator's task", async () => {

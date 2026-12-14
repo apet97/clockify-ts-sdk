@@ -54,10 +54,10 @@ function simulation(model, options, measured, actorMode) {
             if (response.headers.get("X-Clockify-Emulator") === "unknown") return;
             if (response.status === 200) {
                 const item = await response.json();
-                const same = item?.id === target.id;
-                if (actorMode) valid(same && item.userId === target.userId);
-                else if (same) ids.set(row.request.path.split("/").at(-1), target.id);
-                return same;
+                valid(item?.id === target.id);
+                if (actorMode) valid(item.userId === target.userId);
+                else ids.set(row.request.path.split("/").at(-1), target.id);
+                return true;
             }
             if (response.status === 404 || (response.status === 400 && (await response.json())?.code === 501)) return false;
         },
@@ -82,7 +82,7 @@ export async function visibilityTrial(model, run, actionFor) {
             actionFor(roster) === "users.list" && roster.role === role && roster.status === 200 && roster.response === null &&
             roster.lastPage === true && !writers.some(writer => localId(writer) === workspaceId));
     }
-    const options = { role, plan, region, tokenType, workspaceId, userId: localId(role), ...recordedProfile(run, workspace.settings),
+    const options = { role, plan, region, tokenType, workspaceId, userId: localId(role), ...recordedProfile(run, workspace),
         ...(actorMode && { seed: { users: localRoster() } }) };
     valid(options.settings && Object.keys(options.settings).length);
     const engines = { immediate: simulation(model, options, false, actorMode), upperBound: simulation(model, options, true, actorMode) };

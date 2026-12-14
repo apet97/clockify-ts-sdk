@@ -35,8 +35,17 @@ export function partition({ cassette, feature }) {
 
 // Only the registered recorder may identify a legacy snapshot. Check the
 // exact projection and the recorder's profile digest, never just a key count.
-export function recordedProfile(run, label) {
+export function recordedProfile(run, row) {
+    const { response, settings: label, plan, request } = row;
     const settings = run.settings[label];
+    const raw = entrySettings(response?.workspaceSettings);
+    const projected = entrySettings(settings);
+    // Some legacy responses kept only a subset. A retained value cannot
+    // contradict the named profile, even on a second read of the same label.
+    if (!record(projected) || !record(raw) ||
+        (response.id !== undefined && response.id !== request.path.split("/")[2]) ||
+        (response.featureSubscriptionType !== undefined && response.featureSubscriptionType !== plan) ||
+        Object.keys(raw).some(key => Object.hasOwn(projected, key) && !isDeepStrictEqual(raw[key], projected[key]))) return {};
     if (run.schemaVersion === 1 && compact(settings) &&
         label === "profile-" + createHash("sha256").update(JSON.stringify(settings)).digest("hex").slice(0, 12)) {
         return { settings, recordedSettings: "0.11" };
@@ -175,7 +184,11 @@ function remember(state, action, row, run, index) {
             }
             const singleUsd = response?.id === workspaceId && response.currencies?.length === 1 &&
                 response.currencies[0].code === "USD" && response.currencies[0].isDefault === true;
-            const profile = recordedProfile(run, row.settings);
+            const profile = recordedProfile(run, row);
+            if (!profile.settings) {
+                Object.assign(state, memory());
+                return;
+            }
             const raw = response?.workspaceSettings;
             const confirmed = record(raw) && response.id === workspaceId && response.featureSubscriptionType === row.plan &&
                 isDeepStrictEqual(entrySettings(profile.settings), entrySettings(raw)) &&
@@ -531,7 +544,7 @@ function entityFor(state, action, { entity, role, settings: label }, settings, r
 
 const mutationFields = {
     expenseCategories: ["name", "workspaceId", "archived"],
-    expenses: ["id", "workspaceId", "userId", "categoryId", "date", "quantity", "billable", "locked", "projectId", "taskId", "fileId"],
+    expenses: ["workspaceId", "userId", "categoryId", "date", "quantity", "billable", "locked", "projectId", "taskId", "fileId"],
     projects: ["name", "archived", "public", "billable", "clientId", "template", "duration"],
     clients: ["name", "archived"], tags: ["name", "archived"], tasks: ["name", "status", "projectId", "billable", "duration"],
     timeEntries: ["userId", "description", "type", "billable", "projectId", "taskId", "tagIds", "isLocked",
@@ -633,15 +646,24 @@ function reportDifferences(action, trial, row) {
     return differences;
 }
 
+// Pair retained target IDs once each. Reordering is harmless, but a
+// repeated result must not stand in for a missing target in either list.
+function alignTargets(predicted, observed) {
+    const byId = Map.groupBy(predicted, row => row?.id);
+    const aligned = observed.map(row => byId.get(row.id)?.shift());
+    if (aligned.every(Boolean)) return aligned;
+}
+
 function assignmentDifferences(action, predicted, observed) {
     if (!Array.isArray(observed) || observed.some(row => !id(row?.id))) return;
     if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["length"];
     const generated = action === "scheduling.copy" || action === "scheduling.createRecurring";
     if (generated && observed.length !== 1) return;
-    const items = new Map(predicted.map(row => [row.id, row]));
+    const items = generated ? predicted : alignTargets(predicted, observed);
+    if (!items) return ["id"];
     const differences = new Set();
-    for (const row of observed) {
-        const result = generated ? predicted[0] : items.get(row.id);
+    for (const [index, row] of observed.entries()) {
+        const result = items[index];
         if (!result) return ["id"];
         for (const field of ["workspaceId", "userId", "projectId", "taskId", "hoursPerDay", "period",
             "published", "recurring", "billable"]) {
@@ -667,29 +689,29 @@ function fieldDifferences(action, predicted, observed) {
         if (!Array.isArray(observed) || observed.some(row => !id(row?.id))) return;
         if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["length"];
         if (!observed.length) return categories ? [] : undefined;
-        const items = new Map(predicted.map(item => [item.id, item]));
-        if (observed.some(item => !items.has(item.id))) return ["id"];
-        const differences = observed.flatMap(item =>
+        const items = alignTargets(predicted, observed);
+        if (!items) return ["id"];
+        const differences = observed.flatMap((item, index) =>
             fieldDifferences(categories ? "expenseCategories.update" : "customFields.updateForWorkspace",
-                items.get(item.id), item) ?? []);
+                items[index], item) ?? []);
         return [...new Set(differences)];
     }
     if (action === "timeEntries.startTimer" || action === "timeEntries.deleteMany") {
         if (!Array.isArray(observed) || !observed.length || observed.some(r => !id(r.id))) return;
         if (!Array.isArray(predicted) || predicted.length !== observed.length) return ["id"];
-        const items = new Map(predicted.map(item => [item.id, item]));
-        if (observed.some(item => !items.has(item.id))) return ["id"];
-        const differences = observed.flatMap(item =>
-            fieldDifferences("timeEntries.update", items.get(item.id), item) ?? []);
+        const items = alignTargets(predicted, observed);
+        if (!items) return ["id"];
+        const differences = observed.flatMap((item, index) =>
+            fieldDifferences("timeEntries.update", items[index], item) ?? []);
         return [...new Set(differences)];
     }
     const [family, verb] = action.split(".");
     if (!record(observed) || (family !== "customFields" && action !== "expenseCategories.archive" && action !== "expenses.get" &&
         !["create", "createForUser", "duplicate", "update", "updateForUser", "updateToken"].includes(verb))) return;
-    const names = family === "expenseCategories" && verb !== "create" ? [...mutationFields.expenseCategories, "id"] :
-        action === "projects.create" ? [...mutationFields.projects, "memberships"] :
-        family === "customFields" && verb !== "createForWorkspace" ? [...mutationFields.customFields, "id"] : mutationFields[family];
-    if (!names) return;
+    if (!mutationFields[family]) return;
+    const names = [...mutationFields[family]];
+    if (action === "projects.create") names.push("memberships");
+    if (!["create", "createForUser", "createForWorkspace", "duplicate"].includes(verb)) names.push("id");
     const read = (item, key) => {
         const value = key.split(".").reduce((parent, part) => parent?.[part], item);
         if (["timeInterval.start", "timeInterval.end"].includes(key) && value != null) return Date.parse(value);
@@ -708,7 +730,8 @@ function fieldDifferences(action, predicted, observed) {
 // HTTP comparison even when the separate capability comparison must abstain.
 export function observedSupport(action, row, previous) {
     if (ok(row.status)) {
-        if (/(?:-attempt|-unconfirmed)$/.test(row.case) || /unconfirmed|unverified/.test(row.observed)) return;
+        if (/(?:^|-)(?:attempt|unconfirmed|unverified)(?:$|-)/.test(row.case) ||
+            /unconfirmed|unverified/.test(row.observed)) return;
         return "supported";
     }
     if (row.status === 403) return "restricted";
