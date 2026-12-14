@@ -16,28 +16,72 @@ const workspaceSettings = reference.rows[0].response.workspaceSettings;
 function fixture(mode) {
     const workspaceId = "a".repeat(24), userId = "b".repeat(24);
     const workspace = { id: workspaceId, featureSubscriptionType: "TRIAL", workspaceSettings };
-    const experiment = visibilityExperiment(async () => {});
+    const totals = mode.startsWith("totals");
+    const control = mode.startsWith("task-");
+    if (control) workspace.workspaceSettings = { ...workspaceSettings, taskBillableEnabled: mode === "task-on" };
+    const option = ["task-on", "task-drift"].includes(mode) ? "--task-billable-on" : "--task-billable-off";
+    const experiment = visibilityExperiment(async () => {}, control ? [option] : totals ? ["--task-totals"] : []);
+    let lag = mode === "totals-lag";
     const projection = projectEvidence(workspaceId);
     const rows = [], records = new Map();
     let first = true;
-    const fetch = workspaceOnlyFetch(workspaceId, async (request) => {
+    const transport = (role, index) => workspaceOnlyFetch(workspaceId, async (request) => {
         const { op, url } = elevationRoute(request, projection.path);
         const dataSent = await scopedRequestBody(request, workspaceId);
         const [resource, method] = op.name.split(".");
         if (mode === "foreign" && method === "delete") url.pathname += "/unexpected";
-        experiment.beforeRequest({ role: "owner", op, url, dataSent });
+        experiment.beforeRequest({ role, op, url, dataSent });
         const reply = (payload, status = 200) => {
-            rows.push({ status, action: op.name, code: payload?.code });
+            rows.push({ role, status, action: op.name, code: payload?.code });
             return status === 204 ? new Response(null, { status }) : Response.json(payload, { status });
         };
         if (resource === "webhooks") return reply({ workspaceWebhookCount: 0, webhooks: [] });
         if (resource === "workspaces") return reply(workspace);
+        if ((totals || control) && resource === "users") {
+            return reply(["WORKSPACE_OWN", "TEAM_MANAGER", "PROJECT_MANAGER", null].map((role, index) =>
+                ({ id: "bcde"[index].repeat(24), status: "ACTIVE", roles: role ? [{ role }] : [] })));
+        }
+        if (totals && method === "listForUser") {
+            assert.equal(url.searchParams.get("project"), [...records.values()].find(x => x.resource === "projects").id);
+            assert.ok(url.pathname.includes("/user/" + userId + "/"));
+            return reply([...records.values()].filter(item => item.resource === "timeEntries"));
+        }
+        if (mode === "task-foreign" && resource === "tasks" && method === "list") return reply([]);
+        if (control && resource === "tasks" && method === "list") {
+            return reply([...records.values()].filter(record => record.resource === resource)
+                .map(record => ({ ...record, duration: mode === "task-timed" ? "PT1M" : null })));
+        }
+        if (totals && resource === "tasks" && method === "list") {
+            const [entry] = [...records.values()].filter(item => item.resource === "tasks");
+            assert.ok(url.pathname.endsWith("/" + entry.projectId + "/tasks"));
+            assert.equal(url.searchParams.get("page-size"), "10");
+            const minutes = [...records.values()].filter(item => item.resource === "timeEntries" && item.taskId === entry.id).length;
+            return reply([{ ...entry, id: mode === "totals-foreign-list" ? "b".repeat(24) : entry.id,
+                duration: minutes ? "PT" + minutes + "M" : null }]);
+        }
         if (method === "list") return reply([...records.values()].filter(record => record.resource === resource));
         if (method === "create") {
             const id = String(rows.length).padStart(24, "0");
             const item = { ...dataSent, resource, workspaceId, userId, id, archived: false, status: "ACTIVE",
                 public: dataSent.isPublic, projectId: url.pathname.split("/")[6],
                 timeInterval: { start: dataSent.start, end: dataSent.end } };
+            if (control) {
+                item.duration = "PT0S";
+                if (resource === "timeEntries") Object.assign(item, {
+                    userId: "bcde"[index].repeat(24), projectId: null, taskId: null, tagIds: null, isLocked: false, type: "REGULAR",
+                });
+                if (resource === "tasks") {
+                    item.status = dataSent.status;
+                    item.billable = records.get(item.projectId).billable;
+                }
+            }
+            if (totals && resource === "timeEntries") {
+                item.projectId = dataSent.projectId;
+                item.taskId = dataSent.taskId ?? null;
+                item.isLocked = false;
+                item.type = "REGULAR";
+                item.timeInterval.duration = "PT1M";
+            }
             records.set(id, item);
             return reply(item, 201);
         }
@@ -50,6 +94,27 @@ function fixture(mode) {
                 if (mode === "lag") return reply({ code: 501 }, 400);
                 if (mode === "denied") return reply({ code: 501 }, 403);
             }
+            if (mode === "task-stale" && resource === "tasks" && item.name.endsWith("-renamed")) {
+                return reply({ ...item, billable: !item.billable });
+            }
+            if (totals && resource === "timeEntries" && mode === "totals-change") {
+                return reply({ ...item, taskId: "d".repeat(24) });
+            }
+            if (totals && ["tasks", "projects"].includes(resource)) {
+                const minutes = [...records.values()].filter(record => record.resource === "timeEntries" &&
+                    record[resource === "tasks" ? "taskId" : "projectId"] === id).length;
+                let duration = minutes ? "PT" + minutes + "M" : "PT0S";
+                if (minutes && mode === "totals-unseen" && resource === "projects") duration = "PT0S";
+                if (minutes && mode === "totals-negative") duration = "PT-1M";
+                if (minutes && resource === "tasks" && lag) {
+                    duration = "PT0S";
+                    lag = false;
+                }
+                if (mode === "totals-stuck" && !minutes && rows.some(r => r.action === "timeEntries.delete")) {
+                    duration = "PT1M";
+                }
+                return reply({ ...item, duration });
+            }
             return reply(item);
         }
         if (method === "update") return reply(Object.assign(item, dataSent));
@@ -61,11 +126,71 @@ function fixture(mode) {
         }
         return reply(item, resource === "timeEntries" ? 204 : 200);
     });
-    const owner = createClockifyClient({ apiKey: "synthetic", fetch, maxRetries: 0, retryPolicy: false });
-    const execute = () => experiment.execute({ workspaceId, workspace, clients: { owner }, project: value => value,
+    const clients = Object.fromEntries(["owner", "team_manager", "project_manager", "member"].map((role, index) => [
+        role, createClockifyClient({ apiKey: "synthetic", fetch: transport(role, index), maxRetries: 0, retryPolicy: false }),
+    ]));
+    const execute = () => experiment.execute({ workspaceId, workspace, clients, project: value => value,
         prefix: "zz-sdk-test-20261201001000123-", mark() {}, last: () => rows.at(-1) });
-    return { rows, records, execute };
+    return { rows, records, execute, feature: experiment.feature };
 }
+
+test("verify task PUT defaults on both projects, at both statuses and both settings", async () => {
+    for (const option of ["on", "off"]) {
+        const run = fixture("task-" + option);
+        assert.equal(run.feature, "testkit-task-defaults");
+        await run.execute();
+        for (const role of ["owner", "team_manager", "project_manager", "member"]) {
+            assert.equal(run.rows.filter(row => row.action === "tasks.update" && row.role === role).length, 4);
+        }
+        assert.equal(run.rows.filter(row => row.action === "tasks.get").length, 32);
+        assert.equal(run.records.size, 0);
+    }
+    const wrong = fixture("task-drift");
+    await assert.rejects(wrong.execute(), /unexpected_visibility_profile/);
+    assert.equal(wrong.rows.length, 0);
+    const stale = fixture("task-stale");
+    await assert.rejects(stale.execute(), /changed_visibility_fixture/);
+    assert.ok(!stale.rows.some(row => row.action === "projects.delete"));
+    assert.equal(stale.rows.filter(row => row.action === "tasks.update").length, 1);
+    const foreign = fixture("task-foreign");
+    await assert.rejects(foreign.execute(), /unexpected_task_omission_inventory/);
+    assert.ok(!foreign.rows.some(row => row.action === "projects.update"));
+});
+
+test("measure both totals on create and delete and repeat only the stale read", async () => {
+    const normal = fixture("totals"), lagging = fixture("totals-lag");
+    for (const run of [normal, lagging]) {
+        assert.equal(run.feature, "testkit-totals");
+        await run.execute();
+        const actions = run.rows.map(row => row.action);
+        for (const method of ["create", "get", "delete"]) {
+            assert.equal(actions.filter(name => name === "timeEntries." + method).length, 6);
+        }
+        assert.equal(actions.filter(name => name === "tasks.list").length, 15);
+        const first = actions.indexOf("timeEntries.create");
+        assert.deepEqual(actions.slice(first + 1, first + 3), ["tasks.get", "projects.get"]);
+        assert.equal(run.records.size, 0);
+    }
+    const tasks = run => run.rows.filter(row => row.action === "tasks.get").length;
+    assert.equal(tasks(lagging), tasks(normal) + 1);
+    assert.equal(lagging.rows.length, normal.rows.length + 1);
+});
+
+test("a different task in the source list stops the experiment before creating entries", async () => {
+    const other = fixture("totals-foreign-list");
+    await assert.rejects(other.execute(), /changed_visibility_fixture/);
+    assert.ok(other.rows.every(row => !["timeEntries.create", "projects.delete"].includes(row.action)));
+});
+
+test("a changed entry or unsettled total blocks removal of its project", async () => {
+    const changed = fixture("totals-change");
+    await assert.rejects(changed.execute(), /changed_visibility_fixture/);
+    assert.ok(changed.rows.every(row => !row.action.endsWith(".delete")));
+    const stuck = fixture("totals-stuck");
+    await assert.rejects(stuck.execute(), /totals_not_settled/);
+    assert.equal(stuck.rows.filter(row => row.action === "timeEntries.delete").length, 3);
+    assert.ok(stuck.rows.every(row => !["projects.delete", "projects.update"].includes(row.action)));
+});
 
 test("an invisible first read retries only the GET and leaves no fixtures", async () => {
     const { rows, records, execute } = fixture("lag");
@@ -271,4 +396,30 @@ test("the guard rejects alternate clients, reused IDs and unconfirmed deletion t
         await assert.rejects(execute, error);
         assert.equal(entries.size, 0);
     }
+});
+
+test("a saved first minute missing from all project reads stops further timing until verified empty", async () => {
+    const run = fixture("totals-unseen");
+    await run.execute();
+    const actions = run.rows.map(row => row.action);
+    assert.equal(actions.filter(name => name === "timeEntries.create").length, 1);
+    assert.equal(actions.filter(name => name === "timeEntries.delete").length, 1);
+    const samples = actions.slice(actions.indexOf("timeEntries.create") + 1, actions.indexOf("timeEntries.delete"));
+    assert.equal(samples.filter(name => name === "projects.get").length, 12);
+    assert.equal(samples.filter(name => name === "tasks.get").length, 1);
+    assert.deepEqual(samples.slice(-3), ["tasks.list", "timeEntries.listForUser", "timeEntries.get"]);
+    assert.equal(run.records.size, 0);
+});
+
+test("a negative duration cannot masquerade as an unseen first minute", async () => {
+    const run = fixture("totals-negative");
+    await assert.rejects(run.execute(), /unexpected_initial_total/);
+    assert.equal(run.rows.filter(row => row.action === "timeEntries.delete").length, 1);
+    assert.ok(run.rows.every(row => row.action !== "projects.delete"));
+});
+
+test("the task controls never archive a project when a renamed task has acquired time", async () => {
+    const changed = fixture("task-timed");
+    await assert.rejects(changed.execute(), /changed_visibility_fixture/);
+    assert.ok(!changed.rows.some(row => row.action === "projects.update" || row.action === "projects.delete"));
 });
