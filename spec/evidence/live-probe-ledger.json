@@ -2864,6 +2864,22 @@
         "calls": 4
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-archive-check-20261214124701508.json",
+        "sha256": "40685bf08d9b4a24f011d7a8530e562a83cd16b357884018df720eadeef57089",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:47:01.508Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-archive-restored-20261214124723019.json",
+        "sha256": "abbf84b7a68f08e7121f4b5c2f553083e9a7afb95bcbb9ff3eb19d1524070609",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:47:23.019Z",
+        "calls": 31
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-assignment-check-20261214092219454.json",
         "sha256": "45a6f687e36720f92f1005679def0207645620e21314d3722d04c1c4ef6e81ae",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -2949,6 +2965,38 @@
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
         "feature": "capabilities-validation",
         "recordedAt": "2026-12-14T11:20:15.041Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-c-member-20261214125321030.json",
+        "sha256": "09f704c7bf707d0805cf11823022165ce2e7fa89401aebef1e0fb43c9e282537",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:53:21.030Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-c-owner-20261214125313895.json",
+        "sha256": "2f9ad612d79765e28b5f803d4c82a7123250394d148931a8bc219c58f973c5e7",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:53:13.895Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-c-project-manager-20261214125318719.json",
+        "sha256": "a286bda764fc1eae8c8298a7258ae2991b0e7d0257a38a1444494cfd3a9a8429",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:53:18.719Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-c-team-manager-20261214125316382.json",
+        "sha256": "e8b35281f698f109a343e9ca8714b04e72c26ee29fec9d408a52bbfb0ba117da",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:53:16.382Z",
         "calls": 3
       },
       {
@@ -3118,6 +3166,94 @@
         "feature": "capabilities-validation",
         "recordedAt": "2026-12-13T08:23:26.614Z",
         "calls": 49
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-description-inventory-20261214135638255.json",
+        "sha256": "8d6e95c8351817d186c3c32c631c15ecd2b1ba8468d03762075c17d40e197618",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:56:38.255Z",
+        "calls": 36
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-description-restored-20261214135725006.json",
+        "sha256": "c44a72cc7acc126b36b374d89812f051e5a863973f1b14899ca7c05879327b5f",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:57:25.006Z",
+        "calls": 41
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-project-restored-20261214140325968.json",
+        "sha256": "484c068cd9c6d7c8b08fc7cd0daeca0b0b27bbc84faae620a961638298717c63",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:03:25.968Z",
+        "calls": 32
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-project-scan-20261214135056276.json",
+        "sha256": "4b02d676dd98cc0f716f38da56795c128735dfd13f8832765ba34b9734bf0393",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:50:56.276Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-project-scan-20261214135617893.json",
+        "sha256": "88ef4f53560f1b1e3435fe3652ea111c5404073fb3d156f962e6b7abf3367bad",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:56:17.893Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-project-scan-20261214140304398.json",
+        "sha256": "c9fd9b30a546b141beb7f14424890cd3dbd1184113b9cf22a10ca8cb1be58a86",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:03:04.398Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-task-inventory-20261214135147242.json",
+        "sha256": "bd676b7f565e1b4029cb9c63d522179184eb6293d1d0a2fc98c3637e98fe9e29",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:51:47.242Z",
+        "calls": 36
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-task-restored-20261214135238243.json",
+        "sha256": "c93cf111c2a76e5d9853db419d18239cf340aea8c6522b86cc44f2066cba976e",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:52:38.243Z",
+        "calls": 41
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-task-scan-20261214135115248.json",
+        "sha256": "a3061be41bc40c1b989c7546dc143d9c7a70db19d9975519deee35a370819493",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:51:15.248Z",
+        "calls": 3
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-entry-targets-restored-20261214133835413.json",
+        "sha256": "30550724718bdfa11a6cd9e797c30b6541606ead8fa02a4c27688471c7e64bc8",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:38:35.413Z",
+        "calls": 71
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-c-measure-project-restored-20261214132232726.json",
+        "sha256": "43442e2395fafc6e32af1043df869c3f4c329287e3afc4d03282dceb7f7d0050",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:22:32.726Z",
+        "calls": 41
       },
       {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-changes-20261213090712466.json",
@@ -3392,6 +3528,14 @@
         "calls": 11
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-measure-project-scan-20261214132152301.json",
+        "sha256": "4168b6f673b85dcfafb7091e8109558894284645ad941f67340e74d8fe6a0da5",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:21:52.301Z",
+        "calls": 3
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-number-field-restored-20261214004333945.json",
         "sha256": "beb1455f98175d444046b02ae3256d958d4507d3224ded6d0d7713ced6c1c418",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -3438,6 +3582,14 @@
         "feature": "capabilities-validation",
         "recordedAt": "2026-12-14T00:01:27.234Z",
         "calls": 9
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-policy-inventory-20261214130257632.json",
+        "sha256": "ba57fec5b8ecaf658f6f819cfd2c7c305b9d096e853cfcc5b02e419452657bc0",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:02:57.632Z",
+        "calls": 5
       },
       {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-private-report-restored-20261214031207355.json",
@@ -4408,6 +4560,22 @@
         "calls": 1
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214124350269.json",
+        "sha256": "c88420379f561d9a9010c31798a6ae9713bcadc2436186b18385fe0d0a476f80",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:43:50.269Z",
+        "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-check-20261214143441351.json",
+        "sha256": "00a021a63fd6ebedb81f02298c01c47c24e3a0cc03accac50a2fe30102d4b4af",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:34:41.351Z",
+        "calls": 1
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-settings-preflight-20261213213125289.json",
         "sha256": "586a35cf999e874f0f07284a2a93fc9256e70ea33e2833ccda569f62514f93cb",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -4870,6 +5038,222 @@
         "feature": "capabilities-validation",
         "recordedAt": "2026-12-14T11:42:05.810Z",
         "calls": 133
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-20261214124419811.json",
+        "sha256": "2391e6ef58fc60187dd3d3f99b908e2c36a7d2adefc5802b7e3d14944f32d38d",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation-incomplete",
+        "recordedAt": "2026-12-14T12:44:19.811Z",
+        "calls": 417
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-20261214124834877.json",
+        "sha256": "823eca2f1d80c56c4b6d5d72413403ac916d0771241d8d2c591c2b68cf03e1d5",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:48:34.877Z",
+        "calls": 801
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130050577.json",
+        "sha256": "a80fa9ed1574043fae16577af5dfe249431aec043ef597c4cd37b37ff509f10a",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation-incomplete",
+        "recordedAt": "2026-12-14T13:00:50.577Z",
+        "calls": 171
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130349154.json",
+        "sha256": "bd20230927ff799f50df34b6014c9e4beebb76b341e59f48052d54cd818af897",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:03:49.154Z",
+        "calls": 474
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-approved-20261214132032650.json",
+        "sha256": "e0caa850f97ed94838de59e9ac9cdc76039453f01b36e4f34c88373e4961947f",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:20:32.650Z",
+        "calls": 43
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-core-entries-20261214125323375.json",
+        "sha256": "39226a45ca615a5237f28cf1fc4a401efec583eebfbe34daa3fff639dd777076",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:53:23.375Z",
+        "calls": 602
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214134843391.json",
+        "sha256": "d796b5b75cc19d88faa2bc8e3f9f76a9069f621a8eee431eb88b0e2c99a88e2a",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation-incomplete",
+        "recordedAt": "2026-12-14T13:48:43.391Z",
+        "calls": 166
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214135349985.json",
+        "sha256": "227ce65c225d6f279601c609ee4c788be4945ad67e50d0b224439b225a9814a1",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation-incomplete",
+        "recordedAt": "2026-12-14T13:53:49.985Z",
+        "calls": 113
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214135838805.json",
+        "sha256": "d55981173659d07afc95577e33c104a136098efd266cec87271e66063136ec3b",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation-incomplete",
+        "recordedAt": "2026-12-14T13:58:38.805Z",
+        "calls": 162
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214140429695.json",
+        "sha256": "694c4c70425eb355283b4dd929be118f861443379765ec2645c6a97f9e9bedd7",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:04:29.695Z",
+        "calls": 257
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entities-20261214132428673.json",
+        "sha256": "c7779e6f11ad35526d44e172076760e6dfc42d03e549ce390282709c1a866b23",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation-incomplete",
+        "recordedAt": "2026-12-14T13:24:28.673Z",
+        "calls": 299
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entities-20261214132740174.json",
+        "sha256": "998eaa41098507660dd8f1637327b68e41abc89f5c7b731a2f73af808879df61",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:27:40.174Z",
+        "calls": 550
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214133204774.json",
+        "sha256": "d14d6efb95a0a0aae70a3b5aa1bb312cba3807168693b3e0f7c050d49f4be260",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation-incomplete",
+        "recordedAt": "2026-12-14T13:32:04.774Z",
+        "calls": 451
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214134131614.json",
+        "sha256": "14a069c294a3abd955eea67e9ee46d8605511ec44d7d15f4fbc97e8035d1f71c",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:41:31.614Z",
+        "calls": 602
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-checkbox-20261214143010011.json",
+        "sha256": "ceb67fa6f27e729a418a5d5c7cdcfbbbc3e4e9ee93e9eb6f6f9b2294954af71b",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:30:10.011Z",
+        "calls": 599
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-link-20261214141914611.json",
+        "sha256": "f481eb0c6284aee5e398b4449932a5498300ca8696b9447ab3002f93d45a5b99",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:19:14.611Z",
+        "calls": 534
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-multiple-20261214142631663.json",
+        "sha256": "b0c6cc2cffe8c1e493b1e7e20f37757034b626a4ced7912cb50b340945fb0ccc",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:26:31.663Z",
+        "calls": 534
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-number-20261214141537617.json",
+        "sha256": "c2dbdbd848a9c5e7b16fe8f1d1599db849f905f6df5b3adc1f4cb23f591abb7a",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:15:37.617Z",
+        "calls": 533
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-single-20261214142253755.json",
+        "sha256": "cc95f1b8df5f6a0030cdcd639c38091cbb940ea2e14b2a1e6dc5905d3a314f67",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:22:53.755Z",
+        "calls": 534
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-txt-20261214141159725.json",
+        "sha256": "672eef4e82299cc682028494bc2426b81a07241d11523b09783336b530bb8869",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:11:59.725Z",
+        "calls": 534
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-fields-20261214130658089.json",
+        "sha256": "d8824e1ad3c27924cbdd054712a8dfd764ba2aa6527e4baa12cfd3746159991a",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:06:58.089Z",
+        "calls": 313
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-finance-20261214125920150.json",
+        "sha256": "42cb2b790a977910f4ee7fc0d3f192a73fe85619d5052d594707c0930da2a8aa",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T12:59:20.150Z",
+        "calls": 278
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-hooks-20261214130856198.json",
+        "sha256": "babfead107157ec13a8692916853366f20a39f79d6470a094a28d18945561aaa",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:08:56.198Z",
+        "calls": 135
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-managed-20261214131834847.json",
+        "sha256": "68fa5024e698b4171d77e511dd519eab263c1a5878c0f2e89f8dea74982927a7",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:18:34.847Z",
+        "calls": 259
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-reports-20261214132048580.json",
+        "sha256": "258418e70ebb853060f0d312aa7da41cc8295d871b24fd6166a32154c909c21c",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation-incomplete",
+        "recordedAt": "2026-12-14T13:20:48.580Z",
+        "calls": 127
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-reports-20261214132343910.json",
+        "sha256": "e8ec3f6d9d938ee556d4bf9e4ed56e281fe75b3c1e0229568d7487bd63352c31",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T13:23:43.910Z",
+        "calls": 133
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-team-projects-20261214143509436.json",
+        "sha256": "b4b38cc6c9e23e97e9c5d50a695854c074cd5528c2115bc88db37d7f50d76555",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-14T14:35:09.436Z",
+        "calls": 65
       },
       {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-hourly-project-view-20261214050350865.json",
