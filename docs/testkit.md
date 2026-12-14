@@ -108,6 +108,9 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
 A query requiring absent data, an ambiguous case comparison, repeated scalar
 parameters, multiple tags, hydration or an unmodeled sort returns an unknown response.
 An unknown local response uses HTTP 501 and does not consume the simulated request budget.
+For example, a successful basic project GET does not establish the hydrated response.
+The emulator declines unsupported detail query options. It also leaves linked records
+intact when it cannot model the effects of deleting a parent, such as a task with saved time.
 For more than ten running timers, pass an explicit page size. The [schema and
 description](../spec/corrected/clockify.corrected.openapi.yaml#L9540) disagree on the default.
 

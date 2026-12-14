@@ -125,10 +125,21 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
     if (projects && current && !present(current)) return;
-    if (verb === "delete" && current) return () => {
-        view.write(table, id, null);
-        return projects ? present(current) : current;
-    };
+    if (verb === "delete" && current) {
+        // A permission result does not establish what becomes of children
+        // after deletion. Neither erase them nor leave a broken reference.
+        if (projects && state.tasks.some(task => task.projectId === id)) return;
+        if (projects || tasks) {
+            const field = projects ? "projectId" : "taskId";
+            if ([state.entries, state.assignments, state.expenses].some(rows => rows.some(row => row[field] === id))) return;
+        }
+        if (table === "clients" && [state.projects, state.invoices].some(rows => rows.some(row => row.clientId === id))) return;
+        if (table === "tags" && state.entries.some(row => row.tagIds?.includes(id))) return;
+        return () => {
+            view.write(table, id, null);
+            return projects ? present(current) : current;
+        };
+    }
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
     if (projects && !current && role === "owner") fields.push("billable");
@@ -339,6 +350,10 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     const [table, verb] = action.split(".");
     const { body = {}, query = {} } = request;
     const { state, hooks, workspace } = ctx;
+    // A plain read does not establish hydration, pagination of embedded
+    // collections or alternative duration formats.
+    if (verb === "get" && ["projects", "tasks", "timeEntries", "clients", "tags"].includes(table) &&
+        Object.keys(query).length) return;
     function page(rows, zeroBased = false) {
         const offset = Number(query.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
         const size = Math.min(200, Number(query["page-size"] ?? query.pageSize ?? query.size ?? 50));

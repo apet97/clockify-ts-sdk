@@ -445,3 +445,31 @@ test("a local caller can identify itself on either transport without a permissio
     e.state.users.find(row => row.id === member.userId).status = "INACTIVE";
     assert.equal((await member.fetch("/user")).status, 501);
 });
+
+test("deleting an occupied task or project cannot strand a saved minute", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const project = await json(submit(e, "/projects", { name: "Scope", isPublic: true }), 201);
+    const path = "/projects/" + project.id;
+    const task = await json(submit(e, path + "/tasks", { name: "Write" }), 201);
+    const target = path + "/tasks/" + task.id;
+    const entry = await json(submit(e, "/time-entries", { ...minute, projectId: project.id, taskId: task.id }), 201);
+    await json(submit(e, target, { name: task.name, status: "DONE" }, "PUT"), 200);
+    assert.equal((await submit(e, target, undefined, "DELETE")).status, 501);
+    assert.equal((await json(get(e, "/time-entries/" + entry.id), 200)).taskId, task.id);
+    await json(submit(e, path, { name: project.name, isPublic: true, archived: true }, "PUT"), 200);
+    assert.equal((await submit(e, path, undefined, "DELETE")).status, 501);
+    assert.ok(e.state.projects.some(row => row.id === project.id));
+    assert.ok(e.state.tasks.some(row => row.id === task.id && row.projectId === project.id));
+    assert.ok(e.state.entries.some(row => row.id === entry.id && row.taskId === task.id));
+});
+
+test("unmodeled detail options never consume the caller's allowance for plain reads", async () => {
+    const e = createClockifyEmulator({ rateLimit: { limit: 2, windowMs: 1000 } });
+    const entry = "/time-entries/" + e.fixtures.entries.own.id;
+    const project = "/projects/" + e.fixtures.projects.public.id;
+    for (const query of [entry + "?hydrated=true", entry + "?consider-duration-format=true",
+        project + "?hydrated=true", project + "?expense-limit=3"]) assert.equal((await get(e, query)).status, 501);
+    assert.equal((await get(e, entry)).status, 200);
+    assert.equal((await get(e, project)).status, 200);
+    assert.equal((await get(e, entry)).status, 429);
+});
