@@ -9,6 +9,7 @@ import {
 } from "../updates.js";
 
 import { checkEntity, identifier } from "./capability-entity.js";
+import { completeDetail } from "./complete-detail.js";
 import type { UnbrandedNumber, UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
 import type { MinorUnits } from "./domain-money.js";
@@ -168,9 +169,19 @@ export function validateChange(change: WorkspaceChange): void {
 /** Parse JSON changes before selecting a route or reading a workspace. Each entry uses the SDK plan validator. */
 export function parseWorkspaceChanges(value: unknown): readonly WorkspaceChange[] {
     if (!Array.isArray(value)) throw new TypeError("Expected a list of workspace changes.");
-    const changes: readonly WorkspaceChange[] = snapshotJson(value);
+    // A confirmation or a file formatter can reorder object fields. Preserve
+    // the batch and array order, but give the changed-field list a stable order.
+    const changes: readonly WorkspaceChange[] = snapshotJson(value, true);
     for (const change of changes) validateChange(change);
     return changes;
+}
+
+/** Return the old writable values in the same field names as a proposed patch.
+ * Omit unrelated fields, server metadata and values the SDK cannot project safely. */
+export function previousPlanValues(item: ChangeDiff & { change: WorkspaceChange }): Json {
+    if (!item.before || item.kind !== "update") return {};
+    const resource = item.change.action.split(".")[0] as keyof Resources;
+    return resources[resource].update.previous(item.before, item.changed);
 }
 
 /** Prepare one request using local validation and, for an update or deletion, a single scoped read. */
@@ -181,7 +192,7 @@ export async function changeDiff(client: ClockifyApiClient, workspaceId: string,
         return { kind: "create", before: null, request, changed: Object.keys(request.body!) };
     }
     const path = request.path!;
-    const before: unknown = await callOperation(client, resource.read, { workspaceId, path });
+    const before = await completeDetail<unknown>(callOperation(client, resource.read, { workspaceId, path }));
     if (!isRecord(before) || before.id !== path[resource.id]
         || (resource.id === "taskId" && before.projectId !== path.projectId)
         || ((resource.id !== "taskId" || "workspaceId" in before) && before.workspaceId !== workspaceId)) {

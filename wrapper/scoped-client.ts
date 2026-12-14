@@ -4,6 +4,7 @@ import { ensureClient as ensureClientHelper, ensureProject as ensureProjectHelpe
 import type { NamedIntents, WorkIntents, WorkspaceContext } from "./intents.js";
 import { expandedSettings, transportConflict, type LookupContext } from "./internal/capability-result.js";
 import { createChangeFeed } from "./internal/change-feed.js";
+import { completeDetail } from "./internal/complete-detail.js";
 import { ensureNamed } from "./internal/intent-ensure.js";
 import { IntentRefusedError } from "./internal/intent-guard.js";
 import { nameKey } from "./internal/name-key.js";
@@ -149,7 +150,7 @@ export class Workspace {
             (this.credentialActor !== undefined && this.credentialActor !== this.context.userId)) {
             throw new MutationPlanError("scope", "Use the intended caller's client to refresh settings.");
         }
-        const workspace = await this.workspaces.get();
+        const workspace = await completeDetail(this.workspaces.get());
         if (workspace.id !== this.workspaceId || !workspace.featureSubscriptionType || !workspace.workspaceSettings) {
             throw new Error("Workspace settings or plan could not be confirmed.");
         }
