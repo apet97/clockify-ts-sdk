@@ -131,7 +131,9 @@ export function volatileStorage(): ChangeStorage {
     let floor = 0;
     return {
         load() {
-            return Promise.resolve({ revision, cursor, records: [...records.values()] });
+            // A later insert can precede an existing row in the SQLite mirror.
+            const ordered = [...records.keys()].sort().map((key) => records.get(key)!);
+            return Promise.resolve({ revision, cursor, records: ordered });
         },
         read(_workspaceId, after, limit) {
             checkPosition(after, cursor, floor);

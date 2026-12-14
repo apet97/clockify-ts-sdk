@@ -31,6 +31,29 @@ function database() {
 }
 
 describe("durable change history", () => {
+    it("returns the same ordered mirror from memory and SQLite after later creations and removals", async () => {
+        const { ws, mock, storage } = await setup();
+        const memory = ws.changes();
+        const durable = ws.changes({ storage });
+        const compare = async () => {
+            await memory.reconcile();
+            await durable.reconcile();
+            const a = await memory.snapshot();
+            const b = await durable.snapshot();
+            expect(a.records).toEqual(b.records);
+            expect(a.cursor?.sequence).toBe(b.cursor?.sequence);
+            expect(a.revision).toBe(b.revision);
+        };
+        await compare();
+        const added = await ws.tags.create({ name: "Later tag" });
+        await compare();
+        await ws.tags.delete({ tagId: added.id });
+        mock.state.tags.reverse();
+        await compare();
+        await memory.close();
+        await durable.close();
+    });
+
     it.each([{ returnArrays: true }, { readBigInts: true }, { returnArrays: true, readBigInts: true }])(
         "replays changes without altering the connection's query format %j", async (options) => {
             const { ws } = await setup();
@@ -192,6 +215,27 @@ describe("durable change history", () => {
         const rest = await collect(replay);
         expect(rest.at(-1)!.cursor).toEqual(first.cursor);
         expect(rest.length).toBe(first.total - 1);
+        await writer.close();
+    });
+
+    it.each(["replay", "once"] as const)("keeps damage beyond a %s reader's fixed head out of the last page", async (mode) => {
+        const { ws, mock, storage, db } = await setup({ seed: {
+            tags: Array.from({ length: 120 }, (_, i) => ({ name: `tag${i}` })),
+        } });
+        const writer = ws.changes({ storage });
+        const first = await writer.reconcile();
+        const reader = ws.changes({ storage, mode });
+        expect((await reader.next()).done).toBe(false);
+        mock.state.tags.pop();
+        const later = await writer.reconcile();
+        expect(later.cursor.sequence).toBe(first.cursor.sequence + 1);
+        db.prepare("UPDATE clockify_change_log SET event = '{}' WHERE stream = ? AND sequence = ?")
+            .run(later.cursor.stream, later.cursor.sequence);
+        const rest = await collect(reader);
+        expect(rest.at(-1)?.cursor).toEqual(first.cursor);
+        expect(rest).toHaveLength(first.total - 1);
+        const next = ws.changes({ storage, after: first.cursor, mode: "replay" });
+        await expect(next.next()).rejects.toMatchObject({ name: "ChangeCursorError", reason: "gap" });
         await writer.close();
     });
 

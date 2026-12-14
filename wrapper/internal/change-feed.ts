@@ -169,8 +169,11 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
             if (mode === "follow" && ((!reconciled && caughtUp) || performance.now() >= due)) await enqueue();
             controller.signal.throwIfAborted();
             const observed = version;
-            const stored = await storage.read(workspaceId, position, readSize);
-            const page = checkedPage(workspaceId, position, readSize, stored, previousPageEnd);
+            // A later publication belongs to the next run. Even reading it
+            // here would make this last page depend on a future event.
+            const limit = through ? Math.min(readSize, through.sequence - (position?.sequence ?? 0)) : readSize;
+            const stored = await storage.read(workspaceId, position, limit);
+            const page = checkedPage(workspaceId, position, limit, stored, previousPageEnd);
             backlog ??= page.head?.sequence ?? 0;
             if (mode === "replay" && through === undefined) through = page.head;
             if (through) checkPosition(through, page.head);

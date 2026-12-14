@@ -116,6 +116,35 @@ describe("the workspace change stream", () => {
         expect(await receiver.receive(request)).toMatchObject({ status: 500 });
     });
 
+    it("recovers a tag created after its page in the initial reconciliation despite duplicate deliveries", async () => {
+        const started = barrier();
+        const release = barrier();
+        const { ws, storage } = await setup({}, async (input, init) => {
+            const request = new Request(input, init);
+            const response = await fetch(request);
+            if (request.method === "GET" && request.url.includes("/tags?")) {
+                started.release();
+                await release.open;
+            }
+            return response;
+        });
+        const feed = ws.changes({ storage });
+        const receiver = feed.webhooks({ expectedToken: token });
+        const initial = feed.reconcile();
+        await started.open;
+        const tag = await ws.tags.create({ name: "Created mid-scan" });
+        const hint = message("NEW_TAG", { id: tag.id, name: "Stale value" });
+        const deliveries = Promise.all([receiver.receive(hint), receiver.receive(hint)]);
+        release.release();
+        const { cursor } = await initial;
+        expect((await deliveries).map((r) => r.status)).toEqual([200, 200]);
+        await feed.close();
+        expect(await collect(ws.changes({ storage, mode: "replay", after: cursor }))).toMatchObject([{
+            type: "created", kind: "tags", id: tag.id, source: "webhook", after: { name: tag.name },
+            cursor: { stream: cursor.stream, sequence: cursor.sequence + 1 },
+        }]);
+    });
+
     it("observes a second delivery racing the first page, without publishing duplicate or stale payloads", async () => {
         const started = barrier();
         const release = barrier();

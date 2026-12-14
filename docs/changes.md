@@ -39,6 +39,8 @@ One successful refresh commits all its changes at the same `revision`. The feed 
 
 An unchanged read produces no event and leaves the revision and sequence untouched. A rename from A to B and back to A produces two changes if both transitions are observed. If the intermediate value was never read, there is nothing to emit.
 
+Both built-in stores return snapshot records in `kind/id` order. A newly created tag appears with the other tags in the snapshot, even if its event is last in the log.
+
 ## Resume with SQLite
 
 Supply a private, stable scope name for this credential and visibility boundary. The store separates workspace IDs within a scope. Use a different scope for a different role, principal or visibility policy. The previous log can contain data the new reader may no longer be allowed to see. Scope names are stored in plaintext. Never use credentials as scope names.
@@ -79,6 +81,8 @@ To bootstrap an index from current state, call `await feed.reconcile()` followed
 | `once` | Run a full reconciliation, deliver through its committed cursor and finish. Suitable for scheduled jobs. |
 | `replay` | Read through the local head seen on the first pull, then finish. Requires storage and makes no Clockify requests. |
 
+Suppose replay starts with sequence 103 at the head and a writer commits 104 while you process the first page. This replay stops at 103. Pass its last cursor in `after` to a new reader on the same store to pick up 104.
+
 Attach the receiver to the same feed that your application reads. Configure the webhook in Clockify and route requests for just this workspace to that receiver. The SDK does not register subscriptions for you.
 
 ```ts
@@ -101,6 +105,8 @@ try {
 The receiver checks the webhook token and bounds the body size. Use a dedicated token and route for each workspace. Some event shapes omit the workspace ID. A conflicting ID on a recognized event fails the refresh. The receiver uses [the same scopes as sync](./sync.md#receive-updates). It never builds a request path directly from a delivery ID or copies delivery fields into the mirror. Unknown events have no immediate effect. A delayed delete can result in an update if the API returns a newer value.
 
 A successful response for a recognized event waits for the refresh to finish. Duplicate hints can cause more reads. Hints that arrive during an active read trigger another scan. A failed refresh returns HTTP 500 and can be retried. Keep the periodic scan enabled to repair missed or failed deliveries.
+
+For example, two `NEW_TAG` deliveries may arrive after the initial scan has read the tag list. If the tag is visible on the next read, the feed emits a single `created` change with source `webhook`. Its name comes from the fresh list, even if the delivery still contains an earlier name.
 
 When a task or time entry disappears from one parent, the feed checks the other visible parents before publishing a removal. A move keeps the same ID and produces one update. If two parents still list conflicting copies, the refresh fails and leaves the previous cursor and mirror intact. An empty page marked `Last-Page: false` also aborts the refresh.
 

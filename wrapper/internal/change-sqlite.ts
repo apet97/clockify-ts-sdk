@@ -91,9 +91,9 @@ export function createSQLiteChangeStore(db: DatabaseSync, scope: string): SQLite
                 return { head: cursor, rows: cursor ? page.all(cursor.stream, start?.sequence ?? 0, limit) : [] };
             }));
             const changes = rows.map(({ sequence, event }) => {
-                const change = JSON.parse(String(event)) as RecordChange;
-                if (change.cursor.sequence !== sequence) throw new ChangeCursorError("gap");
-                return change;
+                const change = JSON.parse(String(event)) as { cursor?: ChangeCursor } | null;
+                if (change?.cursor?.sequence !== sequence) throw new ChangeCursorError("gap");
+                return change as RecordChange;
             });
             return checkedPage(workspaceId, start, limit, { head, changes });
         },
