@@ -12,7 +12,7 @@ import { journalFor, type PlanJournal } from "./internal/plan-journal.js";
 import { regionName } from "./internal/routing.js";
 import { warnOnce } from "./internal/warn-once.js";
 import { workIntents } from "./internal/work-intents.js";
-import { iterAll, type IterOptions } from "./iter.js";
+import { iterAll, type IterOptions, readCompleteRecord } from "./iter.js";
 import { MutationPlanError, type ApplyOptions, type ApplyResult, type WorkspaceChange, type WorkspacePlan } from "./plan.js";
 import type { ApprovalsClient } from "./src/api/resources/approvals/client/Client.js";
 import type { AuditLogReportClient } from "./src/api/resources/auditLogReport/client/Client.js";
@@ -149,7 +149,7 @@ export class Workspace {
             (this.credentialActor !== undefined && this.credentialActor !== this.context.userId)) {
             throw new MutationPlanError("scope", "Use the intended caller's client to refresh settings.");
         }
-        const workspace = await this.workspaces.get();
+        const workspace = await readCompleteRecord(this.workspaces.get());
         if (workspace.id !== this.workspaceId || !workspace.featureSubscriptionType || !workspace.workspaceSettings) {
             throw new Error("Workspace settings or plan could not be confirmed.");
         }
@@ -200,7 +200,8 @@ export class Workspace {
 
     /** Compute a serializable workspace diff. No mutations are sent. */
     async plan(changes: readonly WorkspaceChange[]): Promise<WorkspacePlan> {
-        const snapshot = snapshotJson(changes);
+        // Match the field order used by JSON consumers before deriving the diff and its ID.
+        const snapshot = snapshotJson(changes, true);
         const { buildPlan } = await import("./internal/plan-engine.js");
         return buildPlan(this, this.client, this.writeContext(), snapshot);
     }

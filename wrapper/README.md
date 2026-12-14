@@ -1158,7 +1158,22 @@ console.log(stopped.running ? `stopped ${stopped.entry.id}` : "no timer was runn
 
 ## Workspace capabilities
 
-Pass the known credential role to `withSettings` for one workspace read. Then check an action or take a snapshot locally.
+Use the same caller lookup as the CLI and MCP server to check an action. It reads
+your identity, the workspace and a filtered list of roles with your client.
+
+```ts
+import { loadWorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
+
+const { context, roles } = await loadWorkspaceCaller(client, workspaceId);
+const caller = client.workspace(workspaceId).withContext(context);
+console.log(roles, caller.can("projects.create"));
+```
+
+If the role list is hidden, incomplete or outside the recorded role combinations,
+the SDK leaves the role unknown. The plan can still rule out an unavailable feature.
+
+If you already know the credential role, pass it to `withSettings` for one workspace read.
+Then check an action or take a snapshot locally.
 
 ```ts
 const ws = await client.workspace(workspaceId).withSettings("member");

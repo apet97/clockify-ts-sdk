@@ -8,6 +8,7 @@ import type { WebhookDelivery } from "../webhooks.js";
 
 import { isRecord } from "./is-record.js";
 import { canonical } from "./plan-digest.js";
+import { pageMetadata } from "./response-page.js";
 import { recordKey } from "./sync-storage.js";
 
 export interface RefreshScope {
@@ -48,12 +49,11 @@ type List = (request: PaginatedRequest) => HttpResponsePromise<readonly unknown[
 // A partial response may contain well-formed JSON or even a complete
 // record. Treat absence as removal only after a full representation.
 function checkComplete(kind: SyncKind, response: RawResponse) {
-    const last = response.headers.get("Last-Page")?.trim().toLowerCase();
-    if (response.status !== 200 || response.headers.has("Content-Range") ||
-        (last !== undefined && last !== "true" && (kind === "workspace" || last !== "false"))) {
+    const { partial, lastPageHeader } = pageMetadata(response);
+    if (partial || (kind === "workspace" && lastPageHeader === false)) {
         throw new RangeError("Incomplete " + kind + " response.");
     }
-    return last;
+    return lastPageHeader;
 }
 
 // An ordinary iterator may stop at an empty page. A mirror would treat every
@@ -63,7 +63,7 @@ function checkedListPage(kind: SyncKind, list: List, page: PaginatedRequest) {
         const { data, rawResponse } = response;
         const last = checkComplete(kind, rawResponse);
         if (!Array.isArray(data)) throw new TypeError("Invalid " + kind + " list.");
-        if ((last === "false" && data.length === 0) ||
+        if ((last === false && data.length === 0) ||
             (page["page-size"] !== undefined && data.length > page["page-size"])) {
             throw new RangeError(`Incomplete ${kind} scan at page ${page.page ?? 1}.`);
         }

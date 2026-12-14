@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
-import { readWorkspaceAccess } from "../src/role-access.js";
+import { readWorkspaceAccess } from "../src/workspace-diagnostics.js";
 
 import { connectServer, envelope } from "./harness.js";
 

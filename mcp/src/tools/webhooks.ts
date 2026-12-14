@@ -145,7 +145,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         {
             title: "Create a webhook subscription",
             description:
-                "Admins only. Subscribe a URL to a Clockify event. URL must be HTTPS and is rejected pre-flight if it points at a loopback, private, link-local, CGNAT, or cloud-metadata host.",
+                "Admins only. Subscribe a public HTTPS URL. Loopback, private, link-local, CGNAT and cloud metadata hosts are blocked.",
             inputSchema: {
                 name: z
                     .string()

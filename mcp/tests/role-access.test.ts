@@ -128,6 +128,7 @@ function roleContext(seed: Seed = {}) {
 type Envelope = {
     ok: boolean;
     error?: { code: string; message: string; status?: number };
+    clarification?: { field: string; question: string; candidates: Array<{ id: string; name?: string }> };
     recovery?: { hint: string; tool?: string; args?: Record<string, unknown>; retryable?: boolean };
     warnings?: Array<{ code?: string; message: string }>;
     next?: Array<{ tool: string; args?: Record<string, unknown> }>;
@@ -167,7 +168,7 @@ describe("task names when the role cannot list tasks", () => {
         expect(calls).toContain("projects.list?hydrated");
     });
 
-    it("finds the task in the user's own entries on the project when no project read carries tasks", async () => {
+    it("suggests a task from the user's own entries but needs an explicit ID before logging", async () => {
         const { ctx, created } = roleContext({
             taskList: "closed",
             projectWithTasks: "closed",
@@ -177,7 +178,41 @@ describe("task names when the role cannot list tasks", () => {
         const result = envelope(await log(ctx, { ...hour, project_id: PROJECT.id, task: "design" }));
 
         expect(result.ok).toBe(true);
+        expect(result.clarification).toMatchObject({
+            field: "task", question: expect.stringContaining("task_id"),
+            candidates: [{ id: TASK.id, name: TASK.name }],
+        });
+        expect(created).toEqual([]);
+        const confirmed = envelope(await log(ctx, { ...hour, project_id: PROJECT.id, task_id: TASK.id }));
+        expect(confirmed.ok).toBe(true);
         expect(created[0]).toMatchObject({ taskId: TASK.id });
+    });
+
+    it("never suggests historical tasks with contradictory workspace, user or parent IDs", async () => {
+        const entry = { workspaceId: WS, userId: ME.id, projectId: PROJECT.id, taskId: TASK.id, task: TASK };
+        const { ctx, created } = roleContext({
+            taskList: "closed", projectWithTasks: "closed",
+            ownEntries: [
+                { ...entry, workspaceId: "wrong" },
+                { ...entry, userId: OTHER.id },
+                { ...entry, projectId: "wrong" },
+                { ...entry, taskId: "wrong" },
+                { ...entry, task: { ...TASK, projectId: "wrong" } },
+            ],
+        });
+        const result = envelope(await log(ctx, { ...hour, project_id: PROJECT.id, task: TASK.name }));
+        expect(result.error?.code).toBe("role_access_restricted");
+        expect(result.clarification).toBeUndefined();
+        expect(created).toEqual([]);
+    });
+
+    it("preserves a failed project read without treating the failure as a permission or history answer", async () => {
+        const { ctx, calls, created } = roleContext({ taskList: "closed" });
+        Object.assign(ctx.client.projects, { get: async () => { throw new ClockifyApiError({ statusCode: 500 }); } });
+        const result = envelope(await log(ctx, { ...hour, project_id: PROJECT.id, task: TASK.name }));
+        expect(result.error?.code).toBe("clockify_upstream_error");
+        expect(calls).not.toContain("timeEntries.listForUser");
+        expect(created).toEqual([]);
     });
 
     it("returns role_access_restricted with the setting, its place, who can change it and the routes tried when every route is closed", async () => {
@@ -221,6 +256,19 @@ describe("task names when the role cannot list tasks", () => {
 });
 
 describe("work package when the role cannot list tasks", () => {
+    it("asks which task ID to reuse when only history mentions the name", async () => {
+        const { ctx, calls } = roleContext({
+            taskList: "closed", projectWithTasks: "closed",
+            ownEntries: [{ projectId: PROJECT.id, taskId: TASK.id, task: TASK }],
+        });
+        const args = { project_id: PROJECT.id, task: TASK.name };
+        const result = envelope(await runWorkflow("clockify_create_work_package", args, () => createWorkPackage(ctx, args)));
+        expect(result.clarification).toMatchObject({
+            field: "task", question: expect.stringContaining("task_id"), candidates: [{ id: TASK.id }],
+        });
+        expect(calls).not.toContain("tasks.create");
+    });
+
     it("reuses the task it finds through the project", async () => {
         const { ctx, calls } = roleContext({ taskList: "closed" });
 
@@ -234,7 +282,7 @@ describe("work package when the role cannot list tasks", () => {
     });
 
     it("reports role_access_restricted when it can neither look the task up nor create it because the name is taken", async () => {
-        const { ctx } = roleContext({ taskList: "closed", projectWithTasks: "closed", duplicateTask: true });
+        const { ctx, calls } = roleContext({ taskList: "closed", projectWithTasks: "closed", duplicateTask: true });
 
         const result = envelope(
             await runWorkflow("clockify_create_work_package", {}, () => createWorkPackage(ctx, { project_id: PROJECT.id, task: "Design" })),
@@ -242,6 +290,7 @@ describe("work package when the role cannot list tasks", () => {
 
         expect(result.ok).toBe(false);
         expect(result.error?.code).toBe("role_access_restricted");
+        expect(calls).not.toContain("tasks.create");
     });
 });
 
@@ -492,6 +541,16 @@ describe("a task named without its project", () => {
         const result = envelope(await runWorkflow("clockify_log_work", {}, () => logWork(ctx, { task: "Design", ...hour })));
 
         expect(result.error?.code).toBe("not_found");
+        expect(created).toEqual([]);
+    });
+
+    it("requires the project when one active project omitted its task list", async () => {
+        const { ctx, created } = roleContext({
+            hydratedProjects: [{ ...PROJECT, tasks: [TASK] }, { id: "other", name: "Private launch" }],
+        });
+        const result = envelope(await log(ctx, { task: TASK.name, ...hour }));
+        expect(result.error?.code).toBe("invalid_request");
+        expect(result.recovery?.hint).toContain("project_id");
         expect(created).toEqual([]);
     });
 });

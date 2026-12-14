@@ -200,6 +200,11 @@ describe("resolveUserRef", () => {
             );
         }
     });
+    it("distinguishes an explicit 24-hex name from a missing ID with the same spelling", async () => {
+        const options = { verb: "assign", meUserId: "me", listUsers: async () => [{ id: HEX2, name: HEX }], trustIds: false };
+        expect(await resolveUserRef({ id: HEX }, options)).toMatchObject({ ok: false });
+        expect(await resolveUserRef({ name: HEX }, options)).toMatchObject({ ok: true, userId: HEX2 });
+    });
 });
 
 const countingList = (items: Array<{ id: string; name: string }>) => {
@@ -260,6 +265,13 @@ describe("resolveUserRefs", () => {
         const result = await resolveUserRefs([HEX2], { verb: "assign", meUserId: "admin-1", listUsers: list, verifyIds: true });
         expect(listed.n).toBe(1);
         expect(result.ok).toBe(false);
+    });
+
+    it("does not substitute namesakes for missing user or group IDs in a verified list", async () => {
+        const list = async () => [{ id: HEX2, name: HEX }];
+        expect(await resolveUserRefs(["me", HEX], { verb: "assign", meUserId: "admin", listUsers: list, verifyIds: true }))
+            .toMatchObject({ ok: false });
+        expect(await resolveGroupRefs([HEX], { verb: "assign", listGroups: list })).toMatchObject({ ok: false });
     });
 });
 

@@ -1,3 +1,4 @@
+import { pageMetadata } from "./internal/response-page.js";
 import type { UserDtoV1 } from "./src/api/types/UserDtoV1.js";
 import type { ClockifyApiClient } from "./src/index.js";
 
@@ -16,10 +17,12 @@ export async function clockifyHealth(client: ClockifyApiClient): Promise<HealthC
         const { data, rawResponse } = await client.users.getCurrentUser().withRawResponse();
         const latencyMs = Date.now() - start;
         const dateHeader = rawResponse.headers.get("date");
+        const { partial, lastPageHeader } = pageMetadata(rawResponse);
+        const user = partial || lastPageHeader === false ? undefined : data;
         const result: HealthCheckResult = {
             ok: true,
-            userState: userStateOf(data),
-            user: data,
+            userState: userStateOf(user),
+            ...(user !== undefined && { user }),
             latencyMs,
         };
         if (dateHeader != null) {

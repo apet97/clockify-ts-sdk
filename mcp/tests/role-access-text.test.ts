@@ -5,9 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
-/** The tools whose routes Clockify answers with 403 to a Member, a Project manager and a Team manager. */
-const ADMIN_ONLY = [
-    "clockify_entity_changes_list",
+const FINANCIAL = [
     "clockify_invoice_client_work",
     "clockify_invoices_create",
     "clockify_invoices_delete",
@@ -23,8 +21,10 @@ const ADMIN_ONLY = [
     "clockify_invoices_payments_list",
     "clockify_invoices_update",
     "clockify_invoices_update_status",
+];
+const ADMIN_ONLY = [
+    "clockify_entity_changes_list",
     "clockify_setup_webhook",
-    "clockify_shared_reports_create",
     "clockify_webhooks_create",
     "clockify_webhooks_delete",
     "clockify_webhooks_delivery_diagnose",
@@ -68,6 +68,14 @@ describe("what the tool list tells a role before it calls anything", () => {
         expect(descriptions.get(name)).toMatch(/^Admins only\. /);
     });
 
+    it.each(FINANCIAL)("%s names the financial permission an additional role can grant", (name) => {
+        expect(descriptions.get(name)).toMatch(/^Requires invoice management access\. /);
+    });
+
+    it("explains the scope of private sharing without promising a public link", () => {
+        expect(descriptions.get("clockify_shared_reports_create")).toContain("Private sharing depends on rate visibility");
+    });
+
     it("marks no other tool that way", () => {
         const marked = [...descriptions].filter(([, description]) => description.startsWith("Admins only.")).map(([name]) => name);
         expect(marked.sort()).toEqual(ADMIN_ONLY);
@@ -97,8 +105,8 @@ describe("what the which-tool guide tells a role", () => {
         expect(guide).toContain('"submit my week for approval" -> clockify_review_week, then the clockify_approvals_submit step it offers');
     });
 
-    it("says that invoicing and webhooks are for owners and admins, and that creating may be closed to a role", () => {
-        expect(guide).toContain("clockify_invoice_client_work (owners and admins only;");
+    it("distinguishes invoice access from webhook administration and conditional creation", () => {
+        expect(guide).toContain("clockify_invoice_client_work (requires invoice management access,");
         expect(guide).toContain("clockify_setup_webhook (owners and admins only)");
         expect(guide).toContain("clockify_create_work_package (a workspace switch can close this to a role)");
     });

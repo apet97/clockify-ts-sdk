@@ -1,4 +1,5 @@
 import type { Capability, CapabilityEntity } from "../capabilities.js";
+import { readCompleteRecord } from "../iter.js";
 import type { PlannedChange, WorkspaceChange, ChangeDiff } from "../plan.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
@@ -89,7 +90,7 @@ function taskFacts(task: Record<string, unknown>): TaskFacts {
 
 async function readProject(ws: Workspace, projectId: string): Promise<ProjectFacts> {
     if (!looksLikeClockifyId(projectId) || projectId.trim() !== projectId) throw new TypeError("Invalid project ID.");
-    const project = await ws.projects.get({ projectId });
+    const project = await readCompleteRecord(ws.projects.get({ projectId }));
     if (project.id !== projectId || (project.workspaceId && project.workspaceId !== ws.workspaceId)) {
         throw new Error("Project does not match the requested scope.");
     }
@@ -97,7 +98,7 @@ async function readProject(ws: Workspace, projectId: string): Promise<ProjectFac
 }
 
 async function readTask(ws: Workspace, projectId: string, taskId: string): Promise<TaskFacts> {
-    const task = await ws.tasks.get({ projectId, taskId });
+    const task = await readCompleteRecord(ws.tasks.get({ projectId, taskId }));
     if (!isRecord(task) || task.id !== taskId || task.projectId !== projectId ||
         ("workspaceId" in task && task.workspaceId !== ws.workspaceId)) {
         throw new Error("Task scope could not be confirmed.");

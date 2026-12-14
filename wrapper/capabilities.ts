@@ -28,6 +28,8 @@ import type { OperationName } from "./operations.js";
 import type { ClockifyApi, SharedReportType } from "./requests.js";
 import { looksLikeClockifyId } from "./resolve.js";
 
+export { parseCapabilityEntity } from "./internal/capability-entity.js";
+
 /** Stable dotted SDK operation names, including the generated read and write methods. */
 export type Action = OperationName;
 export const capabilityActions: readonly Action[] = Object.freeze([...CAPABILITY_ACTIONS]);

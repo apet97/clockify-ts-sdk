@@ -245,9 +245,11 @@ describe("@apet97/clockify115-mcp", () => {
         expect(parsed.data.runningEntry).toBeNull();
         expect(parsed.next).toEqual(
             expect.arrayContaining([
-                expect.objectContaining({ tool: "clockify_create_work_package" }),
+                expect.objectContaining({ tool: "clockify_review_day" }),
+                expect.objectContaining({ tool: "clockify_start_work" }),
             ]),
         );
+        expect(parsed.next).not.toContainEqual(expect.objectContaining({ tool: "clockify_create_work_package" }));
     });
 
     it("clockify_status surfaces the CURRENT user's running timer via the self-scoped lookup", async () => {

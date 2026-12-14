@@ -13,7 +13,7 @@ import {
     requiredFieldsMessage,
     ROLE_SETTINGS,
     type RequiredField,
-} from "../../role-access.js";
+} from "../../workspace-diagnostics.js";
 import { findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
 
 import {

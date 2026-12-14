@@ -14,6 +14,8 @@ interface PageMeta {
 interface CollectPageOptions {
     pageSize?: number;
     maxPages?: number;
+    /** A verified name or ID lookup needs every item before it can authorize a write. */
+    requireComplete?: boolean;
 }
 
 export async function pageWithMeta<T>(
@@ -50,6 +52,9 @@ export async function collectPagedList<T>(
         ({ page }: { page: number }) => mapPage(fetchPage(page), pageItems), {},
         {
             pageSize, maxPages,
+            onPartialPage() {
+                if (opts.requireComplete) throw new Error("The reference list is incomplete. Check the workspace and retry the lookup.");
+            },
             onTruncated() {
                 throw new Error(`collectPagedList: maxPages (${maxPages}) was exhausted; refusing to return a partial result`);
             },

@@ -34,7 +34,7 @@ export function userRefHelpers(ctx: Context): UserRefHelpers {
                     "page-size": 200,
                     "include-roles": false,
                 }),
-            { pageSize: 200 },
+            { pageSize: 200, requireComplete: true },
         );
         return rows.map((r) => {
             const user = { id: r.id ?? "", name: r.name ?? "" };
@@ -59,7 +59,7 @@ export function listGroupRefs(ctx: Context): Promise<Array<{ id: string; name: s
                 page,
                 "page-size": 200,
             }),
-        { pageSize: 200 },
+        { pageSize: 200, requireComplete: true },
     ).then((rows) => rows.map((r) => ({ id: r.id ?? "", name: r.name ?? "" })));
 }
 

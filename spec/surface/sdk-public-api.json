@@ -216,7 +216,8 @@
       "KNOWN_PAGINATED_METHODS",
       "iterPages",
       "mapPage",
-      "readPage"
+      "readPage",
+      "readCompleteRecord"
     ],
     "./expense-list": [
       "listExpensesFiltered",
@@ -398,22 +399,30 @@
       "searchOperations"
     ],
     "./workspace-access": [
-      "readWorkspaceAccess"
+      "readWorkspaceAccess",
+      "loadWorkspaceCaller",
+      "measuredRole",
+      "readWorkspaceRoles"
     ],
     "./capabilities": [
       "capabilityActions",
       "canPerform",
-      "capabilitySnapshot"
+      "capabilitySnapshot",
+      "parseCapabilityEntity"
     ],
     "./intents": [
       "IntentRefusedError",
-      "IntentResolutionError"
+      "IntentResolutionError",
+      "readProjectTasks",
+      "resolveIntentRef"
     ],
     "./plan": [
       "MemoryPlanJournal",
       "MutationPlanError",
       "PlanJournalError",
-      "resolveMutation"
+      "resolveMutation",
+      "parseWorkspaceChanges",
+      "previousPlanValues"
     ],
     "./sync": [
       "createSync"
@@ -485,7 +494,8 @@
       "AuditLogAction"
     ],
     "./workspace-access": [
-      "WorkspaceAccess"
+      "WorkspaceAccess",
+      "WorkspaceCaller"
     ],
     "./capabilities": [
       "Action",
@@ -500,8 +510,10 @@
     "./intents": [
       "EnsureIntentReceipt",
       "IntentCandidate",
+      "IntentLookup",
       "IntentRef",
       "NamedIntents",
+      "ResolvedIntentRef",
       "ResolvedWork",
       "WorkIntents",
       "WorkLogInput",

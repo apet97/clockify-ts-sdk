@@ -72,7 +72,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
         {
             title: "Add a time-off balance assignment",
             description:
-                "Add `balance` to the selected users' balance for one policy, in the policy's configured unit. The amount is additive: if a user already has an assignment for the policy, the API adds to it and keeps the same assignment id; if not, the API creates one.",
+                "Add `balance` in policy units per selected user. Adds to an existing assignment under the same ID or creates one.",
             inputSchema: {
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),
                 userIds: zStringList(z.array(z.string().min(1)).min(1)).describe(
@@ -163,7 +163,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
         {
             title: "Adjust a balance assignment",
             description:
-                "Apply `balanceChange` to one existing balance assignment. The change is a delta added to the current balance, not a replacement value; a negative value withdraws balance. Get the assignment id from clockify_time_off_balance_assignments_list.",
+                "Add `balanceChange` to an assignment (negative withdraws). Get its ID from clockify_time_off_balance_assignments_list.",
             inputSchema: {
                 balanceAssignmentId: z.string().min(1),
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),

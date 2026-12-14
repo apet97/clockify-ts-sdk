@@ -12,7 +12,7 @@
     "sdk": {
       "folder": "wrapper",
       "package": "@apet97/clockify115-sdk",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "node": ">=22.13.0",
       "files": [
         "dist",
@@ -74,9 +74,9 @@
     "cli": {
       "folder": "cli",
       "package": "@apet97/clockify115-cli",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "node": ">=22.13.0",
-      "sdkPeer": "^0.3.0 || ^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0",
+      "sdkPeer": "^0.14.0",
       "bins": [
         "clk115",
         "clockify115"
@@ -98,9 +98,9 @@
     "tsMcp": {
       "folder": "mcp",
       "package": "@apet97/clockify115-mcp",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "node": ">=22.13.0",
-      "sdkPeer": "^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0",
+      "sdkPeer": "^0.14.0",
       "bins": [
         "clockify115-mcp",
         "clockify115-mcp-admin",
@@ -112,9 +112,9 @@
         "migrations",
         "README.md"
       ],
-      "declaredToolCount": 165,
+      "declaredToolCount": 167,
       "declaredWorkflowToolCount": 25,
-      "declaredDomainToolCount": 140,
+      "declaredDomainToolCount": 142,
       "prepublishOnly": "npm run type-check && npm test && npm run build && node ../scripts/pack-consumer-smoke.mjs --package=mcp",
       "gates": [
         "npm run type-check",

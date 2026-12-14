@@ -71,7 +71,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "List invoices",
             description:
-                "Admins only. List invoices, optionally filtered by one or more invoice statuses and sorted by a column/order.",
+                "Requires invoice management access. List, sort and filter invoices by status.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
@@ -120,7 +120,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         "clockify_invoices_get",
         {
             title: "Get an invoice",
-            description: "Admins only. Fetch a single invoice by ID, including its line items.",
+            description: "Requires invoice management access. Get invoice and items by ID.",
             inputSchema: { invoiceId: z.string().min(1) },
         },
         async (args) => {
@@ -142,7 +142,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Create an invoice draft",
             description:
-                "Admins only. Create a draft invoice for a client by ID. Dates accept YYYY-MM-DD (promoted to midnight UTC) or full RFC3339.",
+                "Requires invoice management access. Create a draft invoice for a client by ID. Use YYYY-MM-DD (UTC midnight) or RFC3339.",
             inputSchema: {
                 clientId: z.string().min(1),
                 number: z.string().min(1),
@@ -154,13 +154,13 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     .string()
                     .optional()
                     .describe(
-                        "Not accepted on create; create the draft, then use invoices_update.",
+                        "Set after creation with clockify_invoices_update.",
                     ),
                 subject: z
                     .string()
                     .optional()
                     .describe(
-                        "Not accepted on create; create the draft, then use invoices_update.",
+                        "Set after creation with clockify_invoices_update.",
                     ),
             },
         },
@@ -208,7 +208,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Update an invoice",
             description:
-                "Admins only. Update invoice metadata. Reads the invoice then replaces it, preserving untouched fields and mapping tax/discount correctly. Status changes go through clockify_invoices_update_status.",
+                "Requires invoice management access. Edit metadata and preserve untouched fields. Use clockify_invoices_update_status for status.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 clientId: z.string().min(1).optional(),
@@ -293,7 +293,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Delete an invoice",
             description:
-                "Admins only. Permanently delete an invoice. Billing-impactful; coordinate before running.",
+                "Requires invoice management access. Permanently delete invoice. Check billing impact.",
             inputSchema: { invoiceId: z.string().min(1) },
         },
         {
@@ -322,7 +322,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Update invoice status",
             description:
-                "Admins only. Move an invoice between statuses (UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE).",
+                "Requires invoice management access. Set invoice status. Balances determine PAID and PARTIALLY_PAID.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 status: z.enum(INVOICE_STATUSES).describe("PAID follows payments: record one with clockify_invoices_payments_create."),
@@ -361,7 +361,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Import time into an invoice",
             description:
-                "Admins only. Import time entries (and optionally expenses) into an existing invoice over a date range.",
+                "Requires invoice management access. Import dated time and optional expenses.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 from: invoiceDateSchema.describe("ISO start of the import window"),
@@ -434,7 +434,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Filter invoice info",
             description:
-                "Admins only. Search invoice 'info' records by status / invoice-number filters, sorted and paginated. Complements clockify_invoices_list with the richer info projection.",
+                "Requires invoice management access. Search invoice info by status or invoice number, with sorting and pagination.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),

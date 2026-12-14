@@ -2,8 +2,52 @@
   "schemaVersion": 1,
   "purpose": "Parameter-level JSON Schema for every registered MCP tool, captured from one public tools/list protocol result after enabling all registered handles for inventory. Complements spec/surface/mcp-tool-manifest.json (tool metadata) with the actual model-visible accepted shape, for scripts/check-mcp-schema-parity.mjs.",
   "generator": "mcp/scripts/generate-mcp-tool-schemas.mjs",
-  "toolCount": 165,
+  "toolCount": 167,
   "tools": [
+    {
+      "name": "clockify_apply_plan",
+      "paramCount": 5,
+      "required": [
+        "budget",
+        "changes",
+        "plan_id"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {}
+            },
+            "description": "Each change has key, action and optional path, body or patch."
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "budget": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "confirm_token": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "changes",
+          "plan_id",
+          "budget"
+        ],
+        "additionalProperties": false
+      }
+    },
     {
       "name": "clockify_approvals_list",
       "paramCount": 3,
@@ -55,7 +99,7 @@
           "periodStart": {
             "type": "string",
             "minLength": 1,
-            "description": "RFC3339 timestamp for the start of the period."
+            "description": "Period start (RFC3339)."
           },
           "type": {
             "default": "TIMESHEET",
@@ -101,7 +145,7 @@
             ]
           },
           "periodStart": {
-            "description": "RFC3339 timestamp for the start of the period.",
+            "description": "Period start (RFC3339).",
             "type": "string",
             "minLength": 1
           },
@@ -151,7 +195,7 @@
           "periodStart": {
             "type": "string",
             "minLength": 1,
-            "description": "RFC3339 timestamp for the start of the period."
+            "description": "Period start (RFC3339)."
           },
           "dry_run": {
             "type": "boolean"
@@ -197,7 +241,7 @@
           "periodStart": {
             "type": "string",
             "minLength": 1,
-            "description": "RFC3339 timestamp for the start of the period."
+            "description": "Period start (RFC3339)."
           },
           "dry_run": {
             "type": "boolean"
@@ -355,6 +399,29 @@
           "start",
           "end",
           "actions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "clockify_can",
+      "paramCount": 2,
+      "required": [
+        "action"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": [
+          "action"
         ],
         "additionalProperties": false
       }
@@ -2027,11 +2094,11 @@
             ]
           },
           "note": {
-            "description": "Not accepted on create; create the draft, then use invoices_update.",
+            "description": "Set after creation with clockify_invoices_update.",
             "type": "string"
           },
           "subject": {
-            "description": "Not accepted on create; create the draft, then use invoices_update.",
+            "description": "Set after creation with clockify_invoices_update.",
             "type": "string"
           },
           "dry_run": {
@@ -2876,10 +2943,8 @@
     },
     {
       "name": "clockify_plan_change",
-      "paramCount": 2,
-      "required": [
-        "goal"
-      ],
+      "paramCount": 3,
+      "required": [],
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2889,11 +2954,17 @@
           },
           "entity": {
             "type": "string"
+          },
+          "changes": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {}
+            },
+            "description": "Each change has key, action and optional path, body or patch."
           }
         },
-        "required": [
-          "goal"
-        ],
         "additionalProperties": false
       }
     },
@@ -3814,7 +3885,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
+                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userGroups": {
@@ -4411,7 +4482,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
+                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userCustomFields": {
@@ -4565,11 +4636,11 @@
                 "type": "object",
                 "properties": {
                   "duration": {
-                    "description": "Threshold in seconds for strictly shorter or at least this duration.",
+                    "description": "Duration threshold in seconds.",
                     "type": "number"
                   },
                   "durationShorter": {
-                    "description": "With duration, true selects strictly shorter entries and false selects entries at least as long. Omit to leave the direction unspecified.",
+                    "description": "With duration, true means strictly shorter, false means at least as long. Omit for no direction.",
                     "type": "boolean"
                   },
                   "withoutProject": {
@@ -4869,7 +4940,7 @@
                 "additionalProperties": false
               },
               "timeZone": {
-                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
+                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userGroups": {
@@ -5281,7 +5352,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
+                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userCustomFields": {
@@ -5803,7 +5874,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
+                "description": "IANA zone for bounds and results. Defaults to account zone. Use UTC for Z.",
                 "type": "string"
               },
               "userCustomFields": {

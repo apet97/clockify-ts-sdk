@@ -419,7 +419,7 @@ describe("workspace settings changed during a session", () => {
         const access = (envelope: Envelope) => (envelope.data as { access?: { requiredFields?: string[]; settings?: string; statements?: Array<{ state: string; text: string }> } }).access;
         expect(access(before)?.requiredFields).not.toContain("tag");
         const unknownBefore = access(before)?.statements?.filter((statement) => statement.state === "unknown").map((statement) => statement.text);
-        expect(unknownBefore).toContain("add or change another user's time");
+        expect(unknownBefore).toContainEqual(expect.stringContaining("add another user's time"));
 
         mock.workspace!.workspaceSettings.forceTags = true; // an admin makes Tag a required field
         const after = await call("clockify_status");

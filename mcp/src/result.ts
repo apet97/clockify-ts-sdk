@@ -14,6 +14,7 @@ import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/serve
 import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
+import { explainsSwitchedOffFeature, FORBIDDEN_HINT, hasRecoveryHint, permissionHint } from "./access-guidance.js";
 import type { Context } from "./client.js";
 import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
@@ -22,7 +23,6 @@ import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { rateLimitRefusal, withRateLimitBudget } from "./rate-limit-budget.js";
 import { offeredActions, readOnlyCall } from "./read-only.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
-import { explainsSwitchedOffFeature, FORBIDDEN_HINT, GuidedError, hasPermissionRule, permissionHint, RoleRestrictedError } from "./role-access.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import { authorizeToolRequest, isReadOnly, ToolAuthorizationError } from "./tool-authorization.js";
 import {
@@ -44,6 +44,7 @@ import {
     type ToolRisk,
     type UnguardedToolName,
 } from "./tool-risk.js";
+import { GuidedError, RoleRestrictedError } from "./workspace-diagnostics.js";
 
 export { CONFIRMATION_META_KEY, RISK_META_KEY } from "./tool-risk.js";
 
@@ -90,7 +91,14 @@ export interface Clarification {
     candidates?: EntityRef[];
 }
 
+export interface PlanProgressSummary {
+    plan_id: string;
+    complete: false;
+    results: ReadonlyArray<{ key: string; action: string; status: string; entityId?: string }>;
+}
+
 export interface ErrorEnvelope {
+    plan?: PlanProgressSummary;
     changed?: ChangeSet;
     ok: false;
     action: string;
@@ -213,7 +221,7 @@ export function createdRefs(type: string, rows: unknown): EntityRef[] {
 }
 
 export class PartialWorkflowError extends Error {
-    constructor(message: string, cause: unknown, readonly changed: ChangeSet | undefined) {
+    constructor(message: string, cause: unknown, readonly changed: ChangeSet | undefined, readonly plan?: PlanProgressSummary) {
         super(message, { cause });
     }
 }
@@ -328,6 +336,7 @@ export function errorResult(
     }
     const changed = cleanChangeSet(partial?.changed);
     if (changed) envelope.changed = changed;
+    if (partial?.plan) envelope.plan = partial.plan;
     if (!acknowledged && writeOutcome.getStore()?.needsVerification) {
         // A read-back the tool named is that verification, so it stays; any other action could repeat the write.
         const { tool, args } = envelope.recovery ?? {};
@@ -672,8 +681,8 @@ async function explainForbidden(server: McpServer, name: string, result: CallToo
     if (name === "clockify_status" || name === "clockify_doctor") return;
     const ctx = toolContexts.get(server);
     const access =
-        ctx === undefined || ctx.setupError || !hasPermissionRule(name) ? undefined : await ctx.workspaceAccess?.().catch(() => undefined);
-    const explanation = permissionHint(name, access) ?? FORBIDDEN_HINT;
+        ctx === undefined || ctx.setupError || !hasRecoveryHint(name) ? undefined : await ctx.workspaceAccess?.({ fresh: true }).catch(() => undefined);
+    const explanation = permissionHint(name, access, ctx?.workspaceId) ?? FORBIDDEN_HINT;
     // A recovery about something that was applied, an action to take, or a write that may have applied stays;
     // the permission explanation goes before it. A generic hint is replaced.
     const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined || writeOutcome.getStore()?.needsVerification === true;

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
-import { isForbidden } from "../role-access.js";
+import { isForbidden } from "../workspace-diagnostics.js";
 
 import { pageMeta, pageWithMeta } from "./paging.js";
 import { tasksOfProject } from "./workflows/resolve.js";

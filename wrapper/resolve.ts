@@ -224,7 +224,7 @@ export async function resolveUserRef(
     const users = await opts.listUsers();
     const query = (ref.name?.trim() || ref.id || "").trim();
     let user = rawId ? users.find((u) => u.id === rawId) : undefined;
-    if (!user && rawId && looksLikeClockifyId(rawId) && ref.name?.trim()) {
+    if (!user && rawId && looksLikeClockifyId(rawId)) {
         return {
             ok: false,
             clarify: {
@@ -296,7 +296,8 @@ async function resolveRefList(
             push(byId.id, byId.name);
             continue;
         }
-        const match = matchByName(items, ref);
+        // An unverified ID must not select a different user or group named after that ID.
+        const match = looksLikeClockifyId(ref) ? { kind: "none" } as const : matchByName(items, ref);
         if (match.kind === "one") {
             push(match.entity.id, match.entity.name);
             continue;

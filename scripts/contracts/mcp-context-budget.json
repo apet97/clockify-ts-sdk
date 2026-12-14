@@ -8,7 +8,7 @@
       "toolProxyTokens": 638
     },
     "full": {
-      "tools": 165,
+      "tools": 167,
       "proxyTokens": 29714,
       "modelBytes": 123468,
       "wireBytes": 191273,
@@ -29,7 +29,7 @@
       "toolProxyTokens": 1602
     },
     "full,group:api": {
-      "tools": 340,
+      "tools": 342,
       "proxyTokens": 83569,
       "modelBytes": 364452,
       "wireBytes": 556172,

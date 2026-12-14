@@ -6,6 +6,7 @@ import {
     iterPages,
     KNOWN_PAGINATED_METHODS,
     mapPage,
+    readCompleteRecord,
     readPage,
     RepeatedPageError,
     type PaginatedRequest,
@@ -671,7 +672,9 @@ describe("readPage and mapPage", () => {
     function withLastPage<T>(data: T, lastPage: string | null) {
         return Object.assign(Promise.resolve(data), {
             withRawResponse: () =>
-                Promise.resolve({ data, rawResponse: { headers: { get: () => lastPage } } }),
+                Promise.resolve({ data, rawResponse: {
+                    headers: { get: (name: string) => name.toLowerCase() === "last-page" ? lastPage : null },
+                } }),
         });
     }
     const ids = (page: { rows: number[] }) => page.rows;
@@ -680,6 +683,15 @@ describe("readPage and mapPage", () => {
         const mapped = mapPage(withLastPage({ rows: [1, 2] }, "true"), ids);
         await expect(mapped).resolves.toEqual([1, 2]);
         await expect(readPage(mapped)).resolves.toStrictEqual({ data: [1, 2], lastPageHeader: true });
+    });
+
+    it("refuses a ranged detail when a custom transport only implements headers.get", async () => {
+        const data = { id: "one" };
+        const headers = { get: (name: string) => name.toLowerCase() === "content-range" ? "bytes 0-25/100" : null };
+        const request = Object.assign(Promise.resolve(data), {
+            withRawResponse: async () => ({ data, rawResponse: { headers, status: 200 } }),
+        });
+        await expect(readCompleteRecord(request)).rejects.toThrow("incomplete record");
     });
 
     it("maps a plain promise without inventing a raw response", async () => {

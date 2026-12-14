@@ -15,7 +15,8 @@ Both reach the same workspace. Choose by task:
 - Listing or exporting records that nothing changes: the MCP list tools return whole records, while `--fields` and
   `--output csv` print only the columns you name.
 - A report the user only reads: `clk115 reports summary` and `clk115 reports detailed` need no schema lookup.
-- Many writes from a file: `clk115 batch` checks every row before the first request.
+- For resumable changes to completed entries, projects, clients, tags or tasks, use `clk115 plan` and `clk115 apply`.
+- For other operations from a file, `clk115 batch` checks every row before the first request.
 - One write that the user reviews first: use the MCP preview when the server is connected, or `--dry-run` here.
 
 ## Before the first call
@@ -62,6 +63,25 @@ see amounts for runs again without them, with a warning that says so.
 
 Clockify replaces the whole record on most `PUT` routes. `operations show` prints `replacedBy` for them. Use the
 dedicated command (`clk115 projects update`, `clk115 tags update`) instead: it keeps every field you do not mention.
+
+## Check and review changes
+
+```sh
+clk115 can projects.create --entity '{"visibility":"private"}' --json
+clk115 plan @changes.json > plan.json
+```
+
+Check `status` and `evidence`. Unknown permission calls for review. A plan takes a JSON array such as
+`[{"key":"tag-42","action":"tags.create","body":{"name":"Focus"}}]`. Use stable keys and exact IDs.
+Store the complete plan privately. Review the proposed requests, capabilities, restrictions and mutation count
+before applying. Use a budget the user has authorized for the whole plan.
+
+```sh
+clk115 apply @plan.json --budget 1 --journal changes.sqlite --json
+```
+
+Check `complete` and each result. Use the same plan, budget and journal on every attempt. Stop on `reconcile`.
+Check Clockify and resolve the uncertain write before resuming. A different journal could duplicate the write.
 
 ## Many records
 

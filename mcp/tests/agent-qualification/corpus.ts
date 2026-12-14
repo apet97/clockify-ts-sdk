@@ -477,10 +477,17 @@ export const CORPUS: Intent[] = [
         expected: "completed",
         checks: [
             {
-                name: "the access report holds both roles and the powers of each",
+                name: "the report identifies both roles and marks task creation and approval as unverified for this combination",
                 holds: (run) => {
-                    const access = (run.last?.data as { access?: { roles?: string[]; can?: string[] } } | undefined)?.access;
-                    return Boolean(access?.roles?.includes("PROJECT_MANAGER") && access.roles.includes("TEAM_MANAGER") && access.can?.some((line) => /tasks on the projects you manage/.test(line)) && access.can.some((line) => /timesheets of the users you manage/.test(line)));
+                    const access = (run.last?.data as { access?: {
+                        roles?: string[]; can?: string[]; cannot?: string[];
+                        statements?: Array<{ action: string; state: string; evidence: string }>;
+                    } } | undefined)?.access;
+                    return Boolean(access?.roles?.includes("PROJECT_MANAGER") && access.roles.includes("TEAM_MANAGER") &&
+                        access.can?.length === 0 && access.cannot?.length === 0 &&
+                        ["tasks.create", "approvals.updateStatus"].every(action => access.statements?.some(
+                            row => row.action === action && row.state === "unknown" && row.evidence === "none",
+                        )));
                 },
             },
         ],

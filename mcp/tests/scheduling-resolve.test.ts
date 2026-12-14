@@ -150,6 +150,37 @@ describe("scheduling assignments resolve NAME -> id", () => {
         ).toBe("asg-1");
     });
 
+    it("asks for clarification when a different user has the requested ID as a display name", async () => {
+        const captured: Record<string, unknown> = {};
+        const ctx = schedulingContext(captured);
+        Object.assign(ctx.client.users, { list: async () => [{ id: SAM1, name: ALICE }] });
+        const client = await connect(ctx);
+        const result = await callGuarded(client, {
+            name: "clockify_scheduling_assignments_create",
+            arguments: { userId: ALICE, projectId: PROJ, start: "2026-06-01", end: "2026-06-07", hoursPerDay: 8 },
+        });
+        expect(envelope(result)).toMatchObject({ ok: true, clarification: { field: "userId" } });
+        expect(captured.createRecurring).toBeUndefined();
+    });
+
+    it.each(["users", "projects"] as const)("does not schedule against a partial %s list", async resource => {
+        const captured: Record<string, unknown> = {};
+        const ctx = schedulingContext(captured);
+        const data = resource === "users" ? [{ id: ALICE, name: "Alice" }] : [{ id: PROJ, name: "Apollo" }];
+        Object.assign(ctx.client[resource], {
+            list: () => Object.assign(Promise.resolve(data), {
+                withRawResponse: async () => ({ data, rawResponse: { status: 206, headers: new Headers() } }),
+            }),
+        });
+        const client = await connect(ctx);
+        const result = await callGuarded(client, {
+            name: "clockify_scheduling_assignments_create",
+            arguments: { userId: "Alice", projectId: "Apollo", start: "2026-06-01", end: "2026-06-07", hoursPerDay: 8 },
+        });
+        expect(envelope(result)).toMatchObject({ ok: false, error: { message: expect.stringContaining("incomplete") } });
+        expect(captured.createRecurring).toBeUndefined();
+    });
+
     it("assignments_create with published:true publishes the range and reports meta.published", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(schedulingContext(captured));
