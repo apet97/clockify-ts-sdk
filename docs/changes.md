@@ -4,6 +4,8 @@ Use `ws.changes()` to maintain a local index, count billable entries or run an a
 
 Try [the offline example](../examples/changes.mjs) with `node examples/changes.mjs` after the [offline setup](../examples/README.md#offline-workspace-examples). It checkpoints a tag count, reopens SQLite after the first event and recovers both a pending rename and a deletion that never got a webhook. The example uses only the local testkit.
 
+The [emulator example](../examples/emulator-changes.mjs) exercises the receiver with an actual HTTP `Request` delivered in memory. Run `node examples/emulator-changes.mjs` with the local SDK and testkit built. The emulator queues a `NEW_TAG` event for creation. Two subsequent scans find the rename and deletion. Advancing its virtual clock resets the simulated request quota between scans.
+
 ## Read the stream
 
 Use `ws` from `client.workspace(workspaceId)`. Construction starts no HTTP requests or timers. With no storage option each feed uses its own memory and starts empty.
