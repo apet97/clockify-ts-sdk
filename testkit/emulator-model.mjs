@@ -40,6 +40,7 @@ export function loadEmulatorModel() {
     const outcomes = files.map(() => []);
     const profiles = {};
     const manualPosts = [];
+    const projectBilling = {};
     const verifiedPosts = new Map();
     const verifiedDeletes = new Map();
     // Keep at most one parsed recording in memory during a build.
@@ -113,6 +114,16 @@ export function loadEmulatorModel() {
                 const report = reportControl(action.slice(8), row, sdk.CAPABILITY_PROFILES[profile].settings);
                 if (report) receipt.push({ report });
             }
+            if (action === "projects.create" && verdict === "supported" &&
+                row.request.body?.billable === undefined && typeof row.response?.billable === "boolean") {
+                const setting = settings[row.settings]?.defaultBillableProjects;
+                const variant = row.request.body?.isPublic ?? "omitted";
+                const key = [role, variant, setting ?? "compact"].join("/");
+                if (Object.hasOwn(projectBilling, key) && projectBilling[key] !== row.response.billable) {
+                    throw new Error("Conflicting project billability " + file + "#rows/" + offset);
+                }
+                projectBilling[key] = row.response.billable;
+            }
             if (action === "projects.create" && verdict === "supported" && row.request.body?.isPublic === undefined) {
                 // A permission match does not establish what an omitted
                 // visibility flag produced. Keep both booleans from the
@@ -145,5 +156,5 @@ export function loadEmulatorModel() {
     for (const receipt of verifiedPosts.values()) if (receipt) manualPosts.push(receipt);
     const ownerDeletes = [...verifiedDeletes.values()].filter(Boolean);
     return { canPerform, files, workspaceProfiles: sdk.CAPABILITY_PROFILES,
-        data: { routes, outcomes, evidence, entryControls, profiles, manualPosts, ownerDeletes } };
+        data: { routes, outcomes, evidence, entryControls, profiles, projectBilling, manualPosts, ownerDeletes } };
 }

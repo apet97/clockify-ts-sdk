@@ -101,6 +101,31 @@ test("the fixed and automatic lock seeds use compact receipts only until replace
     }
 });
 
+test("public projects inherit recorded default billability and abstain without the setting", async () => {
+    const file = capture("sweep-default-billability-off-core-20261214090310707");
+    const off = JSON.parse(readFileSync(file));
+    const on = JSON.parse(readFileSync(expanded));
+    for (const run of [off, on]) {
+        const controls = run.rows.filter(row => row.case === "probe" && row.operationId === "createProject");
+        assert.equal(new Set(controls.map(row => row.role)).size, 4);
+        for (const row of controls) {
+            const settings = run.settings[row.settings];
+            const e = createClockifyEmulator({ role: row.role, settings });
+            const result = await post(e, "/projects", { name: "New account", isPublic: true });
+            assert.equal(result.status, 201);
+            const project = await result.json();
+            assert.equal(project.billable, row.response.billable);
+            assert.equal(e.state.projects.find(record => record.id === project.id).billable, row.response.billable);
+        }
+    }
+    const settings = emulatorSettings();
+    delete settings.defaultBillableProjects;
+    const e = createClockifyEmulator({ settings });
+    const before = structuredClone(e.state.projects);
+    assert.equal((await post(e, "/projects", { name: "Unconfirmed", isPublic: true })).status, 501);
+    assert.deepEqual(e.state.projects, before);
+});
+
 test("a missing member display setting cannot invent duration or default visibility on a write", async () => {
     for (const key of ["onlyAdminsSeeProjectStatus", "isProjectPublicByDefault"]) {
         const settings = emulatorSettings();

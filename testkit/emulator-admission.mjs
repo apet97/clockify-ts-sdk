@@ -35,7 +35,7 @@ function model() {
         return { method, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
     }).sort((a, b) => b.literals - a.literals);
     compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls,
-        profiles: data.profiles, manualPosts, ownerDeletes };
+        profiles: data.profiles, projectBilling: data.projectBilling, manualPosts, ownerDeletes };
     return compiled;
 }
 
@@ -46,6 +46,11 @@ export function emulatorEvidence() {
 export function measuredProjectVisibility(source, setting) {
     const receipt = model().outcomes.get(source)?.[2];
     if (receipt && receipt.setting === setting) return receipt.public;
+}
+
+export function measuredProjectBillable(role, visibility, setting, recording) {
+    if (typeof setting !== "boolean" && !(setting === undefined && recording === "0.11")) return;
+    return model().projectBilling[[role, visibility ?? "omitted", setting ?? "compact"].join("/")];
 }
 
 export function measuredReport(source) {

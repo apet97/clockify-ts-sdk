@@ -1,5 +1,5 @@
 import { formatDuration, isoDuration } from "./entry-shapes.mjs";
-import { measuredEntryBillable, measuredProjectVisibility, measuredReport, privateSummary } from "./emulator-admission.mjs";
+import { measuredEntryBillable, measuredProjectBillable, measuredProjectVisibility, measuredReport, privateSummary } from "./emulator-admission.mjs";
 import { report } from "./emulator-reports.mjs";
 
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -89,7 +89,11 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
             record.public = visibility;
             if (!current) record.memberships = [{ userId, membershipStatus: "ACTIVE" }];
             record.template ??= false;
-            record.billable = body.billable ?? !current;
+            // Permission may ignore the workspace default while the POST
+            // response depends on it. A replacement PUT has its own behavior.
+            record.billable = body.billable ?? (current ? false : measuredProjectBillable(
+                role, body.isPublic, ctx.workspace.workspaceSettings.defaultBillableProjects, ctx.recordedSettings));
+            if (record.billable === undefined) return;
             record.clientId ??= "";
         }
     }

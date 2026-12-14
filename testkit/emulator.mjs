@@ -163,7 +163,7 @@ export function createClockifyEmulator(options = {}) {
     const view = replica(clock, state, options.visibilityDelayMs, samples);
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
-    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible };
+    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
     const primary = { identity, local, budget, entryReceipts,

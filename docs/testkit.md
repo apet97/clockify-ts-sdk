@@ -58,6 +58,12 @@ The HTTP transport models resource creation, reading, editing and deletion for m
 
 Project creation distinguishes explicit `isPublic: true`, explicit `false` and a name alone. A name-only create requires a receipt for the same `isProjectPublicByDefault` setting. The emulator uses the visibility returned in that receipt. The creator receives an active project membership. Only the owner's public project setups measured an explicit `billable` flag.
 
+The [public project controls](../spec/evidence/cassettes/elevation/capabilities-sweep-default-billability-off-core-20261214090310707.json)
+also varied `defaultBillableProjects`. With `billable` omitted, a public POST inherited the
+default for each of the four roles. The emulator needs that setting and a matching request
+variant to construct the project. In the recorded archive PUTs, omitting `billable` returned
+false even on a previously billable project.
+
 The project probes created tasks separately and left them unassigned. A project request with nested tasks, a task assigned to a user or group, or a write linked to an assigned task gets the local unknown response. Clearing an assignment or removing the link also depends on the previous state.
 
 Project durations sum completed entries in the local state, including zero after the last deletion. Supply the complete entry set in `seed.entries` when checking a project total. Where the member project status controls are available, `onlyAdminsSeeProjectStatus: true` hides the duration on member project reads, project creates and individual task reads and writes. The measured task list was empty, so a populated list in that case gets an unknown result.
