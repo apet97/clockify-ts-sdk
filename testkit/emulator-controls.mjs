@@ -50,15 +50,43 @@ export function outsideTaskControls(action, params, { body, query }, { tasks = [
 export const activeRosterUser = user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
     typeof user.name === "string" && user.name.trim().length > 0 && user.name !== "redacted";
 
-export function actorMatches(actor, role) {
-    if (!activeRosterUser(actor)) return false;
+function explicitRole(actor) {
+    if (actor?.status !== "ACTIVE" || !Array.isArray(actor.roles)) return;
     const roles = actor.roles.map((binding) => binding?.role);
     // The standalone seeder names its owner role OWNER. Roster recordings
     // use WORKSPACE_OWN. Both explicitly include WORKSPACE_ADMIN.
-    if (role === "owner") return roles.length === 2 && roles.includes("WORKSPACE_ADMIN") &&
-        (roles.includes("WORKSPACE_OWN") || roles.includes("OWNER"));
-    if (role === "member") return roles.length === 0;
-    if (role === "project_manager") return isDeepStrictEqual(roles, ["PROJECT_MANAGER"]);
-    if (role === "team_manager") return isDeepStrictEqual(roles, ["TEAM_MANAGER"]);
-    return false;
+    if (roles.length === 2 && roles.includes("WORKSPACE_ADMIN") &&
+        (roles.includes("WORKSPACE_OWN") || roles.includes("OWNER"))) return "owner";
+    if (!roles.length) return "member";
+    if (isDeepStrictEqual(roles, ["PROJECT_MANAGER"])) return "project_manager";
+    if (isDeepStrictEqual(roles, ["TEAM_MANAGER"])) return "team_manager";
+}
+
+export function actorMatches(actor, role) {
+    return activeRosterUser(actor) && explicitRole(actor) === role;
+}
+
+const claimsOwnership = user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
+    user.roles.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role));
+
+// A primary caller can be identified by ID and role even when the recorder
+// omits a display name. Secondary bindings and report labels need a name too.
+export function rosterAssignment(users, id, workspaceId) {
+    const found = users.filter(row => row?.id === id);
+    if (!id || found.length !== 1) return;
+    const [user] = found;
+    const role = explicitRole(user);
+    if (!role || (user.workspaceId !== undefined && user.workspaceId !== workspaceId) ||
+        user.roles.some(binding => (binding.workspaceId !== undefined && binding.workspaceId !== workspaceId) ||
+            (binding.userId !== undefined && binding.userId !== id))) return;
+    if (role === "owner" && users.some(other => other !== user && claimsOwnership(other))) return;
+    return { role, roles: user.roles, named: activeRosterUser(user) };
+}
+
+// A request may have a separately established actor before any roster read.
+// A supplied roster, even a partial projection, must never contradict it.
+export function conflictingCaller(users, id, role, workspaceId) {
+    if (!id || !users?.length) return false;
+    if (!users.some(user => user.id === id)) return role === "owner" && users.some(claimsOwnership);
+    return rosterAssignment(users, id, workspaceId)?.role !== role;
 }

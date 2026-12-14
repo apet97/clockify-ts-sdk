@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile } from "./emulator-admission.mjs";
-import { rememberEntryReceipt } from "./emulator-entry-controls.mjs";
+import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
-import { actorMatches } from "./emulator-controls.mjs";
+import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { lockProfile } from "./fixtures.mjs";
@@ -166,48 +166,49 @@ export function createClockifyEmulator(options = {}) {
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
-    const primary = { identity, local, budget, entryReceipts,
+    const assignment = id => rosterAssignment(state.users, id, workspaceId);
+    const original = assignment(userId);
+    if (original?.role !== role) throw new TypeError("The primary caller conflicts with the local roster.");
+    const primary = { identity, local, budget, entryReceipts, roles: structuredClone(original.roles),
         receiptSettings: entryReceipts.size ? structuredClone(settings) : undefined };
     const users = new Map([[userId, primary]]);
 
-    function roleOf(id) {
-        const found = state.users.filter(row => row.id === id);
-        if (!id || found.length !== 1) return;
-        const [actor] = found;
-        if ((actor.workspaceId !== undefined && actor.workspaceId !== workspaceId) ||
-            !Array.isArray(actor.roles) || actor.roles.some(binding =>
-                binding?.workspaceId !== undefined && binding.workspaceId !== workspaceId)) return;
-        return ["member", "team_manager", "project_manager", "owner"].find(name => actorMatches(actor, name));
+    function valid(actor, current) {
+        return current?.role === actor.identity.role && (actor === primary || current.named) &&
+            isDeepStrictEqual(current.roles, actor.roles);
     }
 
     // The caller comes from the local roster, never request headers. Bind
     // the caller's settings separately and keep a single quota per user.
     function asUser(id, options) {
-        const role = roleOf(id);
-        if (!role || (role === "owner" && identity.role === "owner" && id !== identity.userId)) {
+        const current = assignment(id);
+        if (!current?.named || (current.role === "owner" && identity.role === "owner" && id !== identity.userId)) {
             throw new TypeError("Expected an active local user with one known workspace role.");
         }
-        const settings = options?.settings;
-        if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+        const { role } = current;
+        if (!options?.settings || typeof options.settings !== "object" || Array.isArray(options.settings)) {
             throw new TypeError("Supply the workspace settings visible to the local user.");
         }
+        // A caller's recording format belongs to that caller's settings.
+        // Never opt a partial workspace into the primary user's compact replay.
+        const { settings, recordedSettings } = emulatorProfile(options);
         const scope = { kiosk: false, ...options.scope };
         const previous = users.get(id);
         if (id === identity.userId) {
-            if (role !== identity.role || !isDeepStrictEqual(settings, identity.settings) ||
+            if (!valid(primary, current) || recordedSettings !== identity.recordedSettings || !isDeepStrictEqual(settings, identity.settings) ||
                 !isDeepStrictEqual(scope, identity.scope)) throw new TypeError("Conflicting primary caller.");
             return { role, userId: id, fetch: (input, init) => localFetch(input, init) };
         }
-        if (previous?.identity.role === role && isDeepStrictEqual(previous.identity.settings, settings) &&
+        if (previous && valid(previous, current) && previous.identity.recordedSettings === recordedSettings &&
+            isDeepStrictEqual(previous.identity.settings, settings) &&
             isDeepStrictEqual(previous.identity.scope, scope)) {
             return { role, userId: id, fetch: (input, init) => localFetch(input, init, previous) };
         }
-        const profile = structuredClone({ settings, scope });
-        const context = { ...identity, ...profile, userId: id, role };
+        const context = { ...identity, settings, recordedSettings, scope: structuredClone(scope), userId: id, role };
         const actor = {
-            identity: context, entryReceipts: new Map(),
+            identity: context, roles: structuredClone(current.roles), entryReceipts: new Map(),
             budget: previous?.budget ?? limiter(clock, plan, tokenType, budget.policy),
-            local: { ...local, userId: id, role, workspace: { ...workspace, workspaceSettings: profile.settings } },
+            local: { ...local, userId: id, role, recordedSettings, workspace: { ...workspace, workspaceSettings: settings } },
         };
         users.set(id, actor);
         return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
@@ -216,7 +217,7 @@ export function createClockifyEmulator(options = {}) {
     function dispatch(method, url, text, actor = primary) {
         const { identity, local, budget, entryReceipts } = actor;
         const { role, userId, settings } = identity;
-        if (actor !== primary && (users.get(userId) !== actor || roleOf(userId) !== role)) {
+        if (users.get(userId) !== actor || !valid(actor, assignment(userId))) {
             return unknown("The local actor or role changed. Bind the caller again.");
         }
         let body;
@@ -265,8 +266,7 @@ export function createClockifyEmulator(options = {}) {
                 result = json(http, response, headers, "observed");
                 if (method !== "GET" && route.action.startsWith("timeEntries.")) {
                     // One caller's edit can invalidate someone else's confirmed target.
-                    const touched = [route.params.timeEntryId,
-                        ...(Array.isArray(response) ? response : [response]).map(item => item?.id)];
+                    const touched = changedEntries(route.action, route.params, request, response);
                     for (const other of users.values()) {
                         for (const id of touched) if (id) other.entryReceipts.delete(id);
                     }

@@ -41,16 +41,20 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
 // Delivery is entirely local. Hook URLs are data. No URL is ever fetched.
 export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebhook, webhookRetryMs = [34000] }) {
     if (onWebhook !== undefined && typeof onWebhook !== "function") throw new TypeError("Expected an onWebhook handler.");
-    if (!Array.isArray(webhookRetryMs) || !webhookRetryMs.every((ms) => Number.isSafeInteger(ms) && ms > 0)) {
+    if (!Array.isArray(webhookRetryMs) || ![...webhookRetryMs].every((ms) => Number.isSafeInteger(ms) && ms > 0)) {
         throw new TypeError("Specify webhookRetryMs as positive integer delays.");
     }
     const retries = [...webhookRetryMs];
     const events = [];
+    // Seeded records may be redacted projections. They can establish a
+    // permission without supplying a usable signature for local delivery.
+    const subscribed = hook => hook?.workspaceId === workspaceId && hook.webhookEvent === "NEW_TAG" &&
+        hook.triggerSourceType === "WORKSPACE_ID" && Array.isArray(hook.triggerSource) && !hook.triggerSource.length &&
+        hook.enabled === true && hook.deliveryEnabled === true && hook.planEnabled === true &&
+        typeof hook.authToken === "string" && hook.authToken.trim() && hook.authToken !== "redacted";
     function newTag(tag) {
         for (const target of state.webhooks) {
-            if (target.webhookEvent !== "NEW_TAG" || target.triggerSourceType !== "WORKSPACE_ID" ||
-                !Array.isArray(target.triggerSource) || target.triggerSource.length ||
-                !target.enabled || !target.deliveryEnabled || !target.planEnabled) continue;
+            if (!subscribed(target)) continue;
             const event = { id: nextId(), webhookId: target.id, requestBody: JSON.stringify(tag), attempts: [], status: "PENDING" };
             events.push(event);
             clock.schedule(0, () => deliver(event));
@@ -58,7 +62,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
     }
     async function deliver(event) {
         const hook = state.webhooks.find((row) => row.id === event.webhookId);
-        if (!hook?.enabled || !hook.deliveryEnabled || !hook.planEnabled) {
+        if (event.status === "CANCELLED" || !subscribed(hook)) {
             event.status = "CANCELLED";
             return;
         }
@@ -78,6 +82,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
             }
         } catch { /* Disconnected local receiver. Do not retain callback errors. */ }
         event.attempts.push({ id, at: clock.now(), statusCode });
+        if (event.status === "CANCELLED") return; // Deleted inside the local receiver.
         if (statusCode >= 200 && statusCode < 300) event.status = "SUCCEEDED";
         else if (event.attempts.length <= retries.length) {
             event.status = "RETRYING";
@@ -121,6 +126,11 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, onWebh
         if (verb === "get") return original;
         if (verb === "delete") return () => {
             hooks.splice(index, 1);
+            for (const event of events) {
+                if (event.webhookId === webhookId && (event.status === "PENDING" || event.status === "RETRYING")) {
+                    event.status = "CANCELLED";
+                }
+            }
             return null;
         };
         if (verb === "create" || verb === "update") {

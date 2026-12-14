@@ -7,7 +7,7 @@ import { parseReadAfterWrite, type ReadAfterWriteSample } from "../emulator.mjs"
 const workspace = "demo";
 const emulator: ClockifyEmulator = createClockifyEmulator({
     workspaceId: workspace, userId: "actor", role: "team_manager",
-    scope: { managerBillableEdit: false, managedUser: true, managerEntryVisibility: "all" },
+    scope: { managerBillableEdit: false, managedUser: true, userId: "target", managerEntryVisibility: "all" },
     settings: { ...emulatorSettings(), forceProjects: true },
     seed: { projects: [{ id: "public", archived: false, public: true }] },
     rateLimit: { limit: 1, windowMs: 1000 }, visibilityDelayMs: { projects: 200 },
@@ -68,6 +68,9 @@ accepts<typeof user>(createClockifyEmulator({ workspaceId }).userId);
 createClockifyEmulator({ workspaceId: user });
 
 const another = emulator.asUser("another", { settings: emulator.settings, scope: { managerEntryVisibility: "own" } });
+emulator.asUser("prior", { settings: recorded.settings, ...replay });
+// @ts-expect-error A team manager's relationship needs a specific target.
+emulator.asUser("another", { settings: emulator.settings, scope: { managedUser: true } });
 const anotherTransport: typeof globalThis.fetch = another.fetch;
 const actorId: "another" = another.userId;
 void [anotherTransport, actorId];

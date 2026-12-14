@@ -60,13 +60,16 @@ export interface EmulatorPrediction {
 /** No state change, quota charge, request dispatch or simulated body. */
 export function predictClockifyResponse(action: string, context: EmulatorContext): EmulatorPrediction;
 
-export interface EmulatorScope {
+export type EmulatorScope = {
     kiosk?: boolean;
     managerBillableEdit?: boolean;
     managerEntryVisibility?: "all" | "public" | "own";
-    managedUser?: boolean;
     teamManagerCreation?: boolean;
-}
+} & (
+    | { managedUser?: never; userId?: never }
+    /** The managed user is the target, separate from the caller's own userId. */
+    | { managedUser: boolean; userId: UserId }
+);
 
 export interface EmulatorSeed extends WorkspaceSeed {
     readonly users?: readonly (EmulatorRow & { id: UserId })[];
@@ -87,7 +90,7 @@ export interface EmulatorRequestContext extends Omit<EmulatorContext, "entity" |
     readonly workspaceId: WorkspaceId;
     /** Local dispatch instant with UTC offset. Needed to reproduce a measured Force timer start. */
     readonly now?: string;
-    /** A successful read or update of the same entry. Local fetch records these automatically. */
+    /** This caller's successful read or update of the same entry. Local fetch records these automatically. */
     readonly entryReceipt?: {
         readonly method: "GET" | "PUT" | "PATCH";
         readonly status: 200;
@@ -177,7 +180,7 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     /** Advance the virtual clock and run all due local deliveries in order. */
     advance(ms: number): Promise<void>;
     /** Bind a local roster member using the settings visible to that caller. */
-    asUser<U extends UserId>(userId: U, options: Pick<EmulatorRequestContext, "settings" | "scope">): {
+    asUser<U extends UserId>(userId: U, options: Pick<EmulatorRequestContext, "settings" | "scope" | "recordedSettings">): {
         readonly role: SeedRole;
         readonly userId: U;
         readonly fetch: typeof globalThis.fetch;

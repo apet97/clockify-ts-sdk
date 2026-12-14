@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { fixtureFieldValue, fieldInstant as finiteInstant } from "./entry-shapes.mjs";
-import { outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
+import { conflictingCaller, outsideTaskControls, timerStartAt } from "./emulator-controls.mjs";
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { roleMatrix } from "./fixtures.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
@@ -134,22 +134,23 @@ function subject(actor, target) {
 function projectFacts(project, { userId, role, seed }, management = true) {
     if (typeof project?.public !== "boolean" || typeof project.archived !== "boolean") return;
     const facts = { visibility: project.public ? "public" : "private", archived: project.archived };
+    // The same project is shared across actors. Only this user's assignments
+    // and memberships can establish managed and projectMember for a request.
     if (management) {
         if (role === "owner") facts.managed = true;
-        else if (typeof project.managed === "boolean") facts.managed = project.managed;
         else if (role === "project_manager") {
             const roles = byId(seed, "users", userId)?.roles;
             const manager = Array.isArray(roles) && roles.find((r) => r?.role === "PROJECT_MANAGER");
-            if (!Array.isArray(manager?.entities)) return;
-            facts.managed = manager.entities.some((r) => r?.id === project.id);
+            if (!Array.isArray(manager?.entities) || !manager.entities.every(item => nonempty(item?.id) &&
+                (item.type === undefined || item.type === "PROJECT") &&
+                (item.entityType === undefined || item.entityType === "PROJECT"))) return;
+            facts.managed = manager.entities.some(item => item.id === project.id);
         } else facts.managed = false;
     }
     if (!project.public) {
-        if (typeof project.projectMember === "boolean") facts.projectMember = project.projectMember;
-        else {
-            if (!userId || !Array.isArray(project.memberships)) return;
-            facts.projectMember = project.memberships.some((m) => m?.userId === userId && m.membershipStatus === "ACTIVE");
-        }
+        if (!userId || !Array.isArray(project.memberships) || project.userGroups?.length ||
+            !project.memberships.every(item => nonempty(item?.userId) && item.membershipStatus === "ACTIVE")) return;
+        facts.projectMember = project.memberships.some(item => item.userId === userId);
     }
     return facts;
 }
@@ -163,13 +164,29 @@ function creationGrant(action, settings, scope) {
     return {};
 }
 
-function managerFacts(facts, ctx, write = false) {
+function confirmedRelationship({ scope, seed, userId }, targetId) {
+    if (typeof scope.managedUser !== "boolean" || !nonempty(targetId) || scope.userId !== targetId) return false;
+    if (seed.groups?.some(group => group.id === targetId) ||
+        (seed.users?.some(user => user.id === targetId) && byId(seed, "users", targetId)?.status !== "ACTIVE")) return false;
+    const manager = byId(seed, "users", userId)?.roles?.find(binding => binding.role === "TEAM_MANAGER");
+    // An explicit per-user fact can accompany a projection with no assignment
+    // list. If a list is present, reject contradictions and ambiguous groups.
+    if (manager?.entities === undefined) return true;
+    const direct = manager.entities;
+    if (!Array.isArray(direct) || !direct.every(item => nonempty(item?.id) &&
+        (item.type === undefined || item.type === "USER") && (item.entityType === undefined || item.entityType === "USER") &&
+        byId(seed, "users", item.id)?.status === "ACTIVE" && !seed.groups?.some(group => group.id === item.id))) return false;
+    return direct.some(item => item.id === targetId) === scope.managedUser;
+}
+
+function managerFacts(facts, ctx, writeTarget) {
     if (facts.subject !== "other" || !ctx.role?.endsWith("_manager")) return facts;
     if (ctx.settings.onlyAdminsSeeAllTimeEntries || ctx.scope.managerEntryVisibility !== undefined) {
         if (!ctx.scope.managerEntryVisibility) return;
         facts.managerEntryVisibility = ctx.scope.managerEntryVisibility;
     }
-    if (write && ctx.role === "team_manager" && typeof ctx.scope.managedUser === "boolean") {
+    if (writeTarget !== undefined && ctx.role === "team_manager" && ctx.scope.managedUser !== undefined) {
+        if (!confirmedRelationship(ctx, writeTarget)) return;
         facts.managedUser = ctx.scope.managedUser;
     }
     return facts;
@@ -260,7 +277,7 @@ function controlledEntry(action, entry, body, ctx, base, links) {
         if (scope.kiosk !== false) return;
         Object.assign(facts, { description, kiosk: false });
     }
-    return managerFacts(facts, ctx, true);
+    return managerFacts(facts, ctx, entry.userId);
 }
 
 function entryFacts(action, entry, body, ctx) {
@@ -363,7 +380,7 @@ function entryFacts(action, entry, body, ctx) {
     } else if ((!read && (links.task || links.tag)) || (forUser && entry.billable === true)) return;
     if ((update || bulk) && ((entry.projectId ?? null) !== (body.projectId ?? null) ||
         body.taskId || body.tagIds?.length || body.customFields)) return;
-    return managerFacts(facts, ctx, !read);
+    return managerFacts(facts, ctx, read ? undefined : entry.userId);
 }
 
 function timerFacts(body, facts, ctx) {
@@ -595,7 +612,7 @@ function requestFacts({ action, params }, request, ctx) {
             if (!target.fileId || target.fileId !== params.fileId) return;
             facts.receipt = true;
         } else if (verb !== "create") facts.locked = target.locked;
-        return managerFacts(facts, ctx, ["create", "update", "delete"].includes(verb));
+        return managerFacts(facts, ctx, ["create", "update", "delete"].includes(verb) ? target.userId : undefined);
     }
     if (params.invoiceId) {
         const invoice = byId(seed, "invoices", params.invoiceId);
@@ -628,6 +645,9 @@ export function predictClockifyRequest(request, options) {
             (row.workspaceId != null && row.workspaceId !== workspaceId))) {
             return unknown("A seed record is invalid or belongs to another workspace.", action);
         }
+    }
+    if (conflictingCaller(seed.users, userId, role, workspaceId)) {
+        return unknown("The caller conflicts with the local roster.", action);
     }
     const entity = requestFacts(route, request, { role, userId, settings, recordedSettings, seed, scope, now: options.now });
     if (!entity) {

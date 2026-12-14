@@ -3,8 +3,8 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { assignedTask, outsideTaskControls, timerStartAt } from "../testkit/emulator-controls.mjs";
-import { entrySettings, manualPostShape, ownerDeleteShape, rememberEntryReceipt } from "../testkit/emulator-entry-controls.mjs";
+import { assignedTask, conflictingCaller, outsideTaskControls, rosterAssignment, timerStartAt } from "../testkit/emulator-controls.mjs";
+import { changedEntries, entrySettings, manualPostShape, ownerDeleteShape, rememberEntryReceipt } from "../testkit/emulator-entry-controls.mjs";
 import { fieldInstant } from "../testkit/entry-shapes.mjs";
 import { lockProfile } from "../testkit/fixtures.mjs";
 
@@ -126,7 +126,11 @@ function remember(state, action, row, run, index) {
     if (action.startsWith("timeEntries.") && state.workspace?.confirmed &&
         row.settings === state.workspace.label && row.plan === state.workspace.plan &&
         request.path.split("/")[2] === state.workspace.workspaceId) {
-        rememberEntryReceipt(state.entryReceipts, action, row.method, status, response, routeParams(row.path, request.path), index);
+        const params = routeParams(row.path, request.path);
+        // Only the owner's DELETE uses a prior confirmation. Another user's
+        // read cannot supply it, but their successful edit invalidates it.
+        for (const key of changedEntries(action, params, request, response)) state.entryReceipts.delete(key);
+        if (role === "owner") rememberEntryReceipt(state.entryReceipts, action, row.method, status, response, params, index);
     }
     if (action === "workspaces.get") {
         const workspaceId = request.path.split("/")[2];
@@ -168,8 +172,11 @@ function remember(state, action, row, run, index) {
         rememberActor(state, role, response.userId);
     }
     if (action === "users.list" && Array.isArray(response)) {
-        const owners = response.filter((user) => user.roles?.some((binding) => binding.role === "WORKSPACE_OWN"));
-        if (owners.length === 1) rememberActor(state, "owner", owners[0].id);
+        const owner = response.find(user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
+            user.roles.some(binding => binding?.role === "WORKSPACE_OWN"));
+        if (owner && rosterAssignment(response, owner.id, request.path.split("/")[2])?.role === "owner") {
+            rememberActor(state, "owner", owner.id);
+        }
     }
     function remove(key) {
         objects.delete(key);
@@ -190,6 +197,13 @@ function remember(state, action, row, run, index) {
         // A lagging list response must not reintroduce a confirmed deletion
         // into the authoritative local state for a later write.
         if (!id(item?.id) || state.deleted.has(family + "/" + item.id)) continue;
+        if ((action === "users.filterWorkspaceUsers" || action === "users.findUserTeamManagers") &&
+            !Object.hasOwn(item, "roles") && objects.has(item.id)) {
+            // These projections do not include assignments. Keep a complete
+            // earlier roster. Missing roles never establish member access.
+            objects.set(item.id, { ...objects.get(item.id), ...item });
+            continue;
+        }
         if (action === "sharedReports.list") {
             // The list omits creator and workspace. A prior matching
             // receipt is the only proof of ownership for later writes.
@@ -270,13 +284,8 @@ function snapshot(state) {
 function confirmedPost({ body }, reply, context) {
     if (!id(reply?.id) || !id(reply.userId) || reply.workspaceId !== context.workspaceId ||
         (context.userId && reply.userId !== context.userId)) return false;
-    const user = context.seed.users.find(user => user.id === reply.userId);
-    if (user?.status !== "ACTIVE" || !Array.isArray(user.roles)) return false;
-    const bindings = user.roles.map(binding => binding.role);
-    const role = { owner: "WORKSPACE_OWN", team_manager: "TEAM_MANAGER", project_manager: "PROJECT_MANAGER" }[context.role];
-    const identified = role ? bindings.includes(role) && (context.role === "owner" || bindings.length === 1) :
-        context.role === "member" && bindings.length === 0;
-    return identified && reply.type === "REGULAR" && reply.isLocked === false &&
+    const actor = rosterAssignment(context.seed.users, reply.userId, context.workspaceId);
+    return actor?.role === context.role && reply.type === "REGULAR" && reply.isLocked === false &&
         typeof reply.billable === "boolean" && reply.description === body.description &&
         reply.projectId === body.projectId && reply.taskId === body.taskId &&
         isDeepStrictEqual(reply.tagIds, body.tagIds) &&
@@ -301,6 +310,7 @@ function entryControl(state, action, row, index) {
     const { role, status } = row;
     const settings = state.callerSettings.get(role) ?? workspace.settings;
     const context = { ...workspace, role, settings, userId: state.actor.get(role), entryReceipt, seed };
+    if (conflictingCaller(seed.users, context.userId, role, workspace.workspaceId)) return;
     if (action === "timeEntries.create") {
         const shape = manualPostShape(request, context);
         if (shape) {
@@ -392,7 +402,9 @@ const mutationFields = {
 // Re-execute independent, single-request trials on the public in-memory
 // transport. No preloaded response, request index, case, or target outcome.
 async function transport(model, action, request, context) {
-    if (!context.userId) return { reason: "actor-not-established" };
+    if (!context.userId || conflictingCaller(context.seed.users, context.userId, context.role, context.workspaceId)) {
+        return { reason: "actor-not-established" };
+    }
     const { expenseCategories: _unused, ...seed } = context.seed;
     const emulator = model.createClockifyEmulator({ ...context, seed, rateLimit: false });
     const params = new URLSearchParams();
@@ -558,7 +570,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             const context = { role, plan, settings, region, tokenType,
                 ...(workspace.recordedSettings && compact(settings) && { recordedSettings: workspace.recordedSettings }) };
             const wire = { ...context, workspaceId, userId, seed, ...(now && { now }), scope: { kiosk: settings.kioskEnabled } };
-            if (action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
+            if (role === "owner" && action === "timeEntries.delete" && state.entryReceipts.has(params.timeEntryId)) {
                 wire.entryReceipt = state.entryReceipts.get(params.timeEntryId);
             }
             if (kind === "entity") {
@@ -571,6 +583,13 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 prediction = model.predictClockifyResponse(action, { ...context, entity });
                 const switches = ["kiosk", "teamManagerCreation", "managerEntryVisibility", "managerBillableEdit", "managedUser"];
                 for (const key of switches) if (Object.hasOwn(entity, key)) wire.scope[key] = entity[key];
+                if (typeof entity.managedUser === "boolean") {
+                    // Bind the relationship to this request's known user.
+                    // For edits and deletes only an earlier row can supply it.
+                    wire.scope.userId = params.userId ?? (action === "expenses.create" ? body?.userId :
+                        params.timeEntryId ? state.seed.entries.get(params.timeEntryId)?.userId :
+                            state.seed.expenses.get(params.expenseId)?.userId);
+                }
                 // The permission context has no date range. Score the wire
                 // status of every dated weekly request via its actual input.
                 if (action === "reports.weekly" && (body?.dateRangeStart || body?.dateRangeEnd)) {

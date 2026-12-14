@@ -16,6 +16,8 @@ const root = "/workspaces/{workspaceId}";
 const routes = [
     ["workspaces.get", "GET", ""],
     ["users.list", "GET", "/users"],
+    ["users.filterWorkspaceUsers", "POST", "/users/info"],
+    ["users.findUserTeamManagers", "GET", "/users/{userId}/managers"],
     ["webhooks.list", "GET", "/webhooks"],
     ["projects.create", "POST", "/projects"],
     ["projects.list", "GET", "/projects"],
@@ -32,6 +34,7 @@ const routes = [
     ["timeEntries.listForUser", "GET", "/user/{userId}/time-entries"],
     ["timeEntries.updateForUser", "PATCH", "/user/{userId}/time-entries"],
     ["timeEntries.deleteMany", "DELETE", "/user/{userId}/time-entries"],
+    ["timeEntries.markInvoiced", "PATCH", "/time-entries/invoiced"],
     ["reports.weekly", "POST", "/reports/weekly"],
     ["auditLogReport.search", "POST", "/audit-log"],
     ["tasks.create", "POST", "/projects/{projectId}/tasks"],
@@ -53,7 +56,8 @@ function call(action, overrides = {}) {
 }
 
 const snapshot = call("workspaces.get", { response: { id: workspaceId, workspaceSettings: largeProfile } });
-const roster = call("users.list", { response: [{ id: actor, roles: [{ role: "WORKSPACE_OWN" }] }] });
+const roster = call("users.list", { response: [{ id: actor, status: "ACTIVE",
+    roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] }] });
 const noTransport = () => ({ fetch: async () =>
     new Response(null, { status: 501, headers: { "X-Clockify-Emulator": "unknown" } }) });
 
@@ -148,10 +152,20 @@ test("only an earlier verified read or edit can confirm a DELETE target", async 
     const remove = call("timeEntries.delete", { status: 204 });
     for (const row of [read, update, remove]) row.request.path = row.request.path.replace("{timeEntryId}", entry.id);
     const history = (...prior) => ({ settings: { before }, rows: [owner, roster, create, ...prior, remove] });
+    const memberRead = { ...read, role: "member" };
+    const otherEdit = { ...update, role: "team_manager" };
+    const refusedEdit = { ...otherEdit, status: 403, response: null };
+    const mark = call("timeEntries.markInvoiced", { status: 204 });
+    mark.request.body = { timeEntryIds: [entry.id], invoiced: true };
     for (const prior of [[], [{ ...read, status: 404 }], [{ ...read, response: { ...entry, id: actor } }],
         [{ ...read, request: { path: read.request.path.replace(entry.id, actor), query: {} } }],
+        [memberRead], [otherEdit], [read, otherEdit], [read, mark],
         [{ ...read, plan: "PRO" }], [{ ...read, response: { ...entry, isLocked: true } }]]) {
         assert.deepEqual([...entryReceipts(history(...prior), actionFor)], []);
+    }
+    for (const row of [memberRead, refusedEdit]) {
+        const [control] = entryReceipts(history(read, row), actionFor);
+        assert.equal(control.prior, 3);
     }
     for (const prior of [read, update]) {
         const [control] = entryReceipts(history(prior), actionFor);
@@ -175,11 +189,60 @@ test("only an earlier verified read or edit can confirm a DELETE target", async 
     denied.rows[4] = { ...remove, status: 400, response: { code: 501 } };
     const [control] = entryReceipts(denied, actionFor);
     assert.equal(control.status, 400);
-    for (const run of [history(), history(read), denied]) {
+    for (const run of [history(), history(read), denied, history(memberRead), history(read, otherEdit),
+        history(read, memberRead), history(read, refusedEdit), history(read, mark)]) {
         await Array.fromAsync(compareRecording({ run, model, actionFor }));
     }
     const confirmation = { method: "GET", status: 200, entry };
-    assert.deepEqual(observed, [undefined, confirmation, confirmation]);
+    assert.deepEqual(observed, [undefined, confirmation, confirmation, undefined, undefined, confirmation, confirmation, undefined]);
+});
+
+test("a narrow user lookup preserves an earlier roster and cannot supply an absent role", async () => {
+    const users = call("users.list", { response: [{ id: actor, status: "ACTIVE", name: "Owner",
+        roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }] }] });
+    const filtered = call("users.filterWorkspaceUsers", { response: [{ id: actor, name: "Updated" }] });
+    const managers = call("users.findUserTeamManagers", { response: [{ id: actor }] });
+    const check = call("projects.list");
+    const seen = [];
+    await collect([snapshot, filtered, check, users, filtered, managers, check], { model: {
+        createClockifyEmulator: noTransport,
+        predictClockifyRequest(request, context) {
+            if (request.path.endsWith("/projects")) seen.push(context.seed.users[0]);
+            return abstain;
+        },
+    } });
+    assert.equal(seen[0].roles, undefined);
+    assert.deepEqual(seen[1], { ...users.response[0], name: "Updated" });
+});
+
+test("an incomplete or stale owner assignment cannot establish a benchmark caller", async () => {
+    const check = call("webhooks.list");
+    for (const override of [{ roles: [{ role: "WORKSPACE_OWN" }] }, { status: "INACTIVE" }, { roles: undefined }]) {
+        const missing = call("users.list", { response: [{ ...roster.response[0], ...override }] });
+        for (const earlier of [[], [roster]]) {
+            const rows = await collect([snapshot, ...earlier, missing, check], { model: { createClockifyEmulator: noTransport } });
+            assert.equal(rows.at(-1).results.transport, "actor-not-established");
+        }
+    }
+});
+
+test("the manager's grant uses an earlier confirmed entry owner even when the current reply is different", async () => {
+    const target = "5".padStart(24, "0");
+    const first = call("timeEntries.create", { role: "team_manager", status: 201,
+        response: { id: actor, userId: actor, timeInterval: {} } });
+    const entry = { id: project, userId: target, workspaceId, timeInterval: {} };
+    const read = call("timeEntries.get", { response: entry });
+    const edit = call("timeEntries.update", { role: "team_manager", entity: { subject: "other", managedUser: true },
+        response: { ...entry, userId: actor } });
+    for (const row of [edit, read]) row.request.path = row.request.path.replace("{timeEntryId}", entry.id);
+    const seen = [];
+    await collect([snapshot, first, read, edit], { model: {
+        createClockifyEmulator(options) {
+            if (options.scope.managedUser) seen.push(options.scope.userId);
+            return noTransport();
+        },
+    } });
+    assert.deepEqual(seen, [target]);
 });
 
 test("wire fields are checked even when HTTP matches, with no fabricated redacted values", async () => {

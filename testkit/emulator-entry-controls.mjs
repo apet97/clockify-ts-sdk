@@ -2,6 +2,18 @@ import { isDeepStrictEqual } from "node:util";
 import { fieldInstant } from "./entry-shapes.mjs";
 import { assignedTask } from "./emulator-controls.mjs";
 
+// A confirmed mutation invalidates the old snapshot for every caller, even
+// if its response omits the changed field or returns the previous values.
+// A POST that merely reads several entries never invalidates a confirmation.
+export function changedEntries(action, params, { body, query }, response) {
+    if (action === "timeEntries.delete" || action === "timeEntries.update") return [params.timeEntryId];
+    if (action === "timeEntries.updateForUser") return [response?.id];
+    if (action === "timeEntries.startTimer") return Array.isArray(body) ? body.map(entry => entry?.id) : [];
+    if (action === "timeEntries.markInvoiced") return Array.isArray(body?.timeEntryIds) ? body.timeEntryIds : [];
+    if (action === "timeEntries.deleteMany") return [query?.["time-entry-ids"]].flat();
+    return [];
+}
+
 // A POST confirms creation, not visibility. Keep a snapshot rather than
 // just an ID so an old list or a subsequent edit cannot vouch for a delete.
 export function rememberEntryReceipt(receipts, action, method, status, response, params, index) {

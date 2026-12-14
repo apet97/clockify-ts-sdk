@@ -233,16 +233,51 @@ test("a local receiver failure cannot undo the tag or leak the exception, and de
     await sample(e, "/tags", "POST", { name: "Cancellation" });
     await e.advance(0);
     assert.equal((await request(e, path, "DELETE")).status, 200);
+    assert.equal(e.events[1].status, "CANCELLED");
     await e.advance(100);
     assert.equal(attempts, 4);
     assert.equal(e.events[1].status, "CANCELLED");
     assert.doesNotMatch(JSON.stringify(e.events), /private receiver detail/);
 });
 
+test("a partial hook cannot send an unsigned delivery and removing a pending hook cancels it immediately", async () => {
+    let delivered = 0;
+    const e = createClockifyEmulator({ onWebhook() { delivered++; return new Response(); } });
+    const hook = await sample(e, "/webhooks", "POST", hookInput);
+    // A projected seed can include the event and its switches without a token.
+    const projection = { ...hook, id: "projection" };
+    delete projection.authToken;
+    e.state.webhooks.push(projection);
+    await sample(e, "/tags", "POST", { name: "Before removal" });
+    assert.equal(e.events.length, 1);
+    assert.equal(e.events[0].status, "PENDING");
+    assert.equal((await request(e, "/webhooks/" + hook.id, "DELETE")).status, 200);
+    assert.equal(e.events[0].status, "CANCELLED");
+    await e.advance(34000);
+    assert.equal(delivered, 0);
+    assert.equal(e.events[0].attempts.length, 0);
+});
+
+test("deleting the subscription during local delivery preserves the attempt and suppresses its retry", async () => {
+    let hook, removed;
+    const e = createClockifyEmulator({ async onWebhook() {
+        removed = await request(e, "/webhooks/" + hook.id, "DELETE");
+        return new Response(null, { status: 503 });
+    } });
+    hook = await sample(e, "/webhooks", "POST", hookInput);
+    await sample(e, "/tags", "POST", { name: "Only once" });
+    await e.advance(0);
+    assert.equal(removed.status, 200);
+    assert.equal(e.events[0].status, "CANCELLED");
+    await e.advance(34000);
+    assert.deepEqual(e.events[0].attempts.map(attempt => attempt.statusCode), [503]);
+});
+
 test("invalid clock, quota and webhook settings fail before a simulated request", async () => {
     for (const options of [
         { rateLimit: { limit: 2, windowMs: -5 } }, { rateLimit: { limit: 0, windowMs: 5 } },
         { visibilityDelayMs: { tags: 0.5 } }, { visibilityDelayMs: { anything: 1 } }, { webhookRetryMs: [0] },
+        { webhookRetryMs: new Array(1) },
     ]) assert.throws(() => createClockifyEmulator(options), TypeError);
     const e = createClockifyEmulator();
     const now = e.now();

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
-import { createClockifyEmulator } from "../emulator.mjs";
+import { createClockifyEmulator, emulatorSettings, predictClockifyRequest } from "../emulator.mjs";
 import { createClock, replica } from "../emulator-time.mjs";
 
+const capture = "spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001756817.json";
+const modern = existsSync(new URL("../../" + capture, import.meta.url));
 const url = e => "/workspaces/" + e.workspaceId;
 const body = JSON.stringify({
     description: "Review", billable: false, start: "2026-12-01T08:00:00Z", end: "2026-12-01T08:00:30Z",
@@ -30,7 +33,15 @@ test("two local callers share records and time, with separate roles, settings an
     const route = url(e);
     const stale = await member.fetch(route);
     assert.equal(stale.headers.get("X-Clockify-Emulator"), "unknown");
-    assert.equal((await (await edited.fetch(route)).json()).workspaceSettings.forceDescription, true);
+    const updated = await edited.fetch(route);
+    if (!modern) {
+        // The compact model has no workspace GET at forceDescription:true.
+        assert.equal(updated.status, 501);
+        assert.equal((await updated.json()).code, "emulator_unknown");
+    } else {
+        assert.equal(updated.status, 200);
+        assert.equal((await updated.json()).workspaceSettings.forceDescription, true);
+    }
     assert.equal((await (await e.fetch(route)).json()).workspaceSettings.forceDescription, e.settings.forceDescription);
 });
 
@@ -54,6 +65,138 @@ test("only a known active assignment can drive a second caller, even when the ro
     user.status = "INACTIVE";
     assert.equal((await manager.fetch(url(e))).status, 501);
     assert.throws(() => e.asUser(id, opts), /active/);
+});
+
+test("the primary actor cannot outrank a seeded role or write after deactivation", async () => {
+    const id = "primary";
+    const user = { id, name: "Primary", status: "ACTIVE", roles: [] };
+    for (const override of [{}, { roles: undefined }, { roles: [{ role: "TEAM_MANAGER" }] }]) {
+        assert.throws(() => createClockifyEmulator({
+            role: "owner", userId: id, seed: { users: [{ ...user, ...override }] },
+        }), /primary caller/);
+    }
+    const e = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 1000 } });
+    const path = url(e) + "/tags";
+    const actor = e.state.users.find(row => row.id === e.userId);
+    const tags = structuredClone(e.state.tags);
+    actor.status = "INACTIVE";
+    const create = () => e.fetch(path, { method: "POST", body: JSON.stringify({ name: "Deferred" }) });
+    assert.equal((await create()).status, 501);
+    assert.deepEqual(e.state.tags, tags);
+    assert.equal(predictClockifyRequest({ method: "GET", path }, {
+        workspaceId: e.workspaceId, role: e.role, userId: e.userId, settings: e.settings, seed: e.state,
+    }).http, null);
+    actor.status = "ACTIVE";
+    assert.equal((await create()).status, 201);
+    assert.equal((await e.fetch(path)).status, 429);
+});
+
+test("an owner binding requires a unique owner even with a non-owner primary", async () => {
+    const users = ["one", "two"].map(id => ({
+        id, name: id, status: "ACTIVE", roles: [{ role: "WORKSPACE_OWN" }, { role: "WORKSPACE_ADMIN" }],
+    }));
+    const e = createClockifyEmulator({ role: "member", seed: { users } });
+    const bind = id => e.asUser(id, { settings: e.settings });
+    for (const { id } of users) assert.throws(() => bind(id), /active/);
+    const other = e.state.users.find(row => row.id === "two");
+    other.status = "INACTIVE";
+    const owner = bind("one");
+    assert.equal((await owner.fetch(url(e) + "/webhooks")).status, 200);
+    other.status = "ACTIVE";
+    assert.equal((await owner.fetch(url(e) + "/webhooks")).status, 501);
+});
+
+test("a changed team assignment requires rebinding and preserves the caller's quota", async () => {
+    const e = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 1000 } });
+    const user = e.state.users.find(row => row.id === e.fixtures.otherUserId);
+    user.roles = [{ role: "TEAM_MANAGER", entities: [{ id: e.userId }] }];
+    const bind = () => e.asUser(user.id, { settings: e.settings });
+    const first = bind();
+    assert.equal((await first.fetch(url(e))).status, 200);
+    user.roles[0].entities = [];
+    assert.equal((await first.fetch(url(e))).status, 501);
+    const next = bind();
+    assert.equal((await next.fetch(url(e))).status, 429);
+    await e.advance(1000);
+    assert.equal((await next.fetch(url(e))).status, 200);
+    assert.equal((await first.fetch(url(e))).status, 501);
+});
+
+test("a compact primary caller never opts another caller's raw settings into replay", async () => {
+    const recordedSettings = "0.11";
+    const settings = emulatorSettings({ recordedSettings });
+    const e = createClockifyEmulator({ recordedSettings });
+    const id = e.fixtures.otherUserId, path = url(e) + "/tags";
+    const raw = e.asUser(id, { settings });
+    assert.equal((await raw.fetch(path)).status, modern ? 501 : 200);
+    const replay = e.asUser(id, { settings, recordedSettings });
+    assert.equal((await replay.fetch(path)).status, 200);
+    assert.equal((await raw.fetch(path)).status, 501);
+    assert.throws(() => e.asUser(id, { settings, recordedSettings: "future" }), /recording format/);
+});
+
+test("a manager's relationship cannot grant access to a second target or contradict direct assignments", async () => {
+    const id = "second-member";
+    const e = createClockifyEmulator({
+        role: "team_manager", settings: { ...emulatorSettings(), canManagerEditUsersTime: true },
+        seed: { users: [{ id, name: "Second", status: "ACTIVE", roles: [] }] },
+    });
+    const target = e.fixtures.otherUserId;
+    const path = user => url(e) + "/user/" + user + "/time-entries";
+    const check = (user, scope) => predictClockifyRequest({ method: "POST", path: path(user), body: JSON.parse(body) }, {
+        role: e.role, workspaceId: e.workspaceId, userId: e.userId, seed: e.state, settings: e.settings, scope,
+    });
+    const assigned = { userId: target, managedUser: true };
+    assert.equal(check(target, assigned).entity.managedUser, true);
+    assert.equal(check(id, { userId: id, managedUser: false }).entity.managedUser, false);
+    assert.equal(check(target, { managedUser: true }).entity, undefined);
+    assert.equal(check(target, { userId: target, managedUser: false }).entity, undefined);
+    assert.equal(check(id, { userId: id, managedUser: true }).entity, undefined);
+    Object.assign(e.scope, assigned);
+    const save = user => e.fetch(path(user), { method: "POST", body });
+    const created = await save(target);
+    assert.equal(created.status, modern ? 201 : 501);
+    if (modern) assert.equal((await created.json()).userId, target);
+    const before = structuredClone(e.state.entries);
+    assert.equal((await save(id)).status, 501);
+    Object.assign(e.scope, { userId: id, managedUser: false });
+    assert.equal((await save(id)).status, modern ? 403 : 501);
+    assert.deepEqual(e.state.entries, before);
+    const manager = e.state.users.find(user => user.id === e.userId);
+    manager.roles[0].entities = [{ id: target, type: "USER_GROUP" }];
+    assert.equal(check(target, assigned).entity, undefined);
+    delete manager.roles[0].entities;
+    assert.equal(check(target, assigned).entity.managedUser, true);
+    e.state.users.find(user => user.id === target).status = "INACTIVE";
+    assert.equal(check(target, assigned).entity, undefined);
+});
+
+test("shared project flags cannot supply or override caller-specific membership or management", async () => {
+    const e = createClockifyEmulator();
+    const user = e.state.users.find(row => row.id === e.fixtures.otherUserId);
+    const member = e.asUser(user.id, { settings: e.settings });
+    const path = row => url(e) + "/projects/" + row.id;
+    const read = (actor, row) => predictClockifyRequest({ path: path(row), method: "GET" }, {
+        workspaceId: e.workspaceId, settings: e.settings, userId: actor.userId, role: actor.role, seed: e.state,
+    });
+    const privateProject = e.state.projects.find(row => !row.public);
+    privateProject.projectMember = false;
+    assert.equal(read(member, privateProject).entity.projectMember, true);
+    privateProject.memberships = [];
+    privateProject.projectMember = true;
+    assert.equal(read(member, privateProject).entity.projectMember, false);
+    privateProject.memberships = [{ userId: member.userId }];
+    assert.equal(read(member, privateProject).entity, undefined);
+
+    user.roles = [{ role: "PROJECT_MANAGER", entities: [] }];
+    const manager = e.asUser(user.id, { settings: e.settings });
+    const project = e.state.projects.find(row => row.public && !row.archived);
+    project.managed = true;
+    assert.equal(read(manager, project).entity.managed, false);
+    const before = structuredClone(project);
+    const result = await manager.fetch(path(project), { method: "PUT", body: JSON.stringify({ name: "Outside scope" }) });
+    assert.equal(result.status, 403);
+    assert.deepEqual(e.state.projects.find(row => row.id === project.id), before);
 });
 
 test("a slow read after a member write does not delay an owner write or advance the owner's trace", async () => {

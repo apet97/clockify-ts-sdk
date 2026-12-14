@@ -47,6 +47,8 @@ Use the same marker with `predictClockifyResponse` for a compact context. Leave 
 
 Supply separate role controls in `scope` when needed. These include `teamManagerCreation`, `managerBillableEdit`, `managerEntryVisibility` and `managedUser`. The local fixture starts with `kiosk: false`. Never infer a missing manager grant from a role name. The original seed data supplies an active public project and a task on it. The emulator starts with two completed entries without projects and no visible custom fields.
 
+For a team manager writing another person's time or expense, bind the relationship to the target with `scope: { userId: targetId, managedUser: true }`. Use `false` for a confirmed unassigned target. The outer `userId` still identifies the caller. The emulator checks the binding against the requested user or the saved entry or expense. A supplied assignment list must agree and identify active users directly. A different target, a conflicting roster or an ambiguous group assignment leaves the request unknown.
+
 - Set `forceProjects`, `forceTasks`, `forceTags` and `forceDescription` on the settings copy. The [field controls](./capabilities.md) exercised required tasks together with required projects. Use `scenarios: ["required-custom-fields"]` and a `customFieldType` for one visible field. A timer can start with a missing value and fail when stopped. The failed stop leaves the original timer running.
 - Use `scenarios: ["locked"], lockSchedule: "weekly"` or another [recorded lock schedule](#select-a-workspace). The emulator applies the workspace cutoff to the original entries, additional `seed.entries` and new writes. An entry that starts at the cutoff is unlocked. Advancing the local clock never recalculates a historical cutoff.
 - With `scenarios: ["approved"]`, read `local.fixtures.entries.other.id`. All four roles could read the [approved, billable project task entry](../spec/evidence/cassettes/elevation/capabilities-approved-entry-20261213052620101.json). An unchanged PUT was refused. A changed description falls outside that control.
@@ -76,7 +78,7 @@ The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation
 
 A complete manual POST uses a description, a public project, an active unassigned task on that project, one active tag and both timestamps. The emulator checks the project and task billing flags and distinguishes an omitted `billable` from explicit `false`. In the recorded member workspace with `onlyAdminsCanChangeBillableStatus: true`, omitting the flag on a billable project and task saved a billable entry. The baseline saved a nonbillable entry. Other combinations need their own [recorded controls](../testkit/test/emulator-entry-controls.test.mjs).
 
-The expanded evidence covers additional owner DELETEs after a successful read or edit of a completed, nonbillable entry. Local fetch remembers each confirmed entry automatically. The target must still match that snapshot in the same settings profile. A create alone cannot establish visibility. A failed DELETE leaves the entry intact.
+The expanded evidence covers additional owner DELETEs after that owner successfully reads or edits a completed, nonbillable entry. Local fetch remembers each caller's confirmed entries separately. The target must still match the snapshot in the same settings profile. A create or another caller's read cannot establish visibility for the owner. A successful edit by any caller invalidates the previous snapshot. A failed DELETE leaves the entry intact.
 
 When using `predictClockifyRequest` directly, supply `entryReceipt: { method: "GET", status: 200, entry }` alongside the same entry in `seed.entries`. A confirmed PUT or PATCH can supply the corresponding receipt. The prediction and request log cite the recorded DELETE in `source` and its earlier read or edit in `entryReceiptSource`. This extra control applies only to measured owner requests on the trial. The ordinary SDK permission rules still apply independently.
 
@@ -129,7 +131,7 @@ The [private report controls](../scripts/live/elevation-calendar.mjs) cover seve
 
 The caller’s role, billable rate visibility and whether they own the report matter. Use the caller’s own workspace settings because a manager may receive a different value for `onlyAdminsSeeBillableRates` than the owner. For tests against another user’s report, supply `seed.sharedReports` with its creator’s `userId`, private status and both empty audience lists. The model never shares a report, retrieves a public link or contacts a recipient. See the [four-role tests](../testkit/test/emulator-sharing.test.mjs) for complete request bodies and the recorded permissions available in this version.
 
-Read the `X-Clockify-Emulator` response header or `local.requests.at(-1).kind`. An `observed` result uses a recorded HTTP outcome. A `synthetic` result comes from a clock control. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
+Read the `X-Clockify-Emulator` response header. Recognized operations with a valid caller also record the marker in `local.requests`. An `observed` result uses a recorded HTTP outcome. A `synthetic` result comes from a clock control. An `unknown` result is a local HTTP 501 with code `emulator_unknown`. In particular, the unknown marker differs from a recorded HTTP 400 with numeric Clockify code 501. Unsupported requests never fall through to a permissive mock or live transport.
 
 ### Use multiple callers
 
@@ -158,12 +160,23 @@ assert.equal(read.status, 200);
 assert.equal((await read.json()).userId, member.userId);
 ```
 
-The example uses the same settings for both actors. When a role has a different
-view, pass that caller’s settings and any required `scope` to `asUser`. A role comes
-from an active, named roster entry with an explicit roles list. An empty list identifies
-a member. Unknown or mixed assignments fail at binding time. A changed assignment or a
-new binding with different settings invalidates the old transport. The loopback server
-always uses the primary caller.
+The primary caller starts with a synthetic roster entry for the selected role.
+If you replace that entry through `seed.users`, it must identify an active user with
+the matching assignment. The recorded owner has both `WORKSPACE_OWN` and
+`WORKSPACE_ADMIN`. Local fixtures use `OWNER` in place of `WORKSPACE_OWN`. Only
+one active owner is allowed. Managers have one `TEAM_MANAGER` or `PROJECT_MANAGER`
+role. Members have an explicit empty roles list. A missing list leaves the role
+unverified. Secondary callers also need a name. The loopback server always uses
+the primary caller.
+
+Pass each caller's own settings and any required `scope` to `asUser`. A compact
+replay needs its own `recordedSettings: "0.11"` on each binding. A changed assignment
+invalidates the previous transport. Rebinding a secondary user with different
+settings or scope also clears their confirmed reads. An invalid caller gets the
+local 501 before the emulator charges quota or changes records. For private projects,
+use the project's active user memberships and the caller's project assignments.
+Flags such as `projectMember` and `managed` on a shared project cannot identify
+which caller they describe.
 
 ### Clock, quotas and visibility
 
@@ -190,7 +203,9 @@ the owner series. This option needs a build with the four-writer recording.
 
 Register `NEW_TAG` with the workspace webhook route and pass `onWebhook(request)` to the emulator. The handler receives a local Request and returns a Response. The registered URL remains inert. The [delivery recording](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213051338138.json) confirms this event, its payload and one successful status. The [retry recording](../spec/evidence/cassettes/elevation/sync-postgres-delivery-20261213050547452.json) includes a RETRYING status.
 
-After creating a tag, call `await local.advance(0)` to deliver its original payload. Each attempt carries the local hook token, `Clockify-Webhook-Event-Type` and a fresh `Idempotency-Key`. A missing handler behaves like an unreachable receiver. A failed attempt schedules one retry after 34 seconds by default, the low end of the [reported range](./api-behavior.md#webhooks). Configure a sequence such as `webhookRetryMs: [100, 500]`, or use an empty array to disable retries. The schedule is synthetic. Inspect `local.events` for individual attempts and the webhook status and log routes for the latest outcome. Deleting a hook cancels queued deliveries.
+After creating a tag, call `await local.advance(0)` to deliver its original payload. Each attempt carries the local hook token, `Clockify-Webhook-Event-Type` and a fresh `Idempotency-Key`. A missing handler behaves like an unreachable receiver. A failed attempt schedules one retry after 34 seconds by default, the low end of the [reported range](./api-behavior.md#webhooks). Configure a sequence such as `webhookRetryMs: [100, 500]`, or use an empty array to disable retries. The schedule is synthetic. Inspect `local.events` for individual attempts and the webhook status and log routes for the latest outcome.
+
+Only enabled workspace subscriptions with a local token can queue deliveries. A redacted seed cannot supply that token. Deleting a hook cancels pending deliveries and retries immediately. If the handler deletes the hook during delivery, the emulator records that attempt and schedules no retry.
 
 The local log and status routes show one latest attempt per event for [seven days](./api-behavior.md#webhooks) on the virtual clock. The emulator measures that window from the latest attempt. Older events remain in `local.events` for inspection.
 
