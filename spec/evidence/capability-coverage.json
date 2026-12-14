@@ -1,0 +1,1297 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "0.11.0",
+    "commit": "33073a41b7123125456f1452f39ba6deb1790b12"
+  },
+  "panel": {
+    "questions": 3351,
+    "sha256": "07e78e896bfca132dd668618a81ae821bb5d625e93d40b736a34bdf22a96632a"
+  },
+  "settings": {
+    "observedActions": 139,
+    "withoutCurrentEvidence": [
+      "files.uploadImage",
+      "sharedReports.view",
+      "users.getCurrentUser",
+      "workspaces.list",
+      "workspaces.create",
+      "approvals.submit",
+      "approvals.resubmit",
+      "approvals.submitForUser",
+      "approvals.resubmitForUser",
+      "approvals.submitForUserWithType",
+      "approvals.submitWithType",
+      "approvals.updateStatus",
+      "auditLogReport.search",
+      "workspaces.updateCostRate",
+      "workspaces.updateBillableRate",
+      "invoiceSettings.update",
+      "invoicePayments.create",
+      "invoicePayments.delete",
+      "workspaces.addLimitedUsersWithInfo",
+      "balanceAssignment.createBalanceAssignment",
+      "balanceAssignment.updateBalanceAssignment",
+      "balanceAssignment.deleteBalanceAssignment",
+      "balances.update",
+      "timeOff.submit",
+      "timeOff.changeTimeOffRequestStatus",
+      "timeOff.withdraw",
+      "timeOff.submitForUser",
+      "userGroups.addMembers",
+      "userGroups.removeMember",
+      "workspaces.addUser",
+      "workspaces.updateUserStatus",
+      "workspaceDeprecated.removeMember",
+      "workspaces.updateUserCostRate",
+      "workspaces.updateUserHourlyRate",
+      "users.giveRole",
+      "users.removeRole"
+    ],
+    "comparisons": 11398,
+    "counts": {
+      "relevant": 136,
+      "irrelevant": 4748,
+      "untested": 6514
+    },
+    "paths": {
+      "activeBillableHours": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "adminOnlyPages.PROJECT": {
+        "relevant": 1,
+        "irrelevant": 131,
+        "untested": 7
+      },
+      "adminOnlyPages.REPORTS": {
+        "relevant": 1,
+        "irrelevant": 131,
+        "untested": 7
+      },
+      "adminOnlyPages.TEAM": {
+        "relevant": 3,
+        "irrelevant": 129,
+        "untested": 7
+      },
+      "approvalSettings.approvalEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "approvalSettings.approvalPeriod": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "approvalSettings.approvalRoles": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "auditLogSettings.auditEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "auditLogSettings.clientAuditing": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "auditLogSettings.expensesAuditing": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "auditLogSettings.projectAuditing": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "auditLogSettings.tagAuditing": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "auditLogSettings.timeEntryAuditing": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "automaticLock": {
+        "relevant": 0,
+        "irrelevant": 1,
+        "untested": 138
+      },
+      "breakSettings.breaksEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "canManagerEditUsersTime": {
+        "relevant": 4,
+        "irrelevant": 135,
+        "untested": 0
+      },
+      "canManagerLaunchKiosk": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "canSeeTimeSheet": {
+        "relevant": 0,
+        "irrelevant": 132,
+        "untested": 7
+      },
+      "canSeeTracker": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "currencyFormat": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "decimalFormat": {
+        "relevant": 0,
+        "irrelevant": 139,
+        "untested": 0
+      },
+      "defaultBillableProjects": {
+        "relevant": 0,
+        "irrelevant": 127,
+        "untested": 12
+      },
+      "durationFormat": {
+        "relevant": 1,
+        "irrelevant": 138,
+        "untested": 0
+      },
+      "entityCreationPermissions.whoCanCreateProjectsAndClients": {
+        "relevant": 5,
+        "irrelevant": 69,
+        "untested": 65
+      },
+      "entityCreationPermissions.whoCanCreateTags": {
+        "relevant": 1,
+        "irrelevant": 73,
+        "untested": 65
+      },
+      "entityCreationPermissions.whoCanCreateTasks": {
+        "relevant": 2,
+        "irrelevant": 72,
+        "untested": 65
+      },
+      "expenseApprovalSettings.approvalEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "expenseApprovalSettings.approvalPeriod": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "expenseApprovalSettings.approvalRoles": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "expensesEnabled": {
+        "relevant": 11,
+        "irrelevant": 128,
+        "untested": 0
+      },
+      "favoriteEntriesEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "forceDescription": {
+        "relevant": 6,
+        "irrelevant": 132,
+        "untested": 1
+      },
+      "forceProjects": {
+        "relevant": 6,
+        "irrelevant": 133,
+        "untested": 0
+      },
+      "forceTags": {
+        "relevant": 6,
+        "irrelevant": 132,
+        "untested": 1
+      },
+      "forceTasks": {
+        "relevant": 6,
+        "irrelevant": 132,
+        "untested": 1
+      },
+      "highResolutionScreenshots": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "invoicingEnabled": {
+        "relevant": 15,
+        "irrelevant": 124,
+        "untested": 0
+      },
+      "isCostRateActive": {
+        "relevant": 5,
+        "irrelevant": 134,
+        "untested": 0
+      },
+      "isProjectPublicByDefault": {
+        "relevant": 0,
+        "irrelevant": 138,
+        "untested": 1
+      },
+      "kioskAuthType": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "kioskAutologinEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "kioskEnabled": {
+        "relevant": 0,
+        "irrelevant": 139,
+        "untested": 0
+      },
+      "kioskPhotoCaptureEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "kioskProjectsAndTasksEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "locationsEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "lockTimeEntries": {
+        "relevant": 1,
+        "irrelevant": 0,
+        "untested": 138
+      },
+      "lockTimeZone": {
+        "relevant": 0,
+        "irrelevant": 15,
+        "untested": 124
+      },
+      "multiFactorEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "numberFormat": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "onlyAdminsCanChangeBillableStatus": {
+        "relevant": 2,
+        "irrelevant": 130,
+        "untested": 7
+      },
+      "onlyAdminsCreateProject": {
+        "relevant": 5,
+        "irrelevant": 69,
+        "untested": 65
+      },
+      "onlyAdminsCreateTag": {
+        "relevant": 1,
+        "irrelevant": 73,
+        "untested": 65
+      },
+      "onlyAdminsCreateTask": {
+        "relevant": 2,
+        "irrelevant": 72,
+        "untested": 65
+      },
+      "onlyAdminsSeeAllTimeEntries": {
+        "relevant": 4,
+        "irrelevant": 132,
+        "untested": 3
+      },
+      "onlyAdminsSeeBillableRates": {
+        "relevant": 4,
+        "irrelevant": 126,
+        "untested": 9
+      },
+      "onlyAdminsSeeDashboard": {
+        "relevant": 0,
+        "irrelevant": 132,
+        "untested": 7
+      },
+      "onlyAdminsSeeProjectStatus": {
+        "relevant": 0,
+        "irrelevant": 132,
+        "untested": 7
+      },
+      "onlyAdminsSeePublicProjectsEntries": {
+        "relevant": 3,
+        "irrelevant": 133,
+        "untested": 3
+      },
+      "overtimeCalculationPeriod": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "projectFavorites": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "projectPickerSpecialFilter": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "round.minutes": {
+        "relevant": 0,
+        "irrelevant": 132,
+        "untested": 7
+      },
+      "round.round": {
+        "relevant": 0,
+        "irrelevant": 132,
+        "untested": 7
+      },
+      "schedulingEnabled": {
+        "relevant": 11,
+        "irrelevant": 127,
+        "untested": 1
+      },
+      "schedulingSettings.canSeeBillableAndCostAmount": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "schedulingSettings.enabled": {
+        "relevant": 11,
+        "irrelevant": 127,
+        "untested": 1
+      },
+      "schedulingSettings.everyoneCanSeeAllAssignments": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "schedulingSettings.whoCanCreateAssignments": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "screenshotsEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "taskBillableEnabled": {
+        "relevant": 0,
+        "irrelevant": 139,
+        "untested": 0
+      },
+      "taskRateEnabled": {
+        "relevant": 2,
+        "irrelevant": 137,
+        "untested": 0
+      },
+      "timeApprovalEnabled": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "timeOff.active": {
+        "relevant": 11,
+        "irrelevant": 126,
+        "untested": 2
+      },
+      "timeOff.regularUserCanSeeOtherUsersTimeOff": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "timeRoundingInReports": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "timeTrackingMode": {
+        "relevant": 5,
+        "irrelevant": 69,
+        "untested": 65
+      },
+      "timeViewMode": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "trackTimeDownToSecond": {
+        "relevant": 1,
+        "irrelevant": 138,
+        "untested": 0
+      },
+      "weekStart": {
+        "relevant": 0,
+        "irrelevant": 138,
+        "untested": 1
+      },
+      "whitelistedForAggregateView": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "workCapacity": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      },
+      "workingDays": {
+        "relevant": 0,
+        "irrelevant": 0,
+        "untested": 139
+      }
+    }
+  },
+  "referenceProfile": "spec/evidence/cassettes/elevation/capabilities-sweep-reference-start-20261214001644316.json",
+  "validation": [
+    {
+      "label": "a",
+      "changes": {
+        "isProjectPublicByDefault": false,
+        "taskBillableEnabled": true,
+        "taskRateEnabled": false,
+        "weekStart": "MONDAY"
+      },
+      "distance": 3,
+      "minimumActorDistance": 3,
+      "primary": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-20261214095111442.json",
+      "supplements": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-administration-20261214100000404.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-approved-20261214101854774.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-core-entries-20261214095506735.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-duplicates-20261214104246501.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entities-20261214101933105.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214103448716.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-checkbox-20261214111041000.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-link-20261214105542497.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-multiple-20261214110724205.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-number-20261214104636647.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-single-20261214110102527.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-txt-20261214104345134.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-fields-20261214100247926.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-finance-20261214095837874.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-hooks-20261214100409116.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-managed-20261214101755779.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-reports-20261214101905129.json"
+      ],
+      "audits": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-a-member-20261214095504449.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-a-owner-20261214095456272.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-a-project-manager-20261214095502168.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-a-team-manager-20261214095459794.json"
+      ],
+      "disagreements": [],
+      "interrupted": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-duplicates-20261214103856001.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102219905.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102629196.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102927930.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214103200666.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-link-20261214105233202.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-multiple-20261214110407461.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-single-20261214105844549.json"
+      ],
+      "requests": 7648,
+      "probes": 2236,
+      "predicted": 2229,
+      "supported": 1196,
+      "restricted": 1033,
+      "actorChecks": 0,
+      "errors": 0,
+      "priorRequests": 2166,
+      "callerOnlyByRole": {},
+      "callerOnly": 0,
+      "unverifiedActorPredictions": 0,
+      "actions": 140,
+      "pairs": 560,
+      "distinct": 2404,
+      "unverified": 0,
+      "distinctPredictionsByRole": {
+        "owner": 530,
+        "team_manager": 622,
+        "project_manager": 595,
+        "member": 588
+      },
+      "distinctPredictions": 2335,
+      "distinctDocumented": 4,
+      "distinctInferred": 152
+    },
+    {
+      "label": "b",
+      "changes": {
+        "canManagerEditUsersTime": true,
+        "isProjectPublicByDefault": false,
+        "onlyAdminsSeeProjectStatus": true,
+        "taskBillableEnabled": true,
+        "weekStart": "MONDAY"
+      },
+      "distance": 4,
+      "minimumActorDistance": 3,
+      "primary": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-20261214111559352.json",
+      "supplements": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-administration-20261214112619501.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-approved-20261214114150500.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-core-entries-20261214112022194.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-duplicates-20261214121256835.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214115016695.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-field-checkbox-20261214123847775.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-field-link-20261214122747840.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-field-multiple-20261214123508390.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-field-number-20261214122410583.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-field-single-20261214123128669.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-field-txt-20261214122028863.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-fields-20261214113123127.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-finance-20261214112452836.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-hooks-20261214113318831.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-managed-20261214114009354.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-reports-20261214114205810.json"
+      ],
+      "audits": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-b-member-20261214112019804.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-b-owner-20261214112012511.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-b-project-manager-20261214112017435.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-b-team-manager-20261214112015041.json"
+      ],
+      "disagreements": [],
+      "interrupted": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-duplicates-20261214120851119.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114236058.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114554526.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214115402150.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214115825527.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-field-txt-20261214121452634.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-fields-20261214112900750.json"
+      ],
+      "requests": 7712,
+      "probes": 2264,
+      "predicted": 2048,
+      "supported": 1074,
+      "restricted": 974,
+      "actorChecks": 1075,
+      "errors": 0,
+      "priorRequests": 1500,
+      "callerOnlyByRole": {
+        "team_manager": 0,
+        "project_manager": 0
+      },
+      "callerOnly": 0,
+      "unverifiedActorPredictions": 0,
+      "actions": 140,
+      "pairs": 560,
+      "distinct": 2432,
+      "unverified": 0,
+      "distinctPredictionsByRole": {
+        "owner": 489,
+        "team_manager": 555,
+        "project_manager": 562,
+        "member": 542
+      },
+      "distinctPredictions": 2148,
+      "distinctDocumented": 4,
+      "distinctInferred": 151
+    },
+    {
+      "label": "c",
+      "changes": {
+        "canManagerEditUsersTime": true,
+        "entityCreationPermissions.whoCanCreateProjectsAndClients": "ADMINS_AND_PROJECT_MANAGERS",
+        "isProjectPublicByDefault": false,
+        "onlyAdminsCreateProject": true,
+        "taskRateEnabled": false,
+        "weekStart": "MONDAY"
+      },
+      "distance": 4,
+      "minimumActorDistance": 3,
+      "primary": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-20261214124834877.json",
+      "supplements": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130349154.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-approved-20261214132032650.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-core-entries-20261214125323375.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214140429695.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entities-20261214132740174.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214134131614.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-checkbox-20261214143010011.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-link-20261214141914611.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-multiple-20261214142631663.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-number-20261214141537617.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-single-20261214142253755.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-field-txt-20261214141159725.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-fields-20261214130658089.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-finance-20261214125920150.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-hooks-20261214130856198.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-managed-20261214131834847.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-reports-20261214132343910.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-team-projects-20261214143509436.json"
+      ],
+      "audits": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-c-member-20261214125321030.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-c-owner-20261214125313895.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-c-project-manager-20261214125318719.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-c-team-manager-20261214125316382.json"
+      ],
+      "disagreements": [],
+      "interrupted": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-20261214124419811.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130050577.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214134843391.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214135349985.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214135838805.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entities-20261214132428673.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214133204774.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-reports-20261214132048580.json"
+      ],
+      "requests": 7792,
+      "probes": 2234,
+      "predicted": 1888,
+      "supported": 953,
+      "restricted": 935,
+      "actorChecks": 1533,
+      "errors": 0,
+      "priorRequests": 1906,
+      "callerOnlyByRole": {
+        "team_manager": 70,
+        "project_manager": 65,
+        "member": 0
+      },
+      "callerOnly": 135,
+      "unverifiedActorPredictions": 0,
+      "actions": 140,
+      "pairs": 560,
+      "distinct": 2403,
+      "unverified": 0,
+      "distinctPredictionsByRole": {
+        "owner": 396,
+        "team_manager": 495,
+        "project_manager": 486,
+        "member": 491
+      },
+      "distinctPredictions": 1868,
+      "distinctDocumented": 4,
+      "distinctInferred": 274
+    },
+    {
+      "label": "d",
+      "changes": {
+        "canManagerEditUsersTime": true,
+        "entityCreationPermissions.whoCanCreateTasks": "ADMINS_AND_PROJECT_MANAGERS",
+        "onlyAdminsCreateTask": true,
+        "taskBillableEnabled": true,
+        "taskRateEnabled": false,
+        "weekStart": "MONDAY"
+      },
+      "distance": 4,
+      "minimumActorDistance": 3,
+      "primary": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-20261214144137548.json",
+      "supplements": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-administration-20261214150118575.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-approved-20261214152450995.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-core-entries-20261214144717007.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-duplicates-20261214164842302.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154940879.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entries-20261214160520410.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-field-checkbox-20261214163514281.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-field-link-20261214162421078.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-field-multiple-20261214163137146.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-field-number-20261214162044187.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-field-single-20261214162758205.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-field-txt-20261214161707155.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-fields-20261214150735917.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-finance-20261214145312237.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-hooks-20261214151506369.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-managed-20261214163958970.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214165827872.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-team-tasks-20261214170120063.json"
+      ],
+      "audits": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-d-member-20261214144714690.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-d-owner-20261214144707417.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-d-project-manager-20261214144712265.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-d-team-manager-20261214144709890.json"
+      ],
+      "disagreements": [],
+      "interrupted": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-20261214143718439.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-administration-20261214145439494.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154159073.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entries-20261214155411108.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-fields-20261214150425287.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-hooks-20261214150933284.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214152506735.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214153146046.json"
+      ],
+      "requests": 8187,
+      "probes": 2208,
+      "predicted": 1814,
+      "supported": 931,
+      "restricted": 883,
+      "actorChecks": 1455,
+      "errors": 0,
+      "priorRequests": 2158,
+      "callerOnlyByRole": {
+        "team_manager": 73,
+        "project_manager": 0,
+        "member": 0
+      },
+      "callerOnly": 73,
+      "unverifiedActorPredictions": 0,
+      "actions": 140,
+      "pairs": 560,
+      "distinct": 2367,
+      "unverified": 0,
+      "distinctPredictionsByRole": {
+        "owner": 389,
+        "team_manager": 486,
+        "project_manager": 479,
+        "member": 484
+      },
+      "distinctPredictions": 1838,
+      "distinctDocumented": 4,
+      "distinctInferred": 271
+    },
+    {
+      "label": "e",
+      "changes": {
+        "adminOnlyPages.REPORTS": true,
+        "canManagerEditUsersTime": true,
+        "isProjectPublicByDefault": false,
+        "taskBillableEnabled": true,
+        "taskRateEnabled": false
+      },
+      "distance": 4,
+      "minimumActorDistance": 4,
+      "primary": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-20261214170320320.json",
+      "supplements": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-administration-20261214171627543.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-approved-20261214173214008.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-core-entries-20261214170854186.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-duplicates-20261214175028071.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-entities-20261214173749360.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-entries-20261214174225929.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-field-checkbox-20261214182050835.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-field-link-20261214180949061.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-field-multiple-20261214181715299.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-field-number-20261214180611700.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-field-single-20261214181330526.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-field-txt-20261214175953273.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-fields-20261214171932360.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-finance-20261214171457635.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-hooks-20261214172128651.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-managed-20261214173047546.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173549837.json"
+      ],
+      "audits": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-e-member-20261214170851764.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-e-owner-20261214170844323.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-e-project-manager-20261214170849454.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-audit-holdout-e-team-manager-20261214170847064.json"
+      ],
+      "disagreements": [],
+      "interrupted": [
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-field-number-20261214180339238.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173229407.json"
+      ],
+      "requests": 8183,
+      "probes": 2236,
+      "predicted": 2020,
+      "supported": 1057,
+      "restricted": 963,
+      "actorChecks": 0,
+      "errors": 0,
+      "priorRequests": 426,
+      "callerOnlyByRole": {},
+      "callerOnly": 0,
+      "unverifiedActorPredictions": 0,
+      "actions": 140,
+      "pairs": 560,
+      "distinct": 2404,
+      "unverified": 0,
+      "distinctPredictionsByRole": {
+        "owner": 475,
+        "team_manager": 555,
+        "project_manager": 548,
+        "member": 542
+      },
+      "distinctPredictions": 2120,
+      "distinctDocumented": 4,
+      "distinctInferred": 179
+    }
+  ],
+  "coverage": {
+    "original": {
+      "profiles": 25,
+      "total": 2520,
+      "rows": [
+        {
+          "region": "global",
+          "plan": "TRIAL",
+          "before": 2520,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "global",
+          "plan": "PRO",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "global",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "euc1",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "euc1",
+          "plan": "PRO",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "euc1",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "use2",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "use2",
+          "plan": "PRO",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "use2",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "euw2",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "euw2",
+          "plan": "PRO",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "euw2",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "apse2",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "apse2",
+          "plan": "PRO",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "apse2",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "developer",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "developer",
+          "plan": "PRO",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        },
+        {
+          "region": "developer",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 2520,
+          "documented": 0,
+          "inferred": 0
+        }
+      ]
+    },
+    "recorded": {
+      "profiles": 75,
+      "total": 251325,
+      "rows": [
+        {
+          "region": "global",
+          "plan": "TRIAL",
+          "before": 17873,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "global",
+          "plan": "PRO",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "global",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 144377,
+          "documented": 0,
+          "inferred": 12480
+        },
+        {
+          "region": "euc1",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "euc1",
+          "plan": "PRO",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "euc1",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 144377,
+          "documented": 0,
+          "inferred": 12480
+        },
+        {
+          "region": "use2",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "use2",
+          "plan": "PRO",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "use2",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 144377,
+          "documented": 0,
+          "inferred": 12480
+        },
+        {
+          "region": "euw2",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "euw2",
+          "plan": "PRO",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "euw2",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 144377,
+          "documented": 0,
+          "inferred": 12480
+        },
+        {
+          "region": "apse2",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "apse2",
+          "plan": "PRO",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "apse2",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 144377,
+          "documented": 0,
+          "inferred": 12480
+        },
+        {
+          "region": "developer",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "developer",
+          "plan": "PRO",
+          "before": 0,
+          "after": 144677,
+          "documented": 300,
+          "inferred": 12480
+        },
+        {
+          "region": "developer",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 144377,
+          "documented": 0,
+          "inferred": 12480
+        }
+      ]
+    },
+    "heldOut": {
+      "profiles": 5,
+      "total": 16755,
+      "rows": [
+        {
+          "region": "global",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "global",
+          "plan": "PRO",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "global",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 10289,
+          "documented": 0,
+          "inferred": 1027
+        },
+        {
+          "region": "euc1",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "euc1",
+          "plan": "PRO",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "euc1",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 10289,
+          "documented": 0,
+          "inferred": 1027
+        },
+        {
+          "region": "use2",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "use2",
+          "plan": "PRO",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "use2",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 10289,
+          "documented": 0,
+          "inferred": 1027
+        },
+        {
+          "region": "euw2",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "euw2",
+          "plan": "PRO",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "euw2",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 10289,
+          "documented": 0,
+          "inferred": 1027
+        },
+        {
+          "region": "apse2",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "apse2",
+          "plan": "PRO",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "apse2",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 10289,
+          "documented": 0,
+          "inferred": 1027
+        },
+        {
+          "region": "developer",
+          "plan": "TRIAL",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "developer",
+          "plan": "PRO",
+          "before": 0,
+          "after": 10309,
+          "documented": 20,
+          "inferred": 1027
+        },
+        {
+          "region": "developer",
+          "plan": "ENTERPRISE",
+          "before": 0,
+          "after": 10289,
+          "documented": 0,
+          "inferred": 1027
+        }
+      ]
+    }
+  }
+}

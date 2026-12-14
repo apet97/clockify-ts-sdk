@@ -87,7 +87,7 @@ export function elevationRoute(request, projectPath) {
 // The audit host's expected 401 stops the transport by design. Only a
 // confirmed terminal denial may be retained as a completed validation run.
 export function interruptedFeature({ feature, rows }, label, error) {
-    if (feature === "testkit-timing") return "testkit-timing-incomplete";
+    if (["testkit-timing", "testkit-totals", "testkit-task-defaults"].includes(feature)) return feature + "-incomplete";
     if (feature === "capabilities-validation") {
         if (["prediction_mismatch", "audit_prediction_mismatch"].includes(error?.message)) return feature + "-mismatch";
         if (label.startsWith("audit-holdout-")) {
@@ -132,7 +132,7 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
     // The visibility experiment uses the same pace as a sweep, without
     // the sweep's post-write pauses. Time the actual dispatch, not time
     // waiting in the request queue. Only relative times leave the process.
-    const timing = feature === "testkit-timing" && label === "read-after-write";
+    const timing = (feature === "testkit-timing" || feature === "testkit-totals") && label === "read-after-write";
     const start = performance.now();
     const elapsed = () => Math.round(performance.now() - start);
     let sentMs;
