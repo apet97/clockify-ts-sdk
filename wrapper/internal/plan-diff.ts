@@ -1,7 +1,6 @@
 import type { CapabilityEntity } from "../capabilities.js";
 import { callOperation, OperationInputError, operationInputProblems, operations, type Operation, type OperationSchema } from "../operations.js";
-import { SHARED_REPORT_TYPES, type ClockifyApi, type ClockifyRequestBody } from "../requests.js";
-import { looksLikeClockifyId } from "../resolve.js";
+import type { ClockifyApi, ClockifyRequestBody } from "../requests.js";
 import type { ClockifyApiClient } from "../src/index.js";
 import {
     clientUpdate, type ClientUpdateBody, projectUpdate, type ProjectUpdateBody,
@@ -9,6 +8,7 @@ import {
     timeEntryUpdate, type TimeEntryUpdateBody, type UpdatePatch,
 } from "../updates.js";
 
+import { checkEntity, identifier } from "./capability-entity.js";
 import type { UnbrandedNumber, UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
 import type { MinorUnits } from "./domain-money.js";
@@ -86,65 +86,6 @@ const resources = {
     tags: { read: "tags.get", id: "tagId", update: tagUpdate },
     tasks: { read: "tasks.get", id: "taskId", update: taskUpdate },
 } as const;
-
-function identifier(value: unknown, field: string): void {
-    if (typeof value !== "string" || value.trim() !== value || !looksLikeClockifyId(value)) {
-        throw new TypeError(`${field} must be a 24-character hexadecimal ID.`);
-    }
-}
-
-// Every capability dimension must survive a journal round trip. Reject unknown
-// keys and values before preparing a request, even for JSON plans from disk.
-const flag = [true, false] as const;
-const entityValues = {
-    subject: ["self", "other"], mode: ["manual", "timer"], timerStart: ["current", "backdated"],
-    taskStatus: ["ACTIVE", "DONE"],
-    visibility: ["public", "private"], measure: ["HIDE_AMOUNT", "COST", "EARNED", "PROFIT"],
-    requestedVisibility: ["public", "private"], usesProjectDefault: [true], budget: flag, timeEstimate: flag,
-    hourlyRate: flag, costRate: flag, taskRate: flag,
-    projectAccess: flag, userGroups: flag, clientCurrency: flag, entryType: ["REGULAR", "BREAK"],
-    approvalType: ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"], importExpenses: flag,
-    reportType: SHARED_REPORT_TYPES, exportType: ["CSV", "XLSX", "JSON", "JSON_V1", "PDF", "ZIP"],
-    rounding: flag, timeAudit: flag, filterByApproval: flag, filterByInvoice: flag, over31Days: flag,
-    assignedRole: ["WORKSPACE_ADMIN", "TEAM_MANAGER", "PROJECT_MANAGER"],
-    invoiceStatus: ["UNSENT"], approvalState: ["APPROVED", "PENDING", "WITHDRAWN_APPROVAL"],
-    policyScope: ["none", "emptyGroup"], fieldTarget: ["TIMEENTRY", "USER"], webhookEvent: ["NEW_TAG"],
-    addonFilter: ["zero-id"],
-    fieldStatus: ["INACTIVE", "VISIBLE"],
-    managerEntryVisibility: ["all", "public", "own"],
-    teamManagerCreation: flag, managerBillableEdit: flag, customFieldSupplied: flag, customFieldChecked: flag, changesBillable: flag,
-    approved: flag, archived: flag, locked: flag, project: flag, managed: flag, managedUser: flag, task: flag, kiosk: flag,
-    requiredCustomField: flag, tag: flag, description: flag, projectMember: flag, running: flag,
-    billable: flag, invoiced: flag, empty: flag, template: flag, unchanged: flag, fieldOverride: flag,
-    recurring: flag, published: flag, notifyUsers: flag, groupOnly: flag, receipt: flag, onlyAdminCanEdit: flag,
-} as const satisfies { [K in Exclude<keyof CapabilityEntity, "userId" | "changes" | "fieldType" | "checkboxDefault">]-?: readonly NonNullable<CapabilityEntity[K]>[] };
-
-function checkEntity(entity: unknown): void {
-    if (!isRecord(entity)) throw new TypeError("Expected an entity context.");
-    for (const [key, value] of Object.entries(entity)) {
-        if (key === "checkboxDefault" && (value === null || typeof value === "boolean")) continue;
-        if (key === "userId") {
-            identifier(value, key);
-            continue;
-        }
-        if (key === "changes") {
-            const query = operations().get("entityChangesExperimental.listCreated")?.input.properties?.query;
-            const allowed = query?.properties?.type?.items?.enum;
-            if (Array.isArray(value) ? value.length < 2 || !Array.from<unknown>(value).every((item) => allowed?.includes(item))
-                : !allowed?.includes(value)) throw new TypeError("Invalid entity field changes.");
-            continue;
-        }
-        if (key === "fieldType") {
-            const body = operations().get("customFields.createForWorkspace")?.input.properties?.body;
-            if (!body?.properties?.type?.enum?.includes(value)) throw new TypeError("Invalid entity field fieldType.");
-            continue;
-        }
-        if (!Object.hasOwn(entityValues, key) ||
-            !entityValues[key as keyof typeof entityValues].some((option) => option === value)) {
-            throw new TypeError(`Invalid entity field ${key}.`);
-        }
-    }
-}
 
 // Some catalog body schemas are open. A plan only accepts fields exposed by its generated
 // request type, including inside arrays. A custom field's polymorphic value can hold arbitrary JSON.

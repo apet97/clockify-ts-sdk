@@ -1,13 +1,19 @@
 import { identifier, literal, refToName } from "./naming.mjs";
 
 export function schemaToDeclaration(name, schema, model) {
-    if (name === "AuditLogAction") {
+    // Runtime validators use these compact literals without importing the full operation catalog.
+    const constant = new Map([
+        ["AuditLogAction", "AUDIT_LOG_ACTIONS"],
+        ["ChangeTrackerDocumentType", "CHANGE_TRACKER_DOCUMENT_TYPES"],
+        ["CustomFieldType", "CUSTOM_FIELD_TYPES"],
+    ]).get(name);
+    if (constant) {
         if (!Array.isArray(schema?.enum) || schema.enum.length === 0) {
             throw new Error(
-                "sdk-codegen: AuditLogAction is no longer a non-empty enum in the spec; the AUDIT_LOG_ACTIONS special case needs a deliberate update.",
+                `sdk-codegen: ${name} is no longer a non-empty enum in the spec; the ${constant} special case needs a deliberate update.`,
             );
         }
-        return `export const AUDIT_LOG_ACTIONS = ${JSON.stringify(schema.enum)} as const;\nexport type AuditLogAction = typeof AUDIT_LOG_ACTIONS[number];`;
+        return `export const ${constant} = ${JSON.stringify(schema.enum)} as const;\nexport type ${name} = typeof ${constant}[number];`;
     }
     if (schema?.enum || schema?.oneOf || schema?.anyOf || schema?.type === "array" || primitiveType(schema?.type)) {
         return `export type ${name} = ${typeFromSchema(schema, model)};`;
