@@ -48,7 +48,8 @@ function sandbox(mode, tamper, comparison = false) {
     workspace.workspaceSettings.approvalSettings.approvalRoles.reverse();
     if (mode === "profile") workspace.workspaceSettings.forceProjects = true;
     const rounded = comparison === "rounded";
-    const supplement = mode === "held-out";
+    const supplement = mode?.startsWith("held-out");
+    let delayed = false;
     if (supplement) workspace.workspaceSettings.isProjectPublicByDefault = false;
     const { execute, beforeRequest } = comparison ? createComparisonMeasureProbe({ rounded }) :
         createSubjectMeasureProbe(mode === "verify", { supplement });
@@ -128,7 +129,12 @@ function sandbox(mode, tamper, comparison = false) {
                 return respond(project, 201);
             case "projects.get":
                 assert.equal(key, projectId);
-                return respond({ ...project, duration: entries.size ? "PT1H" : "PT0S" });
+                if (entries.size === 2 && !delayed && mode === "held-out-late") {
+                    delayed = true;
+                    return respond({ ...project, duration: "PT1H" });
+                }
+                if (mode === "held-out-wrong" && entries.size === 1) return respond({ ...project, duration: "PT-2H" });
+                return respond({ ...project, duration: entries.size ? "PT" + entries.size + "H" : "PT0S" });
             case "projects.update":
                 assert.equal(entries.size, 0);
                 assert.equal(key, projectId);
@@ -373,5 +379,25 @@ test("the held-out report panel includes every subject, measure, report type and
             assert.equal(row.request.body.users.ids[0] === own.response.userId, subject === "self");
         }
     }
+    clean();
+});
+
+test("wait for the previous aggregate to change without repeating a write or a report", async () => {
+    const { run, rows, clean } = sandbox("held-out-late");
+    await run();
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 4);
+    assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 4);
+    assert.equal(rows.filter(row => row.case === "probe").length, 96);
+    assert.deepEqual(rows.filter(row => row.action === "projects.get").map(row => row.response.duration),
+        ["PT0S", "PT1H", "PT1H", "PT2H", "PT3H", "PT4H", "PT3H", "PT2H", "PT1H", "PT0S", "PT0S"]);
+    clean();
+});
+
+test("a foreign total ends the measurement and still removes the verified entry", async () => {
+    const { run, rows, clean } = sandbox("held-out-wrong");
+    await assert.rejects(run(), /changed_measure_project/);
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 1);
+    assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 1);
+    assert.ok(!rows.some(row => row.action?.startsWith("reports.")));
     clean();
 });

@@ -1,6 +1,7 @@
 // Probe explicit measures, including a hidden-amount control. Only the temporary project
 // carries rates. No role memberships or workspace, user or task rates are changed.
 import { readFileSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -511,12 +512,21 @@ async function subjects(ctx, send, verify, supplement) {
     }
     issued.add(id);
     const path = { projectId: id };
-    async function checkProject() {
-        mark("measure-project-check");
-        const info = await owner("projects.get", { path });
-        if (info.id !== id || info.workspaceId !== scope || info.name !== name || info.public !== true ||
-            info.archived !== false || info.billable !== true || info.clientId || info.duration !== "PT0S" ||
-            usd(info.hourlyRate) !== hourly || usd(info.costRate) !== cost) throw new Error("changed_measure_project");
+    const hours = count => count ? "PT" + count + "H" : "PT0S";
+    async function checkProject(expected = 0, previous) {
+        for (const delay of [0, 750, 1500, 3000, 5000, 7500]) {
+            if (delay) await wait(delay);
+            mark("measure-project-check");
+            const info = await owner("projects.get", { path });
+            if (info.id !== id || info.workspaceId !== scope || info.name !== name || info.public !== true ||
+                info.archived !== false || info.billable !== true || info.clientId ||
+                usd(info.hourlyRate) !== hourly || usd(info.costRate) !== cost) throw new Error("changed_measure_project");
+            if (info.duration === hours(expected)) return;
+            // Only the known preceding total can be a delayed update. Never
+            // repeat a write or accept a different project as a stale read.
+            if (previous === undefined || info.duration !== hours(previous)) throw new Error("changed_measure_project");
+        }
+        throw new Error("unconfirmed_measure_total");
     }
     async function rates(role, fixture) {
         mark("entry-rates", { entity: { subject: role === fixture.role ? "self" : "other" } });
@@ -550,6 +560,7 @@ async function subjects(ctx, send, verify, supplement) {
                 entries.some((entry) => entry !== fixture && entry.author === fixture.author)) throw new Error("wrong_measure_actor");
             await rates("owner", fixture);
             if (role !== "owner") await rates(role, fixture);
+            if (supplement) await checkProject(entries.length, entries.length - 1);
         }
         for (const fixture of entries) {
             await subjectReports(ctx, send, fixture.role, fixture, verify, observations);
@@ -561,13 +572,16 @@ async function subjects(ctx, send, verify, supplement) {
             }
         }
     } finally {
-        mark("measure-cleanup");
         let failed = false;
+        let remaining = entries.length;
         for (const fixture of entries) {
             const ref = { path: { timeEntryId: fixture.id } };
             try {
+                mark("measure-cleanup");
                 checkEntry(await owner("timeEntries.get", ref), fixture);
                 await owner("timeEntries.delete", ref);
+                remaining--;
+                if (supplement) await checkProject(remaining, remaining + 1);
             } catch { failed = true; }
         }
         if (failed) throw new Error("subject_entry_cleanup_failed");
