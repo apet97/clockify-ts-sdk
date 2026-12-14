@@ -37,6 +37,12 @@ test("change delivery narrows both the collection and transition", () => {
                 expectTypeOf(settings.lockTimeZone).toEqualTypeOf<string | null | undefined>();
                 expectTypeOf<null>().toExtend<typeof settings.automaticLock>();
                 expectTypeOf(settings.forceDescription).toEqualTypeOf<boolean | undefined>();
+                const rule = settings.entityCreationPermissions?.whoCanCreateTasks;
+                if (typeof rule === "string") {
+                    expectTypeOf(rule).toEqualTypeOf<"ADMINS" | "ADMINS_AND_PROJECT_MANAGERS" | "EVERYONE">();
+                } else {
+                    expectTypeOf(rule?.creators).toEqualTypeOf<readonly string[] | undefined>();
+                }
             }
             const membership = change.after.memberships?.[0];
             if (membership) {

@@ -11,6 +11,11 @@ import { collect, message, token } from "./changes-fixtures.js";
 const workspaceId = "a".repeat(24);
 const other = "e".repeat(24);
 const tag = { id: "b".repeat(24), workspaceId, name: "Original", archived: false };
+const entry = {
+    id: "2".repeat(24), workspaceId, userId: "c".repeat(24), description: "", billable: false,
+    isLocked: false, type: "REGULAR", timeInterval: { start: "2026-12-10T11:00:00Z", duration: null, end: null },
+    projectId: null, taskId: null, tagIds: null, costRate: null, hourlyRate: null,
+};
 
 function retained(name: string, index: number) {
     const file = new URL("../../spec/evidence/cassettes/elevation/" + name + ".json", import.meta.url);
@@ -121,6 +126,71 @@ it("keeps an omitted description distinct from an explicit null or empty string 
     ]);
 });
 
+it("withholds malformed relationship updates and publishes the repaired links together", async () => {
+    const { ws, rows } = fixture();
+    rows["time-entries"] = [entry];
+    const storage = store();
+    const feed = ws.changes({ storage });
+    const { cursor } = await feed.reconcile();
+    const original = await feed.snapshot();
+    const current = original.records.find(row => row.kind === "tasks")!;
+    const task = { ...current.data, assigneeIds: [entry.userId], userGroupIds: [] };
+    const linked = {
+        ...entry, tagIds: [tag.id], projectId: current.data.projectId, taskId: current.id,
+        hourlyRate: { amount: 12500, currency: "USD" }, customFieldValues: [{ value: ["a", "b"] }],
+    };
+    rows.tasks = [task];
+    for (const patch of [
+        { tagIds: tag.id }, { tagIds: [null] }, { projectId: { id: linked.projectId } },
+        { taskId: 99 }, { hourlyRate: 12500 }, { costRate: { amount: "9" } },
+        { customFieldValues: [false] }, { timeInterval: { ...entry.timeInterval, offStart: "0" } },
+    ]) {
+        rows["time-entries"] = [{ ...linked, ...patch }];
+        await expect(feed.reconcile()).rejects.toThrow(/timeEntries/);
+        expect(await feed.snapshot()).toEqual(original);
+    }
+    rows["time-entries"] = [linked];
+    for (const patch of [{ assigneeIds: 23 }, { userGroupIds: [{ id: other }] }]) {
+        rows.tasks = [{ ...task, ...patch }];
+        await expect(feed.reconcile()).rejects.toThrow(/tasks/);
+    }
+    expect((await storage.read(workspaceId, cursor, 10)).changes).toEqual([]);
+    rows.tasks = [task];
+    expect(await feed.reconcile()).toMatchObject({ changes: 2, revision: 2 });
+    await feed.close();
+    const changes = await collect(ws.changes({ storage, mode: "replay", after: cursor }));
+    const [assignment, link] = changes;
+    if (assignment?.kind !== "tasks" || link?.kind !== "timeEntries" || link.type !== "updated") {
+        throw new Error("Missing assignment or entry change.");
+    }
+    expect(assignment.after?.assigneeIds?.filter(Boolean)).toEqual([entry.userId]);
+    expect(link.before.tagIds).toBeNull();
+    expect(link.after.tagIds?.map(id => id.toUpperCase())).toEqual([tag.id.toUpperCase()]);
+    expect(link.after.hourlyRate?.amount).toBe(12500);
+});
+
+it("checks the previous value on replay even if the current links are valid", async () => {
+    const { ws, rows } = fixture();
+    const storage = store();
+    rows["time-entries"] = [entry];
+    const writer = ws.changes({ storage });
+    const { cursor } = await writer.reconcile();
+    rows["time-entries"] = [{ ...entry, tagIds: [tag.id] }];
+    await writer.reconcile();
+    await writer.close();
+    const damaged = structuredClone(await storage.read(workspaceId, cursor, 1));
+    const change = damaged.changes[0];
+    if (change?.type !== "updated") throw new Error("Missing update.");
+    Object.assign(change.before, { tagIds: tag.id });
+    const replay = ws.changes({
+        storage: { ...storage, read: () => Promise.resolve(damaged) }, mode: "replay", after: cursor,
+    });
+    await expect(replay.next()).rejects.toThrow(/timeEntries/);
+    expect(await collect(ws.changes({ storage, mode: "replay", after: cursor }))).toMatchObject([
+        { type: "updated", before: { tagIds: null }, after: { tagIds: [tag.id] } },
+    ]);
+});
+
 it("retains nullable workspace locks and membership rates from workspace reads", async () => {
     const { workspaceSettings } = retained("capabilities-assignments-20261213022022951", 0);
     const { memberships } = retained("capabilities-access-20261213065314687", 0);
@@ -130,7 +200,61 @@ it("retains nullable workspace locks and membership rates from workspace reads",
     expect(workspace?.after?.workspaceSettings).toMatchObject({
         lockTimeEntries: null, lockTimeZone: null, automaticLock: null,
     });
+    expect(typeof workspace?.after?.workspaceSettings?.entityCreationPermissions?.whoCanCreateTasks).toBe("string");
     expect(workspace?.after?.memberships).toContainEqual(expect.objectContaining({ costRate: null, hourlyRate: null }));
+});
+
+it("preserves nested creation rules and extensions, refusing partial settings changes on malformed data", async () => {
+    const policy = { value: "ADMINS", creators: [other] };
+    const workspace = {
+        features: ["CUSTOM_FIELDS"],
+        workspaceSettings: {
+            entityCreationPermissions: { whoCanCreateTasks: policy, whoCanCreateTags: "EVERYONE" },
+            forceDescription: false, workingDays: ["MONDAY"], futureSetting: { enabled: true },
+        },
+        hourlyRate: { amount: 8000, currency: "USD" },
+    };
+    const { ws } = fixture(workspace);
+    const feed = ws.changes({ intervalMs: false });
+    const first = await feed.reconcile();
+    const original = await feed.snapshot();
+    expect(original.records.find(row => row.kind === "workspace")?.data).toMatchObject(workspace);
+    const settings = workspace.workspaceSettings;
+    for (const patch of [
+        { forceDescription: "false" }, { workingDays: [1] },
+        { entityCreationPermissions: { whoCanCreateTasks: { ...policy, creators: [false] } } },
+    ]) {
+        Object.assign(workspace, { workspaceSettings: { ...settings, ...patch } });
+        await expect(feed.reconcile()).rejects.toThrow(/workspace/);
+    }
+    workspace.workspaceSettings = settings;
+    workspace.features = ["invalid"];
+    await expect(feed.reconcile()).rejects.toThrow(/workspace/);
+    workspace.features = ["CUSTOM_FIELDS"];
+    Object.assign(workspace.hourlyRate, { currency: 123 });
+    await expect(feed.reconcile()).rejects.toThrow(/workspace/);
+    expect(await feed.snapshot()).toEqual(original);
+    workspace.hourlyRate.currency = "USD";
+    expect(await feed.reconcile()).toMatchObject({ changes: 0, cursor: first.cursor });
+    await feed.close();
+});
+
+it.each([
+    ["users", { roles: ["manager"] }],
+    ["users", { customFields: [null] }],
+    ["projects", { timeEstimate: { active: "yes", resetOption: null } }],
+    ["projects", { memberships: [{ userId: { id: other } }] }],
+    ["clients", { ccEmails: "one address" }],
+    ["custom-fields", { projectDefaultValues: [{ value: [1] }] }],
+    ["custom-fields", { allowedValues: [{ name: "value" }] }],
+] as const)("refuses malformed nested %s values before publishing a new mirror", async (collection, patch) => {
+    const { ws, rows } = fixture();
+    rows.clients = [{ ...tag, email: null, ccEmails: null }];
+    rows[collection] = [Object.assign({}, rows[collection]![0], patch)];
+    const feed = ws.changes();
+    await expect(feed.reconcile()).rejects.toThrow(/change data/);
+    expect(await feed.snapshot()).toEqual({ revision: 0, records: [], cursor: null });
+    await feed.close();
 });
 
 it("retains sparse list observations and rejects account preferences returned by storage", async () => {

@@ -21,10 +21,18 @@ type NullableFields<T, K extends keyof T> = { [P in keyof T]: P extends K ? T[P]
 // properties and their optionality instead of erasing them with Omit.
 type ReplaceFields<T, Fields> = { [P in keyof T]: P extends keyof Fields ? Fields[P] : T[P] };
 type RateFields = "costRate" | "hourlyRate";
+// Workspace reads can return the policy name directly. Keep the documented
+// object form as well, including its optional list of creators.
+type CreationRule = ClockifyApi.EntityCreationPermission | NonNullable<ClockifyApi.EntityCreationPermission["value"]>;
+type ListedSettings = ReplaceFields<
+    NullableFields<ClockifyApi.WorkspaceSettingsDtoV1, "automaticLock" | "lockTimeEntries" | "lockTimeZone">,
+    { entityCreationPermissions: ReplaceFields<ClockifyApi.EntityCreationPermissionsDtoV1,
+        Record<"whoCanCreateProjectsAndClients" | "whoCanCreateTasks" | "whoCanCreateTags", CreationRule>> }
+>;
 type ListedWorkspace = ReplaceFields<NullableFields<ClockifyApi.Workspace, "costRate" | "cakeOrganizationId">, {
     memberships: NullableFields<ClockifyApi.WorkspacesMembershipDtoV1, RateFields>[];
     subdomain: NullableFields<ClockifyApi.WorkspaceSubdomainDtoV1, "name">;
-    workspaceSettings: NullableFields<ClockifyApi.WorkspaceSettingsDtoV1, "automaticLock" | "lockTimeEntries" | "lockTimeZone">;
+    workspaceSettings: ListedSettings;
 }>;
 type ListedProject = ReplaceFields<ClockifyApi.Project, {
     memberships: NullableFields<ClockifyApi.MembershipDtoV1, RateFields>[];
