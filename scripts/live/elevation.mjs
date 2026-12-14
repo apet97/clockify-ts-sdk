@@ -180,6 +180,11 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
                 workspaceId, role, plan, feature, fetch: (scoped) => pacer.fetch(scoped),
             }));
         }
+        // D's project total moved from one hour to minus one after
+        // the last deletion. Require a second settled total before
+        // starting the next write. The probe checks the same ID and rates.
+        if (sweep && feature === "capabilities-validation" && op.name === "projects.get" &&
+            observation.case === "measure-total-confirm") await wait(15000);
         const response = await (recordings.get(role) ?? pacer).fetch(request);
         row.status = response.status;
         const lastPage = response.headers.get("Last-Page")?.trim().toLowerCase();

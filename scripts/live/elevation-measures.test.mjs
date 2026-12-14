@@ -134,6 +134,9 @@ function sandbox(mode, tamper, comparison = false) {
                     return respond({ ...project, duration: "PT1H" });
                 }
                 if (mode === "held-out-wrong" && entries.size === 1) return respond({ ...project, duration: "PT-2H" });
+                if (mode === "held-out-unstable" && entries.size === 1 && row.case === "measure-total-confirm") {
+                    return respond({ ...project, duration: "PT0S" });
+                }
                 return respond({ ...project, duration: entries.size ? "PT" + entries.size + "H" : "PT0S" });
             case "projects.update":
                 assert.equal(entries.size, 0);
@@ -389,13 +392,23 @@ test("wait for the previous aggregate to change without repeating a write or a r
     assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 4);
     assert.equal(rows.filter(row => row.case === "probe").length, 96);
     assert.deepEqual(rows.filter(row => row.action === "projects.get").map(row => row.response.duration),
-        ["PT0S", "PT1H", "PT1H", "PT2H", "PT3H", "PT4H", "PT3H", "PT2H", "PT1H", "PT0S", "PT0S"]);
+        ["PT0S", "PT1H", "PT1H", "PT1H", "PT2H", "PT2H", "PT3H", "PT3H", "PT4H", "PT4H",
+            "PT3H", "PT3H", "PT2H", "PT2H", "PT1H", "PT1H", "PT0S", "PT0S", "PT0S"]);
     clean();
 });
 
 test("a foreign total ends the measurement and still removes the verified entry", async () => {
     const { run, rows, clean } = sandbox("held-out-wrong");
     await assert.rejects(run(), /changed_measure_project/);
+    assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 1);
+    assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 1);
+    assert.ok(!rows.some(row => row.action?.startsWith("reports.")));
+    clean();
+});
+
+test("a report total that changes again before the next write cannot confirm setup", async () => {
+    const { run, rows, clean } = sandbox("held-out-unstable");
+    await assert.rejects(run(), /unstable_measure_total/);
     assert.equal(rows.filter(row => row.action === "timeEntries.create").length, 1);
     assert.equal(rows.filter(row => row.action === "timeEntries.delete").length, 1);
     assert.ok(!rows.some(row => row.action?.startsWith("reports.")));

@@ -513,18 +513,27 @@ async function subjects(ctx, send, verify, supplement) {
     issued.add(id);
     const path = { projectId: id };
     const hours = count => count ? "PT" + count + "H" : "PT0S";
+    async function projectTotal(marker) {
+        mark(marker);
+        const info = await owner("projects.get", { path });
+        if (info.id !== id || info.workspaceId !== scope || info.name !== name || info.public !== true ||
+            info.archived !== false || info.billable !== true || info.clientId ||
+            usd(info.hourlyRate) !== hourly || usd(info.costRate) !== cost) throw new Error("changed_measure_project");
+        return info.duration;
+    }
     async function checkProject(expected = 0, previous) {
-        for (const delay of [0, 750, 1500, 3000, 5000, 7500, 10000, 15000, 30000, 30000]) {
+        for (const delay of [0, 750, 1500, 3000, 5000, 7500, 10000, 15000, 30000, 30000, 45000]) {
             if (delay) await wait(delay);
-            mark("measure-project-check");
-            const info = await owner("projects.get", { path });
-            if (info.id !== id || info.workspaceId !== scope || info.name !== name || info.public !== true ||
-                info.archived !== false || info.billable !== true || info.clientId ||
-                usd(info.hourlyRate) !== hourly || usd(info.costRate) !== cost) throw new Error("changed_measure_project");
-            if (info.duration === hours(expected)) return;
+            const duration = await projectTotal("measure-project-check");
+            if (duration === hours(expected)) {
+                if (previous !== undefined && await projectTotal("measure-total-confirm") !== duration) {
+                    throw new Error("unstable_measure_total");
+                }
+                return;
+            }
             // Only the known preceding total can be a delayed update. Never
             // repeat a write or accept a different project as a stale read.
-            if (previous === undefined || info.duration !== hours(previous)) throw new Error("changed_measure_project");
+            if (previous === undefined || duration !== hours(previous)) throw new Error("changed_measure_project");
         }
         throw new Error("unconfirmed_measure_total");
     }
