@@ -514,7 +514,7 @@ async function subjects(ctx, send, verify, supplement) {
     const path = { projectId: id };
     const hours = count => count ? "PT" + count + "H" : "PT0S";
     async function checkProject(expected = 0, previous) {
-        for (const delay of [0, 750, 1500, 3000, 5000, 7500]) {
+        for (const delay of [0, 750, 1500, 3000, 5000, 7500, 10000, 15000, 30000, 30000]) {
             if (delay) await wait(delay);
             mark("measure-project-check");
             const info = await owner("projects.get", { path });
