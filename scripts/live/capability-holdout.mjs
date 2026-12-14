@@ -274,11 +274,12 @@ async function measure(name, ctx, needed) {
 // in-memory adapter. The CLI always uses the pinned recorder below.
 export function createHoldoutRunner({ list, read, record, lookup = canPerform, measurePart = measureHoldoutPart }) {
     return async function holdoutSections(label, keys, sections = all, training,
-        { managersSeeAll = false, panel, quickRelay = false } = {}) {
+        { managersSeeAll = false, panel, quickRelay = false, twoUnmanaged = false } = {}) {
         const team = Array.isArray(sections) && sections.length === 1 && teamSections.get(sections[0]);
         const split = Array.isArray(sections) && sections.every(name => holdoutParts.includes(name));
         if (typeof label !== "string" || !/^holdout-[a-z0-9]+$/.test(label) || !Array.isArray(keys) || !Array.isArray(training) ||
             !training.every((p) => p?.settings) || !Array.isArray(sections) || !sections.length ||
+            (twoUnmanaged && (!split || !sections.includes("managed") || !managersSeeAll)) ||
             (!split && (managersSeeAll || (!team && !sections.every((name) => all.includes(name))))) ||
             new Set(sections).size !== sections.length) {
             throw new Error("invalid_holdout_sections");
@@ -343,7 +344,7 @@ export function createHoldoutRunner({ list, read, record, lookup = canPerform, m
                     throw new Error("unconfirmed_manager_visibility");
                 }
                 const batch = {
-                    ...ctx, ...identity, managersSeeAll, quickRelay, probe: createProbe(ctx, split), setGuard(fn) { guard = fn; },
+                    ...ctx, ...identity, managersSeeAll, quickRelay, twoUnmanaged, probe: createProbe(ctx, split), setGuard(fn) { guard = fn; },
                     kiosk: false, teamManagerCreation: !team, managerEntryVisibility: "all", managerBillableEdit: true,
                 };
                 try {

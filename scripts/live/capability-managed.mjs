@@ -68,9 +68,9 @@ function dispatcher(ctx, probes) {
 
 // Only a complete owner read can establish a negative relationship. Retain
 // the projected manager IDs for the comparison, never a returned user record.
-async function relationships(ctx) {
+async function relationships(ctx, select = false) {
     const { owner, last, workspaceId, ids } = ctx;
-    const users = await owner("users.list", { "include-roles": true, "page-size": 200 }, "managed-roster");
+    const users = await owner("users.list", { "include-roles": true, "page-size": 200 }, select ? "managed-select-roster" : "managed-roster");
     const roster = last();
     roster.response = null;
     if (!Array.isArray(users) || users.length >= 200 || last().lastPage !== true ||
@@ -85,7 +85,7 @@ async function relationships(ctx) {
     async function managers(userId) {
         const list = await owner("users.findUserTeamManagers", {
             userId, page: 1, "page-size": 200,
-        }, "managed-relationship");
+        }, select ? "managed-select-relationship" : "managed-relationship");
         last().response = null;
         if (!Array.isArray(list) || list.length >= 200 || last().lastPage !== true ||
             new Set(list.map((m) => m.id)).size !== list.length ||
@@ -117,11 +117,17 @@ async function relationships(ctx) {
         }
         if (!(await managers(user.id)).length) eligible.push(user.id);
     }
-    if (eligible.length !== 1) throw new Error("expected_unique_unmanaged_member");
+    if (ctx.twoUnmanaged) {
+        // The predicate is an empty manager list, not the identity of
+        // someone from a past run. Pin one of exactly two verified members
+        // in memory before setup. List ordering can change across reads.
+        if (eligible.length !== 2) throw new Error("expected_two_unmanaged_members");
+        eligible.sort();
+    } else if (eligible.length !== 1) throw new Error("expected_unique_unmanaged_member");
     roster.response = ctx.project(users.map(({ id, status, roles }) => ({
         id, status, roles: roles.map(({ role }) => ({ role })),
     })));
-    return { managedByRole, unmanagedId: eligible[0] };
+    return { managedByRole, unmanagedId: eligible[0], ...(ctx.twoUnmanaged && { eligible }) };
 }
 
 function facts(ctx, role, target, action) {
@@ -395,10 +401,12 @@ async function withLinkedProject(ctx, pairs) {
     }
 }
 
-export async function probeManagedWrites(batch, { includeUnmanaged = false, unmanagedOnly = false } = {}) {
+export async function probeManagedWrites(batch, { includeUnmanaged = false, unmanagedOnly = false, twoUnmanaged = false } = {}) {
     const { workspace, workspaceId, observations } = batch;
     const actors = verifiedActors(batch);
     const settings = workspace.workspaceSettings;
+    if (typeof twoUnmanaged !== "boolean" || (twoUnmanaged && (observations().feature !== "capabilities-validation" ||
+        includeUnmanaged !== true || unmanagedOnly !== false))) throw new Error("invalid_two_member_validation");
     if (typeof includeUnmanaged !== "boolean" || typeof unmanagedOnly !== "boolean" ||
         !["capabilities", "capabilities-validation"].includes(observations().feature) ||
         workspace.featureSubscriptionType !== "TRIAL" || settings.timeTrackingMode !== "DEFAULT" ||
@@ -420,11 +428,14 @@ export async function probeManagedWrites(batch, { includeUnmanaged = false, unma
         issued.add(value.id);
         return value.id;
     }
-    const ctx = { ...batch, settings, owner, send, claim, discoverUnmanaged: includeUnmanaged || unmanagedOnly };
+    const ctx = { ...batch, settings, owner, send, claim, twoUnmanaged, discoverUnmanaged: includeUnmanaged || unmanagedOnly };
     const hooks = await owner("webhooks.list", {}, "managed-hooks");
     batch.last().response = null;
     if (checkedHookInventory(hooks, workspaceId).length) throw new Error("nonempty_hook_inventory");
+    const pin = twoUnmanaged ? await relationships(ctx, true) : undefined;
+    if (twoUnmanaged && !pin.unmanagedId) throw new Error("expected_two_unmanaged_members");
     const proof = await relationships(ctx);
+    if (pin && !equal(pin, proof)) throw new Error("changed_managed_relationship");
     const { managedByRole, unmanagedId } = proof;
     ctx.managedByRole = managedByRole;
     const managed = candidates.find((role) => managedByRole[role]);

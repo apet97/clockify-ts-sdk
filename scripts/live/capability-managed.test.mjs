@@ -19,6 +19,7 @@ function sandbox(mode, changes = {}) {
         roles: role === "member" ? [] : [{ role: role === "owner" ? "WORKSPACE_OWN" : role.toUpperCase() }] }));
     const regular = id(), assigned = id(), otherManager = id();
     const allManaged = mode.startsWith("extra-");
+    const paired = mode.startsWith("extra-pair");
     if (allManaged || mode === "with-credentialed" || mode === "none-with-extra") {
         users.push(
             { id: regular, status: "ACTIVE", name: "private", roles: mode === "extra-incomplete" ? undefined : [] },
@@ -68,7 +69,7 @@ function sandbox(mode, changes = {}) {
             const hooks = mode === "hook" ? [{ id: id(), workspaceId, webhookEvent: "NEW_TAG" }] : [];
             return reply({ webhooks: hooks, workspaceWebhookCount: hooks.length });
         }
-        if (op.name === "users.list") return reply(users);
+        if (op.name === "users.list") return reply(paired && memberReads === 1 ? [...users].reverse() : users);
         if (op.name === "users.findUserTeamManagers") {
             assert.equal(url.searchParams.get("page-size"), "200");
             const userId = parts.at(-2);
@@ -76,8 +77,10 @@ function sandbox(mode, changes = {}) {
                 assert.ok(allManaged);
                 if (userId === regular) memberReads++;
                 if (mode === "extra-short" && userId === assigned) row.lastPage = false;
-                const hasOther = (userId === assigned && mode !== "extra-ambiguous") || mode === "extra-absent" ||
-                    (mode === "extra-changed" && memberReads > 1);
+                const hasOther = (userId === assigned && mode !== "extra-ambiguous" && !paired) || mode === "extra-absent" ||
+                    (mode === "extra-changed" && memberReads > 1) ||
+                    (mode === "extra-pair-changed" && memberReads > 1) ||
+                    (mode === "extra-pair-final" && memberReads > 2);
                 return reply(hasOther ? [users.find((u) => u.id === otherManager)] : []);
             }
             assert.ok([ids.member, ids.owner, ids.project_manager].includes(userId));
@@ -176,7 +179,7 @@ function sandbox(mode, changes = {}) {
     })]));
     const ctx = { clients, workspaceId, workspace, users, ids, prefix, project: project.clean,
         managerBillableEdit: false, managerEntryVisibility: "all",
-        observations: () => ({ feature: mode === "validation" ? "capabilities-validation" : "capabilities", rows }),
+        observations: () => ({ feature: mode === "validation" || paired ? "capabilities-validation" : "capabilities", rows }),
         mark(name, extra) { pending = { case: name, ...extra }; }, calls: () => rows.length, last: () => rows.at(-1),
         setGuard(fn) { guard = fn; } };
     ctx.probe = createProbe(ctx);
@@ -349,4 +352,33 @@ test("a new manager on the final check invalidates the comparison after cleanup"
     await assert.rejects(run({ unmanagedOnly: true }), /expected_unique_unmanaged_member/);
     assert.ok(rows.every((r) => r.case !== "probe"));
     clean();
+});
+
+test("the two-member holdout pins a single unassigned target across reordered rosters", async () => {
+    const { run, rows, clean } = sandbox("extra-pair");
+    const result = await run({ includeUnmanaged: true, twoUnmanaged: true });
+    assert.equal(result.probes, 40);
+    const comparisons = rows.filter(r => r.role === "team_manager" && r.entity?.managedUser === false && r.case === "probe");
+    assert.equal(comparisons.length, 8);
+    assert.ok(comparisons.every(row => row.status === 403));
+    assert.equal(rows.filter(r => r.case === "managed-select-roster").length, 1);
+    assert.equal(rows.filter(r => r.case === "managed-roster").length, 2);
+    const firstWrite = rows.findIndex(row => row.method !== "GET");
+    const verified = rows.slice(0, firstWrite).filter(row => row.case?.endsWith("-relationship") && !row.response.length);
+    assert.equal(verified.length, 4);
+    const path = comparisons.find(row => row.action === "timeEntries.createForUser").request.path;
+    const target = path.split("/").at(-2);
+    assert.equal(verified.filter(row => row.request.path.endsWith("/" + target + "/managers")).length, 2);
+    clean();
+});
+
+test("a second member cannot be silently substituted and training never uses the validation option", async () => {
+    for (const mode of ["extra-ambiguous", "extra-pair-changed", "extra-pair-final"]) {
+        const { run, rows, clean } = sandbox(mode);
+        await assert.rejects(run({ includeUnmanaged: true, twoUnmanaged: true }),
+            mode === "extra-ambiguous" ? /invalid_two_member_validation/ : /expected_two_unmanaged_members/);
+        if (mode !== "extra-pair-final") assert.ok(rows.every(row => row.method === "GET"));
+        assert.ok(rows.every(row => row.case !== "probe"));
+        clean();
+    }
 });

@@ -295,7 +295,7 @@ export async function measureHoldoutPart(batch, name) {
     }
     if (name === "managed") {
         const { probeManagedWrites } = await import("./capability-managed.mjs");
-        return probeManagedWrites(batch, { includeUnmanaged: true });
+        return probeManagedWrites(batch, { includeUnmanaged: true, twoUnmanaged: batch.twoUnmanaged });
     }
     const actors = new Map(Object.entries(batch.ids));
     if (name === "fields") {
@@ -361,7 +361,9 @@ export async function measureProfile(batch, { verify = false, additionalOnly = f
 }
 
 export async function sweep(label, keys, verify, additionalOnly = false, visibility, sections = [], auditOnly = false,
-    permissions = false, teamCreationOff = false, managersSeeAll = false, part, quickRelay = false) {
+    permissions = false, teamCreationOff = false, managersSeeAll = false, part, quickRelay = false, twoUnmanaged = false) {
+    if (typeof twoUnmanaged !== "boolean" || (twoUnmanaged && (!verify || !managersSeeAll ||
+        (sections.length && !sections.includes("managed"))))) throw new Error("invalid_two_member_validation");
     if (part !== undefined && (verify || permissions || additionalOnly || visibility || sections.length || auditOnly ||
         teamCreationOff || managersSeeAll ||
         !["core", "domains", ...domainParts, "drafts", "extras", "fields", "hooks", "timers"].includes(part) ||
@@ -438,7 +440,7 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
     }
     if (sections.length) {
         const { holdoutSections } = await import("./capability-holdout.mjs");
-        return holdoutSections(label, [...keys].sort(), sections, training, { managersSeeAll, panel, quickRelay });
+        return holdoutSections(label, [...keys].sort(), sections, training, { managersSeeAll, panel, quickRelay, twoUnmanaged });
     }
     const checkManagerStart = verify && visibility
         ? (await import("./capability-holdout.mjs")).managerPrimary(label, [...keys].sort(), training) : undefined;
@@ -587,7 +589,7 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
         const { holdoutSections } = await import("./capability-holdout.mjs");
         await validateAudit(label, audit);
         await holdoutSections(label, [...keys].sort(), requiredHoldoutParts(audit.workspace.workspaceSettings), training,
-            { managersSeeAll, panel, quickRelay });
+            { managersSeeAll, panel, quickRelay, twoUnmanaged });
         await holdoutSections(label, [...keys].sort(), undefined, training);
     }
 }
@@ -600,6 +602,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const permissions = args.includes("--permissions");
     const teamCreationOff = args.includes("--team-creation-off");
     const managersSeeAll = args.includes("--managers-see-all");
+    const twoUnmanaged = args.includes("--two-unmanaged");
     const part = args.find((flag) => flag.startsWith("--train-"))?.slice(8);
     const keys = args.filter((flag) => !flag.startsWith("--"));
     const sections = args.filter((arg) => arg.startsWith("--section-")).map((arg) => arg.slice(10));
@@ -614,12 +617,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!/^[a-z][a-z0-9-]*$/.test(label ?? "") || !required.every((flag) => args.includes(flag)) ||
         keys.some((key) => !Object.hasOwn(baseline, key)) || (extra && (verify || visibility)) ||
         args.length !== keys.length + required.length + sections.length + Number(auditOnly) + Number(managersSeeAll) +
-            Number(part !== undefined) + (verify || extra ? 1 : 0)) {
+            Number(twoUnmanaged) + Number(part !== undefined) + (verify || extra ? 1 : 0)) {
         failRun(new Error("confirm_sweep_profile"));
     } else {
         // The imported controls also use helpers from this module. Finish
         // module initialization before their dynamic imports resolve.
         sweep(label, keys, verify, extra, visibility, sections, auditOnly, permissions, teamCreationOff, managersSeeAll, part,
-            args.includes("--quick-relay")).catch(failRun);
+            args.includes("--quick-relay"), twoUnmanaged).catch(failRun);
     }
 }
