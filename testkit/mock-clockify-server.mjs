@@ -3,7 +3,9 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-export function createMockClockifyServer(options = {}) {
+import { isoDuration, fieldInstant, fixtureFieldValue } from "./entry-shapes.mjs";
+
+export function createMockClockifyServer(options = {}, listener) {
     const workspaceId = options.workspaceId ?? process.env.CLOCKIFY_MOCK_WORKSPACE_ID ?? "000000000000000000000001";
     const userId = options.userId ?? process.env.CLOCKIFY_MOCK_USER_ID ?? "000000000000000000000002";
     // exactLastPage: role-mode lists say Last-Page false while more items follow (default: every page is the last).
@@ -121,7 +123,8 @@ export function createMockClockifyServer(options = {}) {
         return raw;
     }
 
-    const server = http.createServer(async (req, res) => {
+    // An emulator listener replaces all legacy routes, including the permissive fallback.
+    const server = http.createServer(listener ?? (async (req, res) => {
         try {
             const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
             const parts = normalizedParts(url);
@@ -452,7 +455,7 @@ export function createMockClockifyServer(options = {}) {
         } catch (error) {
             json(res, 500, { code: "mock_error", message: error instanceof Error ? error.message : String(error) });
         }
-    });
+    }));
 
     return {
         server,
@@ -654,18 +657,6 @@ export function mockWorkspaceSettings(profile) {
     return settings;
 }
 
-function isoDuration(startIso, endIso) {
-    const seconds = Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 1000));
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = seconds % 60;
-    return "PT" + (h ? h + "H" : "") + (m ? m + "M" : "") + (s || (!h && !m) ? s + "S" : "");
-}
-
-function fieldInstant(value) {
-    return typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
-}
-
 const fieldTimestamp = (value) => new Date(value).toISOString().replace(".000Z", "Z");
 const fieldStopTypes = new Set(["CHECKBOX", "TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE"]);
 
@@ -685,20 +676,6 @@ function entryFieldInput(body, field, perUser) {
     const { value } = item;
     if (!fixtureFieldValue(field, value)) return;
     return { timer, supplied, value };
-}
-
-// Only fixtures of the measured shape are accepted. This is not a general
-// validator for all values Clockify might accept on these routes.
-function fixtureFieldValue(field, value) {
-    switch (field.type) {
-        case "TXT": return typeof value === "string" && Boolean(value.trim());
-        case "NUMBER": return Number.isFinite(value);
-        case "LINK": return typeof value === "string" && URL.canParse(value) && new URL(value).protocol === "https:";
-        case "DROPDOWN_SINGLE": return typeof value === "string" && value === field.allowedValues?.[0];
-        case "DROPDOWN_MULTIPLE": return Array.isArray(value) && isDeepStrictEqual(value, field.allowedValues);
-        case "CHECKBOX": return typeof value === "boolean";
-        default: return false;
-    }
 }
 
 // Synthetic earned amounts for the pricing fixtures. The wire shapes come from

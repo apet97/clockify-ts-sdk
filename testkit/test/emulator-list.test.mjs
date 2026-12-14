@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { createClockifyEmulator, predictClockifyRequest } from "../emulator.mjs";
+
+const get = (local, path) => local.fetch("/workspaces/" + local.workspaceId + path);
+const ids = rows => rows.map(row => row.id);
+async function list(local, path, lastPage = true) {
+    const response = await get(local, path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get("X-Clockify-Emulator"), "observed");
+    assert.equal(response.headers.get("Last-Page"), String(lastPage));
+    return response.json();
+}
+async function unknown(local, path) {
+    const response = await get(local, path);
+    assert.equal(response.status, 501, path);
+    assert.equal(response.headers.get("X-Clockify-Emulator"), "unknown");
+}
+
+test("roster searches combine status, name and email before pagination and preserve the stored roles", async () => {
+    const workspaceId = "100".padStart(24, "0");
+    const user = (id, name, membershipStatus) => ({
+        id, name, email: id + "@dept.example", status: "ACTIVE", roles: [],
+        memberships: [{ userId: id, targetId: workspaceId, membershipType: "WORKSPACE", membershipStatus }],
+    });
+    const first = user("a", "Alex Brook", "INACTIVE");
+    const second = user("b", "Alex Stone", "INACTIVE");
+    const limited = { ...user("d", "Alex Lane", "INACTIVE"), status: "LIMITED" };
+    const local = createClockifyEmulator({ workspaceId, seed: { users: [second, first,
+        user("c", "Alex Hill", "ACTIVE"), limited] } });
+    const filter = "/users?status=INACTIVE&name=Alex&email=dept.example&page-size=1";
+    const [summary] = await list(local, filter + "&include-roles=false", false);
+    assert.equal(summary.id, first.id);
+    assert.equal(Object.hasOwn(summary, "roles"), false);
+    assert.equal(Object.hasOwn(summary, "memberships"), false);
+    const detail = "&include-roles=true&memberships=WORKSPACE";
+    assert.deepEqual(await list(local, filter + "&page=2" + detail), [second]);
+    assert.deepEqual(await list(local, "/users?status=INACTIVE&name=Brook" + detail), [first]);
+    assert.deepEqual(await list(local, "/users?status=INACTIVE&account-statuses=LIMITED" + detail), [limited]);
+    assert.deepEqual(await list(local, "/users?status=ACTIVE&name=Alex Brook"), []);
+    assert.deepEqual(await list(local, "/users?email=unknown.example"), []);
+    const all = await list(local, "/users?status=ALL&include-roles=true&page-size=200");
+    assert.equal(all.length, 5);
+    assert.equal(all.every(row => Array.isArray(row.roles)), true);
+    await unknown(local, "/users?status=INACTIVE");
+    const saved = local.state.users.find(item => item.id === first.id);
+    saved.memberships.push({ ...first.memberships[0], membershipStatus: "ACTIVE" });
+    await unknown(local, "/users?status=INACTIVE&name=Brook");
+});
+
+function seeded() {
+    const entry = (id, hour, taskId, tagIds) => ({
+        id, projectId: "p", taskId, tagIds, description: "Review " + id,
+        timeInterval: { start: "2026-12-08T" + hour + ":00:00Z", end: "2026-12-08T" + hour + ":01:00Z" },
+    });
+    return createClockifyEmulator({ seed: {
+        projects: [{ id: "p", name: "New", public: true, archived: false, billable: true, template: false }],
+        tasks: [
+            { id: "a", name: "Setup", projectId: "p", status: "ACTIVE" },
+            { id: "b", name: "Review", projectId: "p", status: "DONE" },
+        ],
+        tags: [{ id: "x", name: "Travel" }, { id: "y", name: "Staff" }],
+        entries: [entry("first", "10", "a", ["x"]), entry("second", "11", "b", ["y"]),
+            entry("last", "12", "a", ["x", "y"]), entry("unassigned", "13", null, null)],
+    } });
+}
+
+test("entry filters intersect single task and tag IDs, distinguish missing links, and page the results", async () => {
+    const local = seeded();
+    const path = "/user/" + local.userId + "/time-entries?";
+    assert.deepEqual(ids(await list(local, path + "task=a&tags=y")), ["last"]);
+    assert.deepEqual(ids(await list(local, path + "task=a&page-size=1", false)), ["last"]);
+    assert.deepEqual(ids(await list(local, path + "task=a&page-size=1&page=2")), ["first"]);
+    assert.deepEqual(ids(await list(local, path + "task=missing")), []);
+    assert.deepEqual(ids(await list(local, path + "task-required=true")), ["last", "second", "first"]);
+    assert.deepEqual(ids(await list(local, path + "project-required=true")), ["unassigned", "last", "second", "first"]);
+    assert.deepEqual(ids(await list(local, path + "description=Review&tags=x")), ["last", "first"]);
+    local.state.tasks.find(row => row.id === "a").assigneeIds = [local.userId];
+    await unknown(local, path + "task=a");
+});
+
+test("entry windows decline ambiguous wall time and incomplete filter projections", async () => {
+    const local = seeded();
+    const path = "/user/" + local.userId + "/time-entries?";
+    const window = "start=2026-12-08T10:30:00Z&end=2026-12-08T11:30:00.000Z";
+    assert.deepEqual(ids(await list(local, path + window)), ["second"]);
+    const settings = local.state.users.find(row => row.id === local.userId).settings;
+    settings.timeZone = "America/Los_Angeles";
+    await unknown(local, path + window);
+    settings.timeZone = "UTC";
+    delete local.state.entries.find(row => row.id === "first").tagIds;
+    await unknown(local, path + "tags=x");
+    const entry = local.state.entries.find(row => row.id === "second");
+    for (const start of [undefined, "not-an-instant", "2026-02-30T01:00:00Z"]) {
+        entry.timeInterval.start = start;
+        await unknown(local, path + window);
+        await unknown(local, "/time-entries/status/in-progress");
+    }
+    const partial = createClockifyEmulator({ seed: { users: [{ id: "partial", status: "ACTIVE" }] } });
+    await unknown(partial, "/users?email=dept.example");
+    await unknown(partial, "/users?include-roles=true");
+});
+
+test("workspace timers require an explicit page size when the contract defaults disagree", async () => {
+    const entries = Array.from({ length: 11 }, (_, index) => ({
+        id: "timer-" + index, userId: "person-" + index, timeInterval: { start: "2026-12-08T10:00:00Z", end: null },
+    }));
+    const local = createClockifyEmulator({ seed: { entries } });
+    const path = "/time-entries/status/in-progress";
+    await unknown(local, path);
+    assert.equal((await list(local, path + "?page-size=10", false)).length, 10);
+    assert.equal((await list(local, path + "?page=2&page-size=10")).length, 1);
+});
+
+test("task state, project flags, tag exclusions and policy filters constrain the visible lists", async () => {
+    const local = seeded();
+    const tasks = "/projects/p/tasks?";
+    assert.deepEqual(ids(await list(local, tasks + "is-active=true")), ["a"]);
+    assert.deepEqual(ids(await list(local, tasks + "is-active=false&name=Rev")), ["b"]);
+    assert.deepEqual(await list(local, tasks + "is-active=true&name=Review"), []);
+    assert.deepEqual(ids(await list(local, "/projects?billable=true&access=PUBLIC")), ["p"]);
+    assert.deepEqual(await list(local, "/projects?access=PRIVATE&name=New"), []);
+    assert.deepEqual(ids(await list(local, "/tags?excluded-ids=x&name=Staff")), ["y"]);
+    assert.deepEqual(await list(local, "/tags?excluded-ids=x&name=Travel"), []);
+    assert.deepEqual(await list(local, "/time-off/policies?status=ARCHIVED"), []);
+    assert.deepEqual(await list(local, "/time-off/policies?name=Unknown&status=ALL"), []);
+});
+
+test("unmodeled list controls cannot borrow a permission, consume quota, or return an unfiltered list", async () => {
+    const local = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 1000 } });
+    const prefix = "/user/" + local.userId + "/time-entries?";
+    for (const path of [
+        "/users?status=ACTIVE&status=INACTIVE", "/users?status=UNKNOWN", "/users?project-id=test",
+        "/users?sort-column=ACCESS", "/users?page=0", "/users?page-size=201", "/users?include-roles=yes",
+        "/projects?hydrated=true", "/projects?users=all", "/projects?name=New&name=Old",
+        "/projects/" + local.fixtures.projects.public.id + "/tasks?is-active=all",
+        "/shared-reports?sharedReportsFilter=SHARED_WITH_ME", "/user-groups?project-id=other",
+        prefix + "task=a&task=b", prefix + "tags=x&tags=y", prefix + "tags=x,y",
+        prefix + "timeViewMode=AGGREGATED_TIME_VIEW", prefix + "start=2026-02-30T00:00:00Z",
+    ]) await unknown(local, path);
+    const prediction = predictClockifyRequest({ method: "GET", path: "/workspaces/" + local.workspaceId + "/users",
+        query: { status: ["ACTIVE", "INACTIVE"] } }, local);
+    assert.equal(prediction.status, "unknown");
+    assert.equal(prediction.http, null);
+    assert.deepEqual(await list(local, "/users?email=absent.example"), []);
+    assert.equal((await get(local, "/users")).status, 429);
+});

@@ -1,0 +1,554 @@
+#!/usr/bin/env node
+// Offline only. Read one recording at a time. The checked-in report retains
+// counts and row pointers, never request or response bodies.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
+import { recordTotalVisibility, recordVisibility, totalVisibilityTrial, visibilityTrial } from "./emulator-agreement-timing.mjs";
+
+const root = new URL("../", import.meta.url);
+const base = "spec/evidence/";
+const captures = base + "cassettes/elevation/";
+const matrix = base + "role-access-matrix.json";
+const ledger = base + "live-probe-ledger.json";
+const output = base + "emulator-agreement.json";
+const docs = "docs/emulator-agreement.md";
+const sources = ["capability-plans.json", "capability-roles.json"].map(name => base + name);
+const read = (file) => readFileSync(new URL(file, root));
+const list = (dir) => readdirSync(new URL(dir, root)).sort();
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const fileName = /^[a-z0-9][a-z0-9._-]*\.json$/;
+const partitions = {
+    historical: "Historical role matrix",
+    training: "Training pool",
+    interrupted: "Interrupted training runs",
+    heldOut: "Held-out recordings",
+    timing: "Timing experiments",
+    other: "Other recordings",
+};
+
+export { partition };
+
+class BenchmarkError extends Error {}
+function requireThat(condition, message) {
+    if (!condition) throw new BenchmarkError(message);
+}
+
+// Both a model that includes a validation file and a single result that cites
+// an undeclared source are rejected. A matching status cannot override this.
+export function checkProvenance(records, evidence, policyFiles = [], settingSources = []) {
+    for (const source of settingSources) {
+        const recording = records.get(source);
+        requireThat(recording && partition(recording) === "training", "invalid or withheld settings comparison");
+    }
+    for (const kind of ["timing", "totals"]) {
+        const timing = new Set([...records.values()].filter(r => r.feature === "testkit-" + kind).map(r => r.cassette));
+        for (const { file, sha256 } of evidence[kind] ?? []) {
+            const recording = records.get(file);
+            requireThat(timing.delete(file) && recording.sha256 === sha256 && partition(recording) === "timing",
+                "invalid or withheld timing source");
+        }
+        requireThat(!timing.size, "unaccounted timing source");
+    }
+    const allowed = new Map();
+    for (const { file, sha256 } of evidence.sources) {
+        const recording = records.get(file);
+        requireThat(recording && recording.sha256 === sha256 &&
+            ["historical", "training"].includes(partition(recording)), "unregistered, changed or held-out emulator source");
+        allowed.set(file, recording.calls);
+    }
+    return (prediction) => {
+        if (!prediction) return;
+        const { status, http, code, source, entryReceiptSource } = prediction;
+        const measured = Number.isInteger(http) && http >= 100 && http < 600;
+        requireThat((measured || http === null) && ((measured && Number.isSafeInteger(code)) || code === null) &&
+            (status !== "unknown" || (!measured && code === null)), "invalid emulator prediction");
+        if (!source && status === "unknown" && entryReceiptSource === undefined) return;
+        const [file, reference, extra] = (source ?? "").split("#");
+        const row = /^rows\/(\d+)$/.exec(reference);
+        const observed = allowed.has(file) && (file === matrix
+            ? /^[a-z]+\/[a-z_]+\/[a-z_.]+$/.test(reference)
+            : row && Number(row[1]) < allowed.get(file));
+        const policy = policyFiles.includes(file) && /^\/(actions|rules|creation|sources)\/[\w.]+$/.test(reference);
+        requireThat(extra === undefined && (observed || policy), "prediction cites a missing, invalid or withheld source");
+        if (entryReceiptSource !== undefined) {
+            const prior = /^([^#]+)#rows\/(\d+)$/.exec(entryReceiptSource);
+            requireThat(http === 204 && observed && row && prior?.[1] === file && Number(prior[2]) < Number(row[1]),
+                "entry confirmation must precede the DELETE in the same training recording");
+        }
+    };
+}
+
+// A delivery tests an outbound payload and header contract, independently
+// of the HTTP responses to registering a webhook or creating the tag.
+const webhookFixtures = "wrapper/tests/fixtures/webhook-events/";
+const tagDelivery = webhookFixtures + "new-tag.json";
+function recordedDelivery(index) {
+    let recorded;
+    for (const name of list(webhookFixtures)) {
+        requireThat(fileName.test(name), "unexpected delivery fixture");
+        const path = webhookFixtures + name;
+        const item = index(path);
+        if (item.source?.startsWith("constructed ")) continue;
+        requireThat(path === tagDelivery && item.source?.startsWith("recorded from a live delivery"),
+            "new webhook delivery needs an agreement comparison");
+        recorded = item;
+    }
+    requireThat(recorded, "missing recorded tag delivery");
+    return recorded;
+}
+
+export async function compareTagDelivery({ createClockifyEmulator }, fixture) {
+    const events = [];
+    const local = createClockifyEmulator({ onWebhook: async request => {
+        events.push({ headers: request.headers, payload: await request.json() });
+        return new Response(null, { status: 200 });
+    } });
+    try {
+        async function create(resource, body) {
+            const res = await local.fetch("/workspaces/" + local.workspaceId + "/" + resource,
+                { method: "POST", body: JSON.stringify(body) });
+            requireThat(res.status === 201, "local delivery fixture was not created");
+            return res.json();
+        }
+        const hook = await create("webhooks", { name: "Tag observer", webhookEvent: "NEW_TAG",
+            url: "https://never-contact.invalid/receive", triggerSourceType: "WORKSPACE_ID", triggerSource: [] });
+        const tag = await create("tags", { name: "Delivery sample" });
+        await local.advance(0);
+        const { headers, payload } = events[0] ?? {};
+        const recorded = new Headers(fixture.headers);
+        const payloadKeys = Object.keys(fixture.payload).sort();
+        const actualKeys = Object.keys(payload ?? {}).sort();
+        const sameKeys = (a, b) => a.length === b.length && a.every((key, i) => b[i] === key);
+        // The IDs, name and token belong to independent workspaces. Compare
+        // their relationships, never the recorded or local secret strings.
+        const checks = {
+            once: events.length === 1,
+            headerNames: sameKeys([...recorded.keys()], [...(headers?.keys() ?? [])]),
+            contentType: headers?.get("Content-Type") === recorded.get("Content-Type"),
+            event: headers?.get("Clockify-Webhook-Event-Type") === recorded.get("Clockify-Webhook-Event-Type"),
+            actionUrl: headers?.get("Action-Url") === recorded.get("Action-Url"),
+            signed: Boolean(hook.authToken && fixture.expectedToken) &&
+                recorded.get("Clockify-Signature") === fixture.expectedToken && headers?.get("Clockify-Signature") === hook.authToken,
+            idempotency: Boolean(recorded.get("Idempotency-Key") && headers?.get("Idempotency-Key")),
+            payloadKeys: sameKeys(actualKeys, payloadKeys),
+            identity: Boolean(payload && payload.id === tag.id && payload.workspaceId === local.workspaceId &&
+                payload.name === tag.name && payload.archived === fixture.payload.archived),
+        };
+        return { file: tagDelivery, checks, matched: Object.values(checks).every(Boolean) };
+    } finally {
+        await local.close();
+    }
+}
+
+function auxiliary(index, oldRows) {
+    const manifest = index(base + "live-evidence-manifest.json");
+    const differential = index(base + "live-differential-receipt.json");
+    const campaign = index(base + "live-evidence-campaign-receipt.json");
+    const tally = (items, key) => Object.fromEntries(Object.entries(Object.groupBy(items, r => r[key]))
+        .map(([label, group]) => [label, group.length]));
+    requireThat(oldRows.every(row => row.status === null), "new HTTP evidence in legacy fixture ledger needs scoring");
+    const artifacts = (directory) => list(directory).filter(f => f !== "elevation").map(name => {
+        requireThat(fileName.test(name), "unexpected supplemental recording name");
+        const path = directory + name;
+        const artifact = index(path);
+        requireThat(!Object.hasOwn(artifact, "status") && !Object.hasOwn(artifact, "http"),
+            "new HTTP evidence in fixture directory needs scoring");
+        return path;
+    });
+    return {
+        manifest: { file: base + "live-evidence-manifest.json", records: tally(manifest.operations, "status") },
+        campaign: { file: base + "live-evidence-campaign-receipt.json", successes: campaign.outcomes.liveSuccessCount,
+            deferred: campaign.outcomes.deferredProbeFailures, unexpected: campaign.outcomes.unexpectedProbeFailures },
+        differential: { file: base + "live-differential-receipt.json",
+            checked: differential.checked.length, skipped: differential.skipped.length },
+        fixtureLedger: { file: ledger, records: tally(oldRows, "bucket") },
+        fixtures: artifacts(base + "fixtures/"), replayExamples: artifacts(base + "cassettes/"),
+    };
+}
+
+function inventory() {
+    const inputs = createHash("sha256");
+    const index = (path) => {
+        const bytes = read(path);
+        inputs.update(path + "\n" + sha256(bytes) + "\n");
+        return JSON.parse(bytes);
+    };
+    const registry = index(ledger);
+    const catalog = index("spec/surface/operation-parity.json");
+    const legacy = index(matrix);
+    const records = new Map([[matrix, { cassette: matrix, feature: "matrix", calls: legacy.rows.length,
+        sha256: sha256(read(matrix)) }]]);
+    const files = new Set(list(captures));
+    for (const entry of registry.elevation.runs) {
+        const file = entry.cassette.slice(captures.length);
+        requireThat(fileName.test(file) && entry.cassette === captures + file && files.delete(file),
+            "missing or duplicated elevation recording");
+        records.set(entry.cassette, entry);
+    }
+    requireThat(!files.size, "unregistered elevation recording");
+    const policyFiles = sources.filter(file => existsSync(new URL(file, root)));
+    for (const file of policyFiles) index(file);
+    const settings = base + "capability-settings.json";
+    const settingSources = existsSync(new URL(settings, root)) ? index(settings).sources : [];
+    return { records, legacy, policyFiles, settingSources, actionFor: operationIndex(catalog.operations),
+        delivery: recordedDelivery(index), supplemental: auxiliary(index, registry.rows), inputSha256: inputs.digest("hex") };
+}
+
+function load(record, legacy) {
+    if (record.cassette === matrix) return legacy;
+    const bytes = read(record.cassette);
+    requireThat(sha256(bytes) === record.sha256, "changed elevation recording");
+    const run = JSON.parse(bytes);
+    requireThat(run.schemaVersion === 1 && run.workspaceIdSha256 === record.workspaceIdSha256 &&
+        run.recordedAt === record.recordedAt && run.feature === record.feature && run.rows.length === record.calls,
+    "elevation recording differs from registration");
+    return run;
+}
+
+function counts() {
+    return { rows: 0, responses: 0,
+        ...Object.fromEntries(metrics.map(key => [key, { compared: 0, matched: 0 }])) };
+}
+
+function add(group, row) {
+    group.rows++;
+    if (row.http !== null) group.responses++;
+    for (const metric of metrics) {
+        if (typeof row.results[metric] === "boolean") {
+            group[metric].compared++;
+            if (row.results[metric]) group[metric].matched++;
+        }
+    }
+}
+
+const columns = ["source", "partition", "rows", "responses",
+    ...metrics.flatMap(key => [key + ".compared", key + ".matched"])];
+
+export function scorecard() {
+    const totals = counts();
+    const cohorts = Object.fromEntries(Object.keys(partitions).map(key => [key, counts()]));
+    const omitted = Object.fromEntries(metrics.map(k => [k, {}]));
+    const differences = Object.fromEntries(metrics.map(k => [k, []]));
+    const byAction = Object.create(null), byInput = {}, byRole = {}, holdoutProfiles = {}, recordings = [], disagreements = [];
+    const groups = new Map();
+    const result = { totals, cohorts, holdoutProfiles, byAction, byInput, byRole, omitted, differences, disagreements, columns, recordings };
+    return {
+        result,
+        recording(record) {
+            const lane = partition(record);
+            const group = counts();
+            const label = /-(?:sweep|audit)-(holdout-[a-z0-9]+)-/.exec(record.cassette)?.[1];
+            const profile = lane === "heldOut" && label ? holdoutProfiles[label] ??= {
+                ...counts(), files: 0, incomplete: 0, disagreements: 0,
+            } : undefined;
+            if (profile) {
+                profile.files++;
+                if (record.feature.endsWith("-incomplete")) profile.incomplete++;
+                if (record.feature.endsWith("-mismatch")) profile.disagreements++;
+            }
+            return {
+                append(row) {
+                    requireThat(row.index === group.rows && metrics.every(name =>
+                        typeof row.results[name] === "boolean" || typeof row.results[name] === "string"),
+                    "missing, duplicated or incomplete benchmark row");
+                    const reference = record.cassette + "#rows/" + row.index;
+                    for (const counter of [totals, cohorts[lane], group, byInput[row.kind] ??= counts(),
+                        byRole[row.role] ??= counts()]) add(counter, row);
+                    if (profile) add(profile, row);
+                    if (row.action) add(byAction[row.action] ??= counts(), row);
+                    if (row.action?.startsWith("reports.") && typeof row.results.fields === "boolean") {
+                        const reports = result.reportFields ??= {};
+                        const actions = reports[lane] ??= {};
+                        const fields = actions[row.action] ??= { compared: 0, matched: 0 };
+                        fields.compared++;
+                        if (row.results.fields) fields.matched++;
+                    }
+                    const failed = metrics.filter(key => row.results[key] === false);
+                    if (failed.length) {
+                        // Only retain operation names, status numbers and field paths.
+                        // One request can disagree on several independent metrics.
+                        const result = { action: row.action, metrics: failed, observed: row.http,
+                            ...(failed.includes("http") && { predicted: row.predicted.http }),
+                            ...(failed.includes("transport") && { transport: row.transport }),
+                            ...(failed.includes("fields") && { fields: row.differingFields }) };
+                        const key = JSON.stringify(result);
+                        if (!groups.has(key)) {
+                            const detail = { ...result, count: 0, example: reference };
+                            groups.set(key, detail);
+                            disagreements.push(detail);
+                        }
+                        groups.get(key).count++;
+                    }
+                    for (const metric of metrics) {
+                        const outcome = row.results[metric];
+                        if (typeof outcome === "string") {
+                            const skip = omitted[metric][outcome] ??= { count: 0, example: reference };
+                            skip.count++;
+                        } else if (!outcome) {
+                            differences[metric].push(reference);
+                        }
+                    }
+                },
+                finish() {
+                    requireThat(group.rows === record.calls, "benchmark omitted a registered call");
+                    recordings.push([record.cassette, lane, group.rows, group.responses,
+                        ...metrics.flatMap(key => [group[key].compared, group[key].matched])]);
+                },
+            };
+        },
+    };
+}
+
+async function benchmark(model, selected) {
+    const { records, legacy, policyFiles, settingSources, actionFor, delivery, supplemental, inputSha256 } = inventory();
+    const evidence = model.emulatorEvidence();
+    const validate = checkProvenance(records, evidence, policyFiles, settingSources);
+    const card = scorecard();
+    const visibility = {};
+    const totalVisibility = {};
+    const totalSamples = evidence.totals.flatMap(({ samples }) => samples);
+    const incompleteTotals = evidence.totals.flatMap(({ file, unfinished }) => unfinished.map(row => ({ file, ...row })));
+    requireThat(!selected || records.has(selected), "expected a registered recording path");
+    for (const [file, record] of records) {
+        if (selected && selected !== file) continue;
+        const run = load(record, legacy);
+        const counter = card.recording(record);
+        const times = run.feature === "testkit-timing" ? await visibilityTrial(model, run, actionFor) : undefined;
+        if (times) recordVisibility(visibility, times);
+        const durations = run.feature === "testkit-totals" ? await totalVisibilityTrial(run, totalSamples) : undefined;
+        if (durations) recordTotalVisibility(totalVisibility, durations);
+        for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
+            validate(row.predicted);
+            if (row.permission) validate({ ...row.permission, http: null, code: null });
+            if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
+                entryReceiptSource: row.transportEntryReceiptSource });
+            if (selected) console.log(JSON.stringify({ ...row, visibility: times?.get(row.index),
+                totalVisibility: durations?.get(row.index) }));
+            counter.append(row);
+        }
+        counter.finish();
+    }
+    const visibilitySources = evidence.timing.map(({ file }) => file);
+    return { schemaVersion: 1, inputSha256, modelSources: evidence.sources.length, supplemental, visibility,
+        tagDelivery: await compareTagDelivery(model, delivery),
+        ...(visibilitySources.length && { visibilitySources }),
+        ...(incompleteTotals.length && { incompleteTotals }),
+        ...(totalSamples.length && { totalVisibility, totalSources: evidence.totals.map(({ file }) => file) }), ...card.result };
+}
+
+const rate = (numerator, denominator) => !denominator ? "—" :
+    numerator.toLocaleString("en-US") + "/" + denominator.toLocaleString("en-US") +
+    " (" + (100 * numerator / denominator).toFixed(2) + "%)";
+const agreement = ({ matched, compared }) => rate(matched, compared);
+const countLabel = (n, name, suffix = "s") => n.toLocaleString("en-US") + " " + name + (n === 1 ? "" : suffix);
+const first = "<!-- emulator-agreement:start -->";
+const last = "<!-- emulator-agreement:end -->";
+const missingHttp = {
+    "no-prior-workspace-snapshot": "No earlier workspace read",
+    "no-historical-rule": "Historical case without a measured outcome",
+    "no-matching-context": "No matching role, settings and target",
+    "unmodeled-request-or-target": "Request or target outside the model",
+    "missing-or-conflicting-request-facts": "Missing or contradictory request facts",
+    "unconfirmed-owner-delete": "Owner deletion without a current owner read or edit of the entry",
+    "weekly-actor-not-established": "Weekly report without a verified caller",
+    "weekly-request-not-modeled": "Unmeasured weekly report request",
+    "no-http-prediction": "No established HTTP status",
+    "prerequisite-missing": "Missing prerequisite",
+    "no-response": "No HTTP reply",
+};
+
+export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
+    visibilitySources = [], totalVisibility = {}, totalSources = [], incompleteTotals = [], disagreements = [], reportFields, tagDelivery }) {
+    const start = text.indexOf(first), end = text.indexOf(last);
+    requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
+        "missing agreement table markers");
+    const table = [first, "",
+        "| Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |",
+        "|---|---:|---:|---:|---:|---:|"];
+    for (const [key, label] of Object.entries({ ...partitions, totals: "**All rows**" })) {
+        const g = key === "totals" ? totals : cohorts[key];
+        if (!g.rows) continue;
+        table.push("| " + [label, g.rows.toLocaleString("en-US"), rate(g.http.compared, g.rows), agreement(g.http),
+            agreement(g.support), agreement(g.code)].join(" | ") + " |");
+    }
+    const unknown = totals.responses - totals.http.compared;
+    table.push("", "Across all rows, the model matched HTTP on **" + rate(totals.http.matched, totals.rows) +
+        "**. Support was comparable on " + rate(totals.support.compared, totals.rows) + ".",
+        "", "Of " + totals.responses.toLocaleString("en-US") + " recorded HTTP replies, " +
+        unknown.toLocaleString("en-US") + " had no HTTP prediction. A further " +
+        countLabel(totals.rows - totals.responses, "row") + " had no reply or a missing prerequisite.");
+    if (Object.keys(omitted.http).length) {
+        table.push("", "The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.", "",
+            "| Missing evidence or response | Rows | Example |",
+            "|---|---:|---|");
+        for (const [reason, { count, example }] of Object.entries(omitted.http).sort((a, b) => b[1].count - a[1].count)) {
+            const [file, index] = example.split("#rows/");
+            table.push("| " + [missingHttp[reason] ?? reason, count.toLocaleString("en-US"),
+                "[Row " + index + "](../" + file + ")"].join(" | ") + " |");
+        }
+    }
+    const misses = (key) => totals[key].compared - totals[key].matched;
+    if (metrics.some(misses)) table.push("", "Disagreements affected " + countLabel(misses("http"), "HTTP prediction") +
+        ", " + countLabel(misses("support"), "support outcome") + ", " + countLabel(misses("code"), "numeric code") +
+        ", " + countLabel(misses("transport"), "in-memory fetch", "es") + " and " +
+        countLabel(misses("fields"), reportFields ? "response projection" : "write projection") +
+        ". A row can differ in more than one comparison.");
+    if (disagreements.length) {
+        table.push("", "Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.", "",
+            "| Action | Rows | Live HTTP | Model HTTP | Fetch HTTP | Differences | Example |",
+            "|---|---:|---:|---:|---:|---|---|");
+        for (const { action, count, observed, predicted, transport, metrics, fields, example } of disagreements) {
+            const [file, index] = example.split("#rows/");
+            const details = metrics.map(key => key === "fields" ? fields.map(k => "`" + k + "`").join(", ") : key);
+            table.push("| " + ["`" + action + "`", count, observed, predicted ?? "—", transport ?? "—",
+                details.join(", "), "[Row " + index + "](../" + file + ")"].join(" | ") + " |");
+        }
+    }
+    table.push("",
+        "| In-memory fetch | HTTP coverage | Exact HTTP | " + (reportFields ? "Response fields" : "Write response fields") + " |",
+        "|---|---:|---:|---:|");
+    for (const [key, label] of Object.entries({ ...partitions, totals: "**All rows**" })) {
+        const g = key === "totals" ? totals : cohorts[key];
+        if (!g.rows) continue;
+        table.push("| " + [label, rate(g.transport.compared, g.rows), agreement(g.transport), agreement(g.fields)]
+            .join(" | ") + " |");
+    }
+    if (reportFields) {
+        table.push("", "The response comparisons above include these one-minute report checks.", "",
+            "| Report response fields | Summary | Detailed | Weekly |", "|---|---:|---:|---:|");
+        for (const [key, label] of Object.entries(partitions)) {
+            const group = reportFields[key];
+            if (!group) continue;
+            const scores = ["reports.summary", "reports.detailed", "reports.weekly"].map(action =>
+                group[action] ? agreement(group[action]) : "—");
+            table.push("| " + [label, ...scores].join(" | ") + " |");
+        }
+    }
+    if (Object.keys(holdoutProfiles).length) {
+        table.push("", "| Validation profile | Files | Rows | HTTP coverage | Exact HTTP | Support or restriction |",
+            "|---|---:|---:|---:|---:|---:|");
+        for (const [label, g] of Object.entries(holdoutProfiles).sort()) {
+            table.push("| " + [label, g.files, g.rows, rate(g.http.compared, g.rows), agreement(g.http),
+                agreement(g.support)].join(" | ") + " |");
+        }
+    }
+    const operations = Object.entries(byAction).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    if (operations.length) {
+        table.push("", "<details>", "<summary>Agreement by SDK operation (" + operations.length + " recorded)</summary>",
+            "", "Coverage counts predictions against every recorded attempt for that operation. " +
+            "Agreement counts matches among comparable results. A dash means there was no comparison.", "",
+            "| Operation | Rows | HTTP coverage | Exact HTTP | Support or restriction | Fetch coverage | Exact fetch HTTP | Response fields |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|");
+        for (const [action, g] of operations) {
+            table.push("| " + ["`" + action + "`", g.rows.toLocaleString("en-US"), rate(g.http.compared, g.rows),
+                agreement(g.http), agreement(g.support), rate(g.transport.compared, g.rows),
+                agreement(g.transport), agreement(g.fields)].join(" | ") + " |");
+        }
+        table.push("", "</details>");
+    }
+    if (Object.keys(visibility).length) {
+        const links = visibilitySources.map((file, i) => "[capture " + (i + 1) + "](../" + file + ")");
+        const source = links.length ? " using " + links.join(", ") : "";
+        const actors = Object.keys(visibility).some(key => key.startsWith("timeEntries/"));
+        table.push("", "The visibility trial compares each simulated read at dispatch and receipt" + source + ". " +
+            "The table shows how often either endpoint agreed with the recorded visibility." +
+            (actors ? " The owner read every entry. Each writer has a separate calibration series in the four-role run." : ""), "",
+            "| " + (actors ? "Resource and writer" : "Resource") +
+                " | Creates | Reads | Live misses | First successful reply after POST | Default | Calibrated upper bound |",
+            "|---|---:|---:|---:|---:|---:|---:|");
+        for (const [name, g] of Object.entries(visibility).sort()) {
+            const label = actors && name === "timeEntries" ? "timeEntries (original owner run)" : name.replace("/", " / ");
+            table.push("| " + [label, g.creates, g.reads, g.misses, g.firstReceiptMinMs + "–" + g.firstReceiptMaxMs + " ms",
+                rate(g.immediate.compatible, g.immediate.compared),
+                rate(g.upperBound.compatible, g.upperBound.compared)].join(" | ") + " |");
+        }
+        const samples = Object.values(visibility);
+        const firstReads = samples.every((g) => g.misses === 0) ?
+            "Every first GET succeeded, so each lower bound is zero. " :
+            "The last missed GET's dispatch gives a lower bound of elapsed time since POST receipt. " +
+            "A first-attempt success has a zero lower bound. ";
+        table.push("", firstReads + "The upper bounds include client pacing and network time. " +
+            "Each recording starts a fresh emulator at the first delay in each calibration series. " +
+            "Its synthetic misses do not estimate how often the live service will miss.");
+    }
+    if (Object.keys(totalVisibility).length) {
+        const links = totalSources.map((file, index) => "[capture " + (index + 1) + "](../" + file + ")");
+        table.push("", "The [aggregate trial](../scripts/emulator-agreement-timing.mjs) replays accepted one-minute writes " +
+            "from " + links.join(", ") + " into the entry store. It checks the **exact duration** at either end of each " +
+            "GET interval. An unchanged task after a project-only write provides no timing sample. Each linked " +
+            "entry affects both totals, so the same write appears under two resources.", "",
+            "| Total | Entry | Write | Writes | Reads | Stale | First current reply | Default | Calibrated upper bound |",
+            "|---|---|---|---:|---:|---:|---:|---:|---:|");
+        for (const [key, group] of Object.entries(totalVisibility).sort()) {
+            const [resource, operation, scope] = key.split("/");
+            table.push("| " + [resource, scope === "linked" ? "Task" : "Project only",
+                operation === "create" ? "POST" : "DELETE", group.writes, group.reads, group.stale,
+                group.minMs + "–" + group.maxMs + " ms", rate(group.immediate.compatible, group.immediate.compared),
+                rate(group.upperBound.compatible, group.upperBound.compared)].join(" | ") + " |");
+        }
+        table.push("", "This is a calibration check on the same observations used for the delay series. " +
+            "It scores duration reads separately from permissions, HTTP status and the write response.");
+    }
+    for (const { file, misses, resource, lowerBoundMs } of incompleteTotals) {
+        table.push("", "After one linked minute was saved, the [recorded " + resource + " reads](../" + file +
+            ") returned zero on all " + misses.length + " attempts. The last GET started " + lowerBoundMs +
+            " ms after the write response. The saved entry was still present. This gives no upper bound on the delay. " +
+            "Neither the write nor the subsequent zero after deletion supplies a calibration for this resource.");
+    }
+    if (tagDelivery) {
+        const differences = Object.entries(tagDelivery.checks).filter(([, pass]) => !pass).map(([field]) => field);
+        table.push("", "The separate [NEW_TAG delivery](../" + tagDelivery.file + ") matched **" +
+            (tagDelivery.matched ? "1/1" : "0/1") + "** recorded deliveries. The local receiver checks the header names, " +
+            "event, content type, action URL, token relationship, presence of an idempotency key and the new tag’s fields. " +
+            "It excludes the four constructed examples and does not add deliveries to the HTTP denominator." +
+            (differences.length ? " Differences were found in " + differences.join(", ") + "." : ""));
+    }
+    table.push("", "The older manifest lists " + supplemental.manifest.records["live-success"] +
+        " successful operations. Its campaign receipt summarizes the same work and counts " +
+        supplemental.campaign.deferred + " deferred probe failures. The differential receipt lists " +
+        supplemental.differential.checked + " checked and " + supplemental.differential.skipped +
+        " skipped operations. The repository also contains " + supplemental.fixtures.length +
+        " golden fixtures and " + supplemental.replayExamples.length + " replay examples.", "", last);
+    return text.slice(0, start) + table.join("\n") + text.slice(end + last.length);
+}
+
+export function renderJson({ recordings, ...overview }) {
+    // One line per source keeps repeated counts small and reviewable.
+    return JSON.stringify(overview, null, 2).slice(0, -2) + ',\n  "recordings": [\n' +
+        recordings.map(row => "    " + JSON.stringify(row)).join(",\n") + "\n  ]\n}\n";
+}
+
+export function checkFiles(expected, contents) {
+    requireThat(expected.every(([file, value]) => contents(file) === value),
+        "stale emulator report. Run node scripts/emulator-agreement.mjs --write");
+}
+
+async function main(args) {
+    const [mode = "--check", selected] = args;
+    requireThat((["--write", "--check"].includes(mode) && args.length <= 1) ||
+        (mode === "--details" && selected && args.length === 2), "use --check, --write or --details <recording>");
+    const result = await benchmark(await import("../testkit/emulator.mjs"), selected);
+    if (selected) return;
+    const expected = [[output, renderJson(result)], [docs, updateDocumentation(read(docs).toString(), result)]];
+    if (mode === "--write") {
+        for (const [file, text] of expected) writeFileSync(new URL(file, root), text);
+    } else {
+        checkFiles(expected, file => existsSync(new URL(file, root)) && read(file).toString());
+    }
+    console.log("Emulator agreement across " + result.totals.rows + " rows. Exact HTTP " +
+        agreement(result.totals.http) + ". Support " + agreement(result.totals.support) + ".");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    try {
+        await main(process.argv.slice(2));
+    } catch (error) {
+        // Never print raw parsing, request or emulator failures. These can
+        // contain fragments of wire payloads or rejected identifiers.
+        console.error(error instanceof BenchmarkError ? error.message : "emulator agreement could not be evaluated");
+        process.exitCode = 1;
+    }
+}

@@ -10,9 +10,12 @@ import { fileURLToPath } from "node:url";
 
 const root = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
 const name = "@apet97/clockify115-testkit";
-const entryPoints = { "": "index", "/server": "mock-clockify-server", "/scenarios": "scenarios", "/cassettes": "cassettes" };
+const entryPoints = {
+    "": "index", "/server": "mock-clockify-server", "/scenarios": "scenarios", "/cassettes": "cassettes", "/emulator": "emulator",
+};
 const files = [
     "package.json", "LICENSE", "README.md", "CHANGELOG.md", "dist/fixtures.mjs", "dist/fixtures.cjs",
+    "dist/entry-shapes.mjs", "dist/entry-shapes.cjs",
     ...Object.values(entryPoints).flatMap((base) => ["mjs", "cjs", "d.mts", "d.cts"].map((ext) => `dist/${base}.${ext}`)),
 ].sort();
 const temp = realpathSync(tmpdir());
@@ -68,6 +71,16 @@ for (const format of ["mjs", "cjs"]) {
         assert.equal(typeof (await load("/server")).createMockClockifyServer, "function");
         assert.equal(typeof (await load("/scenarios")).seedWorkspace, "function");
         assert.equal(typeof (await load("/cassettes")).createReplay, "function");
+        const { createClockifyEmulator } = await load("/emulator");
+        assert.equal(createClockifyEmulator, kit.createClockifyEmulator);
+        const twin = createClockifyEmulator({ role: "member", visibilityDelayMs: { tags: 5 } });
+        const tags = "/workspaces/" + twin.workspaceId + "/tags";
+        const created = await twin.fetch(tags, { method: "POST", body: JSON.stringify({ name: "Local" }) });
+        assert.equal(created.status, 201);
+        const path = tags + "/" + (await created.json()).id;
+        assert.equal((await twin.fetch(path)).status, 400);
+        await twin.advance(5);
+        assert.equal((await twin.fetch(path)).status, 200);
         const mock = kit.seedWorkspace();
         t.after(() => mock.close());
         assert.match(mock.workspaceId, /^[0-9a-f]{24}$/);
@@ -100,6 +113,9 @@ import * as kit from "${name}";
 import type { MockClockifyServer } from "${name}/server";
 import type { SeededWorkspace } from "${name}/scenarios";
 import { createReplay } from "${name}/cassettes";
+import { createClockifyEmulator } from "${name}/emulator";
+const emulator: kit.ClockifyEmulator = createClockifyEmulator({ role: "owner" });
+const transport: typeof fetch = emulator.fetch;
 const mock = kit.seedWorkspace();
 const weekly = kit.seedWorkspace({ role: "member", scenarios: ["locked"], lockSchedule: "weekly" });
 const rounded = kit.seedWorkspace({ reportRounding: "nearest-10" });

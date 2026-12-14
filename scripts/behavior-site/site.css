@@ -147,3 +147,25 @@ table:not(.settings) th:nth-child(3) {width:43%}
         --blue:#1c3354;--green:#60e4ba;--mint:#103832;--amber:#ffd189;--sand:#422f1a}
     .DELETE {background:#432735;color:#ffafb9}
 }
+
+.overall {margin-top:24px;padding:20px 12px;background:var(--blue);border-radius:10px}
+.scores {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;text-align:center;font-variant-numeric:tabular-nums}
+.scores dt,.scores small {display:block;font-size:12px;color:var(--muted)}
+.scores strong {font-size:17px;font-weight:650;letter-spacing:-.035em}
+.scores .differs strong {color:var(--amber)}
+.overall .scores strong {font-size:clamp(18px,2.5vw,28px)}
+.local-model .scores {margin-top:16px}
+.metric-key ul {margin-top:12px}
+.recordings article {display:grid;grid-template-columns:28% minmax(0,1fr);align-items:center;gap:12px 20px;padding:18px 0;border-top:1px solid var(--line)}
+.recordings .pool {display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+.recordings .capture {font:14px/1.45 var(--mono);overflow-wrap:anywhere}
+.differences {display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;grid-column:1/-1}
+.differences strong {color:var(--amber)}
+@media (max-width:920px) {
+    .recordings article {grid-template-columns:1fr}
+}
+@media (max-width:690px) {
+    .scores {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px}
+    .scores small {font-size:11px}
+    .scores strong {font-size:16px}
+}

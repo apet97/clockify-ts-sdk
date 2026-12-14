@@ -1,6 +1,8 @@
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { comparisonPage, operationResult } from "./emulator.mjs";
+
 const github = "https://github.com/apet97/clockify-ts-sdk";
 const roles = { owner: "Owner", team_manager: "Team manager", project_manager: "Project manager", member: "Member" };
 const html = (text) => String(text ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -50,7 +52,7 @@ function filters(placeholder, choices, unit) {
 ${choices}<button type="reset">Reset</button></form>
 <output aria-live="polite"></output><p class="empty" hidden>No matches. Clear the search or change a filter.</p>`;
 }
-function index({ version, operations, settings }) {
+function index({ version, operations, settings, emulator }) {
     const byAction = operations.toSorted((a,b) => a.action.localeCompare(b.action, "en"));
     const methods = sorted(operations.map(op => op.method));
     const measured = operations.filter(op => op.cases.length).length;
@@ -66,7 +68,7 @@ function index({ version, operations, settings }) {
 <span class="evidence${op.cases.length ? "" : " muted"}">${label}</span><span class="go" aria-hidden="true">→</span></a>`;
     }).join("\n");
     return page("API behavior", version, "./", `<section class="intro"><div><p class="eyebrow">Operation reference</p>
-<h1>API behavior</h1><p>See who could call each operation, which settings were active and what Clockify returned. Every observation links to a redacted recording.</p></div>
+<h1>API behavior</h1><p>See who could call each operation, which settings were active and what Clockify returned. Every observation links to a redacted recording.${emulator ? ' <a href="./emulator/">Check emulator agreement</a>' : ""}</p></div>
 <dl class="metrics"><div><dt>Operations</dt><dd>${operations.length}</dd></div><div><dt>With cases</dt><dd>${measured}</dd></div><div><dt>Profiles</dt><dd>${Object.keys(settings).length}</dd></div></dl></section>
 ${form}<div class="catalog"><div class="line headings"><span>SDK action</span><span>Method</span><span>API path</span><span>Evidence</span></div>${rows}</div>`);
 }
@@ -164,14 +166,14 @@ ${exclusions}
 <dl>${paths("Relevant", relevant)}${paths("Irrelevant", irrelevant)}${paths("Untested", untested)}</dl>
 </details>${creationControls(creation)}</section>`;
 }
-function detail(version, op, names) {
+function detail(version, op, names, emulator) {
     const quirks = op.quirks.length ? `<aside><h2>Known quirks</h2><ul>${op.quirks.map(q =>
         `<li>${html(q.text)} <a href="${source(q.url)}">Recording ↗</a></li>`).join("")}</ul></aside>` : "";
     return page(op.action, version, "../", `<a class="back" href="../">← All operations</a>
 <h1 class="op">${html(op.action)}</h1>
 <div class="endpoint">${method(op)}<code>${html(op.path)}</code></div>
 <p>${html(op.summary)}</p><p class="operation-id">Operation ID <code>${html(op.operationId)}</code></p>
-${rules(op)}${quirks}${renderCases(op,names)}${history(op)}
+${rules(op)}${quirks}${operationResult(emulator, op.action)}${renderCases(op,names)}${history(op)}
 <p class="notice">For a workspace decision, check <a href="${github}/blob/main/docs/capabilities.md">ws.can</a> with the caller’s current settings. Missing evidence leaves a question open.</p>`);
 }
 function profilePage({version, settings, operations, recordedSettings}, id, reference, names) {
@@ -213,7 +215,9 @@ export function writeSite(reference, root) {
         writeFileSync(join(path, "index.html"), content + "\n");
     };
     write(root, index(reference));
-    for (const op of operations) write(join(root, segment(op.action)), detail(version, op, names));
+    if (reference.emulator) write(join(root, "emulator"), page("Emulator agreement", version, "../",
+        comparisonPage(reference.emulator, { html, source, filters, select })));
+    for (const op of operations) write(join(root, segment(op.action)), detail(version, op, names, reference.emulator));
     for (const id of ids) write(join(root,"settings",segment(id)), profilePage(reference,id,baseline,names));
     for (const file of ["site.css", "filter.js"]) copyFileSync(new URL(file,import.meta.url), join(root,file));
 }

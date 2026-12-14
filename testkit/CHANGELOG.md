@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-14
+
+- Add `createClockifyEmulator` and the `/emulator` export for isolated HTTP tests through injected fetch or a loopback server. The standalone package bundles the SDK permission matcher with checked HTTP outcomes and evidence references.
+- Use the full recorded workspace by default with the 0.12 matcher. Replay compact SDK 0.11 settings with `recordedSettings: "0.11"`. Built-in lock controls carry their own recording format.
+- Identify the bound local caller with a synthetic `GET /user` response on both transports.
+- Model required entry fields, measured lock cutoffs, billable edits, project visibility, empty groups and private summary reports. Unmeasured requests stop with an explicit emulator response.
+- Model a self-assigned draft on a public project, including hours, billability, single-occurrence copies and deletion.
+- Apply supported [list filters](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#filter-local-lists) before pagination. Separate a user's account state from their workspace membership. Decline ambiguous or incomplete projections.
+- Create, rename, archive and delete unused expense categories. Compare active and archived lists to recorded counts and category fields.
+- Create, inspect, annotate and delete empty USD invoice drafts locally. Check empty payments, the unchanged `UNSENT` status and a client filter after deletion. Compare retained draft fields and page contents against recordings.
+- Create, read, edit notes and delete nonbillable expenses for a selected user. Accept measured multipart forms on both local transports. Check retained expense reads separately from redacted writes in the agreement report.
+- Exercise one disposable workspace field through the SDK. Model the separate required-field update, project overrides and measured role refusals. Compare retained field definitions and list contents in the agreement report.
+- Return summary, detailed and weekly reports for the measured one-minute UTC entry. Preserve hidden amounts and require explicit zero USD entry rates for visible measures.
+- Use the virtual clock for the two recorded Force timer starts. Keep other start ages, assigned tasks and project requests with nested tasks outside the measured controls.
+- Distinguish omitted and explicit billability for complete manual entries. Support measured owner deletions after that owner's successful read or edit and expose both evidence references. Invalidate earlier confirmations when another caller changes the entry.
+- Share a local workspace across roster roles with `asUser`. Keep request limits and confirmed reads separate. Use `readAfterWrite: "actor-upper-bound"` for entry timing samples by writing role.
+- Check both primary and secondary callers against explicit roster roles. Supply compact replay markers per caller. Bind `scope.managedUser` to its target with `scope.userId`.
+- Advance a virtual clock to exercise delayed reads, quota windows and local `NEW_TAG` deliveries. Inspect timing bounds separately from configured delays.
+- Cancel queued deliveries and retries on webhook deletion. Skip local delivery for redacted hook seeds without a usable token.
+- Filter the seven-day webhook log by response time and delivery status. Unsupported requests leave the local quota untouched, and measured lock cutoffs apply to seeded entries as well as writes.
+- Publish an [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md) with coverage, HTTP outcomes and response field comparisons for recorded requests.
+
+### Changed
+
 - The locked, archived and required-custom-fields scenarios now return their recorded settings without extra defaults from the older role matrix. A partial mixture of the two profiles cannot establish permissions with SDK 0.12.
 
 ## [0.4.0] — 2026-12-13

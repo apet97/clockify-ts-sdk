@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import { registeredCapabilities, roles } from "../generate-capabilities.mjs";
 import { settingValues } from "./capability-settings.mjs";
 import { timerInterval } from "./capability-requirements.mjs";
+import { emulatorReference } from "./emulator-reference.mjs";
 import { privileged } from "./operation-policy.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -249,7 +250,7 @@ function historicalExamples(byAction, matrix) {
 }
 
 /** Generate the public reference offline, with the SDK compiler deciding which observations qualify. */
-export function buildBehaviorReference({ revision = "main" } = {}) {
+export function buildBehaviorReference({ revision = "main", agreement } = {}) {
     if (typeof revision !== "string" || revision.split("/").some((part) => !/^[\w-][\w.-]*$/.test(part))) {
         throw new TypeError("Use a Git revision such as main, a release tag or a commit hash.");
     }
@@ -384,5 +385,6 @@ export function buildBehaviorReference({ revision = "main" } = {}) {
     historicalExamples(byAction, matrix);
     const recordedSettings = Object.fromEntries(compiled.profiles.flatMap((profile, i) =>
         profile.recordedSettings ? [[ids[i], profile.recordedSettings]] : []));
-    return { version, operations, settings, recordedSettings };
+    return { version, operations, settings, recordedSettings,
+        ...(agreement && { emulator: emulatorReference(agreement, base, recording) }) };
 }
