@@ -5,6 +5,21 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-14
+
+### Added
+
+- `loadWorkspaceCaller`, `readWorkspaceRoles` and `measuredRole` in `/workspace-access` read the current caller’s settings and identify a single measured role. A hidden, incomplete or mixed assignment leaves the role unknown.
+- `parseCapabilityEntity` validates external entity facts. `parseWorkspaceChanges` validates JSON batches in a stable field order. `previousPlanValues` projects changed fields back to their writable names for review.
+- `resolveIntentRef` and `readProjectTasks` in `/intents` share scoped name searches across the SDK, CLI and MCP server.
+- `readCompleteRecord`, `ReadPage.partial` and `IterOptions.onPartialPage` let callers require complete reads. Ordinary page iteration keeps its existing stopping behavior.
+
+### Breaking changes
+
+- When verifying IDs, a missing 24-character hexadecimal ID no longer falls back to a user or group with that display name. Use an explicit name for a name search.
+- Intent searches reject incomplete or repeated pages. Planning and workspace settings reads reject partial records. Health checks can report HTTP success with `userState: "unavailable"` when the identity response is incomplete.
+- A partial task list or historical name alone cannot establish a unique current task. Supply a verified ID to disambiguate.
+
 ## [0.13.0] — 2026-12-14
 
 ### Added

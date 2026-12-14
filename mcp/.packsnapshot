@@ -1,5 +1,7 @@
 LICENSE
 README.md
+dist/access-guidance.d.ts
+dist/access-guidance.js
 dist/admin.d.ts
 dist/admin.js
 dist/agent-docs/catalog.d.ts
@@ -37,6 +39,8 @@ dist/bounded-stream.d.ts
 dist/bounded-stream.js
 dist/calendar.d.ts
 dist/calendar.js
+dist/capability-report.d.ts
+dist/capability-report.js
 dist/client.d.ts
 dist/client.js
 dist/diagnose.d.ts
@@ -118,8 +122,6 @@ dist/resources.d.ts
 dist/resources.js
 dist/result.d.ts
 dist/result.js
-dist/role-access.d.ts
-dist/role-access.js
 dist/scope-filter.d.ts
 dist/scope-filter.js
 dist/server.d.ts
@@ -214,6 +216,8 @@ dist/tools/workflows/demo.d.ts
 dist/tools/workflows/demo.js
 dist/tools/workflows/index.d.ts
 dist/tools/workflows/index.js
+dist/tools/workflows/plan-result.d.ts
+dist/tools/workflows/plan-result.js
 dist/tools/workflows/plan.d.ts
 dist/tools/workflows/plan.js
 dist/tools/workflows/resolve.d.ts
@@ -226,6 +230,10 @@ dist/tools/workflows/time-tracking.d.ts
 dist/tools/workflows/time-tracking.js
 dist/tools/workflows/types.d.ts
 dist/tools/workflows/types.js
+dist/tools/workflows/workspace-plan.d.ts
+dist/tools/workflows/workspace-plan.js
+dist/workspace-diagnostics.d.ts
+dist/workspace-diagnostics.js
 migrations/001_remote.sql
 migrations/002_encryption_key_lookup.sql
 package.json

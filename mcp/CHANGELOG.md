@@ -5,14 +5,22 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-14
+
+### Added
+
+- `clockify_can` returns the SDK's evidence for one operation and target.
+- `clockify_plan_change` accepts structured SDK changes for a read-only diff. Goals still give offline suggestions. `clockify_apply_plan` checks the plan, caller, budget and underlying tool permissions at preview and confirmation, then returns completed or partial results.
+
+### Breaking changes
+
+- This release requires SDK 0.14.x. Install the new peer version before upgrading.
+- `clockify_status` gives a shorter set of access examples. Use `clockify_doctor` for all examples. Both use SDK decisions. Unknown access stays out of `can` and `cannot`, and admin status can be null. Cached switches do not justify a grant.
+- Name resolution uses SDK intents. Incomplete searches, unverified IDs and historical task names without a current match no longer select a write target. A failed client creation cannot redirect a task to a namesake project under another client.
+
 ### Fixed
 
 - A weekly review with an approval preview no longer also suggests logging unspecified hours.
-
-### Changed
-
-- The SDK peer dependency accepts 0.4.x through 0.13.x.
-- The server now uses the SDK's `readWorkspaceAccess` helper to interpret workspace settings for role checks.
 
 ## [0.2.0] — 2026-12-11
 

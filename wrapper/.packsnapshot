@@ -38,6 +38,8 @@ dist/cjs/internal/authenticated-boundary-fetch.d.ts
 dist/cjs/internal/authenticated-boundary-fetch.js
 dist/cjs/internal/capability-data.d.ts
 dist/cjs/internal/capability-data.js
+dist/cjs/internal/capability-entity.d.ts
+dist/cjs/internal/capability-entity.js
 dist/cjs/internal/capability-result.d.ts
 dist/cjs/internal/capability-result.js
 dist/cjs/internal/change-feed.d.ts
@@ -64,6 +66,8 @@ dist/cjs/internal/intent-ensure.d.ts
 dist/cjs/internal/intent-ensure.js
 dist/cjs/internal/intent-guard.d.ts
 dist/cjs/internal/intent-guard.js
+dist/cjs/internal/intent-lookup.d.ts
+dist/cjs/internal/intent-lookup.js
 dist/cjs/internal/intent-resolve.d.ts
 dist/cjs/internal/intent-resolve.js
 dist/cjs/internal/intent-time.d.ts
@@ -98,6 +102,8 @@ dist/cjs/internal/report-pages.d.ts
 dist/cjs/internal/report-pages.js
 dist/cjs/internal/report-reconciliation.d.ts
 dist/cjs/internal/report-reconciliation.js
+dist/cjs/internal/response-page.d.ts
+dist/cjs/internal/response-page.js
 dist/cjs/internal/routing.d.ts
 dist/cjs/internal/routing.js
 dist/cjs/internal/sqlite-transaction.d.ts
@@ -1635,6 +1641,8 @@ dist/esm/internal/authenticated-boundary-fetch.d.ts
 dist/esm/internal/authenticated-boundary-fetch.js
 dist/esm/internal/capability-data.d.ts
 dist/esm/internal/capability-data.js
+dist/esm/internal/capability-entity.d.ts
+dist/esm/internal/capability-entity.js
 dist/esm/internal/capability-result.d.ts
 dist/esm/internal/capability-result.js
 dist/esm/internal/change-feed.d.ts
@@ -1661,6 +1669,8 @@ dist/esm/internal/intent-ensure.d.ts
 dist/esm/internal/intent-ensure.js
 dist/esm/internal/intent-guard.d.ts
 dist/esm/internal/intent-guard.js
+dist/esm/internal/intent-lookup.d.ts
+dist/esm/internal/intent-lookup.js
 dist/esm/internal/intent-resolve.d.ts
 dist/esm/internal/intent-resolve.js
 dist/esm/internal/intent-time.d.ts
@@ -1695,6 +1705,8 @@ dist/esm/internal/report-pages.d.ts
 dist/esm/internal/report-pages.js
 dist/esm/internal/report-reconciliation.d.ts
 dist/esm/internal/report-reconciliation.js
+dist/esm/internal/response-page.d.ts
+dist/esm/internal/response-page.js
 dist/esm/internal/routing.d.ts
 dist/esm/internal/routing.js
 dist/esm/internal/sqlite-transaction.d.ts
