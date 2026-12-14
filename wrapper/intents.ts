@@ -6,6 +6,7 @@ import type { WorkIntervalInput } from "./internal/intent-time.js";
 import type { ClockifyApi } from "./requests.js";
 
 export { IntentRefusedError, type WorkspaceContext } from "./internal/intent-guard.js";
+export { readProjectTasks, resolveIntentRef, type IntentLookup, type ResolvedIntentRef } from "./internal/intent-lookup.js";
 export { IntentResolutionError, type IntentCandidate, type IntentRef } from "./internal/intent-resolve.js";
 export type { EnsureIntentReceipt } from "./internal/intent-ensure.js";
 

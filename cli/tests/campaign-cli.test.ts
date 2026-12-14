@@ -246,6 +246,20 @@ it.each([0, 1])(
     },
 );
 
+it("reports an incomplete project lookup in JSON when the only match belongs to a different workspace", async () => {
+    const create = vi.fn();
+    const list = vi.fn(async () => [{ id: "other", name: "Design", workspaceId: "wrong-workspace" }]);
+    expect(await run(["--json", "start", "--project", "Design"], {
+        projects: { list }, timeEntries: { create },
+    })).toBe(1);
+    expect(JSON.parse(err[0]!)).toMatchObject({
+        lookupState: "incomplete",
+        code: "invalid_request",
+        recovery: expect.stringMatching(/24-character id/i),
+    });
+    expect(create).not.toHaveBeenCalled();
+});
+
 it("CLI-20 rejects conflicting output flags before consulting configuration", async () => {
     const loadConfig = vi.fn(() => ({}));
     expect(

@@ -17,6 +17,7 @@ export interface IntentCandidate<K extends Noun = Noun> {
     readonly name: string;
     readonly clientId?: IdInput<"client">;
     readonly projectId?: IdInput<"project">;
+    readonly projectName?: string;
 }
 
 interface EnsureLists {
@@ -24,14 +25,29 @@ interface EnsureLists {
     client: ClockifyApi.Client[];
     tag: ClockifyApi.Tag[];
 }
-type Noun = keyof EnsureLists | "task";
+type Noun = keyof EnsureLists | "task" | "category" | "policy" | "user";
+
+interface ResolutionOptions extends ErrorOptions {
+    source?: "project";
+    reason?: "cap" | "access" | "scope" | "partial";
+    refused?: boolean;
+    scanned?: number;
+    fallbackError?: unknown;
+}
 
 export class IntentResolutionError extends Error {
+    readonly source: "project" | "list";
+    readonly reason: ResolutionOptions["reason"];
+    readonly refused: boolean;
+    readonly scanned: number;
+    /** A separate read error, if a fallback failed after a denied list request. */
+    readonly fallbackError: unknown;
+
     constructor(
         readonly kind: "ambiguous" | "not-found" | "incomplete",
         readonly noun: Noun,
         readonly candidates: readonly IntentCandidate[] = [],
-        options?: ErrorOptions,
+        options?: ResolutionOptions,
     ) {
         super(kind === "ambiguous"
             ? `Multiple ${noun}s match. Choose a candidate by ID.`
@@ -39,6 +55,11 @@ export class IntentResolutionError extends Error {
                 ? `The ${noun} search was incomplete. A unique match could not be verified.`
                 : `No visible ${noun} matched the reference.`, options);
         this.name = "IntentResolutionError";
+        this.source = options?.source ?? "list";
+        this.reason = options?.reason;
+        this.refused = options?.refused ?? false;
+        this.scanned = options?.scanned ?? 0;
+        Object.defineProperty(this, "fallbackError", { value: options?.fallbackError, enumerable: false });
     }
 }
 brandErrorClass(IntentResolutionError, "IntentResolutionError");
@@ -61,14 +82,20 @@ function candidate(item: IntentCandidate): IntentCandidate {
         id: item.id, name: item.name,
         ...(item.clientId ? { clientId: item.clientId } : {}),
         ...(item.projectId ? { projectId: item.projectId } : {}),
+        ...(item.projectName ? { projectName: item.projectName } : {}),
     };
 }
 
-function matches<T extends NamedRecord>(noun: Noun, items: T[], ref: Query): T[] {
-    const named = ref.by === "name" ? matchByName(items, ref.value) : undefined;
+export function matches<T extends NamedRecord>(
+    noun: Noun, items: T[], ref: Query, options?: ResolutionOptions & { includeArchived?: boolean },
+): T[] {
+    const named = ref.by === "name" ? matchByName(items, ref.value, {
+        includeArchived: options?.includeArchived === true,
+        ...(noun === "user" && { matchKeys: ["name", "email"] }),
+    }) : undefined;
     const found = named === undefined ? items.filter((item) => item.id === ref.value)
         : named.kind === "one" ? [named.entity] : named.kind === "many" ? named.matches : [];
-    if (found.length > 1) throw new IntentResolutionError("ambiguous", noun, found.map(candidate));
+    if (found.length > 1) throw new IntentResolutionError("ambiguous", noun, found.map(candidate), options);
     return found;
 }
 
@@ -78,10 +105,10 @@ function requireOne<T extends NamedRecord>(noun: Noun, items: T[], ref: Query): 
     return found;
 }
 
-function pages(noun: Noun): IterOptions {
+export function pages(noun: Noun, maxPages = 1000, scanned?: () => number): IterOptions {
     return {
-        pageSize: 200, maxPages: 1000,
-        onTruncated() { throw new IntentResolutionError("incomplete", noun); },
+        pageSize: 200, maxPages,
+        onTruncated() { throw new IntentResolutionError("incomplete", noun, [], { reason: "cap", scanned: scanned?.() ?? 0 }); },
     };
 }
 
@@ -90,7 +117,7 @@ function validRow(item: unknown, workspaceId: string): item is NamedRecord {
         && typeof item.name === "string" && (!("workspaceId" in item) || item.workspaceId === workspaceId);
 }
 
-function forbidden(error: unknown): boolean {
+export function forbidden(error: unknown): boolean {
     return isRecord(error) && error.statusCode === 403;
 }
 
@@ -141,24 +168,48 @@ function embedded(project: ClockifyApi.Project): ClockifyApi.Task[] | undefined 
     return tasks;
 }
 
+export async function readEmbeddedTasks<Project, Task>(
+    get: () => PromiseLike<Project>,
+    find: (detail: Project | undefined) => Promise<Project | undefined>,
+    extract: (project: Project) => Task[] | undefined,
+): Promise<{ tasks?: Task[]; refused: boolean }> {
+    // Role matrix profile b: the task list can be closed while a project read carries its tasks.
+    let detail: Project | undefined;
+    let refusals = 0;
+    try {
+        detail = await get();
+    } catch (error) {
+        if (!forbidden(error)) throw error;
+        refusals++;
+    }
+    const direct = detail && extract(detail);
+    if (direct) return { tasks: direct, refused: false };
+    try {
+        const parent = await find(detail);
+        const tasks = parent && extract(parent);
+        if (tasks) return { tasks, refused: false };
+    } catch (error) {
+        if (!forbidden(error)) throw error;
+        refusals++;
+    }
+    // History can suggest an ID, never prove that another task with this name does not exist.
+    return { refused: refusals === 2 };
+}
+
 async function hydratedTasks(
     ws: Workspace, project: ClockifyApi.Project, refusal: IntentResolutionError,
 ): Promise<ClockifyApi.Task[]> {
-    // Role matrix profile b: the task list can be closed while a project read carries its tasks.
-    const detail = await ws.projects.get({ projectId: project.id, hydrated: true }).catch((cause: unknown) => {
-        if (!forbidden(cause)) throw cause;
-        return undefined;
-    });
-    if (detail) {
-        if (!validRow(detail, ws.workspaceId) || detail.id !== project.id) throw refusal;
-        const items = embedded(detail);
-        if (items) return items;
-    }
-    // Follow the MCP's second lookup via projects.list_hydrated. A user's own time
-    // entries cannot prove that another task with this name does not exist.
-    const all = await collect(ws, "task", ws.iterProjects({ hydrated: true }, pages("task")));
-    const parent = all.find((row) => row.id === project.id);
-    const tasks = parent && embedded(parent);
+    const { tasks } = await readEmbeddedTasks(
+        () => ws.projects.get({ projectId: project.id, hydrated: true }),
+        async () => {
+            const all = await collect(ws, "task", ws.iterProjects({ hydrated: true }, pages("task")));
+            return all.find((row) => row.id === project.id);
+        },
+        (detail) => {
+            if (!validRow(detail, ws.workspaceId) || detail.id !== project.id) throw refusal;
+            return embedded(detail);
+        },
+    );
     if (!tasks) throw refusal;
     return tasks;
 }
