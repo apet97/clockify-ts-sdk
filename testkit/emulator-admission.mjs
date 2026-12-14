@@ -10,8 +10,8 @@ function model() {
     const { canPerform, files, data } = loadEmulatorModel();
     const outcomes = new Map();
     for (const [i, rows] of data.outcomes.entries()) {
-        for (const [offset, http, code, visibility] of rows) {
-            outcomes.set(files[i] + "#rows/" + offset, [http, code, visibility]);
+        for (const [offset, http, code, control] of rows) {
+            outcomes.set(files[i] + "#rows/" + offset, [http, code, control]);
         }
     }
     for (const row of roleMatrix.rows) {
@@ -34,6 +34,10 @@ export function emulatorEvidence() {
 export function measuredProjectVisibility(source, setting) {
     const receipt = model().outcomes.get(source)?.[2];
     if (receipt && receipt.setting === setting) return receipt.public;
+}
+
+export function measuredReport(source) {
+    return model().outcomes.get(source)?.[2]?.report;
 }
 
 // Only a built-in fixture knows its recording format. A caller's 30 keys

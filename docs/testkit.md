@@ -97,6 +97,16 @@ assert.equal((await start(second)).status, 201);
 
 All four roles received those results. Under `DEFAULT`, both starts succeeded. The experiment established two exact UTC seconds on the client's clock. It did not measure a cutoff. Other offsets under Force timer get the local 501. The pure `predictClockifyRequest` function needs the dispatch instant in `now`, for example `new Date(local.now()).toISOString()`. It never consults the system clock. Builds with only compact 0.11 recordings abstain on Force timer requests.
 
+### One-minute time reports
+
+With the settings sweep in the bundled evidence, the [report example in the tests](../testkit/test/emulator-reports.test.mjs) exercises summary, detailed and weekly POSTs through `local.fetch`. Each response requires a matching recorded permission and a verified report shape. Earlier models can predict some permissions without returning a report body.
+
+Seed one unlocked, non-billable `REGULAR` entry from 10:00 to 10:01 UTC on December 1, 2026. Include `duration: "PT1M"`, its recorded entry time zone (`America/Los_Angeles` or `Europe/Belgrade`), an exact unique description, and explicit project, task and tag IDs or nulls. Supply active users and their roles. Project filters require a public active project. For the tagged project case include the active task and the tag.
+
+Request JSON, UTC and `rounding: false`. Use the full UTC day for summary and detailed reports. Group summary by project and user for a project entry, or project and task for a projectless entry. Detailed requests use page 1 and page size 5. Weekly reports group by user and time over November 29 through December 5. Each request selects a single user and the entry description.
+
+`HIDE_AMOUNT` preserves masked fields. In a weekly report, a caller with hidden rates sees a null currency on the populated day and no group amount. `EARNED`, `COST` and `PROFIT` require permission and **both** entry rates explicitly set to zero USD. For these three measures, the weekly total and child day retain the minute while the top-level and parent daily durations are zero. The emulator does no financial calculation. Missing rate controls, nonzero rates and multiple matching entries receive the local unknown response.
+
 ### Empty groups and private reports
 
 The emulator models name-only group creation, listing, renaming and removal. Supply an empty `userIds` array in `seed.groups` for a known empty group. An assigned user or a team manager blocks the measured empty-group controls. Membership changes are outside this model.

@@ -7,10 +7,14 @@
 - Add `createClockifyEmulator` and the `/emulator` export for isolated HTTP tests through injected fetch or a loopback server. The standalone package bundles the SDK permission matcher with checked HTTP outcomes and evidence references.
 - Use the full recorded workspace by default with the 0.12 matcher. Replay compact SDK 0.11 settings with `recordedSettings: "0.11"`. Built-in lock controls carry their own recording format.
 - Model required entry fields, measured lock cutoffs, billable edits, project visibility, empty groups and private summary reports. Unmeasured requests stop with an explicit emulator response.
+- Return summary, detailed and weekly reports for the measured one-minute UTC entry. Preserve hidden amounts and require explicit zero USD entry rates for visible measures.
 - Use the virtual clock for the two recorded Force timer starts. Keep other start ages, assigned tasks and project requests with nested tasks outside the measured controls.
 - Advance a virtual clock to exercise delayed reads, quota windows and local `NEW_TAG` deliveries. Inspect timing bounds separately from configured delays.
 - Filter the seven-day webhook log by response time and delivery status. Unsupported requests leave the local quota untouched, and measured lock cutoffs apply to seeded entries as well as writes.
-- Publish an [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md) with coverage, HTTP outcomes and write field comparisons for recorded requests.
+- Publish an [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md) with coverage, HTTP outcomes and response field comparisons for recorded requests.
+
+### Changed
+
 - The locked, archived and required-custom-fields scenarios now return their recorded settings without extra defaults from the older role matrix. A partial mixture of the two profiles cannot establish permissions with SDK 0.12.
 
 ## [0.4.0] — 2026-12-13

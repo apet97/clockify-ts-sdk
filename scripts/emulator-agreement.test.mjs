@@ -431,6 +431,51 @@ test("dated weekly requests check wire eligibility separately from permission, e
     assert.equal(missing.results.support, true);
 });
 
+test("report field checks catch leaked amounts and daily drift despite matching HTTP and totals", async () => {
+    const workspace = structuredClone(snapshot);
+    workspace.response.currencies = [{ code: "USD", isDefault: true }];
+    const users = structuredClone(roster);
+    users.response[0].status = "ACTIVE";
+    const request = call("reports.weekly", { entity: { subject: "self" } });
+    request.request.body = { amountShown: "HIDE_AMOUNT", users: { ids: [actor], contains: "CONTAINS" } };
+    request.response = {
+        totals: [{ _id: "redacted", totalTime: 60, entriesCount: 1, amounts: [] }],
+        groupOne: [{ _id: actor, duration: 60, amounts: [], children: [{ duration: 60 }] }],
+        totalsByDay: [{ date: "2026-12-01", duration: 60 }],
+    };
+    const normal = structuredClone(request.response);
+    delete normal.totals[0]._id;
+    const wrong = structuredClone(normal);
+    wrong.groupOne[0].amount = 0;
+    wrong.totalsByDay[0].duration = 0;
+    const replies = [normal, wrong];
+    const rows = await collect([workspace, users, request, request, snapshot, users, request], { model: {
+        predictClockifyResponse: () => reply("supported", 200),
+        createClockifyEmulator: () => ({
+            requests: [{ action: "reports.weekly", source }],
+            fetch: async (path) => path.endsWith("/reports/weekly") ?
+                Response.json(replies.shift(), { headers: { "X-Clockify-Emulator": "observed" } }) : noTransport().fetch(),
+        }),
+    } });
+    assert.equal(rows[2].results.fields, true);
+    assert.equal(rows[3].results.transport, true);
+    assert.equal(rows[3].results.fields, false);
+    assert.deepEqual(rows[3].differingFields, ["groupOne", "totalsByDay"]);
+    assert.equal(rows[6].results.transport, "transport-abstained");
+    const card = scorecard();
+    const counter = card.recording({ cassette: training, feature: "capabilities", calls: rows.length });
+    rows.forEach(row => counter.append(row));
+    counter.finish();
+    assert.deepEqual(card.result.reportFields.training["reports.weekly"], { compared: 2, matched: 1 });
+    assert.equal(card.result.totals.fields.compared, 2);
+    const template = "<!-- emulator-agreement:start -->\n<!-- emulator-agreement:end -->";
+    const rendered = updateDocumentation(template, { ...card.result, supplemental: {
+        manifest: { records: {} }, campaign: { deferred: 0 }, differential: { checked: 0, skipped: 0 },
+        fixtures: [], replayExamples: [],
+    } });
+    assert.match(rendered, /Training pool \| — \| — \| 1\/2 \(50\.00%\)/);
+});
+
 test("an unconfirmed success and an unexplained 400 or 401 give no permission verdict", () => {
     const refusal = { status: 400, code: 501, observed: "required-description" };
     assert.equal(observedSupport("timeEntries.create", refusal), "restricted");

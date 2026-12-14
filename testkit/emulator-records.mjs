@@ -1,5 +1,6 @@
 import { formatDuration, isoDuration } from "./entry-shapes.mjs";
-import { measuredProjectVisibility, privateSummary } from "./emulator-admission.mjs";
+import { measuredProjectVisibility, measuredReport, privateSummary } from "./emulator-admission.mjs";
+import { report } from "./emulator-reports.mjs";
 
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
@@ -241,6 +242,7 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.source };
     if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
+    if (table === "reports") return report(input, ctx, headers, measuredReport(prediction.source));
     if (table === "sharedReports") return sharedReport(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page);

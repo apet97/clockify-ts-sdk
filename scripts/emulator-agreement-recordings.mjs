@@ -11,6 +11,7 @@ const ok = (status) => status >= 200 && status < 300;
 const record = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const id = (x) => typeof x === "string" && /^0{20}\d{4}$/.test(x);
 const roles = ["owner", "team_manager", "project_manager", "member"];
+const reports = new Set(["reports.summary", "reports.detailed", "reports.weekly"]);
 const compactKeys = Object.keys(lockProfile);
 const compact = (settings) => record(settings) && Object.keys(settings).length === compactKeys.length &&
     compactKeys.every(key => Object.hasOwn(settings, key));
@@ -118,7 +119,9 @@ function remember(state, action, row, run) {
                 state.callerSettings.clear();
                 state.switches.clear();
             }
-            state.workspace = { ...recordedProfile(run, row.settings), plan: row.plan, label: row.settings, workspaceId };
+            const singleUsd = response?.id === workspaceId && response.currencies?.length === 1 &&
+                response.currencies[0].code === "USD" && response.currencies[0].isDefault === true;
+            state.workspace = { ...recordedProfile(run, row.settings), plan: row.plan, label: row.settings, workspaceId, singleUsd };
         } else if (same) {
             // The owner and this actor can receive different values for
             // the same workspace flag. Use a complete, prior response by
@@ -255,7 +258,7 @@ function entityFor(state, action, { entity, role, settings: label }, settings, r
         const field = state.seed.customFields.get(target);
         if (field?.status && !complete("fieldStatus", field.status)) return;
     }
-    if (["reports.summary", "reports.detailed", "reports.weekly"].includes(action) && body?.amountShown) {
+    if (reports.has(action) && body?.amountShown) {
         if (!complete("measure", body.amountShown)) return;
     }
     if (action === "approvals.list" && query.status && !complete("approvalState", query.status)) return;
@@ -316,7 +319,23 @@ async function transport(model, action, request, context) {
     if (requestLog?.action !== action) throw new Error("transport matched a different operation");
     const writes = ["POST", "PATCH", "PUT"].includes(request.method) || action === "timeEntries.deleteMany";
     const text = ok(response.status) && writes ? await response.text() : "";
-    return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null };
+    return { http: response.status, source: requestLog.source, body: text ? JSON.parse(text) : null,
+        lastPage: response.headers.get("Last-Page") };
+}
+
+// Compare every retained value in the report sections, including absent
+// amounts, per-day currency visibility and nested groups. Masked IDs and
+// names carry no comparable value and are never part of the published log.
+function reportDifferences(action, trial, row) {
+    if (!ok(trial.http) || !Array.isArray(row.response?.totals)) return;
+    const keys = action === "reports.detailed" ? ["totals", "timeentries"] :
+        action === "reports.weekly" ? ["totals", "groupOne", "totalsByDay"] : ["totals", "groupOne"];
+    const retained = (items) => items === undefined ? undefined :
+        JSON.parse(JSON.stringify(items, (key, value) =>
+            value === "redacted" || (key === "name" && value === "Example") ? undefined : value));
+    const differences = keys.filter((key) => !isDeepStrictEqual(retained(row.response?.[key]), retained(trial.body?.[key])));
+    if (row.lastPage !== undefined && String(row.lastPage) !== trial.lastPage) differences.push("Last-Page");
+    return differences;
 }
 
 function fieldDifferences(action, predicted, observed) {
@@ -466,7 +485,13 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             } else {
                 prediction = model.predictClockifyRequest(request, wire);
             }
-            trial = await transport(model, action, request, wire);
+            // Never let the emulator's built-in USD workspace or role fixtures
+            // supply facts missing from the earlier calls in this recording.
+            if (reports.has(action) && userId && prediction.status !== "restricted" && (!workspace.singleUsd ||
+                ![userId, body?.users?.ids?.[0]].every(target => seed.users.some(user =>
+                    user.id === target && user.status === "ACTIVE" && Array.isArray(user.roles))))) {
+                trial = { reason: "transport-abstained" };
+            } else trial = await transport(model, action, request, wire);
             remember(state, action, row, run);
         }
         if (!["supported", "restricted", "unknown"].includes(prediction.status) ||
@@ -476,7 +501,8 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             else if (kind === "request" && !prediction.entity) unmodeled = "unmodeled-request-or-target";
             else unmodeled = "no-matching-context";
         }
-        if (ok(row.status) && trial.http) trial.differences = fieldDifferences(action, trial.body, row.response);
+        if (ok(row.status) && trial.http) trial.differences = reports.has(action) ?
+            reportDifferences(action, trial, row) : fieldDifferences(action, trial.body, row.response);
         yield {
             index, kind, action, role,
             http: row.status, code: row.code ?? null,

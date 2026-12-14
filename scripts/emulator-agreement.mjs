@@ -173,8 +173,9 @@ export function scorecard() {
     const differences = Object.fromEntries(metrics.map(k => [k, []]));
     const byInput = {}, byRole = {}, holdoutProfiles = {}, recordings = [], disagreements = [];
     const groups = new Map();
+    const result = { totals, cohorts, holdoutProfiles, byInput, byRole, omitted, differences, disagreements, columns, recordings };
     return {
-        result: { totals, cohorts, holdoutProfiles, byInput, byRole, omitted, differences, disagreements, columns, recordings },
+        result,
         recording(record) {
             const lane = partition(record);
             const group = counts();
@@ -196,6 +197,13 @@ export function scorecard() {
                     for (const counter of [totals, cohorts[lane], group, byInput[row.kind] ??= counts(),
                         byRole[row.role] ??= counts()]) add(counter, row);
                     if (profile) add(profile, row);
+                    if (row.action?.startsWith("reports.") && typeof row.results.fields === "boolean") {
+                        const reports = result.reportFields ??= {};
+                        const actions = reports[lane] ??= {};
+                        const fields = actions[row.action] ??= { compared: 0, matched: 0 };
+                        fields.compared++;
+                        if (row.results.fields) fields.matched++;
+                    }
                     const failed = metrics.filter(key => row.results[key] === false);
                     if (failed.length) {
                         // Only retain operation names, status numbers and field paths.
@@ -267,7 +275,7 @@ const countLabel = (n, name, suffix = "s") => n.toLocaleString("en-US") + " " + 
 const first = "<!-- emulator-agreement:start -->";
 const last = "<!-- emulator-agreement:end -->";
 export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, omitted, visibility = {},
-    visibilitySources = [], disagreements = [] }) {
+    visibilitySources = [], disagreements = [], reportFields }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
@@ -295,7 +303,8 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
     if (metrics.some(misses)) table.push("", "Disagreements affected " + countLabel(misses("http"), "HTTP prediction") +
         ", " + countLabel(misses("support"), "support outcome") + ", " + countLabel(misses("code"), "numeric code") +
         ", " + countLabel(misses("transport"), "in-memory fetch", "es") + " and " +
-        countLabel(misses("fields"), "write projection") + ". A row can differ in more than one comparison.");
+        countLabel(misses("fields"), reportFields ? "response projection" : "write projection") +
+        ". A row can differ in more than one comparison.");
     if (disagreements.length) {
         table.push("", "Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.", "",
             "| Action | Rows | Live HTTP | Model HTTP | Fetch HTTP | Differences | Example |",
@@ -308,13 +317,24 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         }
     }
     table.push("",
-        "| In-memory fetch | HTTP coverage | Exact HTTP | Write response fields |",
+        "| In-memory fetch | HTTP coverage | Exact HTTP | " + (reportFields ? "Response fields" : "Write response fields") + " |",
         "|---|---:|---:|---:|");
     for (const [key, label] of Object.entries({ ...partitions, totals: "**All rows**" })) {
         const g = key === "totals" ? totals : cohorts[key];
         if (!g.rows) continue;
         table.push("| " + [label, rate(g.transport.compared, g.rows), agreement(g.transport), agreement(g.fields)]
             .join(" | ") + " |");
+    }
+    if (reportFields) {
+        table.push("", "The response comparisons above include these one-minute report checks.", "",
+            "| Report response fields | Summary | Detailed | Weekly |", "|---|---:|---:|---:|");
+        for (const [key, label] of Object.entries(partitions)) {
+            const group = reportFields[key];
+            if (!group) continue;
+            const scores = ["reports.summary", "reports.detailed", "reports.weekly"].map(action =>
+                group[action] ? agreement(group[action]) : "—");
+            table.push("| " + [label, ...scores].join(" | ") + " |");
+        }
     }
     if (Object.keys(holdoutProfiles).length) {
         table.push("", "| Validation profile | Files | Rows | HTTP coverage | Exact HTTP | Support or restriction |",

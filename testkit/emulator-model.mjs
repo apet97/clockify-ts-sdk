@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isDeepStrictEqual } from "node:util";
+import { reportControl } from "./emulator-reports.mjs";
 import { parseReadAfterWrite } from "./emulator-timing.mjs";
 
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url));
@@ -31,7 +32,7 @@ export function loadEmulatorModel() {
     for (const row of cases) {
         const [action, role] = row;
         const observations = Array.isArray(row[3]) ? row[3] : [[row[2], row[4], row[5], row[6]]];
-        for (const [, verdict, file, offset] of observations) indices[file].push({ action, role, verdict, offset });
+        for (const [profile, verdict, file, offset] of observations) indices[file].push({ action, role, verdict, offset, profile });
     }
     const outcomes = files.map(() => []);
     const profiles = {};
@@ -61,13 +62,17 @@ export function loadEmulatorModel() {
             }
             profiles[baseline] = snapshot;
         }
-        for (const { action, role, verdict, offset } of indices[index]) {
+        for (const { action, role, verdict, offset, profile } of indices[index]) {
             const row = rows[offset];
             if (row.role !== role || row.operationId !== actions[action] || !Number.isInteger(row.status) ||
                 (verdict === "supported") !== (row.status >= 200 && row.status < 300) || row.status === 401) {
                 throw new Error("Inconsistent emulator observation " + file + "#rows/" + offset);
             }
             const receipt = [offset, row.status, row.code ?? null];
+            if (action.startsWith("reports.") && verdict === "supported" && run.feature === "capabilities") {
+                const report = reportControl(action.slice(8), row, sdk.CAPABILITY_PROFILES[profile].settings);
+                if (report) receipt.push({ report });
+            }
             if (action === "projects.create" && verdict === "supported" && row.request.body?.isPublic === undefined) {
                 // A permission match does not establish what an omitted
                 // visibility flag produced. Keep both booleans from the
