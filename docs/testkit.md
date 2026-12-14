@@ -74,6 +74,30 @@ Weekly report admission uses the measured seven-day range with an inclusive end 
 
 The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
 
+### Filter local lists
+
+The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator through
+`fetch`. Filters run before pagination. Seed the values the query will read.
+
+- For [users](../spec/official/clockify.official.openapi.yaml#L8103), `account-statuses`
+  selects an account state. The default includes active users, pending email verification
+  and unregistered accounts. For a workspace `status` such as `INACTIVE`, supply one
+  `memberships` item with `membershipType: "WORKSPACE"`, `targetId` equal to the
+  workspace ID and the corresponding `membershipStatus`. An active account can have
+  an inactive membership. Request `memberships: "WORKSPACE"` to see it in the result.
+  Request `"include-roles": true` to include roles.
+- For [entries](../spec/official/clockify.official.openapi.yaml#L7735), combine a single
+  project, task and tag ID with a description or a requirement for a linked project
+  or task. Use UTC timestamps ending in `Z` for date filters. The service can
+  interpret them in the user's [local time](./api-behavior.md). If that could change
+  which entries fit, the emulator needs a UTC user.
+- Other supported filters include task activity, project visibility, template status,
+  billable projects, archived records, a single excluded tag ID and time-off policy status.
+
+A query requiring absent data, an ambiguous case comparison, repeated scalar
+parameters, multiple tags, hydration or an unmodeled sort returns an unknown response.
+An unknown local response uses HTTP 501 and does not consume the simulated request budget.
+
 ### Unpublished assignments
 
 The [assignment probe](../scripts/live/elevation-assignment.mjs) measured a self-assigned draft on an active public project without a client. Create the project first. For `scheduling.createRecurring`, use the following input with the SDK.

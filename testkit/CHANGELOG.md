@@ -8,6 +8,7 @@
 - Use the full recorded workspace by default with the 0.12 matcher. Replay compact SDK 0.11 settings with `recordedSettings: "0.11"`. Built-in lock controls carry their own recording format.
 - Model required entry fields, measured lock cutoffs, billable edits, project visibility, empty groups and private summary reports. Unmeasured requests stop with an explicit emulator response.
 - Model a self-assigned draft on a public project, including hours, billability, single-occurrence copies and deletion.
+- Apply supported [list filters](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#filter-local-lists) before pagination. Separate a user's account state from their workspace membership. Decline ambiguous or incomplete projections.
 - Create, rename, archive and delete unused expense categories. Compare active and archived lists to recorded counts and category fields.
 - Create, inspect, annotate and delete empty USD invoice drafts locally. Check empty payments, the unchanged `UNSENT` status and a client filter after deletion. Compare retained draft fields and page contents against recordings.
 - Create, read, edit notes and delete nonbillable expenses for a selected user. Accept measured multipart forms on both local transports. Check retained expense reads separately from redacted writes in the agreement report.
