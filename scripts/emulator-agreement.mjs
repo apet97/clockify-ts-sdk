@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
-import { recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
+import { recordTotalVisibility, recordVisibility, totalVisibilityTrial, visibilityTrial } from "./emulator-agreement-timing.mjs";
 
 const root = new URL("../", import.meta.url);
 const base = "spec/evidence/";
@@ -246,6 +246,8 @@ async function benchmark(model, selected) {
     const validate = checkProvenance(records, evidence, policyFiles, settingSources);
     const card = scorecard();
     const visibility = {};
+    const totalVisibility = {};
+    const totalSamples = evidence.totals.flatMap(({ samples }) => samples);
     requireThat(!selected || records.has(selected), "expected a registered recording path");
     for (const [file, record] of records) {
         if (selected && selected !== file) continue;
@@ -253,19 +255,23 @@ async function benchmark(model, selected) {
         const counter = card.recording(record);
         const times = run.feature === "testkit-timing" ? await visibilityTrial(model, run, actionFor) : undefined;
         if (times) recordVisibility(visibility, times);
+        const durations = run.feature === "testkit-totals" ? await totalVisibilityTrial(run, totalSamples) : undefined;
+        if (durations) recordTotalVisibility(totalVisibility, durations);
         for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
             validate(row.predicted);
             if (row.permission) validate({ ...row.permission, http: null, code: null });
             if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
                 entryReceiptSource: row.transportEntryReceiptSource });
-            if (selected) console.log(JSON.stringify({ ...row, visibility: times?.get(row.index) }));
+            if (selected) console.log(JSON.stringify({ ...row, visibility: times?.get(row.index),
+                totalVisibility: durations?.get(row.index) }));
             counter.append(row);
         }
         counter.finish();
     }
     const visibilitySources = evidence.timing.map(({ file }) => file);
     return { schemaVersion: 1, inputSha256, modelSources: evidence.sources.length, supplemental, visibility,
-        ...(visibilitySources.length && { visibilitySources }), ...card.result };
+        ...(visibilitySources.length && { visibilitySources }),
+        ...(totalSamples.length && { totalVisibility, totalSources: evidence.totals.map(({ file }) => file) }), ...card.result };
 }
 
 const rate = (numerator, denominator) => !denominator ? "—" :
@@ -290,7 +296,7 @@ const missingHttp = {
 };
 
 export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
-    visibilitySources = [], disagreements = [], reportFields }) {
+    visibilitySources = [], totalVisibility = {}, totalSources = [], disagreements = [], reportFields }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
@@ -402,6 +408,24 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         table.push("", firstReads + "The upper bounds include client pacing and network time. " +
             "Each recording starts a fresh emulator at the first delay in each calibration series. " +
             "Its synthetic misses do not estimate how often the live service will miss.");
+    }
+    if (Object.keys(totalVisibility).length) {
+        const links = totalSources.map((file, index) => "[capture " + (index + 1) + "](../" + file + ")");
+        table.push("", "The [aggregate trial](../scripts/emulator-agreement-timing.mjs) replays accepted one-minute writes " +
+            "from " + links.join(", ") + " into the entry store. It checks the **exact duration** at either end of each " +
+            "GET interval. An unchanged task after a project-only write provides no timing sample. Each linked " +
+            "entry affects both totals, so the same write appears under two resources.", "",
+            "| Total | Entry | Write | Writes | Reads | Stale | First current reply | Default | Calibrated upper bound |",
+            "|---|---|---|---:|---:|---:|---:|---:|---:|");
+        for (const [key, group] of Object.entries(totalVisibility).sort()) {
+            const [resource, operation, scope] = key.split("/");
+            table.push("| " + [resource, scope === "linked" ? "Task" : "Project only",
+                operation === "create" ? "POST" : "DELETE", group.writes, group.reads, group.stale,
+                group.minMs + "–" + group.maxMs + " ms", rate(group.immediate.compatible, group.immediate.compared),
+                rate(group.upperBound.compatible, group.upperBound.compared)].join(" | ") + " |");
+        }
+        table.push("", "This is a calibration check on the same observations used for the delay series. " +
+            "It scores duration reads separately from permissions, HTTP status and the write response.");
     }
     table.push("", "The older manifest lists " + supplemental.manifest.records["live-success"] +
         " successful operations. Its campaign receipt summarizes the same work and counts " +

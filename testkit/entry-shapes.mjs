@@ -12,6 +12,14 @@ export function formatDuration(seconds) {
     return "PT" + (h ? h + "H" : "") + (m ? m + "M" : "") + (s || (!h && !m) ? s + "S" : "");
 }
 
+export function projectDuration(projectId, entries, taskId) {
+    const completed = entries.filter((r) => r.projectId === projectId && r.timeInterval?.end &&
+        (taskId === undefined || taskId === r.taskId));
+    const elapsed = completed.reduce((total, row) => total +
+        Date.parse(row.timeInterval.end) - Date.parse(row.timeInterval.start), 0);
+    return Number.isFinite(elapsed) && elapsed >= 0 ? formatDuration(Math.floor(elapsed / 1000)) : undefined;
+}
+
 export function fieldInstant(value) {
     return typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
 }

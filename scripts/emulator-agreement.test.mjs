@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { checkFiles, checkProvenance, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
 import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
-import { recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
+import { recordTotalVisibility, recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
 import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
 
 const folder = "spec/evidence/cassettes/elevation/";
@@ -1117,6 +1117,23 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
     } });
     assert.ok(calibrated.includes("](../" + folder + "timed.json)"));
     assert.match(calibrated, /each lower bound is zero/);
+
+    // A first stale reply, followed by a current one. The request and
+    // receipt may straddle a change, but they are one read in the report.
+    const totalVisibility = {};
+    const deleted = { resource: "tasks", operation: "delete", linked: true };
+    const never = { dispatched: false, received: false };
+    const always = { dispatched: true, received: true };
+    recordTotalVisibility(totalVisibility, new Map([
+        [4, { ...deleted, elapsedMs: 42, current: false, immediate: never, upperBound: always }],
+        [5, { ...deleted, elapsedMs: 251, current: true, immediate: always,
+            upperBound: { dispatched: false, received: true } }],
+    ]));
+    const aggregate = updateDocumentation(text, { ...report, totalVisibility, totalSources: [folder + "totals.json"] });
+    assert.ok(aggregate.includes("](../" + folder + "totals.json)"));
+    assert.ok(aggregate.includes("| tasks | Task | DELETE | 1 | 2 | 1 | 251–251 ms | 1/2 (50.00%) | 2/2 (100.00%) |"));
+    assert.equal(totalVisibility["tasks/delete/linked"].upperBound.atDispatch, 1);
+    assert.equal(totalVisibility["tasks/delete/linked"].upperBound.atReceipt, 2);
 });
 
 test("the scorecard retains every disagreement, with one example per response pattern", () => {

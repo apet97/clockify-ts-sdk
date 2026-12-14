@@ -1,5 +1,8 @@
 // Exercise real emulator POST/GET pairs with virtual time. The default and
 // calibrated experiments are separate from the stateless HTTP benchmark.
+import { projectDuration } from "../testkit/entry-shapes.mjs";
+import { createClock, replica } from "../testkit/emulator-time.mjs";
+import { parseTotalVisibility } from "../testkit/emulator-totals.mjs";
 import { parseReadAfterWrite } from "../testkit/emulator-timing.mjs";
 import { recordedProfile } from "./emulator-agreement-recordings.mjs";
 
@@ -146,6 +149,83 @@ export function recordVisibility(report, details) {
             if (dispatched === trial.visible) count.atDispatch++;
             if (received === trial.visible) count.atReceipt++;
             if (dispatched === trial.visible || received === trial.visible) count.compatible++;
+        }
+    }
+}
+
+// This experiment isolates the two read projections. Use the recorded, accepted
+// entry writes as input, independently of HTTP admission or response simulation.
+// A stale reply must match the actual duration, not merely differ from the target.
+export async function totalVisibilityTrial(run, calibration) {
+    const reads = new Map();
+    for (const sample of parseTotalVisibility(run)) {
+        for (const index of [...sample.misses, sample.readRow]) reads.set(index, sample);
+    }
+    function engine(samples) {
+        const clock = createClock("1970-01-01T00:00:00Z");
+        const view = replica(clock, { entries: [] }, {}, [], samples);
+        const advance = moment => clock.advance(moment - clock.now());
+        return {
+            async write(row) {
+                await advance(row.observed.receivedMs);
+                if (row.method === "DELETE") {
+                    view.write("entries", row.request.path.split("/").at(-1), null, "owner", "delete");
+                } else {
+                    const { projectId, taskId, start, end } = row.request.body;
+                    const id = row.response.id;
+                    view.write("entries", id, { id, type: "REGULAR", projectId, taskId,
+                        timeInterval: { start, end } }, "owner", "create");
+                }
+            },
+            async read(row, resource, moment) {
+                await advance(moment);
+                const [, , , , projectId, , taskId] = row.request.path.split("/");
+                return projectDuration(projectId, view.totals(resource), taskId);
+            },
+        };
+    }
+    const engines = { immediate: engine([]), upperBound: engine(calibration) };
+    const details = new Map();
+    for (const [index, row] of run.rows.entries()) {
+        if (row.case === "totals-add" || row.case === "totals-remove") {
+            for (const projection of Object.values(engines)) await projection.write(row);
+            continue;
+        }
+        const sample = reads.get(index);
+        if (!sample) continue;
+        const { resource, operation, linked, writeRow } = sample;
+        const { sentMs, receivedMs } = row.observed;
+        const predictions = {};
+        for (const mode of modes) {
+            const projection = engines[mode];
+            const dispatched = await projection.read(row, resource, sentMs);
+            const received = await projection.read(row, resource, receivedMs);
+            predictions[mode] = { dispatched: dispatched === row.response.duration, received: received === row.response.duration };
+        }
+        details.set(index, { resource, operation, linked, writeRow, current: sample.readRow === index,
+            elapsedMs: receivedMs - run.rows[writeRow].observed.receivedMs, ...predictions });
+    }
+    return details;
+}
+
+export function recordTotalVisibility(report, details) {
+    for (const trial of details.values()) {
+        const key = [trial.resource, trial.operation, trial.linked ? "linked" : "projectOnly"].join("/");
+        const group = report[key] ??= { writes: 0, reads: 0, stale: 0, minMs: null, maxMs: null,
+            immediate: zero(), upperBound: zero() };
+        group.reads++;
+        if (trial.current) {
+            group.writes++;
+            group.minMs = Math.min(group.minMs ?? Infinity, trial.elapsedMs);
+            group.maxMs = Math.max(group.maxMs ?? 0, trial.elapsedMs);
+        } else group.stale++;
+        for (const mode of modes) {
+            const { dispatched, received } = trial[mode];
+            const count = group[mode];
+            count.compared++;
+            if (dispatched) count.atDispatch++;
+            if (received) count.atReceipt++;
+            if (dispatched || received) count.compatible++;
         }
     }
 }

@@ -1,4 +1,4 @@
-import { formatDuration, isoDuration } from "./entry-shapes.mjs";
+import { isoDuration, projectDuration } from "./entry-shapes.mjs";
 import {
     accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
     measuredProjectVisibility, measuredReport, membershipStates, privateSummary,
@@ -16,13 +16,6 @@ import { prepareField } from "./emulator-fields.mjs";
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
-
-function projectDuration(projectId, entries) {
-    const completed = entries.filter((r) => r.projectId === projectId && r.timeInterval?.end);
-    const elapsed = completed.reduce((total, row) => total +
-        Date.parse(row.timeInterval.end) - Date.parse(row.timeInterval.start), 0);
-    return Number.isFinite(elapsed) && elapsed >= 0 ? formatDuration(Math.floor(elapsed / 1000)) : undefined;
-}
 
 // A filter never turns a missing field into a non-match. The OpenAPI
 // substring filters do not specify case folding, so decline ambiguous rows.
