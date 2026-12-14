@@ -101,6 +101,9 @@ export function parseTotalVisibility(recording) {
                 lowerBoundMs: misses.length ? rows[misses.at(-1)].observed.sentMs - start : 0,
                 upperBoundMs: result.observed.receivedMs - start });
         }
+        const listed = take("totals-task-list", "GET", projectPath + "/tasks", 200, { "page-size": "10" });
+        if (listed.lastPage === false || !Array.isArray(listed.response) || listed.response.length !== 1 ||
+            !task(listed.response[0], taskId)) fail(cursor - 1);
     }
     let userId;
     function empty() {

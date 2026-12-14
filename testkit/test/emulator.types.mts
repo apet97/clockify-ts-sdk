@@ -2,7 +2,7 @@ import {
     createClockifyEmulator, emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse,
     type ClockifyEmulator, type EmulatorPrediction,
 } from "../index.mjs";
-import { parseReadAfterWrite, type ReadAfterWriteSample } from "../emulator.mjs";
+import { parseReadAfterWrite, parseTotalVisibility, type ReadAfterWriteSample, type TotalVisibilitySample } from "../emulator.mjs";
 
 const workspace = "demo";
 const emulator: ClockifyEmulator = createClockifyEmulator({
@@ -31,6 +31,17 @@ const confirmed = predictClockifyRequest({ method: "DELETE", path: "/workspaces/
 const prior: string | undefined = confirmed.entryReceiptSource ?? emulator.requests[0]?.entryReceiptSource;
 void prior;
 const timing: readonly ReadAfterWriteSample[] = parseReadAfterWrite({});
+const aggregate: readonly TotalVisibilitySample[] = parseTotalVisibility({});
+const operations: readonly ("create" | "delete")[] = emulatorEvidence().totals.flatMap(
+    capture => capture.samples.map(sample => sample.operation),
+);
+createClockifyEmulator({ totalVisibility: "upper-bound" });
+void [aggregate, operations];
+// @ts-expect-error Only owner totals were measured.
+createClockifyEmulator({ totalVisibility: "actor-upper-bound" });
+// @ts-expect-error An aggregate measurement is not a record visibility measurement.
+const records: readonly ReadAfterWriteSample[] = aggregate;
+void records;
 const sources: readonly string[] = emulatorEvidence().timing.map(({ file }) => file);
 void [transport, http, timing, sources];
 
