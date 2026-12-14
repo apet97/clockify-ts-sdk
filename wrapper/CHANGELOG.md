@@ -5,6 +5,10 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Documentation
+
+- Add a searchable behavior reference to the SDK site. Compare role outcomes for each operation, inspect the workspace settings and follow links to the redacted recordings.
+
 ## [0.11.0] — 2026-12-13
 
 ### Added

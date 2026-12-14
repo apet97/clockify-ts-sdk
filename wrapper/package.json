@@ -447,7 +447,7 @@
     "type-check": "node ../scripts/generate-package-versions.mjs && tsc -p tsconfig.json --noEmit",
     "build": "node ../scripts/generate-capabilities.mjs --check && node ../scripts/generate-package-versions.mjs && npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && bash scripts/finalize-cjs.sh",
     "build:smoke": "node scripts/verify-dual-build.mjs && npm run type-check:breaking && npm run test:types",
-    "docs": "node ../scripts/generate-package-versions.mjs && typedoc",
+    "docs": "node ../scripts/generate-package-versions.mjs && typedoc && node ../scripts/generate-behavior-site.mjs",
     "docs:resources": "tsx scripts/gen-resource-docs.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

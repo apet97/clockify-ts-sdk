@@ -97,11 +97,13 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
             reason: "Read the remaining issues in this window.",
         });
     }
-    if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
     const offer = action === "clockify_review_week" && access
         ? approvalOffer(reviewed, { ...access, ...(weekStart !== undefined && { weekStart }) }, calendar?.timeZone)
         : undefined;
     if (offer) next.push(...offeredActions([offer]));
+    // Only suggest entering new hours if the review has no actionable
+    // follow-up. An approval preview already has all its required inputs.
+    if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
     return successResult(action, review, {
         workspaceId: ctx.workspaceId, userId, count: entries.length, ...entryRateMeta(review.entries),
         review: {
