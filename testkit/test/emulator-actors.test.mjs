@@ -67,6 +67,36 @@ test("only a known active assignment can drive a second caller, even when the ro
     assert.throws(() => e.asUser(id, opts), /active/);
 });
 
+test("workspace membership can veto a local caller even while the account remains active", async () => {
+    const e = createClockifyEmulator();
+    const user = e.state.users.find(row => row.id === e.fixtures.otherUserId);
+    const binding = {
+        userId: user.id, membershipType: "WORKSPACE", targetId: e.workspaceId, membershipStatus: "ACTIVE",
+    };
+    const tags = url(e) + "/tags";
+    user.memberships = [binding, { ...binding, membershipType: "PROJECT", membershipStatus: "INACTIVE" }];
+    const bind = () => e.asUser(user.id, { settings: e.settings });
+    const caller = bind();
+    assert.equal((await caller.fetch(tags)).status, 200);
+    const initial = structuredClone(e.state.tags);
+    for (const memberships of [
+        [{ ...binding, membershipStatus: "INACTIVE" }], [binding, binding],
+        [{ ...binding, userId: e.userId }], [{ ...binding, membershipStatus: "PENDING" }],
+    ]) {
+        user.memberships = memberships;
+        assert.throws(bind, /active/);
+        const attempt = await caller.fetch(tags, { method: "POST", body: JSON.stringify({ name: "Later" }) });
+        assert.equal(attempt.headers.get("X-Clockify-Emulator"), "unknown");
+        assert.deepEqual(e.state.tags, initial);
+    }
+    const primary = e.state.users.find(row => row.id === e.userId);
+    primary.memberships = [{ ...binding, userId: primary.id, membershipStatus: "INACTIVE" }];
+    assert.equal((await e.fetch(tags)).status, 501);
+    assert.equal(predictClockifyRequest({ method: "GET", path: tags }, {
+        workspaceId: e.workspaceId, role: e.role, userId: e.userId, settings: e.settings, seed: e.state,
+    }).http, null);
+});
+
 test("the primary actor cannot outrank a seeded role or write after deactivation", async () => {
     const id = "primary";
     const user = { id, name: "Primary", status: "ACTIVE", roles: [] };

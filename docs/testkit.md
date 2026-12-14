@@ -97,6 +97,8 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
 A query requiring absent data, an ambiguous case comparison, repeated scalar
 parameters, multiple tags, hydration or an unmodeled sort returns an unknown response.
 An unknown local response uses HTTP 501 and does not consume the simulated request budget.
+For more than ten running timers, pass an explicit page size. The [schema and
+description](../spec/corrected/clockify.corrected.openapi.yaml#L9540) disagree on the default.
 
 ### Unpublished assignments
 
@@ -310,6 +312,11 @@ one active owner is allowed. Managers have one `TEAM_MANAGER` or `PROJECT_MANAGE
 role. Members have an explicit empty roles list. A missing list leaves the role
 unverified. Secondary callers also need a name. The loopback server always uses
 the primary caller.
+
+When a roster includes workspace memberships, the caller must have exactly one
+active membership in this workspace. A conflicting user ID, an inactive membership
+or duplicate bindings invalidate an existing caller too. A roster without workspace
+membership data still uses the caller's account and role.
 
 Pass each caller's own settings and any required `scope` to `asUser`. A compact
 replay needs its own `recordedSettings: "0.11"` on each binding. A changed assignment

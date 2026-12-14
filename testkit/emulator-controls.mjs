@@ -79,6 +79,15 @@ export function rosterAssignment(users, id, workspaceId) {
     if (!role || (user.workspaceId !== undefined && user.workspaceId !== workspaceId) ||
         user.roles.some(binding => (binding.workspaceId !== undefined && binding.workspaceId !== workspaceId) ||
             (binding.userId !== undefined && binding.userId !== id))) return;
+    // Compact roster responses can omit membership records. A supplied
+    // workspace membership must agree with this caller and account.
+    if (user.memberships != null) {
+        if (!Array.isArray(user.memberships)) return;
+        const memberships = user.memberships.filter(item => item?.membershipType === "WORKSPACE");
+        const here = memberships.filter(item => item.targetId === workspaceId);
+        if (memberships.length && (here.length !== 1 || here[0].membershipStatus !== "ACTIVE" ||
+            (here[0].userId !== undefined && here[0].userId !== id))) return;
+    }
     if (role === "owner" && users.some(other => other !== user && claimsOwnership(other))) return;
     return { role, roles: user.roles, named: activeRosterUser(user) };
 }
