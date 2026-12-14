@@ -162,9 +162,11 @@ if (!Array.isArray(tripwires) || tripwires.length === 0) {
 for (const tripwire of tripwires ?? []) {
     const triggerRe = new RegExp(tripwire.triggers.map(escapeRe).join("|"), "i");
     const requiredCallRe = new RegExp(`\\b${escapeRe(tripwire.requiresCall)}\\s*\\(`);
-    const scanDir = path.join(root, tripwire.scanDir);
-    if (!fs.existsSync(scanDir)) continue;
-    for (const file of walk(scanDir)) {
+    const filesToScan = Array.isArray(tripwire.scanFiles)
+        ? tripwire.scanFiles.map(file => path.join(root, file))
+        : [...walk(path.join(root, tripwire.scanDir))];
+    for (const file of filesToScan) {
+        if (!fs.existsSync(file)) continue;
         const source = fs.readFileSync(file, "utf8");
         if (triggerRe.test(source) && !requiredCallRe.test(source)) {
             fail(

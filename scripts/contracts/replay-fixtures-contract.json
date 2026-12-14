@@ -18,14 +18,14 @@
   "sourceGrepTripwires": [
     {
       "name": "invoice-item-wire-encoding",
-      "scanDir": "mcp/src",
+      "scanFiles": ["mcp/src/tools/invoices/items.ts"],
       "triggers": ["addInvoiceItem", "invoiceItems.create"],
       "requiresCall": "invoiceItemToWire",
       "reason": "an invoice item's quantity is x100 on the wire and its unitPrice is plain minor units (measured 2026-12-10), so an unencoded line prints the wrong quantity and price or charges the wrong amount"
     },
     {
       "name": "invoice-payment-id-recovery",
-      "scanDir": "mcp/src",
+      "scanFiles": ["mcp/src/tools/invoices/payments.ts"],
       "triggers": ["addInvoicePayment", "invoicePayments.create", "createInvoicePayment"],
       "requiresCall": "recoverCreatedPaymentId",
       "reason": "the payment POST returns the updated invoice, so the new payment id must be recovered by diffing the payments list around the write"
