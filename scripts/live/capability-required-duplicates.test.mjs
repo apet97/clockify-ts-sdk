@@ -77,6 +77,9 @@ function sandbox(key, mode) {
                 assert.ok(target && !enabled);
                 if (op.name === "projects.get") {
                     const minutes = [...entries.values()].filter(row => row.projectId === target.id).length;
+                    if (!minutes && mode === "changed-empty" && rows.filter(r => r.action === op.name).length === 2) {
+                        return reply({ ...target, duration: "PT1M" });
+                    }
                     if (minutes && mode === "delayed-total" && !delayed) {
                         delayed = true;
                         return reply(target);
@@ -101,6 +104,9 @@ function sandbox(key, mode) {
                 const list = [...entries.values()].filter((e) => e.userId === user &&
                     (project ? e.projectId === project : e.description === label));
                 row.lastPage = mode !== "truncated";
+                if (project && mode === "wrong-list" && list.length === 1) {
+                    return reply([{ ...list[0], id: id() }]);
+                }
                 if (mode === "delayed-copy" && !delayed && list.length === 2) {
                     delayed = true;
                     return reply(list.slice(0, 1));
@@ -166,7 +172,7 @@ function sandbox(key, mode) {
     const clients = Object.fromEntries(roleNames.map((role) => [role, createClockifyClient({
         apiKey: "synthetic", fetch: send(role), retryPolicy: false, maxRetries: 0,
     })]));
-    const ctx = { clients, workspaceId, workspace, prefix, ids, users, kiosk: false, project: redactor.clean,
+    const ctx = { clients, pause: async () => {}, workspaceId, workspace, prefix, ids, users, kiosk: false, project: redactor.clean,
         last: () => rows.at(-1), calls: () => rows.length, observations: () => structuredClone(run),
         mark(name, extra) { marker = { case: name, ...extra }; }, setGuard(fn) { guard = fn; } };
     async function change(name, value) {
@@ -250,6 +256,20 @@ test("held-out comparisons test three source shapes for each actor without switc
             [[false, undefined, 201], [true, false, 201], [true, true, 201]]);
     }
     clean();
+});
+
+test("a changed empty project or a different listed entry blocks duplication", async () => {
+    for (const [mode, error] of [
+        ["changed-empty", /changed_duplicate_project/], ["wrong-list", /unexpected_duplicate_inventory/],
+    ]) {
+        const { ctx, rows, clean } = sandbox("forceDescription", mode);
+        const capture = ctx.observations;
+        ctx.observations = () => ({ ...capture(), feature: "capabilities-validation" });
+        await assert.rejects(validateDuplicates(ctx), error);
+        assert.ok(!rows.some(row => row.action === "timeEntries.duplicate"));
+        if (mode === "changed-empty") assert.ok(!rows.some(row => row.action === "timeEntries.create"));
+        clean();
+    }
 });
 
 test("a stale linked total triggers a read, never a second copy or an early archive", async () => {

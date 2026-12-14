@@ -85,6 +85,7 @@ export async function validateDuplicates(ctx) {
 async function runPanel(ctx, key, change) {
     const { workspaceId, workspace, prefix, last } = ctx;
     const actors = verifiedActors(ctx);
+    const pause = ctx.pause ?? wait;
     const settings = workspace.workspaceSettings;
     const tasks = key === "forceTasks", description = key === "forceDescription";
     if (ctx.kiosk !== false ||
@@ -156,8 +157,9 @@ async function runPanel(ctx, key, change) {
         // In C even the fifth read was a minute behind the final deletion.
         // The later inventory saw PT0S. On D even a single billed hour
         // could stay invisible for more than 30 seconds. Only repeat GETs.
-        for (const delay of [0, 1000, 2000, 4000, 8000, 15000, 15000, 30000, 30000, 45000]) {
-            if (delay) await wait(delay);
+        // A new project's first minute was still absent after 150 seconds.
+        for (const delay of [0, 1000, 2000, 4000, 8000, 15000, 15000, 30000, 30000, 45000, 60000, 90000]) {
+            if (delay) await pause(delay);
             if (await readProject(false, "duplicate-total") === expected) return;
         }
         throw new Error("unconfirmed_duplicate_total");
@@ -232,6 +234,7 @@ async function runPanel(ctx, key, change) {
         fixtures.push(fixture);
         const source = await dispatch(ctx, role, "timeEntries.create", body, "duplicate-source");
         fixture.timeEntryId = record(fixture, source);
+        if (!change && project) await inventory(fixture, { created: fixture.timeEntryId });
         await awaitTotal(fixture);
     }
 
@@ -321,6 +324,11 @@ async function runPanel(ctx, key, change) {
             if (project?.name !== name) throw new Error("invalid_duplicate_project");
             projectId = claim(project);
             await checkProject();
+            if (!change) {
+                // Confirm a stable empty project before the first minute.
+                await pause(15000);
+                await checkProject();
+            }
         }
         for (const role of roleNames) {
             if (!tasks) await seed(role, false);
