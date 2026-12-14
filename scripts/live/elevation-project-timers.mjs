@@ -14,7 +14,7 @@ const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 const empty = (values) => Array.isArray(values) && values.length === 0;
 const manual = { start: "2026-12-03T10:00:00Z", end: "2026-12-03T10:01:00Z" };
 const instant = (offset = 0) => new Date(Math.floor(Date.now() / 1000) * 1000 + offset).toISOString();
-const supplementalEntries = new Set(["timeEntries.create", "timeEntries.createForUser", "timeEntries.listForUser",
+const supplementalEntries = new Set(["timeEntries.get", "timeEntries.create", "timeEntries.createForUser", "timeEntries.listForUser",
     "timeEntries.update", "timeEntries.startTimer", "timeEntries.updateForUser", "timeEntries.duplicate", "timeEntries.delete"]);
 
 // A PATCH addresses a user, not an entry. Only the exact one-shot request following

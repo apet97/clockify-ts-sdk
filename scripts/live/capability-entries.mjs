@@ -1,5 +1,6 @@
 // Exercise older entry shapes against a held-out workspace profile. All
 // sections use the caller's pinned transport, serial pacer and recorder.
+import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual as equal } from "node:util";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
@@ -94,6 +95,7 @@ export function isEntryRestriction(row, rows) {
 async function publicEntries(ctx, actors, send, projectId) {
     const { workspaceId, workspace, prefix, mark, probe } = ctx;
     const issued = new Set([workspaceId, projectId, ...actors.values()]);
+    const pause = ctx.pause ?? wait;
     const check = (entry, userId, description, key) => {
         if (!id(entry?.id) || (key && entry.id !== key) || entry.workspaceId !== workspaceId ||
             entry.userId !== userId || entry.description !== description || entry.projectId !== projectId ||
@@ -133,12 +135,40 @@ async function publicEntries(ctx, actors, send, projectId) {
             const edit = await attempt("update", {
                 ...state, ...(manager && { managerBillableEdit: ctx.managerBillableEdit }),
             }, { ...body, timeEntryId });
-            if (edit) check(edit, userId, description, timeEntryId);
+            if (edit) {
+                check(edit, userId, description, timeEntryId);
+                // A duplicate immediately after a successful edit copied the
+                // old description. Confirm the new value on a separate read.
+                mark("linked-entry-confirm");
+                for (const delay of [2500, 5000, 10000, 20000]) {
+                    await pause(delay);
+                    const read = await send("owner", "timeEntries.get", { timeEntryId });
+                    if (read?.description === setup.description && delay < 20000) {
+                        check(read, userId, setup.description, timeEntryId);
+                        continue;
+                    }
+                    check(read, userId, description, timeEntryId);
+                    break;
+                }
+            }
             const copy = await attempt("duplicate", state, { userId, timeEntryId });
             if (copy) {
                 const items = Array.isArray(copy) ? copy : [copy];
                 if (items.length !== 1) throw new Error("unexpected_public_duplicate");
-                keep(items[0], userId, edit ? description : setup.description);
+                // Retain an exact copy of the old fixture for cleanup even
+                // if the duplicate service still saw the old value.
+                if (edit && items[0]?.description === setup.description) {
+                    keep(items[0], userId, setup.description);
+                    throw new Error("stale_public_duplicate");
+                }
+                const expected = edit ? description : setup.description;
+                keep(items[0], userId, expected);
+                // The list included the duplicate before the project counted
+                // it. Leave time for propagation before any fixture deletion.
+                await pause(6000);
+                mark("linked-copy-confirm");
+                const copied = await send("owner", "timeEntries.get", { timeEntryId: items[0].id });
+                check(copied, userId, expected, items[0].id);
             }
         } finally {
             mark("linked-entry-cleanup");
@@ -148,6 +178,7 @@ async function publicEntries(ctx, actors, send, projectId) {
                 catch { failed = true; }
             }
             if (failed) throw new Error("linked_entry_cleanup_failed");
+            await pause(5000);
         }
     }
 }

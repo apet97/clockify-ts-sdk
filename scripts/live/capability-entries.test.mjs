@@ -14,7 +14,7 @@ import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
 // The generated SDK and real transport guards use disposable local objects.
 // No network connection or recorded evidence is produced by this fixture.
-function sandbox({ settings = {}, feature = "capabilities-validation", tamper, billable = {} } = {}) {
+function sandbox({ lag, settings = {}, feature = "capabilities-validation", tamper, billable = {} } = {}) {
     let serial = 0, guard, observation;
     const id = () => (++serial).toString(16).padStart(24, "d");
     const workspaceId = id();
@@ -91,7 +91,14 @@ function sandbox({ settings = {}, feature = "capabilities-validation", tamper, b
                     assert.ok(links.delete(target));
                     return respond(null, 204);
                 case "timeEntries.listInProgress": return respond([]);
-                case "timeEntries.get": return respond(entries.get(target));
+                case "timeEntries.get": {
+                    const item = entries.get(target);
+                    if (row.case === "linked-entry-confirm" && lag === "read") {
+                        lag = undefined;
+                        return respond({ ...item, description: item.description + "-original" });
+                    }
+                    return respond(item);
+                }
                 case "timeEntries.listForUser": {
                     const match = url.searchParams.get("description");
                     const active = url.searchParams.has("in-progress");
@@ -111,7 +118,13 @@ function sandbox({ settings = {}, feature = "capabilities-validation", tamper, b
                     return create({ ...body, userId: op.name === "timeEntries.create" ? actor : userId,
                         billable: body.billable ?? false, timeInterval: { start: body.start, end: body.end ?? null } });
                 }
-                case "timeEntries.duplicate": return create(entries.get(userId));
+                case "timeEntries.duplicate": {
+                    const item = entries.get(userId);
+                    if (lag === "duplicate" && item.description?.endsWith("-linked-owner")) {
+                        return create({ ...item, description: item.description + "-original" });
+                    }
+                    return create(item);
+                }
                 case "timeEntries.updateForUser": {
                     const item = [...entries.values()].find((e) => e.userId === userId && !e.timeInterval.end);
                     const error = invalid(item);
@@ -151,7 +164,7 @@ function sandbox({ settings = {}, feature = "capabilities-validation", tamper, b
     const clients = Object.fromEntries(roleNames.map((role) => [role, createClockifyClient({
         apiKey: "synthetic", fetch: transport(role), retryPolicy: false, maxRetries: 0,
     })]));
-    const ctx = { clients, workspaceId, workspace, ids, users, project: projection.clean, managerBillableEdit: true,
+    const ctx = { clients, workspaceId, workspace, ids, users, pause: async () => {}, project: projection.clean, managerBillableEdit: true,
         prefix: "zz-sdk-test-20261213090909000-", kiosk: false, observations: () => ({ feature, rows: structuredClone(rows) }),
         setGuard(fn) { guard = fn; }, mark(name, extra) { observation = { case: name, ...extra }; },
         calls: () => rows.length, last: () => rows.at(-1) };
@@ -168,6 +181,19 @@ function recording(name) {
     const url = new URL("../../spec/evidence/cassettes/elevation/capabilities-" + name + ".json", import.meta.url);
     return JSON.parse(readFileSync(url, "utf8")).rows;
 }
+
+test("wait for the edited source and clean both copies if duplication still uses the old description", async () => {
+    const staleRead = sandbox({ lag: "read" });
+    await staleRead.run();
+    staleRead.clean();
+    const reads = staleRead.rows.filter(r => r.case === "linked-entry-confirm");
+    assert.ok(reads[0].response.description.endsWith("-original"));
+    assert.equal(reads[0].response.id, reads[1].response.id);
+    assert.equal(reads[0].response.description, reads[1].response.description + "-original");
+    const staleCopy = sandbox({ lag: "duplicate" });
+    await assert.rejects(staleCopy.run(), /stale_public_duplicate/);
+    staleCopy.clean();
+});
 
 test("held-out entry checks cover the recorded public, projectless, paired, billable and timer cases", async (t) => {
     const { rows, run, clean } = sandbox();
