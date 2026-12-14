@@ -34,5 +34,14 @@ const requiredHttp: number = call.http;
 void requiredHttp;
 
 declare const user: string & { readonly "@apet97/clockify115/id": "user" };
+declare const workspaceId: string & { readonly "@apet97/clockify115/id": "workspace" };
+declare function accepts<T>(value: T): void;
+const branded = createClockifyEmulator({ workspaceId, userId: user });
+accepts<typeof user>(branded.userId);
+accepts<typeof user>(branded.fixtures.userId);
+accepts<typeof workspaceId>(branded.workspaceId);
+accepts<typeof workspaceId>(branded.workspace.id);
+// @ts-expect-error A synthetic actor ID has never received the user's brand.
+accepts<typeof user>(createClockifyEmulator({ workspaceId }).userId);
 // @ts-expect-error A branded user ID cannot identify the workspace.
 createClockifyEmulator({ workspaceId: user });

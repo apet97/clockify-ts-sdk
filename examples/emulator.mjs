@@ -36,9 +36,23 @@ await assert.rejects(memberApi.timeEntries.create(entry), (error) => error.statu
 await memberApi.timeEntries.create({ ...entry, description: "Permission check" });
 
 const { timing } = emulatorEvidence();
+const source = "https://github.com/apet97/clockify-ts-sdk/blob/main/";
+const firstTag = timing.flatMap((capture) => capture.samples).find((sample) => sample.resource === "tags");
+if (firstTag) {
+    // This is a conservative POST-to-GET receipt bound, including pacing
+    // and network time. The captured first GET already found the new tag.
+    const timed = createClockifyEmulator({ readAfterWrite: "upper-bound" });
+    const tags = createClockifyClient({ apiKey: "offline", fetch: timed.fetch, retryPolicy: false })
+        .workspace(timed.workspaceId).tags;
+    const created = await tags.create({ name: "Visible by the recorded bound" });
+    await timed.advance(firstTag.upperBoundMs);
+    assert.equal((await tags.get({ tagId: created.id })).id, created.id);
+}
 console.log({
     webhookDeliveries: observed.length,
     tagStatuses: local.requests.filter((r) => r.action === "tags.get").map((r) => r.status),
     entryStatuses: member.requests.map((r) => r.status),
     measuredCreates: timing.flatMap((capture) => capture.samples).length,
+    timingSources: timing.map((capture) => source + capture.file),
+    ...(firstTag && { firstTagUpperBoundMs: firstTag.upperBoundMs }),
 });

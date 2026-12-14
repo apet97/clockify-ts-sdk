@@ -35,7 +35,9 @@ The predictors return `status`, `http`, `code` and a source when available. They
 
 The HTTP transport models resource creation, reading, editing and deletion for measured clients, tags, projects and tasks. It also supports selected completed entry, timer, batch, workspace, user, approval-related entry, list and webhook requests. Generated IDs, fixture data and simulated response bodies are local. A supported permission alone cannot supply an unmeasured response body or transition.
 
-Project creation requires an explicit `isPublic: true` in the observed request. Only the owner's public project setups measured an explicit `billable` flag. Project durations sum completed entries in the local state, including zero after the last deletion. Supply the complete entry set in `seed.entries` when checking a project total. Where the member project status controls are available, `onlyAdminsSeeProjectStatus: true` hides the duration on member project reads, project creates and individual task reads and writes. The measured task list was empty, so a populated list in that case gets an unknown result.
+Project creation distinguishes explicit `isPublic: true`, explicit `false` and a name alone. A name-only create requires a receipt for the same `isProjectPublicByDefault` setting. The emulator uses the visibility returned in that receipt. The creator receives an active project membership. Only the owner's public project setups measured an explicit `billable` flag.
+
+Project durations sum completed entries in the local state, including zero after the last deletion. Supply the complete entry set in `seed.entries` when checking a project total. Where the member project status controls are available, `onlyAdminsSeeProjectStatus: true` hides the duration on member project reads, project creates and individual task reads and writes. The measured task list was empty, so a populated list in that case gets an unknown result.
 
 Weekly report admission uses the measured seven-day range with an inclusive end to the millisecond. A one-day weekly request can fail despite identical role and project facts. Use the request predictor to check the range as well as access.
 
@@ -49,9 +51,13 @@ Call `local.now()` for epoch milliseconds and `await local.advance(ms)` to advan
 
 Writes normally become visible immediately. Set `visibilityDelayMs: { clients: 1000, tags: 250 }` for a deterministic stress test. Independent overrides also work on `projects`, `tasks` and `timeEntries`. With an override, direct and list reads see the previous version through a create, change or delete until the configured delay expires. A newly created record that has not appeared yet returns a synthetic 400 with code 501. The [external migration report](./api-behavior.md#errors-and-limits) describes a transient miss up to a second after client creation. Its figures are separate from the local measurements.
 
-For a package with [stamped visibility recordings](./emulator-agreement.md), set `readAfterWrite: "upper-bound"`. Each resource cycles through its own measured create samples in recording order. The mode affects creates only. Explicit per-resource delays take precedence. The option fails when the package has no completed timing run.
+The first [timed experiment](./emulator-agreement.md) checked 12 new records per resource. **All 60 first GETs succeeded.** Each lower bound was zero, which allows immediate visibility. From the POST receipt to the GET receipt, observed intervals were 86–184 ms for clients, 121–187 ms for tags, 101–169 ms for projects, 120–183 ms for tasks and 73–151 ms for time entries. These intervals include client pacing and network time.
 
-`emulatorEvidence().timing` links each capture to its samples and zero-based row numbers. `parseReadAfterWrite(recording)` checks a completed capture and extracts the same intervals. The lower bound is zero if the first GET found the new record. Otherwise it is the dispatch time of the last missed GET minus the receipt time of the POST. The upper bound is the receipt time of the first confirmed GET minus the receipt time of the POST. That includes pacing, network travel and response handling. Replaying the upper bound exercises a conservative wait. The observations cannot identify an exact server propagation delay or a probability distribution.
+Some [interrupted runs](../spec/evidence/live-probe-ledger.json) had an immediate failed read after a successful create. Those untimed requests provide no duration estimate. The [example](../examples/emulator.mjs) prints the registered timing sources for the installed model.
+
+For a package with [stamped visibility recordings](./emulator-agreement.md), set `readAfterWrite: "upper-bound"` to test waiting until the last possible point in each observed interval. Each resource cycles through its own measured create samples in recording order. A miss the emulator inserts before that point is synthetic. The mode affects creates only. Explicit per-resource delays take precedence. The option fails when the package has no completed timing run.
+
+`emulatorEvidence().timing` links each capture to its samples and zero-based row numbers. `parseReadAfterWrite(recording)` checks a completed capture and extracts the same intervals. The lower bound is zero if the first GET found the new record. Otherwise it is the dispatch time of the last missed GET minus the receipt time of the POST. The upper bound is the receipt time of the first confirmed GET minus the receipt time of the POST. The observations cannot identify an exact server propagation delay or a probability distribution.
 
 ### Local webhooks
 
@@ -106,7 +112,7 @@ For a weekly report, use a recorded response or the narrow USD fixture in [the r
 
 These controls cover 36 combinations across summary, detailed and weekly reports for `HIDE_AMOUNT`, `EARNED`, `COST` and `PROFIT`. A synthetic `not_found` for unmeasured cost or profit inputs describes a mock limit. The owner's recorded weekly groups and days carry amounts even with `HIDE_AMOUNT`. This case stays separate from scenarios for members and managers.
 
-TypeScript users can pass checked workspace and user IDs from [the domain module](./domain.md). The seeder retains those types. Plain strings work as before. The testkit has no dependency on the SDK.
+TypeScript users can pass checked workspace and user IDs from [the domain module](./domain.md). Both the seeder and the emulator retain those types. Plain strings work as before. The testkit has no dependency on the SDK.
 
 ## Record and replay
 

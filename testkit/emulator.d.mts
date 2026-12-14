@@ -153,4 +153,21 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     readonly fetch: typeof globalThis.fetch;
 }
 
+type EmulatorWithIds<W extends string, U extends string> = ClockifyEmulator & {
+    workspaceId: W;
+    userId: U;
+    fixtures: ClockifyEmulator["fixtures"] & { workspaceId: W; userId: U };
+    workspace: ClockifyEmulator["workspace"] & { id: W };
+};
+
+/** Preserve supplied ID brands. Locally generated IDs are plain strings. */
+export function createClockifyEmulator<W extends WorkspaceId, U extends UserId>(
+    options: ClockifyEmulatorOptions & { workspaceId: W; userId: U },
+): EmulatorWithIds<W, U>;
+export function createClockifyEmulator<W extends WorkspaceId>(
+    options: ClockifyEmulatorOptions & { workspaceId: W },
+): EmulatorWithIds<W, string>;
+export function createClockifyEmulator<U extends UserId>(
+    options: ClockifyEmulatorOptions & { userId: U },
+): EmulatorWithIds<string, U>;
 export function createClockifyEmulator(options?: ClockifyEmulatorOptions): ClockifyEmulator;

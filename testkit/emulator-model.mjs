@@ -38,14 +38,25 @@ export function loadEmulatorModel() {
         const bytes = read(file);
         if (digest(bytes) !== run.sha256) throw new Error("Changed emulator recording " + file);
         sources.push({ file, sha256: run.sha256 });
-        const rows = JSON.parse(bytes).rows;
+        const { rows, settings } = JSON.parse(bytes);
         for (const { action, role, verdict, offset } of indices[index]) {
             const row = rows[offset];
             if (row.role !== role || row.operationId !== actions[action] || !Number.isInteger(row.status) ||
                 (verdict === "supported") !== (row.status >= 200 && row.status < 300) || row.status === 401) {
                 throw new Error("Inconsistent emulator observation " + file + "#rows/" + offset);
             }
-            outcomes[index].push([offset, row.status, row.code ?? null]);
+            const receipt = [offset, row.status, row.code ?? null];
+            if (action === "projects.create" && verdict === "supported" && row.request.body?.isPublic === undefined) {
+                // A permission match does not establish what an omitted
+                // visibility flag produced. Keep both booleans from the
+                // actual profile and the returned project on this receipt.
+                const setting = settings[row.settings]?.isProjectPublicByDefault;
+                if (typeof setting !== "boolean" || typeof row.response?.public !== "boolean") {
+                    throw new Error("Unverified default visibility " + file + "#rows/" + offset);
+                }
+                receipt.push({ setting, public: row.response.public });
+            }
+            outcomes[index].push(receipt);
         }
     }
     const timing = [];

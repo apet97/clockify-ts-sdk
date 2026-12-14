@@ -78,6 +78,19 @@ test("an incomplete weekly request cannot borrow a full report's permission resu
     assert.equal(predictClockifyRequest(request, entity).http, 200);
 });
 
+test("an audit-log request retains the SDK plan decision without turning a 401 into a permission", () => {
+    const context = { role: "owner", plan: "PRO", workspaceId: "work", settings: emulatorSettings(), tokenType: "apiKey" };
+    const request = { method: "POST", path: "/workspaces/work/audit-log", body: {} };
+    const decision = predictClockifyResponse("auditLogReport.search", context);
+    const wire = predictClockifyRequest(request, context);
+    assert.equal(wire.http, null);
+    assert.equal(wire.code, null);
+    assert.notEqual(wire.evidence, "observed");
+    assert.equal(wire.status, decision.status);
+    assert.equal(wire.requiredPlan, decision.requiredPlan);
+    assert.equal(wire.recovery, decision.recovery);
+});
+
 test("team manager creation uses the independent UI grant and no refusal creates a record", async () => {
     const settings = {
         ...emulatorSettings(), onlyAdminsCreateProject: true, onlyAdminsCreateTask: true, onlyAdminsCreateTag: true,
@@ -146,6 +159,32 @@ test("archive and completion are separate transitions and a task inherits its pr
     assert.equal(e.state.projects.some((p) => p.id === project.id), false);
 });
 
+test("project visibility follows the recorded request variant and the caller's workspace setting", async () => {
+    const sources = emulatorEvidence().sources.filter(({ file }) =>
+        /\/capabilities-(?:measure-20261213022107426|sweep-visibility-(?:default|private)-\d+)\.json$/.test(file));
+    const actors = new Set();
+    for (const { file } of sources) {
+        const run = JSON.parse(readFileSync(new URL("../../" + file, import.meta.url)));
+        for (const row of run.rows.filter((r) => r.case === "probe" && r.operationId === "createProject")) {
+            const e = createClockifyEmulator({ role: row.role, settings: run.settings[row.settings] });
+            const response = await submit(e, "/projects", { ...row.request.body, name: "Visibility check" });
+            assert.equal(response.status, row.status);
+            actors.add(row.role);
+            if (response.ok) {
+                const record = await response.json();
+                assert.equal(record.public, row.response.public);
+                assert.equal(record.billable, row.response.billable);
+                assert.equal(record.archived, row.response.archived);
+                if (row.response.memberships?.length === 1) {
+                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE" }]);
+                }
+                assert.equal(e.state.projects.find((p) => p.id === record.id).public, record.public);
+            }
+        }
+    }
+    assert.equal(actors.size, 4);
+});
+
 test("project totals drop stale cached durations and count local completed entries only", async () => {
     const project = { id: "local", name: "Review", archived: false, public: true, duration: "PT2H" };
     const e = createClockifyEmulator({ seed: { projects: [project] } });
@@ -163,6 +202,7 @@ test("an owner can create a nonbillable public project and its task inherits tha
     const body = { name: "Volunteer", billable: false, isPublic: true };
     const project = await json(submit(e, "/projects", body), 201);
     assert.equal(project.billable, false);
+    assert.ok(project.memberships.some((m) => m.userId === e.userId && m.membershipStatus === "ACTIVE"));
     const task = await json(submit(e, "/projects/" + project.id + "/tasks", { name: "Outreach" }), 201);
     assert.equal(task.billable, false);
     const member = createClockifyEmulator({ role: "member" });
@@ -225,6 +265,19 @@ test("a required custom value blocks completion, leaves the running entry intact
     assert.deepEqual(timer.customFieldValues, [{ customFieldId: e.state.customFields[0].id }]);
     assert.equal((await submit(e, user, { end: minute.end }, "PATCH")).status, 400);
     assert.equal(e.state.entries.find((row) => row.id === timer.id).timeInterval.end, null);
+});
+
+test("an active task alone cannot satisfy the paired project and task requirements", async () => {
+    const settings = { ...emulatorSettings(), forceProjects: true, forceTasks: true };
+    const e = createClockifyEmulator({ role: "member", settings });
+    const before = e.state.entries.length;
+    const input = { ...minute, taskId: e.fixtures.tasks.public.id };
+    assert.equal((await json(submit(e, "/time-entries", input), 400)).code, 501);
+    assert.equal((await submit(e, "/time-entries", { ...input, taskId: "unknown" })).status, 501);
+    assert.equal(e.state.entries.length, before);
+    const linked = await json(submit(e, "/time-entries", { ...input, projectId: e.fixtures.projects.public.id }), 201);
+    assert.equal(linked.taskId, input.taskId);
+    assert.equal(e.state.entries.length, before + 1);
 });
 
 test("automatic locking checks the captured cutoff, even after advancing the local clock", async () => {

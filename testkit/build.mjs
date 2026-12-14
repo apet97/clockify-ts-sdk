@@ -9,8 +9,8 @@ rmSync(folder, { recursive: true, force: true });
 mkdirSync(folder);
 const sibling = /((?:from|import)\s+["']\.\/[\w-]+)\.mjs(["'])/g;
 
-// Use the SDK's matcher verbatim. Only the redacted HTTP outcome pairs,
-// route templates and source digests cross the checkout/package boundary.
+// Use the SDK's matcher verbatim. Bundle redacted HTTP outcomes, default
+// visibility and timing controls, route templates and source digests.
 async function emulator() {
     const directory = fileURLToPath(new URL("./", import.meta.url));
     const { data } = loadEmulatorModel();

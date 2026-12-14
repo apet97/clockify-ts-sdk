@@ -1,4 +1,5 @@
 import { formatDuration, isoDuration } from "./entry-shapes.mjs";
+import { measuredProjectVisibility } from "./emulator-admission.mjs";
 
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
@@ -23,7 +24,7 @@ function listed(rows, query) {
     return rows;
 }
 
-function namedRecord({ table, verb, params, body, query, page }, ctx) {
+function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     const { state, view, nextId, workspaceId, userId, hooks, role } = ctx;
     const tasks = table === "tasks";
     const projects = table === "projects";
@@ -61,6 +62,11 @@ function namedRecord({ table, verb, params, body, query, page }, ctx) {
         (body.status !== undefined && !["ACTIVE", "DONE"].includes(body.status))) return;
     if (state[table].some((row) => row.id !== current?.id && (!tasks || row.projectId === params.projectId) &&
         row.name?.toLowerCase() === body.name.toLowerCase())) return;
+    let visibility = body.isPublic;
+    if (projects && visibility === undefined) {
+        visibility = current ? false : measuredProjectVisibility(source, ctx.workspace.workspaceSettings.isProjectPublicByDefault);
+        if (visibility === undefined) return;
+    }
     const record = { ...current, id: current?.id ?? nextId(), name: body.name };
     if (tasks) {
         record.projectId = params.projectId;
@@ -72,8 +78,8 @@ function namedRecord({ table, verb, params, body, query, page }, ctx) {
         record.workspaceId = workspaceId;
         record.archived = body.archived ?? (table === "tags" ? false : Boolean(current?.archived));
         if (projects) {
-            record.public = body.isPublic ?? (current ? false : ctx.workspace.workspaceSettings.isProjectPublicByDefault);
-            record.memberships ??= [];
+            record.public = visibility;
+            if (!current) record.memberships = [{ userId, membershipStatus: "ACTIVE" }];
             record.duration = projectDuration(record.id, state.entries);
             record.template ??= false;
             record.billable = body.billable ?? !current;
@@ -176,7 +182,7 @@ export function applyRequest(route, request, prediction, ctx, headers) {
         headers["Last-Page"] = String(start + size >= rows.length);
         return rows.slice(start, start + size);
     }
-    const input = { table, verb, params, query, body, page, entity: prediction.entity };
+    const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.source };
     if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
     if (table === "timeEntries") return entries(input, ctx);
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page);

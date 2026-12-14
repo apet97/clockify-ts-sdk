@@ -97,16 +97,27 @@ test("the package exposes registered timing receipts separately from permissions
         assert.throws(() => createClockifyEmulator({ readAfterWrite: "upper-bound" }), /completed visibility/);
         return;
     }
-    const e = createClockifyEmulator({ readAfterWrite: "upper-bound" });
-    const first = measures.flatMap((item) => item.samples).find((item) => item.resource === "tags");
-    const path = "/workspaces/" + e.workspaceId + "/tags";
-    const created = await e.fetch(path, { method: "POST", body: JSON.stringify({ name: "Timing sample" }) });
-    assert.equal(created.status, 201);
-    const id = (await created.json()).id;
-    if (first.upperBoundMs) {
-        await e.advance(first.upperBoundMs - 1);
-        assert.equal((await e.fetch(path + "/" + id)).status, 400);
-        await e.advance(1);
+    const e = createClockifyEmulator({ readAfterWrite: "upper-bound", rateLimit: false });
+    for (const capture of measures) {
+        const { rows } = JSON.parse(readFileSync(new URL("../../" + capture.file, import.meta.url)));
+        let parentId;
+        for (const { resource, createRow, upperBoundMs } of capture.samples) {
+            const path = rows[createRow].path.replace("{workspaceId}", e.workspaceId).replace("{projectId}", parentId);
+            const created = await e.fetch(path, { method: "POST", body: JSON.stringify(rows[createRow].request.body) });
+            assert.equal(created.status, 201);
+            const { id } = await created.json();
+            if (resource === "projects") parentId = id;
+            const read = () => e.fetch(path + "/" + id);
+            if (upperBoundMs) {
+                await e.advance(upperBoundMs - 1);
+                const pending = await read();
+                assert.equal(pending.status, 400);
+                assert.equal(pending.headers.get("X-Clockify-Emulator"), "synthetic");
+                await e.advance(1);
+            }
+            const visible = await read();
+            assert.equal(visible.status, 200);
+            assert.equal((await visible.json()).id, id);
+        }
     }
-    assert.equal((await e.fetch(path + "/" + id)).status, 200);
 });

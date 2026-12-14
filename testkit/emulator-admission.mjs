@@ -8,7 +8,9 @@ function model() {
     const { canPerform, files, data } = loadEmulatorModel();
     const outcomes = new Map();
     for (const [i, rows] of data.outcomes.entries()) {
-        for (const [offset, http, code] of rows) outcomes.set(files[i] + "#rows/" + offset, [http, code]);
+        for (const [offset, http, code, visibility] of rows) {
+            outcomes.set(files[i] + "#rows/" + offset, [http, code, visibility]);
+        }
     }
     for (const row of roleMatrix.rows) {
         if (row.status !== 403 && !(row.status >= 200 && row.status < 300)) continue;
@@ -25,6 +27,11 @@ function model() {
 
 export function emulatorEvidence() {
     return structuredClone(model().evidence);
+}
+
+export function measuredProjectVisibility(source, setting) {
+    const receipt = model().outcomes.get(source)?.[2];
+    if (receipt && receipt.setting === setting) return receipt.public;
 }
 
 // The post-lock profile retained its lock time zone even after the lock was removed.
@@ -157,13 +164,19 @@ export function isApproved(entry, seed) {
         Date.parse(a.dateRange?.start) <= start && start <= Date.parse(a.dateRange?.end)));
 }
 
-function attachments(entry, seed) {
+function attachments(entry, seed, missingProjectControl = false) {
     if (entry.tagIds != null && (!Array.isArray(entry.tagIds) || entry.tagIds.length > 1 ||
         entry.tagIds.some((id) => byId(seed, "tags", id)?.archived !== false))) return;
     const facts = { task: Boolean(entry.taskId), tag: Boolean(entry.tagIds?.length) };
     if (entry.taskId) {
         const task = byId(seed, "tasks", entry.taskId);
-        if (!entry.projectId || !task?.status || task.projectId !== entry.projectId) return;
+        if (!task?.status) return;
+        if (!entry.projectId && missingProjectControl) {
+            // Task-only omission probes selected an existing task without
+            // supplying its public project. They yielded a specific 400.
+            const parent = byId(seed, "projects", task.projectId);
+            if (task.status !== "ACTIVE" || !parent?.public || parent.archived !== false) return;
+        } else if (!entry.projectId || task.projectId !== entry.projectId) return;
         facts.taskStatus = task.status;
     }
     return facts;
@@ -245,12 +258,14 @@ function entryFacts(action, entry, body, ctx) {
             (Date.parse(body.start) < Date.parse(settings.lockTimeEntries)) !== locked ||
             isApproved({ ...body, userId: entry.userId }, seed)) return;
     }
-    const links = attachments(entry, seed);
+    const missingProject = create && !entry.projectId && Boolean(entry.taskId) &&
+        settings.forceProjects === true && settings.forceTasks === true;
+    const links = attachments(entry, seed, missingProject);
     if (!links) return;
     const fields = seed.customFields?.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE") ?? [];
     const fieldControl = fields.length && (create || stop || forUser);
     if (fields.length && (update || bulk || action === "timeEntries.duplicate")) return;
-    if (model().entryControls && !fields.length && (
+    if (model().entryControls && !fields.length && !missingProject && (
         ((forUser || update || bulk || action === "timeEntries.delete" || action === "timeEntries.deleteMany" ||
             action === "timeEntries.markInvoiced") && (links.task || links.tag)) ||
         ((create || stop) && (links.tag || (settings.forceTags && links.task)) && !locked) ||
@@ -382,11 +397,18 @@ function requestFacts({ action, params }, request, ctx) {
         return target ? managerFacts({ subject: target }, ctx) : undefined;
     }
     if (["tags.create", "clients.create", "projects.create"].includes(action)) {
-        if (!nonempty(body.name) || (action === "projects.create" && body.isPublic !== true) || body.hourlyRate || body.costRate ||
-            body.memberships || body.userGroups || body.currencyId || body.tasks) return;
-        if (action === "projects.create" && body.billable !== undefined &&
-            (ctx.role !== "owner" || typeof body.billable !== "boolean")) return;
-        return creationGrant(action, settings, scope);
+        if (!nonempty(body.name) || body.hourlyRate || body.costRate || body.memberships || body.userGroups ||
+            body.currencyId || body.tasks) return;
+        const grant = creationGrant(action, settings, scope);
+        if (action !== "projects.create") return grant;
+        if (body.billable !== undefined && (ctx.role !== "owner" || body.isPublic !== true ||
+            typeof body.billable !== "boolean")) return;
+        // Omitting the flag, explicitly requesting a private project and
+        // explicitly requesting a public one are separate permission cases.
+        if (body.isPublic === undefined) return { ...grant, usesProjectDefault: true };
+        if (body.isPublic === false) return { ...grant, visibility: "private" };
+        if (body.isPublic === true) return grant;
+        return;
     }
     if (["clients", "tags", "expenseCategories"].includes(resource)) {
         if (action === "expenseCategories.create") return nonempty(body.name) ? {} : undefined;
@@ -488,7 +510,12 @@ export function predictClockifyRequest(request, options) {
         }
     }
     const entity = requestFacts(route, request, { role, userId, settings, seed, scope });
-    if (!entity) return unknown(missing, action);
+    if (!entity) {
+        // An action-wide plan requirement is independent of the local
+        // fixture. This carries upgrade advice, never a made-up HTTP code.
+        const gate = predictClockifyResponse(action, { plan });
+        return gate.evidence === "documented" && gate.status === "restricted" ? gate : unknown(missing, action);
+    }
     const linked = { "tasks.update": "onlyAdminsCreateTask", "clients.get": "onlyAdminsCreateProject",
         "projects.updateTemplate": "onlyAdminsCreateProject" }[action];
     if (role === "team_manager" && linked && settings[linked] && typeof scope.teamManagerCreation === "boolean") {
