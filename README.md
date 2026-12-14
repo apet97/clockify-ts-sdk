@@ -85,18 +85,20 @@ To check access before creating a project, continue the quickstart with the call
 ```js
 const member = await ws.withSettings("member");
 const decision = member.can("projects.create");
-console.log(decision.status, decision.source, decision.recovery);
+console.log(decision.status, decision.evidence, decision.recovery);
+if (decision.status === "unknown") console.log(decision.match.blockedSettings);
 ```
 
-The [SDK 0.11.0 evidence snapshot](./docs/workspace-evidence.md) contains 2,520 decisions for
-138 actions across four roles and 25 settings profiles. All 556 predictions in ten
-separate validation runs matched. These measurements used API keys on a **Trial workspace
-at the global endpoint**. Lookups return `unknown` outside the recorded cases, including on
-other plans and in other regions.
+SDK 0.12 uses [recorded requests](./docs/workspace-evidence.md) from four API-key roles.
+Trial observations apply to Pro and to the same features on Enterprise. Region controls
+routing. The SDK ignores a setting only where a four-role comparison supports it.
+Missing evidence leaves the result `unknown`.
 
-A `supported` or `restricted` result points to a recorded case. Clockify still decides each
-request. See [how to describe the target](./docs/capabilities.md) and
-[which permissions depend on the role](./docs/roles-and-permissions.md).
+On any recognized plan the SDK can explain a missing feature. For example,
+`canPerform("invoices.create", { plan: "BASIC" })` returns `restricted` and points to
+Standard. A documented role rule also needs a matching recording. Clockify still decides
+each request. See [how to describe the target and read the evidence](./docs/capabilities.md)
+and [which permissions depend on the role](./docs/roles-and-permissions.md).
 
 ## Offline examples
 

@@ -28,7 +28,31 @@ Running entries and entries without a verifiable end have separate risks. The [c
 
 For a new time entry linked to a task, supply both IDs. Planning and applying each read the task under its project and check the current status. Changes sharing a task reuse that read within one pass. The SDK refuses a locked entry without a known exception. It will not use an observation for a taskless entry to authorize a task. For an existing entry, bind the actor's `userId` so preflight can compare it with the owner on the fetched record.
 
+For a team manager editing another person's time, specify `entity.managedUser` on each
+change. A workspace-level assignment also needs `entity.userId` matching the entry's
+owner. A plan that references two employees cannot assume that the manager oversees
+both. Changing a bound caller's user ID or role is for local comparisons only. Use the
+intended caller's client for both planning and applying. A saved comparison that conflicts
+with the client's region or token type, or selects a named historical case, makes
+both methods reject with code `scope` before dispatch.
+
 Inspect the diff and use a budget you have chosen independently. Each planned mutation counts once, including committed changes on resume. Unchanged items and reads cost zero. A plan over budget or with a known restriction stops before its first write. Supply known entity state on the change, such as `entity: { approved: true }`, for checks that need information beyond the record. An enabled approval feature does not establish approval of an individual entry.
+
+Inspect `item.capability.evidence` to distinguish a documented plan restriction from a measured
+refusal. A documented exclusion includes the required plan, features and an upgrade suggestion.
+For example, creating a private project on Free requires Basic. Changing an existing project's
+visibility uses the requested visibility in the patch. Updating an unrelated field on the
+project does not request a visibility change. See the [feature conditions](./capabilities.md#plans-and-regions).
+
+The recorded project creations contained no tasks. The recorded task writes used unassigned
+tasks. The planner leaves permission unknown for a project with embedded tasks or a task
+with user or group assignments, including their removal. A documented plan restriction can
+still exclude such a request.
+
+A time entry replacement that changes billability gets a plan check even when it links to a
+project or moves between projects. The role controls for that particular change cover only
+projectless entries. Clearing a task or tag also differs from retaining it. A local required-field
+rule can still block an edit whose permission is unknown.
 
 An unknown capability stays visible for review. Check `item.restriction` as well. Local safeguards can block an unmeasured change. For example, an earlier project archive, visibility edit or task status change can affect a later entry. The planner checks the proposed state and refuses to proceed if permission in that state is unknown. Apply verifies the affected project or task again before writing the dependent item. A resume checks the current state of completed dependencies. See the [plan tests](../wrapper/tests/testkit-plan-entry-state.test.ts).
 

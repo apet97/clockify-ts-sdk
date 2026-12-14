@@ -6,7 +6,9 @@ An API key acts as the user it belongs to. Clockify describes the API as followi
 lists what the public API answered to a Member, a Project manager and a Team manager, and which workspace settings
 change the answer.
 
-Everything here was measured on a workspace on a trial of the top plan. Clockify can change any of it without notice.
+The measurements here used a [trial with Pro features](https://clockify.me/learn/resources/discovering-clockifys-extra-features/).
+Enterprise-only services such as the audit log need a separate plan check. See [workspace capabilities](./capabilities.md)
+for the evidence and settings behind each SDK decision.
 
 - [The roles](#the-roles)
 - [Where the permissions are set](#where-the-permissions-are-set)
@@ -80,9 +82,13 @@ can read the settings before it calls.
 | View everyone’s assignments on | `schedulingSettings.everyoneCanSeeAllAssignments` is true |
 | Approve timesheets given to the Project manager | `approvalSettings.approvalRoles` holds `PROJECT_MANAGER` in place of `TEAM_MANAGER` |
 
-The settings hold one value for the workspace, and the web app holds one switch for each role. `PROJECT` was read
-with the switch off for the Member, the other values with the switch off for all three roles. A value does not say
-for which role the switch is off: with `PROJECT` in the list, a Project manager gets the same answers as without it.
+Read the settings with the same key as the intended action. The returned values can depend on the caller.
+In the [creation comparisons](./capabilities.md#creation-switches), the owner saw
+`ADMINS_AND_PROJECT_MANAGERS` for project and client creation, both managers saw `EVERYONE` and the member saw
+`ADMINS`. A single response cannot reconstruct all the checkboxes in the role editor.
+
+In the earlier measurements, `PROJECT` was read with the switch off for the Member, the other values with
+the switch off for all three roles. With `PROJECT` in the list, a Project manager got the same answers as without it.
 `canManagerEditUsersTime` and `everyoneCanSeeAllAssignments` were read with Edit time and expenses for others on for
 the Team manager and View everyone’s assignments on for the Member and the Team manager. The approval roles were read
 with the owner's key.
@@ -432,10 +438,14 @@ refused before the ID is looked up.
 
 The invoice was for a client that exists; the owner creates it (201).
 
-Not measured for the three roles: the payments of an invoice, the deliveries of a webhook, reading a shared report
-that another user made, the balance of one user under one policy, the expense of a user other than the Member,
-the writes on an invoice that exists, and every write on webhooks. The audit log was not measured either: its
-host answered the owner's key with 401 on this workspace.
+The original role matrix left gaps for invoice payments and edits, webhooks, shared reports,
+balances and other users' expenses. The [newer workspace comparisons](./workspace-evidence.md)
+cover additional targets. Use `node scripts/capability-evidence.mjs` with an action and a role
+to see the specific requests recorded for that pair.
+
+All four roles received HTTP 401 from the [Enterprise audit service](https://clockify.me/help/administration/audit-log)
+on the trial. The SDK checks the plan first. Those responses cannot establish which roles have
+access on Enterprise.
 
 ## What the switches change
 
