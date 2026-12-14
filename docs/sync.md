@@ -69,7 +69,7 @@ const receiver = sync.webhooks({
 
 The engine uses the SDK's [webhook receiver](../wrapper/webhooks.ts). Configure a dedicated endpoint and token for each workspace. Some [event shapes](../wrapper/webhook-events.ts) omit the workspace ID. A conflicting workspace ID is rejected. The receiver checks the expected token in `fetch`, `node` and `receive`. It treats events as signals to refresh a collection. It never applies payload fields directly. A first delivery can initialize the mirror.
 
-- Entry and timer events refresh the known user's entries. Task events refresh the known project's tasks. Unknown or changed parents trigger a broader scan. When a task or entry disappears from one list, the engine checks all visible parents for a move. If the same ID appears under two different parents, the scan fails and preserves the previous mirror.
+- Entry and timer events refresh the known user's entries. Task events refresh the known project's tasks. Unknown or changed parents trigger a broader scan. When a task or entry disappears from one list, the engine checks all visible parents for a move. A refresh of a single parent cannot detect a second copy elsewhere. If one scan returns the same ID under two different parents, the scan fails and preserves the previous mirror.
 - User events refresh the roster and its entries. Project events refresh projects and tasks. Client and tag events refresh their corresponding collections.
 - Other event names have no immediate effect. Workspace settings and custom fields refresh on reconciliation.
 

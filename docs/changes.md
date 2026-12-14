@@ -112,7 +112,7 @@ A successful response for a recognized event waits for the refresh to finish. Du
 
 For example, two `NEW_TAG` deliveries may arrive after the initial scan has read the tag list. If the tag is visible on the next read, the feed emits a single `created` change with source `webhook`. Its name comes from the fresh list, even if the delivery still contains an earlier name.
 
-When a task or time entry disappears from one parent, the feed checks the other visible parents before publishing a removal. A move keeps the same ID and produces one update. If two parents still list conflicting copies, the refresh fails and leaves the previous cursor and mirror intact. An empty page marked `Last-Page: false` also aborts the refresh.
+When a task or time entry disappears from one parent, the feed checks the other visible parents before publishing a removal. A move keeps the same ID and produces one update. A webhook refresh can read only the known parent when it still lists the row. A duplicate under an unread parent can go undetected until reconciliation. If one scan returns conflicting copies under two parents, the refresh fails and leaves the previous cursor and mirror intact. An empty page marked `Last-Page: false` also aborts the refresh.
 
 The timer runs while the iterator waits. A paused reader checks for overdue reconciliation between pages as it resumes. Set `intervalMs: false` to drive later scans with `await feed.reconcile()` yourself. Writes from a different process become visible on the next storage read. Only refreshes on the same feed can wake a sleeping reader immediately. One iterator serializes its pulls. Use separate readers for independent consumers.
 
