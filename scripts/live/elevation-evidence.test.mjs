@@ -21,12 +21,15 @@ const run = {
 };
 
 test("read-after-write timing receipts require serial, monotonic, relative milliseconds", () => {
-    const capture = (t) => validateElevationCassette({ ...run, feature: "testkit-timing",
+    const capture = (t, feature = "testkit-timing") => validateElevationCassette({ ...run, feature,
         rows: [{ ...row, observed: { sentMs: 3, receivedMs: 37 } }, { ...row, observed: t }] });
     capture({ sentMs: 37, receivedMs: 41 });
     for (const observed of [{ sentMs: 38 }, { sentMs: 12, receivedMs: 39 }, { sentMs: 41, receivedMs: 40 },
         { sentMs: 37.5, receivedMs: 69 }, { sentMs: 37, receivedMs: 82, detail: "extra" }]) {
         assert.throws(() => capture(observed), /measurement time/);
+        for (const feature of ["testkit-totals", "testkit-totals-incomplete"]) {
+            assert.throws(() => capture(observed, feature), /measurement time/);
+        }
     }
 });
 
