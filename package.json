@@ -37,6 +37,7 @@
     "qs": "6.17.1"
   },
   "scripts": {
+    "lint": "npm run lint --workspaces",
     "type-check": "npm run type-check -w @apet97/clockify115-sdk && npm run type-check -w @apet97/clockify115-cli && npm run type-check -w @apet97/clockify115-mcp && npm run type-check -w @apet97/clockify115-testkit",
     "build": "npm run build -w @apet97/clockify115-sdk && npm run build -w @apet97/clockify115-cli && npm run build -w @apet97/clockify115-mcp && npm run build -w @apet97/clockify115-testkit",
     "test": "npm test -w @apet97/clockify115-sdk && npm test -w @apet97/clockify115-cli && npm test -w @apet97/clockify115-mcp && npm test -w @apet97/clockify115-testkit",

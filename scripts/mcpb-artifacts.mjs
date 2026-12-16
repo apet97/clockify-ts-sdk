@@ -7,9 +7,11 @@ const PRIVATE_KEY = /\.(?:key|p12|pfx|pem)$/i;
 
 const LOCAL_DIST_DIRECTORIES = ["agent-docs", "apps", "exact", "generated", "orchestration", "tools"];
 const LOCAL_DIST_MODULES = [
+    "access-guidance",
     "arg-shapes",
     "bounded-stream",
     "calendar",
+    "capability-report",
     "client",
     "diagnose",
     "direct-invocation",
@@ -25,7 +27,6 @@ const LOCAL_DIST_MODULES = [
     "request-cancellation",
     "resources",
     "result",
-    "role-access",
     "scope-filter",
     "server",
     "setup-error",
@@ -33,6 +34,7 @@ const LOCAL_DIST_MODULES = [
     "tool-observability",
     "tool-registry",
     "tool-risk",
+    "workspace-diagnostics",
 ];
 const REMOTE_DIST_DIRECTORIES = ["remote"];
 const REMOTE_DIST_MODULES = [
@@ -56,18 +58,13 @@ export const MCPB_REMOTE_DIST_ENTRIES = Object.freeze(
     [...REMOTE_DIST_DIRECTORIES, ...compiledModuleEntries(REMOTE_DIST_MODULES)].sort(),
 );
 export const MCPB_REQUIRED_DIST_FILES = Object.freeze([
+    ...LOCAL_DIST_MODULES.map((name) => name + ".js"),
     "apps/report-app/resource.js",
     "apps/reports-dashboard.html",
-    "client.js",
     "exact/catalog.js",
     "exact/dispatch.js",
     "exact/search.js",
     "generated/tool-inputs.json",
-    "index.js",
-    "listed-schema.js",
-    "setup-error.js",
-    "resources.js",
-    "server.js",
 ]);
 
 export function selectMcpbLocalDistEntries(entries) {
@@ -159,7 +156,6 @@ function unsafeEntryReason(entry) {
         return "tests";
     }
     const sourceIndex = lowerSegments.indexOf("src");
-    // Compiled packages ship JavaScript under dist/src or build/src (@opentelemetry/api does); .ts and .map stay out below.
     if (sourceIndex >= 0 && !lowerSegments.slice(0, sourceIndex).some((segment) => segment === "dist" || segment === "build")) {
         return "source";
     }
