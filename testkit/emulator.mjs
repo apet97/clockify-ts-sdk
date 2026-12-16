@@ -226,6 +226,8 @@ export function createClockifyEmulator(options = {}, addon) {
 
     async function dispatch(method, url, bytes, incoming, actor = primary, signal) {
         const path = addon ? addon.operationPath(url) : url.pathname;
+        const discovery = method === "GET" && addon?.discovery(path);
+        if (discovery) return discovery;
         const request = { method, path, query: queryObject(url.searchParams) };
         const route = matchRoute(request);
         const { identity, local, budget, entryReceipts } = actor;
@@ -240,7 +242,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const refusal = addon?.refusal(incoming.get("X-Addon-Token"), route?.action);
         if (refusal) return finish(json(refusal.status, refusal.body, {}, "synthetic"));
         const self = route?.action === "users.getCurrentUser" && method === "GET" &&
-            !bytes.length && !Object.keys(request.query).length;
+            !bytes.length && Object.keys(request.query).every(key => key === "include-memberships" &&
+                ["true", "false"].includes(request.query[key]));
         if (!route || (!self && route.params.workspaceId !== workspaceId)) return unknown("Unknown operation or workspace.");
         const contentType = incoming.get("Content-Type");
         try {
@@ -282,15 +285,15 @@ export function createClockifyEmulator(options = {}, addon) {
         const headers = {};
         let prepared;
         if (self) {
-            const { id, name, email } = state.users.find(row => row.id === userId);
-            prepared = { id, name, email };
+            const { id, name, email, settings, memberships } = state.users.find(row => row.id === userId);
+            prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
         } else if (status === "supported") {
             prepared = rate?.commit ?? prepareRequest(route, request, prediction, local, headers);
             if (prepared === undefined) return finish(unknown("No modeled response body or state transition for this request."), prediction);
         }
         if (!budget.allow()) return finish(quota(), prediction);
         if (status === "restricted") return finish(json(http, { code, message: reason }, {}, "observed"), prediction);
-        const page = Array.isArray(prepared) && headers["Last-Page"] ? Number(request.query.page ?? 1) : 0;
+        const page = headers["Last-Page"] ? Number(request.query.page ?? 1) : 0;
         const fault = faults.take(route.action, prepared, page, role);
         const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, {}, "synthetic");
         const invisible = () => json(400, { code: 501, message: (fault.resource === "clients" ? "Client" : "Record") +
@@ -302,10 +305,9 @@ export function createClockifyEmulator(options = {}, addon) {
             case "not-visible": return finish(fault.status === 400 ? invisible() :
                 json(404, { code: 404, message: "Not found." }, {}, "synthetic"));
             case "stale-rates": return finish(json(http, staleRates(prepared, fault.target.previous), headers, "synthetic"));
-            case "skip-page": return finish(json(http, [], { "Last-Page": "false" }, "synthetic"));
+            case "skip-page":
             case "repeat-page": {
-                const query = { ...request.query, page: String(page - 1) };
-                const rows = prepareRequest(route, { ...request, query }, prediction, local, headers);
+                const rows = prepareRequest(route, request, prediction, local, headers, fault.kind);
                 return finish(json(http, rows, { "Last-Page": "false" }, "synthetic"));
             }
             case "none":
@@ -314,6 +316,7 @@ export function createClockifyEmulator(options = {}, addon) {
             default: return assertNever(fault.kind);
         }
         const write = typeof prepared === "function";
+        const removed = addon && method === "DELETE" && addon.snapshot(route);
         const response = write ? prepared() : prepared;
         if (response === notVisible) return finish(invisible());
         if (method !== "GET" && route.action.startsWith("timeEntries.")) {
@@ -331,7 +334,7 @@ export function createClockifyEmulator(options = {}, addon) {
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);
-            if (addon) await hooks.committed(route, response, request.body);
+            if (addon) await hooks.committed(route, response ?? removed, request.body);
         }
         if (result.status === 0) throw new ConnectionClosed("Connection closed after the write.");
         return result;

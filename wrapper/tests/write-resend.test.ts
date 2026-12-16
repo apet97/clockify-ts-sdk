@@ -401,3 +401,24 @@ it.each(["PUT", "DELETE", "POST", "PATCH"])("prevents fetch from following a %s 
     expect(fetch.mock.calls[0]?.[0]).toMatchObject({ redirect: "manual" });
     expect(fetch).toHaveBeenCalledOnce();
 });
+
+describe("request ownership", () => {
+    it("uses a prototype method override on an authenticated passthrough request", async () => {
+        const fetch = vi.fn<typeof globalThis.fetch>(async () => reply(200));
+        const client = new ClockifyApiClient({ apiKey: "k", fetch });
+        const request = new Request("https://api.clockify.me/api/v1/user", { method: "POST", redirect: "manual" });
+        const init: RequestInit = Object.create({ method: "GET" });
+        await client.fetch(request, init);
+        expect(fetch.mock.calls[0]?.[0]).toMatchObject({ method: "GET", redirect: "manual" });
+    });
+
+    it("cancels the unused upload on an early 201", async () => {
+        const fetch = vi.fn<typeof globalThis.fetch>(async () => reply(201, { id: "created" }));
+        const client = createClockifyClient({ apiKey: "k", maxRetries: 1, fetch });
+        await client.tags.create({ workspaceId: "w", name: "tag" });
+        const sent = fetch.mock.calls[0]?.[0];
+        if (!(sent instanceof Request) || !sent.body) throw new Error("Expected an upload");
+        expect(sent.bodyUsed).toBe(true);
+        await expect(sent.body.getReader().read()).resolves.toMatchObject({ done: true });
+    });
+});

@@ -1,5 +1,4 @@
-import { isRecord } from "./internal/is-record.js";
-import { pageIdentity } from "./internal/page-fingerprint.js";
+import { fields, pageWords } from "./internal/page-fingerprint.js";
 import { headerPage, type PageFetcher, pageMetadata, type PagePromise, pageResponse } from "./internal/response-page.js";
 
 export type PaginatedRequest = {
@@ -9,7 +8,7 @@ export type PaginatedRequest = {
 
 export interface IterOptions {
     pageSize?: number;
-    /** A finite limit permits truncation. Other walks must finish within MAX_WALK_PAGES. */
+    /** A limit up to MAX_WALK_PAGES permits truncation. */
     maxPages?: number;
     startPage?: number;
     onPage?: (info: { page: number; count: number }) => void;
@@ -78,21 +77,17 @@ export function mapPage<Page, Item>(
     response: PromiseLike<Page>,
     itemsOf: (data: Page) => readonly Item[],
 ): PromiseLike<readonly Item[]> {
-    const source: PagePromise<readonly Item[]> = {
+    const mapped: PagePromise<readonly Item[]> = {
         then: (resolve, reject) => response.then(itemsOf).then(resolve, reject),
         async withRawResponse() {
-            const result = await pageResponse(response);
-            return {
-                ...result,
-                data: itemsOf(result.data),
-                source: isRecord(result.data) ? result.data.page : result.source,
-            };
+            const { data, source = [], ...rest } = await pageResponse(response);
+            return { ...rest, source: [...source, fields(data).page], data: itemsOf(data) };
         },
     };
-    return source;
+    return mapped;
 }
 
-/** Maximum requests in one walk without a finite caller limit. */
+/** Maximum requests in one walk. */
 export const MAX_WALK_PAGES = 5_000;
 
 /** The first page that cannot be accepted, or the exhausted request budget. */
@@ -111,11 +106,11 @@ export class IncompletePagesError extends Error {
     readonly kind = "incomplete";
     get [INCOMPLETE](): boolean { return true; }
 
-    static override [Symbol.hasInstance](this: object, value: unknown): boolean {
-        const flags: Record<symbol, unknown> = isRecord(value) ? value : {};
+    static override [Symbol.hasInstance](this: object, value: unknown): boolean;
+    static override [Symbol.hasInstance](this: object, value: Record<symbol, unknown> | null | undefined): boolean {
         return super[Symbol.hasInstance](value) ||
-            (this === IncompletePagesError && flags[INCOMPLETE] === true) ||
-            (this === RepeatedPageError && flags[REPEATED] === true);
+            (this === IncompletePagesError && value?.[INCOMPLETE] === true) ||
+            (this === RepeatedPageError && value?.[REPEATED] === true);
     }
 
     override name = "IncompletePagesError";
@@ -157,23 +152,25 @@ export async function* iterPages<TRequest, TItem>(
     options: IterOptions = {},
 ): AsyncGenerator<PageEnvelope<TItem>, void, void> {
     const { pageSize = 50, startPage = 1, maxPages = Infinity } = options;
-    const limit = maxPages === Infinity ? MAX_WALK_PAGES : maxPages;
+    const limit = maxPages > MAX_WALK_PAGES ? MAX_WALK_PAGES : maxPages;
     positive("pageSize", pageSize, 200);
     positive("startPage", startPage);
-    positive("maxPages", limit);
-    const seen = new Map<string, number>();
+    if (maxPages !== Infinity) {
+        positive("maxPages", maxPages);
+        positive("final page", startPage - 1 + maxPages);
+    }
+    const seen = new Int32Array(limit * 4);
     let page = startPage;
-    if (maxPages !== Infinity) positive("final page", startPage - 1 + limit);
     for (; page - startPage < limit; page++) {
         positive("next page", page);
-        const { data, rawResponse, page: reported, source } = await pageResponse(
+        const { data, rawResponse, page: reported, source = [] } = await pageResponse(
             fetcher({ ...baseRequest, page, "page-size": pageSize } as TRequest),
         );
         const items = "items" in data ? data.items : data;
         const { partial, lastPageHeader } = pageMetadata(rawResponse);
         const headers = rawResponse?.headers;
         const count = items.length;
-        const received = [reported, source, data.page, headerPage(headers?.get("X-Page")), headerPage(headers?.get("X-Page-Number"))]
+        const received = [reported, ...source, data.page, headerPage(headers?.get("X-Page")), headerPage(headers?.get("X-Page-Number"))]
             .find(value => value !== undefined && value !== page);
         const hasNextPage = !(lastPageHeader ?? count !== pageSize);
         const skipped = received !== undefined || (hasNextPage && !count);
@@ -182,18 +179,21 @@ export async function* iterPages<TRequest, TItem>(
             kind: "skipped-page", page,
             ...typeof received === "number" && { requested: page, received },
         });
-        const identity = (seen.size || hasNextPage) && pageIdentity(items);
+        const identity = (page > startPage || hasNextPage) && pageWords(items);
         if (identity) {
-            const first = seen.get(identity);
-            if (first) throw new RepeatedPageError(page, count, "iterPages", first);
-            if (seen.size >= MAX_WALK_PAGES) seen.delete(seen.keys().next().value!);
-            seen.set(identity, page);
+            let offset = 0;
+            for (let first = startPage; first < page; first++, offset += 4) {
+                if (identity[0] === seen[offset] && identity.every((word, j) => word === seen[offset + j])) {
+                    throw new RepeatedPageError(page, count, undefined, first);
+                }
+            }
+            seen.set(identity, offset);
         }
         options.onPage?.({ page, count });
         yield { items, page, pageSize, hasNextPage };
         if (!hasNextPage) return;
     }
 
-    if (maxPages === Infinity) throw new IncompletePagesError({ kind: "page-limit", limit });
+    if (maxPages > limit) throw new IncompletePagesError({ kind: "page-limit", limit });
     options.onTruncated?.({ lastPage: page - 1, pageSize });
 }

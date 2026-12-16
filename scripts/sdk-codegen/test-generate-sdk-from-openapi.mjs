@@ -293,7 +293,9 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         assert.match(requestRuntime, /await response\.body\?\.cancel\(reason\)/);
         assert.match(requestRuntime, /template\.clone\(\)/);
         assert.match(requestRuntime, /reader\.cancel\(error\)/);
-        assert.match(requestRuntime, /bytes > limit\) throw new ResponseTooLargeError/);
+        assert.match(requestRuntime, /new TextDecoder\("utf-8", \{ fatal: true \}\)/);
+        assert.match(requestRuntime, /if \(bytes > limit\) break;/);
+        assert.match(requestRuntime, /throw markBodyError\(response, new ResponseTooLargeError\(limit, response\.status\)\)/);
         assert.match(requestRuntime, /isClockifyRateLimitBody\(JSON\.parse\(await readResponse\(response\.clone\(\), signal\)\)\)/);
         assert.doesNotMatch(requestRuntime, /response\.text\(\)|copy\.json\(\)/);
         assert.match(requestRuntime, /validateMaxRetries\(/);

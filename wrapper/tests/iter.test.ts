@@ -752,6 +752,17 @@ describe("readPage and mapPage", () => {
         });
     });
 
+    it("checks a numbered array before nested selectors can replace its position", async () => {
+        const data = Object.assign([1], { page: 2 });
+        const selected = () => mapPage(Promise.resolve(data), rows => rows.slice());
+        const nested = () => mapPage(mapPage(selected(), rows => Object.assign(rows.slice(), { page: 1 })), rows => rows.slice());
+        for (const fetcher of [selected, nested]) {
+            await expect(iterPages(fetcher, {}, { startPage: 1 }).next()).rejects.toMatchObject({
+                reason: { kind: "skipped-page", requested: 1, received: 2 },
+            });
+        }
+    });
+
     it("accepts matching numbers on a mapped page and ignores row-level page fields", async () => {
         const rows = [{ id: "one", page: 5 }];
         const fetcher = () => mapPage(withHeaders({ page: 2, rows }, {
@@ -940,18 +951,23 @@ describe("page integrity", () => {
         expect(pageFingerprint(ids('{"x":1}'))).not.toBe(pageFingerprint([{ x: 1 }]));
     });
 
-    it("evicts only the oldest identity on long walks with a large caller limit", async () => {
+    it("keeps distinct IDs with equal endpoint hashes separate", async () => {
+        const left = ids(String.fromCharCode(189, 1, 63));
+        const right = ids(String.fromCharCode(189, 65475, 61693));
+        expect(pageIdentity(left)).not.toBe(pageIdentity(right));
+        expect(pageFingerprint(left)).not.toBe(pageFingerprint(right));
+        const { items, failure } = await walk([left, right, left], 1);
+        expect(items).toEqual([...left, ...right]);
+        expect(failure).toMatchObject({ reason: { kind: "repeated-page", firstSeenAt: 1, page: 3 } });
+    });
+
+    it("fails before evicting the oldest identity even with a larger finite limit", async () => {
         let calls = 0;
-        const fetcher = async () => {
-            calls++;
-            if (calls === MAX_WALK_PAGES + 2) return ids("1");
-            if (calls === MAX_WALK_PAGES + 3) return ids("3");
-            return ids(String(calls));
-        };
+        const fetcher = async () => ids(String(++calls === MAX_WALK_PAGES + 2 ? 1 : calls));
         await expect(collect(iterAll(fetcher, {}, { pageSize: 1, maxPages: 1_000_000 }))).rejects.toMatchObject({
-            reason: { kind: "repeated-page", firstSeenAt: 3, page: MAX_WALK_PAGES + 3 },
+            reason: { kind: "page-limit", limit: MAX_WALK_PAGES },
         });
-        expect(calls).toBe(MAX_WALK_PAGES + 3);
+        expect(calls).toBe(MAX_WALK_PAGES);
     });
 
     it("omits empty and anonymous identities and includes anonymous row positions in mixed pages", () => {
@@ -961,7 +977,9 @@ describe("page integrity", () => {
         expect(pageIdentity([{ id: "", approvalRequest: { id: "a" } }])).toBe(pageIdentity(ids("a")));
         expect(pageIdentity([{ id: 42, approvalRequest: { id: "a" } }])).toBe(pageIdentity(ids("a")));
         expect(pageIdentity([{ id: "a", approvalRequest: { id: "b" } }])).toBe(pageIdentity(ids("a")));
-        expect(pageIdentity(ids("a".repeat(100_000)))!.length).toBe(pageIdentity(ids("a"))!.length);
+        for (const identify of [pageIdentity, pageFingerprint]) {
+            expect(identify(ids("a".repeat(100_000)))!.length).toBe(identify(ids("a"))!.length);
+        }
     });
 
     it("finishes normally when the last allowed request proves the end", async () => {
@@ -971,13 +989,14 @@ describe("page integrity", () => {
         expect(count).toBe(MAX_WALK_PAGES);
     });
 
-    it("allows an explicit finite bound beyond the default guard", async () => {
+    it("applies the walk limit to anonymous pages without reporting caller truncation", async () => {
         const onTruncated = vi.fn();
         const maxPages = MAX_WALK_PAGES + 1;
         const fetcher = async () => [0];
-        const pages = await collect(iterPages(fetcher, {}, { startPage: 3, pageSize: 1, maxPages, onTruncated }));
-        expect(pages).toHaveLength(maxPages);
-        expect(onTruncated).toHaveBeenCalledExactlyOnceWith({ lastPage: maxPages + 2, pageSize: 1 });
+        await expect(collect(iterPages(fetcher, {}, { startPage: 3, pageSize: 1, maxPages, onTruncated }))).rejects.toMatchObject({
+            reason: { kind: "page-limit", limit: MAX_WALK_PAGES },
+        });
+        expect(onTruncated).not.toHaveBeenCalled();
     });
 });
 

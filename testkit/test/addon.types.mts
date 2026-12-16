@@ -13,7 +13,7 @@ const faults: readonly EmulatorFault[] = [
     { kind: "skip-page", remaining: 1 },
 ];
 const options: EmulateAddonOptions = {
-    manifest: { key: "example" }, faults, region: "eu", workspaceId: "test", seed: { tags: [{ name: "North" }] },
+    manifest: { key: "example" }, faults, dispatchTimeoutMs: 500, region: "eu", workspaceId: "test", seed: { tags: [{ name: "North" }] },
     handler: async request => new Response(request.method),
 };
 const local: AddonEmulator = emulateAddon({ ...options, manifest: {
@@ -23,6 +23,7 @@ const local: AddonEmulator = emulateAddon({ ...options, manifest: {
 } });
 const transport: typeof globalThis.fetch = local.fetch;
 const pem: string = local.publicKeyPem;
+const jwks: string = local.jwksUrl;
 const calls: Promise<Response>[] = [
     local.sendLifecycle("INSTALLED"), local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" }),
     local.sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "feature", name: "Flag", value: false }] }),
@@ -30,4 +31,4 @@ const calls: Promise<Response>[] = [
     local.sendWebhook("NEW_TAG", { name: "Billing" }, { idempotencyKey: "same" }), local.sendLifecycle("DELETED"),
 ];
 createClockifyEmulator({ faults }).inject({ kind: "before-write", remaining: 1 });
-void [transport, pem, calls];
+void [transport, pem, jwks, calls];

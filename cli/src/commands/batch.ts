@@ -83,7 +83,8 @@ function described({ index, id, operation }: Row) {
 
 async function loadSdk() {
     const operations = await import("@apet97/clockify115-sdk/operations");
-    return { ...operations, ...(await import("@apet97/clockify115-sdk/errors")) };
+    const { entityId } = await import("@apet97/clockify115-sdk/operation-receipt");
+    return { ...operations, entityId, ...(await import("@apet97/clockify115-sdk/errors")) };
 }
 
 interface Control {
@@ -101,12 +102,13 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
         try {
             const options = { maxRetries: 0, abortSignal: quit.signal };
             const data = await responseData(row.operation, await sdk.callOperation(client, row.operation.name, row.input, options));
+            if (row.operation.expectsId && !sdk.entityId(data)) throw new Error("The created record has no ID.");
             if (Buffer.isBuffer(data)) return { ...described(row), outcome: "failed" as Outcome, error: IS_A_FILE, code: "error" };
             return { ...described(row), outcome: "ok" as Outcome, data: data ?? null };
         } catch (err) {
             const promoted = sdk.promoteApiError(err);
             if (promoted instanceof sdk.RateLimitError &&
-                (row.operation.effect === "read" || sdk.isClockifyRateLimitBody(promoted.body))) {
+                (row.operation.effect === "read" || sdk.classifyWriteOutcome(promoted) === "definitely-failed")) {
                 const wait = promoted.retryAfterMs ?? 1000 * 2 ** waits;
                 if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) {
                     await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined);

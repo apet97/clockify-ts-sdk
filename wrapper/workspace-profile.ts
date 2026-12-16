@@ -47,10 +47,9 @@ function defaultCurrency({ currencies, hourlyRate, costRate }: ClockifyApi.Works
         ["hourly-rate", hourlyRate?.currency],
         ["cost-rate", costRate?.currency],
     ] as const;
-    for (const [source, value] of candidates) {
-        if (hasText(value)) return { kind: "known", value, source };
-    }
-    return { kind: "unknown" };
+    const selected = candidates.find(([, value]) => value != null);
+    if (!selected || !hasText(selected[1])) return { kind: "unknown" };
+    return { kind: "known", value: selected[1], source: selected[0] };
 }
 
 /** Read both complete records. A missing identity or required user preference fails the read. */

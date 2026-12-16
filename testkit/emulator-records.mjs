@@ -13,12 +13,14 @@ import { draftInvoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { prepareField } from "./emulator-fields.mjs";
 
+const maxPageSize = 200;
+const defaultPageSize = 50;
+const timerSchemaDefault = 10;
+const maxZoneOffsetMs = 14 * 3_600_000;
 const stamp = (instant) => new Date(instant).toISOString().replace(/\.\d{3}Z$/, "Z");
 const only = (body, fields) => Object.keys(body).every((key) => fields.includes(key));
 const find = (rows, id) => rows.find((row) => row.id === id);
 
-// A filter never turns a missing field into a non-match. The OpenAPI
-// substring filters do not specify case folding, so decline ambiguous rows.
 function matching(rows, field, needle, exact = false) {
     if (needle === undefined) return rows;
     const compare = (text, term) => exact ? text === term : text.includes(term);
@@ -73,11 +75,9 @@ function listedUsers(rows, query, page, workspaceId) {
         }
         selected.push(user);
     }
-    // The default order is ascending email. A partial or masked address
-    // cannot place a user on a specific page.
     if (selected.every(user => typeof user.email === "string" && user.email !== "redacted")) {
         selected.sort((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
-    } else if (selected.length > Number(query["page-size"] ?? 50)) return;
+    } else if (selected.length > Number(query["page-size"] ?? defaultPageSize)) return;
     return page(selected);
 }
 
@@ -87,12 +87,8 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     const projects = table === "projects";
     const id = params.taskId ?? params.projectId ?? params.tagId ?? params.clientId ?? params.groupId;
     const withDuration = (row) => ({ ...row, duration: projectDuration(row.id, view.totals("projects")) });
-    // The member-status-off controls hid duration on the member's project
-    // GET, list and create and on individual task GET, create and update.
-    // Keep the underlying totals intact for future reads.
     const statusSetting = ctx.workspace.workspaceSettings.onlyAdminsSeeProjectStatus;
     const hidden = role === "member" && statusSetting === true;
-    // Permission can match without this flag. A duration projection cannot.
     const missingStatus = role === "member" && (projects || tasks) && typeof statusSetting !== "boolean";
     const present = (row) => {
         const visible = projects ? projectRateView(row, ctx) : row;
@@ -106,11 +102,9 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
             rows = rows.map((row) => present(withDuration(row)));
             if (rows.some(row => !row)) return;
         }
-        // An untimed task shows PT0S on create and detail, but null in lists.
-        // Keep the stored value intact for a later GET.
         if (tasks) rows = rows.filter((task) => task.projectId === params.projectId)
             .map((task) => task.duration === "PT0S" ? { ...task, duration: null } : task);
-        if ((missingStatus || (hidden && tasks)) && rows.length) return; // The measured hidden task list was empty.
+        if ((missingStatus || (hidden && tasks)) && rows.length) return;
         rows = listed(rows, query);
         if (!rows) return;
         if (table === "groups" && query.includeTeamManagers !== "true") {
@@ -126,8 +120,6 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
     if (projects && current && !present(current)) return;
     if (verb === "delete" && current) {
-        // A permission result does not establish what becomes of children
-        // after deletion. Neither erase them nor leave a broken reference.
         if (projects && state.tasks.some(task => task.projectId === id)) return;
         if (projects || tasks) {
             const field = projects ? "projectId" : "taskId";
@@ -159,7 +151,6 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         record.projectId = params.projectId;
         record.status = body.status ?? current?.status ?? "ACTIVE";
         record.duration ??= "PT0S";
-        // The task controls inherit the last verified project rate flag.
         record.billable ??= find(state.projects, params.projectId)?.billable;
     } else if (table === "groups") {
         record.workspaceId = workspaceId;
@@ -172,8 +163,6 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
             record.public = visibility;
             if (!current) record.memberships = [{ userId, membershipStatus: "ACTIVE" }];
             record.template ??= false;
-            // Permission may ignore the workspace default while the POST
-            // response depends on it. A replacement PUT has its own behavior.
             record.billable = body.billable ?? (current ? false : measuredProjectBillable(
                 role, body.isPublic, ctx.workspace.workspaceSettings.defaultBillableProjects, ctx.recordedSettings));
             if (record.billable === undefined) return;
@@ -194,8 +183,6 @@ function sharedReport({ verb, params, body, page }, { state, userId, workspaceId
     if (verb === "list") {
         if (!reports.every(privateSummary)) return;
         const own = reports.filter((row) => row.userId === userId);
-        // The sparse list returned empty arrays. The detailed writes
-        // returned null for those same two unassigned audiences.
         const items = page(own.map(({ id, name, type, isPublic }) => ({
             id, name, type, isPublic, visibleToUsers: [], visibleToUserGroups: [],
         })));
@@ -230,8 +217,7 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
             (row.timeInterval.end !== null && !listInstant(row.timeInterval.end)))) return;
         const timers = visible.filter(row => row.timeInterval.end === null);
-        // The corrected description says 50, while the schema default is 10.
-        if (query["page-size"] === undefined && timers.length > 10) return;
+        if (query["page-size"] === undefined && timers.length > timerSchemaDefault) return;
         return page(timers);
     }
     if (verb === "listForUser") {
@@ -256,11 +242,9 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         if (query.start || query.end) {
             const lower = query.start ? Date.parse(query.start) : -Infinity;
             const upper = query.end ? Date.parse(query.end) : Infinity;
-            // The list endpoint may interpret Z as user wall time. Without
-            // UTC, only keep results independent of the offset (see entryListBounds).
             if (find(state.users, params.userId)?.settings?.timeZone !== "UTC" && rows.some(row => {
                 const start = Date.parse(row.timeInterval.start);
-                return Math.min(Math.abs(start - lower), Math.abs(start - upper)) <= 14 * 3600000;
+                return Math.min(Math.abs(start - lower), Math.abs(start - upper)) <= maxZoneOffsetMs;
             })) return;
             rows = rows.filter(row => lower <= Date.parse(row.timeInterval.start) && Date.parse(row.timeInterval.start) <= upper);
         }
@@ -268,9 +252,7 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         return page(rows);
     }
     if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id));
-    // The PATCH was accepted and both records survived. The follow-up
-    // reads did not expose the invoiced flag, so don't add one to the DTO.
-    if (verb === "markInvoiced") return null;
+    if (verb === "markInvoiced") return () => null;
     if (verb === "startTimer") {
         const [{ id: timeEntryId, ...input }] = body;
         const update = entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: [] }, entity }, ctx);
@@ -327,10 +309,8 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null, billable: measuredEntryBillable(source) ?? body.billable ?? false, type: "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
-        // The owner PUTs returned [] for omitted tags, other roles returned null.
         tagIds: body.tagIds ?? (verb === "update" && ctx.role === "owner" ? [] : null),
         timeInterval: { start, end, duration: end ? isoDuration(start, end) : null }, isLocked: entity.locked,
-        // The omission controls returned a field reference without a value.
         customFieldValues: body.customFields ?? (entity.requiredCustomField === undefined ? [] :
             state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
                 .map((f) => ({ customFieldId: f.id }))),
@@ -343,22 +323,20 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
     };
 }
 
-// Return a read projection, a synchronous commit function, or undefined
-// for an unsupported shape. Preparation never allocates an ID or mutates.
-export function prepareRequest(route, request, prediction, ctx, headers) {
+/** Prepare a read result or a commit without allocating IDs or changing state. Unsupported requests return undefined. */
+export function prepareRequest(route, request, prediction, ctx, headers, pageFault = "none") {
     const { params, action } = route;
     const [table, verb] = action.split(".");
     const { body = {}, query = {} } = request;
     const { state, hooks, workspace } = ctx;
-    // A plain read does not establish hydration, pagination of embedded
-    // collections or alternative duration formats.
     if (verb === "get" && ["projects", "tasks", "timeEntries", "clients", "tags"].includes(table) &&
         Object.keys(query).length) return;
     function page(rows, zeroBased = false) {
         const offset = Number(query.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
-        const size = Math.min(200, Number(query["page-size"] ?? query.pageSize ?? query.size ?? 50));
+        const size = Math.min(maxPageSize, Number(query["page-size"] ?? query.pageSize ?? query.size ?? defaultPageSize));
         if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) || size < 1) return;
-        const start = offset * size;
+        if (pageFault === "skip-page") return [];
+        const start = (pageFault === "repeat-page" ? offset - 1 : offset) * size;
         headers["Last-Page"] = String(start + size >= rows.length);
         return rows.slice(start, start + size);
     }
@@ -369,7 +347,7 @@ export function prepareRequest(route, request, prediction, ctx, headers) {
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
     if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
     if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
-    if (table === "reports") return report(input, ctx, headers, measuredReport(prediction.source));
+    if (table === "reports") return report(input, ctx, measuredReport(prediction.source));
     if (table === "sharedReports") return sharedReport(input, ctx);
     if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
     if (table === "scheduling") return assignment(input, ctx);

@@ -1484,7 +1484,7 @@ describe("createClockifyClient routing (ROUTE-002/P02-07)", () => {
 
     function dispatchedUrl(dispatch: ReturnType<typeof jsonDispatch>, callIndex = 0): string {
         const [input, init] = dispatch.mock.calls[callIndex] as Parameters<typeof fetch>;
-        return new Request(input, init).url;
+        return input instanceof Request ? input.url : new Request(input, init).url;
     }
 
     it("routes a regular operation to the approved region host", async () => {

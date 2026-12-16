@@ -6,7 +6,6 @@ import {
     type WebhookEventName,
     type WebhookEventOf,
     type WebhookPayloadTag,
-    type WebhookPayloadTimeEntry,
 } from "../webhook-events.js";
 
 const named = { id: "id", name: "name" };
@@ -49,14 +48,15 @@ const rate = {
     },
 };
 
+const fullEntry = { ...entry, isLocked: true, hourlyRate: null, costRate: 100, customFieldValues: [] };
 const examples = {
-    NEW_TIMER_STARTED: { ...entry, timeInterval: { start: dateRange.start, end: null, duration: null } },
+    NEW_TIMER_STARTED: { ...fullEntry, timeInterval: { start: dateRange.start, end: null, duration: null } },
     TIMER_STOPPED: entry,
     NEW_TIME_ENTRY: entry,
-    TIME_ENTRY_UPDATED: { ...entry, isLocked: true, hourlyRate: null, costRate: 100, customFieldValues: [] },
-    TIME_ENTRY_DELETED: entry,
-    TIME_ENTRY_RESTORED: entry,
-    TIME_ENTRY_SPLIT: entry,
+    TIME_ENTRY_UPDATED: fullEntry,
+    TIME_ENTRY_DELETED: fullEntry,
+    TIME_ENTRY_RESTORED: fullEntry,
+    TIME_ENTRY_SPLIT: fullEntry,
     NEW_PROJECT: project,
     PROJECT_UPDATED: { ...project, hourlyRate: { amount: 500, currency: "USD" } },
     PROJECT_DELETED: { id: "project" },
@@ -133,10 +133,28 @@ describe("webhook payload codecs", () => {
         const decode = (event: WebhookEventName) => decodeWebhookPayload(event, entry);
         const result = decode("NEW_TIME_ENTRY");
         if (result.ok && result.event === "NEW_TIME_ENTRY") {
-            expectTypeOf(result.payload).toEqualTypeOf<WebhookPayloadTimeEntry>();
+            expectTypeOf(result.payload).toEqualTypeOf<Omit<WebhookEventOf<"NEW_TIME_ENTRY">, "event">>();
             expect(result.payload).not.toHaveProperty("isLocked");
         }
     });
+
+    it.each(["NEW_APPROVAL_REQUEST", "APPROVAL_REQUEST_STATUS_UPDATED"] as const)("%s requires one consistent owner", event => {
+        const { ownerId, ...fields } = approval;
+        const owner = examples.NEW_APPROVAL_REQUEST.owner;
+        expect(decodeWebhookPayload(event, fields).ok).toBe(false);
+        expect(decodeWebhookPayload(event, { ...fields, owner }).ok).toBe(true);
+        expect(decodeWebhookPayload(event, { ...fields, ownerId }).ok).toBe(true);
+        expect(decodeWebhookPayload(event, { ...fields, owner, ownerId }).ok).toBe(true);
+        expect(decodeWebhookPayload(event, { ...fields, owner, ownerId: "other" }).ok).toBe(false);
+    });
+
+    it.each(["NEW_TIMER_STARTED", "TIME_ENTRY_UPDATED", "TIME_ENTRY_DELETED", "TIME_ENTRY_RESTORED", "TIME_ENTRY_SPLIT"] as const)(
+        "%s requires each field omitted by the sparse examples", event => {
+            for (const key of ["isLocked", "hourlyRate", "costRate", "customFieldValues"]) {
+                expect(decodeWebhookPayload(event, { ...fullEntry, [key]: undefined }).ok).toBe(false);
+            }
+        },
+    );
 
     it("requires payload fields to come from the delivery itself", () => {
         const inherited: unknown = Object.create(named);

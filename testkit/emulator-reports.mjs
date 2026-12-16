@@ -1,5 +1,3 @@
-// These are the one-minute controls from capability-core and capability-manager.
-// A permission answer alone cannot determine the shape or contents of a report.
 import { isDeepStrictEqual } from "node:util";
 import { actorMatches, activeRosterUser } from "./emulator-controls.mjs";
 
@@ -48,8 +46,7 @@ function totals({ hidden, amountShown }) {
     };
 }
 
-// Build-only. Attach a visibility marker to this exact compiled receipt, never
-// an ID, name, report response or general rule about a role's right to see rates.
+/** Record only visibility for the matching build receipt. Omit names, IDs and report contents. */
 export function reportControl(verb, row, settings) {
     if (row.case !== "probe" || row.status !== 200 || row.method !== "POST") return;
     const input = controlInput(verb, row.request.body, settings, row.role);
@@ -93,8 +90,6 @@ function fixture(input, { view, state, userId, role, workspaceId, workspace }) {
         entry.billable !== false || entry.type !== "REGULAR" || entry.isLocked !== false ||
         interval.duration !== "PT1M" || !utc(interval.start, minuteStart) || !utc(interval.end, minuteEnd) ||
         !["America/Los_Angeles", "Europe/Belgrade"].includes(interval.timeZone)) return;
-    // The visible monetary controls were all explicit zero USD rates. Never
-    // fill an absent rate from a user, project or workspace default.
     const masked = input.hidden && entry.hourlyRate == null && entry.hourlyRate === entry.costRate;
     if (!masked && (!zero(entry.hourlyRate) || !zero(entry.costRate))) return;
     const project = input.projectId && view.read("projects").find((p) => p.id === input.projectId);
@@ -118,7 +113,7 @@ function weeklyDays(start, includeTime, visible, all = false) {
     });
 }
 
-export function report({ verb, query, body }, ctx, headers, control) {
+export function report({ verb, query, body, page }, ctx, control) {
     if (!control || Object.keys(query).length) return;
     const input = controlInput(verb, body, ctx.workspace.workspaceSettings, ctx.role);
     if (!input || control !== (input.visible ? "visible" : "masked")) return;
@@ -134,7 +129,6 @@ export function report({ verb, query, body }, ctx, headers, control) {
         return { totals: [total], groupOne: [{ ...group, children: [child] }] };
     }
     if (verb === "detailed") {
-        headers["Last-Page"] = "true";
         const detail = {
             _id: entry.id, userId: user.id, description: entry.description,
             timeInterval: { start: minuteStart, end: minuteEnd, timeZone: entry.timeInterval.timeZone, duration: 60 },
@@ -142,10 +136,8 @@ export function report({ verb, query, body }, ctx, headers, control) {
             currency: "USD", type: "REGULAR", ...(tag ? { tags: [{ _id: tag.id, name: tag.name }] } : { tagIds: null }),
             ...(!hidden && { amount: 0, costAmount: 0, profitAmount: 0, costRate: 0, ...(amountShown !== "PROFIT" && { rate: 0 }) }),
         };
-        return { totals: [total], timeentries: [detail] };
+        return { totals: [total], timeentries: page([detail]) };
     }
-    // For a visible zero-rate measure the project child retained the
-    // minute, but both the parent and the top-level days reported zero.
     const group = { ...base, ...(visible && { amount: 0 }) };
     const child = { ...group, _id: entry.projectId, days: weeklyDays(start, true, visible), ...(project && { name: project.name }) };
     const parent = { ...group, _id: user.id, name: user.name, days: weeklyDays(start, hidden, visible), children: [child] };

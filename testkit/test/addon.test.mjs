@@ -6,6 +6,10 @@ import { Socket } from "node:net";
 import { json } from "node:stream/consumers";
 import test from "node:test";
 
+import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
+import { decodeWebhookPayload } from "@apet97/clockify115-sdk/webhook-codecs";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
+import { workspaceProfile } from "@apet97/clockify115-sdk/workspace-profile";
 import scopeMap from "../../spec/surface/addon-scopes.json" with { type: "json" };
 import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
@@ -250,11 +254,14 @@ test("an add-on receiver failure uses the emulator retry clock and preserves the
     }));
     assert.equal(entry.status, 201);
     const saved = await entry.json();
-    assert.deepEqual(calls, [saved]);
+    assert.equal(saved.tagIds, null);
+    const delivered = { ...saved, tagIds: [], hourlyRate: null, costRate: null };
+    assert.deepEqual(calls, [delivered]);
+    assert.ok(decodeWebhookPayload("NEW_TIME_ENTRY", calls[0]).ok);
     assert.equal(local.events[0].status, "RETRYING");
     await local.advance(25);
     assert.equal(local.events[0].status, "SUCCEEDED");
-    assert.deepEqual(calls, [saved, saved]);
+    assert.deepEqual(calls, [delivered, delivered]);
 });
 
 test("deleting an installation cancels its retry and preserves independent workspace deliveries", async () => {
@@ -452,6 +459,12 @@ test("the loopback listener shares authentication, commits, delivery and a real 
     assert.equal(installed.path, "/local/install");
     checkCredential(local, installed.body.authToken);
     claims(local, installed.headers["x-addon-lifecycle-token"]);
+    assert.equal(local.jwksUrl, new URL("/.well-known/jwks.json", api).href);
+    const { keys } = await (await fetch(local.jwksUrl)).json();
+    assert.deepEqual(await (await local.fetch(local.jwksUrl)).json(), { keys });
+    assert.equal(keys.length, 1);
+    assert.equal(keys[0].d, undefined);
+    const publicKey = createPublicKey({ key: keys[0], format: "jwk" });
     const headers = auth(installed.body.authToken);
     const tags = api + root(local) + "/tags";
     const invalid = await fetch(tags, { headers: auth("wrong") });
@@ -466,6 +479,9 @@ test("the loopback listener shares authentication, commits, delivery and a real 
     assert.equal(calls[1].path, "/local/tag");
     assert.equal(calls[1].headers["clockify-signature"], installed.body.webhooks[0].authToken);
     assert.deepEqual(calls[1].body, local.state.tags.at(-1));
+    const [header, payload, signature] = calls[1].headers["clockify-webhook-signature"].split(".");
+    assert.ok(verify("RSA-SHA256", Buffer.from(header + "." + payload), publicKey, Buffer.from(signature, "base64url")));
+    assert.ok(decodeWebhookPayload("NEW_TAG", calls[1].body).ok);
     assert.equal((await (await call(local, "/tags")).json()).at(-1).name, "Saved");
     await assert.rejects(local.sendWebhook("NEW_TAG", {}, { path: "/redirect" }), /manifest webhook/);
     const redirect = emulateAddon({ addonUrl, manifest: { key, lifecycle: [{ type: "INSTALLED", path: "/redirect" }] } });
@@ -489,4 +505,244 @@ test("invalid or unbounded controls and non-loopback destinations fail before di
     }
     assert.throws(() => emulateAddon({ manifest, region: "unknown" }), /region/);
     assert.throws(() => emulateAddon({ manifest, tokenTtlSeconds: Infinity }), RangeError);
+});
+
+test("workspaceProfile reads the seeded user preferences without requesting memberships", async () => {
+    const { local } = capture();
+    const client = createClockifyClient({ baseUrl: local.backendUrl, fetch: local.fetch, maxRetries: 0,
+        getAuthHeaders: () => auth(local.authToken) });
+    const profile = await workspaceProfile(client, local.workspaceId);
+    assert.equal(profile.timeZone, "UTC");
+    assert.equal(profile.timeFormat, "HOUR24");
+    assert.equal(profile.dateFormat, "YYYY-MM-DD");
+    assert.deepEqual(profile.weekStart, { value: "MONDAY", source: "user" });
+    assert.deepEqual(profile.locale, { value: "en", source: "user" });
+    const get = suffix => local.fetch(local.backendUrl + "/user?include-memberships=" + suffix, { headers: auth(local.authToken) });
+    assert.deepEqual((await (await get("true")).json()).memberships, local.state.users[0].memberships);
+    assert.equal((await (await get("false")).json()).memberships, undefined);
+    for (const invalid of ["", "yes", "true&include-memberships=false", "true&other=1"]) {
+        assert.equal((await get(invalid)).status, 501);
+    }
+});
+
+test("a delayed settings or status response cannot restore deleted subscriptions", async () => {
+    for (const [type, data] of [["SETTINGS_UPDATED", { settings: [] }], ["STATUS_CHANGED", { status: "ACTIVE" }]]) {
+        const delayed = Promise.withResolvers();
+        const local = emulateAddon({ manifest, handler(request) {
+            return new URL(request.url).pathname === "/addon/uninstall" ? new Response() : delayed.promise;
+        } });
+        const pending = local.sendLifecycle(type, data);
+        assert.ok((await local.sendLifecycle("DELETED")).ok);
+        delayed.resolve(new Response());
+        assert.ok((await pending).ok);
+        assert.equal((await local.fetch(root(local) + "/tags", write({ name: "After deletion" }))).status, 201);
+        assert.deepEqual(local.events, []);
+    }
+});
+
+test("an unresponsive handler times out and late and immediate automatic response bodies are released", async () => {
+    for (const dispatchTimeoutMs of [0, 30_001, Infinity]) {
+        assert.throws(() => emulateAddon({ manifest, dispatchTimeoutMs }), RangeError);
+    }
+    const late = Promise.withResolvers();
+    const signals = [];
+    let cancelled = 0;
+    const response = () => new Response(new globalThis.ReadableStream({ cancel() { cancelled++; } }));
+    const local = emulateAddon({ manifest, dispatchTimeoutMs: 20, webhookRetryMs: [1], handler(request) {
+        signals.push(request.signal);
+        return signals.length === 1 ? late.promise : response();
+    } });
+    const created = await call(local, "/tags", write({ name: "Dispatch deadline" }));
+    assert.equal(created.status, 201);
+    assert.equal(signals[0].aborted, true);
+    assert.equal(local.events[0].status, "RETRYING");
+    late.resolve(response());
+    await local.advance(1);
+    assert.equal(local.events[0].status, "SUCCEEDED");
+    assert.equal(cancelled, 2);
+    const delayed = emulateAddon({ manifest, dispatchTimeoutMs: 20, async handler(request) {
+        await once(request.signal, "abort");
+        return response();
+    } });
+    await assert.rejects(delayed.sendLifecycle("INSTALLED"), { name: "TimeoutError" });
+    assert.equal(cancelled, 3);
+});
+
+test("manifests support exactly the SDK event names and sign dispatch for all 51", async () => {
+    for (const event of ["unknown", "new_tag", "toString", ["NEW_TAG"]]) {
+        assert.throws(() => emulateAddon({ manifest: { key, webhooks: [{ event, path: "/" }] } }), /webhook event/);
+    }
+    const maxWebhooks = 20;
+    assert.equal(CLOCKIFY_WEBHOOK_EVENT_NAMES.length, 51);
+    for (let start = 0; start < CLOCKIFY_WEBHOOK_EVENT_NAMES.length; start += maxWebhooks) {
+        const webhooks = CLOCKIFY_WEBHOOK_EVENT_NAMES.slice(start, start + maxWebhooks).map(event => ({ event, path: "/" }));
+        const { local, requests } = capture({ manifest: { key, webhooks } });
+        for (const { event } of webhooks) {
+            await local.sendWebhook(event, { event });
+            const request = requests.at(-1);
+            claims(local, request.headers.get("clockify-webhook-signature"));
+            assert.equal(request.headers.get("clockify-webhook-event-type"), event);
+            assert.deepEqual(await request.json(), { event });
+        }
+    }
+});
+
+const minute = { start: "2026-12-01T10:00:00Z", end: "2026-12-01T10:01:00Z", description: "Review" };
+
+test("before-write faults apply to the paired invoiced PATCH and page faults retain report envelopes", async () => {
+    const userId = "owner";
+    const sharedReports = ["first", "second"].map(id =>
+        ({ id, userId, name: id, type: "SUMMARY", isPublic: false, visibleToUsers: null, visibleToUserGroups: null }));
+    const local = createClockifyEmulator({ userId, seed: { sharedReports } });
+    const entries = root(local) + "/time-entries";
+    const timeEntryIds = [];
+    for (const description of ["first", "second"]) {
+        const created = await local.fetch(entries, write({ ...minute, description }));
+        assert.equal(created.status, 201);
+        timeEntryIds.push((await created.json()).id);
+    }
+    const mark = () => local.fetch(entries + "/invoiced", write({ invoiced: false, timeEntryIds }, "PATCH"));
+    local.inject({ kind: "before-write", operation: "timeEntries.markInvoiced", remaining: 1 });
+    assert.equal((await mark()).status, 503);
+    assert.equal((await mark()).status, 200);
+    const read = async page => {
+        const result = await local.fetch(root(local) + "/shared-reports?pageSize=1&page=" + page);
+        assert.equal(result.status, 200);
+        return { last: result.headers.get("last-page"), ...await result.json() };
+    };
+    local.inject({ kind: "skip-page", operation: "sharedReports.list", page: 1, remaining: 1 });
+    assert.deepEqual(await read(1), { count: 2, reports: [], last: "false" });
+    const first = await read(1);
+    assert.equal(first.reports[0].id, "first");
+    local.inject({ kind: "repeat-page", operation: "sharedReports.list", page: 2, remaining: 1 });
+    assert.deepEqual(await read(2), first);
+    assert.equal((await read(2)).reports[0].id, "second");
+});
+
+function subscribed(events, scopes) {
+    const webhooks = events.map(event => ({ event, path: "/" }));
+    const { local, requests } = capture({ manifest: { key, scopes, webhooks }, rateLimit: false });
+    async function commit(path, init, ...expected) {
+        const result = await call(local, path, init);
+        assert.ok(result.ok, init.method + " " + path + " returned " + result.status);
+        assert.deepEqual(requests.map(req => req.headers.get("clockify-webhook-event-type")), expected);
+        const payloads = [];
+        for (const [index, event] of expected.entries()) {
+            const request = requests[index];
+            claims(local, request.headers.get("clockify-webhook-signature"));
+            const payload = await request.json();
+            assert.ok(decodeWebhookPayload(event, payload).ok, event + " " + JSON.stringify(payload));
+            payloads.push(payload);
+        }
+        requests.length = 0;
+        return payloads;
+    }
+    return { local, commit };
+}
+
+test("signed entry and timer deliveries preserve committed fields through deletion", async () => {
+    const { local, commit } = subscribed([
+        "NEW_TIME_ENTRY", "TIME_ENTRY_UPDATED", "TIME_ENTRY_DELETED", "NEW_TIMER_STARTED", "TIMER_STOPPED",
+    ], ["TIME_ENTRY_WRITE"]);
+    const [created] = await commit("/time-entries", write(minute), "NEW_TIME_ENTRY");
+    assert.deepEqual(created.tagIds, []);
+    const path = "/time-entries/" + created.id;
+    const [updated] = await commit(path, write({ ...minute, billable: false, description: "Edit" }, "PUT"), "TIME_ENTRY_UPDATED");
+    const [deleted] = await commit(path, { method: "DELETE" }, "TIME_ENTRY_DELETED");
+    assert.deepEqual(deleted, updated);
+    assert.equal(deleted.description, "Edit");
+    const [started] = await commit("/time-entries", write({ start: minute.start, description: "Timer" }), "NEW_TIMER_STARTED");
+    assert.equal(started.timeInterval.end, null);
+    const [stopped] = await commit("/user/" + local.userId + "/time-entries", write({ end: minute.end }, "PATCH"), "TIMER_STOPPED");
+    assert.equal(stopped.id, started.id);
+    assert.equal(stopped.timeInterval.end, minute.end);
+});
+
+test("project and member rate events identify the modified rates and effective instant", async () => {
+    const { local, commit } = subscribed(["PROJECT_UPDATED", "BILLABLE_RATE_UPDATED", "COST_RATE_UPDATED"], ["PROJECT_WRITE"]);
+    const id = local.fixtures.projects.public.id;
+    const project = "/projects/" + id;
+    const member = project + "/users/" + local.userId;
+    const since = "2026-12-01T00:00:00Z";
+    const [, hourly, cost] = await commit(project, write({ hourlyRate: { amount: 9000 }, costRate: { amount: 2500 } }, "PUT"),
+        "PROJECT_UPDATED", "BILLABLE_RATE_UPDATED", "COST_RATE_UPDATED");
+    assert.equal(hourly.amount, 9000);
+    assert.equal(cost.amount, 2500);
+    assert.equal(cost.currency.code, "USD");
+    assert.equal(cost.modifiedEntity.targetId, id);
+    await commit(member + "/cost-rate", write({ amount: 2400 }, "PUT"), "COST_RATE_UPDATED");
+    const [changed] = await commit(member + "/hourly-rate", write({ amount: 7500, since }, "PUT"), "BILLABLE_RATE_UPDATED");
+    assert.equal(changed.since, since);
+    assert.equal(changed.modifiedEntity.userId, local.userId);
+    assert.equal(changed.modifiedEntity.costRate.amount, 2400);
+    assert.equal(changed.modifiedEntity.hourlyRate.amount, 7500);
+});
+
+test("expense, assignment and invoice events use the stored record even for empty and partial HTTP replies", async () => {
+    const { local, commit } = subscribed(["EXPENSE_CREATED", "EXPENSE_UPDATED", "EXPENSE_DELETED",
+        "ASSIGNMENT_CREATED", "ASSIGNMENT_UPDATED", "ASSIGNMENT_DELETED", "NEW_INVOICE", "INVOICE_UPDATED"],
+    ["PROJECT_WRITE", "EXPENSE_WRITE", "SCHEDULING_WRITE", "INVOICE_WRITE"]);
+    const expense = (method, notes) => {
+        const body = new globalThis.FormData();
+        const fields = { amount: 1, billable: false, userId: local.userId, categoryId: local.state.expenseCategories[0].id,
+            date: "2026-12-16T11:50:00Z", notes };
+        for (const [key, value] of Object.entries(fields)) body.append(key, value);
+        if (method === "PUT") body.append("changeFields", "NOTES");
+        return { method, body };
+    };
+    const [created] = await commit("/expenses", expense("POST", "Bus"), "EXPENSE_CREATED");
+    const path = "/expenses/" + created.id;
+    const [updated] = await commit(path, expense("PUT", "Train"), "EXPENSE_UPDATED");
+    const [deleted] = await commit(path, { method: "DELETE" }, "EXPENSE_DELETED");
+    assert.equal(deleted.expenseId, created.id);
+    assert.equal(deleted.notes, "Train");
+    assert.deepEqual(deleted, updated);
+
+    const project = await (await call(local, "/projects", write({ name: "Ferry", isPublic: true }))).json();
+    const base = "/scheduling/assignments/recurring";
+    const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z", note: project.name };
+    const [draft] = await commit(base, write({ ...period, userId: local.userId, projectId: project.id,
+        recurringAssignment: { repeat: false, weeks: 1 }, hoursPerDay: 1 }), "ASSIGNMENT_CREATED");
+    const target = base + "/" + draft.assignmentId;
+    const [saved] = await commit(target, write({ ...period, seriesUpdateOption: "THIS_ONE", hoursPerDay: 2 }, "PATCH"), "ASSIGNMENT_UPDATED");
+    const [removed] = await commit(target + "?seriesUpdateOption=THIS_ONE", { method: "DELETE" }, "ASSIGNMENT_DELETED");
+    assert.deepEqual(removed, saved);
+    assert.equal(removed.hoursPerDay, 2);
+
+    const input = { clientId: local.state.clients[0].id, currency: "USD", number: "INV-01",
+        issuedDate: "2026-12-16T11:50:00Z", dueDate: "2026-12-23T12:00:00Z" };
+    const [invoice] = await commit("/invoices", write(input), "NEW_INVOICE");
+    assert.equal(invoice.number, input.number);
+    await commit("/invoices/" + invoice.id, write({ ...input, note: "Local review" }, "PUT"), "INVOICE_UPDATED");
+});
+
+test("each automatic named record and user delivery decodes as the event on its signature path", async () => {
+    const { local, commit } = subscribed([
+        "NEW_PROJECT", "PROJECT_UPDATED", "PROJECT_DELETED", "NEW_TASK", "TASK_UPDATED", "TASK_DELETED",
+        "NEW_CLIENT", "CLIENT_UPDATED", "CLIENT_DELETED", "NEW_TAG", "TAG_UPDATED", "TAG_DELETED",
+        "USER_GROUP_CREATED", "USER_GROUP_UPDATED", "USER_GROUP_DELETED", "USER_UPDATED",
+    ], ["PROJECT_WRITE", "TASK_WRITE", "CLIENT_WRITE", "TAG_WRITE", "GROUP_WRITE", "CUSTOM_FIELDS_WRITE", "USER_WRITE"]);
+    const name = "Transport";
+    for (const [resource, event, create, update] of [
+        ["/clients", "CLIENT", { name }, { name, archived: true }],
+        ["/tags", "TAG", { name }, { name: "Travel" }],
+        ["/user-groups", "USER_GROUP", { name }, { name: "Travel" }],
+        ["/projects/" + local.fixtures.projects.public.id + "/tasks", "TASK", { name }, { name, status: "DONE" }],
+        ["/projects", "PROJECT", { name, isPublic: true }, { name, isPublic: true, archived: true }],
+    ]) {
+        const [record] = await commit(resource, write(create), event === "USER_GROUP" ? "USER_GROUP_CREATED" : "NEW_" + event);
+        const path = resource + "/" + record.id;
+        await commit(path, write(update, "PUT"), event + "_UPDATED");
+        const [removed] = await commit(path, { method: "DELETE" }, event + "_DELETED");
+        assert.equal(removed.id, record.id);
+    }
+    const field = await (await local.fetch(root(local) + "/custom-fields", write({
+        name: "Region", type: "TXT", entityType: "USER", status: "VISIBLE", required: false, onlyAdminCanEdit: false,
+    }))).json();
+    const id = local.fixtures.otherUserId;
+    await commit("/users/" + id + "/custom-field/" + field.id + "/value", write({ value: "West" }, "PUT"), "USER_UPDATED");
+    const [user] = await commit("/member-profile/" + id, write({
+        userCustomFields: [{ customFieldId: field.id, value: "North" }],
+    }, "PATCH"), "USER_UPDATED");
+    assert.equal(user.id, id);
 });

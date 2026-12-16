@@ -1,4 +1,4 @@
-const SCOPE_REFUSAL = /^"?Addon with id \S+ does not have permission ([A-Z]+(?:_[A-Z]+)+)\."?$/;
+const SCOPE_REFUSAL = /^("?)Addon with id \S+ does not have permission (?<scope>[A-Z]+(?:_[A-Z]+)+)\.\1$/;
 const NOT_ACCESSIBLE = "API is not accessible.";
 const FINDINGS = { recorded: "scope", unreachable: "not-accessible", unverified: "inconclusive" };
 
@@ -13,8 +13,8 @@ function classify({ operation, withoutScopes }, cassette) {
     checkStatus(operation, "withoutScopes", withoutScopes);
     const { status, message } = withoutScopes;
     if (typeof message !== "string") throw Error(`${operation}: withoutScopes.message must be text`);
-    const scope = SCOPE_REFUSAL.exec(message)?.[1];
-    if (status === 401 && scope) return { status: "recorded", scope, cassette };
+    const scope = SCOPE_REFUSAL.exec(message)?.groups.scope;
+    if ((status === 401 || status === 403) && scope) return { status: "recorded", scope, cassette };
     if (status === 401 && message === NOT_ACCESSIBLE) return { status: "unreachable", reason: message };
     if (status === 401 || status === 403 || status < 400)
         throw Error(`${operation}: cannot read the answer ${status} ${JSON.stringify(message)}`);
@@ -59,7 +59,7 @@ export function addonScopes({ operations, recording, cassette, documented = docu
         if (answers.has(answer.operation)) throw Error(`${answer.operation}: the recording has two answers`);
         if (answer.method !== operation.method || answer.path !== operation.path)
             throw Error(`${answer.operation}: recorded as ${answer.method} ${answer.path}, not ${operation.method} ${operation.path}`);
-        if (answer.service !== undefined && answer.service !== operation.service)
+        if (answer.service !== operation.service)
             throw Error(`${answer.operation}: recorded service ${answer.service} differs from ${operation.service}`);
         answers.set(answer.operation, readAnswer(answer, cassette));
     }

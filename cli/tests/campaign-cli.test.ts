@@ -632,9 +632,28 @@ describe("CLI-28 raw HTTP failure whose body cannot be read", () => {
         expect(JSON.parse(out[1]!)).not.toHaveProperty("bodyError");
     });
 
-    it("reports a refused write as refused", async () => {
-        expect(await run(["--json", "api", "POST", "/sample", "--body", "{}"], { fetch: interrupted(403) })).toBe(1);
-        expect(JSON.parse(err[0]!)).toMatchObject({ status: 403, stage: "dispatched_rejected", replaySafe: true });
+    it.each([400, 403, 429])("does not infer refusal from an interrupted HTTP %i", async (status) => {
+        expect(await run(["--json", "api", "POST", "/sample", "--body", "{}"], { fetch: interrupted(status) })).toBe(1);
+        expect(JSON.parse(err[0]!)).toMatchObject({ status, stage: "dispatched_unknown", retryable: false, replaySafe: false });
+    });
+
+    it.each([65_536, 65_537])("uses at most 64 KiB of evidence for a %i byte 429", async (bytes) => {
+        const body = JSON.stringify({ message: "Too many requests!" }).padEnd(bytes);
+        const fetch = vi.fn(async () => new Response(body, { status: 429 }));
+        expect(await run(["--json", "api", "POST", "/sample", "--include-headers"], { fetch })).toBe(1);
+        expect(JSON.parse(out[0]!)).toMatchObject({ status: 429, replaySafe: bytes === 65_536, retryable: bytes === 65_536 });
+        expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    it("cancels a raw success after 32 MiB", async () => {
+        const cancel = vi.fn();
+        const fetch = async () => new Response(new ReadableStream({
+            start(stream) { stream.enqueue(new Uint8Array(32 * 1024 * 1024 + 1)); },
+            cancel,
+        }));
+        expect(await run(["--json", "api", "GET", "/sample"], { fetch })).toBe(1);
+        expect(cancel).toHaveBeenCalledOnce();
+        expect(JSON.parse(err[0]!).error).toContain("33554432");
     });
 
     it("still fails on a success whose body cannot be read", async () => {

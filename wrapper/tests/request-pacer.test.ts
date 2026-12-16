@@ -158,6 +158,55 @@ describe("createRequestPacer", () => {
         expect(starts).toEqual([150, 250, 350]);
     });
 
+    it("defers a reentrant request after onWait throws", async () => {
+        const clock = manualClock();
+        const starts: number[] = [];
+        const reason = new Error("onWait");
+        const nested: Promise<Response>[] = [];
+        const pacer = createRequestPacer({
+            requestsPerSecond: 10, fetch: upstream(starts),
+            onWait() {
+                if (!nested.length) {
+                    nested.push(pacer.fetch(URL_A));
+                    throw reason;
+                }
+            },
+        });
+        await expect(pacer.fetch(URL_A)).rejects.toBe(reason);
+        expect(starts).toEqual([]);
+        expect(pacer.stats().waiting).toBe(1);
+        await clock.runNext();
+        await Promise.all(nested);
+        expect(starts).toEqual([0]);
+    });
+
+    it("aborts during onWait before counting or sending a request", async () => {
+        const controller = new AbortController();
+        const starts: number[] = [];
+        const pacer = createRequestPacer({
+            requestsPerSecond: 10, fetch: upstream(starts), onWait() { controller.abort("stopped"); },
+        });
+        await expect(pacer.fetch(URL_A, { signal: controller.signal })).rejects.toBe("stopped");
+        expect(pacer.stats()).toMatchObject({ started: 0, waiting: 0 });
+        expect(starts).toEqual([]);
+    });
+
+    it("rejects a full queue without disturbing the waiting requests", async () => {
+        vi.useFakeTimers({ now: 0 });
+        const capacity = 5_000;
+        const starts: number[] = [];
+        const pacer = createRequestPacer({ requestsPerSecond: 10, fetch: upstream(starts) });
+        await pacer.fetch(URL_A);
+        const controllers = Array.from({ length: capacity }, () => new AbortController());
+        const pending = Promise.allSettled(controllers.map(({ signal }) => pacer.fetch(URL_A, { signal })));
+        await expect(pacer.fetch(URL_A)).rejects.toThrow("Pacer queue full");
+        expect(pacer.stats().waiting).toBe(capacity);
+        for (const controller of controllers) controller.abort();
+        await pending;
+        expect(pacer.stats().waiting).toBe(0);
+        expect(starts).toEqual([0]);
+    });
+
     it("rejects a throwing onWait with its original reason and releases the unused slot", async () => {
         vi.useFakeTimers({ now: 0 });
         const starts: number[] = [];

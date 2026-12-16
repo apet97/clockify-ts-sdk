@@ -12,7 +12,7 @@ interface PageResponse<T> {
     data: T;
     rawResponse?: { headers: HeadersLike; status?: number };
     page?: unknown;
-    source?: unknown;
+    source?: unknown[];
 }
 
 export interface PagePromise<T> extends PromiseLike<T> {
@@ -27,9 +27,10 @@ export async function pageResponse<T>(response: PagePromise<T>): Promise<PageRes
 /** A successful reply can describe only part of a page or resource. */
 export function pageMetadata({ headers, status = 200 }: { headers?: HeadersLike; status?: number } = {}): { lastPageHeader?: boolean; partial?: true } {
     const marker = headers?.get("Last-Page")?.trim().toLowerCase();
-    const valid = marker === "true" || marker === "false";
+    const last = marker === "true";
+    const valid = last || marker === "false";
     return {
-        ...valid && { lastPageHeader: marker === "true" },
+        ...valid && { lastPageHeader: last },
         ...(status !== 200 || headers?.get("Content-Range") != null || (marker != null && !valid)) && { partial: true },
     };
 }

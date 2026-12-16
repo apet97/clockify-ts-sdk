@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parse } from "yaml";
+import { buildModel } from "./sdk-codegen/model.mjs";
 import { addonScopes } from "./lib/addon-scopes.mjs";
 import { exactOperationName } from "./lib/exact-operation-name.mjs";
 import { postReads, privileged, replacingUpdates } from "./lib/operation-policy.mjs";
@@ -108,6 +109,7 @@ function inputSchema(item, op, operationId) {
     return { input: schema, media: media[0] };
 }
 
+const creates = new Set(buildModel(document).operations.filter((op) => op.expectsId).map((op) => op.operationId));
 const operations = [];
 for (const [path, item] of Object.entries(document.paths))
     for (const [verb, op] of Object.entries(item)) {
@@ -145,6 +147,7 @@ for (const [path, item] of Object.entries(document.paths))
             description: line(description),
             deprecated,
             effect,
+            expectsId: creates.has(operationId) || undefined,
             destructiveHint: twin?.destructiveHint || undefined,
             openWorldHint: twin?.annotations.openWorldHint || undefined,
             replacedBy: replacingUpdates[operationId],

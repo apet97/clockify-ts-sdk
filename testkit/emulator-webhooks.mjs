@@ -11,6 +11,10 @@ const keysOnly = (value, keys) => Object.keys(value).every((key) => keys.include
 const integer = (value, low, high) => typeof value === "string" && /^\d+$/.test(value) &&
     Number(value) >= low && Number(value) <= high;
 
+export function releaseDelivery(response) {
+    if (response instanceof Response && !response.body?.locked) void response.body?.cancel().catch(() => {});
+}
+
 function exactUtcInstant(value) {
     if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return false;
     const time = Date.parse(value);
@@ -124,8 +128,8 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         active++;
         try {
             const response = await send(id);
-            if (response instanceof Response) statusCode = response.status;
-            else statusCode = 0;
+            statusCode = response instanceof Response ? response.status : 0;
+            releaseDelivery(response);
         } catch {
             statusCode = 0;
         } finally {

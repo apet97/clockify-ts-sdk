@@ -8,7 +8,7 @@ const cassette = "recording.json";
 const operations = [{ name: "tags.list", method: "GET", path: "/tags", service: "regular" }];
 const refusal = '"Addon with id <id> does not have permission TAG_READ."';
 const answer = (status, message, finding, other = {}) => ({
-    operation: "tags.list", method: "GET", path: "/tags", withoutScopes: { status, message }, finding, ...other,
+    operation: "tags.list", method: "GET", path: "/tags", service: "regular", withoutScopes: { status, message }, finding, ...other,
 });
 const scoped = answer(401, refusal, { kind: "scope", scope: "TAG_READ" });
 const closed = answer(401, "API is not accessible.", { kind: "not-accessible" });
@@ -17,6 +17,7 @@ const derive = (answers, options = {}) => addonScopes({ operations, recording: {
 
 for (const [name, row, expected] of [
     ["a refusal that names a scope", scoped, { status: "recorded", scope: "TAG_READ", cassette }],
+    ["a 403 that names a scope", answer(403, refusal, scoped.finding), { status: "recorded", scope: "TAG_READ", cassette }],
     ["a refusal without quotes", answer(401, refusal.slice(1, -1), scoped.finding), { status: "recorded", scope: "TAG_READ", cassette }],
     ["a closed endpoint", closed, { status: "unreachable", reason: "API is not accessible." }],
     ["an answer that says nothing about scopes", undecided, { status: "unverified" }],
@@ -31,16 +32,18 @@ for (const [name, answers, message] of [
     ["another path", [{ ...scoped, path: "/tag" }], "tags.list: recorded as GET /tag, not GET /tags"],
     ["a 401 in other words", [answer(401, "Not today", { kind: "inconclusive" })], 'tags.list: cannot read the answer 401 "Not today"'],
     ["a scope name in other letters", [answer(401, refusal.replace("TAG_READ", "tag read"), scoped.finding)], /^tags\.list: cannot read the answer 401/],
-    ["a 403", [answer(403, refusal, scoped.finding)], /^tags\.list: cannot read the answer 403/],
+    ["an ambiguous 403", [answer(403, "Forbidden", scoped.finding)], /^tags\.list: cannot read the answer 403/],
+    ["an incomplete quoted refusal", [answer(403, refusal.slice(0, -1), scoped.finding)], /^tags\.list: cannot read the answer 403/],
     ["a success without a scope", [answer(200, "", { kind: "inconclusive" })], 'tags.list: cannot read the answer 200 ""'],
     ["a finding for another scope", [{ ...scoped, finding: { kind: "scope", scope: "TAG_WRITE" } }], /^tags\.list: the recorded finding .* does not agree/],
     ["a finding of another kind", [{ ...undecided, finding: closed.finding }], /^tags\.list: the recorded finding .* does not agree/],
 ])
     test(`refuses ${name}`, () => assert.throws(() => derive(answers), { message }));
 
-test("the recorded service must match the catalog when supplied", () => {
-    assert.equal(derive([{ ...scoped, service: "regular" }]).get("tags.list").scope, "TAG_READ");
-    assert.throws(() => derive([{ ...scoped, service: "reports" }]), /recorded service reports differs from regular/);
+test("requires a recorded service and rejects a routing change for the same operation, method and path", () => {
+    assert.throws(() => derive([{ ...scoped, service: undefined }]), /recorded service undefined differs from regular/);
+    const moved = [{ ...operations[0], service: "reports" }];
+    assert.throws(() => derive([scoped], { operations: moved }), /recorded service regular differs from reports/);
 });
 
 const granted = { token: "reads", status: 200, code: "" };
@@ -101,7 +104,7 @@ test("the committed rows are the committed recording", () => {
     for (const row of surface.operations) assert.ok(["regular", "reports", "audit"].includes(row.service), row.operation);
     const kinds = { recorded: "scope", unreachable: "not-accessible", unverified: "inconclusive" };
     assert.deepEqual(
-        surface.operations.map(({ operation, method, path, addonScope: { status, scope } }) => [operation, method, path, kinds[status], scope]).sort(),
-        recording.answers.map(({ operation, method, path, finding: { kind, scope } }) => [operation, method, path, kind, scope]).sort(),
+        surface.operations.map(({ operation, service, method, path, addonScope: { status, scope } }) => [operation, service, method, path, kinds[status], scope]).sort(),
+        recording.answers.map(({ operation, service, method, path, finding: { kind, scope } }) => [operation, service, method, path, kind, scope]).sort(),
     );
 });

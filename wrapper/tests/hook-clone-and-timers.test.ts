@@ -124,7 +124,12 @@ it.each(["a URL", "a Request"])("client.fetch() of %s carries init extensions th
 it("client.fetch() of a Request with queryParams sends what it prepared, whatever init says", async () => {
     const controller = new AbortController();
     let sent: Request | undefined;
-    await client({ fetch: async (input) => { sent = input as Request; return new Response("{}"); } }).fetch(
+    await client({ fetch: async (input) => {
+        if (!(input instanceof Request)) throw new Error("Expected a Request");
+        sent = input;
+        expect(await input.text()).toBe("from init");
+        return new Response("{}");
+    } }).fetch(
         new Request(`${environment}/v1/user`, { method: "POST", body: "from the request", redirect: "manual" }),
         { headers: { "X-Trace": "t" }, body: "from init", signal: new AbortController().signal },
         { queryParams: { page: 1 }, abortSignal: controller.signal },
@@ -132,7 +137,6 @@ it("client.fetch() of a Request with queryParams sends what it prepared, whateve
     expect(sent?.url).toBe(`${environment}/v1/user?page=1`);
     expect(sent?.headers.get("x-api-key")).toBe("k");
     expect(sent?.headers.get("x-trace")).toBe("t");
-    expect(await sent?.text()).toBe("from init");
     controller.abort();
     expect(sent?.signal.aborted).toBe(true);
 });

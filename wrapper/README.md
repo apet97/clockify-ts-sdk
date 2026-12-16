@@ -383,8 +383,8 @@ for await (const project of ws.iterProjects({})) {
 
 `iterAll(fetcher, baseRequest, options?)` follows `Last-Page`. Without a valid header,
 a full page triggers another request. `pageSize` defaults to 50 and `startPage` to 1.
-An omitted or infinite `maxPages` sets a 5,000-request safety limit (`MAX_WALK_PAGES`).
-If another page is needed, the walk throws `IncompletePagesError`. A finite `maxPages`
+Every walk has a 5,000-request safety limit (`MAX_WALK_PAGES`).
+If another page is needed, the walk throws `IncompletePagesError`. A `maxPages` of 5,000 or less
 permits truncation and calls `onTruncated` when more pages remain.
 
 `iterPages` checks reported positions and remembers at most 5,000 page fingerprints.
@@ -874,8 +874,9 @@ await client.tags.list({ workspaceId: "..." }, { maxRetries: 0 });
 For a 429, `isClockifyRateLimitBody` requires a JSON object whose own `message` is
 exactly `Too many requests!` or `Too many requests`. The transport requires complete,
 valid UTF-8 JSON within 64 KiB. An empty body or a proxy message such as
-`Rate exceeded` leaves the write uncertain. A receipt's `retryable` flag describes
-the error. Use `replaySafe` to check the write.
+`Rate exceeded` leaves the write uncertain. An empty 404 after
+`workspaces.addLimitedUsersWithInfo` can also mean the member was added.
+Read back the member before acting.
 
 Known Node connection failures such as `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`,
 `UND_ERR_CONNECT_TIMEOUT` and refused certificate codes can prove that nothing
@@ -884,8 +885,9 @@ uncertain. See [queue timeouts](#staying-under-the-rate-limit) for the pacer exc
 
 Save a unique marker before creating a record. `runWrite` from
 `@apet97/clockify115-sdk/write-outcome` calls the write function once and returns
-`created`, `refused` or `possibly-committed`. It expects a nonblank string `id`.
-Provide `extractId` for another shape or `extractId: false` for a write without an ID.
+`created`, `refused` or `possibly-committed`. A typed create that returns a new record
+requires a nonblank string `id`. For a custom promise, provide `extractId` for
+another shape or `extractId: false` for a write without an ID.
 
 ```typescript
 import { runWrite } from "@apet97/clockify115-sdk/write-outcome";
@@ -901,7 +903,9 @@ A search can report `found`, `absent` or `unreadable`. Only a complete search
 can establish absence. The SDK checks an empty search once more and never
 resends the write. `createClockifyLag` from `@apet97/clockify115-sdk/lag`
 provides bounded waits for delayed records and stale rates. Set `scale: 0`
-in tests to keep the reads and skip the waits.
+in tests to keep the reads and skip the waits. For a time entry from this run,
+pass `settlement: { kind: "current-run-time-entry", writtenAt, writeDeadlineMs }`.
+The first search waits twice the write deadline from the uncertain answer.
 
 ## Staying under the rate limit
 
@@ -942,6 +946,7 @@ How it behaves:
   call. So neither a timer that fires late on a busy event loop nor a busy turn between a request's
   slot and its call lets two start closer. Idle time is not saved up, so a pacer that sat idle does
   not release a burst.
+- The queue holds up to 5,000 requests. A full queue rejects the next request before dispatch.
 - Every attempt waits for a slot, the SDK's own retries included. The pacer never retries anything
   and does not change the retry settings.
 - After a 429 answer it halves its rate for `cooldownMs` (default 30000), then restores it. A
@@ -1095,8 +1100,8 @@ console.log(receipt.status, receipt.requestId, receipt.data);
 Errors still throw. Catch them and call `toOperationErrorReceipt()` for the
 matching error receipt with a stable `code`, `retryable` flag, and `recovery`
 hints. For a write, pass `{ write: true }` and decide on `replaySafe`.
-`retryable` describes the error alone: it stays `true` for a lost response
-whose write may already have applied.
+If a write may have applied, both `replaySafe` and `retryable` are false.
+Read the record back by its marker. A create receipt requires the created record's ID.
 
 ```typescript
 import { toOperationErrorReceipt } from "@apet97/clockify115-sdk";

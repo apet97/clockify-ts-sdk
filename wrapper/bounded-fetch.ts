@@ -1,6 +1,5 @@
-import { retryAfterDelayMs } from "./src/core/headers.js";
 import {
-    abortable, DEFAULT_MAX_RESPONSE_BYTES, discardBody, isReadOnlyMethod, MAX_TIMER_MS,
+    abortable, DEFAULT_MAX_RESPONSE_BYTES, discardBody, isReadOnlyMethod, markBodyError, MAX_TIMER_MS,
     READ_DEADLINE_MS, ResponseTooLargeError, WRITE_DEADLINE_MS,
 } from "./src/core/request.js";
 import { ClockifyApiTimeoutError } from "./src/errors/index.js";
@@ -15,12 +14,7 @@ export interface BoundedFetchOptions {
     readonly maxResponseBytes?: number;
 }
 
-/** Accepts up to nine digits of delay seconds or a future RFC 1123 HTTP date. */
-export function parseRetryAfterMs(value: string | null | undefined): number | undefined {
-    const token = value?.trim();
-    if (!token || (!/^\d{1,9}$/.test(token) && new Date(token).toUTCString() !== token)) return undefined;
-    return retryAfterDelayMs(token);
-}
+export { strictRetryAfterDelayMs as parseRetryAfterMs } from "./src/core/headers.js";
 
 function oversized(headers: Headers, limit: number): boolean {
     const encoding = headers.get("content-encoding")?.trim().toLowerCase();
@@ -48,22 +42,22 @@ export function boundedFetch(options: BoundedFetchOptions = {}): typeof fetch {
         const redirect = init?.redirect ?? request?.redirect ?? "follow";
         const controller = new AbortController();
         const signal = caller ? AbortSignal.any([caller, controller.signal]) : controller.signal;
-        let statusCode: number | undefined;
+        let bounded: Response | undefined;
         const timer = setTimeout(() => {
-            controller.abort(new ClockifyApiTimeoutError("Response deadline expired.", { statusCode }));
+            const error = new ClockifyApiTimeoutError("Response deadline expired.", { statusCode: bounded?.status });
+            controller.abort(bounded ? markBodyError(bounded, error) : error);
         }, deadlineMs ?? (read ? READ_DEADLINE_MS : WRITE_DEADLINE_MS));
 
         try {
             const response = await abortable(signal, () => send(input, {
-                ...init, signal, redirect: !read && redirect === "follow" ? "manual" : redirect,
+                ...init, method, signal, redirect: !read && redirect === "follow" ? "manual" : redirect,
             }), discardBody);
-            statusCode = response.status;
             if (signal.aborted) {
                 void discardBody(response);
                 signal.throwIfAborted();
             }
             if (method !== "HEAD" && oversized(response.headers, maxResponseBytes)) {
-                const error = new ResponseTooLargeError(maxResponseBytes, statusCode);
+                const error = new ResponseTooLargeError(maxResponseBytes, response.status);
                 void discardBody(response, error);
                 throw error;
             }
@@ -101,7 +95,7 @@ export function boundedFetch(options: BoundedFetchOptions = {}): typeof fetch {
                         }
                         received += chunk.value.byteLength;
                         if (received > maxResponseBytes) {
-                            controller.abort(new ResponseTooLargeError(maxResponseBytes, response.status));
+                            controller.abort(markBodyError(bounded!, new ResponseTooLargeError(maxResponseBytes, response.status)));
                             return;
                         }
                         stream.enqueue(chunk.value);
@@ -113,7 +107,7 @@ export function boundedFetch(options: BoundedFetchOptions = {}): typeof fetch {
                     controller.abort(reason);
                 },
             });
-            const bounded = new Response(body, response);
+            bounded = new Response(body, response);
             return Object.defineProperties(bounded, {
                 url: { value: response.url },
                 redirected: { value: response.redirected },

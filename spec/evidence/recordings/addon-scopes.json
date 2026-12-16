@@ -3,11 +3,13 @@
   "environment": "developer",
   "recordedAt": "2026-12-16T03:41:47.411Z",
   "producer": "addon-lab/scope-probe",
+  "serviceSource": "Matched by operation, method and path to spec/surface/addon-scopes.json at 6388edb048f4723e31ae1358e6ee5f77e2b71795.",
   "answers": [
     {
       "operation": "files.uploadImage",
       "method": "POST",
       "path": "/file/image",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -27,6 +29,7 @@
       "operation": "sharedReports.view",
       "method": "GET",
       "path": "/shared-reports/{sharedReportId}",
+      "service": "reports",
       "withoutScopes": {
         "status": 404,
         "code": "404",
@@ -40,6 +43,7 @@
       "operation": "users.getCurrentUser",
       "method": "GET",
       "path": "/user",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -59,6 +63,7 @@
       "operation": "workspaces.list",
       "method": "GET",
       "path": "/workspaces",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -72,6 +77,7 @@
       "operation": "workspaces.create",
       "method": "POST",
       "path": "/workspaces",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -85,6 +91,7 @@
       "operation": "workspaces.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -104,6 +111,7 @@
       "operation": "webhooks.listForAddon",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/addons/{addonId}/webhooks",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -117,6 +125,7 @@
       "operation": "approvals.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/approval-requests",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -136,6 +145,7 @@
       "operation": "approvals.submit",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -155,6 +165,7 @@
       "operation": "approvals.resubmit",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -174,6 +185,7 @@
       "operation": "approvals.submitForUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -193,6 +205,7 @@
       "operation": "approvals.resubmitForUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -212,6 +225,7 @@
       "operation": "approvals.submitForUserWithType",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -231,6 +245,7 @@
       "operation": "approvals.submitWithType",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -250,6 +265,7 @@
       "operation": "approvals.updateStatus",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -269,6 +285,7 @@
       "operation": "auditLogReport.search",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/audit-log",
+      "service": "audit",
       "withoutScopes": {
         "status": 405,
         "code": "",
@@ -282,6 +299,7 @@
       "operation": "clients.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -301,6 +319,7 @@
       "operation": "clients.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/clients",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -320,6 +339,7 @@
       "operation": "clients.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -339,6 +359,7 @@
       "operation": "clients.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -358,6 +379,7 @@
       "operation": "clients.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -377,6 +399,7 @@
       "operation": "workspaces.updateCostRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/cost-rate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -391,6 +414,7 @@
       "operation": "customFields.listForWorkspace",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/custom-fields",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -410,6 +434,7 @@
       "operation": "customFields.createForWorkspace",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/custom-fields",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -423,6 +448,7 @@
       "operation": "customFields.updateForWorkspace",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -442,6 +468,7 @@
       "operation": "customFields.deleteForWorkspace",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -455,6 +482,7 @@
       "operation": "entityChangesExperimental.listCreated",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/entities/created",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -468,6 +496,7 @@
       "operation": "entityChangesExperimental.listDeleted",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/entities/deleted",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -481,6 +510,7 @@
       "operation": "entityChangesExperimental.listUpdated",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/entities/updated",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -494,6 +524,7 @@
       "operation": "expenses.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/expenses",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -513,6 +544,7 @@
       "operation": "expenses.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/expenses",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -532,6 +564,7 @@
       "operation": "expenseCategories.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/expenses/categories",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -551,6 +584,7 @@
       "operation": "expenseCategories.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/expenses/categories",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -570,6 +604,7 @@
       "operation": "expenseCategories.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -589,6 +624,7 @@
       "operation": "expenseCategories.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -608,6 +644,7 @@
       "operation": "expenseCategories.archive",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -627,6 +664,7 @@
       "operation": "expenses.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -646,6 +684,7 @@
       "operation": "expenses.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -665,6 +704,7 @@
       "operation": "expenses.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -684,6 +724,7 @@
       "operation": "expenses.downloadReceipt",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -703,6 +744,7 @@
       "operation": "holidays.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/holidays",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -722,6 +764,7 @@
       "operation": "holidays.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/holidays",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -741,6 +784,7 @@
       "operation": "holidays.listInPeriod",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/holidays/in-period",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -760,6 +804,7 @@
       "operation": "holidays.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -779,6 +824,7 @@
       "operation": "holidays.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -798,6 +844,7 @@
       "operation": "workspaces.updateBillableRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/hourly-rate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -812,6 +859,7 @@
       "operation": "invoices.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -831,6 +879,7 @@
       "operation": "invoices.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -850,6 +899,7 @@
       "operation": "invoices.filter",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/info",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -869,6 +919,7 @@
       "operation": "invoiceSettings.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices/settings",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -888,6 +939,7 @@
       "operation": "invoiceSettings.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/invoices/settings",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -907,6 +959,7 @@
       "operation": "invoices.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -926,6 +979,7 @@
       "operation": "invoices.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -945,6 +999,7 @@
       "operation": "invoices.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -964,6 +1019,7 @@
       "operation": "invoices.duplicate",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -983,6 +1039,7 @@
       "operation": "invoices.export",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1002,6 +1059,7 @@
       "operation": "invoiceItems.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1021,6 +1079,7 @@
       "operation": "invoiceItems.import",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1040,6 +1099,7 @@
       "operation": "invoiceItems.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1059,6 +1119,7 @@
       "operation": "invoicePayments.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1078,6 +1139,7 @@
       "operation": "invoicePayments.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1097,6 +1159,7 @@
       "operation": "invoicePayments.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1116,6 +1179,7 @@
       "operation": "invoices.updateStatus",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1135,6 +1199,7 @@
       "operation": "workspaces.addLimitedUsersWithInfo",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/limited-users",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1148,6 +1213,7 @@
       "operation": "memberProfiles.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1167,6 +1233,7 @@
       "operation": "memberProfiles.update",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1181,6 +1248,7 @@
       "operation": "projects.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1200,6 +1268,7 @@
       "operation": "projects.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/projects",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1219,6 +1288,7 @@
       "operation": "projects.createFromTemplate",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/projects/from-template",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1238,6 +1308,7 @@
       "operation": "projects.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1257,6 +1328,7 @@
       "operation": "projects.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1276,6 +1348,7 @@
       "operation": "projects.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1295,6 +1368,7 @@
       "operation": "customFields.listForProject",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1314,6 +1388,7 @@
       "operation": "customFields.updateForProject",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1333,6 +1408,7 @@
       "operation": "customFields.removeFromProject",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1352,6 +1428,7 @@
       "operation": "projects.updateEstimate",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1371,6 +1448,7 @@
       "operation": "projects.setMembers",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1390,6 +1468,7 @@
       "operation": "projects.updateMemberships",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1409,6 +1488,7 @@
       "operation": "tasks.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1428,6 +1508,7 @@
       "operation": "tasks.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1447,6 +1528,7 @@
       "operation": "tasks.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1466,6 +1548,7 @@
       "operation": "tasks.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1485,6 +1568,7 @@
       "operation": "tasks.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1504,6 +1588,7 @@
       "operation": "tasks.updateCostRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1523,6 +1608,7 @@
       "operation": "tasks.updateBillableRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1542,6 +1628,7 @@
       "operation": "projects.updateTemplate",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1561,6 +1648,7 @@
       "operation": "projects.updateUserCostRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1580,6 +1668,7 @@
       "operation": "projects.updateUserHourlyRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1599,6 +1688,7 @@
       "operation": "reports.attendance",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/attendance",
+      "service": "reports",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1618,6 +1708,7 @@
       "operation": "reports.detailed",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/detailed",
+      "service": "reports",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1637,6 +1728,7 @@
       "operation": "expenseReport.generateDetailedReportV1",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+      "service": "reports",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1656,6 +1748,7 @@
       "operation": "reports.summary",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/summary",
+      "service": "reports",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1675,6 +1768,7 @@
       "operation": "reports.weekly",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/weekly",
+      "service": "reports",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1694,6 +1788,7 @@
       "operation": "scheduling.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1713,6 +1808,7 @@
       "operation": "schedulingDeprecated.getProjectTotals",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1732,6 +1828,7 @@
       "operation": "scheduling.listPerProject",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1751,6 +1848,7 @@
       "operation": "scheduling.listOnProject",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1770,6 +1868,7 @@
       "operation": "scheduling.publish",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1784,6 +1883,7 @@
       "operation": "scheduling.createRecurring",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1803,6 +1903,7 @@
       "operation": "scheduling.updateRecurring",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1822,6 +1923,7 @@
       "operation": "scheduling.deleteRecurring",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1841,6 +1943,7 @@
       "operation": "scheduling.changeRecurringPeriod",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1860,6 +1963,7 @@
       "operation": "scheduling.getUsersCapacityFiltered",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1879,6 +1983,7 @@
       "operation": "scheduling.getUserCapacity",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1898,6 +2003,7 @@
       "operation": "scheduling.copy",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1917,6 +2023,7 @@
       "operation": "sharedReports.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/shared-reports",
+      "service": "reports",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1936,6 +2043,7 @@
       "operation": "sharedReports.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/shared-reports",
+      "service": "reports",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1955,6 +2063,7 @@
       "operation": "sharedReports.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "service": "reports",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1974,6 +2083,7 @@
       "operation": "sharedReports.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "service": "reports",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -1993,6 +2103,7 @@
       "operation": "tags.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/tags",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2012,6 +2123,7 @@
       "operation": "tags.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/tags",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2031,6 +2143,7 @@
       "operation": "tags.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2050,6 +2163,7 @@
       "operation": "tags.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2069,6 +2183,7 @@
       "operation": "tags.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2088,6 +2203,7 @@
       "operation": "templateDeprecated.getTemplates",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/templates",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2101,6 +2217,7 @@
       "operation": "templateDeprecated.createMany",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/templates",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2114,6 +2231,7 @@
       "operation": "templateDeprecated.getTemplate",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2127,6 +2245,7 @@
       "operation": "templateDeprecated.update",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 500,
         "code": "500",
@@ -2140,6 +2259,7 @@
       "operation": "templateDeprecated.delete1",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 500,
         "code": "500",
@@ -2153,6 +2273,7 @@
       "operation": "timeEntries.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-entries",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2172,6 +2293,7 @@
       "operation": "timeEntries.getMultipleTimeEntries",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2191,6 +2313,7 @@
       "operation": "timeEntries.markInvoiced",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2210,6 +2333,7 @@
       "operation": "timeEntries.listInProgress",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2229,6 +2353,7 @@
       "operation": "timeEntries.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2248,6 +2373,7 @@
       "operation": "timeEntries.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2267,6 +2393,7 @@
       "operation": "timeEntries.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2286,6 +2413,7 @@
       "operation": "balanceAssignment.createBalanceAssignment",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2299,6 +2427,7 @@
       "operation": "balanceAssignment.getBalanceAssignmentsForUserAndPolicy",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2318,6 +2447,7 @@
       "operation": "balanceAssignment.updateBalanceAssignment",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2331,6 +2461,7 @@
       "operation": "balanceAssignment.deleteBalanceAssignment",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2344,6 +2475,7 @@
       "operation": "balances.listForPolicy",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2363,6 +2495,7 @@
       "operation": "balances.update",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2382,6 +2515,7 @@
       "operation": "balances.getForUser",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2401,6 +2535,7 @@
       "operation": "timeOffPolicies.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/policies",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2420,6 +2555,7 @@
       "operation": "timeOffPolicies.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/policies",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2439,6 +2575,7 @@
       "operation": "timeOffPolicies.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2458,6 +2595,7 @@
       "operation": "timeOffPolicies.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2477,6 +2615,7 @@
       "operation": "timeOffPolicies.updateStatus",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2496,6 +2635,7 @@
       "operation": "timeOffPolicies.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2515,6 +2655,7 @@
       "operation": "timeOff.submit",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2534,6 +2675,7 @@
       "operation": "timeOff.changeTimeOffRequestStatus",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2553,6 +2695,7 @@
       "operation": "timeOff.withdraw",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2572,6 +2715,7 @@
       "operation": "timeOff.submitForUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2591,6 +2735,7 @@
       "operation": "timeOff.list",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/requests",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2610,6 +2755,7 @@
       "operation": "userGroups.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/user-groups",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2629,6 +2775,7 @@
       "operation": "userGroups.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user-groups",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2648,6 +2795,7 @@
       "operation": "userGroups.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2667,6 +2815,7 @@
       "operation": "userGroups.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2686,6 +2835,7 @@
       "operation": "userGroups.addMembers",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2705,6 +2855,7 @@
       "operation": "userGroups.removeMember",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2724,6 +2875,7 @@
       "operation": "timeEntries.listForUser",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2743,6 +2895,7 @@
       "operation": "timeEntries.createForUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2762,6 +2915,7 @@
       "operation": "timeEntries.startTimer",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2781,6 +2935,7 @@
       "operation": "timeEntries.updateForUser",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2800,6 +2955,7 @@
       "operation": "timeEntries.deleteMany",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2819,6 +2975,7 @@
       "operation": "timeEntries.duplicate",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2838,6 +2995,7 @@
       "operation": "users.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/users",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2857,6 +3015,7 @@
       "operation": "workspaces.addUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/users",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2871,6 +3030,7 @@
       "operation": "users.filterWorkspaceUsers",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/users/info",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2890,6 +3050,7 @@
       "operation": "workspaces.updateUserStatus",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/users/{userId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2904,6 +3065,7 @@
       "operation": "workspaceDeprecated.removeMember",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/users/{userId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2918,6 +3080,7 @@
       "operation": "workspaces.updateUserCostRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2932,6 +3095,7 @@
       "operation": "users.updateUserCustomFieldValue",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2946,6 +3110,7 @@
       "operation": "workspaces.updateUserHourlyRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2960,6 +3125,7 @@
       "operation": "users.findUserTeamManagers",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2979,6 +3145,7 @@
       "operation": "users.giveRole",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -2993,6 +3160,7 @@
       "operation": "users.removeRole",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -3007,6 +3175,7 @@
       "operation": "webhooks.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/webhooks",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -3020,6 +3189,7 @@
       "operation": "webhooks.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/webhooks",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -3033,6 +3203,7 @@
       "operation": "webhooks.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -3046,6 +3217,7 @@
       "operation": "webhooks.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -3059,6 +3231,7 @@
       "operation": "webhooks.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -3072,6 +3245,7 @@
       "operation": "webhooks.searchLogs",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",
@@ -3085,6 +3259,7 @@
       "operation": "webhooks.getWebhookEventStatusesWithLatestLog",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "service": "regular",
       "withoutScopes": {
         "status": 400,
         "code": "501",
@@ -3098,6 +3273,7 @@
       "operation": "webhooks.updateToken",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/token",
+      "service": "regular",
       "withoutScopes": {
         "status": 401,
         "code": "401",

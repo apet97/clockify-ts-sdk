@@ -213,7 +213,7 @@ describe("composedFetch redirect classification edge contracts", () => {
         expect(error.status).toBe(302);
         expect(error.location).toBe(location);
         expect(error.message).toBe(
-            'composedFetch: refusing to follow HTTP 302 redirect to "https://evil.example/steal" — auth headers are not re-sent across redirects; every Clockify endpoint answers with a direct 2xx/4xx.',
+            'composedFetch: refusing to follow HTTP 302 redirect to "https://evil.example/steal"',
         );
     });
 
@@ -228,7 +228,7 @@ describe("composedFetch redirect classification edge contracts", () => {
 
         expect(error.location).toBe(location);
         expect(error.message).toBe(
-            'composedFetch: refusing to follow HTTP 302 redirect to "https://sso.example.test/cb?…" — auth headers are not re-sent across redirects; every Clockify endpoint answers with a direct 2xx/4xx.',
+            'composedFetch: refusing to follow HTTP 302 redirect to "https://sso.example.test/cb?…"',
         );
     });
 
@@ -258,7 +258,7 @@ describe("composedFetch redirect classification edge contracts", () => {
 
         expect(error.location).toBeUndefined();
         expect(error.message).toBe(
-            "composedFetch: refusing to follow HTTP 302 redirect — auth headers are not re-sent across redirects; every Clockify endpoint answers with a direct 2xx/4xx.",
+            "composedFetch: refusing to follow HTTP 302 redirect",
         );
     });
 

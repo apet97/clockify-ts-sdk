@@ -21,7 +21,8 @@ export const WEBHOOK_PAYLOAD_EVIDENCE = Object.freeze(
     Object.fromEntries(CLOCKIFY_WEBHOOK_EVENT_NAMES.map((event) => [event, fixtures[event] ?? "unverified"])) as Record<WebhookEventName, PayloadEvidence>,
 );
 
-type Payload<Name extends WebhookEventName> = Omit<WebhookEventOf<Name>, "event">;
+type WithoutEvent<T> = T extends unknown ? Omit<T, "event"> : never;
+type Payload<Name extends WebhookEventName> = WithoutEvent<WebhookEventOf<Name>>;
 type Guard<T> = (value: unknown) => value is T;
 type Fields<T> = { [K in keyof T]-?: Guard<T[K]> };
 
@@ -72,15 +73,21 @@ const task = {
     ...named, projectId: maybeText, status: maybeText, billable: maybeBool, estimate: maybeText, assigneeIds: optional(strings),
 };
 const dateRange = shape({ start: text, end: text });
-const timeEntry = shape<Payload<"NEW_TIME_ENTRY">>({
+const customFieldValues = list(shape({
+    customFieldId: text, value: (value): value is unknown => value !== undefined, timeEntryId: maybeText, sourceType: maybeText,
+}));
+const entryFields = {
     id: text, description: text, tagIds: strings, userId: text, billable: bool, taskId: nullableText,
-    projectId: nullableText, workspaceId: text, isLocked: maybeBool, hourlyRate: optional(nullable(number)),
-    costRate: optional(nullable(number)), timeInterval: shape({ start: text, end: nullableText, duration: nullableText }),
-    customFieldValues: optional(list(shape({
-        customFieldId: text, value: (value): value is unknown => value !== undefined, timeEntryId: maybeText, sourceType: maybeText,
-    }))),
+    projectId: nullableText, workspaceId: text, timeInterval: shape({ start: text, end: nullableText, duration: nullableText }),
     project: optional(shape(project)), task: optional(shape(task)), tags: optional(list(shape(tag))),
     user: optional(shape({ ...named, email: maybeText, profilePicture: maybeText })),
+};
+const timeEntry = shape<Payload<"TIME_ENTRY_UPDATED">>({
+    ...entryFields, isLocked: bool, hourlyRate: nullable(number), costRate: nullable(number), customFieldValues,
+});
+const sparseEntry = shape<Payload<"NEW_TIME_ENTRY">>({
+    ...entryFields, isLocked: maybeBool, hourlyRate: optional(nullable(number)), costRate: optional(nullable(number)),
+    customFieldValues: optional(customFieldValues),
 });
 const projectPayload = shape<Payload<"NEW_PROJECT">>({
     ...project, hourlyRate: optional(shape({ amount: number, currency: text })),
@@ -101,11 +108,16 @@ const invoice = shape<Payload<"NEW_INVOICE">>({
 });
 const userFields = { id: text, email: text, name: text, profilePicture: maybeText, settings: optional(isRecord) };
 const user = shape<Payload<"USER_UPDATED">>(userFields);
-const approval = shape<Payload<"NEW_APPROVAL_REQUEST">>({
+const approvalFields = shape({
     id: text, workspaceId: text, dateRange, ownerId: maybeText,
     owner: optional(shape({ userId: text, userName: text, timezone: text, startOfWeek: text })),
     status: shape({ state: text, updatedBy: text, updatedByUserName: maybeText, updatedAt: text, note: text }),
 });
+function approval(value: unknown): value is Payload<"NEW_APPROVAL_REQUEST"> {
+    if (!approvalFields(value)) return false;
+    const { owner, ownerId } = value;
+    return owner ? ownerId === undefined || ownerId === owner.userId : ownerId !== undefined;
+}
 const member = { workspaceId: text, userId: text };
 const timeOff = shape<Payload<"TIME_OFF_REQUESTED">>({
     ...member, id: text, policyId: text, timeZone: text, halfDay: bool, timeOffPeriod: shape({ period: dateRange }),
@@ -133,8 +145,8 @@ const rate = shape<Payload<"COST_RATE_UPDATED">>({
 
 const codecs: { [Name in WebhookEventName]: Guard<Payload<Name>> } = {
     NEW_TIMER_STARTED: timeEntry,
-    TIMER_STOPPED: timeEntry,
-    NEW_TIME_ENTRY: timeEntry,
+    TIMER_STOPPED: sparseEntry,
+    NEW_TIME_ENTRY: sparseEntry,
     TIME_ENTRY_UPDATED: timeEntry,
     TIME_ENTRY_DELETED: timeEntry,
     TIME_ENTRY_RESTORED: timeEntry,

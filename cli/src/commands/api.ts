@@ -10,6 +10,10 @@ import { collect, parseIntArg, parseJson, parsePair, printScan, readTextInput, r
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
+const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
+const MAX_REFUSAL_BYTES = 64 * 1024;
+const BODY_DEADLINE_MS = 180_000;
+const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
 const CREDENTIAL_HEADERS = new Set(["x-api-key", "x-addon-token"]);
@@ -102,13 +106,12 @@ export const registerApiCommand: Registrar = (program, services) => {
 
             const request = client.fetch(path, requestInit(method, headers, body), queryParams(query));
             const response = method === "GET" ? await request : await dispatchedWrite(this, request);
-            if (isBinaryResponse(response)) {
-                if (!response.ok || binaryConflict) {
-                    await response.body?.cancel().catch(() => undefined);
-                    if (!response.ok) throw await rawApiError(response, undefined);
+            if (response.ok && isBinaryResponse(response)) {
+                if (binaryConflict) {
+                    void response.body?.cancel().catch(() => undefined);
                     throw Object.assign(new Error("Binary response: redirect or pipe stdout without JSON, NDJSON, or --include-headers."), { statusCode: response.status });
                 }
-                process.stdout.write(Buffer.from(await response.arrayBuffer()));
+                process.stdout.write(await readBytes(response));
                 return;
             }
             if (response.ok) {
@@ -274,9 +277,8 @@ async function fetchAllPages(
             [sizeName, String(pageSize)],
         ]);
         const response = await client.fetch(path, requestInit("GET", headers), paged);
-        if (isBinaryResponse(response)) {
-            await response.body?.cancel().catch(() => undefined);
-            if (!response.ok) throw await rawApiError(response, undefined, page);
+        if (response.ok && isBinaryResponse(response)) {
+            void response.body?.cancel().catch(() => undefined);
             throw Object.assign(new Error("--all expects JSON pages; pipe a binary response without --all."), { statusCode: response.status });
         }
         if (!response.ok) {
@@ -320,10 +322,12 @@ function parseLastPageHeader(value: string | null): boolean | undefined {
 
 async function rawApiError(response: Response, body: unknown, page?: number, cause?: Error) {
     const { ClockifyApiError } = await import("@apet97/clockify115-sdk");
+    const { headers, redirected, status, statusText, type, url } = response;
+    const rawResponse = { headers, redirected, status, statusText, type, url, [BODY_READ_FAILED]: cause !== undefined };
     return new ClockifyApiError({
         message: `HTTP ${response.status}${page === undefined ? "" : ` on page ${page}`}`,
         statusCode: response.status,
-        rawResponse: response,
+        rawResponse,
         body,
         ...(cause && { cause }),
     });
@@ -339,8 +343,39 @@ function isBinaryMediaType(value: string): boolean {
         !/(?:[+/](?:json|xml|javascript|x-www-form-urlencoded))$/.test(media));
 }
 
+async function readBytes(response: Response): Promise<Buffer> {
+    const reader = response.body?.getReader();
+    if (!reader) return Buffer.alloc(0);
+    const limit = response.status === 429 ? MAX_REFUSAL_BYTES : MAX_RESPONSE_BYTES;
+    const signal = AbortSignal.timeout(BODY_DEADLINE_MS);
+    const cancel = () => { void reader.cancel(signal.reason).catch(() => undefined); };
+    signal.addEventListener("abort", cancel, { once: true });
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+        for (let reads = 0; reads <= limit; reads++) {
+            const chunk = await reader.read();
+            signal.throwIfAborted();
+            if (chunk.done) return Buffer.concat(chunks, size);
+            const bytes: unknown = chunk.value;
+            if (!(bytes instanceof Uint8Array)) {
+                cancel();
+                throw new TypeError("Expected a response in bytes.");
+            }
+            size += bytes.byteLength;
+            if (size > limit) break;
+            if (bytes.byteLength) chunks.push(bytes);
+        }
+        cancel();
+        throw new RangeError(`The response exceeds ${limit} bytes.`);
+    } finally {
+        signal.removeEventListener("abort", cancel);
+        reader.releaseLock();
+    }
+}
+
 async function readResponseData(response: Response): Promise<unknown> {
-    const text = await response.text();
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(await readBytes(response));
     if (!text) {
         return null;
     }
@@ -353,7 +388,9 @@ async function readResponseData(response: Response): Promise<unknown> {
 
 async function readErrorData(response: Response): Promise<{ data: unknown; readError?: Error }> {
     try {
-        return { data: await readResponseData(response) };
+        if (!isBinaryResponse(response)) return { data: await readResponseData(response) };
+        await readBytes(response);
+        return { data: undefined };
     } catch (cause) {
         return { data: null, readError: cause instanceof Error ? cause : new Error(String(cause)) };
     }

@@ -14,6 +14,7 @@ async function bundle(module) {
     const result = await build({
         absWorkingDir: directory, entryPoints: [module + ".mjs"], platform: "node", target: "node22",
         bundle: true, format: "esm", write: false, charset: "utf8",
+        alias: { "@apet97/clockify115-sdk/webhook-events": "../wrapper/webhook-events.ts" },
         external: module === "index" ? ["./emulator.mjs", "./mock-clockify-server.mjs", "./scenarios.mjs", "./cassettes.mjs"] :
             ["./scenarios.mjs", "./entry-shapes.mjs", "./fixtures.mjs"],
         plugins: [{

@@ -29,7 +29,7 @@ const WRITTEN_KEYS = ["written", "bytes"];
 const OPERATION_KEYS = Object.keys({
     name: true, operationId: true, method: true, path: true, service: true, server: true, tags: true, summary: true, description: true,
     deprecated: true, effect: true, destructiveHint: true, openWorldHint: true, replacedBy: true, mcp: true, cli: true, media: true,
-    responseMedia: true, returnsSigningToken: true, addonScope: true, input: true,
+    responseMedia: true, returnsSigningToken: true, expectsId: true, addonScope: true, input: true,
 } satisfies Record<keyof Operation, true>);
 
 export async function requireOperation(reference: string): Promise<Operation> {

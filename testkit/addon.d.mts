@@ -19,6 +19,8 @@ export interface EmulateAddonOptions<M extends AddonManifest = AddonManifest> ex
     /** Only an explicit HTTP loopback URL enables network dispatch. */
     readonly addonUrl?: string | URL;
     readonly handler?: (request: Request) => Response | Promise<Response>;
+    /** Maximum time for each add-on dispatch, in milliseconds. Defaults to 30000. */
+    readonly dispatchTimeoutMs?: number;
     readonly addonId?: string;
     readonly region?: AddonRegion;
     readonly developer?: boolean;
@@ -49,6 +51,8 @@ export interface WebhookOptions {
 export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     readonly addonId: string;
     readonly publicKeyPem: string;
+    /** Use with the emulator fetch, or with HTTP after listen(). */
+    readonly jwksUrl: string;
     readonly authToken: string;
     readonly url: string;
     readonly backendUrl: string;

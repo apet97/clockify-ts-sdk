@@ -1,4 +1,4 @@
-import { classifyClockifyError, classifyWriteOutcome, type ClockifyErrorCode } from "./errors.js";
+import { ClockifyResponseDecodeError, classifyClockifyError, classifyWriteOutcome, type ClockifyErrorCode } from "./errors.js";
 import { getRateLimit, type RateLimitSnapshot } from "./rate-limit.js";
 import {
     withResponse,
@@ -36,6 +36,7 @@ export type ClockifyOperationResult<T> =
 
 export interface OperationReceiptOptions<T> {
     action: string;
+    expectsId?: true;
     changed?: boolean | ((result: WithResponseResult<T>) => boolean | undefined);
     warnings?: string[];
     next?: string[];
@@ -49,6 +50,11 @@ export async function toOperationReceipt<T>(
     options: OperationReceiptOptions<T>,
 ): Promise<ClockifyOperationReceipt<T>> {
     const response = await withResponse(promise);
+    if ((options.expectsId || response.response.expectsId) && !entityId(response.data)) {
+        throw new ClockifyResponseDecodeError({
+            message: "The created record has no ID.", statusCode: response.status, rawResponse: response.response,
+        });
+    }
     const changed =
         typeof options.changed === "function" ? options.changed(response) : options.changed;
     const rateLimit = getRateLimit(response.headers);
@@ -92,17 +98,17 @@ export function toOperationErrorReceipt(
         code: classification?.code ?? "unknown",
         message: classification?.message ?? fallback,
         status: classification?.statusCode,
-        retryable: classification?.retryable ?? false,
+        retryable: replaySafe !== false && classification?.retryable === true,
         ...(replaySafe !== undefined && { replaySafe }),
         recovery: replaySafe === false ? [READ_BACK_RECOVERY, ...recovery] : suggested,
     };
 }
 
-/** Returns the record's string ID, if present. */
+/** Returns the record's nonblank string ID, if present. */
 export function entityId(value: unknown): string | undefined {
     if (value && typeof value === "object" && "id" in value) {
         const id = value.id;
-        return typeof id === "string" ? id : undefined;
+        return typeof id === "string" && id.trim() ? id : undefined;
     }
     return undefined;
 }

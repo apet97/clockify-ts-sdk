@@ -130,7 +130,10 @@ Save a unique marker before you create a record. A response can be lost after Cl
 | `refused` | Clockify refused the write or the SDK established that the request never left. | Check the reason. A `not-sent` result has status code 0. |
 | `possibly-committed` | Clockify may have applied the change. | Search for the marker. Do not resend the write. |
 
-A create needs a nonblank string `id` by default. Supply `WriteOptions.extractId` for a different response shape.
+The generated client marks operations that return a newly created record with `Operation.expectsId`.
+For these operations, `runWrite`, `toOperationReceipt` and CLI batch require a nonblank string `id`.
+A receipt with a missing ID throws `ClockifyResponseDecodeError`. For a custom promise, set
+`expectsId: true` on the receipt or supply `WriteOptions.extractId` for a different response shape.
 Use `extractId: false` for a write that returns no ID. A missing ID, a timeout after dispatch, a lost
 connection, a 3xx or 5xx response, an oversized or unreadable body and an unverified 429 all leave the result uncertain.
 
@@ -143,12 +146,21 @@ the spelling without the exclamation mark for add-ons. The add-on response body 
 
 The SDK retries reads by default. An explicit PUT or DELETE retry policy permits another attempt only
 after a verified 429 and within the retry budget. A custom list of statuses cannot override this rule.
-The SDK never retries POST or PATCH. A receipt's `retryable` field describes the failure. Check `receipt.replaySafe`
-for the write. The CLI batch command can resubmit a row after a verified refusal. It stops on an uncertain write.
+The SDK never retries POST or PATCH. Pass `{ write: true }` to `toOperationErrorReceipt` for a write.
+An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to false.
+The CLI batch command can resubmit a row after a verified refusal. It stops on an uncertain write.
+
+An empty 404 from `workspaces.addLimitedUsersWithInfo` is uncertain. On 2026-10-26, a Harvest production
+probe received that response after Clockify added the member. Check the workspace membership before taking action.
 
 Supply `WriteOptions.readBack` to `runWrite` or call `resolveUncertainWrite` separately. Search for the original marker.
 Return `found` with the record, `absent` after a complete empty search or `unreadable` for a failed or incomplete
 search. The SDK repeats an empty search once. Even two empty searches never trigger another write.
+
+For a time entry created in the current run, pass
+`settlement: { kind: "current-run-time-entry", writtenAt, writeDeadlineMs }`.
+Use the time of the uncertain answer for `settlement.writtenAt`. The first search waits until twice the write deadline
+has elapsed. Earlier runs and structure creates use the default 5 s wait. The second search waits another 30 s.
 
 The default deadline covers headers and body for typed responses. It is 180 s for a read and 30 s for a write.
 The SDK limits decoded response bodies to 32 MiB and applies the smaller 64 KiB limit to 429 bodies.
@@ -159,7 +171,7 @@ accepts a delay in seconds or a future HTTP date.
 ## Lag after a write
 
 A successful write can take time to appear in a read. `createClockifyLag` from `@apet97/clockify115-sdk/lag`
-bounds the waits. Here `lag` is the object it returns. The default scale is 1. Use `scale: 0` in tests to skip delays and keep every read.
+bounds the waits. Here `lag` is the object it returns. The default scale is 1. The SDK accepts any finite nonnegative scale and caps each wait at 2,147,483,647 ms. Use `scale: 0` in tests to skip delays and keep every read.
 An abort signal stops the sequence.
 
 **Seen elsewhere** during Harvest imports, the following observations informed the defaults.
@@ -172,7 +184,7 @@ Clockify gives no guarantee of visibility at these times.
 | `lag.readCreatedEntry` | Wait 1 s before reading by ID, then use `lag.retryNotFound`. | Two initial runs on 2026-11-19 read 2,008 entries without a 404. |
 | `lag.readAgainUnless` | If the first value differs from the expected value, wait 2 s and read again with 404 handling. | The 2026-11-18 probe found three entries with an earlier cost rate. |
 | `lag.confirmProjectMemberRates` | Wait 1 s before each read. Count failures toward the five-read limit. Return false if the rates never match. | The same probe found a lost hourly rate after a cost-rate write. Both writes returned 200. |
-| Uncertain create | Wait 5 s before the marker search. After an empty search, wait 30 s and search again. | The 2026-11-18 probe listed all 100 entries at 5, 30, 90 and 180 s. It did not test immediate visibility. |
+| Uncertain create | For a current-run time entry wait twice the write deadline since the uncertain answer. Otherwise wait 5 s before the marker search. After an empty search, wait 30 s and search again. | The 2026-11-18 probe listed all 100 entries at 5, 30, 90 and 180 s. It did not test immediate visibility. |
 | Final check | Use `lag.pauseSince` with `FINAL_CHECK_SETTLE_MS` to allow 30 s after the last write. | Harvest allows writes to settle before checking the final list. |
 | Deleted entry | Allow 10 s between checks with `DELETED_CONFIRM_MS`. | A 2026-10-02 probe got 400 with code 501 for a deleted or nonexistent entry. |
 
@@ -213,12 +225,12 @@ arrays. Without a position, `Last-Page` alone cannot reveal a missing nonempty p
 The iterator keeps at most 5,000 fingerprints. Each holds the row count, hashes of the first and last
 row keys and a digest of the keys in order. The key is `id` or `approvalRequest.id`. A repeated fingerprint
 stops the walk, even on a short final page. Rows with no IDs cannot establish a repeat on their own.
-An explicit longer walk evicts the oldest fingerprints, so a repeat outside this window can go undetected.
+The walk never drops fingerprints to make space for another page.
 
 `IncompletePagesError.reason.kind` identifies `repeated-page`, `skipped-page` or `page-limit`.
-A repeat also matches the `RepeatedPageError` subclass. With `IterOptions.maxPages` omitted or set to `Infinity`,
+A repeat also matches the `RepeatedPageError` subclass. With `IterOptions.maxPages` omitted or above 5,000,
 a walk that still needs another page after 5,000 requests fails without calling `IterOptions.onTruncated`.
-A finite `IterOptions.maxPages` permits intentional truncation and calls `IterOptions.onTruncated` if more pages remain.
+A limit of at most 5,000 permits intentional truncation and calls `IterOptions.onTruncated` if more pages remain.
 Publish a complete result only after the walk finishes successfully. Earlier pages may already have reached the caller.
 
 ## Workspace profile
@@ -233,7 +245,7 @@ An invalid selected weekday is an error. The locale uses the user's language wit
 changed to a hyphen. It defaults to `en`.
 
 The display currency comes from the workspace's default currency, then its hourly rate, then its cost rate.
-If all three are absent, the currency is unknown. Use the currency on each monetary amount.
+Only a missing or null code falls through. A blank code makes the currency unknown. Use the currency on each monetary amount.
 The currency format defaults to `CURRENCY_SPACE_VALUE`. Use the locale when the number format is unknown.
 
 Settings with a fallback identify their source. The workspace name, features, access settings, default currency

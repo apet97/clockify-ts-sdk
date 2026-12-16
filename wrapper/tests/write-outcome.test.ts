@@ -212,3 +212,118 @@ describe("readback by marker", () => {
         expect(create).toHaveBeenCalledOnce();
     });
 });
+
+describe("response evidence for a write", () => {
+    it.each([
+        new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests!" } }),
+        new ClockifyResponseDecodeError({ statusCode: 400 }),
+        new ClockifyApiTimeoutError("other attempt", { statusCode: 400 }),
+        new ResponseTooLargeError(1, 400),
+    ])("keeps the 201 when the stream supplies a different SDK error (%s)", async (cause) => {
+        const fetch = vi.fn(async () => new Response(new ReadableStream({
+            start(stream) { stream.error(cause); },
+        }), { status: 201 }));
+        const client = createClockifyClient({ apiKey: "k", fetch });
+        const result = await runWrite(() => client.tags.create(request));
+        expect(result).toMatchObject({
+            status: "possibly-committed", statusCode: 201,
+            error: { statusCode: 201, rawResponse: { status: 201 }, cause },
+        });
+        expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the outer 201 when inspecting a stream chunk throws a refusal", async () => {
+        const cause = new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests!" } });
+        const chunk = Object.defineProperty(Uint8Array.of(1), "byteLength", { get() { throw cause; } });
+        const fetch = async () => new Response(new ReadableStream({
+            start(stream) { stream.enqueue(chunk); stream.close(); },
+        }), { status: 201 });
+        const client = createClockifyClient({ apiKey: "k", fetch });
+        await expect(runWrite(() => client.tags.create(request))).resolves.toMatchObject({
+            status: "possibly-committed", statusCode: 201, error: { rawResponse: { status: 201 }, cause },
+        });
+    });
+
+    it.each(["strict", "tolerant"] as const)("rejects corrupt UTF-8 in a %s 201 response", async (jsonDecoding) => {
+        const bytes = Uint8Array.of(...new TextEncoder().encode('{"id":"abc'), 255, 34, 125);
+        const fetch = async () => new Response(bytes, { status: 201, headers: { "content-type": "application/json" } });
+        const client = createClockifyClient({ apiKey: "k", fetch });
+        const result = await runWrite(() => client.tags.create(request, { jsonDecoding }));
+        expect(result).toMatchObject({
+            status: "possibly-committed", cause: "unreadable-response", statusCode: 201,
+            error: expect.any(ClockifyResponseDecodeError),
+        });
+    });
+
+    it("uses the schema for typed creates and accepts ID-less updates", async () => {
+        const client = createClockifyClient({ apiKey: "k", fetch: async () => Response.json({}) });
+        await expect(runWrite(() => client.tags.create(request), { extractId: false }))
+            .resolves.toMatchObject({ status: "possibly-committed", cause: "missing-id" });
+        await expect(runWrite(() => client.tags.update({ ...request, tagId: "t", archived: false })))
+            .resolves.toMatchObject({ status: "created" });
+    });
+
+    it("reads back an empty limited-users 404 without repeating the POST", async () => {
+        const fetch = vi.fn(async () => new Response(null, { status: 404 }));
+        const client = createClockifyClient({ apiKey: "k", fetch });
+        const post = () => client.workspaces.addLimitedUsersWithInfo({ workspaceId: "w", users: [{ name: "Helen" }] });
+        const result = await runWrite(post);
+        if (result.status !== "possibly-committed") throw new Error("Expected an uncertain limited user");
+        expect(result.statusCode).toBe(404);
+        expect(toOperationErrorReceipt("workspaces.addLimitedUsersWithInfo", result.error, [], { write: true }))
+            .toMatchObject({ replaySafe: false, retryable: false });
+        const readBack = vi.fn(async () => found);
+        await expect(runWrite(post, { lag: createClockifyLag({ scale: 0 }), readBack })).resolves.toBe(found);
+        expect(readBack).toHaveBeenCalledOnce();
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps ordinary empty 404s and explicit limited user refusals definite", async () => {
+        const fetch = vi.fn<typeof globalThis.fetch>()
+            .mockResolvedValueOnce(new Response(null, { status: 404 }))
+            .mockResolvedValueOnce(Response.json({ message: "Workspace missing" }, { status: 404 }));
+        const client = createClockifyClient({ apiKey: "k", fetch });
+        await expect(runWrite(() => client.tags.create(request))).resolves.toMatchObject({ status: "refused" });
+        await expect(runWrite(() => client.workspaces.addLimitedUsersWithInfo({ workspaceId: "w", users: [] })))
+            .resolves.toMatchObject({ status: "refused" });
+    });
+
+    it.each([
+        [503, "busy", "possibly-committed"],
+        [429, '{"message":"proxy"}', "possibly-committed"],
+        [429, '{"message":"Too many requests!"}'.padEnd(65_537), "possibly-committed"],
+        [429, '{"message":"Too many requests!"}', "refused"],
+        [400, "invalid", "refused"],
+    ] as const)("classifies a raw HTTP %i using bounded evidence", async (status, body, expected) => {
+        const response = new Response(body, { status });
+        const client = createClockifyClient({ apiKey: "k", fetch: async () => response });
+        const result = await runWrite(() => client.fetch("/sample", { method: "DELETE" }), { extractId: false });
+        expect(result).toMatchObject({ status: expected, statusCode: status });
+        expect(response.bodyUsed).toBe(false);
+        await response.body?.cancel();
+    });
+
+    it("reads back a raw 503 only once after a match", async () => {
+        const write = vi.fn(async () => new Response(null, { status: 503 }));
+        const readBack = vi.fn(async () => ({ status: "found", value: new Response(null, { status: 204 }) } as const));
+        await expect(runWrite(write, { extractId: false, readBack, lag: createClockifyLag({ scale: 0 }) }))
+            .resolves.toMatchObject({ status: "found" });
+        expect(write).toHaveBeenCalledOnce();
+        expect(readBack).toHaveBeenCalledOnce();
+    });
+
+    it("uses the elapsed time since the current run's uncertain answer and never resends", async () => {
+        const now = vi.spyOn(Date, "now").mockReturnValue(40_000);
+        try {
+            const { waits, lag, write, readBack } = markerSearch();
+            readBack.mockResolvedValue(absent);
+            const settlement = { kind: "current-run-time-entry", writtenAt: 37_000, writeDeadlineMs: 30_000 } as const;
+            await expect(runWrite(write, { lag, readBack, settlement })).resolves.toBe(absent);
+            expect(waits).toEqual([57_000, ABSENCE_CONFIRM_MS]);
+            expect(readBack).toHaveBeenCalledTimes(2);
+            expect(write).toHaveBeenCalledOnce();
+        } finally {
+            now.mockRestore();
+        }
+    });
+});

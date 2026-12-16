@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
     composedFetch,
@@ -2456,4 +2456,52 @@ it("documents how a hook and its caller can both read the JSON body", async () =
     const response = await dispatch("http://localhost/example");
     expect(await response.json()).toEqual(["example"]);
     expect(observed).toEqual(["example"]);
+});
+
+describe("standalone composedFetch deadlines", () => {
+    const url = "https://example.test/resource";
+    afterEach(() => { vi.useRealTimers(); });
+
+    it.each([false, true])("dispatches the inherited GET over a POST Request with retries %s", async (retry) => {
+        const seen: Request[] = [];
+        const send = composedFetch({
+            fetch: async (input, init) => {
+                seen.push(new Request(input, init));
+                return new Response(null, { status: 503 });
+            },
+            retryPolicy: retry && { maxRetries: 1, initialDelayMs: 0 },
+        });
+        const init: RequestInit = { redirect: "follow" };
+        Object.setPrototypeOf(init, { method: "GET" });
+        await send(new Request(url, { method: "POST" }), init);
+        expect(seen).toHaveLength(retry ? 2 : 1);
+        for (const request of seen) expect(request).toMatchObject({ method: "GET", redirect: "follow" });
+    });
+
+    it.each(["beforeRequest", "afterResponse", "onError", "onRetry", "onMetric", "dispatch", "refusal"])(
+        "bounds a stalled %s with the same deadline as the dispatch", async stage => {
+            vi.useFakeTimers();
+            const cancel = vi.fn();
+            const stall = vi.fn(() => new Promise<never>(() => {}));
+            const upstream = vi.fn<typeof fetch>(async () => {
+                if (stage === "dispatch") return stall();
+                if (stage === "onError") throw new Error("upstream");
+                if (stage === "onRetry") return new Response(null, { status: 503 });
+                return new Response(new ReadableStream({ cancel }), { status: stage === "refusal" ? 429 : 200 });
+            });
+            const send = composedFetch({
+                fetch: upstream,
+                retryPolicy: (stage === "refusal" || stage === "onRetry") && { maxRetries: 1, retryableMethods: ["GET", "DELETE"] },
+                hooks: { [stage]: stall },
+            });
+            const pending = send(url, { method: stage === "refusal" ? "DELETE" : "GET" });
+            const check = expect(pending).rejects.toMatchObject({ name: "TimeoutError" });
+            await vi.advanceTimersByTimeAsync(stage === "refusal" ? 30_000 : 180_000);
+            await check;
+            if (stage !== "refusal") expect(stall).toHaveBeenCalledOnce();
+            if (["afterResponse", "onMetric", "refusal"].includes(stage)) expect(cancel).toHaveBeenCalledOnce();
+            expect(upstream).toHaveBeenCalledTimes(stage === "beforeRequest" ? 0 : 1);
+            expect(vi.getTimerCount()).toBe(0);
+        },
+    );
 });

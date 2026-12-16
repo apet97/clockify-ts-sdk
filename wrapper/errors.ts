@@ -281,8 +281,8 @@ export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (promoted instanceof ClockifyConnectionError) {
         return status == null && failedToConnect(promoted.cause) ? "definitely-failed" : "possibly-committed";
     }
-    if (status === 429) return isClockifyRateLimitBody(promoted.body) ? "definitely-failed" : "possibly-committed";
     if (promoted.rawResponse && Reflect.get(promoted.rawResponse, BODY_READ_FAILED) === true) return "possibly-committed";
+    if (status === 429) return isClockifyRateLimitBody(promoted.body) ? "definitely-failed" : "possibly-committed";
     if (status != null && status >= 400 && status < 500) return "definitely-failed";
     return "possibly-committed";
 }

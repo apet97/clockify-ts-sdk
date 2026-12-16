@@ -56,6 +56,22 @@ describe("operation-receipt", () => {
         expect(receipt.rateLimit?.remaining).toBe(99);
     });
 
+    it.each([{}, { id: " " }, { id: 7 }])("rejects an unusable create receipt before checking changes (%j)", async (data) => {
+        const client = createClockifyClient({ apiKey: "k", fetch: async () => Response.json(data, { status: 201 }) });
+        const promise = client.tags.create({ name: "tag", workspaceId: "w" });
+        const error: unknown = await toOperationReceipt(promise, { action: "tags.create" }).catch((cause: unknown) => cause);
+        expect(error).toMatchObject({ statusCode: 201, rawResponse: { status: 201 } });
+        expect(toOperationErrorReceipt("tags.create", error, [], { write: true })).toMatchObject({
+            ok: false, replaySafe: false, retryable: false,
+        });
+    });
+
+    it("checks a caller-declared create and leaves other responses alone", async () => {
+        const promise = responsePromise({}, { status: 201 });
+        await expect(toOperationReceipt(promise, { action: "custom", expectsId: true })).rejects.toThrow(/no ID/);
+        await expect(toOperationReceipt(promise, { action: "custom" })).resolves.toMatchObject({ ok: true });
+    });
+
     it("supports changed as a function of the raw response", async () => {
         const receipt = await toOperationReceipt(responsePromise({ reused: true }), {
             action: "work-package.ensure",
@@ -129,7 +145,7 @@ describe("toOperationErrorReceipt for a write", () => {
         const repeat = receipt.replaySafe ? (await createTag(lost)).posts : 0;
 
         expect(posts + repeat).toBe(1);
-        expect(receipt).toMatchObject({ retryable: true, replaySafe: false });
+        expect(receipt).toMatchObject({ retryable: false, replaySafe: false });
         expect(receipt.recovery).toEqual([expect.stringMatching(READ_BACK)]);
     });
 

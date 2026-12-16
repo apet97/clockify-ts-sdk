@@ -90,25 +90,22 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
         );
     }
 
-    const userAgentValue = typeof options.userAgent === "string" ? options.userAgent :
-        options.userAgent === false ? undefined : defaultUserAgent();
-    const requestIdFn = typeof options.requestId === "function" ? options.requestId :
-        options.requestId === false ? undefined : generateRequestId;
-    const hooks = options.hooks;
-    const retryPolicy = options.retryPolicy ? mergeRetryPolicy(options.retryPolicy) : undefined;
-    if (retryPolicy != null) validateRetryPolicy(retryPolicy);
+    const { userAgent = true, requestId: id = true, hooks } = options;
+    const userAgentValue = userAgent === true ? defaultUserAgent() : userAgent;
+    const requestIdFn = id === true ? generateRequestId : id;
+    const retryPolicy = options.retryPolicy && mergeRetryPolicy(options.retryPolicy);
 
     return async function composedFetchImpl(input, init) {
         const request = input instanceof Request ? input : undefined;
         const initHeaders = new Headers(init?.headers ?? request?.headers);
         const url = input instanceof Request ? input.url : input.toString();
         const method = (init?.method ?? request?.method ?? "GET").toUpperCase();
-        if (userAgentValue != null && !initHeaders.has(USER_AGENT_HEADER)) {
+        if (userAgentValue !== false && !initHeaders.has(USER_AGENT_HEADER)) {
             initHeaders.set(USER_AGENT_HEADER, userAgentValue);
         }
 
         let requestId = initHeaders.get(REQUEST_ID_HEADER) ?? undefined;
-        if (requestId === undefined && requestIdFn != null) {
+        if (requestId === undefined && requestIdFn) {
             requestId = requestIdFn();
             initHeaders.set(REQUEST_ID_HEADER, requestId);
         }
@@ -117,17 +114,18 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
         const effectiveRedirect = redirect === "follow" && !transport.isReadOnlyMethod(method) ? "manual" : redirect;
         const finalInit: RequestInit = {
             ...init,
+            method,
             headers: initHeaders,
             redirect: effectiveRedirect,
         };
 
         const base = { url, method, headers: initHeaders, requestId };
-        if (retryPolicy == null) {
-            return dispatch(input, effectiveRedirect, { ...base, attempt: 0 }, hooks, async () => {
-                (init?.signal === undefined ? request?.signal : init.signal)?.throwIfAborted();
-                const response = await baseFetch(input, finalInit);
+        if (!retryPolicy) {
+            const caller = init?.signal === undefined ? request?.signal : init.signal;
+            return timedAttempt(method, caller, signal => dispatch(input, effectiveRedirect, { ...base, attempt: 0 }, hooks, async () => {
+                const response = await baseFetch(input, { ...finalInit, signal });
                 return request ? transport.keepAbortable(response, request) : response;
-            });
+            }, signal));
         }
 
         const template = new Request(input, {
@@ -159,7 +157,6 @@ function assertNotRedirect(response: Response, redirect: RequestRedirect): void 
     if (redirect !== "manual") return;
     if ((response.status >= 300 && response.status < 400) || response.type === "opaqueredirect") {
         const location = response.headers.get("Location") ?? undefined;
-        void transport.discardBody(response);
         throw RedirectNotAllowedError.blockedResponse(response.status, location);
     }
 }
@@ -177,15 +174,26 @@ function mergeRetryPolicy(
         throw new TypeError("composedFetch: retryableMethods cannot include " + unsafeMethod);
     }
 
-    return {
+    const policy = {
+        maxRetries: 2, initialDelayMs: 1000, maxDelayMs: 60_000, jitter: 0.2,
+        retryableStatusCodes: transport.RETRYABLE_STATUS_CODES,
         ...user,
-        maxRetries: user.maxRetries ?? 2,
-        initialDelayMs: user.initialDelayMs ?? 1000,
-        maxDelayMs: user.maxDelayMs ?? 60_000,
-        jitter: user.jitter ?? 0.2,
-        retryableStatusCodes: user.retryableStatusCodes ?? transport.RETRYABLE_STATUS_CODES,
         retryableMethods,
     };
+    validateRetryPolicy(policy);
+    return policy;
+}
+
+async function timedAttempt<T>(method: string, caller: AbortSignal | null | undefined, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    caller?.throwIfAborted();
+    const deadline = transport.isReadOnlyMethod(method) ? transport.READ_DEADLINE_MS : transport.WRITE_DEADLINE_MS;
+    const controller = new AbortController();
+    const timer = setTimeout(() => { controller.abort(new DOMException("Timeout", "TimeoutError")); }, deadline);
+    try {
+        return await run(caller ? AbortSignal.any([caller, controller.signal]) : controller.signal);
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 async function dispatch(
@@ -194,26 +202,29 @@ async function dispatch(
     ctx: RequestContext,
     hooks: ComposedFetchHooks | undefined,
     send: () => Promise<Response>,
-    readAhead?: AbortSignal,
+    signal: AbortSignal,
+    readAhead = false,
 ): Promise<Response> {
     const start = Date.now();
-    await safeHook(hooks?.beforeRequest, ctx);
+    let response: Response | undefined;
     try {
-        const response = await send();
+        await safeHook(signal, hooks?.beforeRequest, ctx);
+        response = await transport.abortable(signal, send, transport.discardBody);
         assertNotRedirect(response, redirect);
         const durationMs = Date.now() - start;
         if (hasSuccessStatus(response)) {
             transport.latch(input, transport.ANSWERED_2XX, response.status);
-            if (readAhead) await readToEnd(response, readAhead);
+            if (readAhead) await transport.readResponse(response.clone(), signal, false);
         }
-        await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });
-        await emitMetrics(hooks, ctx.method, durationMs, response);
+        await safeHook(signal, hooks?.afterResponse, { ...ctx, response, durationMs });
+        await emitMetrics(signal, hooks, ctx.method, durationMs, response);
         return response;
     } catch (error) {
+        if (response) void transport.discardBody(response, error);
         if (error instanceof RedirectNotAllowedError) transport.latch(input, transport.BLOCKED_REDIRECT, error);
         const durationMs = Date.now() - start;
-        await safeHook(hooks?.onError, { ...ctx, error, durationMs });
-        await emitMetrics(hooks, ctx.method, durationMs);
+        await safeHook(signal, hooks?.onError, { ...ctx, error, durationMs });
+        await emitMetrics(signal, hooks, ctx.method, durationMs);
         throw error;
     }
 }
@@ -222,8 +233,8 @@ function hasSuccessStatus(response: Response | undefined): boolean {
     return response?.ok === true;
 }
 
-function requireResponse(response: Response | null | undefined): Response {
-    if (response == null) throw new TypeError("composedFetch: the underlying fetch resolved without a Response");
+function requireResponse(response: Response | undefined): Response {
+    if (!response) throw new TypeError("composedFetch: the underlying fetch resolved without a Response");
     return response;
 }
 
@@ -235,24 +246,22 @@ async function runWithRetries(
     hooks: ComposedFetchHooks | undefined,
     base: Omit<RequestContext, "attempt">,
 ): Promise<Response> {
-    const { signal } = template;
-    const read = transport.isReadOnlyMethod(base.method);
-    const eligible = read || transport.isRetryableMutation(base.method);
-    const maxRetries = eligible && policy.retryableMethods.includes(base.method) ? policy.maxRetries : 0;
+    const read = transport.isReadOnlyMethod(template.method);
+    const eligible = read || transport.isRetryableMutation(template.method);
+    const maxRetries = eligible && policy.retryableMethods.includes(template.method) ? policy.maxRetries : 0;
     const readAhead = read && input instanceof Request && Reflect.get(input, transport.READS_WHOLE_BODY) === true;
 
-    return transport.runAttempts<Response>(template, maxRetries, async (attempt, canRetry, nextRequest) => {
+    return transport.runAttempts<Response>(template, maxRetries, (attempt, canRetry, nextRequest) => timedAttempt(template.method, template.signal, async signal => {
         const send = async (): Promise<Response> => {
-            signal.throwIfAborted();
             const sent = nextRequest(signal);
-            const response = requireResponse(await transport.abortable(signal, () => baseFetch(sent), transport.discardBody));
+            const response = requireResponse(await baseFetch(sent));
             return transport.keepAbortable(response, template, sent, ...(input instanceof Request ? [input] : []));
         };
         const ctx = { ...base, attempt };
         let cause: RetryContext["cause"];
         let response: Response | undefined;
         try {
-            response = await dispatch(input, template.redirect, ctx, hooks, send, canRetry && readAhead ? signal : undefined);
+            response = await dispatch(input, template.redirect, ctx, hooks, send, signal, canRetry && readAhead);
             if (!canRetry || !await transport.shouldRetryResponse(response, signal, read, policy.retryableStatusCodes)) {
                 return { kind: "complete", value: response };
             }
@@ -269,28 +278,19 @@ async function runWithRetries(
         }
         const delayMs = computeRetryDelay(attempt, response, policy);
         const nextAttempt = attempt + 1;
-        await safeHook(hooks?.onRetry, { ...ctx, cause, nextAttempt, delayMs });
-        await safeHook(hooks?.onMetric, {
+        await safeHook(signal, hooks?.onRetry, { ...ctx, cause, nextAttempt, delayMs });
+        await safeHook(signal, hooks?.onMetric, {
             name: "retry.count",
             value: nextAttempt,
             attributes: { method: base.method, reason: response ? String(response.status) : "network_error" },
         });
         return { kind: "retry", delayMs };
-    });
-}
-
-async function readToEnd(response: Response, signal: AbortSignal): Promise<void> {
-    try {
-        await transport.readResponse(response.clone(), signal, false);
-    } catch (error) {
-        void transport.discardBody(response, error);
-        throw error;
-    }
+    }));
 }
 
 function validateRetryPolicy(policy: ReturnType<typeof mergeRetryPolicy>): void {
     if (!Number.isSafeInteger(policy.maxRetries) || policy.maxRetries < 0) {
-        throw new TypeError("composedFetch: maxRetries must be a finite integer greater than or equal to zero");
+        throw new TypeError("Invalid maxRetries");
     }
     for (const key of ["initialDelayMs", "maxDelayMs"] as const) {
         if (!Number.isFinite(policy[key]) || policy[key] < 0) {
@@ -316,25 +316,23 @@ function computeRetryDelay(
         }
         return delayMs;
     }
+    const { maxDelayMs, initialDelayMs, jitter } = policy;
     const hint = transport.retryHintMs(response);
-    if (hint !== undefined) return Math.min(applyJitter(hint, policy.jitter, true), policy.maxDelayMs);
-    const exp = Math.min(policy.initialDelayMs * 2 ** attempt, policy.maxDelayMs);
-    return applyJitter(exp, policy.jitter, false);
-}
-
-function applyJitter(delay: number, jitter: number, positiveOnly: boolean): number {
-    if (jitter <= 0) return delay;
-    return delay * (1 + (Math.random() - (positiveOnly ? 0 : 0.5)) * jitter);
+    const offset = jitter && Math.random() * jitter;
+    return hint === undefined
+        ? Math.min(initialDelayMs * 2 ** attempt, maxDelayMs) * (1 + offset - jitter / 2)
+        : Math.min(hint * (1 + offset), maxDelayMs);
 }
 
 async function emitMetrics(
+    signal: AbortSignal,
     hooks: ComposedFetchHooks | undefined,
     method: string,
     durationMs: number,
     response?: Response,
 ): Promise<void> {
-    if (!hooks?.onMetric) return;
-    await safeHook(hooks.onMetric, {
+    if (!hooks?.onMetric || signal.aborted) return;
+    await safeHook(signal, hooks.onMetric, {
         name: "request.duration",
         value: durationMs,
         attributes: response
@@ -343,18 +341,22 @@ async function emitMetrics(
     });
     const remaining = Number.parseInt(response?.headers.get("X-RateLimit-Remaining") ?? "", 10);
     if (Number.isFinite(remaining)) {
-        await safeHook(hooks.onMetric, { name: "rate_limit.remaining", value: remaining, attributes: { method } });
+        await safeHook(signal, hooks.onMetric, { name: "rate_limit.remaining", value: remaining, attributes: { method } });
     }
 }
 
 async function safeHook<T>(
+    signal: AbortSignal,
     hook: ((arg: T) => void | Promise<void>) | undefined,
     arg: T,
 ): Promise<void> {
-    if (hook == null) return;
-    try {
-        await hook(arg);
-    } catch (err) {
-        console.warn("@apet97/clockify115-sdk composedFetch hook failed:", err);
-    }
+    if (!hook) return;
+    const pending = (async () => {
+        try {
+            await hook(arg);
+        } catch (err) {
+            console.warn("@apet97/clockify115-sdk composedFetch hook failed:", err);
+        }
+    })();
+    await transport.abortable(signal, () => pending);
 }

@@ -11,7 +11,8 @@ import { assertNever } from "./internal/assert-never.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
 import { createClockifyLag, UNCERTAIN_CREATE_SETTLE_MS, type ClockifyLag } from "./lag.js";
 import { entityId } from "./operation-receipt.js";
-import { ClockifyApiTimeoutError } from "./src/errors/index.js";
+import { MAX_TIMER_MS, readResponse, WRITE_DEADLINE_MS } from "./src/core/request.js";
+import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
 import type { ResponseAwarePromise } from "./with-response.js";
 
 type ProviderRefusal<Kind extends string> = {
@@ -63,6 +64,10 @@ export interface WriteOptions<T> {
     /** Search by the original marker. Return absent only after a complete search. */
     readonly readBack?: ReadBack<T>;
     readonly lag?: ClockifyLag;
+    /** Measure the time since the uncertain answer for an entry created in this run. */
+    readonly settlement?:
+        | { readonly kind: "standard" }
+        | { readonly kind: "current-run-time-entry"; readonly writtenAt: number | Date; readonly writeDeadlineMs: number };
 }
 
 function uncertain(cause: PossiblyCommittedCause, error: unknown, statusCode?: number): Uncertain {
@@ -91,7 +96,7 @@ function failure(error: unknown): Refused | Uncertain {
 
     const cause = error instanceof Error ? error.cause : undefined;
     const limit = error instanceof ResponseTooLargeError ? error : cause;
-    if (limit instanceof ResponseTooLargeError) return uncertain("body-too-large", error, limit.statusCode ?? status);
+    if (limit instanceof ResponseTooLargeError) return uncertain("body-too-large", error, status ?? limit.statusCode);
     if (error instanceof RedirectNotAllowedError) return uncertain("redirect", error, error.status);
     if (error instanceof ClockifyResponseDecodeError || error instanceof SyntaxError) {
         return uncertain("unreadable-response", error, status);
@@ -130,10 +135,22 @@ function checkAnswer<T>(
 /** Waits for a write to settle and checks an empty marker search once more. Never sends a write. */
 export async function resolveUncertainWrite<T>(
     readBack: ReadBack<T>,
-    { lag = createClockifyLag(), extractId }: Pick<WriteOptions<T>, "lag" | "extractId"> = {},
+    { lag = createClockifyLag(), extractId, settlement = { kind: "standard" } }: Pick<WriteOptions<T>, "lag" | "extractId" | "settlement"> = {},
 ): Promise<ReadbackOutcome<T>> {
     try {
-        await lag.pause(UNCERTAIN_CREATE_SETTLE_MS);
+        switch (settlement.kind) {
+            case "standard":
+                await lag.pause(UNCERTAIN_CREATE_SETTLE_MS);
+                break;
+            case "current-run-time-entry":
+                if (!(settlement.writeDeadlineMs > 0 && settlement.writeDeadlineMs <= MAX_TIMER_MS / 2)) {
+                    throw new RangeError("Use a positive write deadline that fits twice in one timer.");
+                }
+                await lag.pauseSince(settlement.writtenAt, 2 * settlement.writeDeadlineMs);
+                break;
+            default:
+                return assertNever(settlement);
+        }
         const result = await lag.confirmedAbsent(readBack);
         switch (result.status) {
             case "absent":
@@ -152,6 +169,27 @@ export async function resolveUncertainWrite<T>(
     }
 }
 
+async function rawFailure(response: Response): Promise<Refused | Uncertain> {
+    const statusCode = response.status;
+    const controller = new AbortController();
+    const timer = setTimeout(() => { controller.abort(); }, WRITE_DEADLINE_MS);
+    let text: string;
+    try {
+        text = await readResponse(response.clone(), controller.signal);
+    } catch (error) {
+        if (error instanceof ResponseTooLargeError) return uncertain("body-too-large", error, statusCode);
+        return uncertain(controller.signal.aborted ? "timeout" : "unreadable-response", error, statusCode);
+    } finally {
+        clearTimeout(timer);
+    }
+    let body: unknown = text;
+    try {
+        body = JSON.parse(text);
+    } catch {
+    }
+    return failure(new ClockifyApiError({ statusCode, rawResponse: response, body }));
+}
+
 /** Runs a typed write once. Only an uncertain answer starts a supplied marker search. */
 export function runWrite<T>(write: Write<T>, options?: WriteOptions<T> & { readBack?: never }): Promise<WriteOutcome<T>>;
 export function runWrite<T>(
@@ -166,11 +204,15 @@ export async function runWrite<T>(
     let outcome: WriteOutcome<T>;
     try {
         const pending = write();
-        if ("withRawResponse" in pending) {
-            const { data, rawResponse } = await pending.withRawResponse();
-            outcome = checkAnswer(data, options.extractId, rawResponse.status);
+        const { data, rawResponse } = "withRawResponse" in pending
+            ? await pending.withRawResponse()
+            : { data: await pending, rawResponse: undefined };
+        if (data instanceof Response && !data.ok) {
+            outcome = await rawFailure(data);
         } else {
-            outcome = checkAnswer(await pending, options.extractId);
+            const extractId = rawResponse?.expectsId === true ? entityId :
+                options.extractId ?? (rawResponse?.expectsId === false ? false : entityId);
+            outcome = checkAnswer(data, extractId, data instanceof Response ? data.status : rawResponse?.status);
         }
     } catch (error) {
         outcome = failure(error);

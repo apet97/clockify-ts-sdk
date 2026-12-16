@@ -84,6 +84,7 @@ export interface RequestPacer {
 }
 
 const DEFAULT_COOLDOWN_MS = 30_000;
+const MAX_PACED_QUEUE = 5_000;
 
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 
@@ -110,47 +111,37 @@ function rejectUnsent(input: RequestInfo | URL, signal: AbortSignal, reject: (re
 export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
     const { requestsPerSecond, cooldownMs = DEFAULT_COOLDOWN_MS, fetch: upstream, onWait } = options;
     if (!Number.isFinite(requestsPerSecond) || requestsPerSecond <= 0) {
-        throw new RangeError("createRequestPacer: requestsPerSecond must be a finite number greater than zero");
+        throw new RangeError("requestsPerSecond must be finite and positive");
     }
     if (!Number.isFinite(cooldownMs) || cooldownMs < 0) {
-        throw new RangeError("createRequestPacer: cooldownMs must be a finite number greater than or equal to zero");
+        throw new RangeError("cooldownMs must be finite and non-negative");
     }
 
     const queue: Array<(now: number) => void> = [];
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout>;
     let lastStartAt = Number.NEGATIVE_INFINITY;
     let slowUntil = Number.NEGATIVE_INFINITY;
     const totals = { started: 0, waitedMs: 0, maxWaitMs: 0, rateLimited: 0 };
     const rateAt = (now: number): number => (now < slowUntil ? requestsPerSecond / 2 : requestsPerSecond);
 
-    let draining = false;
     function release(): void {
-        if (draining) return;
-        draining = true;
-        timer = undefined;
-        try {
-            while (queue.length > 0) {
-                const now = Date.now();
-                const dueAt = lastStartAt + 1000 / rateAt(now);
-                if (now < dueAt) {
-                    timer = setTimeout(release, (now < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - now);
-                    return;
-                }
-                queue.shift()!(now);
-            }
-        } finally {
-            draining = false;
+        const now = Date.now();
+        if (now >= lastStartAt + 1000 / rateAt(now)) {
+            queue[0]!(now);
+            queue.shift();
+        }
+        if (queue.length) {
+            const next = Date.now();
+            const dueAt = lastStartAt + 1000 / rateAt(next);
+            timer = setTimeout(release, Math.max(0, (next < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - next));
         }
     }
 
-    async function send(input: RequestInfo | URL, init: RequestInit | undefined, now: number, waitedMs: number): Promise<Response> {
-        const previous = lastStartAt;
-        lastStartAt = now;
-        try {
-            onWait?.({ waitedMs, requestsPerSecond: rateAt(now) });
-        } catch (error) {
-            lastStartAt = previous;
-            throw error;
+    async function send(input: RequestInfo | URL, init: RequestInit | undefined, signal: AbortSignal | undefined, now: number, waitedMs: number): Promise<Response> {
+        onWait?.({ waitedMs, requestsPerSecond: rateAt(now) });
+        if (signal?.aborted) {
+            markSent(input, false);
+            throw signal.reason;
         }
         markSent(input, true);
         totals.started += 1;
@@ -173,21 +164,21 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
                 rejectUnsent(input, signal, reject);
                 return;
             }
+            if (queue.length >= MAX_PACED_QUEUE) {
+                markSent(input, false);
+                throw new RangeError("Pacer queue full");
+            }
             const start = (now: number): void => {
                 signal?.removeEventListener("abort", abort);
-                resolve(send(input, init, now, now - enqueuedAt));
+                resolve(send(input, init, signal, now, now - enqueuedAt));
             };
             const abort = (): void => {
                 queue.splice(queue.indexOf(start), 1);
-                if (queue.length === 0 && timer !== undefined) {
-                    clearTimeout(timer);
-                    timer = undefined;
-                }
+                if (!queue.length) clearTimeout(timer);
                 rejectUnsent(input, signal!, reject);
             };
             signal?.addEventListener("abort", abort, { once: true });
-            queue.push(start);
-            if (timer === undefined) release();
+            if (queue.push(start) === 1) release();
         });
     };
 

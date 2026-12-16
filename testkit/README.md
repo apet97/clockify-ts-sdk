@@ -30,7 +30,7 @@ assert.equal((await local.fetch(item, { method: "DELETE" })).status, 403);
 
 Pass `local.fetch` to the SDK or call `await local.listen()` for a loopback base URL. The 250 ms delay above is a test choice. Each emulator has its own state, clock, quota and queue of local webhook deliveries. Requests with insufficient evidence or unsupported state transitions receive a synthetic HTTP 501 with `X-Clockify-Emulator: unknown`. They do not change local records.
 
-Use `GET /user` to identify the bound caller. The ID, name and email come from the local roster.
+Use `GET /user` to identify the bound caller. The ID, name, email and display settings come from the local roster. Add `?include-memberships=true` to include memberships.
 This synthetic reply has no permission evidence. A workspace role still needs a separate check.
 
 Use `local.asUser(local.fixtures.otherUserId, { settings: local.settings })`
@@ -44,7 +44,7 @@ See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit
 
 ## Test an add-on offline
 
-Pass a Clockify manifest and a Fetch handler. The handler receives signed lifecycle, component and webhook requests. Give your add-on verifier `local.publicKeyPem` and use `local.fetch` for its Clockify client.
+Pass a Clockify manifest and a Fetch handler. The handler receives signed lifecycle, component and webhook requests. Give your add-on verifier `local.publicKeyPem` or get the public key set with `await local.fetch(local.jwksUrl)`. After `await local.listen()`, the loopback server also serves `local.jwksUrl` over HTTP. Use `local.fetch` for the Clockify client.
 
 ```js
 import assert from "node:assert/strict";
@@ -81,7 +81,7 @@ assert.equal(await received[3].text(), await hook.text());
 
 - Each instance signs with its own RSA-2048 key. Verify `x-addon-lifecycle-token` against the manifest key. Read the service URLs from the verified installation `authToken` or the component's `auth_token`. The lifecycle signature has no service URLs.
 - Use `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A successful deletion revokes the issued API credentials. `sendComponent("/sidebar", { theme: "DARK", language: "EN", timezone: "UTC" })` selects a viewer path and preferences.
-- A matching write delivers the first webhook before the write returns. Inspect `local.events` and use `await local.advance(ms)` for retries. Reuse the same event, payload and idempotency key for an exact replay. Add `path` to the options if the event has multiple destinations.
+- The manifest accepts the 51 SDK webhook event names. A matching write delivers the first webhook before the write returns. Set `dispatchTimeoutMs` to limit each delivery to 1 through 30,000 ms. The default is 30,000 ms. Inspect `local.events` and use `await local.advance(ms)` for retries. Reuse the same event, payload and idempotency key for an exact replay. Add `path` to the options if the event has multiple destinations.
 - The default HTTPS addresses work with the SDK bridge. Set `region` to `eu`, `us`, `uk` or `au`, or set `developer: true`. The injected fetch uses the local workspace for all these hosts. For HTTP tests, call `await local.listen()` **before** installation, then use `local.backendUrl`, `local.reportsUrl` and `await local.close()`. To deliver requests to an add-on server, replace `handler` with a loopback HTTP `addonUrl`. Redirects fail.
 - The bundled scope map applies to requests with `X-Addon-Token`. Unknown and expired tokens return 401 with code 4017. Missing permissions name the scope. Inaccessible operations return 401. Unverified operations continue to normal emulator checks. Use `tokenTtlSeconds` or advance the clock to test expiry.
 

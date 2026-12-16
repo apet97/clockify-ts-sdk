@@ -86,10 +86,10 @@ export interface WebhookPayloadTimeEntry {
     projectId: string | null;
     timeInterval: ClockifyWebhookTimeInterval;
     workspaceId: string;
-    isLocked?: boolean | undefined;
-    hourlyRate?: number | null | undefined;
-    costRate?: number | null | undefined;
-    customFieldValues?: ClockifyWebhookCustomFieldValue[] | undefined;
+    isLocked: boolean;
+    hourlyRate: number | null;
+    costRate: number | null;
+    customFieldValues: ClockifyWebhookCustomFieldValue[];
     project?: WebhookPayloadEmbeddedProject | undefined;
     task?: WebhookPayloadEmbeddedTask | undefined;
     user?: WebhookPayloadEmbeddedUser | undefined;
@@ -100,11 +100,14 @@ export interface WebhookEventNewTimerStarted extends WebhookPayloadTimeEntry {
     event: "NEW_TIMER_STARTED";
 }
 
-export interface WebhookEventTimerStopped extends WebhookPayloadTimeEntry {
+type EntryDetails = "isLocked" | "hourlyRate" | "costRate" | "customFieldValues";
+type SparseEntry = Omit<WebhookPayloadTimeEntry, EntryDetails> & Partial<Pick<WebhookPayloadTimeEntry, EntryDetails>>;
+
+export interface WebhookEventTimerStopped extends SparseEntry {
     event: "TIMER_STOPPED";
 }
 
-export interface WebhookEventNewTimeEntry extends WebhookPayloadTimeEntry {
+export interface WebhookEventNewTimeEntry extends SparseEntry {
     event: "NEW_TIME_ENTRY";
 }
 
@@ -289,25 +292,24 @@ export interface WebhookEventLimitedUsersAddedToWorkspace {
     invitedUserNames: string[];
 }
 
-export interface WebhookPayloadApproval {
+export type WebhookPayloadApproval = {
     id: string;
     workspaceId: string;
     dateRange: {
         start: string;
         end: string;
     };
-    owner?: ClockifyWebhookApprovalOwner | undefined;
-    ownerId?: string | undefined;
     status: ClockifyWebhookApprovalStatus;
-}
+} & (
+    | { owner: ClockifyWebhookApprovalOwner; ownerId?: string }
+    | { owner?: never; ownerId: string }
+);
 
-export interface WebhookEventNewApprovalRequest extends WebhookPayloadApproval {
-    event: "NEW_APPROVAL_REQUEST";
-}
+export type WebhookEventNewApprovalRequest = WebhookPayloadApproval & { event: "NEW_APPROVAL_REQUEST" };
 
-export interface WebhookEventApprovalRequestStatusUpdated extends WebhookPayloadApproval {
+export type WebhookEventApprovalRequestStatusUpdated = WebhookPayloadApproval & {
     event: "APPROVAL_REQUEST_STATUS_UPDATED";
-}
+};
 
 export interface WebhookPayloadTimeOff {
     id: string;

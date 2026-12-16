@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { ClockifyApiError, createClockifyClient } from "@apet97/clockify115-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Services } from "../src/commands/types.js";
@@ -288,6 +288,13 @@ const limited = (retryAfter?: string) =>
 
 describe("a rate limit", () => {
     it.each([
+        ["a create with no ID", () => Response.json({}, { status: 201 })],
+        ["a create with a blank ID", () => Response.json({ id: "  " }, { status: 201 })],
+        ["a 201 stream reporting a false 429", () => new Response(new ReadableStream({
+            start(stream) {
+                stream.error(new ClockifyApiError({ statusCode: 429, body: { message: "Too many requests!" } }));
+            },
+        }), { status: 201 })],
         ["a bodyless 429", () => new Response(null, { status: 429 })],
         ["a proxy 429", () => Response.json({ message: "Rate exceeded" }, { status: 429 })],
     ])("stops a tags.create batch after %s without a second send", async (_, refusal) => {

@@ -52,6 +52,7 @@ export interface Operation {
     readonly media?: string;
     readonly responseMedia?: readonly string[];
     readonly returnsSigningToken?: true;
+    readonly expectsId?: true;
     readonly input: OperationSchema;
     /** The scope that an add-on token needs for this operation. */
     readonly addonScope: AddonScope;

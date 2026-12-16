@@ -1,6 +1,8 @@
 import { generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
+import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { assertNever } from "./emulator-faults.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
@@ -18,7 +20,8 @@ const maxLifecycle = 4;
 const maxSettings = 1_000;
 const maxCredentials = 10_000;
 const maxPort = 65_535;
-const dispatchTimeoutMs = 30_000;
+const maxDispatchTimeoutMs = 30_000;
+const jwksPath = "/.well-known/jwks.json";
 const defaultTtlSeconds = 3_600;
 const maxTtlSeconds = 365 * 86_400;
 const rsaBits = 2048;
@@ -64,7 +67,10 @@ function operationPath(url) {
     return url.pathname.replace(/^\/(?:api\/|report\/)?v1\//, "/");
 }
 
-function receiver({ handler, addonUrl, manifest }) {
+function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatchTimeoutMs }) {
+    if (!Number.isSafeInteger(dispatchTimeoutMs) || dispatchTimeoutMs < 1 || dispatchTimeoutMs > maxDispatchTimeoutMs) {
+        throw new RangeError(`Use a dispatchTimeoutMs value between 1 and ${maxDispatchTimeoutMs}.`);
+    }
     if (handler !== undefined && typeof handler !== "function") throw new TypeError("Supply a fetch handler.");
     const base = new URL(addonUrl ?? manifest.baseUrl ?? "https://addon.invalid");
     if (base.username || base.password || base.search || base.hash || !["http:", "https:"].includes(base.protocol) ||
@@ -79,9 +85,23 @@ function receiver({ handler, addonUrl, manifest }) {
     }
     async function dispatch(request) {
         if (!handler && addonUrl === undefined) throw new TypeError("Supply handler or addonUrl to dispatch a request.");
-        const result = await (handler ? handler(request) : fetch(request, { signal: globalThis.AbortSignal.timeout(dispatchTimeoutMs) }));
-        if (!(result instanceof Response)) throw new TypeError("The add-on must return a Response.");
-        return result;
+        const signal = globalThis.AbortSignal.timeout(dispatchTimeoutMs);
+        if (!handler) return fetch(request, { signal });
+        const timeout = Promise.withResolvers();
+        const dispatchTimer = setTimeout(() => timeout.reject(signal.reason ?? new Error("Add-on dispatch timed out.")), dispatchTimeoutMs);
+        try {
+            const delivery = Promise.resolve(handler(new Request(request, { signal }))).then(result => {
+                if (!(result instanceof Response)) throw new TypeError("The add-on must return a Response.");
+                if (signal.aborted) {
+                    releaseDelivery(result);
+                    throw signal.reason;
+                }
+                return result;
+            });
+            return await Promise.race([delivery, timeout.promise]);
+        } finally {
+            clearTimeout(dispatchTimer);
+        }
     }
     function post(path, signature, body, headers) {
         return dispatch(new Request(url(path), {
@@ -117,6 +137,7 @@ function signer(context, seconds, ttl) {
     }
     return {
         jwt, publicKeyPem: publicKey.export({ format: "pem", type: "spki" }),
+        jwks: { keys: [{ ...publicKey.export({ format: "jwk" }), use: "sig", alg: "RS256" }] },
         identify(token) {
             const credential = credentials.get(token);
             return credential?.exp > seconds() ? credential.kind : "invalid";
@@ -159,7 +180,59 @@ const events = {
     "memberProfiles.update": "USER_UPDATED", "users.updateUserCustomFieldValue": "USER_UPDATED",
 };
 
-function notifications(hooks, { action, params }, response, body) {
+function ratePayload(local, params, project, change) {
+    const member = params.userId && project.memberships.find(row => row.userId === params.userId);
+    const { id, code } = local.workspace.currencies.find(currency => currency.isDefault);
+    const rates = member || project;
+    return {
+        workspaceId: local.workspaceId, rateChangeSource: member ? "PROJECT_MEMBER" : "PROJECT",
+        currency: { id, code }, amount: change.amount, since: change.since ?? new Date(local.now()).toISOString(),
+        modifiedEntity: {
+            userId: params.userId ?? local.userId, targetId: project.id,
+            membershipType: "PROJECT", membershipStatus: member?.membershipStatus ?? "ACTIVE",
+            hourlyRate: { amount: rates.hourlyRate?.amount ?? 0 }, costRate: { amount: rates.costRate?.amount ?? 0 },
+        },
+    };
+}
+
+function entryPayload(row) {
+    const amount = rate => typeof rate === "number" ? rate : rate?.amount ?? null;
+    const { start, end = null, duration = null } = row.timeInterval;
+    return {
+        ...row, description: row.description ?? "", tagIds: row.tagIds ?? [], taskId: row.taskId ?? null,
+        projectId: row.projectId ?? null, billable: row.billable ?? false, isLocked: row.isLocked ?? false,
+        timeInterval: { start, end, duration }, hourlyRate: amount(row.hourlyRate), costRate: amount(row.costRate),
+        customFieldValues: (row.customFieldValues ?? []).map(field => ({ ...field, value: field.value ?? null })),
+    };
+}
+
+function eventPayload(local, event, { action, params }, row, body) {
+    if (action.startsWith("timeEntries.")) return entryPayload(row);
+    if (event === "BILLABLE_RATE_UPDATED") return ratePayload(local, params, row, body.hourlyRate ?? body);
+    if (event === "COST_RATE_UPDATED") return ratePayload(local, params, row, body.costRate ?? body);
+    if (action.startsWith("projects.")) return { ...row, hourlyRate: row.hourlyRate ?? undefined };
+    if (action.startsWith("scheduling.")) return { ...row, assignmentId: row.id, workspaceId: local.workspaceId };
+    if (action.startsWith("expenses.")) {
+        return { ...row, projectId: row.projectId ?? "", fileId: row.fileId ?? "", expenseId: row.id, total: row.quantity };
+    }
+    if (action.startsWith("invoices.")) {
+        const invoice = local.state.invoices.find(item => item.id === row.id);
+        const client = local.state.clients.find(item => item.id === invoice.clientId);
+        return {
+            ...invoice, clientName: client.name, clientAddress: client.address ?? "", note: invoice.note ?? "", subject: "",
+            subtotal: 0, discount: 0, tax: 0, tax2: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0,
+        };
+    }
+    if (event === "USER_UPDATED") {
+        const { id, name, email } = local.state.users.find(user => user.id === params.userId);
+        return { id, name: name ?? "", email: email ?? "" };
+    }
+    if (action.startsWith("userGroups.")) return { ...row, workspaceId: local.workspaceId, teamManagers: row.teamManagers ?? [] };
+    return row;
+}
+
+function notifications(local, hooks, route, response, body) {
+    const { action } = route;
     if (!hooks.length || !events[action]) return [];
     const names = [events[action]];
     if (names[0] === "NEW_TIME_ENTRY" && response?.timeInterval?.end === null) names[0] = "NEW_TIMER_STARTED";
@@ -169,12 +242,10 @@ function notifications(hooks, { action, params }, response, body) {
     }
     const targets = hooks.filter(hook => names.includes(hook.event));
     if (!targets.length) return [];
-    const deletedId = params.timeEntryId ?? params.expenseId;
-    const rows = Array.isArray(response) ? response : [response ?? { id: deletedId, ...params }];
-    return rows.flatMap(row => {
-        const payload = JSON.stringify(row);
-        return targets.map(hook => ({ hook, payload }));
-    });
+    const rows = Array.isArray(response) ? response : [response];
+    return rows.flatMap(row => targets.map(hook => ({
+        hook, payload: JSON.stringify(eventPayload(local, hook.event, route, row, body)),
+    })));
 }
 
 /** Sign Clockify requests and connect a local add-on to one isolated workspace. */
@@ -193,11 +264,18 @@ export function emulateAddon(options) {
     const receiverApi = receiver(options);
     const registrations = list(manifest.webhooks ?? [], maxWebhooks, "webhooks").map(({ event, path }) => {
         receiverApi.url(path);
-        return { event: text(event, "webhook event"), path };
+        if (!CLOCKIFY_WEBHOOK_EVENT_NAMES.includes(event)) throw new TypeError("Unknown webhook event.");
+        return { event, path };
     });
     let urls = services(serviceOrigin(region, developer));
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
-        operationPath, refusal, send, notifications,
+        operationPath, refusal, send,
+        notifications: (...args) => notifications(local, ...args),
+        snapshot({ action, params }) {
+            if (action === "timeEntries.delete") return local.state.entries.find(row => row.id === params.timeEntryId);
+            if (action === "expenses.delete") return local.state.expenses.find(row => row.id === params.expenseId);
+        },
+        discovery: path => path === jwksPath ? Response.json(tokens.jwks) : undefined,
         get subscriptions() { return status === "ACTIVE" ? installation.hooks : []; },
     });
     const { workspaceId, userId } = local;
@@ -228,24 +306,34 @@ export function emulateAddon(options) {
         }
     }
 
-    function lifecycleMessage(type, data, current) {
+    function lifecycleMessage(type, data) {
         switch (type) {
             case "INSTALLED":
-                return { status: "ACTIVE", payload: {
+                return {
                     asUser: userId, addonUserId: userId, apiUrl: urls.backendUrl,
                     authToken: installation.authToken, webhooks: [...installation.paths.values()],
-                } };
-            case "DELETED": return { status: "DELETED", payload: { asUser: userId } };
+                };
+            case "DELETED": return { asUser: userId };
             case "STATUS_CHANGED":
                 if (!["ACTIVE", "INACTIVE"].includes(data.status)) throw new TypeError("Supply ACTIVE or INACTIVE.");
-                return { status: current === "DELETED" ? current : data.status, payload: { status: data.status } };
+                return { status: data.status };
             case "SETTINGS_UPDATED": {
                 const settings = list(data.settings, maxSettings, "settings").map(({ id, name, value }) => {
                     if (value === undefined) throw new TypeError("Supply a setting value.");
                     return { id: text(id, "setting ID"), name: text(name, "setting name"), value };
                 });
-                return { status: current, payload: { settings } };
+                return { settings };
             }
+            default: return assertNever(type);
+        }
+    }
+
+    function nextStatus(current, type, payload) {
+        switch (type) {
+            case "SETTINGS_UPDATED": return current;
+            case "STATUS_CHANGED": return current === "DELETED" ? current : payload.status;
+            case "INSTALLED": return tokens.identify(payload.authToken) === "installation" ? "ACTIVE" : current;
+            case "DELETED": return "DELETED";
             default: return assertNever(type);
         }
     }
@@ -254,14 +342,16 @@ export function emulateAddon(options) {
         if (type === "INSTALLED" && (status === "DELETED" || tokens.identify(installation.authToken) === "invalid")) {
             installation = issueInstallation();
         }
-        const next = lifecycleMessage(type, data, status);
+        const target = installation;
+        const payload = lifecycleMessage(type, data);
         const path = lifecycle.get(type) ?? "/lifecycle/" + type.toLowerCase().replaceAll("_", "-");
         const signature = tokens.jwt("signature");
-        const result = await receiverApi.post(path, signature, JSON.stringify({ ...ids, ...next.payload }),
+        const result = await receiverApi.post(path, signature, JSON.stringify({ ...ids, ...payload }),
             { "x-addon-lifecycle-token": signature });
-        if (result.ok) {
+        if (result.ok && target === installation) {
+            const next = nextStatus(status, type, payload);
+            if (next !== status) status = next;
             if (type === "DELETED") tokens.revoke();
-            status = next.status;
         }
         return result;
     }
@@ -288,6 +378,7 @@ export function emulateAddon(options) {
 
     return {
         ...local, addonId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendWebhook,
+        get jwksUrl() { return new URL(jwksPath, urls.backendUrl).href; },
         get authToken() { return installation.authToken; },
         get url() { return urls.backendUrl; },
         get backendUrl() { return urls.backendUrl; },

@@ -36,6 +36,10 @@ export function buildModel(doc) {
                 ...getResponse(operation.responses ?? {}, doc),
                 allowsEmptyBody: operation["x-clockify-empty-body-is-valid"] === true,
             };
+            const createsRecord = method === "post" && /^(create|submit|duplicate)/.test(methodName) &&
+                resource !== "invoiceItems" && resource !== "invoicePayments";
+            const expectsId = createsRecord && !response.allowsEmptyBody &&
+                deref(response.schema, { doc })?.properties?.id?.type === "string";
             const operationServer = (operation.servers ?? pathItem.servers)?.[0]?.url;
             const baseUrl = operationServer && operationServer !== defaultServer ? operationServer : undefined;
             const service = deriveService(operationServer ?? defaultServer, operation.operationId ?? methodName);
@@ -51,6 +55,7 @@ export function buildModel(doc) {
                 requestBody,
                 requestType,
                 response,
+                expectsId,
                 baseUrl,
                 service,
             });

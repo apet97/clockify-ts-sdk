@@ -167,6 +167,18 @@ describe("boundedFetch limits", () => {
         expect(vi.getTimerCount()).toBe(0);
     });
 
+    it("dispatches the inherited GET used for redirect policy over a POST Request", async () => {
+        const seen: Request[] = [];
+        const send = boundedFetch({ fetch: async (input, init) => {
+            seen.push(new Request(input, init));
+            return new Response(null);
+        } });
+        const init: RequestInit = { redirect: "follow" };
+        Object.setPrototypeOf(init, { method: "GET" });
+        await send(new Request(URL_UNDER_TEST, { method: "POST" }), init);
+        expect(seen).toMatchObject([{ method: "GET", redirect: "follow" }]);
+    });
+
     it("does not follow a write redirect", async () => {
         const { fetch, send } = responseFetch(new Response(null, { status: 307 }), 0);
         expect((await send()).status).toBe(307);

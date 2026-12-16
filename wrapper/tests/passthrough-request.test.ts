@@ -449,13 +449,14 @@ describe("ClockifyApiClient.fetch", () => {
     });
 
     it("preserves the input Request body", async () => {
-        const dispatch = vi
-            .fn<typeof fetch>()
-            .mockResolvedValue(new Response(null, { status: 204 }));
+        const dispatch = vi.fn<typeof fetch>(async (input, init) => {
+            expect(await requestFromFetchArgs(input, init).text()).toBe("input-body");
+            return new Response(null, { status: 204 });
+        });
 
         await client(dispatch).fetch(governedInputRequest());
 
-        expect(await dispatchedRequest(dispatch).text()).toBe("input-body");
+        expect(dispatch).toHaveBeenCalledOnce();
     });
 
     it("preserves the input Request signal", async () => {
@@ -524,9 +525,10 @@ describe("ClockifyApiClient.fetch", () => {
     });
 
     it("applies init overrides over every preserved input Request property", async () => {
-        const dispatch = vi
-            .fn<typeof fetch>()
-            .mockResolvedValue(new Response(null, { status: 204 }));
+        const dispatch = vi.fn<typeof fetch>(async (input, init) => {
+            expect(await requestFromFetchArgs(input, init).text()).toBe("init-body");
+            return new Response(null, { status: 204 });
+        });
         const inputAbort = new AbortController();
         const initAbort = new AbortController();
         const input = new Request("https://api.clockify.me/api/v1/user", {
@@ -579,7 +581,7 @@ describe("ClockifyApiClient.fetch", () => {
             referrerPolicy: "origin",
             mode: "same-origin",
         });
-        expect(await sent.text()).toBe("init-body");
+        expect(dispatch).toHaveBeenCalledOnce();
         inputAbort.abort(new Error("lower-precedence input abort"));
         expect(sent.signal.aborted).toBe(false);
         const reason = new Error("init aborted");

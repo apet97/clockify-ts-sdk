@@ -122,7 +122,7 @@ export function normalizeClientOptionsWithAuth<T extends BaseClientOptions = Bas
 
 async function writeCore(outDir) {
     await write(outDir, "core/fetcher/Headers.ts", `${GENERATED_BANNER}let HeadersCtor: typeof globalThis.Headers;\n\nif (typeof globalThis.Headers !== "undefined") {\n    HeadersCtor = globalThis.Headers;\n} else {\n    HeadersCtor = class Headers implements globalThis.Headers {\n        private readonly headers = new Map<string, string[]>();\n        constructor(init?: HeadersInit) {\n            if (init instanceof HeadersCtor) init.forEach((value, key) => this.append(key, value));\n            else if (Array.isArray(init)) for (const [key, value] of init) this.append(String(key), String(value));\n            else if (init) for (const [key, value] of Object.entries(init)) this.append(key, String(value));\n        }\n        append(name: string, value: string): void { const key = name.toLowerCase(); this.headers.set(key, [...(this.headers.get(key) ?? []), value]); }\n        delete(name: string): void { this.headers.delete(name.toLowerCase()); }\n        get(name: string): string | null { const values = this.headers.get(name.toLowerCase()); return values ? values.join(", ") : null; }\n        has(name: string): boolean { return this.headers.has(name.toLowerCase()); }\n        set(name: string, value: string): void { this.headers.set(name.toLowerCase(), [value]); }\n        forEach(callbackfn: (value: string, key: string, parent: Headers) => void, thisArg?: unknown): void { for (const [key, values] of this.headers) callbackfn.call(thisArg, values.join(", "), key, this as unknown as Headers); }\n        getSetCookie(): string[] { return this.headers.get("set-cookie") ?? []; }\n        *entries(): HeadersIterator<[string, string]> { for (const [key, values] of this.headers) yield [key, values.join(", ")]; }\n        *keys(): HeadersIterator<string> { yield* this.headers.keys(); }\n        *values(): HeadersIterator<string> { for (const values of this.headers.values()) yield values.join(", "); }\n        [Symbol.iterator](): HeadersIterator<[string, string]> { return this.entries(); }\n    } as typeof globalThis.Headers;\n}\n\nexport { HeadersCtor as Headers };\n`);
-    await write(outDir, "core/fetcher/RawResponse.ts", `${GENERATED_BANNER}import { Headers } from "./Headers.js";\n\nexport type RawResponse = Omit<{\n    [K in keyof Response as Response[K] extends Function ? never : K]: Response[K];\n}, "ok" | "body" | "bodyUsed">;\n\nexport const abortRawResponse: RawResponse = { headers: new Headers(), redirected: false, status: 499, statusText: "Client Closed Request", type: "error", url: "" } as const;\nexport const unknownRawResponse: RawResponse = { headers: new Headers(), redirected: false, status: 0, statusText: "Unknown Error", type: "error", url: "" } as const;\n\nexport function toRawResponse(response: Response): RawResponse {\n    return { headers: response.headers, redirected: response.redirected, status: response.status, statusText: response.statusText, type: response.type, url: response.url };\n}\n\nexport interface WithRawResponse<T> {\n    readonly data: T;\n    readonly rawResponse: RawResponse;\n}\n`);
+    await write(outDir, "core/fetcher/RawResponse.ts", `${GENERATED_BANNER}import { Headers } from "./Headers.js";\n\nexport type RawResponse = Omit<{\n    [K in keyof Response as Response[K] extends Function ? never : K]: Response[K];\n}, "ok" | "body" | "bodyUsed"> & { readonly expectsId?: boolean };\n\nexport const abortRawResponse: RawResponse = { headers: new Headers(), redirected: false, status: 499, statusText: "Client Closed Request", type: "error", url: "" } as const;\nexport const unknownRawResponse: RawResponse = { headers: new Headers(), redirected: false, status: 0, statusText: "Unknown Error", type: "error", url: "" } as const;\n\nexport function toRawResponse(response: Response): RawResponse {\n    return { headers: response.headers, redirected: response.redirected, status: response.status, statusText: response.statusText, type: response.type, url: response.url };\n}\n\nexport interface WithRawResponse<T> {\n    readonly data: T;\n    readonly rawResponse: RawResponse;\n}\n`);
     await write(outDir, "core/fetcher/HttpResponsePromise.ts", `${GENERATED_BANNER}import type { WithRawResponse } from "./RawResponse.js";\n\nexport class HttpResponsePromise<T> extends Promise<T> {\n    private unwrappedPromise: Promise<T> | undefined;\n    private constructor(private readonly innerPromise: Promise<WithRawResponse<T>>) { super((resolve) => resolve(undefined as T)); }\n    public static fromPromise<T>(promise: Promise<WithRawResponse<T>>): HttpResponsePromise<T> { return new HttpResponsePromise<T>(promise); }\n    public static fromResult<T>(result: WithRawResponse<T>): HttpResponsePromise<T> { return new HttpResponsePromise<T>(Promise.resolve(result)); }\n    private unwrap(): Promise<T> { return (this.unwrappedPromise ??= this.innerPromise.then(({ data }) => data)); }\n    public override then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null, onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null): Promise<TResult1 | TResult2> { return this.unwrap().then(onfulfilled, onrejected); }\n    public override catch<TResult = never>(onrejected?: ((reason: unknown) => TResult | PromiseLike<TResult>) | null): Promise<T | TResult> { return this.unwrap().catch(onrejected); }\n    public override finally(onfinally?: (() => void) | null): Promise<T> { return this.unwrap().finally(onfinally); }\n    public async withRawResponse(): Promise<WithRawResponse<T>> { return await this.innerPromise; }\n}\n`);
     await write(outDir, "core/fetcher/BinaryResponse.ts", `${GENERATED_BANNER}export type BinaryResponse<TJson = unknown> = {\n    bodyUsed: Response["bodyUsed"];\n    stream: () => Response["body"];\n    arrayBuffer: () => ReturnType<Response["arrayBuffer"]>;\n    blob: () => ReturnType<Response["blob"]>;\n    text: () => ReturnType<Response["text"]>;\n    json<T = TJson>(): Promise<T>;\n    bytes?(): Promise<Uint8Array>;\n};\n\nexport function getBinaryResponse<TJson = unknown>(response: Response): BinaryResponse<TJson> {\n    const binaryResponse: BinaryResponse<TJson> = {\n        get bodyUsed() { return response.bodyUsed; },\n        stream: () => response.body,\n        arrayBuffer: response.arrayBuffer.bind(response),\n        blob: response.blob.bind(response),\n        text: response.text.bind(response),\n        json: response.json.bind(response),\n    };\n    if ("bytes" in response && typeof response.bytes === "function") binaryResponse.bytes = response.bytes.bind(response);\n    return binaryResponse;\n}\n`);
     await write(outDir, "core/fetcher/Supplier.ts", `${GENERATED_BANNER}export type Supplier<T> = T | Promise<T> | (() => T | Promise<T>);\nexport const Supplier = { get: async <T>(supplier: Supplier<T> | undefined): Promise<T | undefined> => typeof supplier === "function" ? await (supplier as () => T | Promise<T>)() : await supplier };\n`);
@@ -132,6 +132,13 @@ export function rateLimitResetAtMs(value: string): number | undefined {
     const token = value.trim();
     const ms = /^[+-]?[0-9]+(?:[.][0-9]+)?$/.test(token) ? Math.trunc(Number(token)) * 1000 : Date.parse(token);
     return Number.isFinite(ms) ? ms : undefined;
+}
+
+/** Accepts up to nine digits of delay seconds or a future RFC 1123 HTTP date. */
+export function strictRetryAfterDelayMs(value: string | null | undefined): number | undefined {
+    const token = value?.trim();
+    if (!token || (!/^[0-9]{1,9}$/.test(token) && new Date(token).toUTCString() !== token)) return undefined;
+    return retryAfterDelayMs(token);
 }
 
 /** Retry-After accepts delay seconds or an absolute date. */
@@ -182,6 +189,7 @@ export interface OperationSpec {
     body?: unknown;
     contentType?: string;
     multipart?: boolean;
+    expectsId?: true;
     responseType?: "json" | "binary" | "mixed" | "void";
 }
 
@@ -263,11 +271,16 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                     try {
                         body = await parseBody(response, signal, "json");
                     } catch (cause) {
-                        if (cause instanceof ClockifyApiTimeoutError || cause instanceof ResponseTooLargeError) throw cause;
+                        if (localBodyError(response, cause) &&
+                            (cause instanceof ClockifyApiTimeoutError || cause instanceof ResponseTooLargeError)) throw cause;
                         latch(rawResponse, BODY_READ_FAILED, true);
                         const error = errorForResponse(response.status, undefined, rawResponse);
                         Object.defineProperty(error, "cause", { value: cause, writable: true, configurable: true });
                         throw error;
+                    }
+                    if (response.status === 404 && body === undefined && operation.method === "POST" &&
+                        operation.path === "/workspaces/{workspaceId}/limited-users") {
+                        latch(rawResponse, Symbol.for("@apet97/clockify115-sdk.ambiguousWrite"), true);
                     }
                     throw errorForResponse(response.status, body, rawResponse);
                 }
@@ -277,6 +290,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                 } catch (cause) {
                     throw bodyReadFailure(response, rawResponse, cause);
                 }
+                Object.defineProperty(rawResponse, "expectsId", { value: operation.expectsId === true });
                 return { data: data as T, rawResponse };
             },
         );
@@ -306,7 +320,9 @@ async function parseBody(response: Response, signal: AbortSignal, responseType: 
         try {
             return JSON.parse(text);
         } catch (cause) {
-            throw new ClockifyResponseDecodeError({ message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause });
+            throw markBodyError(response, new ClockifyResponseDecodeError({
+                message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause,
+            }));
         }
     }
     if (text === "") return undefined;
@@ -321,8 +337,25 @@ async function parseBody(response: Response, signal: AbortSignal, responseType: 
     return text;
 }
 
+const bodyErrors = new WeakMap<Response, unknown>();
+
+export function markBodyError<T>(response: Response, error: T): T {
+    bodyErrors.set(response, error);
+    return error;
+}
+
+function localBodyError(response: Response, cause: unknown): boolean {
+    return cause !== undefined && bodyErrors.get(response) === cause;
+}
+
 function bodyReadFailure(response: Response, rawResponse: RawResponse, cause: unknown): unknown {
-    if (cause instanceof ClockifyApiError || cause instanceof ClockifyApiTimeoutError || isTerminalTransportError(cause)) return cause;
+    if (localBodyError(response, cause)) {
+        if (cause instanceof TypeError) {
+            return new ClockifyResponseDecodeError({ message: "Invalid UTF-8 response", statusCode: response.status, rawResponse, cause });
+        }
+        return cause;
+    }
+    latch(rawResponse, BODY_READ_FAILED, true);
     const detail = cause instanceof Error ? ": " + cause.message : "";
     const error = new ClockifyApiError({ message: "The response body could not be read" + detail, statusCode: response.status, rawResponse, cause });
     latch(error, BODY_READ_FAILED, true);
@@ -461,20 +494,24 @@ brandErrorClass(ResponseTooLargeError, "ResponseTooLargeError");
 export async function readResponse(response: Response, signal: AbortSignal, decode = true): Promise<string> {
     const reader = response.body?.getReader();
     if (!reader) return "";
-    const refusal = response.status === 429;
-    const limit = refusal ? MAX_REFUSAL_BYTES : DEFAULT_MAX_RESPONSE_BYTES;
-    const decoder = decode && new TextDecoder("utf-8", { fatal: refusal });
+    const limit = response.status === 429 ? MAX_REFUSAL_BYTES : DEFAULT_MAX_RESPONSE_BYTES;
+    const decoder = decode && new TextDecoder("utf-8", { fatal: true });
     let bytes = 0;
     let text = "";
     try {
         return await abortable(signal, async () => {
-            for (;;) {
-                const chunk = await reader.read();
-                if (chunk.done) return decoder ? text + decoder.decode() : "";
-                bytes += chunk.value.byteLength;
-                if (bytes > limit) throw new ResponseTooLargeError(limit, response.status);
-                if (decoder) text += decoder.decode(chunk.value, { stream: true });
+            for (let chunks = 0; chunks <= limit; chunks++) {
+                const { done, value } = await reader.read();
+                if (!done) bytes += value.byteLength;
+                if (bytes > limit) break;
+                try {
+                    if (done) return decoder ? text + decoder.decode() : "";
+                    if (decoder) text += decoder.decode(value, { stream: true });
+                } catch (cause) {
+                    throw markBodyError(response, cause);
+                }
             }
+            throw markBodyError(response, new ResponseTooLargeError(limit, response.status));
         });
     } catch (error) {
         void reader.cancel(error).catch(() => undefined);
@@ -555,7 +592,8 @@ async function runAttempts<T>(
     let latestClone: Request | undefined;
     let pending: Request | undefined;
     const cancelUpload = (request: Request | undefined) => {
-        void request?.body?.cancel().catch(() => undefined);
+        const body = request?.body;
+        if (body && !body.locked && !request.bodyUsed) void body.cancel().catch(() => undefined);
     };
     const cloneForAttempt = () => {
         const copy = template.clone();
@@ -573,10 +611,7 @@ async function runAttempts<T>(
                 pending = new Request(copy, { ...preservedRequestInit(copy), headers: copy.headers, signal });
                 return pending;
             });
-            if (outcome.kind === "complete") {
-                pending = undefined;
-                return outcome.value;
-            }
+            if (outcome.kind === "complete") return outcome.value;
             cancelUpload(pending);
             pending = undefined;
             await abortableDelay(outcome.delayMs, template.signal);
@@ -901,6 +936,7 @@ export async function makePassthroughRequest(input: Request | string | URL, init
     if (target.origin !== baseUrl.origin) throw new TypeError("ClockifyApiClient.fetch: refusing authenticated cross-origin request from " + baseUrl.origin + " to " + target.origin);
     appendPassthroughQuery(target, requestOptions?.queryParams);
 
+    const method = init.method ?? (input instanceof Request ? input.method : "GET");
     const effectiveRedirect = init.redirect ?? (input instanceof Request ? input.redirect : "manual");
     if (effectiveRedirect === "follow") {
         throw new TypeError("ClockifyApiClient.fetch: redirect follow is not allowed for authenticated requests");
@@ -930,6 +966,7 @@ export async function makePassthroughRequest(input: Request | string | URL, init
     const propertyInit: RequestInit = {
         ...(input instanceof Request ? preservedRequestInit(input) : {}),
         ...init,
+        method,
         headers,
         redirect: effectiveRedirect,
         signal: effectiveSignal ?? null,
@@ -1135,6 +1172,7 @@ function operationSpecSource(operation, requestVar) {
         lines.push(`    contentType: "${operation.requestBody.contentType}",`);
         if (operation.requestBody.multipart) lines.push("    multipart: true,");
     }
+    if (operation.expectsId) lines.push("    expectsId: true,");
     lines.push(`    responseType: "${operation.response.type}",`);
     lines.push("}");
     return lines.join("\n");

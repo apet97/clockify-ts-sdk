@@ -85,7 +85,8 @@ describe("the operation catalog", () => {
             const { client, sent } = recordingClient();
             const input = inputFor(operation, kind === "full");
             expect(operationInputProblems(operation, input), operation.name).toEqual([]);
-            await callOperation(client, operation.name, input);
+            const { rawResponse } = await callOperation(client, operation.name, input).withRawResponse();
+            expect(rawResponse.expectsId, operation.name).toBe(operation.expectsId === true);
             expect(sent, operation.name).toHaveLength(1);
             const url = new URL(sent[0]!.url);
             expect(sent[0]!.method, operation.name).toBe(operation.method);
@@ -99,6 +100,17 @@ describe("the operation catalog", () => {
             expect(type, operation.name).toBe(operation.media);
             if (type === "application/json")
                 expect(await sent[0]!.json(), operation.name).toEqual(JSON.parse(JSON.stringify(input.body ?? {})));
+        }
+    });
+
+    it("requires IDs only on creates returning the new record", () => {
+        for (const name of ["tags.create", "timeEntries.duplicate", "projects.createFromTemplate", "expenses.create", "approvals.submit"]) {
+            expect(findOperation(name)?.expectsId, name).toBe(true);
+        }
+        for (const name of ["tags.list", "tags.update", "projects.setMembers", "users.giveRole", "invoiceItems.create",
+            "workspaces.addUser", "approvals.resubmit", "scheduling.createRecurring", "balanceAssignment.createBalanceAssignment"]) {
+            expect(findOperation(name), name).toBeDefined();
+            expect(findOperation(name)?.expectsId, name).toBeUndefined();
         }
     });
 

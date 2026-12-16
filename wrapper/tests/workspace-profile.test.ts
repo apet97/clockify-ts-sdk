@@ -131,9 +131,18 @@ describe("workspaceProfile", () => {
         [{ currencies: [{ code: "USD" }], hourlyRate: { currency: "GBP" }, costRate: { currency: "EUR" } }, "GBP", "hourly-rate"],
         [{ currencies: [{ isDefault: true }], costRate: { currency: "CAD" } }, "CAD", "cost-rate"],
         [{ currencies: [null, { code: "EUR", isDefault: "false" }], hourlyRate: { currency: "AUD" } }, "AUD", "hourly-rate"],
-        [{ hourlyRate: { currency: "" }, costRate: { currency: "CHF" } }, "CHF", "cost-rate"],
-    ] as const)("selects the first usable currency in order %#", async (fields, value, source) => {
+        [{ currencies: [{ isDefault: true, code: null }], hourlyRate: { currency: "RON" } }, "RON", "hourly-rate"],
+        [{ hourlyRate: { currency: null }, costRate: { currency: "CHF" } }, "CHF", "cost-rate"],
+    ] as const)("selects the first non-null currency in order %#", async (fields, value, source) => {
         expect((await profile({}, fields)).defaultCurrency).toStrictEqual({ kind: "known", value, source });
+    });
+
+    it.each([
+        { currencies: [{ isDefault: true, code: " " }], hourlyRate: { currency: "GBP" } },
+        { hourlyRate: { currency: "" }, costRate: { currency: "CHF" } },
+        { hourlyRate: { currency: 123 }, costRate: { currency: "CHF" } },
+    ])("keeps a blank or invalid currency unknown instead of using a lower priority rate %#", async fields => {
+        expect((await profile({}, fields)).defaultCurrency).toStrictEqual(unknown);
     });
 
     it.each(["COMMA_PERIOD", "PERIOD_COMMA", "SPACE_COMMA", "QUOTATION_MARK_PERIOD"])(
