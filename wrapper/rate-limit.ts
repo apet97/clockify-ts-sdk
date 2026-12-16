@@ -36,8 +36,7 @@ export function getRateLimitFromError(err: unknown): RateLimitSnapshot | undefin
 }
 
 function parseIntHeader(value: string | null): number | undefined {
-    if (value == null || value === "") return undefined;
-    const n = Number.parseInt(value, 10);
+    const n = Number.parseInt(value ?? "", 10);
     return Number.isFinite(n) ? n : undefined;
 }
 
@@ -86,9 +85,6 @@ export interface RequestPacer {
 
 const DEFAULT_COOLDOWN_MS = 30_000;
 
-// Shared with the generated request runtime through the global symbol registry. On a Request the pacer was given:
-// true once its signal aborted while it waited for a slot and it was never sent, false once it was sent. A request
-// that timed out unsent then classifies as definitely failed.
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 
 function markSent(input: RequestInfo | URL, sent: boolean): void {
@@ -96,14 +92,20 @@ function markSent(input: RequestInfo | URL, sent: boolean): void {
     try {
         Object.defineProperty(input, NOT_SENT, { value: !sent, configurable: true });
     } catch {
-        // A frozen Request keeps no mark; its timeout stays possibly committed.
     }
+}
+
+function rejectUnsent(input: RequestInfo | URL, signal: AbortSignal, reject: (reason: unknown) => void): void {
+    markSent(input, false);
+    reject(signal.reason);
 }
 
 /**
  * Spaces requests evenly so that callers stay under a rate limit instead of meeting it as 429s.
  * After a 429 answer the rate halves for `cooldownMs`. It never retries anything itself: retries
  * stay with the client, and each attempt waits for its own slot.
+ * The client reads the unsent mark during the timeout. A frozen request or a copy made by
+ * retryPolicy cannot give that proof. Its timeout stays possibly committed.
  */
 export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
     const { requestsPerSecond, cooldownMs = DEFAULT_COOLDOWN_MS, fetch: upstream, onWait } = options;
@@ -121,22 +123,40 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
     const totals = { started: 0, waitedMs: 0, maxWaitMs: 0, rateLimited: 0 };
     const rateAt = (now: number): number => (now < slowUntil ? requestsPerSecond / 2 : requestsPerSecond);
 
+    let draining = false;
     function release(): void {
+        if (draining) return;
+        draining = true;
         timer = undefined;
-        while (queue.length > 0) {
-            const now = Date.now();
-            const dueAt = lastStartAt + 1000 / rateAt(now);
-            if (now < dueAt) {
-                // A cooldown that ends first restores the full rate, which can make the request due sooner.
-                timer = setTimeout(release, (now < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - now);
-                return;
+        try {
+            while (queue.length > 0) {
+                const now = Date.now();
+                const dueAt = lastStartAt + 1000 / rateAt(now);
+                if (now < dueAt) {
+                    timer = setTimeout(release, (now < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - now);
+                    return;
+                }
+                queue.shift()!(now);
             }
-            // The request calls the upstream fetch and sets lastStartAt in this same synchronous step.
-            queue.shift()!(now);
+        } finally {
+            draining = false;
         }
     }
 
-    async function send(input: RequestInfo | URL, init: RequestInit | undefined): Promise<Response> {
+    async function send(input: RequestInfo | URL, init: RequestInit | undefined, now: number, waitedMs: number): Promise<Response> {
+        const previous = lastStartAt;
+        lastStartAt = now;
+        try {
+            onWait?.({ waitedMs, requestsPerSecond: rateAt(now) });
+        } catch (error) {
+            lastStartAt = previous;
+            throw error;
+        }
+        markSent(input, true);
+        totals.started += 1;
+        totals.waitedMs += waitedMs;
+        totals.maxWaitMs = Math.max(totals.maxWaitMs, waitedMs);
+        lastStartAt = Date.now();
         const response = await (upstream ?? fetch)(input, init);
         if (response.status === 429) {
             totals.rateLimited += 1;
@@ -147,31 +167,15 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
 
     const pacedFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
-        if (signal?.aborted) {
-            markSent(input, false);
-            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- fetch rejects with the abort reason as given
-            return Promise.reject(signal.reason);
-        }
         const enqueuedAt = Date.now();
         return new Promise((resolve, reject) => {
+            if (signal?.aborted) {
+                rejectUnsent(input, signal, reject);
+                return;
+            }
             const start = (now: number): void => {
                 signal?.removeEventListener("abort", abort);
-                markSent(input, true);
-                const waitedMs = now - enqueuedAt;
-                totals.started += 1;
-                totals.waitedMs += waitedMs;
-                totals.maxWaitMs = Math.max(totals.maxWaitMs, waitedMs);
-                try {
-                    onWait?.({ waitedMs, requestsPerSecond: rateAt(Date.now()) });
-                    // Spaced from the upstream call itself, timed in the step that makes it: neither a timer that
-                    // fires late nor a busy turn after the slot came lets two requests start closer than one
-                    // interval, and idle time is never saved up as a burst.
-                    lastStartAt = Date.now();
-                    resolve(send(input, init));
-                } catch (error) {
-                    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- what onWait threw, as thrown
-                    reject(error);
-                }
+                resolve(send(input, init, now, now - enqueuedAt));
             };
             const abort = (): void => {
                 queue.splice(queue.indexOf(start), 1);
@@ -179,10 +183,7 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
                     clearTimeout(timer);
                     timer = undefined;
                 }
-                // Marked while the abort is still being delivered, so the SDK's timeout sees it.
-                markSent(input, false);
-                // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- fetch rejects with the abort reason as given
-                reject(signal!.reason);
+                rejectUnsent(input, signal!, reject);
             };
             signal?.addEventListener("abort", abort, { once: true });
             queue.push(start);

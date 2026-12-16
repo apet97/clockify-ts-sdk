@@ -74,6 +74,17 @@ describe("defaultUserAgent", () => {
         expect(defaultUserAgent()).toMatch(/^clockify115-sdk\/[\d.]+/);
     });
 
+    it("uses the product token alone without a Node runtime", () => {
+        const product = defaultUserAgent().split(" ")[0];
+        vi.stubGlobal("process", undefined);
+        try {
+            expect(defaultUserAgent()).toBe(product);
+            expect(composedFetch({ fetch: vi.fn() })).toBeTypeOf("function");
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it("includes Node.js runtime, platform, and arch", () => {
         const ua = defaultUserAgent();
         expect(ua).toContain("Node.js");
@@ -214,9 +225,13 @@ describe("composedFetch — lifecycle hooks (no retry)", () => {
     });
 });
 
+function rateLimitRefusal(): Response {
+    return Response.json({ message: "Too many requests!" }, { status: 429 });
+}
+
 describe("composedFetch — retry policy", () => {
     it.each(["PUT", "DELETE"] as const)(
-        "dispatches a fresh replayable %s Request with identical body bytes per attempt",
+        "replays a fresh %s Request with identical bytes after Clockify's 429",
         async (method) => {
             const requests: Request[] = [];
             const bodies: string[] = [];
@@ -227,7 +242,7 @@ describe("composedFetch — retry policy", () => {
                     const request = input as Request;
                     requests.push(request);
                     bodies.push(await request.text());
-                    return new Response(null, { status: requests.length === 1 ? 503 : 204 });
+                    return requests.length === 1 ? rateLimitRefusal() : new Response(null, { status: 204 });
                 }),
                 retryPolicy: {
                     maxRetries: 1,
@@ -284,7 +299,7 @@ describe("composedFetch — retry policy", () => {
     });
 
     it.each(["used", "locked"] as const)(
-        "replaces a %s original Request body before composed replay preflight",
+        "replays the replacement for a %s Request body after Clockify's 429",
         async (state) => {
             const input = new Request("https://example.test/x", {
                 method: "PUT",
@@ -301,7 +316,7 @@ describe("composedFetch — retry policy", () => {
                 const actual = request as Request;
                 requests.push(actual);
                 bodies.push(await actual.text());
-                return new Response(null, { status: requests.length === 1 ? 503 : 204 });
+                return requests.length === 1 ? rateLimitRefusal() : new Response(null, { status: 204 });
             });
             const f = composedFetch({
                 fetch: dispatch,
@@ -362,6 +377,14 @@ describe("composedFetch — retry policy", () => {
             cloneSpy.mockRestore();
         }
         expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it("checks for abort after beforeRequest even with retries disabled", async () => {
+        const controller = new AbortController();
+        const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response());
+        const send = composedFetch({ fetch, hooks: { beforeRequest: () => controller.abort("stop") } });
+        await expect(send("https://example.test", { method: "POST", signal: controller.signal })).rejects.toBe("stop");
+        expect(fetch).not.toHaveBeenCalled();
     });
 
     it("preserves an already-aborted primitive reason with zero dispatches", async () => {
@@ -911,26 +934,20 @@ describe("composedFetch — abort thrown by fetch itself (not during backoff)", 
         expect(onRetry).not.toHaveBeenCalled();
     });
 
-    it("retries a callable rejection named AbortError: abort detection needs an object", async () => {
+    it("retries a callable rejection named AbortError because it is not an object", async () => {
         const onRetry = vi.fn();
-        let calls = 0;
+        const dispatch = vi.fn<typeof fetch>()
+            .mockRejectedValueOnce(function AbortError() {})
+            .mockResolvedValueOnce(new Response("ok"));
         const f = composedFetch({
-            fetch: (async () => {
-                calls++;
-                if (calls === 1) {
-                    // eslint-disable-next-line @typescript-eslint/only-throw-error
-                    throw function AbortError() {
-                    };
-                }
-                return new Response("ok");
-            }) as typeof fetch,
+            fetch: dispatch,
             retryPolicy: { maxRetries: 1, initialDelayMs: 0, jitter: 0 },
             hooks: { onRetry },
         });
 
         const res = await f("https://example.test/x", { method: "GET" });
         expect(res.status).toBe(200);
-        expect(calls).toBe(2);
+        expect(dispatch).toHaveBeenCalledTimes(2);
         expect(onRetry).toHaveBeenCalledTimes(1);
     });
 });
@@ -963,7 +980,7 @@ describe("composedFetch — default retry policy (no override of the internals)"
         }
     });
 
-    it("retries PUT/DELETE when retryableMethods is explicitly opted in (mirrors retryMutationMethods)", async () => {
+    it("stops on a 503 even with PUT and DELETE in retryableMethods", async () => {
         for (const method of ["PUT", "DELETE"] as const) {
             let calls = 0;
             const f = composedFetch({
@@ -979,16 +996,16 @@ describe("composedFetch — default retry policy (no override of the internals)"
                 },
             });
             await f("https://example.test/x", { method });
-            expect(calls, `${method} should be retried with the explicit opt-in`).toBe(2);
+            expect(calls, method).toBe(1);
         }
     });
 
-    it("uppercases caller-supplied retryableMethods so lowercase safe opt-in still matches", async () => {
+    it("recognises lowercase put when Clockify refuses the write for its rate limit", async () => {
         let calls = 0;
         const f = composedFetch({
             fetch: (async () => {
                 calls++;
-                return new Response("x", { status: 503 });
+                return rateLimitRefusal();
             }) as typeof fetch,
             retryPolicy: {
                 maxRetries: 2,
@@ -1204,10 +1221,7 @@ describe("composedFetch — default retry policy (no override of the internals)"
 
     it("wraps a thrown non-Error rejection into an Error when retries exhaust", async () => {
         const f = composedFetch({
-            fetch: (async () => {
-                // eslint-disable-next-line @typescript-eslint/only-throw-error
-                throw "string failure";
-            }) as typeof fetch,
+            fetch: vi.fn<typeof fetch>().mockRejectedValue("string failure"),
             retryPolicy: { maxRetries: 0, initialDelayMs: 0, jitter: 0 },
         });
         await expect(f("https://example.test/x", { method: "GET" })).rejects.toThrow(
@@ -1221,10 +1235,7 @@ describe("composedFetch — default retry policy (no override of the internals)"
     it("preserves the original non-Error rejection as `cause`", async () => {
         const reason = { code: "ECONNRESET", syscall: "read" };
         const f = composedFetch({
-            fetch: (async () => {
-                // eslint-disable-next-line @typescript-eslint/only-throw-error
-                throw reason;
-            }) as typeof fetch,
+            fetch: vi.fn<typeof fetch>().mockRejectedValue(reason),
             retryPolicy: { maxRetries: 0, initialDelayMs: 0, jitter: 0 },
         });
         const err = await f("https://example.test/x", { method: "GET" }).catch((e: unknown) => e);
@@ -1545,10 +1556,8 @@ describe("composedFetch — AbortError name guard on the retry path", () => {
 
 describe("composedFetch — a non-conforming attempt is a failed attempt, never an empty one", () => {
     it.each([
-        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
-        ["rejects with undefined", () => Promise.reject(undefined)],
-        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
-        ["rejects with null", () => Promise.reject(null)],
+        ["rejects with undefined", vi.fn<typeof fetch>().mockRejectedValue(undefined)],
+        ["rejects with null", vi.fn<typeof fetch>().mockRejectedValue(null)],
         ["resolves undefined", () => Promise.resolve(undefined)],
     ])("never re-dispatches a POST whose fetch %s", async (_label, behaviour) => {
         const onError = vi.fn();
@@ -1601,8 +1610,7 @@ describe("composedFetch — a non-conforming attempt is a failed attempt, never 
 
     it("keeps a nullish rejection reachable as the Error's cause", async () => {
         const f = composedFetch({
-            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
-            fetch: (() => Promise.reject(null)) as typeof fetch,
+            fetch: vi.fn<typeof fetch>().mockRejectedValue(null),
             retryPolicy: { maxRetries: 0 },
         });
         const error = await f("https://example.test/x", { method: "GET" }).then(
@@ -2297,8 +2305,7 @@ describe("composedFetch — nullish rejection never reaches the response hooks",
         const afterResponse = vi.fn();
         const onError = vi.fn();
         const f = composedFetch({
-            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
-            fetch: (() => Promise.reject(null)) as typeof fetch,
+            fetch: vi.fn<typeof fetch>().mockRejectedValue(null),
             retryPolicy: { maxRetries: 0 },
             hooks: { afterResponse, onError },
         });

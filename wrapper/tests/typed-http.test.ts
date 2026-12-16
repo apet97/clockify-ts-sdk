@@ -93,15 +93,10 @@ describe("typed HTTP requests", () => {
         "uses one GET retry for 429 regardless of final body failure (%s)",
         async (interrupted) => {
             const fetch = vi.fn(async () => {
-                const response = Response.json(
-                    {},
-                    { status: 429, headers: { "retry-after": "0" } },
-                );
-                if (interrupted)
-                    response.text = async () => {
-                        throw new TypeError("stream closed");
-                    };
-                return response;
+                const options = { status: 429, headers: { "retry-after": "0" } };
+                return interrupted
+                    ? new Response(new ReadableStream({ pull(controller) { controller.error(new TypeError("stream closed")); } }), options)
+                    : Response.json({}, options);
             });
             const client = createClockifyClient({
                 apiKey: crypto.randomUUID(),
@@ -122,14 +117,9 @@ describe("typed HTTP requests", () => {
         const started = new Promise<void>((resolve) => {
             reading = resolve;
         });
-        const fetch = async () => {
-            const response = new Response(null, { status: 429 });
-            response.text = () => {
-                reading();
-                return new Promise<string>(() => {});
-            };
-            return response;
-        };
+        const fetch = async () => new Response(
+            new ReadableStream({ pull: reading }, { highWaterMark: 0 }), { status: 429 },
+        );
         const client = createClockifyClient({ apiKey: crypto.randomUUID(), fetch, maxRetries: 0 });
         const result = client.workspaces
             .list(

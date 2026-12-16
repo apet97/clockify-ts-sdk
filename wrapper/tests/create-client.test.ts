@@ -28,18 +28,9 @@ function createDeferred<T>(): { promise: Promise<T>; resolve(value: T): void } {
 }
 
 function stalledJsonResponse(onConsume: () => void = () => undefined): Response {
-    const response = new Response("[]", {
-        status: 200,
+    return new Response(new ReadableStream({ pull: onConsume }, { highWaterMark: 0 }), {
         headers: { "content-type": "application/json" },
     });
-    Object.defineProperty(response, "text", {
-        configurable: true,
-        value: () => {
-            onConsume();
-            return new Promise<string>(() => undefined);
-        },
-    });
-    return response;
 }
 
 async function outcomeWithin<T>(
@@ -163,7 +154,7 @@ describe("createClockifyClient", () => {
         },
     );
 
-    it("replays a typed PUT body with a fresh Request for every retry (explicit retryMutationMethods opt-in)", async () => {
+    it("replays an opted-in typed PUT with a fresh Request after Clockify's 429", async () => {
         vi.useFakeTimers();
         try {
             const requests: Request[] = [];
@@ -174,13 +165,7 @@ describe("createClockifyClient", () => {
                 const request = input as Request;
                 requests.push(request);
                 bodies.push(await request.text());
-                return new Response(
-                    requests.length === 1 ? null : JSON.stringify({ id: "tag" }),
-                    {
-                        status: requests.length === 1 ? 503 : 200,
-                        headers: { "content-type": "application/json" },
-                    },
-                );
+                return requests.length === 1 ? rateLimitRefusal() : Response.json({ id: "tag" });
             });
             const client = new ClockifyApiClient({
                 apiKey: "secret",
@@ -578,7 +563,6 @@ describe("createClockifyClient", () => {
             }));
             await vi.runAllTimersAsync();
 
-            // The 2xx says the server applied the PUT, so it is not sent again.
             const outcome = await result;
             expect(outcome.status).toBe("rejected");
             const error = (outcome as { reason: unknown }).reason;
@@ -630,15 +614,10 @@ describe("createClockifyClient", () => {
 
     it("retries a typed body-read failure as a connection error that keeps its cause", async () => {
         const bodyError = new Error("body read failed");
-        const response = new Response("[]", {
-            status: 200,
-            headers: { "content-type": "application/json" },
-        });
-        Object.defineProperty(response, "text", {
-            configurable: true,
-            value: () => Promise.reject(bodyError),
-        });
-        const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response);
+        const fetchMock = vi.fn<typeof fetch>(async () => new Response(
+            new ReadableStream({ pull(controller) { controller.error(bodyError); } }),
+            { headers: { "content-type": "application/json" } },
+        ));
         const client = createClockifyClient({
             apiKey: "test",
             fetch: fetchMock,
@@ -895,7 +874,6 @@ describe("createClockifyClient", () => {
         ).toThrow(/only one/);
     });
 
-    // value is in `tsc` failing the build if `@ts-expect-error` ever
     it("rejects providing both apiKey and addonToken at the TS type level", () => {
         // @ts-expect-error — type must reject providing both
         const _opts: CreateClockifyClientOptions = { apiKey: "k", addonToken: "t" };
@@ -904,7 +882,6 @@ describe("createClockifyClient", () => {
     });
 
     it("accepts providing neither at the TS type level (env-var path)", () => {
-        // No @ts-expect-error: the third union branch makes `{}` a
         const _opts: CreateClockifyClientOptions = {};
         void _opts;
         expect(true).toBe(true);
@@ -1664,6 +1641,10 @@ describe("createClockifyClient routing (ROUTE-002/P02-07)", () => {
     });
 });
 
+function rateLimitRefusal(): Response {
+    return Response.json({ message: "Too many requests!" }, { status: 429 });
+}
+
 describe("generated retry defaults (RETRY-001/P02-09)", () => {
     function unstableDispatch(failFirstAttempt: () => Response | "network-error") {
         const calls: string[] = [];
@@ -1728,10 +1709,10 @@ describe("generated retry defaults (RETRY-001/P02-09)", () => {
         expect(calls).toEqual(["POST"]);
     });
 
-    it("retries a PUT on a retryable 503 when retryMutationMethods is explicitly true", async () => {
+    it("retries a PUT on Clockify's 429 when retryMutationMethods is explicitly true", async () => {
         vi.useFakeTimers();
         try {
-            const { dispatch, calls } = unstableDispatch(() => new Response(null, { status: 503 }));
+            const { dispatch, calls } = unstableDispatch(rateLimitRefusal);
             const client = new ClockifyApiClient({
                 apiKey: "secret",
                 fetch: dispatch,
@@ -1755,10 +1736,10 @@ describe("generated retry defaults (RETRY-001/P02-09)", () => {
         }
     });
 
-    it("retries a DELETE on a retryable 503 when retryMutationMethods is set per-request", async () => {
+    it("retries a DELETE on Clockify's 429 when retryMutationMethods is set per-request", async () => {
         vi.useFakeTimers();
         try {
-            const { dispatch, calls } = unstableDispatch(() => new Response(null, { status: 503 }));
+            const { dispatch, calls } = unstableDispatch(rateLimitRefusal);
             const client = new ClockifyApiClient({ apiKey: "secret", fetch: dispatch, maxRetries: 1 });
 
             const outcome = client.tags.delete(

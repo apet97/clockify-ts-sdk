@@ -281,9 +281,28 @@ describe("a failing row", () => {
     });
 });
 
+const limited = (retryAfter?: string) =>
+    Response.json({ code: 429, message: "Too many requests!" }, {
+        status: 429, headers: retryAfter === undefined ? {} : { "Retry-After": retryAfter },
+    });
+
 describe("a rate limit", () => {
-    const limited = (retryAfter?: string) =>
-        new Response(null, { status: 429, headers: retryAfter === undefined ? {} : { "Retry-After": retryAfter } });
+    it.each([
+        ["a bodyless 429", () => new Response(null, { status: 429 })],
+        ["a proxy 429", () => Response.json({ message: "Rate exceeded" }, { status: 429 })],
+    ])("stops a tags.create batch after %s without a second send", async (_, refusal) => {
+        answer = refusal;
+        const { code } = await batch([tag("bad"), tag("b")], "--on-error", "continue");
+        expect({ code, sent, waits }).toEqual({ code: 1, sent: ["bad"], waits: [] });
+        expect(outcomes()).toEqual([[0, "unknown"], [1, "skipped"]]);
+    });
+
+    it("can retry a read after a bodyless 429", async () => {
+        answer = () => sent.length === 1 ? new Response(null, { status: 429 }) : Response.json([]);
+        const { code } = await batch([{ operation: "tags.list" }]);
+        expect({ code, sent, waits }).toEqual({ code: 0, sent: ["read", "read"], waits: [1000] });
+    });
+
     const refusing = (name: string, times: number, retryAfter?: string) => {
         let left = times;
         answer = (sentName) =>
@@ -400,7 +419,7 @@ describe("an interrupted batch", () => {
         holdWaits = true;
         answer = () => {
             setTimeout(() => process.emit("SIGINT", "SIGINT"), 5);
-            return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
+            return limited("60");
         };
         const { code } = await batch([tag("a"), tag("b")], "--on-error", "continue");
         expect({ code, sent }).toEqual({ code: 130, sent: ["a"] });
@@ -411,7 +430,7 @@ describe("an interrupted batch", () => {
         holdWaits = true;
         answer = () => {
             setTimeout(() => process.emit(signal, signal), 5);
-            return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
+            return limited("60");
         };
         expect((await batch([tag("a")])).code).toBe(expected);
         expect(outcomes()).toEqual([[0, "rejected"]]);
@@ -429,7 +448,7 @@ describe("an interrupted batch", () => {
     it.each([
         ["skipped the other rows", (name: string) => Response.json({}, { status: name === "a" ? 400 : 200 }), []],
         ["ended the wait of another row", async (name: string) => {
-            if (name === "a") return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
+            if (name === "a") return limited("60");
             await vi.waitFor(() => {
                 expect(waits).toEqual([60_000]);
             });

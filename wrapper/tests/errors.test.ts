@@ -27,6 +27,7 @@ import {
     RateLimitError,
     ServiceUnavailableError,
 } from "../errors.js";
+import { RedirectNotAllowedError } from "../internal/redirect-not-allowed-error.js";
 import { UnauthorizedError } from "../src/api/errors/index.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../src/errors/index.js";
 
@@ -838,6 +839,12 @@ describe("classifyWriteOutcome", () => {
         expect(classifyWriteOutcome(err)).toBe("possibly-committed");
     });
 
+    it("keeps a 409 refusal definite when its cause is an application error", () => {
+        const cause = new Error("name in use");
+        const conflict = new ClockifyApiError({ statusCode: 409, cause });
+        expect(classifyWriteOutcome(conflict)).toBe("definitely-failed");
+    });
+
     it("classifies every 5xx as possibly-committed", () => {
         for (const statusCode of [500, 502, 503, 599]) {
             expect(classifyWriteOutcome(new ClockifyApiError({ statusCode }))).toBe(
@@ -846,16 +853,31 @@ describe("classifyWriteOutcome", () => {
         }
     });
 
-    it("classifies every 4xx as definitely-failed", () => {
-        for (const statusCode of [400, 401, 403, 404, 409, 429]) {
+    it("classifies a 4xx other than 429 as definitely-failed", () => {
+        for (const statusCode of [400, 401, 403, 404, 408, 409, 422, 499]) {
             expect(classifyWriteOutcome(new ClockifyApiError({ statusCode }))).toBe(
                 "definitely-failed",
             );
         }
     });
 
-    it("classifies a 3xx status as unknown (not a bucket this SDK sees in practice)", () => {
-        expect(classifyWriteOutcome(new ClockifyApiError({ statusCode: 304 }))).toBe("unknown");
+    it.each([
+        [{ message: "Too many requests!" }, "definitely-failed"],
+        [{ message: "Too many requests" }, "definitely-failed"],
+        [{ message: "Too many requests! " }, "possibly-committed"],
+        ["Too many requests!", "possibly-committed"],
+        [undefined, "possibly-committed"],
+    ] as const)("classifies a 429 with body %j as %s", (body, outcome) => {
+        const err = new ClockifyApiError({ statusCode: 429, body });
+        expect(classifyWriteOutcome(err)).toBe(outcome);
+        expect(classifyWriteOutcome(promoteApiError(err))).toBe(outcome);
+    });
+
+    it("distinguishes a redirect response from a redirect policy rejected before dispatch", () => {
+        expect(classifyWriteOutcome(new ClockifyApiError({ statusCode: 304 }))).toBe("possibly-committed");
+        expect(classifyWriteOutcome(RedirectNotAllowedError.blockedResponse(307))).toBe("possibly-committed");
+        expect(classifyWriteOutcome(RedirectNotAllowedError.blockedResponse(0))).toBe("possibly-committed");
+        expect(classifyWriteOutcome(RedirectNotAllowedError.followNotAllowed())).toBe("definitely-failed");
     });
 
     it("classifies a non-SDK error as unknown", () => {
@@ -1399,7 +1421,6 @@ describe("Retry-After that is not a whole number", () => {
     it.each([
         [" 5 ", "2026-06-01T00:00:05.000Z"],
         ["2026-06-02", "2026-06-02T00:00:00.000Z"],
-        // A date that has already passed (a skewed clock) is still a date, not a delay of seconds.
         ["2026-05-31", "2026-05-31T00:00:00.000Z"],
         ["Sun, 31 May 2026 23:59:30 GMT", "2026-05-31T23:59:30.000Z"],
     ])("reads %j as a reset time of %s", (retryAfter, resetAt) => {

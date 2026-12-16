@@ -7,9 +7,11 @@ import {
 } from "./error-codes.js";
 import { rateLimitResetAtMs, retryAfterDelayMs } from "./src/core/headers.js";
 import type { RawResponse } from "./src/core/index.js";
+import { isClockifyRateLimitBody, ResponseTooLargeError } from "./src/core/request.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
 
+export { isClockifyRateLimitBody };
 export { ClockifyResponseDecodeError } from "./src/errors/ClockifyApiError.js";
 export {
     BadRequestError,
@@ -38,23 +40,14 @@ interface SubclassOpts {
     message?: string | undefined;
 }
 
-function generatedErrorOptions(
-    opts: SubclassOpts,
-    message: string,
-): {
-    message: string;
-    statusCode?: number;
-    body?: unknown;
-    rawResponse?: RawResponse;
-    cause?: unknown;
-} {
-    return {
-        message,
-        ...(opts.statusCode !== undefined ? { statusCode: opts.statusCode } : {}),
-        ...(opts.body !== undefined ? { body: opts.body } : {}),
-        ...(opts.rawResponse !== undefined ? { rawResponse: opts.rawResponse } : {}),
-        ...(opts.cause !== undefined ? { cause: opts.cause } : {}),
-    };
+abstract class PromotedApiError extends ClockifyApiError {
+    protected constructor(name: string, opts: SubclassOpts, message = name) {
+        const { statusCode, body, rawResponse, cause } = opts;
+        super({ message: opts.message ?? message, statusCode, body, rawResponse, cause });
+        const host: Partial<ErrorConstructor> = Error;
+        host.captureStackTrace?.(this, new.target);
+        this.name = name;
+    }
 }
 
 export interface ClockifyErrorClassification {
@@ -66,81 +59,59 @@ export interface ClockifyErrorClassification {
     message: string;
 }
 
-export class RateLimitError extends ClockifyApiError {
+export class RateLimitError extends PromotedApiError {
     public readonly retryAfterMs: number | undefined;
     public readonly rateLimitResetAt: Date | undefined;
 
     constructor(opts: SubclassOpts) {
-        super(generatedErrorOptions(opts, opts.message ?? "RateLimitError"));
-        Object.setPrototypeOf(this, new.target.prototype);
-        if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
-        this.name = "RateLimitError";
+        super("RateLimitError", opts);
         const headers = opts.rawResponse?.headers;
         this.retryAfterMs = parseRetryAfterMs(headers);
         this.rateLimitResetAt = parseRateLimitResetAt(headers);
     }
 }
 
-export class ConflictError extends ClockifyApiError {
+export class ConflictError extends PromotedApiError {
     constructor(opts: SubclassOpts) {
-        super(generatedErrorOptions(opts, opts.message ?? "ConflictError"));
-        Object.setPrototypeOf(this, new.target.prototype);
-        if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
-        this.name = "ConflictError";
+        super("ConflictError", opts);
     }
 }
 
-export class InternalServerError extends ClockifyApiError {
+export class InternalServerError extends PromotedApiError {
     constructor(opts: SubclassOpts) {
-        super(generatedErrorOptions(opts, opts.message ?? "InternalServerError"));
-        Object.setPrototypeOf(this, new.target.prototype);
-        if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
-        this.name = "InternalServerError";
+        super("InternalServerError", opts);
     }
 }
 
-export class ServiceUnavailableError extends ClockifyApiError {
+export class ServiceUnavailableError extends PromotedApiError {
     constructor(opts: SubclassOpts) {
-        super(generatedErrorOptions(opts, opts.message ?? "ServiceUnavailableError"));
-        Object.setPrototypeOf(this, new.target.prototype);
-        if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
-        this.name = "ServiceUnavailableError";
+        super("ServiceUnavailableError", opts);
     }
 }
 
-export class ClockifyConnectionError extends ClockifyApiError {
+export class ClockifyConnectionError extends PromotedApiError {
     constructor(opts: SubclassOpts) {
-        super(generatedErrorOptions(opts, opts.message ?? "ClockifyConnectionError"));
-        Object.setPrototypeOf(this, new.target.prototype);
-        if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
-        this.name = "ClockifyConnectionError";
+        super("ClockifyConnectionError", opts);
     }
 }
 
-export class ClockifyAbortError extends ClockifyApiError {
+export class ClockifyAbortError extends PromotedApiError {
     constructor(opts: SubclassOpts) {
-        super(generatedErrorOptions(opts, opts.message ?? "ClockifyAbortError"));
-        Object.setPrototypeOf(this, new.target.prototype);
-        if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
-        this.name = "ClockifyAbortError";
+        super("ClockifyAbortError", opts);
     }
 }
 
-export class AddonTokenRestrictionError extends ClockifyApiError {
+export class AddonTokenRestrictionError extends PromotedApiError {
     public readonly method: string;
     public readonly path: string;
     public readonly code: ClockifyErrorCode = "addon_token_restricted";
     constructor(opts: SubclassOpts & { method: string; path: string }) {
         super(
-            generatedErrorOptions(
-                opts,
-                opts.message ??
-                    `Clockify does not allow add-ons to call ${opts.method} ${opts.path} — this endpoint is outside the add-on token's reach regardless of manifest scopes.`,
-            ),
+            "AddonTokenRestrictionError",
+            opts,
+            "Clockify does not allow add-ons to call " + opts.method + " " + opts.path +
+                " — this endpoint is outside the add-on token's reach regardless of manifest scopes.",
         );
-        Object.setPrototypeOf(this, new.target.prototype);
-        if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
-        this.name = "AddonTokenRestrictionError";
         this.method = opts.method;
         this.path = opts.path;
     }
@@ -171,9 +142,6 @@ function preserveAmbiguousAttempt(err: unknown, promoted: unknown): unknown {
     return promoted;
 }
 
-// The objects of a write whose earlier attempt was ambiguous, which the generated request and composed-fetch mark,
-// shared through the global symbol registry. A WeakSet rather than a property: a hook can freeze the Response or
-// error it is handed. An object that carries the AMBIGUOUS_WRITE property counts too.
 const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??=
     new WeakSet<object>()) as WeakSet<object>;
 const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
@@ -184,8 +152,6 @@ function hadAmbiguousAttempt(err: unknown): boolean {
     return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));
 }
 
-// Set by the generated request on a 2xx whose connection failed while its body
-// was read: a transport failure that keeps the status the server answered.
 const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 
 function promoteUnlatched(err: unknown): unknown {
@@ -261,18 +227,11 @@ export interface PartialOperation {
     readonly applied: readonly string[];
     /** The step that failed, such as "delete" or "read-back". */
     readonly failed: string;
-    /**
-     * "not-applied": the failed step changed nothing (Clockify refused it, or it was a read).
-     * "unknown": it may have been applied (a timeout, a 5xx, a lost answer); read the record back before repeating it.
-     */
+    /** A failed read or a refused step changed nothing. Read back an unknown step by marker. */
     readonly failedOutcome: "not-applied" | "unknown";
 }
 
-/**
- * A step of a multi-step operation failed after earlier steps were applied. `operation` says which. `cause` is the
- * error of the failed step. An error made by {@link PartialOperationError.wrap} still matches every `instanceof` check
- * that matched that error, and keeps its `statusCode` and `body`.
- */
+/** Records completed steps. A wrapped error retains the original type, status and body. */
 export class PartialOperationError extends Error {
     declare readonly operation: PartialOperation;
 
@@ -289,8 +248,6 @@ export class PartialOperationError extends Error {
         try {
             void wrapped.name;
         } catch {
-            // An error that keeps internal state, such as a DOMException, cannot serve as a prototype. Its name is kept,
-            // so checks by name (an AbortError) still match.
             const own = new PartialOperationError(message, operation, { cause });
             Object.defineProperty(own, "name", { value: cause.name, writable: true, configurable: true });
             return own;
@@ -305,40 +262,33 @@ export class PartialOperationError extends Error {
 const PARTIAL_OPERATION_BRAND = Symbol.for("@apet97/clockify115-sdk.errors.PartialOperationError");
 brandErrorClass(PartialOperationError, "PartialOperationError");
 
+/** Identifies a confirmed refusal, an uncertain write or an unrecognized error. */
 export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (hadAmbiguousAttempt(err)) return "possibly-committed";
+    if (err instanceof Error && err.name === "RedirectNotAllowedError" && "status" in err) {
+        return err.status === undefined ? "definitely-failed" : "possibly-committed";
+    }
     if (err instanceof ClockifyApiTimeoutError) {
         return Reflect.get(err, NOT_SENT) === true ? "definitely-failed" : "possibly-committed";
     }
-    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
+    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError" ||
+        err instanceof ResponseTooLargeError || err.cause instanceof ResponseTooLargeError)) {
         return "possibly-committed";
     }
     const promoted = promoteApiError(err);
     if (!(promoted instanceof ClockifyApiError)) return "unknown";
     const status = promoted.statusCode;
-    // A connection error with a status lost the body of an answer the server
-    // already sent; one without a status never got an answer, and only a
-    // failure to connect at all proves nothing was sent.
     if (promoted instanceof ClockifyConnectionError) {
         return status == null && failedToConnect(promoted.cause) ? "definitely-failed" : "possibly-committed";
     }
-    if (status == null) return "possibly-committed";
-    if (status >= 500) return "possibly-committed";
-    if (status >= 400) return "definitely-failed";
-    return "unknown";
+    if (status === 429) return isClockifyRateLimitBody(promoted.body) ? "definitely-failed" : "possibly-committed";
+    if (promoted.rawResponse && Reflect.get(promoted.rawResponse, BODY_READ_FAILED) === true) return "possibly-committed";
+    if (status != null && status >= 400 && status < 500) return "definitely-failed";
+    return "possibly-committed";
 }
 
-// Set by the generated request on a timeout whose attempt a request pacer held
-// unsent, when no earlier attempt of the call was ambiguous.
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 
-// Codes Node and undici give only to a connection that was never made (DNS,
-// TCP connect, the TLS certificate checks of the handshake), so no request byte
-// left the machine. The certificate codes are the ones Node documents for a
-// refused certificate; any other code, however it is spelled, proves nothing.
-// Node's fetch puts them on the cause of its "fetch failed" TypeError, which is
-// itself the SDK error's cause. Anything else, a reset or a code-less error
-// from another runtime, may have reached the server.
 const NEVER_CONNECTED_CODES = new Set([
     "ECONNREFUSED",
     "ENOTFOUND",
@@ -360,9 +310,11 @@ const NEVER_CONNECTED_CODES = new Set([
     "ERR_TLS_HANDSHAKE_TIMEOUT",
 ]);
 
+const CONNECT_ERROR_DEPTH = 2;
+
 function failedToConnect(cause: unknown): boolean {
     let link = cause;
-    for (let depth = 0; depth < 2 && typeof link === "object" && link !== null; depth++) {
+    for (let depth = 0; depth < CONNECT_ERROR_DEPTH && typeof link === "object" && link !== null; depth++) {
         const code = (link as { code?: unknown }).code;
         if (typeof code === "string" && NEVER_CONNECTED_CODES.has(code)) return true;
         link = (link as { cause?: unknown }).cause;

@@ -5,6 +5,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+
+import { build } from "esbuild";
 
 import YAML from "yaml";
 
@@ -259,6 +262,15 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
             path.join(temp, "receipt.json"),
         ]);
 
+        const browser = await build({
+            entryPoints: [path.join(out, "core/index.ts")],
+            platform: "browser", format: "iife", globalName: "clockify", bundle: true, write: false,
+        });
+        for (const context of [{}, { process: {} }, { process: { versions: { node: "22" } } }]) {
+            const version = runInNewContext(browser.outputFiles[0].text + "\nclockify.RUNTIME.version", context);
+            assert.equal(version, context.process?.versions?.node ?? "unknown");
+        }
+
         const requestRuntime = await readGenerated(out, "core/request.ts");
         assert.match(requestRuntime, /baseUrl\?: string;/);
         assert.match(
@@ -277,22 +289,23 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         assert.equal(requestRuntime.match(/async function executeRequest<T>\(/g)?.length, 1);
         assert.equal(requestRuntime.match(/await executeRequest\(/g)?.length, 2);
         assert.match(requestRuntime, /type ExecuteOutcome<T>/);
-        assert.match(requestRuntime, /const value = await abortable\(controller\.signal, \(\) => consume\(keepAbortable\(response, template, sent\)\)\)/);
-        assert.match(requestRuntime, /await response\.body\?\.cancel\(\)/);
+        assert.match(requestRuntime, /const value = await abortable\(controller\.signal, \(\) => consume\(keepAbortable\(response, template, sent\), controller\.signal\)\)/);
+        assert.match(requestRuntime, /await response\.body\?\.cancel\(reason\)/);
         assert.match(requestRuntime, /template\.clone\(\)/);
-        assert.match(requestRuntime, /response\.body\?\.cancel\(\)/);
+        assert.match(requestRuntime, /reader\.cancel\(error\)/);
+        assert.match(requestRuntime, /bytes > limit\) throw new ResponseTooLargeError/);
+        assert.match(requestRuntime, /isClockifyRateLimitBody\(JSON\.parse\(await readResponse\(response\.clone\(\), signal\)\)\)/);
+        assert.doesNotMatch(requestRuntime, /response\.text\(\)|copy\.json\(\)/);
         assert.match(requestRuntime, /validateMaxRetries\(/);
-        assert.match(requestRuntime, /if \(!response\.ok\) \{\s*let body: unknown;\s*try \{\s*body = await parseBody\(response, "json"\);/);
-        assert.match(requestRuntime, /throw errorForResponse\(response\.status, body, rawResponse\);\s*\}\s*let data: unknown;\s*try \{\s*data = await parseBody\(response, operation\.responseType, requestOptions\?\.jsonDecoding\);\s*\} catch \(cause\) \{\s*throw bodyReadFailure\(response, rawResponse, cause\);/);
+        assert.match(requestRuntime, /if \(!response\.ok\) \{\s*let body: unknown;\s*try \{\s*body = await parseBody\(response, signal, "json"\);/);
+        assert.match(requestRuntime, /throw errorForResponse\(response\.status, body, rawResponse\);\s*\}\s*let data: unknown;\s*try \{\s*data = await parseBody\(response, signal, operation\.responseType, requestOptions\?\.jsonDecoding\);\s*\} catch \(cause\) \{\s*throw bodyReadFailure\(response, rawResponse, cause\);/);
         assert.match(
             requestRuntime,
             /responseType === "binary" \|\| responseType === "mixed"/,
         );
-        assert.match(requestRuntime, /if \(isAbortError\(cause\)\) throw cause;/);
-        assert.match(
-            requestRuntime,
-            /typeof cause === "object"\s*&&\s*cause !== null\s*&&\s*\(cause as \{ name\?: unknown \}\)\.name === "AbortError"/,
-        );
+        assert.match(requestRuntime, /isTerminalTransportError\(cause\)\) throw cause;/);
+        assert.match(requestRuntime, /cause instanceof ResponseTooLargeError \|\| .*cause\.name === "AbortError"/);
+        assert.match(requestRuntime, /if \(!read \|\| !canRetry\) throw cause;/);
         assert.equal(requestRuntime.match(/applyAuthenticationHeaders\(/g)?.length, 3);
         assert.match(requestRuntime, /const addonToken = requestOptions\?\.addonToken;/);
         assert.match(
@@ -308,7 +321,7 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         assert.doesNotMatch(requestRuntime, /headers\.set\(key, String\(value\)\)/);
         assert.match(
             requestRuntime,
-            /const resetAt = rateLimitResetAtMs\(reset\);\s*if \(resetAt !== undefined\) \{\s*const delay = resetAt - Date\.now\(\);\s*if \(delay > 0\) return /,
+            /const resetAt = reset == null \? undefined : rateLimitResetAtMs\(reset\);\s*if \(resetAt === undefined\) return undefined;\s*const delay = resetAt - Date\.now\(\);\s*return delay > 0 \? delay : undefined;/,
         );
         assert.match(
             await readGenerated(out, "core/headers.ts"),

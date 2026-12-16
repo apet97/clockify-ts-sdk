@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 import { composedFetch } from "../composed-fetch.js";
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
@@ -29,7 +29,8 @@ const server = createServer((request: IncomingMessage, response) => {
         setTimeout(() => {
             if (inFlight) clearInterval(sweep);
             else setTimeout(() => { clearInterval(sweep); }, 800);
-            response.writeHead(503, inFlight ? { "retry-after": "0" } : { "retry-after": "1" }).end();
+            response.writeHead(429, { "content-type": "application/json", "retry-after": inFlight ? "0" : "1" })
+                .end(JSON.stringify({ code: 429, message: "Too many requests!" }));
         }, inFlight ? 60 : 5);
     });
 });
@@ -107,4 +108,76 @@ it.each(Object.keys(uploads))("frees a streamed upload once no attempt can follo
     }).fetch(target, { method: "PUT", body: upload(), duplex: "half" } as RequestInit);
     await expect.poll(() => { gc(); return chunk?.deref(); }, { timeout: 2_000 }).toBeUndefined();
     expect(response.body).not.toBeNull();
+});
+
+it.each(["rejection", "abort during backoff"])("cancels every retained upload branch on %s", async (exit) => {
+    const cancelled = vi.fn();
+    const controller = new AbortController();
+    const reason = new Error(exit);
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+        if (exit === "rejection") throw reason;
+        return Response.json({ code: 429, message: "Too many requests!" }, { status: 429 });
+    });
+    const send = composedFetch({
+        fetch,
+        retryPolicy: { ...retryPolicy, initialDelayMs: 60_000 },
+        hooks: { onRetry() { setImmediate(() => controller.abort(reason)); } },
+    });
+    const upload = new ReadableStream<Uint8Array>({ cancel: cancelled });
+    const init = { method: "PUT", body: upload, signal: controller.signal, duplex: "half" };
+    await expect(send(environment + target, init)).rejects.toBe(reason);
+    gc();
+    await vi.waitFor(() => expect(cancelled).toHaveBeenCalledOnce());
+    expect(fetch).toHaveBeenCalledOnce();
+});
+
+it("releases each abandoned upload before the next verified retry", async () => {
+    const attempts: Request[] = [];
+    const send = composedFetch({
+        retryPolicy: { ...retryPolicy, maxRetries: 3, initialDelayMs: 0 },
+        fetch: async (input) => {
+            if (!(input instanceof Request)) throw new TypeError("Expected an upload request");
+            for (const previous of attempts) expect(previous.bodyUsed).toBe(true);
+            attempts.push(input);
+            if (attempts.length < 4) {
+                return Response.json({ code: 429, message: "Too many requests!" }, { status: 429 });
+            }
+            expect(await input.text()).toBe(payload);
+            return new Response("ok");
+        },
+    });
+
+    await expect(send(environment + target, put)).resolves.toHaveProperty("status", 200);
+    expect(attempts).toHaveLength(4);
+});
+
+it("keeps the latest clone alive during backoff so Node 22 cannot cancel the replay source", async () => {
+    let latest: WeakRef<Request> | undefined;
+    class TrackedRequest extends Request {
+        override clone(): Request {
+            const copy = super.clone();
+            latest = new WeakRef(copy);
+            return copy;
+        }
+    }
+    const controller = new AbortController();
+    const reason = new Error("stop after collection");
+    const onRetry = vi.fn();
+    const send = composedFetch({
+        retryPolicy: { ...retryPolicy, initialDelayMs: 60_000 },
+        fetch: async () => Response.json({ code: 429, message: "Too many requests!" }, { status: 429 }),
+        hooks: { onRetry },
+    });
+    vi.stubGlobal("Request", TrackedRequest);
+    const pending = send(environment + target, { ...put, signal: controller.signal });
+    try {
+        await vi.waitFor(() => expect(onRetry).toHaveBeenCalledOnce());
+        await new Promise((resolve) => setImmediate(resolve));
+        gc();
+        expect(latest?.deref()).toBeDefined();
+    } finally {
+        controller.abort(reason);
+        vi.unstubAllGlobals();
+        await expect(pending).rejects.toBe(reason);
+    }
 });

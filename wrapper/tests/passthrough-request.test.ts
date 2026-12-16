@@ -72,6 +72,7 @@ async function withFakeTimers(run: () => Promise<void>): Promise<void> {
     }
 }
 
+const clockifyRefusal = () => Response.json({ code: 429, message: "Too many requests!" }, { status: 429 });
 const RETRYABLE_RESPONSE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const NON_RETRYABLE_RESPONSE_STATUSES = Array.from(
     { length: 400 },
@@ -1160,7 +1161,7 @@ describe("ClockifyApiClient.fetch", () => {
                     if (input instanceof Request && init === undefined) {
                         bodies.push(new Uint8Array(await input.arrayBuffer()));
                     }
-                    return new Response(null, { status: inputs.length < 3 ? 503 : 204 });
+                    return inputs.length < 3 ? clockifyRefusal() : new Response(null, { status: 204 });
                 });
 
                 const outcome = observePromise(
@@ -1206,7 +1207,7 @@ describe("ClockifyApiClient.fetch", () => {
                     if (request instanceof Request && init === undefined) {
                         bodies.push(new Uint8Array(await request.arrayBuffer()));
                     }
-                    return new Response(null, { status: inputs.length === 1 ? 503 : 204 });
+                    return inputs.length === 1 ? clockifyRefusal() : new Response(null, { status: 204 });
                 });
 
                 const outcome = observePromise(
@@ -1245,9 +1246,7 @@ describe("ClockifyApiClient.fetch", () => {
                         const actual = request as Request;
                         requests.push(actual);
                         bodies.push(await actual.text());
-                        return new Response(null, {
-                            status: requests.length === 1 ? 503 : 204,
-                        });
+                        return requests.length === 1 ? clockifyRefusal() : new Response(null, { status: 204 });
                     });
 
                     try {
@@ -1551,12 +1550,12 @@ describe("ClockifyApiClient.fetch", () => {
         );
 
         it.each(["PUT", "DELETE"] as const)(
-            "retries status failures for %s when retryMutationMethods is explicitly true",
+            "retries a verified Clockify 429 for %s when retryMutationMethods is explicitly true",
             async (method) => {
                 await withFakeTimers(async () => {
                     const dispatch = vi
                         .fn<typeof fetch>()
-                        .mockResolvedValueOnce(new Response(null, { status: 503 }))
+                        .mockResolvedValueOnce(clockifyRefusal())
                         .mockResolvedValueOnce(new Response(null, { status: 204 }));
 
                     const outcome = observePromise(
@@ -1580,7 +1579,7 @@ describe("ClockifyApiClient.fetch", () => {
             await withFakeTimers(async () => {
                 const dispatch = vi
                     .fn<typeof fetch>()
-                    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+                    .mockResolvedValueOnce(clockifyRefusal())
                     .mockResolvedValueOnce(new Response(null, { status: 204 }));
                 const sdk = new ClockifyApiClient({
                     apiKey: "secret",

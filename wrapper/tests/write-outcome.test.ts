@@ -1,0 +1,214 @@
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+
+import { boundedFetch, ResponseTooLargeError } from "../bounded-fetch.js";
+import { createClockifyClient } from "../create-client.js";
+import { ensureTag } from "../ensure.js";
+import { classifyWriteOutcome, ClockifyResponseDecodeError, RateLimitError } from "../errors.js";
+import { RedirectNotAllowedError } from "../internal/redirect-not-allowed-error.js";
+import { ABSENCE_CONFIRM_MS, createClockifyLag, UNCERTAIN_CREATE_SETTLE_MS } from "../lag.js";
+import { toOperationErrorReceipt } from "../operation-receipt.js";
+import { ClockifyApiError, ClockifyApiTimeoutError } from "../src/errors/index.js";
+import { resolveUncertainWrite, runWrite, type ReadbackOutcome, type WriteOutcome } from "../write-outcome.js";
+
+const tag = { id: "tag-1", name: "marker" };
+const request = { workspaceId: "workspace", name: tag.name };
+const absent = { status: "absent" } as const;
+const found = { status: "found", value: tag } as const;
+const lost = new TypeError("connection lost");
+const incomplete = { status: "unreadable", reason: "repeated page", error: lost } as const;
+
+function markerSearch() {
+    const waits: number[] = [];
+    const lag = createClockifyLag({ sleep: async (ms) => { waits.push(ms); } });
+    const write = vi.fn<() => Promise<typeof tag>>().mockRejectedValue(lost);
+    const readBack = vi.fn<() => Promise<ReadbackOutcome<typeof tag>>>();
+    return { waits, lag, write, readBack };
+}
+
+describe("runWrite", () => {
+    it("returns the original record without a search on success", async () => {
+        const { waits, lag, write, readBack } = markerSearch();
+        write.mockResolvedValue(tag);
+        const outcome = await runWrite(write, { readBack, lag });
+        expectTypeOf(outcome).toEqualTypeOf<
+            Exclude<WriteOutcome<typeof tag>, { status: "possibly-committed" }> | ReadbackOutcome<typeof tag>
+        >();
+        expect(outcome).toEqual({ status: "created", value: tag });
+        expect(readBack).not.toHaveBeenCalled();
+        expect(waits).toEqual([]);
+        expect(write).toHaveBeenCalledOnce();
+    });
+
+    it("accepts a custom ID or an explicitly ID-less operation", async () => {
+        const value = { tagId: "nested" };
+        const result = await runWrite(async () => value, { extractId: (v) => v.tagId });
+        expectTypeOf(result).toEqualTypeOf<WriteOutcome<typeof value>>();
+        expect(result).toEqual({ status: "created", value });
+        await expect(runWrite(async () => undefined, { extractId: false }))
+            .resolves.toEqual({ status: "created", value: undefined });
+    });
+
+    it.each([{}, { id: "" }, { id: "   " }, { id: 17 }, { id: null }])(
+        "treats a 201 without a usable ID as uncertain (%j)", async (record) => {
+            const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json(record, { status: 201 }));
+            const client = createClockifyClient({ apiKey: "k", fetch });
+            const create = () => client.tags.create(request);
+            const result = await runWrite(create);
+            expectTypeOf(result).toEqualTypeOf<WriteOutcome<Awaited<ReturnType<typeof create>>>>();
+            expect(result).toMatchObject({ status: "possibly-committed", cause: "missing-id", statusCode: 201 });
+            expect(fetch).toHaveBeenCalledOnce();
+        },
+    );
+
+    it("keeps an ID extractor failure separate from a refused create", async () => {
+        const error = new Error("invalid shape");
+        const outcome = await runWrite(async () => tag, { extractId: () => { throw error; } });
+        expect(outcome).toEqual({ status: "possibly-committed", cause: "unreadable-response", error });
+    });
+
+    it.each([null, undefined, "", "{malformed"])("treats an unreadable result (%j) as uncertain", async (value) => {
+        await expect(runWrite(async () => value)).resolves.toMatchObject({
+            status: "possibly-committed", cause: "unreadable-response",
+        });
+    });
+
+    it.each([
+        [400, "validation", "invalid_request"],
+        [401, "auth", "auth_or_permission"],
+        [403, "auth", "auth_or_permission"],
+        [404, "not-found", "not_found"],
+        [409, "conflict", "conflict"],
+    ] as const)("retains the SDK code and Clockify's reason after HTTP %i", async (statusCode, kind, code) => {
+        const { waits, lag, write, readBack } = markerSearch();
+        const error = new ClockifyApiError({ statusCode, body: { code: 501, message: "refused" } });
+        write.mockRejectedValue(error);
+        const outcome = await runWrite(write, { lag, readBack });
+        expect(outcome).toEqual({ status: "refused", statusCode, reason: { kind, code, serverCode: "501" }, error });
+        expect(readBack).not.toHaveBeenCalled();
+        expect(waits).toEqual([]);
+        expect(write).toHaveBeenCalledOnce();
+    });
+
+    it.each(["Too many requests!", "Too many requests"])("keeps Clockify's 429 and delay (%s)", async (message) => {
+        const error = new RateLimitError({
+            statusCode: 429, body: { message }, rawResponse: new Response(null, { headers: { "Retry-After": "3" } }),
+        });
+        const { waits, lag, write, readBack } = markerSearch();
+        write.mockRejectedValue(error);
+        await expect(runWrite(write, { lag, readBack })).resolves.toEqual({
+            status: "refused", reason: { kind: "rate-limited", retryAfterMs: 3000 }, statusCode: 429, error,
+        });
+        expect(waits).toEqual([]);
+        expect(readBack).not.toHaveBeenCalled();
+        expect(write).toHaveBeenCalledOnce();
+    });
+
+    it("records a failure before dispatch with status zero", async () => {
+        const error = RedirectNotAllowedError.followNotAllowed();
+        await expect(runWrite(() => { throw error; })).resolves.toEqual({
+            status: "refused", reason: { kind: "not-sent" }, statusCode: 0, error,
+        });
+    });
+
+    it.each([
+        [new ClockifyApiTimeoutError("timeout", { statusCode: 201 }), "timeout", 201],
+        [new DOMException("timeout", "TimeoutError"), "timeout", undefined],
+        [new ClockifyApiError({ cause: lost }), "io", undefined],
+        [lost, "io", undefined],
+        [new ClockifyApiError({ statusCode: 503 }), "server-error", 503],
+        [RedirectNotAllowedError.blockedResponse(307), "redirect", 307],
+        [new ClockifyApiError({ statusCode: 302 }), "redirect", 302],
+        [new ResponseTooLargeError(20), "body-too-large", undefined],
+        [new ClockifyApiError({ statusCode: 429, body: { message: "Proxy" } }), "proxy-rate-limit", 429],
+        [new RateLimitError({ statusCode: 429 }), "proxy-rate-limit", 429],
+        [new ClockifyResponseDecodeError({ statusCode: 201 }), "unreadable-response", 201],
+    ] as const)("returns the original error (%s) as %s without replay", async (error, cause, statusCode) => {
+        const write = vi.fn<() => Promise<typeof tag>>().mockRejectedValue(error);
+        const outcome = await runWrite(write);
+        expect(outcome).toEqual({
+            status: "possibly-committed", cause, error, ...(statusCode === undefined ? {} : { statusCode }),
+        });
+        expect(write).toHaveBeenCalledOnce();
+    });
+
+    it.each([true, false])("preserves a bounded response failure through the typed client (declared length %s)", async (declared) => {
+        const headers = new Headers({ "content-type": "application/json" });
+        if (declared) headers.set("content-length", "42");
+        const upstream = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(tag), { status: 200, headers }));
+        const client = createClockifyClient({
+            apiKey: "k", fetch: boundedFetch({ fetch: upstream, maxResponseBytes: 2 }), retryMutationMethods: true,
+        });
+        const result = await runWrite(() => client.tags.update({ ...request, tagId: tag.id, archived: false }));
+        expect(result).toMatchObject({ status: "possibly-committed", cause: "body-too-large", statusCode: 200 });
+        if (result.status !== "possibly-committed") throw new Error("Expected an uncertain write");
+        expect(result.error).toBeInstanceOf(ResponseTooLargeError);
+        expect(classifyWriteOutcome(result.error)).toBe("possibly-committed");
+        expect(toOperationErrorReceipt("tags.update", result.error, [], { write: true }).replaySafe).toBe(false);
+        expect(upstream).toHaveBeenCalledOnce();
+    });
+});
+
+describe("readback by marker", () => {
+    it.each([found, incomplete])("ends after the first $status result", async (first) => {
+        const { waits, lag, write, readBack } = markerSearch();
+        readBack.mockResolvedValueOnce(first);
+        await expect(runWrite(write, { readBack, lag })).resolves.toBe(first);
+        expect(waits).toEqual([UNCERTAIN_CREATE_SETTLE_MS]);
+        expect(readBack).toHaveBeenCalledOnce();
+        expect(write).toHaveBeenCalledOnce();
+    });
+
+    it.each([absent, found, incomplete])("never sends a second write after an empty search followed by $status", async (second) => {
+        const { waits, lag, write, readBack } = markerSearch();
+        readBack.mockResolvedValueOnce(absent).mockResolvedValueOnce(second);
+        await expect(runWrite(write, { readBack, lag })).resolves.toBe(second);
+        expect(waits).toEqual([UNCERTAIN_CREATE_SETTLE_MS, ABSENCE_CONFIRM_MS]);
+        expect(readBack).toHaveBeenCalledTimes(2);
+        expect(write).toHaveBeenCalledOnce();
+    });
+
+    it("reads a successful create with an empty ID back by marker", async () => {
+        const { lag, write, readBack } = markerSearch();
+        write.mockResolvedValueOnce({ ...tag, id: "  " });
+        readBack.mockResolvedValueOnce(found);
+        await expect(runWrite(write, { lag, readBack })).resolves.toBe(found);
+        expect(write).toHaveBeenCalledOnce();
+    });
+
+    it("keeps a failed second search unreadable", async () => {
+        const { lag, readBack } = markerSearch();
+        readBack.mockResolvedValueOnce(absent).mockRejectedValueOnce(lost);
+        await expect(resolveUncertainWrite(readBack, { lag })).resolves.toMatchObject({ status: "unreadable", error: lost });
+        expect(readBack).toHaveBeenCalledTimes(2);
+    });
+
+    it("never adopts a marker on a record without a usable ID", async () => {
+        const { lag, readBack } = markerSearch();
+        readBack.mockResolvedValueOnce({ status: "found", value: { ...tag, id: "" } });
+        await expect(resolveUncertainWrite(readBack, { lag })).resolves.toMatchObject({ status: "unreadable", reason: "missing-id" });
+        expect(readBack).toHaveBeenCalledOnce();
+    });
+
+    it("returns unreadable on an interrupted wait without a second search or a new write", async () => {
+        const controller = new AbortController();
+        const { write, readBack } = markerSearch();
+        readBack.mockResolvedValue(absent);
+        const lag = createClockifyLag({ signal: controller.signal, sleep: async (ms) => {
+            if (ms === ABSENCE_CONFIRM_MS) controller.abort("stop");
+        } });
+        await expect(runWrite(write, { lag, readBack })).resolves.toMatchObject({ status: "unreadable", error: "stop" });
+        expect(write).toHaveBeenCalledOnce();
+        expect(readBack).toHaveBeenCalledOnce();
+    });
+
+    it("does not turn an uncertain ensureTag create into another create", async () => {
+        const create = vi.fn<() => Promise<typeof tag>>().mockRejectedValue(new ClockifyApiError({ statusCode: 503 }));
+        const list = vi.fn().mockResolvedValue([]);
+        const { lag, readBack } = markerSearch();
+        readBack.mockResolvedValue(absent);
+        const result = await runWrite(async () => (await ensureTag({ name: tag.name, list, create })).entity, { lag, readBack });
+        expect(result).toBe(absent);
+        expect(list).toHaveBeenCalledOnce();
+        expect(create).toHaveBeenCalledOnce();
+    });
+});

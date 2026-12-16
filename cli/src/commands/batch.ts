@@ -105,7 +105,8 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
             return { ...described(row), outcome: "ok" as Outcome, data: data ?? null };
         } catch (err) {
             const promoted = sdk.promoteApiError(err);
-            if (promoted instanceof sdk.RateLimitError) {
+            if (promoted instanceof sdk.RateLimitError &&
+                (row.operation.effect === "read" || sdk.isClockifyRateLimitBody(promoted.body))) {
                 const wait = promoted.retryAfterMs ?? 1000 * 2 ** waits;
                 if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) {
                     await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined);
@@ -128,7 +129,7 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
                 ...(promoted instanceof sdk.RateLimitError &&
                     promoted.retryAfterMs !== undefined && { retryAfterSeconds: Math.ceil(promoted.retryAfterMs / 1000) }),
                 ...(outcome === "unknown"
-                    ? { recovery: "Read the record back before sending this row again. The write may have applied." }
+                    ? { recovery: "Read the record back. The write may have applied. Do not send this row again." }
                     : classified && { recovery: classified.recovery }),
             };
         }
@@ -161,7 +162,8 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 "  $ clk115 batch @rows.ndjson --on-error continue > results.ndjson\n" +
                 "\nA row is {operation, path?, query?, body?, id?}. A result is {index, id?, operation, outcome, data | error}.\n" +
                 "Outcomes: ok, rejected (nothing changed), unknown (read back first), failed (a read), skipped (not sent).\n" +
-                "A row is sent again only after a 429, up to three times, when the wait is at most a minute. Interrupting the\n" +
+                "Only a 429 can trigger a retry. A write also needs Clockify's rate limit message. The batch waits up to\n" +
+                "a minute each time and retries at most three times. Interrupting the\n" +
                 "batch lets the requests in flight finish; interrupting it again gives them up. Every row is reported either\n" +
                 "way. Exit code 1 means that at least one row is not ok, 2 that nothing was sent, and 128 plus the signal\n" +
                 "number that an interrupt cut the batch short.\n",

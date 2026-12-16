@@ -72,6 +72,7 @@ describe("F1: a blocked redirect is terminal in the generated retry loop", () =>
 
         expect(fetchImpl).toHaveBeenCalledTimes(1);
         expect((error as Error).name).toBe("RedirectNotAllowedError");
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
     });
 
     it("does not retry the passthrough fetch on a blocked redirect either", async () => {
@@ -121,83 +122,31 @@ describe("F1: a blocked redirect is terminal in the generated retry loop", () =>
     );
 });
 
-describe("F2: classifyWriteOutcome remembers an ambiguous earlier attempt", () => {
-    it("generated loop: DELETE 502 then 404 with retryMutationMethods is possibly-committed", async () => {
-        vi.useFakeTimers();
-        const fetchImpl = scripted(json(502), json(404, { message: "Tag not found", code: 404 }));
-        const client = createClockifyClient({ apiKey: "k", fetch: fetchImpl as typeof fetch });
+describe("an uncertain write ends both retry loops", () => {
+    const policies = {
+        generated: { retryMutationMethods: true },
+        composed: { retryPolicy: { retryableMethods: ["DELETE"], initialDelayMs: 0 } },
+    };
 
-        const settled = rejection(
-            client.tags.delete(
-                { workspaceId: WORKSPACE, tagId: TAG },
-                { retryMutationMethods: true },
-            ),
-        );
-        await vi.runAllTimersAsync();
-        const error = await settled;
+    it.each(Object.entries(policies))("%s stops on the first DELETE 502 and never reaches a later 404", async (_, policy) => {
+        const fetch = scripted(json(502), json(404));
+        const client = createClockifyClient({ apiKey: "k", fetch, ...policy });
+        const error = await rejection(client.tags.delete({ workspaceId: WORKSPACE, tagId: TAG }));
 
-        expect(fetchImpl).toHaveBeenCalledTimes(2);
-        expect((error as { statusCode?: number }).statusCode).toBe(404);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(error).toMatchObject({ statusCode: 502 });
         expect(classifyWriteOutcome(error)).toBe("possibly-committed");
         expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
     });
 
-    it("generated loop: a network failure after dispatch, then 404, is possibly-committed", async () => {
-        vi.useFakeTimers();
-        const fetchImpl = scripted(
-            new TypeError("fetch failed: connection reset"),
-            json(404, { message: "Tag not found", code: 404 }),
-        );
-        const client = createClockifyClient({ apiKey: "k", fetch: fetchImpl as typeof fetch });
+    it.each(Object.entries(policies))("%s stops on a connection reset after DELETE dispatch", async (_, policy) => {
+        const reset = new TypeError("fetch failed: connection reset");
+        const fetch = scripted(reset, json(404));
+        const client = createClockifyClient({ apiKey: "k", fetch, ...policy });
+        const error = await rejection(client.tags.delete({ workspaceId: WORKSPACE, tagId: TAG }));
 
-        const settled = rejection(
-            client.tags.delete(
-                { workspaceId: WORKSPACE, tagId: TAG },
-                { retryMutationMethods: true },
-            ),
-        );
-        await vi.runAllTimersAsync();
-        const error = await settled;
-
-        expect(fetchImpl).toHaveBeenCalledTimes(2);
-        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
-    });
-
-    it("composed retry layer: DELETE 502 then 404 via retryPolicy.retryableMethods is possibly-committed", async () => {
-        vi.useFakeTimers();
-        const fetchImpl = scripted(json(502), json(404, { message: "Tag not found", code: 404 }));
-        const client = createClockifyClient({
-            apiKey: "k",
-            fetch: fetchImpl as typeof fetch,
-            retryPolicy: { maxRetries: 1, retryableMethods: ["GET", "DELETE"] },
-        });
-
-        const settled = rejection(client.tags.delete({ workspaceId: WORKSPACE, tagId: TAG }));
-        await vi.runAllTimersAsync();
-        const error = await settled;
-
-        expect(fetchImpl).toHaveBeenCalledTimes(2);
-        expect((error as { statusCode?: number }).statusCode).toBe(404);
-        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
-    });
-
-    it("composed retry layer: a network failure then 404 is possibly-committed", async () => {
-        vi.useFakeTimers();
-        const fetchImpl = scripted(
-            new TypeError("fetch failed: socket hang up"),
-            json(404, { message: "Tag not found", code: 404 }),
-        );
-        const client = createClockifyClient({
-            apiKey: "k",
-            fetch: fetchImpl as typeof fetch,
-            retryPolicy: { maxRetries: 1, retryableMethods: ["GET", "DELETE"] },
-        });
-
-        const settled = rejection(client.tags.delete({ workspaceId: WORKSPACE, tagId: TAG }));
-        await vi.runAllTimersAsync();
-        const error = await settled;
-
-        expect(fetchImpl).toHaveBeenCalledTimes(2);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(error).toMatchObject({ cause: reset });
         expect(classifyWriteOutcome(error)).toBe("possibly-committed");
     });
 
@@ -230,21 +179,22 @@ describe("F2: classifyWriteOutcome remembers an ambiguous earlier attempt", () =
 it.each([false, true])("preserves the DELETE outcome through add-on mapping (retry %s)", async (retry) => {
     vi.useFakeTimers();
     const denied = json(401, { message: "API is not accessible for add-ons" });
-    const fetchImpl = retry ? scripted(json(503), denied) : scripted(denied);
+    const fetchImpl = retry ? scripted(json(429, { message: "Too many requests!" }), denied) : scripted(denied);
     const client = createClockifyClient({ addonToken: crypto.randomUUID(), fetch: fetchImpl });
     const settled = rejection(client.tags.delete({ workspaceId: WORKSPACE, tagId: TAG }, { retryMutationMethods: true }));
     await vi.runAllTimersAsync();
     const mapped = mapAddonTokenRestriction(await settled, { authScheme: "addonToken" });
     expect(mapped).toMatchObject({ name: "AddonTokenRestrictionError", statusCode: 401 });
     expect(fetchImpl).toHaveBeenCalledTimes(retry ? 2 : 1);
-    expect(classifyWriteOutcome(mapped)).toBe(retry ? "possibly-committed" : "definitely-failed");
+    expect(classifyWriteOutcome(mapped)).toBe("definitely-failed");
 });
 
-it("classifies an error built from a retried raw DELETE response", async () => {
+it("keeps a raw DELETE 502 and never requests the next response", async () => {
     const fetch = scripted(new Response(null, { status: 502, headers: { "Retry-After": "0" } }), json(404));
     const client = createClockifyClient({ apiKey: crypto.randomUUID(), fetch, retryMutationMethods: true });
     const response = await client.fetch("/example", { method: "DELETE" });
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(502);
     expect(classifyWriteOutcome(new ClockifyApiError({ statusCode: response.status, rawResponse: response })))
         .toBe("possibly-committed");
 });
@@ -263,7 +213,8 @@ describe("an error built from a raw response that a hook froze", () => {
         const response = await client.fetch("/example", { method: "DELETE" });
         const error = new ClockifyApiError({ statusCode: response.status, rawResponse: response });
 
-        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(response.status).toBe(503);
         expect(Object.isFrozen(response)).toBe(true);
         expect(classifyWriteOutcome(error)).toBe("possibly-committed");
         expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
@@ -291,7 +242,6 @@ describe("the latches composed-fetch leaves for the generated loop", () => {
         return (target as Record<symbol, unknown>)[key];
     }
 
-    // The ambiguity mark lives in a WeakSet shared through the global symbol registry; the property is still read.
     function markedAmbiguous(target: unknown): boolean {
         const marks = (globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] as
             | WeakSet<object>
@@ -318,10 +268,10 @@ describe("the latches composed-fetch leaves for the generated loop", () => {
         expect(markedAmbiguous(response)).toBe(false);
     });
 
-    it.each(["PUT", "DELETE"])("marks a re-sent %s ambiguous", async (method) => {
-        const response = await retrying(json(502), json(404))(url, { method });
+    it.each(["PUT", "DELETE"])("keeps a %s refused twice unambiguous", async (method) => {
+        const response = await retrying(json(429, { message: "Too many requests!" }), json(404))(url, { method });
         expect(response.status).toBe(404);
-        expect(markedAmbiguous(response)).toBe(true);
+        expect(markedAmbiguous(response)).toBe(false);
     });
 
     it.each([

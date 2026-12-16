@@ -65,10 +65,9 @@ export type BaseClientCommonOptions = {
     headers?: Record<string, string | core.Supplier<string | null | undefined> | null | undefined>;
     timeoutInSeconds?: number;
     maxRetries?: number;
-    /** Retry PUT/DELETE too (RETRY-001). Off by default: a network failure or
-     *  5xx after a mutation is ambiguous -- the server may have already
-     *  applied it. Never applies to POST/PATCH in 1.0. Per-request
-     *  RequestOptionsShape.retryMutationMethods overrides this. */
+    /** Permit PUT and DELETE retries only after a verified Clockify 429.
+     * Off by default. A per-request setting overrides the client setting.
+     * A timeout or 5xx can follow an applied write. Never retry POST or PATCH. */
     retryMutationMethods?: boolean;
     fetch?: typeof fetch;
     logging?: core.logging.LogConfig | core.logging.Logger;
@@ -84,9 +83,9 @@ export interface BaseRequestOptions {
     jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
-    /** Retry PUT/DELETE too (RETRY-001). Off by default: a network failure or
-     *  5xx after a mutation is ambiguous -- the server may have already
-     *  applied it. Never applies to POST/PATCH in 1.0. */
+    /** Permit PUT and DELETE retries only after a verified Clockify 429.
+     * Off by default. A per-request setting overrides the client setting.
+     * A timeout or 5xx can follow an applied write. Never retry POST or PATCH. */
     retryMutationMethods?: boolean;
     abortSignal?: AbortSignal;
     addonToken?: string;
@@ -104,19 +103,18 @@ export type NormalizedClientOptionsWithAuth<T extends BaseClientOptions = BaseCl
 };
 
 export function normalizeClientOptions<T extends BaseClientOptions = BaseClientOptions>(options: T): NormalizedClientOptions<T> {
-    return { ...options, logging: core.logging.createLogger(options?.logging), headers: mergeHeaders(options?.headers) } as NormalizedClientOptions<T>;
+    return { ...options, logging: core.logging.createLogger(options.logging), headers: mergeHeaders(options.headers) } as NormalizedClientOptions<T>;
 }
 
 export function normalizeClientOptionsWithAuth<T extends BaseClientOptions = BaseClientOptions>(options: T): NormalizedClientOptionsWithAuth<T> {
-    const normalized = normalizeClientOptions(options) as NormalizedClientOptionsWithAuth<T>;
-    if (options.auth === false) { normalized.authProvider = new core.NoOpAuthProvider(); return normalized; }
-    if (options.auth != null) {
-        if (typeof options.auth === "function") { normalized.authProvider = { getAuthRequest: options.auth }; return normalized; }
-        if (core.isAuthProvider(options.auth)) { normalized.authProvider = options.auth; return normalized; }
-        Object.assign(normalized, options.auth);
-    }
-    normalized.authProvider ??= new HeaderAuthProvider(normalized);
-    return normalized;
+    const normalized = normalizeClientOptions(options);
+    const withProvider = (authProvider: core.AuthProvider) => Object.assign(normalized, { authProvider });
+    const { auth } = options;
+    if (auth === false) return withProvider(new core.NoOpAuthProvider());
+    if (typeof auth === "function") return withProvider({ getAuthRequest: auth });
+    if (core.isAuthProvider(auth)) return withProvider(auth);
+    if (auth != null) Object.assign(normalized, auth);
+    return withProvider(normalized.authProvider ?? new HeaderAuthProvider(normalized));
 }
 `,
     );
@@ -150,7 +148,7 @@ export function retryAfterDelayMs(value: string): number | undefined {
     await write(outDir, "core/logging/index.ts", `${GENERATED_BANNER}export interface Logger { debug(message: string, ...args: unknown[]): void; info(message: string, ...args: unknown[]): void; warn(message: string, ...args: unknown[]): void; error(message: string, ...args: unknown[]): void; }\nexport type LogConfig = (Partial<Logger> & { level?: string; logger?: Partial<Logger> }) | boolean;\nconst noop = () => undefined;\nexport function createLogger(config?: LogConfig | Logger): Logger {\n    if (config && typeof config === "object") {\n        const source = "logger" in config && config.logger != null ? config.logger : config;\n        return { debug: source.debug ?? noop, info: source.info ?? noop, warn: source.warn ?? noop, error: source.error ?? noop };\n    }\n    return { debug: noop, info: noop, warn: noop, error: noop };\n}\n`);
     await write(outDir, "core/url/index.ts", `${GENERATED_BANNER}export function encodePathParam(value: string): string { return encodeURIComponent(value); }\nexport function join(base: string, pathname: string): string {\n    return base.replace(/\\/+$/, "") + "/" + pathname.replace(/^\\/+/, "");\n}\nexport function queryBuilder(): QueryBuilder { return new QueryBuilder(); }\nclass QueryBuilder {\n    private readonly params = new URLSearchParams();\n    addMany(values: Record<string, unknown>): this { for (const [key, value] of Object.entries(values)) this.add(key, value); return this; }\n    mergeAdditional(values?: Record<string, unknown>): this { if (values) this.addMany(values); return this; }\n    add(key: string, value: unknown): this {\n        if (value == null) return this;\n        if (Array.isArray(value)) {\n            for (const item of value) if (item != null) this.params.append(key, String(item));\n        } else {\n            this.params.set(key, String(value));\n        }\n        return this;\n    }\n    build(): string { return this.params.toString(); }\n}\n`);
     await write(outDir, "core/json.ts", `${GENERATED_BANNER}export function toJson(value: unknown, replacer?: Parameters<typeof JSON.stringify>[1], space?: Parameters<typeof JSON.stringify>[2]): string { return JSON.stringify(value, replacer, space); }\n`);
-    await write(outDir, "core/index.ts", `${GENERATED_BANNER}export * from "./fetcher/Headers.js";\nexport * from "./fetcher/RawResponse.js";\nexport * from "./fetcher/HttpResponsePromise.js";\nexport * from "./fetcher/BinaryResponse.js";\nexport * from "./fetcher/Supplier.js";\nexport { mergeHeaders, mergeOnlyDefinedHeaders, resolveHeaders } from "./headers.js";\nexport * as logging from "./logging/index.js";\nexport * as url from "./url/index.js";\nexport * from "./request.js";\nexport type AuthRequest = { headers: Record<string, string> };\nexport interface AuthProvider { getAuthRequest(options?: { endpointMetadata?: EndpointMetadata }): Promise<AuthRequest>; }\nexport function isAuthProvider(value: unknown): value is AuthProvider { return value != null && typeof value === "object" && typeof (value as AuthProvider).getAuthRequest === "function"; }\nexport class NoOpAuthProvider implements AuthProvider { async getAuthRequest(): Promise<AuthRequest> { return { headers: {} }; } }\nexport interface EndpointMetadata { readonly method?: string; readonly path?: string; }\nexport const RUNTIME = { type: "node", version: process.versions.node } as const;\n`);
+    await write(outDir, "core/index.ts", `${GENERATED_BANNER}export * from "./fetcher/Headers.js";\nexport * from "./fetcher/RawResponse.js";\nexport * from "./fetcher/HttpResponsePromise.js";\nexport * from "./fetcher/BinaryResponse.js";\nexport * from "./fetcher/Supplier.js";\nexport { mergeHeaders, mergeOnlyDefinedHeaders, resolveHeaders } from "./headers.js";\nexport * as logging from "./logging/index.js";\nexport * as url from "./url/index.js";\nexport { bodyFromRequest, isClockifyRateLimitBody, makePassthroughRequest, pickDefined, request, type OperationSpec, type PassthroughRequest, type RequestOptionsShape } from "./request.js";\nexport type AuthRequest = { headers: Record<string, string> };\nexport interface AuthProvider { getAuthRequest(options?: { endpointMetadata?: EndpointMetadata }): Promise<AuthRequest>; }\nexport function isAuthProvider(value: unknown): value is AuthProvider { return value != null && typeof value === "object" && typeof (value as AuthProvider).getAuthRequest === "function"; }\nexport class NoOpAuthProvider implements AuthProvider { async getAuthRequest(): Promise<AuthRequest> { return { headers: {} }; } }\nexport interface EndpointMetadata { readonly method?: string; readonly path?: string; }\ndeclare const process: { readonly versions?: { readonly node?: string } } | undefined;\nexport const RUNTIME = { type: "node", version: typeof process === "undefined" ? "unknown" : process.versions?.node ?? "unknown" } as const;\n`);
     await write(outDir, "core/exports.ts", `${GENERATED_BANNER}export * from "./index.js";\n`);
     await write(outDir, "core/request.ts", requestRuntimeSourceWithTimeoutAndRetry());
     await write(outDir, "core/fetcher/index.ts", `${GENERATED_BANNER}export * from "./Headers.js";\nexport * from "./RawResponse.js";\nexport * from "./HttpResponsePromise.js";\nexport * from "./BinaryResponse.js";\nexport * from "./Supplier.js";\n`);
@@ -160,7 +158,10 @@ export function retryAfterDelayMs(value: string): number | undefined {
 }
 
 function requestRuntimeSourceWithTimeoutAndRetry() {
-    return `${GENERATED_BANNER}${String.raw`import * as apiErrors from "../api/errors/index.js";
+    return String.raw`// Generated by scripts/generate-sdk-from-openapi.mjs.
+
+import * as apiErrors from "../api/errors/index.js";
+import { brandErrorClass } from "../errors/brand.js";
 import { ClockifyResponseDecodeError } from "../errors/ClockifyApiError.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../errors/index.js";
 import { ClockifyApiEnvironment } from "../environments.js";
@@ -174,9 +175,7 @@ export interface OperationSpec {
     method: string;
     path: string;
     baseUrl?: string;
-    /** Approved Clockify service family this operation belongs to (P02-06,
-     *  ROUTE-002). Source evidence only here -- routing selection consuming
-     *  it is a follow-up packet; baseUrl remains the fallback host. */
+    /** Clockify service for routing. The operation base URL is the fallback. */
     service?: "regular" | "reports" | "audit";
     pathParams?: Record<string, unknown>;
     queryParams?: Record<string, unknown>;
@@ -188,15 +187,11 @@ export interface OperationSpec {
 
 export namespace PassthroughRequest { export type RequestOptions = RequestOptionsShape; }
 export interface RequestOptionsShape {
-    /** "strict" resolves a JSON operation with parsed JSON or rejects with the HTTP
-     *  context, whatever the media type, when the success body is empty, unreadable
-     *  or malformed. A 204 has no body to decode. Defaults to "tolerant". */
+    /** Strict mode requires valid JSON for every successful JSON response except 204. Defaults to tolerant. */
     jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
-    /** Retry PUT/DELETE too (RETRY-001). Off by default: a network failure or
-     *  5xx after a mutation is ambiguous -- the server may have already
-     *  applied it. Never applies to POST/PATCH in 1.0. */
+    /** Retry PUT and DELETE only after Clockify's own 429. Off by default. */
     retryMutationMethods?: boolean;
     abortSignal?: AbortSignal;
     queryParams?: Record<string, unknown>;
@@ -213,8 +208,6 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
     assertNotAborted(requestOptions?.abortSignal);
     let pathname = operation.path.replace(/^\/+/, "");
     for (const [key, value] of Object.entries(operation.pathParams ?? {})) {
-        // A replacer function, never a replacement string: "$&"-style
-        // patterns in a value must not be interpreted.
         const segment = pathSegment(key, value);
         pathname = pathname.replace(new RegExp("\\{" + key + "\\}", "g"), () => segment);
     }
@@ -231,10 +224,6 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
     const optionHeaders = await abortable(requestOptions?.abortSignal, () => resolveHeaders(clientOptions.headers));
     const requestHeaders = await abortable(requestOptions?.abortSignal, () => resolveHeaders(requestOptions?.headers));
     assertNotAborted(requestOptions?.abortSignal);
-    // set(), in order, so a per-request header REPLACES the client default
-    // whatever its casing. Client headers are stored lower-cased, so spreading
-    // both into one object kept "x-foo" and "X-Foo" as two keys and the
-    // Headers constructor then combined them into "default, override".
     const headers = new Headers();
     for (const source of [optionHeaders, requestHeaders]) {
         for (const [key, value] of Object.entries(source)) setHeader(headers, key, value);
@@ -261,24 +250,21 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
 
     const template = new Request(requestUrl, init);
     assertNotAborted(requestOptions?.abortSignal);
-    // A binary body is handed over as a stream and a void one is discarded;
-    // every other success body is read to its end before the call returns.
     const readsWholeBody = operation.responseType !== "binary" && operation.responseType !== "mixed" && operation.responseType !== "void";
     try {
         return await executeRequest(
             clientOptions.fetch ?? fetch,
             template,
             { maxRetries, timeoutInSeconds, retryMutationMethods, readsWholeBody },
-            async (response) => {
+            async (response, signal) => {
                 const rawResponse = toRawResponse(response);
-                // Error responses use their own media type. A binary success
-                // declaration must not hide a JSON error envelope inside a
-                // BinaryResponse wrapper.
                 if (!response.ok) {
                     let body: unknown;
                     try {
-                        body = await parseBody(response, "json");
+                        body = await parseBody(response, signal, "json");
                     } catch (cause) {
+                        if (cause instanceof ClockifyApiTimeoutError || cause instanceof ResponseTooLargeError) throw cause;
+                        latch(rawResponse, BODY_READ_FAILED, true);
                         const error = errorForResponse(response.status, undefined, rawResponse);
                         Object.defineProperty(error, "cause", { value: cause, writable: true, configurable: true });
                         throw error;
@@ -287,7 +273,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                 }
                 let data: unknown;
                 try {
-                    data = await parseBody(response, operation.responseType, requestOptions?.jsonDecoding);
+                    data = await parseBody(response, signal, operation.responseType, requestOptions?.jsonDecoding);
                 } catch (cause) {
                     throw bodyReadFailure(response, rawResponse, cause);
                 }
@@ -298,34 +284,24 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         if (cause instanceof FinalResponseError) throw cause.cause;
         if (cause instanceof ClockifyApiTimeoutError) throw cause;
         if (cause instanceof ClockifyApiError) throw cause;
-        // A blocked redirect is a deliberate security stop, not a transport
-        // failure: surface the RedirectNotAllowedError itself, never a
-        // status-less ClockifyApiError that reads as a retryable network error.
-        if (isBlockedRedirectError(cause)) throw cause;
+        if (isBlockedRedirectError(cause) || cause instanceof ResponseTooLargeError) throw cause;
         if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);
-        const error = new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
-        // An earlier ambiguous attempt must survive this wrapping, or a write
-        // re-sent after a 5xx would read as never sent when its last attempt
-        // failed to connect. It is read from the template, not from the
-        // transport error, which a hook may have frozen.
-        if (isAmbiguous(template)) markAmbiguous(error);
-        throw error;
+        throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
     }
 }
 
-async function parseBody(response: Response, responseType: OperationSpec["responseType"], jsonDecoding: "strict" | "tolerant" = "tolerant"): Promise<unknown> {
+async function parseBody(response: Response, signal: AbortSignal, responseType: OperationSpec["responseType"], jsonDecoding: "strict" | "tolerant" = "tolerant"): Promise<unknown> {
     if (responseType === "binary" || responseType === "mixed") {
         return getBinaryResponse(response) satisfies BinaryResponse;
     }
     if (responseType === "void" || response.status === 204) {
-        // Nothing reads this body. Release it now rather than leaving the
-        // stream, and the connection behind it, open until garbage collection.
         void discardBody(response);
         return undefined;
     }
-    // A failed read rejects here, before any decoding: a body that never
-    // arrived is a transport failure (bodyReadFailure), not malformed JSON.
-    const text = await response.text();
+    const body: unknown = response.body;
+    const source = response.ok && (typeof body === "string" || typeof body === "boolean")
+        ? new Response(String(body), response) : response;
+    const text = await readResponse(source, signal);
     if (jsonDecoding === "strict") {
         try {
             return JSON.parse(text);
@@ -335,7 +311,7 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
     }
     if (text === "") return undefined;
     const mediaType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
-    if (mediaType === "application/json" || mediaType?.endsWith("+json")) {
+    if (response.status === 429 || mediaType === "application/json" || mediaType?.endsWith("+json")) {
         try {
             return JSON.parse(text);
         } catch {
@@ -345,28 +321,14 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
     return text;
 }
 
-/**
- * The status line arrived but the body did not: the connection failed while it
- * was read. That is a transport failure, not an answer, so it is marked for the
- * retry loop and for errors.ts, which promotes it to a ClockifyConnectionError
- * that keeps the status. A decode error, a timeout and an abort pass through.
- */
 function bodyReadFailure(response: Response, rawResponse: RawResponse, cause: unknown): unknown {
-    if (cause instanceof ClockifyApiError || cause instanceof ClockifyApiTimeoutError || isAbortError(cause)) return cause;
+    if (cause instanceof ClockifyApiError || cause instanceof ClockifyApiTimeoutError || isTerminalTransportError(cause)) return cause;
     const detail = cause instanceof Error ? ": " + cause.message : "";
     const error = new ClockifyApiError({ message: "The response body could not be read" + detail, statusCode: response.status, rawResponse, cause });
     latch(error, BODY_READ_FAILED, true);
     return error;
 }
 
-/**
- * Encode one path parameter as exactly one URL path segment.
- *
- * Missing, empty and dot-segment values are refused instead of sent. The URL
- * parser resolves "." and ".." and an empty segment collapses onto the parent
- * collection, so "tasks/{taskId}" with ".." would address the parent project
- * -- a DELETE meant for one task would land on something else entirely.
- */
 function pathSegment(name: string, value: unknown): string {
     if (value == null) {
         throw new TypeError("ClockifyApiClient: path parameter " + JSON.stringify(name) + " is required");
@@ -378,9 +340,6 @@ function pathSegment(name: string, value: unknown): string {
     return url.encodePathParam(text);
 }
 
-/** Serialize one query value. A Date is sent as ISO-8601 (String() would send
- *  the locale form) and a value with no string form is refused instead of
- *  being sent as the literal "[object Object]". */
 function queryValue(name: string, value: unknown): string {
     if (value instanceof Date) {
         if (Number.isNaN(value.getTime())) {
@@ -395,8 +354,6 @@ function queryValue(name: string, value: unknown): string {
     return text;
 }
 
-/** headers.set() that never echoes the value. The platform's own TypeError
- *  quotes the rejected value, and a header value is routinely a credential. */
 function setHeader(headers: Headers, name: string, value: string): void {
     try {
         headers.set(name, value);
@@ -470,76 +427,109 @@ function appendFormValue(form: FormData, key: string, value: unknown): void {
     form.append(key, String(value));
 }
 
-const RETRYABLE_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
-// Read-only by default (RETRY-001, P02-09): a network failure or 5xx after a
-// mutation is ambiguous -- the server may have already applied it -- so PUT
-// and DELETE are only retried with the explicit retryMutationMethods opt-in.
-// POST/PATCH are never auto-retried in 1.0 regardless of that flag.
-const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-const RETRYABLE_MUTATION_METHODS = new Set(["PUT", "DELETE"]);
+const RETRYABLE_STATUS_CODES = [408, 429, 500, 502, 503, 504];
+const READ_ONLY_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+function isReadOnlyMethod(method: string): boolean {
+    return READ_ONLY_METHODS.includes(method);
+}
+
+function isRetryableMutation(method: string): boolean {
+    return method === "PUT" || method === "DELETE";
+}
+
+/** Only these two messages prove that Clockify refused a request before handling it. */
+export function isClockifyRateLimitBody(body: unknown): boolean {
+    if (typeof body !== "object" || body === null || !Object.hasOwn(body, "message")) return false;
+    const message: unknown = Reflect.get(body, "message");
+    return message === "Too many requests!" || message === "Too many requests";
+}
+
+const MAX_REFUSAL_BYTES = 65_536;
+export const DEFAULT_MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
+export const READ_DEADLINE_MS = 180_000;
+export const WRITE_DEADLINE_MS = 30_000;
+
+export class ResponseTooLargeError extends Error {
+    constructor(readonly maxResponseBytes: number, readonly statusCode?: number) {
+        super("The response exceeds " + maxResponseBytes + " bytes.");
+        this.name = "ResponseTooLargeError";
+    }
+}
+brandErrorClass(ResponseTooLargeError, "ResponseTooLargeError");
+
+export async function readResponse(response: Response, signal: AbortSignal, decode = true): Promise<string> {
+    const reader = response.body?.getReader();
+    if (!reader) return "";
+    const refusal = response.status === 429;
+    const limit = refusal ? MAX_REFUSAL_BYTES : DEFAULT_MAX_RESPONSE_BYTES;
+    const decoder = decode && new TextDecoder("utf-8", { fatal: refusal });
+    let bytes = 0;
+    let text = "";
+    try {
+        return await abortable(signal, async () => {
+            for (;;) {
+                const chunk = await reader.read();
+                if (chunk.done) return decoder ? text + decoder.decode() : "";
+                bytes += chunk.value.byteLength;
+                if (bytes > limit) throw new ResponseTooLargeError(limit, response.status);
+                if (decoder) text += decoder.decode(chunk.value, { stream: true });
+            }
+        });
+    } catch (error) {
+        void reader.cancel(error).catch(() => undefined);
+        throw error;
+    } finally {
+        reader.releaseLock();
+    }
+}
+
+export async function shouldRetryResponse(
+    response: Response,
+    signal: AbortSignal,
+    read: boolean,
+    statuses: readonly number[],
+): Promise<boolean> {
+    if (!statuses.includes(response.status)) return false;
+    if (read) return true;
+    if (response.status !== 429) return false;
+    try {
+        return isClockifyRateLimitBody(JSON.parse(await readResponse(response.clone(), signal)));
+    } catch {
+        if (signal.aborted) {
+            void discardBody(response, signal.reason);
+            throw signal.reason;
+        }
+        return false;
+    }
+}
 
 interface ExecuteRequestOptions {
     maxRetries: number;
     timeoutInSeconds: number | undefined;
     retryMutationMethods: boolean;
-    /** consume reads a 2xx body to its end before it returns. */
     readsWholeBody: boolean;
 }
 
 type ExecuteOutcome<T> =
     | { kind: "complete"; value: T }
-    | { kind: "error"; error: unknown }
-    | { kind: "retry"; response: Response };
+    | { kind: "retry"; delayMs: number };
 
 class FinalResponseError {
     constructor(readonly cause: unknown) {}
 }
 
-// Cross-module latches shared with wrapper/composed-fetch.ts and
-// wrapper/errors.ts through the global symbol registry (this generated module
-// cannot import the hand-written wrapper, and ESM and CJS builds load
-// separate copies of each module). All are non-enumerable properties.
-//   BLOCKED_REDIRECT on the attempt Request: composed-fetch blocked a redirect
-//                    for it; the value is the RedirectNotAllowedError.
-//   BODY_READ_FAILED on an error: the connection failed while a response body
-//                    was read; errors.ts promotes it to a connection error.
-//   READS_WHOLE_BODY on the attempt Request: consume reads a 2xx body to its
-//                    end, so composed-fetch may read it ahead to retry a cut.
-//   NOT_SENT         on the attempt Request: true when a request pacer held it
-//                    and never sent it; on a timeout error: that, with no
-//                    earlier ambiguous attempt, so it is definitely failed.
-//   ANSWERED_2XX     on the attempt Request: the 2xx status composed-fetch
-//                    received for it, set before any hook runs.
 const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
 const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 const READS_WHOLE_BODY = Symbol.for("@apet97/clockify115-sdk.readsWholeBody");
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 const ANSWERED_2XX = Symbol.for("@apet97/clockify115-sdk.answered2xx");
 
-// The objects of a write whose earlier attempt had an ambiguous outcome (5xx,
-// timeout or transport failure after dispatch), so classifyWriteOutcome must
-// never call its final failure "definitely-failed": the template, which only
-// the SDK holds, an attempt Request composed-fetch latched, and the final
-// Response or error. A WeakSet rather than a property, because a hook can
-// freeze the Response or error it is handed. composed-fetch and errors.ts, and
-// the ESM and CJS builds, share it through the global symbol registry.
-const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??=
-    new WeakSet<object>()) as WeakSet<object>;
-
-function markAmbiguous(target: unknown): void {
-    if (typeof target === "object" && target !== null) ambiguousWrites.add(target);
-}
-
-function isAmbiguous(target: unknown): boolean {
-    return typeof target === "object" && target !== null && ambiguousWrites.has(target);
-}
-
 function latch(target: unknown, key: symbol, value: unknown): void {
     if (typeof target !== "object" || target === null) return;
     try {
         Object.defineProperty(target, key, { value, configurable: true });
     } catch {
-        // A frozen or exotic object cannot carry the latch.
     }
 }
 
@@ -548,7 +538,6 @@ function latched(target: unknown, key: symbol): unknown {
 }
 
 function isBlockedRedirectError(cause: unknown): boolean {
-    // Matched by name: the class lives in the hand-written wrapper.
     return (
         typeof cause === "object" &&
         cause !== null &&
@@ -556,163 +545,109 @@ function isBlockedRedirectError(cause: unknown): boolean {
     );
 }
 
+type NextRequest = (signal: AbortSignal) => Request;
+
+async function runAttempts<T>(
+    template: Request,
+    maxRetries: number,
+    run: (attempt: number, canRetry: boolean, nextRequest: NextRequest) => Promise<ExecuteOutcome<T>>,
+): Promise<T> {
+    let latestClone: Request | undefined;
+    let pending: Request | undefined;
+    const cancelUpload = (request: Request | undefined) => {
+        void request?.body?.cancel().catch(() => undefined);
+    };
+    const cloneForAttempt = () => {
+        const copy = template.clone();
+        cancelUpload(latestClone);
+        latestClone = copy;
+        return copy;
+    };
+
+    try {
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+            assertNotAborted(template.signal);
+            const preflight = maxRetries > 0 ? cloneForAttempt() : undefined;
+            const outcome = await run(attempt, attempt < maxRetries, (signal) => {
+                const copy = preflight ?? cloneForAttempt();
+                pending = new Request(copy, { ...preservedRequestInit(copy), headers: copy.headers, signal });
+                return pending;
+            });
+            if (outcome.kind === "complete") {
+                pending = undefined;
+                return outcome.value;
+            }
+            cancelUpload(pending);
+            pending = undefined;
+            await abortableDelay(outcome.delayMs, template.signal);
+        }
+        throw new RangeError("Retry limit exceeded");
+    } finally {
+        cancelUpload(pending);
+        cancelUpload(latestClone);
+        cancelUpload(template);
+    }
+}
+
 async function executeRequest<T>(
     fetchFn: typeof fetch,
     template: Request,
     options: ExecuteRequestOptions,
-    consume: (response: Response) => T | PromiseLike<T>,
+    consume: (response: Response, signal: AbortSignal) => T | PromiseLike<T>,
 ): Promise<T> {
     const method = template.method.toUpperCase();
-    const methodRetryable = RETRYABLE_METHODS.has(method) || (options.retryMutationMethods && RETRYABLE_MUTATION_METHODS.has(method));
-    const mayRetry = options.maxRetries > 0 && methodRetryable;
-    const isWrite = !RETRYABLE_METHODS.has(method);
-    // Marked on the template once a write is re-sent, here or by the composed
-    // loop: the attempt before it may have applied.
-    const resent = (): void => {
-        if (isWrite) markAmbiguous(template);
-    };
-    const ambiguous = (): boolean => isAmbiguous(template);
-    const remember = <E>(error: E, response?: Response): E => {
-        if (ambiguous() || isAmbiguous(response)) markAmbiguous(error);
-        return error;
-    };
-    // A write that received a 2xx status applied, or may have: it is never
-    // sent again, whatever ends its attempt after the status -- a cut body
-    // (consume below), or a timeout that wins while an afterResponse hook or
-    // the body read still runs. composed-fetch marks the attempt with the
-    // status before its hooks run, and consume records it; a timeout error
-    // keeps it.
-    let current: Request | undefined;
-    let answeredStatus: number | undefined;
-    const writeAnswer = (): number | undefined => {
-        if (!isWrite) return undefined;
-        const marked = latched(current, ANSWERED_2XX);
-        return answeredStatus ?? (typeof marked === "number" ? marked : undefined);
-    };
-    const send = async (attempt: Request): Promise<Response> => {
-        current = attempt;
-        answeredStatus = undefined;
+    const read = isReadOnlyMethod(method);
+    const deadline = options.timeoutInSeconds ?? (read ? READ_DEADLINE_MS : WRITE_DEADLINE_MS) / 1000;
+    const maxRetries = read || (options.retryMutationMethods && isRetryableMutation(method)) ? options.maxRetries : 0;
+    const send = (attempt: Request): Promise<Response> => {
         if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true);
-        try {
-            return await fetchFn(attempt);
-        } finally {
-            if (isAmbiguous(attempt)) resent();
-        }
+        return fetchFn(attempt);
     };
-    assertNotAborted(template.signal);
-    if (mayRetry) cloneOf(template);
 
-    for (let attempt = 0; ; attempt++) {
-        assertNotAborted(template.signal);
-        let outcome: ExecuteOutcome<T>;
+    return runAttempts<T>(template, maxRetries, async (attempt, canRetry, nextRequest) => {
         try {
-            outcome = await dispatchTemplate(
-                send,
-                template,
-                options.timeoutInSeconds,
-                async (response): Promise<ExecuteOutcome<T>> => {
-                    if (response.ok) answeredStatus = response.status;
-                    if (
-                        mayRetry &&
-                        attempt < options.maxRetries &&
-                        RETRYABLE_STATUS_CODES.has(response.status)
-                    ) {
-                        void discardBody(response);
-                        return { kind: "retry", response };
-                    }
-                    try {
-                        if (ambiguous()) markAmbiguous(response);
-                        return { kind: "complete", value: await consume(response) };
-                    } catch (error) {
-                        // A body that stopped arriving is a transport failure:
-                        // a read enters the replay-safe retry branch below like
-                        // one that came before the headers. A write was answered
-                        // 2xx, so it applied: it ends here, never sent again.
-                        // HTTP and parser errors were never retryable, so they
-                        // return as data.
-                        if (latched(error, BODY_READ_FAILED) === true && !isWrite) throw remember(error, response);
-                        return { kind: "error", error: remember(error, response) };
-                    }
-                },
-            );
-        } catch (caught) {
-            const answer = writeAnswer();
-            const cause =
-                answer !== undefined && caught instanceof ClockifyApiTimeoutError && caught.statusCode === undefined
-                    ? new ClockifyApiTimeoutError(caught.message, { cause: caught.cause, statusCode: answer })
-                    : caught;
-            // F1: a blocked redirect is terminal -- never slept on, never re-sent.
-            if (isBlockedRedirectError(cause)) throw remember(cause);
+            return await dispatchTemplate(send, template, nextRequest, deadline, async (response, signal): Promise<ExecuteOutcome<T>> => {
+                if (canRetry && await shouldRetryResponse(response, signal, read, RETRYABLE_STATUS_CODES)) {
+                    void discardBody(response);
+                    return { kind: "retry", delayMs: retryDelayMs(response, attempt) };
+                }
+                try {
+                    return { kind: "complete", value: await consume(response, signal) };
+                } catch (error) {
+                    if (read && latched(error, BODY_READ_FAILED) === true) throw error;
+                    throw new FinalResponseError(error);
+                }
+            });
+        } catch (cause) {
+            if (cause instanceof FinalResponseError || isBlockedRedirectError(cause) || isTerminalTransportError(cause)) throw cause;
             if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;
-            if (isAbortError(cause)) throw cause;
             assertNotAborted(template.signal);
-            if (!mayRetry || attempt >= options.maxRetries || answer !== undefined) throw remember(cause);
-            resent();
-            await abortableDelay(retryDelayMs(undefined, attempt), template.signal);
-            continue;
+            if (!read || !canRetry) throw cause;
+            return { kind: "retry", delayMs: retryDelayMs(undefined, attempt) };
         }
-        if (outcome.kind === "complete") {
-            releaseReplay(template);
-            return outcome.value;
-        }
-        if (outcome.kind === "error") throw new FinalResponseError(outcome.error);
-        resent();
-        assertNotAborted(template.signal);
-        await abortableDelay(retryDelayMs(outcome.response, attempt), template.signal);
-    }
+    });
 }
 
 type DispatchWinner =
     | { kind: "caller"; reason: unknown }
     | { kind: "timeout"; error: ClockifyApiTimeoutError };
 
-// A derived Request follows its source's signal weakly, so the links between the
-// caller's signal and the transport must outlive this call for as long as the
-// body can still be read. Keyed by the stream, which the transport itself holds.
 const bodyRequests = new WeakMap<object, readonly Request[]>();
 
-function keepAbortable(response: Response, ...requests: Request[]): Response {
-    const body: unknown = response.body;
+function keepAbortable<T extends Response | null | undefined>(response: T, ...requests: Request[]): T {
+    const body: unknown = response?.body;
     if (typeof body === "object" && body !== null) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]);
     return response;
-}
-
-// undici 6 (Node 22) cancels the source's body when its clone is collected, so a
-// template keeps its clones until no attempt can follow.
-const clones = new WeakMap<Request, Request[]>();
-
-function cloneOf(template: Request): Request {
-    const copy = template.clone();
-    clones.set(template, [...(clones.get(template) ?? []), copy]);
-    return copy;
-}
-
-/** No attempt follows: free the copies of a streamed body kept for replay. */
-function releaseReplay(template: Request): void {
-    for (const { body } of [template, ...(clones.get(template) ?? [])]) void body?.cancel().catch(() => undefined);
-}
-
-/** One attempt at the template. A clone alone can be collected without following its signal. */
-function attemptOf(template: Request, signal: AbortSignal): Request {
-    const copy = cloneOf(template);
-    return new Request(copy, { ...preservedRequestInit(copy), headers: copy.headers, signal });
 }
 
 async function dispatchTemplate<T>(
     fetchFn: (attempt: Request) => Promise<Response>,
     template: Request,
-    timeoutInSeconds: number | undefined,
-    consume: (response: Response) => T | PromiseLike<T>,
+    nextRequest: NextRequest,
+    timeoutInSeconds: number,
+    consume: (response: Response, signal: AbortSignal) => T | PromiseLike<T>,
 ): Promise<T> {
     assertNotAborted(template.signal);
-    if (timeoutInSeconds === undefined) {
-        const attempt = attemptOf(template, template.signal);
-        const response = await abortable(template.signal, () => fetchFn(attempt), discardBody);
-        assertNotAborted(template.signal);
-        const value = await abortable(template.signal, () => consume(keepAbortable(response, template, attempt)));
-        assertNotAborted(template.signal);
-        return value;
-    }
     const controller = new AbortController();
     let winner: DispatchWinner | undefined;
     const win = (candidate: DispatchWinner): void => {
@@ -729,32 +664,25 @@ async function dispatchTemplate<T>(
     template.signal.addEventListener("abort", onAbort, { once: true });
     if (template.signal.aborted) onAbort();
     let timedAttempt: Request | undefined;
+    let answeredStatus: number | undefined;
     const timeout = setTimeout(() => {
-        const error = new ClockifyApiTimeoutError("Request timed out");
+        const status = answeredStatus ?? latched(timedAttempt, ANSWERED_2XX);
+        const statusCode = !isReadOnlyMethod(template.method) && typeof status === "number" ? status : undefined;
+        const error = new ClockifyApiTimeoutError("Request timed out", { statusCode });
         win({ kind: "timeout", error });
-        // The abort has reached the transport by now, before any hook ran: a
-        // request pacer that held this attempt unsent has latched it. With no
-        // earlier ambiguous attempt, nothing of this call was sent.
-        if (latched(timedAttempt, NOT_SENT) === true && !isAmbiguous(template)) latch(error, NOT_SENT, true);
+        if (latched(timedAttempt, NOT_SENT) === true) latch(error, NOT_SENT, true);
     }, Math.min(timeoutInSeconds * 1000, MAX_TIMER_MS));
     try {
         throwWinner();
-        // The timer and caller listener end with this attempt, but a
-        // client.fetch() caller reads the body later: tie the request to the
-        // caller signal directly so it still cancels that read.
-        timedAttempt = attemptOf(template, AbortSignal.any([template.signal, controller.signal]));
+        timedAttempt = nextRequest(AbortSignal.any([template.signal, controller.signal]));
         const sent = timedAttempt;
         const response = await abortable(controller.signal, () => fetchFn(sent), discardBody);
         throwWinner();
-        const value = await abortable(controller.signal, () => consume(keepAbortable(response, template, sent)));
+        if (response.ok) answeredStatus = response.status;
+        const value = await abortable(controller.signal, () => consume(keepAbortable(response, template, sent), controller.signal));
         throwWinner();
         return value;
     } catch (cause) {
-        // fix-F1-residual: the timeout can win while composed-fetch is still
-        // awaiting a hook for a 3xx it already blocked. The attempt is a
-        // blocked redirect, not a timed-out transport attempt, so surface the
-        // RedirectNotAllowedError (which the retry loop never re-sends). A
-        // caller abort still wins: its reason is the caller's contract.
         const blocked = latched(timedAttempt, BLOCKED_REDIRECT);
         if (blocked !== undefined && winner?.kind !== "caller") throw blocked;
         throwWinner();
@@ -766,13 +694,12 @@ async function dispatchTemplate<T>(
 }
 
 function validateMaxRetries(value: unknown): number {
-    if (typeof value !== "number" || !Number.isFinite(value) || !Number.isInteger(value) || value < 0) {
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
         throw new TypeError("ClockifyApiClient: maxRetries must be a finite integer greater than or equal to zero");
     }
     return value;
 }
 
-// A longer delay overflows the timer, which then fires after 1 ms.
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
 function validateTimeout(value: unknown): number | undefined {
@@ -787,27 +714,18 @@ function abortReason(signal: AbortSignal): unknown {
     return signal.reason;
 }
 
-function isAbortError(cause: unknown): boolean {
-    // Constructor identity is not stable across realms or fetch polyfills.
-    return (
-        typeof cause === "object" &&
-        cause !== null &&
-        (cause as { name?: unknown }).name === "AbortError"
-    );
+function isTerminalTransportError(cause: unknown): boolean {
+    return cause instanceof ResponseTooLargeError || (typeof cause === "object" && cause !== null && "name" in cause && cause.name === "AbortError");
 }
 
 function assertNotAborted(signal: AbortSignal | null | undefined): void {
     if (signal?.aborted) throw abortReason(signal);
 }
 
-// A response that arrives after its attempt was abandoned has no consumer, so
-// nothing else releases its stream. Runs detached and never throws: a body may be
-// locked, already errored, or a polyfill without cancel.
-async function discardBody(response: Response): Promise<void> {
+async function discardBody(response: Response, reason?: unknown): Promise<void> {
     try {
-        await response.body?.cancel();
+        await response.body?.cancel(reason);
     } catch {
-        // Best-effort cleanup.
     }
 }
 
@@ -817,38 +735,24 @@ function abortable<T>(
     onAbandoned?: (value: T) => Promise<void>,
 ): Promise<T> {
     if (signal == null) return Promise.resolve().then(start);
-    if (signal.aborted) return Promise.reject(abortReason(signal));
+    if (signal.aborted) return Promise.reject(signal.reason);
     return new Promise<T>((resolve, reject) => {
-        let settled = false;
-        const finish = (complete: () => void): void => {
-            if (settled) return;
-            settled = true;
-            signal.removeEventListener("abort", onAbort);
-            complete();
+        const onAbort = () => reject(signal.reason);
+        const detach = () => signal.removeEventListener("abort", onAbort);
+        const fail = (cause: unknown) => {
+            detach();
+            reject(cause);
         };
-        const onAbort = (): void => finish(() => reject(abortReason(signal)));
         signal.addEventListener("abort", onAbort, { once: true });
-        if (signal.aborted) {
-            onAbort();
-            return;
-        }
-        let started: T | PromiseLike<T>;
         try {
-            started = start();
+            Promise.resolve(start()).then((value) => {
+                detach();
+                if (signal.aborted) void onAbandoned?.(value);
+                else resolve(value);
+            }, fail);
         } catch (cause) {
-            finish(() => reject(cause));
-            return;
+            fail(cause);
         }
-        Promise.resolve(started).then(
-            (value) => {
-                if (settled) {
-                    void onAbandoned?.(value);
-                    return;
-                }
-                finish(() => resolve(value));
-            },
-            (cause: unknown) => finish(() => reject(cause)),
-        );
     });
 }
 
@@ -859,56 +763,46 @@ function jitter(ms: number): number {
     return Math.min(RETRY_MAX_DELAY_MS, Math.max(0, spread));
 }
 
-function retryDelayMs(response: Response | undefined, attempt: number): number {
-    // A header only decides the delay when it names a usable wait. A negative
-    // Retry-After, a Retry-After date in the past, or an X-RateLimit-Reset
-    // epoch that is not in the future (a skewed clock, or a server sending
-    // delta-seconds) falls through to exponential backoff -- clamping those to
-    // 0ms retried a rate-limited request immediately, with no backoff at all.
-    // "Retry-After: 0" is the one explicit "retry now".
+function retryHintMs(response: Response | undefined): number | undefined {
     const retryAfter = response?.headers.get("Retry-After");
     if (retryAfter != null) {
         const delay = retryAfterDelayMs(retryAfter);
-        if (delay !== undefined) return Math.min(RETRY_MAX_DELAY_MS, delay);
+        if (delay !== undefined) return delay;
     }
     const reset = response?.headers.get("X-RateLimit-Reset");
-    if (reset != null) {
-        const resetAt = rateLimitResetAtMs(reset);
-        if (resetAt !== undefined) {
-            const delay = resetAt - Date.now();
-            if (delay > 0) return Math.min(RETRY_MAX_DELAY_MS, delay);
-        }
-    }
-    return jitter(Math.min(RETRY_MAX_DELAY_MS, 1000 * 2 ** attempt));
+    const resetAt = reset == null ? undefined : rateLimitResetAtMs(reset);
+    if (resetAt === undefined) return undefined;
+    const delay = resetAt - Date.now();
+    return delay > 0 ? delay : undefined;
 }
 
-function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
-    assertNotAborted(signal);
-    return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-            signal.removeEventListener("abort", onAbort);
-            resolve();
-        }, ms);
-        const onAbort = () => {
-            clearTimeout(timer);
-            signal.removeEventListener("abort", onAbort);
-            reject(abortReason(signal));
-        };
-        signal.addEventListener("abort", onAbort, { once: true });
-        if (signal.aborted) onAbort();
-    });
+function retryDelayMs(response: Response | undefined, attempt: number): number {
+    const hint = retryHintMs(response);
+    return hint === undefined ? jitter(Math.min(RETRY_MAX_DELAY_MS, 1000 * 2 ** attempt)) : Math.min(RETRY_MAX_DELAY_MS, hint);
 }
+
+async function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+        await abortable(signal, () => new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, Math.min(ms, MAX_TIMER_MS));
+        }));
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+export {
+    READ_ONLY_METHODS, RETRYABLE_STATUS_CODES, MAX_TIMER_MS, BLOCKED_REDIRECT, READS_WHOLE_BODY, ANSWERED_2XX,
+    isReadOnlyMethod, isRetryableMutation,
+    isTerminalTransportError, abortable, abortableDelay, discardBody, latch, keepAbortable,
+    preservedRequestInit, runAttempts, retryHintMs,
+};
 
 const CLOCKIFY_API_HOSTS = new Set(["api.clockify.me", "reports.api.clockify.me", "auditlog-api.api.clockify.me", "developer.clockify.me", "euc1.clockify.me", "use2.clockify.me", "euw2.clockify.me", "apse2.clockify.me"]);
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const SUBDOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-// Trust decision, not a DNS lookup: any single-label <label>.clockify.me
-// host is Clockify-controlled first-party infrastructure (a documented
-// workspace-subdomain). Mirrors wrapper/internal/authenticated-boundary-fetch.ts's
-// isApprovedWorkspaceSubdomainHost + wrapper/internal/subdomain-label.ts's
-// isValidSubdomainLabel -- wrapper/tests/authenticated-host-equality.test.ts
-// keeps the two copies equal.
 function isApprovedWorkspaceSubdomainHost(hostname: string): boolean {
     const suffix = ".clockify.me";
     if (!hostname.endsWith(suffix)) return false;
@@ -981,8 +875,6 @@ function preservedRequestInit(request: Request): RequestInit {
     };
 }
 
-// source carries what a Request does not expose, such as a dispatcher. One set
-// on the input Request itself cannot be read, so it does not survive a new URL.
 async function retargetRequest(request: Request, target: URL, source: RequestInit): Promise<Request> {
     if (request.url === target.toString()) return request;
     const init: RequestInit = {
@@ -1061,13 +953,6 @@ export function pickDefined(source: Record<string, unknown>, keys: readonly stri
 
 export function bodyFromRequest(source: Record<string, unknown>, keys: readonly string[]): unknown {
     if (!keys.includes("body") && Object.prototype.hasOwnProperty.call(source, "body")) {
-        // Envelope arm. A body field that is ALSO set at the top level -- the
-        // page cursor iterAll injects into a body-paginated request such as
-        // the audit-log search -- is merged over the envelope instead of being
-        // dropped (which silently ended the walk after the server's default
-        // page). No body field shares a name with a path or query parameter,
-        // so nothing else can be captured; with no such field the envelope
-        // body is returned untouched.
         const overrides = pickDefined(source, keys);
         const envelope = source.body;
         if (Object.keys(overrides).length === 0 || envelope == null || typeof envelope !== "object" || Array.isArray(envelope)) {
@@ -1077,7 +962,7 @@ export function bodyFromRequest(source: Record<string, unknown>, keys: readonly 
     }
     return pickDefined(source, keys);
 }
-`}`;
+`;
 }
 
 async function writeAuth(outDir) {
@@ -1087,16 +972,13 @@ async function writeAuth(outDir) {
 
 async function writeErrors(outDir) {
     await write(outDir, "errors/brand.ts", `${GENERATED_BANNER}
-// Symbol.for shares the marker between ESM and CJS copies in the same agent.
+/** Share the error prototype marker across ESM and CJS while keeping each consumer subclass distinct. */
 export function brandErrorClass(type: abstract new (...args: never[]) => Error, name: string): void {
     const brand = Symbol.for("@apet97/clockify115-sdk.errors." + name);
     Object.defineProperty(type.prototype, brand, { value: true });
     Object.defineProperty(type, Symbol.hasInstance, {
-        value(this: typeof type, value: unknown): boolean {
-            // A consumer's subclass inherits this hook but has its own identity.
-            return Function.prototype[Symbol.hasInstance].call(this, value) ||
-                (this === type && typeof value === "object" && value !== null &&
-                    (value as Record<symbol, unknown>)[brand] === true);
+        value(this: typeof type, value: Record<symbol, unknown> | null | undefined): boolean {
+            return Error[Symbol.hasInstance].call(this, value) || (this === type && value?.[brand] === true);
         },
     });
 }

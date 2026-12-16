@@ -18,9 +18,6 @@ import {
 } from "../errors.js";
 import { ClockifyApiTimeoutError } from "../index.js";
 
-// A transport failure must reach the caller classified, and a write's outcome
-// must say whether the server can have applied it. Every case runs against a
-// real loopback socket, so the error shapes are the ones Node's fetch produces.
 
 const WORKSPACE = "workspace";
 const servers: Server[] = [];
@@ -48,14 +45,12 @@ async function serve(handler: Handler): Promise<{ environment: string; hits: () 
     return { environment: `http://127.0.0.1:${port}`, hits: () => hits };
 }
 
-/** A 2xx status line and headers, part of the body, then the socket dies. */
 const cutMidBody: Handler = (request, response) => {
     response.writeHead(200, { "content-type": "application/json", "content-length": "1000" });
     response.write('{"id":"');
     setTimeout(() => request.socket.destroy(), 10);
 };
 
-/** Answers each request with the next handler; the last one answers the rest. */
 function sequence(...handlers: Handler[]): Handler {
     let next = 0;
     return (request, response) => handlers[Math.min(next++, handlers.length - 1)]!(request, response);
@@ -215,18 +210,15 @@ describe("a write whose 2xx body is cut off", () => {
 });
 
 describe("a write answered 2xx whose attempt then runs out of time", () => {
-    /** 200 and the start of the body, then the socket dies; every later request is answered in full. */
     const answeredThenCut = () => sequence((request, response) => {
         response.writeHead(200, { "content-type": "application/json", "content-length": "400" });
         response.write('{"id":');
         setTimeout(() => request.socket.destroy(), 25);
     }, okBody);
-    /** 200 and the start of a body that never ends; every later request is answered in full. */
     const answeredThenStalled = () => sequence((_request, response) => {
         response.writeHead(200, { "content-type": "application/json" });
         response.write('{"id":');
     }, okBody);
-    // The generated loop owns the retries, or a retryPolicy does, or both do (a per-call maxRetries).
     const layers: Record<string, [Partial<CreateClockifyClientOptions>, Record<string, unknown>]> = {
         "default retries": [mutationRetries["default retries"]!, {}],
         "a retry policy": [mutationRetries["a retry policy"]!, {}],
@@ -321,71 +313,44 @@ describe("a connection that failed before anything was sent", () => {
             rmSync(dir, { recursive: true, force: true });
         }
     });
-
-    it.each([
-        ["default retries", { maxRetries: 1, retryMutationMethods: true }],
-        ["a retry policy", { retryPolicy: { maxRetries: 1, initialDelayMs: 1, retryableMethods: ["GET", "DELETE"] } }],
-    ] as const)("stays possibly committed when an earlier attempt of the write was ambiguous, with %s", async (_label, options) => {
-        let hits = 0;
-        const server = createServer((_request, response) => {
-            hits++;
-            response.writeHead(503).end();
-            server.close();
-            server.closeAllConnections();
-        });
-        const port = await listen(server);
-        const error = await rejection(client(`http://127.0.0.1:${port}`, options as Partial<CreateClockifyClientOptions>)
-            .tags.delete({ workspaceId: WORKSPACE, tagId: "tag" }));
-
-        expect(hits).toBe(1);
-        expect(classifyClockifyError(error)?.code).toBe("connection_error");
-        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
-    }, 15_000);
 });
 
-describe("a write whose earlier attempt was ambiguous", () => {
-    const layers: Record<string, Partial<CreateClockifyClientOptions>> = {
-        "default retries": { maxRetries: 1, retryMutationMethods: true },
-        "a retry policy": { retryPolicy: { maxRetries: 1, initialDelayMs: 1, retryableMethods: ["GET", "DELETE"] } },
-    };
-    /** 503, then the server is gone: the retry cannot connect, and a hook freezes its error. */
-    const refusedRetry = async (options: Partial<CreateClockifyClientOptions>) => {
-        let hits = 0;
+describe("a DELETE with mutation retries enabled", () => {
+    it.each(Object.entries(mutationRetries))("keeps a 503 when the server closes after replying, with %s", async (_, options) => {
         const server = createServer((_request, response) => {
-            hits++;
-            response.writeHead(503, { "Retry-After": "0", Connection: "close" }).end();
+            response.writeHead(503, { Connection: "close" }).end();
             server.close();
-            server.closeAllConnections();
         });
         const port = await listen(server);
-        const hooks = { onError: ({ error }: { error: unknown }) => { Object.freeze(error); } };
-        const error = await rejection(client(`http://127.0.0.1:${port}`, { ...options, hooks })
-            .tags.delete({ workspaceId: WORKSPACE, tagId: "tag" }));
-        return { error, hits };
-    };
-    /** 503, then 404 for the record the first attempt deleted; a hook freezes every response. */
-    const notFoundRetry = async (options: Partial<CreateClockifyClientOptions>) => {
+        const error = await rejection(writes.DELETE("http://127.0.0.1:" + port, options));
+
+        expect(error).toMatchObject({ statusCode: 503 });
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+    });
+
+    it.each(Object.entries(mutationRetries))("stops on a frozen 503 without sending a second DELETE, with %s", async (_, options) => {
         const server = await serve(sequence(unavailable, (_request, response) => {
-            response.writeHead(404, { "content-type": "application/json" }).end('{"message":"Tag not found"}');
+            response.writeHead(404).end();
         }));
         const hooks = { afterResponse: ({ response }: { response: Response }) => { Object.freeze(response); } };
-        const error = await rejection(client(server.environment, { ...options, hooks })
-            .tags.delete({ workspaceId: WORKSPACE, tagId: "tag" }));
-        return { error, hits: server.hits() };
-    };
-    const sequences = { "a refused retry whose error a hook froze": refusedRetry, "a 404 whose response a hook froze": notFoundRetry };
+        const error = await rejection(writes.DELETE(server.environment, { ...options, hooks }));
 
-    it.each(Object.keys(sequences).flatMap((label) => Object.keys(layers).map((layer) => [label, layer])))(
-        "stays possibly committed after %s, with %s",
-        async (label, layer) => {
-            const { error, hits } = await sequences[label as keyof typeof sequences](layers[layer]!);
+        expect(server.hits()).toBe(1);
+        expect(error).toMatchObject({ statusCode: 503 });
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+        expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
+    });
 
-            expect(hits).toBeGreaterThanOrEqual(1);
-            expect(classifyWriteOutcome(error)).toBe("possibly-committed");
-            expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
-        },
-        15_000,
-    );
+    it.each(Object.entries(mutationRetries))("stops after a reset even when a hook freezes the error, with %s", async (_, options) => {
+        const server = await serve(sequence((request) => request.socket.resetAndDestroy(), okBody));
+        const hooks = { onError: ({ error }: { error: unknown }) => { Object.freeze(error); } };
+        const error = await rejection(writes.DELETE(server.environment, { ...options, hooks }));
+
+        expect(server.hits()).toBe(1);
+        expect(classifyClockifyError(error)?.code).toBe("connection_error");
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+        expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
+    });
 });
 
 describe("a connection reset", () => {

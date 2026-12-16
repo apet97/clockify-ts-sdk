@@ -103,7 +103,7 @@ describe("entityId", () => {
 });
 
 describe("toOperationErrorReceipt for a write", () => {
-    const READ_BACK = /read back .* before repeating/i;
+    const READ_BACK = /read back .* by marker.*do not send it again/i;
 
     async function createTag(reply: () => Response): Promise<{ posts: number; error: unknown }> {
         let posts = 0;
@@ -135,7 +135,7 @@ describe("toOperationErrorReceipt for a write", () => {
 
     it.each([
         ["a refused write (400)", 400, true],
-        ["a throttled write (429)", 429, true],
+        ["a proxy refusal (429)", 429, false],
         ["an ambiguous 503", 503, false],
         ["an unreadable success", 201, false],
     ] as const)("derives replaySafe from classifyWriteOutcome for %s", async (_label, status, safe) => {
@@ -147,6 +147,13 @@ describe("toOperationErrorReceipt for a write", () => {
         expect(receipt.replaySafe).toBe(safe);
         expect(receipt.replaySafe).toBe(classifyWriteOutcome(error) === "definitely-failed");
         expect(READ_BACK.test(receipt.recovery.join(" "))).toBe(!safe);
+    });
+
+    it("permits replay after Clockify's own 429", async () => {
+        const { error } = await createTag(() => Response.json({ message: "Too many requests!" }, { status: 429 }));
+        const receipt = toOperationErrorReceipt("tags.create", error, [], { write: true });
+
+        expect(receipt).toMatchObject({ status: 429, retryable: true, replaySafe: true });
     });
 
     it("keeps the caller's recovery lines behind the read-back instruction", () => {
