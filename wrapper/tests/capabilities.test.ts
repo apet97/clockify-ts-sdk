@@ -229,10 +229,8 @@ describe("evidence-backed predictions", () => {
         for (const role of ["team_manager", "project_manager"] as const) {
             const result = ws.can("webhooks.get", { settings, role, entity: { subject: "other", webhookEvent: "NEW_TAG" } });
             expect(result).toMatchObject({
-                status: "restricted", reason: "role_permission_unavailable", evidence: "inferred",
-                source: expect.stringContaining("webhooks"),
+                status: "restricted", evidence: "derived", rule: "refused-role", source: expect.stringContaining("#rows/"),
             });
-            expect(result.match.corroboratingCase).toContain("#rows/");
         }
     });
 
@@ -341,8 +339,9 @@ describe("evidence-backed predictions", () => {
         expect(rates({})).toEqual(["supported", "supported", "supported"]);
         expect(rates({ taskRateEnabled: false })).toEqual(["restricted", "restricted", "supported"]);
         expect(rates({ isCostRateActive: false })).toEqual(["supported", "restricted", "restricted"]);
-        // No task cost-rate request has tested both switches off together.
-        expect(rates({ taskRateEnabled: false, isCostRateActive: false })).toEqual(["restricted", "unknown", "restricted"]);
+        const both = { taskRateEnabled: false, isCostRateActive: false };
+        expect(rates(both)).toEqual(["restricted", "restricted", "restricted"]);
+        expect(canPerform("tasks.updateCostRate", { ...owner, settings: { ...settings, ...both }, entity: task }).evidence).toBe("derived");
     });
 
     it("separates member access to monetary amounts, hidden time, and private sharing", () => {
@@ -572,8 +571,6 @@ describe("evidence-backed predictions", () => {
         expect(incomplete.status).toBe("unknown");
         expect(incomplete.match.blockedSettings).toContain("lockTimeEntries");
         const archived = { ...own, project: true, visibility: "public", archived: true } as const;
-        // The early baseline's archive PUT made the project private. Only the
-        // later four-role comparison kept the archived project public.
         const settings = Object.values(capture("entities-public-entries").settings)[0]!;
         expect(ws.can("timeEntries.create", { settings, entity: archived }).reason).toMatch(/archived/);
         expect(ws.can("timeEntries.create", { settings, role: "owner", entity: archived }).status).toBe("supported");
@@ -901,7 +898,8 @@ describe("evidence-backed predictions", () => {
         expect(other.can("projects.create").status).toBe("unknown");
         const explicit = other.withContext({ settings: member.workspaceSettings! });
         expect(explicit.can("projects.create").status).toBe("restricted");
-        for (const view of [other, explicit]) {
+        const ambiguous = bound.withContext({ role: "team_manager", roles: ["owner"] });
+        for (const view of [other, explicit, ambiguous]) {
             await expect(view.plan(changes)).rejects.toMatchObject({ code: "scope" });
             await expect(view.apply(plan, { budget: 1 })).rejects.toMatchObject({ code: "scope" });
             await expect(view.projects.ensure("New")).rejects.toMatchObject({ action: "projects.create" });

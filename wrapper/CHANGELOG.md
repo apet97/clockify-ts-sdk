@@ -5,6 +5,14 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Added
+
+- `canPerform` can return `evidence: "derived"` only for a refusal. Handle the new case in exhaustive switches. `rule` names `disabled-module`, `refused-role` or `required-field`. `derivedFrom` links the recorded anchors. A matching observation takes precedence.
+- Use `role: "admin"` with `entity.targetRole` for deactivation and role removal. `assignedRole` identifies the grant. Admin answers distinguish direct observations from owner-based inferences.
+- Pass `roles` for a combined caller. `measuredRoles` and `loadWorkspaceCaller` preserve known grants. `match.combinedEvidence` shows each role’s proof when a combination lacks its own recording.
+- `match.mediatedSettings` identifies lock differences explained by the entry’s known lock state. `match.ignoredSettings` includes role-specific comparisons, even when a switch matters to another role.
+- New observations cover rates, leave, locks, group membership, balance assignments, role grants, user status and invoice payments.
+
 ## [0.14.0] — 2026-12-14
 
 ### Added

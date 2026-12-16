@@ -402,6 +402,7 @@
       "readWorkspaceAccess",
       "loadWorkspaceCaller",
       "measuredRole",
+      "measuredRoles",
       "readWorkspaceRoles"
     ],
     "./capabilities": [

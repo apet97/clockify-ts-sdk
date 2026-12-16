@@ -18,7 +18,9 @@
     "organization": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/categorizing-time-entries","fact":"Owners and administrators control editing and deleting tags and deleting clients. Creation is a separate permission."},
     "groups": {"evidence":"documented","url":"https://clockify.me/help/administration/user-groups","fact":"Changing user groups requires ownership, administration or manager permissions."},
     "timeOff": {"evidence":"documented","url":"https://clockify.me/help/track-time-and-expenses/create-manage-time-off-policy","fact":"Workspace owners and admins manage time-off policies and holidays."},
-    "holidays": {"evidence":"documented","url":"https://clockify.me/help/getting-started/getting-started-as-admin-and-workspace-owner/create-manage-holidays-time-off-policies","fact":"The policy and holiday setup controls belong to workspace owners and admins."}
+    "holidays": {"evidence":"documented","url":"https://clockify.me/help/getting-started/getting-started-as-admin-and-workspace-owner/create-manage-holidays-time-off-policies","fact":"The policy and holiday setup controls belong to workspace owners and admins."},
+    "admins": {"evidence":"documented","url":"https://clockify.me/help/users/admins","fact":"Admins can invite users and assign roles, including the admin role. Only the owner can remove an admin role, set up SSO, transfer the owner role, edit customer and payment information, or delete the workspace."},
+    "unableToDeactivate": {"evidence":"documented","url":"https://clockify.me/help/troubleshooting/team-management/unable-to-deactivate","fact":"Admins cannot deactivate other admins. Only the workspace owner can deactivate an admin or revoke a pending invitation. The page does not say who can deactivate the owner."}
   },
   "creation": {
     "projects.create": {"sources":["api","permissions","creation"],"flag":"onlyAdminsCreateProject","policy":"whoCanCreateProjectsAndClients"},
@@ -87,6 +89,52 @@
       "roles": ["team_manager","project_manager","member"],
       "actions": ["timeOffPolicies.create","timeOffPolicies.update","timeOffPolicies.updateStatus","timeOffPolicies.delete","holidays.create","holidays.update","holidays.delete"],
       "recovery": "Ask a workspace owner or administrator to change the policy or holiday."
+    }
+  },
+  "admin": {
+    "equivalentTo": "owner",
+    "sources": ["api","permissions","admins","unableToDeactivate"],
+    "exceptions": [
+      {
+        "action": "users.removeRole",
+        "entity": {"targetRole":"admin"},
+        "request": {"role":"WORKSPACE_ADMIN"},
+        "status": "restricted",
+        "sources": ["api","admins"],
+        "recording": "spec/evidence/cassettes/elevation/capabilities-sweep-admin-exceptions-20261215230002632.json#rows/17",
+        "http": {"status":400,"code":501},
+        "note": "The API refused the request with HTTP 400 and code 501, not 403. That status alone doesn't name a permission, so the restriction stays documented and the recording only corroborates it. The admin role was still assigned afterwards.",
+        "recovery": "Ask the workspace owner to remove the admin role."
+      },
+      {
+        "action": "workspaces.updateUserStatus",
+        "entity": {"targetRole":"admin"},
+        "request": {"status":"INACTIVE"},
+        "status": "restricted",
+        "sources": ["api","unableToDeactivate"],
+        "recording": "spec/evidence/cassettes/elevation/capabilities-sweep-admin-exceptions-20261215230002632.json#rows/20",
+        "http": {"status":403,"code":501},
+        "recovery": "Ask the workspace owner to deactivate this admin."
+      },
+      {
+        "action": "workspaces.updateUserStatus",
+        "entity": {"targetRole":"owner"},
+        "request": {"status":"INACTIVE"},
+        "status": "restricted",
+        "note": "The cited pages don't mention deactivating the owner. The recording establishes this refusal.",
+        "sources": ["api","unableToDeactivate"],
+        "recording": "spec/evidence/cassettes/elevation/capabilities-sweep-admin-exceptions-20261215230002632.json#rows/23",
+        "http": {"status":403,"code":501},
+        "recovery": "An admin can't deactivate the workspace owner. Transfer the owner role in Clockify first."
+      }
+    ],
+    "recordedExceptions": [],
+    "documentedExclusions": {
+      "ownershipTransfer": {"scope":"out_of_api_scope","sources":["admins"],"fact":"Only the owner can transfer the owner role. The public API has no operation for it."},
+      "sso": {"scope":"out_of_api_scope","sources":["admins"],"fact":"Only the owner can set up SSO. The public API has no operation for it."},
+      "pendingInviteRevocation": {"scope":"out_of_api_scope","sources":["unableToDeactivate"],"fact":"Only the owner can revoke a pending invitation. The public API has no operation documented for it: updateUserStatus accepts only ACTIVE and INACTIVE, and the deprecated removeMember is documented as not functional. The effect of INACTIVE on a pending user has not been tested."},
+      "paymentInformation": {"scope":"out_of_api_scope","sources":["admins"],"fact":"The permission table reserves editing customer and payment information for the owner, although another sentence on the page also allows admins. The public API has no operation for it."},
+      "workspaceDeletion": {"scope":"out_of_api_scope","sources":["admins"],"fact":"Only the owner can delete the workspace. The public API has no operation for it."}
     }
   }
 }

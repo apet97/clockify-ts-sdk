@@ -40,18 +40,17 @@ export interface WorkspaceAccess {
  * those defaults as proof of permission.
  */
 export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undefined {
-    const settings = (workspace as { workspaceSettings?: Record<string, unknown> } | null)?.workspaceSettings;
-    if (settings == null || typeof settings !== "object") return undefined;
-    const pages = settings.adminOnlyPages;
-    const approval = settings.approvalSettings as { approvalEnabled?: unknown; approvalPeriod?: unknown; approvalRoles?: unknown } | undefined;
-    const expenseApproval = settings.expenseApprovalSettings as { approvalRoles?: unknown; approvalEnabled?: unknown } | undefined;
+    if (!isRecord(workspace) || !isRecord(workspace.workspaceSettings)) return undefined;
+    const settings = workspace.workspaceSettings;
+    const approval = isRecord(settings.approvalSettings) ? settings.approvalSettings : undefined;
+    const expenseApproval = isRecord(settings.expenseApprovalSettings) ? settings.expenseApprovalSettings : undefined;
+    const scheduling = isRecord(settings.schedulingSettings) ? settings.schedulingSettings : undefined;
     const stringList = (value: unknown) => (Array.isArray(value) ? value.filter((role): role is string => typeof role === "string") : undefined);
     const approvalRoles = stringList(approval?.approvalRoles);
     const expenseApprovalRoles = stringList(expenseApproval?.approvalRoles);
-    const scheduling = settings.schedulingSettings as { everyoneCanSeeAllAssignments?: unknown } | undefined;
     return {
         requiredFields: requiredEntryFields(settings),
-        adminOnlyPages: stringList(pages) ?? [],
+        adminOnlyPages: stringList(settings.adminOnlyPages) ?? [],
         onlyAdminsCreateProject: settings.onlyAdminsCreateProject === true,
         onlyAdminsCreateTask: settings.onlyAdminsCreateTask === true,
         onlyAdminsCreateTaskKnown: typeof settings.onlyAdminsCreateTask === "boolean",
@@ -69,21 +68,41 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
     };
 }
 
-/** Only a single measured role is suitable for a permission lookup. */
+/** The signed-in user and the facts for a permission lookup. */
 export interface WorkspaceCaller {
+    /** Role codes as Clockify returned them. */
     readonly roles: readonly string[] | "hidden" | "unknown";
+    /** Holds `role` for a single measured role, `roles` for a combination, and neither when a role is hidden or not measured. */
     readonly context: CapabilityContext & { readonly userId: IdInput<"user"> };
 }
 
 /** Resolve role codes without treating a missing list as a regular member. */
 export function measuredRole(roles: WorkspaceCaller["roles"]): WorkspaceRole | undefined {
-    if (typeof roles === "string") return undefined;
-    if (roles.length === 0) return "member";
-    if (roles.length === 1 && roles[0] === "TEAM_MANAGER") return "team_manager";
-    if (roles.length === 1 && roles[0] === "PROJECT_MANAGER") return "project_manager";
-    if ((roles.includes("WORKSPACE_OWN") || roles.includes("OWNER")) &&
-        (roles.length === 1 || (roles.length === 2 && roles.includes("WORKSPACE_ADMIN")))) return "owner";
-    return undefined;
+    const measured = measuredRoles(roles);
+    return measured?.length === 1 ? measured[0] : undefined;
+}
+
+const measuredCodes: ReadonlyMap<string, WorkspaceRole> = new Map([
+    ["WORKSPACE_OWN", "owner"], ["OWNER", "owner"], ["WORKSPACE_ADMIN", "admin"],
+    ["TEAM_MANAGER", "team_manager"], ["PROJECT_MANAGER", "project_manager"],
+]);
+
+/**
+ * Resolve every role code, for a user with several roles. One unrecognized code
+ * leaves the whole list undefined, because it can add permissions of its own.
+ * An owner who is also listed as an admin is only an owner, as in `measuredRole`.
+ */
+export function measuredRoles(roles: WorkspaceCaller["roles"]): readonly WorkspaceRole[] | undefined {
+    if (!Array.isArray(roles)) return undefined;
+    if (roles.length === 0) return ["member"];
+    const measured = new Set<WorkspaceRole>();
+    for (const code of roles) {
+        const role = typeof code === "string" && measuredCodes.get(code);
+        if (!role || measured.has(role)) return undefined;
+        measured.add(role);
+    }
+    if (measured.has("owner")) measured.delete("admin");
+    return [...measured];
 }
 
 /** Read the matching caller from users.list with include-roles enabled. */
@@ -105,7 +124,7 @@ export function readWorkspaceRoles(
             (here[0].userId !== undefined && here[0].userId !== userId))) return "unknown";
     }
     const codes = new Set<string>();
-    for (const item of self.roles as unknown[]) {
+    for (const item of self.roles) {
         if (!isRecord(item) || typeof item.role !== "string" || !/^[A-Z][A-Z0-9_]*$/.test(item.role) ||
             (item.workspaceId !== undefined && item.workspaceId !== workspaceId) ||
             (item.userId !== undefined && item.userId !== userId) || codes.has(item.role)) return "unknown";
@@ -137,6 +156,8 @@ export async function loadWorkspaceCaller(client: ClockifyApiClient, workspaceId
         if (!isRecord(error) || error.statusCode !== 403) throw error;
         roles = "hidden";
     }
-    const role = measuredRole(roles);
-    return { roles, context: { userId, settings, plan, ...(role && { role }) } };
+    const measured = measuredRoles(roles);
+    const role = measured?.[0];
+    const held = role && measured.length === 1 ? { role } : measured && { roles: measured };
+    return { roles, context: { userId, settings, plan, ...held } };
 }

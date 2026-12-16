@@ -106,7 +106,6 @@ test("entry reads require comparable targets, even with the same URL shape and p
     const left = entryReads("original", baseline, id);
     const matching = entryReads("matched", off, "4".padStart(24, "0"));
     for (const fields of [{ taskId: "5".padStart(24, "0") }, { tagIds: ["6".padStart(24, "0")] }, { billable: true }]) {
-        // IDs can repeat across redacted recordings. Each seed belongs to its own run.
         const changed = entryReads("changed", off, id, fields);
         assert.ok(compile(left, changed).settings.actions["timeEntries.get"].untested.includes("expensesEnabled"));
         const data = compile(left, changed, matching);
@@ -275,7 +274,7 @@ test("the generated index resolves every role pair to a registered observation o
         const action = sdk.slice("client.".length);
         const { relevant, irrelevant, untested } = table.actions[action];
         assert.deepEqual([...Object.keys(relevant), ...Object.keys(irrelevant), ...untested].sort(), table.settings, action);
-        function check(setting, role, pair) {
+        function check(setting, role, pair, control) {
             assert.equal(pair.length, 2);
             const values = pair.map(([source, index]) => {
                 const run = sources[source];
@@ -291,13 +290,15 @@ test("the generated index resolves every role pair to a registered observation o
                 assert.notEqual(value, undefined, action + " " + setting);
                 return value;
             });
-            assert.notDeepEqual(values[0], values[1], action + " " + setting);
+            if (control !== "cutoff") return assert.notDeepEqual(values[0], values[1], action + " " + setting);
+            assert.deepEqual(values[0], values[1], action + " " + setting);
+            assert.deepEqual(pair.map(([source, index]) => sources[source].rows[index].entity.locked), [true, false], action);
         }
         for (const [setting, proof] of Object.entries(irrelevant)) {
             assert.deepEqual(Object.keys(proof).sort(), [...roles].sort());
             for (const role of roles) check(setting, role, proof[role]);
         }
-        for (const [setting, proof] of Object.entries(relevant)) check(setting, proof.role, proof.rows);
+        for (const [setting, proof] of Object.entries(relevant)) check(setting, proof.role, proof.rows, proof.control);
     }
     assert.deepEqual(table.excluded.responses.map((row) => row.role).sort(), [...roles].sort());
     for (const { source, role } of table.excluded.responses) {

@@ -78,6 +78,11 @@ function clientFlightToken(client: object): string {
     return token;
 }
 
+function sameRoles(a: WorkspaceContext["roles"], b: WorkspaceContext["roles"]): boolean {
+    return a === b || (Array.isArray(a) && Array.isArray(b) &&
+        a.every(role => b.includes(role)) && b.every(role => a.includes(role)));
+}
+
 export class Workspace {
     public readonly workspaceId: string;
 
@@ -98,16 +103,13 @@ export class Workspace {
     }
 
     private mergedContext(context: WorkspaceContext, refresh = false): WorkspaceContext {
-        let merged = { ...this.context, ...context };
-        // Clockify can return EVERYONE to a manager and ADMINS to a member
-        // in the same workspace. Don't transfer a credential's view to a
-        // different caller. Explicit offline contexts can model a policy.
-        // Team managers with identical settings can manage different people.
+        const { role: ownRole, roles: ownRoles, ...facts } = this.context;
+        const reselected = context.role !== undefined || context.roles !== undefined;
+        let merged = { ...(reselected ? facts : this.context), ...context };
         const newActor = this.context.userId !== undefined && merged.userId !== this.context.userId;
-        const identified = this.credentialRole || (this.context.role && (refresh || this.context.userId !== undefined));
-        if (newActor || (identified && merged.role !== this.context.role)) {
-            const { settings: _settings, userId: _actor, recordedSettings: _replay, entity, ...rest } = this.context;
-            // Keep the target's ID, but reassess its relationship to the new caller.
+        const identified = this.credentialRole || ((ownRole ?? ownRoles) && (refresh || this.context.userId !== undefined));
+        if (newActor || (identified && (merged.role !== ownRole || !sameRoles(merged.roles, ownRoles)))) {
+            const { settings: _settings, userId: _actor, recordedSettings: _replay, entity, ...rest } = reselected ? facts : this.context;
             const {
                 subject: _subject, managed: _managed, managedUser: _managedUser, projectMember: _membership,
                 teamManagerCreation: _creation, managerBillableEdit: _billable, managerEntryVisibility: _visibility,
@@ -115,8 +117,6 @@ export class Workspace {
             } = entity ?? {};
             merged = { ...rest, ...(entity && { entity: target }), ...context };
         }
-        // Keep explicit replay across comparisons of old recordings only.
-        // A current profile ends replay, including for later partial reads.
         if (merged.recordedSettings && expandedSettings(merged.settings)) delete merged.recordedSettings;
         return merged;
     }
@@ -173,9 +173,7 @@ export class Workspace {
     }
 
     private writeContext(action?: Action, namedReplay = false): WorkspaceContext {
-        // Refreshes and writes use the original client, even when can() is
-        // comparing a different role with its own explicit settings.
-        if ((this.credentialRole && this.context.role !== this.credentialRole) ||
+        if ((this.credentialRole && (this.context.role !== this.credentialRole || this.context.roles !== undefined)) ||
             (this.credentialActor !== undefined && this.credentialActor !== this.context.userId)) {
             const reason = "The selected role or user differs from the caller bound by withSettings().";
             if (action) throw new IntentRefusedError(action, reason, "Use the intended caller's client and settings.");
@@ -200,7 +198,6 @@ export class Workspace {
 
     /** Compute a serializable workspace diff. No mutations are sent. */
     async plan(changes: readonly WorkspaceChange[]): Promise<WorkspacePlan> {
-        // Match the field order used by JSON consumers before deriving the diff and its ID.
         const snapshot = snapshotJson(changes, true);
         const { buildPlan } = await import("./internal/plan-engine.js");
         return buildPlan(this, this.client, this.writeContext(), snapshot);

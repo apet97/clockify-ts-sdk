@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Compile only registered, scoped probes and explicitly named historical cases.
-// The generated SDK module contains neither the wire bodies nor the account keys.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
-import { managedTarget, managerWrites } from "./lib/capability-management.mjs";
+import {
+    compileDerivedRules, DERIVED_RULES, DISABLED_MODULE, pendingSpotChecks, REFUSED_ROLE, REQUIRED_FIELD, verifySpotCheckCoverage, verifySpotChecks,
+} from "./lib/capability-inference.mjs";
+import { baseRoles as roles, managedTarget, managerWrites } from "./lib/capability-management.mjs";
 import { compilePlans, renderPlanTable } from "./lib/capability-plans.mjs";
-import { compileCreationControls, compileRoleLimits } from "./lib/capability-roles.mjs";
+import { compileAdminModel, compileCreationControls, compileRoleLimits } from "./lib/capability-roles.mjs";
 import { costReportControls } from "./lib/capability-report.mjs";
 import { completeRequiredFacts, duplicateControl, linkedCreation, refusedBillableStart, stoppedReportSeed, timerStartConfirmed } from "./lib/capability-requirements.mjs";
-import { creationColumns, deriveSettings, renderSettings, requestFacts, settingValues } from "./lib/capability-settings.mjs";
+import { canonical, creationColumns, creationSwitches, deriveSettings, primaryCreation, renderSettings, requestFacts, settingValues } from "./lib/capability-settings.mjs";
 import { requiredControl } from "./lib/required-control.mjs";
 import { checkElevationEvidence } from "./live/elevation-evidence.mjs";
 import { sha256Hex } from "./live/live-evidence-attestation.mjs";
@@ -20,32 +21,24 @@ const read = (file) => readFileSync(new URL(file, root));
 const matrixPath = "spec/evidence/role-access-matrix.json";
 const output = "wrapper/internal/capability-data.ts";
 const settingsPath = "spec/evidence/capability-settings.json";
-// Matrix columns and the generated SDK must have the same role order.
-export const roles = Object.freeze(["owner", "team_manager", "project_manager", "member"]);
+export { roles };
+const capabilityRoles = Object.freeze([...roles, "admin"]);
+
+/** Name a role or a combination like team_manager+project_manager. Undefined for anything else. */
+export function canonicalRole(label) {
+    const names = typeof label === "string" ? label.split("+") : [];
+    if (!names.length || new Set(names).size !== names.length || !names.every((name) => capabilityRoles.includes(name))) return;
+    return names.sort().join("+");
+}
+const holds = (role, name) => role.split("+").includes(name);
 const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const success = (status) => Number.isInteger(status) && status >= 200 && status < 300;
-
-// Clockify can return the same approval roles or admin pages in a different order.
-function canonical(value) {
-    if (Array.isArray(value)) {
-        return value.map(canonical).sort((a, b) => {
-            const left = JSON.stringify(a);
-            const right = JSON.stringify(b);
-            return left < right ? -1 : left > right ? 1 : 0;
-        });
-    }
-    if (!record(value)) return value;
-    // Keep repeated history parameters in their observed order.
-    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, key === "changes" ? value[key] : canonical(value[key])]));
-}
 
 function fieldReason(entity) {
     if (!entity.fieldType || entity.fieldType === "TXT") return "required-custom-field";
     return entity.fieldType === "NUMBER" ? "required-number-field" : "required-typed-field";
 }
 
-// For the reversed transition, require a new, billable, completed entry and
-// the owner's independent readback. Other billable fixtures are setup only.
 function billableStart(run, index) {
     const row = run.rows[index];
     const read = run.rows[index + 1];
@@ -67,20 +60,11 @@ function billableStart(run, index) {
         Date.parse(r.timeInterval?.end) === Date.parse(body.end));
 }
 
-const primaryCreation = {
-    "projects.create": "onlyAdminsCreateProject", "projects.createFromTemplate": "onlyAdminsCreateProject",
-    "clients.create": "onlyAdminsCreateProject",
-    "tasks.create": "onlyAdminsCreateTask", "tags.create": "onlyAdminsCreateTag",
-};
-
-// The workspace response alone cannot distinguish these UI choices. Omitted
-// annotations must not turn a scoped observation into a general permission.
 function explicitSwitches(action, role, settings, entity) {
-    if (role === "team_manager" && entity.subject === "other" && settings.canManagerEditUsersTime === true &&
+    if (holds(role, "team_manager") && entity.subject === "other" && settings.canManagerEditUsersTime === true &&
         managerWrites.includes(action) && typeof entity.managedUser !== "boolean") return false;
-    // The approved-entry control only sent an identical replacement.
     if (action === "timeEntries.update" && entity.approved === true && entity.unchanged !== true) return false;
-    if (role.endsWith("_manager")) {
+    if (holds(role, "team_manager") || holds(role, "project_manager")) {
         if ((entity.subject === "other" || action === "timeEntries.listInProgress") && settings.onlyAdminsSeeAllTimeEntries === true &&
             !["all", "public", "own"].includes(entity.managerEntryVisibility)) return false;
         if (action === "timeEntries.update" && settings.onlyAdminsCanChangeBillableStatus === true &&
@@ -88,11 +72,9 @@ function explicitSwitches(action, role, settings, entity) {
     }
     const creationSwitch = primaryCreation[action];
     if (creationSwitch && settings[creationSwitch] === true && typeof entity.teamManagerCreation !== "boolean") return false;
-    if (role === "team_manager" && linkedCreation[action] && settings[linkedCreation[action]] === true &&
+    if (holds(role, "team_manager") && linkedCreation[action] && settings[linkedCreation[action]] === true &&
         typeof entity.teamManagerCreation !== "boolean") return false;
     if (action.startsWith("timeEntries.") && entity.fieldType === "CHECKBOX") {
-        // The measured required and optional checkbox controls both cleared
-        // the default. An unchecked submission still supplied a value.
         if (entity.checkboxDefault !== null) return false;
         if (action === "timeEntries.createForUser" && typeof entity.customFieldSupplied !== "boolean") return false;
         return entity.customFieldSupplied === true ? typeof entity.customFieldChecked === "boolean" :
@@ -101,9 +83,6 @@ function explicitSwitches(action, role, settings, entity) {
     return entity.checkboxDefault === undefined && entity.customFieldChecked === undefined;
 }
 
-// These report probes target one user and optionally one public project.
-// Resolve both against setup in this cassette. An empty 200 does not prove
-// visibility of the seeded entries, even when the request itself was valid.
 function reportControl(run, index, action, reports, pairedRefusal = false) {
     const { request, response, status, entity, role } = run.rows[index];
     const body = request?.body;
@@ -113,8 +92,6 @@ function reportControl(run, index, action, reports, pairedRefusal = false) {
     const project = single(body?.projects);
     if (!user || (body.projects !== undefined && !project) || !["self", "other"].includes(entity.subject)) return false;
     if (action === "reports.weekly") {
-        // The first sweep accidentally sent a single day. Restrict the
-        // comparison to the exact seven-day UTC windows used by the controls.
         const from = Date.parse(body.dateRangeStart);
         const through = Date.parse(body.dateRangeEnd);
         if (from % 86400000 !== 0 || through - from !== 7 * 86400000 - 1) return false;
@@ -158,9 +135,6 @@ function reportControl(run, index, action, reports, pairedRefusal = false) {
         (groups[1] !== "USER" || (group.children?.length === 1 && child?._id === user && child.duration === seconds));
 }
 
-// A generic 400/501 alone says nothing about billability. Check the exact
-// description-only PUT on the same entry, the readbacks bracketing the second
-// PUT and the cleanup before looking for the successful alternate profile.
 function billableEdit(run, index) {
     const row = run.rows[index];
     if (!row?.entity || (row.entity.billable === true && (row.case !== "probe" ||
@@ -224,9 +198,6 @@ function outcome(action, row, settings) {
     return undefined;
 }
 
-// A 400/501 alone has no permission meaning. An entity comparison also needs
-// the same actor's successful active public control and an owner success on the
-// target state. Describe the refused combination without assigning a cause.
 function entryControls(row, entity, run) {
     const body = row.request?.body;
     if (row.case !== "probe" || row.role === "owner" || entity.mode !== "manual" || entity.subject !== "self" ||
@@ -248,8 +219,6 @@ function entryControls(row, entity, run) {
     return [["owner", owner], [row.role, active]];
 }
 
-// Compare the same disposable field on the same operation and actor. The
-// numeric 400/501 error alone says nothing about whether a field is required.
 function confirmedValue(run, row) {
     const body = row.request?.body;
     const field = body?.customFields?.[0];
@@ -278,8 +247,6 @@ function checkedField(run, entity) {
     return field;
 }
 
-// Require both sides of a timer control. Check the last active timer, the
-// independent read after the PATCH and the exact cleanup, including on refusals.
 function stopOmission(run, index, profile, entity) {
     const field = checkedField(run, entity);
     const row = run.rows[index];
@@ -315,8 +282,6 @@ function fieldOmission(run, row, action, profile, entity) {
         Boolean(body.projectId) !== entity.project || Date.parse(body.end) - Date.parse(body.start) !== 60000 ||
         Object.keys(body).some((key) => !["description", "start", "end", "projectId"].includes(key))) return;
     const { required, type } = field;
-    // The controlled run promotes the supplied case only after an independent
-    // GET confirmed the input value and the project and entry cleanup succeeded.
     if (required && !run.rows.some((r) => r.case === "probe" && r.role === row.role &&
         confirmedValue(run, r) && r.entity?.fieldType === type &&
         r.request.body?.customFields?.[0]?.customFieldId === field.id && r.request.body.projectId === body.projectId &&
@@ -338,7 +303,6 @@ function historicalRows(matrix, names) {
         const observed = cases.get(key);
         const status = success(row.status) || row.status === 403 ? row.status : null;
         const code = status === 403 && (row.code === 4005 || row.code === 1003) ? row.code : null;
-        // Preserve disagreement as unknown, even if a later observation repeats one answer.
         const previous = observed[role];
         observed[role] = previous && (previous.status !== status || previous.code !== code)
             ? { status: null, code: null } : { status, code };
@@ -353,11 +317,9 @@ function historicalRows(matrix, names) {
 }
 
 function validationFile(cassette) {
-    return /(?:^|\/)(?:capabilities-(?:validation-|sweep-holdout-)|reports-measures-subjects-verify-)/.test(cassette);
+    return /(?:^|\/)(?:capabilities-(?:validation-|sweep-holdout-|spot-check-)|reports-measures-subjects-verify-)/.test(cassette);
 }
 
-// An absent visibility label has always meant the explicit public POST.
-// Neither the workspace default nor the response can reconstruct its wire.
 function projectVisibilityConfirmed({ request, response, status, entity }) {
     const body = request?.body;
     if (!record(body)) return false;
@@ -371,11 +333,8 @@ function projectVisibilityConfirmed({ request, response, status, entity }) {
 }
 
 export function compileCapabilities({ operations, matrix, captures }) {
-    // Neither a mislabeled run nor a mislabeled file can enter a controlled
-    // comparison. Apply this before collecting witnesses or uncertain rows.
     captures = captures.filter(({ cassette, run }) => !validationFile(cassette) &&
         ["capabilities", "testkit", "reports"].includes(run.feature));
-    // The operation catalog generator consumes this same operation-parity.json SDK mapping.
     const byId = new Map();
     const byRoute = new Map();
     for (const { operationId, sdk, method, path } of operations) {
@@ -390,16 +349,12 @@ export function compileCapabilities({ operations, matrix, captures }) {
     }
     const observations = new Map();
     const auditPlanResponses = [];
-    // The same public case may have several equally valid wire forms.
-    // Preserve them for controlled comparisons without duplicating SDK rows.
     const evidence = new Map();
     function witness(key, cassette, index) {
         if (!evidence.has(key)) evidence.set(key, []);
         evidence.get(key).push({ cassette, index });
     }
     const unconfirmed = [];
-    // A generic 400/501 does not identify the failed rule. Require a successful delete
-    // for that role on an otherwise identical fixture in the alternate state.
     const refusals = [];
     const costRequests = new Set();
     const optionalFields = new Set();
@@ -418,8 +373,6 @@ export function compileCapabilities({ operations, matrix, captures }) {
             /\/capabilities-sweep-reference-reports-\d+\.json$/.test(cassette));
         if (run.feature !== "capabilities" && !requiredField && !reports) continue;
         for (const [index, row] of run.rows.entries()) {
-            // A failure on the Enterprise service is not an API-key role
-            // decision. Preserve the original wire rows and index them apart.
             if (byId.get(row.operationId) === "auditLogReport.search") {
                 if (row.status === 401 && row.plan === "TRIAL" && roles.includes(row.role)) {
                     auditPlanResponses.push({ role: row.role, source: cassette + "#rows/" + index });
@@ -429,9 +382,10 @@ export function compileCapabilities({ operations, matrix, captures }) {
             if ((["other-attempt", "core-unconfirmed"].includes(row.case) ||
                 row.observed === "billable-create-unconfirmed") && row.entity) {
                 const settings = run.settings[row.settings];
-                if (row.region === "global" && row.tokenType === "apiKey" && roles.includes(row.role) &&
+                const role = canonicalRole(row.role);
+                if (row.region === "global" && row.tokenType === "apiKey" && role &&
                     row.plan === "TRIAL" && record(settings)) {
-                    unconfirmed.push({ row, cassette, index, settings: canonical(settings), sweep: cassette.includes("/capabilities-sweep-"),
+                    unconfirmed.push({ row: { ...row, role }, cassette, index, settings: canonical(settings), sweep: cassette.includes("/capabilities-sweep-"),
                         unresolved: true });
                 }
             }
@@ -443,9 +397,10 @@ export function compileCapabilities({ operations, matrix, captures }) {
                 : row.case !== "probe" && row.case !== "settings-probe" && !fieldAttempt && !billableAttempt) continue;
             const action = byId.get(row.operationId);
             if (!action || action !== byRoute.get(row.method + " " + row.path)) throw new Error("unknown probe operation");
-            const { role, plan, region, tokenType } = row;
+            const { plan, region, tokenType } = row;
+            const role = canonicalRole(row.role);
             const settings = run.settings[row.settings];
-            if (!roles.includes(role) || !plan || plan === "unknown" || region !== "global" || tokenType !== "apiKey"
+            if (!role || !plan || plan === "unknown" || region !== "global" || tokenType !== "apiKey"
                 || !record(settings) || !Object.keys(settings).length || !record(row.entity)) continue;
             if (!timerStartConfirmed(action, row, run.recordedAt)) throw new Error("unconfirmed timer start control");
             const result = outcome(action, row, settings);
@@ -463,8 +418,6 @@ export function compileCapabilities({ operations, matrix, captures }) {
             }
             if (entity.taskStatus === undefined &&
                 ["tasks.update", "tasks.updateCostRate", "tasks.updateBillableRate"].includes(action)) {
-                // Earlier task probes omitted status. Match the requested task and
-                // project against the last response before this operation.
                 const path = row.request?.path?.split("/");
                 if (!path || path[3] !== "projects" || path[5] !== "tasks" || !path[4] || !path[6]) continue;
                 const previous = run.rows.slice(0, index).findLast((r) => success(r.status) &&
@@ -490,9 +443,7 @@ export function compileCapabilities({ operations, matrix, captures }) {
                 entity.measure = measure;
                 const sweep = cassette.includes("/capabilities-sweep-");
                 if (sweep && !reports && !result) {
-                    // Do not let agreement on hidden amounts erase an
-                    // unconfirmed change on a cost or profit request.
-                    unconfirmed.push({ row: { ...row, entity }, settings: profile.settings, sweep: true });
+                    unconfirmed.push({ row: { ...row, role, entity }, settings: profile.settings, sweep: true });
                     const controls = costReportControls(run, index, action);
                     if (!controls || !reportControl(run, index, action, false, true) ||
                         !controls.every((i) => reportControl(run, i, action, false))) continue;
@@ -526,10 +477,8 @@ export function compileCapabilities({ operations, matrix, captures }) {
                     refusals.push({ key: question(role, profile), reason: "billable-create", cassette, index,
                         controls: [question("owner", profile), question(role, enabled)] });
                 }
-                // Agreement on ordinary entries must not hide an inconclusive
-                // attempt to set billability at creation.
                 if (cassette.includes("/capabilities-sweep-")) {
-                    unconfirmed.push({ row, settings: profile.settings, sweep: true });
+                    unconfirmed.push({ row: { ...row, role }, settings: profile.settings, sweep: true });
                 }
                 continue;
             }
@@ -538,8 +487,6 @@ export function compileCapabilities({ operations, matrix, captures }) {
                 entity.mode = body.end ? "manual" : "timer";
                 if (requiredField || body.taskId) entity.task = Boolean(body.taskId);
                 if (body.projectId) {
-                    // A full project update may change visibility as well as archive
-                    // status. Never use the original POST or a later cleanup receipt.
                     const project = run.rows.slice(0, index).findLast((r) => success(r.status) &&
                         ["createProject", "updateProject", "getProjectById"].includes(r.operationId) &&
                         r.response?.id === body.projectId);
@@ -587,7 +534,7 @@ export function compileCapabilities({ operations, matrix, captures }) {
             }
             if (!result) {
                 if (cassette.includes("/capabilities-sweep-")) {
-                    unconfirmed.push({ row: { ...row, entity }, settings: profile.settings, sweep: true });
+                    unconfirmed.push({ row: { ...row, role, entity }, settings: profile.settings, sweep: true });
                 }
                 const rule = transitions.get(action);
                 if (action === "timeEntries.duplicate") {
@@ -633,8 +580,6 @@ export function compileCapabilities({ operations, matrix, captures }) {
             (reason !== "entry-combination" && previous.result[1] !== reason))) observations.set(key, null);
     }
     const profiles = [];
-    // A hidden target and a visible target under exactly the same public
-    // facts cannot be distinguished by the caller. Neither run wins by age.
     for (const { row, settings, unresolved } of unconfirmed) {
         if (!unresolved) continue;
         const { plan, region, tokenType, role, entity } = row;
@@ -650,8 +595,6 @@ export function compileCapabilities({ operations, matrix, captures }) {
     for (const [key, observation] of observations) {
         const [action, role, profile, entity] = JSON.parse(key);
         if (observation === null) {
-            // Projecting even one setting away could resurrect an exact
-            // observation that the compiler deliberately discarded.
             conflicts.add(action);
             continue;
         }
@@ -665,7 +608,8 @@ export function compileCapabilities({ operations, matrix, captures }) {
     }
     const data = { actions, profiles, sources, rows, historical: historicalRows(matrix, byRoute), plan: matrix.plan };
     const settings = deriveSettings(data, roles, { captures, witnesses, unconfirmed, byId, conflicts });
-    return { ...data, settings, auditPlanResponses };
+    const combined = (row) => row[1].includes("+");
+    return { ...data, rows: rows.filter((row) => !combined(row)), combinedRows: rows.filter(combined), settings, auditPlanResponses };
 }
 
 function registeredCaptures() {
@@ -673,20 +617,19 @@ function registeredCaptures() {
     const snapshot = read(ledger);
     checkElevationEvidence();
     if (!read(ledger).equals(snapshot)) throw new Error("ledger changed while compiling capabilities");
-    const runs = JSON.parse(snapshot).elevation.runs.filter((run) =>
-        ["capabilities", "testkit", "reports"].includes(run.feature) && !validationFile(run.cassette));
-    // Filenames are grouped by scenario in the ledger. Keep the earliest valid source stable.
-    runs.sort((a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt));
-    return runs.map(({ cassette, sha256 }) => {
+    const runs = JSON.parse(snapshot).elevation.runs.sort((a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt));
+    const load = ({ cassette, sha256 }) => {
         const bytes = read(cassette);
         if (sha256Hex(bytes) !== sha256) throw new Error("capture changed while compiling capabilities");
         return { cassette, run: JSON.parse(bytes) };
-    });
+    };
+    return { captures: runs.filter(trainingRun).map(load), spotCheckCaptures: runs.filter(spotCheckRun).map(load) };
 }
 
-// The role editor can expose one creation policy to the owner and another
-// to the caller. This is another way to replay the same wire response. It
-// is never a controlled setting flip or a separate role permission proof.
+const trainingRun = ({ feature, cassette }) =>
+    ["capabilities", "testkit", "reports"].includes(feature) && !validationFile(cassette);
+const spotCheckRun = ({ cassette, feature }) => feature === "capabilities-spot-check" && /(?:^|\/)capabilities-spot-check-[^/]+\.json$/.test(cassette);
+
 export function addCallerViews({ profiles, rows, sources, settings }, captures) {
     const reads = new Map();
     for (const { cassette, run } of captures) {
@@ -711,9 +654,6 @@ export function addCallerViews({ profiles, rows, sources, settings }, captures) 
             const keys = Object.keys(owner).filter((k) => !isDeepStrictEqual(owner[k], actor[k]));
             if (keys.length !== 1) continue;
             const [key] = keys;
-            // Do not translate one role's policy into another. Only the
-            // actual read can establish a restricted variant. EVERYONE
-            // uses the ordinary cases without a separate manager flag.
             const policy = creationColumns[key] ?? key;
             if (!Object.values(creationColumns).includes(policy) || owner[policy] !== "ADMINS_AND_PROJECT_MANAGERS" ||
                 !["ADMINS", "ADMINS_AND_PROJECT_MANAGERS"].includes(actor[policy])) continue;
@@ -736,19 +676,52 @@ export function addCallerViews({ profiles, rows, sources, settings }, captures) 
 
 const lines = (items) => items.map((item) => "    " + JSON.stringify(item) + ",").join("\n");
 
-function render({ actions, profiles, sources, rows, historical, plan, settings, plans, roleLimits, creation }) {
-    // Most sweeps repeat the same request across dozens of profiles. Store
-    // the entity once and keep every observation's original source pointer.
+function render({ profiles, sources, rows, combinedRows, historical, plan, settings, plans, roleLimits, creation, admin, derived }) {
     const entities = new Map();
-    const groups = new Map();
-    for (const [action, role, profile, state, ...rest] of rows) {
+    const groupKey = (action, role, state) => {
         const entity = JSON.stringify(state);
         if (!entities.has(entity)) entities.set(entity, entities.size);
-        const key = JSON.stringify([action, role]).slice(0, -1) + ",entities[" + entities.get(entity) + "]";
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push([profile, ...rest]);
+        return JSON.stringify([action, role]).slice(0, -1) + ",entities[" + entities.get(entity) + "]";
+    };
+    function grouped(items) {
+        const groups = new Map();
+        for (const [action, role, profile, state, ...rest] of items) {
+            const key = groupKey(action, role, state);
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push([profile, ...rest]);
+        }
+        return groups;
     }
-    // Bounded batches avoid TypeScript's heterogeneous union limit.
+    const groups = grouped(rows);
+    const combinedGroups = grouped(combinedRows);
+    const positions = new Map([...groups.keys()].map((key, i) => [key, i]));
+    const anchors = new Map(DERIVED_RULES.map((rule) => [rule, new Map()]));
+    const fixed = {};
+    const modules = {};
+    for (const item of derived.rules) {
+        const { rule, action, role, entity, anchorProfileId, derivedFrom, fixedSettings } = item;
+        if (rule !== DISABLED_MODULE) {
+            const key = groupKey(action, role, entity);
+            const index = groups.get(key)?.findIndex(([profile, , source, row, , caller]) => profile === anchorProfileId &&
+                caller === undefined && sources[source] + "#rows/" + row === derivedFrom[0]) ?? -1;
+            if (index < 0) throw new Error("no recorded refusal for " + derivedFrom[0]);
+            const position = positions.get(key);
+            const list = anchors.get(rule);
+            if (!list.has(position)) list.set(position, []);
+            list.get(position).push(index);
+            if (fixedSettings) fixed[action + "/" + role] = fixedSettings;
+        } else {
+            modules[action] ??= [];
+            const { setting, value } = item;
+            const same = modules[action].find((other) => other.setting === setting && other.value === value);
+            if (same) same.roles.push(role);
+            else modules[action].push({ setting, value, roles: [role], profile: anchorProfileId, derivedFrom });
+        }
+    }
+    const anchorTable = (rule) => JSON.stringify([...anchors.get(rule)].map(([row, items]) => [row, ...items]));
+    const scopedEntries = Object.entries(settings.actions).filter(([, { scoped }]) => scoped).map(([name, { scoped }]) =>
+        [name, Object.fromEntries(Object.entries(scoped).map(([role, proofs]) => [role, Object.keys(proofs).sort()]).filter(([, keys]) => keys.length))])
+        .filter(([, byRole]) => Object.keys(byRole).length);
     const blocks = [];
     const entries = [...groups];
     for (let i = 0; i < entries.length; i += 100) {
@@ -759,10 +732,7 @@ function render({ actions, profiles, sources, rows, historical, plan, settings, 
 import type { CapabilityEntity } from "../capabilities.js";
 import type { OperationName } from "../operations.js";
 
-export const CAPABILITY_ACTIONS: readonly OperationName[] = [
-${lines(actions)}
-];
-export const CAPABILITY_ROLES = ${JSON.stringify(roles)} as const;
+export const CAPABILITY_ROLES = ${JSON.stringify(capabilityRoles)} as const;
 type RoleLimit = {
     readonly subject?: "other";
     readonly source: string;
@@ -788,7 +758,7 @@ export const CREATION_POLICIES: Readonly<Partial<Record<OperationName, CreationP
 ${Object.entries(creation).map(([name, item]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(item) + ",").join("\n")}
 };
 export const MANAGER_WRITES: readonly OperationName[] = ${JSON.stringify(managerWrites)};
-export const CREATION_SWITCHES: Readonly<Partial<Record<OperationName, string>>> = ${JSON.stringify({ ...primaryCreation, ...linkedCreation })};
+export const CREATION_SWITCHES: Readonly<Partial<Record<OperationName, string>>> = ${JSON.stringify(creationSwitches)};
 export const CAPABILITY_TIERS = ${JSON.stringify(plans.tiers)} as const;
 type Tier = (typeof CAPABILITY_TIERS)[number];
 export const PLAN_ALIASES: Readonly<Partial<Record<string, Tier>>> = ${JSON.stringify(plans.aliases)};
@@ -815,6 +785,17 @@ ${Object.entries(settings.actions).flatMap(([name, item]) => {
     return keys.length ? ["    " + JSON.stringify(name) + ": " + JSON.stringify(keys) + ","] : [];
 }).join("\n")}
 };
+export const SCOPED_IRRELEVANT_SETTINGS: Readonly<Partial<Record<OperationName, Readonly<Partial<Record<string, readonly string[]>>>>>> = {
+${scopedEntries.map(([name, byRole]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(byRole) + ",").join("\n")}
+};
+export const MEDIATED_SETTINGS: Readonly<Partial<Record<OperationName, Readonly<Record<string, keyof CapabilityEntity>>>>> = {
+${Object.entries(settings.actions).filter(([, item]) => item.mediated).map(([name, item]) =>
+        "    " + JSON.stringify(name) + ": " + JSON.stringify(item.mediated) + ",").join("\n")}
+};
+export const UNLOCKED_SETTINGS: Readonly<Partial<Record<OperationName, readonly string[]>>> = {
+${Object.entries(settings.actions).filter(([, item]) => Object.keys(item.unlocked ?? {}).length).map(([name, item]) =>
+        "    " + JSON.stringify(name) + ": " + JSON.stringify(Object.keys(item.unlocked).sort()) + ",").join("\n")}
+};
 export const CAPABILITY_PROFILES: readonly {
     readonly plan: string;
     readonly region: "global";
@@ -827,7 +808,6 @@ ${lines(profiles)}
 export const CAPABILITY_SOURCES: readonly string[] = [
 ${lines(sources)}
 ];
-// Both source and row are zero-based. A repeated observation links to its first occurrence.
 type Observation = readonly [
     profile: number, status: "supported" | "restricted",
     source: number, row: number, reason?: "required-field" | "required-custom-field" | "required-number-field" | "required-typed-field"
@@ -838,18 +818,55 @@ type Observation = readonly [
     callerSettingsRow?: number,
     ownerCreationPolicy?: string,
 ];
-type CapabilityRow = readonly [
-    action: OperationName, role: (typeof CAPABILITY_ROLES)[number],
+type Row<Actor extends string> = readonly [
+    action: OperationName, role: Actor,
     entity: CapabilityEntity, observations: readonly Observation[],
 ];
+type CapabilityRow = Row<(typeof CAPABILITY_ROLES)[number]>;
 const entities = [
 ${[...entities.keys()].map((row) => "    " + row + ",").join("\n")}
 ] as const satisfies readonly CapabilityEntity[];
 ${blocks.map((block, index) => "const rows" + index + ": readonly CapabilityRow[] = [\n" + block + "\n];").join("\n")}
 export const CAPABILITY_ROWS: readonly CapabilityRow[] = [${blocks.map((_, index) => "...rows" + index).join(", ")}];
+export const COMBINED_ROWS: readonly Row<string>[] = [
+${[...combinedGroups].map(([key, observations]) => "    " + key + "," + JSON.stringify(observations) + "],").join("\n")}
+];
 
-// ${matrixPath}, indexed by explicit profile and case only.
-// Status and code columns follow CAPABILITY_ROLES. A null means no definite answer.
+type AdminException = {
+    readonly action: OperationName;
+    readonly entity: { readonly targetRole: "admin" | "owner" | "other" };
+    readonly request?: Readonly<Record<string, string>>;
+    readonly status: "restricted" | "unknown";
+    readonly recovery: string;
+    readonly source: string;
+    readonly recording?: string;
+};
+export const ADMIN_MODEL: {
+    readonly equivalentTo: "owner";
+    readonly source: string;
+    readonly exceptions: readonly AdminException[];
+    readonly recordedExceptions: readonly AdminException[];
+} = ${JSON.stringify({ equivalentTo: admin.equivalentTo, source: admin.source, exceptions: admin.exceptions, recordedExceptions: admin.recordedExceptions }, null, 4)};
+
+export const DERIVED_MONOTONICITY: Readonly<Partial<Record<string, readonly (boolean | string)[] | { readonly kind: "nullable-present" }>>> = {
+${Object.entries(derived.monotonicity).map(([name, order]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(order) + ",").join("\n")}
+};
+export const DERIVED_EXCLUSIONS: readonly {
+    readonly id: string; readonly action: OperationName; readonly roles: readonly string[]; readonly reason: string;
+}[] = [
+${lines(derived.exclusions)}
+];
+export const DERIVED_MODULE_RULES: Readonly<Partial<Record<OperationName, readonly {
+    readonly setting: string; readonly value: boolean; readonly roles: readonly string[];
+    readonly profile: number; readonly derivedFrom: readonly [string, ...string[]];
+}[]>>> = {
+${Object.entries(modules).map(([name, items]) => "    " + JSON.stringify(name) + ": " + JSON.stringify(items) + ",").join("\n")}
+};
+type Anchors = readonly (readonly [row: number, first: number, ...observations: number[]])[];
+export const DERIVED_ROLE_ANCHORS: Anchors = ${anchorTable(REFUSED_ROLE)};
+export const DERIVED_FIELD_ANCHORS: Anchors = ${anchorTable(REQUIRED_FIELD)};
+export const DERIVED_FIXED_SETTINGS: Readonly<Partial<Record<string, readonly string[]>>> = ${JSON.stringify(fixed)};
+
 export const HISTORICAL_PLAN = ${JSON.stringify(plan)};
 export const HISTORICAL_ROWS: readonly (readonly [
     action: OperationName, profile: string, caseName: string,
@@ -862,34 +879,52 @@ ${lines(historical)}
 
 /** Load the checked sources for the SDK generator and the offline evidence viewer. */
 export function registeredCapabilities() {
+    const { captures, spotCheckCaptures } = registeredCaptures();
     const training = {
         operations: JSON.parse(read("spec/surface/operation-parity.json")).operations,
         matrix: JSON.parse(read(matrixPath)),
-        captures: registeredCaptures(),
+        captures,
     };
     const data = compileCapabilities(training);
     const roleLimits = compileRoleLimits(training, data);
     const creation = compileCreationControls(training, data);
-    addCallerViews(data, training.captures);
+    addCallerViews(data, captures);
     const plans = compilePlans(data.actions);
     const excluded = {
         action: "auditLogReport.search", evidence: "documented", reason: "plan_feature_unavailable",
         source: plans.sources.audit, requiredPlan: plans.requirements["auditLogReport.search"].plan,
         responses: data.auditPlanResponses,
     };
-    // Mark the recorder format at its source. A caller who supplies only
-    // part of a workspace must never be silently treated as replaying it.
     const additional = new Set(data.settings.additional.map((key) => key.split(".")[0]));
     const profiles = data.profiles.map((profile) =>
         Object.keys(profile.settings).some((field) => additional.has(field)) ? profile :
             { ...profile, recordedSettings: "0.11" });
-    return { ...data, profiles, plans, roleLimits, creation, settings: { ...data.settings, excluded } };
+    const admin = compileAdminModel(data, undefined, training);
+    const actionOf = new Map(training.operations.map((o) => [o.operationId, o.sdk.slice("client.".length)]));
+    const names = { actionOf: (id) => actionOf.get(id), roleOf: canonicalRole };
+    const derived = compileDerivedRules({ data: { ...data, roleLimits }, captures, roles, spotCheckCaptures, ...names });
+    const pending = pendingSpotChecks(derived, spotCheckCaptures, {
+        ...names, table: data.settings, profileOf: (check) => profiles[check.profileId],
+    });
+    return { ...data, profiles, plans, roleLimits, creation, admin, derived, settings: { ...data.settings, excluded }, pendingSpotChecks: pending };
+}
+
+function derivedEvidence({ monotonicity, exclusions, rules, conflicts, spotChecks, spotCheckFailures }) {
+    const modules = rules.filter(({ rule }) => rule === DISABLED_MODULE);
+    return {
+        summary: { ...Object.fromEntries(DERIVED_RULES.map((name) => [name, rules.filter(({ rule }) => rule === name).length])),
+            conflicts: conflicts.length, spotChecks: spotChecks.length, spotCheckFailures: spotCheckFailures.length },
+        monotonicity, exclusions,
+        modules: modules.map(({ action, role, setting, value, derivedFrom }) => ({ action, role, setting, value, derivedFrom })),
+        conflicts, spotChecks, spotCheckFailures,
+    };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const data = registeredCapabilities();
+    verifySpotChecks(data.derived);
     const outputs = [
-        [settingsPath, renderSettings(data.settings)],
+        [settingsPath, renderSettings({ ...data.settings, derived: derivedEvidence(data.derived) })],
         ["spec/evidence/capability-plans.md", renderPlanTable(data.plans)],
         [output, render(data)],
     ];
@@ -900,5 +935,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             writeFileSync(new URL(file, root), content);
         }
     }
+    const { spotChecks } = data.derived, pending = data.pendingSpotChecks;
+    console.log(`${spotChecks.length - pending.length} of ${spotChecks.length} planned spot checks confirmed, ${pending.length} pending` +
+        `, ${spotChecks.filter((check) => check.notToggleable).length} without a setting to switch`);
+    if (process.argv.includes("--check")) verifySpotCheckCoverage(pending);
     console.log(`${data.actions.length} actions, ${data.rows.length} observations, ${data.historical.length} historical cases`);
 }

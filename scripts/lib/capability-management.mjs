@@ -1,20 +1,16 @@
-// A team manager can be assigned to some members of a workspace. Tie the
-// target of this exact write to complete owner reads on both sides of the
-// measurement. The roster alone cannot establish that relationship.
 const id = (value) => typeof value === "string" && /^0{18}\d{6}$/.test(value);
-const actors = ["owner", "team_manager", "project_manager", "member"];
+export const baseRoles = Object.freeze(["owner", "team_manager", "project_manager", "member"]);
 
-// These writes can target another person's time or expense. A refusal for
-// one target cannot answer for an unspecified target with manager edits on.
+export function roleContext(role) {
+    return role.includes("+") ? { roles: role.split("+") } : { role };
+}
+
 export const managerWrites = [
     "timeEntries.createForUser", "timeEntries.update", "timeEntries.updateForUser",
     "timeEntries.startTimer", "timeEntries.duplicate", "timeEntries.markInvoiced",
     "timeEntries.deleteMany", "timeEntries.delete", "expenses.create", "expenses.update", "expenses.delete",
 ];
 
-// All three other credentialed users can report to the same team manager.
-// For an additional target require two complete, matching rosters and an
-// active regular member with a fully empty manager list on both sides.
 function additionalTarget(rows, index, identities, target) {
     const rosters = rows.filter((r) => r.case === "managed-roster");
     if (rosters.length !== 2 || rows.indexOf(rosters[0]) >= index || rows.indexOf(rosters[1]) <= index) return false;
@@ -35,16 +31,19 @@ export function managedTarget(run, index, action) {
     const { rows } = run;
     const row = rows[index];
     const { managedUser, subject } = row.entity;
-    if (typeof managedUser !== "boolean" || row.role !== "team_manager" || subject !== "other") return false;
+    const seat = row.role;
+    if (typeof managedUser !== "boolean" || !["team_manager", "team_manager+project_manager", "project_manager+team_manager"].includes(seat) ||
+        subject !== "other") return false;
+    const seated = baseRoles.map((name) => name === "team_manager" ? seat : name);
     const prior = rows.slice(0, index);
     const identities = prior.filter((r) => r.case === "identity-entry" && r.status === 201 &&
         r.operationId === "postWorkspacesWorkspaceIdTimeEntries" && r.settings === row.settings);
     const workspace = identities[0]?.response?.workspaceId;
-    if (!id(workspace) || identities.length !== actors.length ||
-        !actors.every((name) => identities.some((r) => r.role === name)) ||
+    if (!id(workspace) || identities.length !== baseRoles.length ||
+        !seated.every((name) => identities.some((r) => r.role === name)) ||
         !identities.every((r) => r.response?.workspaceId === workspace && id(r.response.userId)) ||
-        new Set(identities.map((r) => r.response.userId)).size !== actors.length) return false;
-    const manager = identities.find((r) => r.role === "team_manager").response.userId;
+        new Set(identities.map((r) => r.response.userId)).size !== baseRoles.length) return false;
+    const manager = identities.find((r) => r.role === seat).response.userId;
     const root = "/workspaces/" + workspace;
     let target;
     if (action === "timeEntries.createForUser") {

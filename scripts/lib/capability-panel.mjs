@@ -1,6 +1,3 @@
-// Every distinct public action, role and entity shape is one question. No
-// weighting by the number of times a fixture was rerun. Include every catalog
-// action for every actor, even if there is no observation to learn from.
 export function questionKey(action, role, entity) {
     return JSON.stringify([action, role, Object.keys(entity).sort().map((key) => [key, entity[key]])]);
 }
@@ -17,7 +14,7 @@ export function questions(data, roles) {
     for (const [action, rule] of Object.entries(data.roleLimits ?? {})) {
         if (rule.subject) for (const role of Object.keys(rule.cases)) add(action, role, { subject: rule.subject });
     }
-    for (const [action, role, , entity] of data.rows) add(action, role, entity);
+    for (const [action, role, , entity] of data.rows) if (roles.includes(role)) add(action, role, entity);
     return panel;
 }
 
@@ -26,7 +23,7 @@ export function uncovered(panel, profile, measured, canPerform) {
     for (const [key, { action, role, entity }] of panel) {
         if (measured.has(key)) continue;
         const result = canPerform(action, { ...profile, role, entity });
-        if (result.status !== "unknown") missing.push({ action, role, entity, source: result.source });
+        if (result.status !== "unknown") missing.push({ action, role, entity, source: result.source, evidence: result.evidence });
     }
     return missing;
 }

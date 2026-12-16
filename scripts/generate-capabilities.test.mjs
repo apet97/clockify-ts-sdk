@@ -5,8 +5,9 @@ import test from "node:test";
 import { tsImport } from "tsx/esm/api";
 
 import { capabilityEvidence } from "./capability-evidence.mjs";
-import { addCallerViews, compileCapabilities, registeredCapabilities } from "./generate-capabilities.mjs";
-import { settingValues } from "./lib/capability-settings.mjs";
+import { addCallerViews, compileCapabilities, registeredCapabilities, roles } from "./generate-capabilities.mjs";
+import { managedTarget } from "./lib/capability-management.mjs";
+import { explainedLocks, renderSettings, SCOPED_PENDING, settingValues } from "./lib/capability-settings.mjs";
 
 const read = (name) => JSON.parse(readFileSync(new URL("../spec/" + name, import.meta.url)));
 const { operations } = read("surface/operation-parity.json");
@@ -178,6 +179,21 @@ test("the offline viewer's contexts reproduce the recorded role, status and sour
     const data = registeredCapabilities();
     const { canPerform, capabilitySnapshot } = await tsImport("../wrapper/capabilities.ts", import.meta.url);
     const summary = capabilityEvidence(data);
+    assert.deepEqual(summary.actionsWithSomeRoles, ["invoiceSettings.update"]);
+    const combined = "team_manager+project_manager";
+    const cases = data.actions.flatMap((action) => capabilityEvidence(data, [action, combined]).cases.map((item) => ({ action, ...item })));
+    assert.equal(cases.length, summary.combinedObservations);
+    assert.equal(cases.length, 283);
+    for (const { action, context, source, status } of cases) {
+        assert.deepEqual(context.roles, ["project_manager", "team_manager"]);
+        const prediction = canPerform(action, context);
+        assert.deepEqual([prediction.evidence, prediction.status, prediction.source], ["observed", status, source]);
+    }
+    const statusRoles = new Set(capabilityEvidence(data, ["workspaces.updateUserStatus"]).cases.map(({ context }) => context.role));
+    assert.deepEqual(statusRoles, new Set([...roles, "admin"]));
+    assert.deepEqual(capabilityEvidence(data, ["workspaces.updateUserStatus", "admin"]).cases
+        .map(({ context, status }) => [context.role, context.entity.targetRole, status]),
+    [["admin", "admin", "restricted"], ["admin", "owner", "restricted"]]);
     const records = new Map();
     let count = 0;
     for (const action of data.actions) {
@@ -217,16 +233,21 @@ test("the offline viewer's contexts reproduce the recorded role, status and sour
             assert.equal(wire.plan, context.plan);
             assert.equal(wire.status >= 200 && wire.status < 300 ? "supported" : "restricted", status);
             assert.equal(operations.find((op) => op.operationId === wire.operationId)?.sdk, "client." + action);
-            // Keep the original whole-field deletion checks, including
-            // nested policy groups, and also omit each policy individually.
             const paths = Object.keys(settingValues(context.settings));
+            const exception = context.role === "admin" ? data.admin.exceptions.find((rule) =>
+                rule.action === action && rule.entity.targetRole === context.entity.targetRole) : undefined;
+            const checkException = (answer) => {
+                assert.equal(answer.status, "restricted", source);
+                assert.equal(answer.evidence, "inferred", source);
+                assert.equal(answer.source, exception.source, source);
+                assert.equal(answer.match.corroboratingCase, source);
+                assert.equal(answer.match.recordedCase, undefined, source);
+                assert.deepEqual(answer.match.blockedSettings, [], source);
+            };
             for (const key of new Set([...Object.keys(context.settings), ...paths])) {
                 const settings = { ...context.settings };
                 const [parent, child] = key.split(".");
                 if (parent === "adminOnlyPages" && child) {
-                    // The DTO encodes three switches as a set. Omitting an
-                    // element means false. Omit the whole array below for
-                    // missing data, and exercise each bit separately here.
                     const pages = settings.adminOnlyPages;
                     settings.adminOnlyPages = pages.includes(child) ? pages.filter((p) => p !== child) : [...pages, child];
                     const changed = canPerform(action, { ...context, settings });
@@ -236,7 +257,24 @@ test("the offline viewer's contexts reproduce the recorded role, status and sour
                     } else if (changed.evidence === "observed") {
                         assert.notEqual(changed.source, source);
                         assert.ok(changed.match.matchedSettings.includes(key));
-                    } else assert.ok(changed.match.blockedSettings.includes(key));
+                    } else if (exception) {
+                        checkException(changed);
+                    } else if (!changed.match.blockedSettings.includes(key)) {
+                        assert.equal(changed.status, "unknown", source);
+                        assert.equal(changed.match.blockedSettings.length, 1, source);
+                        const [name, page] = changed.match.blockedSettings[0].split(".");
+                        const other = { ...settings };
+                        if (page) {
+                            assert.equal(name, "adminOnlyPages", source);
+                            other[name] = other[name].includes(page) ? other[name].filter((p) => p !== page) : [...other[name], page];
+                        } else {
+                            assert.equal(typeof other[name], "boolean", source);
+                            other[name] = !other[name];
+                        }
+                        const neighbor = canPerform(action, { ...context, settings: other });
+                        assert.equal(neighbor.evidence, "observed", source);
+                        assert.notEqual(neighbor.source, source);
+                    }
                     continue;
                 }
                 if (child) {
@@ -253,10 +291,16 @@ test("the offline viewer's contexts reproduce the recorded role, status and sour
                         assert.equal(absent.match.ignoredSettings[path], prediction.match.ignoredSettings[path]);
                         assert.ok(!absent.match.matchedSettings.includes(path));
                     }
+                } else if (exception) {
+                    checkException(absent);
                 } else {
                     const limit = data.roleLimits[action];
                     const denial = (!limit?.subject || limit.subject === context.entity.subject) && limit?.cases[context.role];
-                    if (denial) {
+                    if (absent.evidence === "derived") {
+                        assert.equal(absent.status, "restricted", source);
+                        assert.equal(absent.rule, "disabled-module", source);
+                        assert.equal(status, "restricted", source);
+                    } else if (denial) {
                         assert.equal(absent.status, "restricted", source);
                         assert.equal(absent.evidence, "inferred", source);
                         assert.equal(absent.source, limit.source, source);
@@ -275,7 +319,7 @@ test("the offline viewer's contexts reproduce the recorded role, status and sour
     const member = capabilityEvidence(data, ["projects.create", "member"]);
     assert.ok(member.cases.length && member.cases.every((item) => item.context.role === "member"));
     assert.deepEqual(capabilityEvidence(data, ["files.uploadImage"]).cases, []);
-    for (const args of [["projects"], ["projects.create", "any"], ["projects.create", "member", "extra"]]) {
+    for (const args of [["projects"], ["projects.create", "any"], ["projects.create", "member+owner"], ["projects.create", "member", "extra"]]) {
         assert.throws(() => capabilityEvidence(data, args), TypeError);
     }
 });
@@ -311,7 +355,6 @@ test("the action list agrees with all 175 names, and historical cases require a 
     assert.deepEqual(data.profiles, []);
     assert.deepEqual(data.historical.find(([, profile, name]) => profile === "a" && name === "entry.update_in_approved_week"),
         ["timeEntries.update", "a", "entry.update_in_approved_week", [403, null, null, 403], [4005, null, null, 4005]]);
-    // Other profiles returned 400 to a duplicate name, while the creation switch in c produced 403.
     assert.deepEqual(data.historical.filter(([, , name]) => name === "task.create_duplicate_name"),
         [["tasks.create", "c", "task.create_duplicate_name", [null, 403, 403, 403]]]);
 });
@@ -519,6 +562,18 @@ test("a manager's target requires the same confirmed assignment before and after
     assert.equal(decisions(wrongUser).length, 7);
 });
 
+test("a combined caller in the team manager's seat keeps the same managed target proof", () => {
+    const run = read("evidence/cassettes/elevation/capabilities-sweep-reference-managed-20261214020604807.json");
+    const index = run.rows.findIndex((r) => r.entity?.managedUser === true && r.role === "team_manager" &&
+        r.request.path.endsWith("/time-entries") && r.method === "POST");
+    assert.equal(managedTarget(run, index, "timeEntries.createForUser"), true);
+    const combined = structuredClone(run);
+    for (const row of combined.rows) if (row.role === "team_manager") row.role = "team_manager+project_manager";
+    assert.equal(managedTarget(combined, index, "timeEntries.createForUser"), true);
+    combined.rows[index].role = "team_manager";
+    assert.equal(managedTarget(combined, index, "timeEntries.createForUser"), false);
+});
+
 test("an unassigned member needs complete roster, relationship and fixture receipts", () => {
     const cassette = "evidence/cassettes/elevation/capabilities-sweep-reference-unmanaged-20261214021942758.json";
     const run = read(cassette);
@@ -600,8 +655,6 @@ test("report authorization is specific to the requested monetary measure and tar
     assert.deepEqual(compile({ cassette, run }).rows, []);
 });
 
-// Each variant changes one property of an actual probe and leaves its
-// recorded status intact. The modified row must cease to supply evidence.
 function omitVariant(label, select, changes) {
     const cassette = "evidence/cassettes/elevation/capabilities-" + label + ".json";
     const run = read(cassette);
@@ -654,8 +707,6 @@ test("a successful response cannot establish access to an empty report or a diff
     const label = "access-public-entry-20261213083236370";
     omitVariant(label, (row) => row.role === "member" && row.operationId === "generateWeeklyReport", [
         (row) => {
-            // A single day may contain the entire fixture, but cannot
-            // establish access to a valid weekly report even on a 403.
             row.request.body.dateRangeEnd = new Date(Date.parse(row.request.body.dateRangeStart) + 86399999).toISOString();
             row.status = 403;
         },
@@ -680,4 +731,108 @@ test("a successful response cannot establish access to an empty report or a diff
             },
         ]);
     }
+});
+
+const sweep = (label, settings, rows) => capture("spec/evidence/cassettes/elevation/capabilities-sweep-" + label + ".json", rows, { base: settings });
+const wire = (name) => operations.find(({ sdk }) => sdk === "client." + name);
+const probe = (name, role, extra) => {
+    const { operationId, method, path } = wire(name);
+    return { case: "probe", operationId, method, path, role, plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base", status: 200, ...extra };
+};
+
+test("a project takes the workspace billable default only when its request left the value out", () => {
+    const id = "2".padStart(24, "0"), path = "/workspaces/" + "1".padStart(24, "0") + "/projects";
+    const reads = (label, settings, body, billable) => sweep(label, settings, [
+        { ...probe("projects.create", "owner"), case: "setup", status: 201, request: { path, body: { name: "new", ...body } },
+            response: { id, billable, public: true, archived: false, template: false, memberships: [] } },
+        ...roles.map((role) => probe("projects.get", role, { entity: { archived: false }, request: { path: path + "/" + id, query: {} } })),
+    ]);
+    const on = { defaultBillableProjects: true, forceTags: false }, off = { ...on, defaultBillableProjects: false };
+    const actions = (...captures) => compile(...captures).settings.actions["projects.get"];
+    assert.ok(actions(reads("on", on, {}, true), reads("off", off, {}, false)).irrelevant.defaultBillableProjects);
+    for (const [first, second] of [[{ billable: true }, { billable: false }], [{}, { billable: false }]]) {
+        assert.deepEqual(actions(reads("on", on, first, true), reads("off", off, second, false)).untested,
+            ["defaultBillableProjects", "forceTags"]);
+    }
+    assert.ok(actions(reads("on", on, { billable: true }, true), reads("off", off, { billable: true }, true)).irrelevant.defaultBillableProjects);
+});
+
+const unlocked = { subject: "self", locked: false }, locked = { subject: "self", locked: true };
+const removal = (role, entity, refused) => probe("timeEntries.delete", role, { entity, ...(refused ? { status: 403, ...refused } : { status: 204 }) });
+const cutoff = { lockTimeEntries: "2026-12-07T08:00:00Z", automaticLock: null };
+test("a refusal before the cutoff makes both lock settings matter, and the entry's state explains them", () => {
+    const code = { code: 1003 };
+    const rows = [removal("member", unlocked), removal("member", locked, code), removal("owner", unlocked), removal("owner", locked)];
+    const fixed = compile(sweep("fixed", cutoff, rows)).settings.actions["timeEntries.delete"];
+    assert.deepEqual(fixed.relevant, { lockTimeEntries: { role: "member", rows: [[0, 1], [0, 0]], control: "cutoff" } });
+    assert.deepEqual(fixed.mediated, { lockTimeEntries: "locked", automaticLock: "locked" });
+    const automatic = compile(sweep("automatic", { ...cutoff, automaticLock: { type: "WEEKLY" } }, rows)).settings.actions["timeEntries.delete"];
+    assert.deepEqual(Object.keys(automatic.relevant).sort(), ["automaticLock", "lockTimeEntries"]);
+    for (const other of [[removal("member", unlocked), removal("member", locked, { code: 501 })],
+        [removal("member", locked, code)], [removal("member", unlocked, { code: 501 }), removal("member", locked, code)]]) {
+        const table = compile(sweep("other", cutoff, other)).settings.actions["timeEntries.delete"];
+        assert.equal(table.mediated, undefined);
+        assert.deepEqual(table.relevant, {});
+    }
+});
+
+test("the entry's state never makes a missing lock look like a cutoff", () => {
+    const row = { mediated: { lockTimeEntries: "locked", automaticLock: "locked" } };
+    const none = { lockTimeEntries: null, automaticLock: null }, schedule = { type: "WEEKLY" };
+    const later = { lockTimeEntries: "2031-05-01T00:00:00Z", automaticLock: schedule };
+    for (const entity of [locked, unlocked]) {
+        assert.deepEqual(explainedLocks(row, entity, cutoff, later), ["lockTimeEntries", "automaticLock"]);
+        for (const other of [none, { lockTimeEntries: null, automaticLock: schedule }, { lockTimeEntries: later.lockTimeEntries }, {}]) {
+            assert.deepEqual(explainedLocks(row, entity, cutoff, other), []);
+        }
+    }
+    assert.deepEqual(explainedLocks(row, { subject: "self" }, cutoff, later), []);
+    assert.deepEqual(explainedLocks({}, locked, cutoff, later), []);
+    const proven = { ...row, unlocked: { lockTimeEntries: {} } };
+    assert.deepEqual(explainedLocks(proven, unlocked, cutoff, none), ["lockTimeEntries"]);
+    assert.deepEqual(explainedLocks(proven, locked, cutoff, none), []);
+    assert.deepEqual(explainedLocks(proven, unlocked, cutoff, { lockTimeEntries: null, automaticLock: schedule }), []);
+});
+
+test("a setting that changed one role stays irrelevant to a role with its own agreeing controls", () => {
+    const off = { forceProjects: false, forceTags: false }, on = { ...off, forceProjects: true };
+    const reads = (label, settings, refused = [], actors = roles) => sweep(label, settings, actors.map((role) =>
+        probe("projects.list", role, { entity: {}, request: { query: {} }, status: refused.includes(role) ? 403 : 200 })));
+    const table = (...captures) => compile(...captures).settings.actions["projects.list"];
+    const scoped = table(reads("off", off), reads("on", on, ["member"]));
+    assert.deepEqual(scoped.relevant.forceProjects.role, "member");
+    assert.deepEqual(Object.keys(scoped.scoped).sort(), ["owner", "project_manager", "team_manager"]);
+    assert.deepEqual(scoped.scoped.owner, { forceProjects: [[0, 0], [1, 0]] });
+    assert.deepEqual(Object.keys(table(reads("off", off), reads("on", on, ["member"], ["owner", "member"])).scoped), ["owner"]);
+    const both = (status) => probe("projects.list", "team_manager+project_manager", { entity: {}, request: { query: {} }, status });
+    const left = reads("off", off), right = reads("on", on, ["member"]);
+    left.run.rows.push(both(200));
+    right.run.rows.push(both(403));
+    assert.deepEqual(Object.keys(table(left, right).scoped), ["owner"]);
+    const tags = reads("tags", { ...off, forceTags: true }, ["member"]);
+    const together = reads("together", { forceProjects: true, forceTags: true }, ["member", "owner"]);
+    assert.equal(table(reads("off", off), reads("on", on, ["member"]), tags, together).scoped.owner, undefined);
+});
+
+test("the registered table scopes, mediates and withholds exactly the reviewed cases", () => {
+    const table = registeredCapabilities().settings;
+    const { actions } = table;
+    const writes = ["create", "createForUser", "delete", "deleteMany", "duplicate", "startTimer", "update", "updateForUser"]
+        .map((name) => "timeEntries." + name);
+    assert.deepEqual(Object.keys(actions).filter((name) => actions[name].mediated).sort(), writes);
+    for (const name of writes) for (const key of ["lockTimeEntries", "automaticLock"]) assert.ok(actions[name].relevant[key], name + " " + key);
+    for (const key of ["lockTimeEntries", "automaticLock"]) assert.ok(actions["timeEntries.markInvoiced"].untested.includes(key));
+    for (const name of ["customFields.listForProject", "customFields.updateForProject", "customFields.removeFromProject",
+        "scheduling.listOnProject", "scheduling.createRecurring"]) assert.ok(actions[name].irrelevant.defaultBillableProjects, name);
+    for (const [action, { relevant, scoped = {} }] of Object.entries(actions)) {
+        for (const [role, proofs] of Object.entries(scoped)) {
+            for (const setting of Object.keys(proofs)) assert.ok(relevant[setting].role !== role, action + " " + setting);
+        }
+    }
+    for (const { action, settings, roles: names } of SCOPED_PENDING) {
+        for (const role of names) for (const setting of settings) assert.equal(actions[action].scoped?.[role]?.[setting], undefined);
+    }
+    const rendered = JSON.parse(renderSettings(table));
+    assert.deepEqual(rendered.actions["timeEntries.updateForUser"].unlocked, actions["timeEntries.updateForUser"].unlocked);
+    assert.deepEqual(rendered.actions["timeEntries.delete"].mediated, actions["timeEntries.delete"].mediated);
 });

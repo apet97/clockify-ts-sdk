@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { canPerform } from "../capabilities.js";
 import { createClockifyClient } from "../create-client.js";
-import { loadWorkspaceCaller, measuredRole, readWorkspaceRoles } from "../workspace-access.js";
+import { loadWorkspaceCaller, measuredRole, measuredRoles, readWorkspaceRoles } from "../workspace-access.js";
 
 const recording = new URL("../../spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001756817.json", import.meta.url);
 const data = JSON.parse(readFileSync(recording, "utf8")) as {
@@ -85,7 +85,7 @@ describe("workspace callers", () => {
         for (const [codes, expected] of [
             [[], "member"], [["WORKSPACE_OWN", "WORKSPACE_ADMIN"], "owner"], [["OWNER"], "owner"],
             [["TEAM_MANAGER"], "team_manager"], [["PROJECT_MANAGER"], "project_manager"],
-            [["WORKSPACE_ADMIN"], undefined], [["FINANCE_MANAGER"], undefined],
+            [["WORKSPACE_ADMIN"], "admin"], [["FINANCE_MANAGER"], undefined],
             [["TEAM_MANAGER", "PROJECT_MANAGER"], undefined], [["WORKSPACE_OWN", "TEAM_MANAGER"], undefined],
         ] as const) {
             const roles = readWorkspaceRoles([{ ...active, workspaceId: workspace.id, memberships: [assignment],
@@ -93,6 +93,45 @@ describe("workspace callers", () => {
             expect(roles).toEqual(codes);
             expect(measuredRole(roles)).toBe(expected);
         }
+    });
+
+    it("resolves every role of a user and rejects the list when one code is unrecognized", () => {
+        for (const [codes, expected] of [
+            [[], ["member"]], [["TEAM_MANAGER"], ["team_manager"]], [["PROJECT_MANAGER"], ["project_manager"]],
+            [["WORKSPACE_ADMIN"], ["admin"]], [["WORKSPACE_OWN"], ["owner"]], [["OWNER", "WORKSPACE_ADMIN"], ["owner"]],
+            [["TEAM_MANAGER", "PROJECT_MANAGER"], ["team_manager", "project_manager"]],
+            [["WORKSPACE_ADMIN", "TEAM_MANAGER"], ["admin", "team_manager"]],
+            [["WORKSPACE_OWN", "TEAM_MANAGER"], ["owner", "team_manager"]],
+            [["TEAM_MANAGER", "TEAM_MANAGER"], undefined], [["WORKSPACE_OWN", "OWNER"], undefined],
+            [["FINANCE_MANAGER"], undefined], [["TEAM_MANAGER", "FINANCE_MANAGER"], undefined], [["constructor"], undefined],
+        ] as const) {
+            expect(measuredRoles(codes)).toEqual(expected);
+            const sole = measuredRole(codes);
+            if (sole) expect(measuredRoles(codes)).toEqual([sole]);
+        }
+        expect(measuredRoles({ length: 0 } as string[])).toBeUndefined();
+        expect(measuredRoles("hidden")).toBeUndefined();
+        expect(measuredRoles("unknown")).toBeUndefined();
+    });
+
+    it.each([
+        ["an admin", ["WORKSPACE_ADMIN"], { role: "admin" }],
+        ["a team manager", ["TEAM_MANAGER"], { role: "team_manager" }],
+        ["a team and project manager", ["TEAM_MANAGER", "PROJECT_MANAGER"], { roles: ["team_manager", "project_manager"] }],
+        ["a manager with an unrecognized grant", ["TEAM_MANAGER", "FINANCE_MANAGER"], {}],
+    ])("binds %s to either role or roles", async (_label, codes, held) => {
+        const { client } = local(user, workspace, [{ ...active, roles: codes.map(role => ({ role })) }]);
+        const caller = await loadWorkspaceCaller(client, workspace.id);
+        expect(caller.roles).toEqual(codes);
+        expect(caller.context).toEqual({ userId: user.id, settings: workspace.workspaceSettings, plan: "TRIAL", ...held });
+    });
+
+    it("answers a combined caller from both roles instead of rejecting the lookup", async () => {
+        const { client } = local(user, workspace, [{ ...active, roles: [{ role: "TEAM_MANAGER" }, { role: "PROJECT_MANAGER" }] }]);
+        const { context } = await loadWorkspaceCaller(client, workspace.id);
+        const answer = client.workspace(workspace.id).withContext(context).can("projects.create");
+        expect(answer.status).toBe("supported");
+        expect(answer).toEqual(canPerform("projects.create", { ...context, tokenType: "apiKey" }));
     });
 
     it("keeps incomplete, inconsistent and out-of-scope assignments unknown", () => {

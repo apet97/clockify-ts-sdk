@@ -13,8 +13,6 @@ export function identifier(value: unknown, field: string): void {
     }
 }
 
-// Every capability dimension must survive a journal round trip. Reject unknown
-// keys and values before preparing a request, even for JSON plans from disk.
 const flag = [true, false] as const;
 const entityValues = {
     subject: ["self", "other"], mode: ["manual", "timer"], timerStart: ["current", "backdated"],
@@ -27,6 +25,7 @@ const entityValues = {
     reportType: SHARED_REPORT_TYPES, exportType: ["CSV", "XLSX", "JSON", "JSON_V1", "PDF", "ZIP"],
     rounding: flag, timeAudit: flag, filterByApproval: flag, filterByInvoice: flag, over31Days: flag,
     assignedRole: ["WORKSPACE_ADMIN", "TEAM_MANAGER", "PROJECT_MANAGER"],
+    targetRole: ["admin", "owner", "other"],
     invoiceStatus: ["UNSENT"], approvalState: ["APPROVED", "PENDING", "WITHDRAWN_APPROVAL"],
     policyScope: ["none", "emptyGroup"], fieldTarget: ["TIMEENTRY", "USER"], webhookEvent: ["NEW_TAG"],
     addonFilter: ["zero-id"],
