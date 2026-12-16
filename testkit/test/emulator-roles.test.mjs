@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import { administers, holdsRole, managesWork, rosterAssignment } from "../emulator-controls.mjs";
+import { createClockifyEmulator, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "../emulator.mjs";
+
+const combined = "team_manager+project_manager";
+const reviewed = JSON.parse(readFileSync(new URL("../../spec/evidence/capability-roles.json", import.meta.url))).admin;
+const context = { plan: "TRIAL", region: "global", tokenType: "apiKey", settings: emulatorSettings() };
+const url = e => "/workspaces/" + e.workspaceId;
+const user = (id, ...roles) => ({ id, name: id, status: "ACTIVE", roles: roles.map(role => ({ role })) });
+
+test("a combined caller holds each of its roles and no other", () => {
+    assert.equal(holdsRole(combined, "team_manager"), true);
+    assert.equal(holdsRole(combined, "project_manager"), true);
+    assert.equal(holdsRole(combined, "manager"), false);
+    assert.equal(holdsRole(undefined, "owner"), false);
+    assert.deepEqual(["owner", "admin", "member", combined].map(managesWork), [false, false, false, true]);
+    assert.deepEqual(["owner", "admin", "member", combined].map(administers), [true, true, false, false]);
+});
+
+test("the roster separates an owner, an admin and a combined manager", () => {
+    const users = [user("o", "WORKSPACE_ADMIN", "WORKSPACE_OWN"), user("a", "WORKSPACE_ADMIN"),
+        user("c", "PROJECT_MANAGER", "TEAM_MANAGER"), user("x", "WORKSPACE_ADMIN", "TEAM_MANAGER")];
+    assert.deepEqual(users.map(({ id }) => rosterAssignment(users, id, "w")?.role), ["owner", "admin", combined, undefined]);
+});
+
+test("an admin gets the recorded refusal for each reviewed exception", () => {
+    assert.equal(reviewed.exceptions.length, 3);
+    for (const { action, entity, http, recording } of reviewed.exceptions) {
+        const refused = predictClockifyResponse(action, { ...context, role: "admin", entity });
+        assert.equal(refused.status, "restricted");
+        assert.deepEqual([refused.http, refused.code], [http.status, http.code]);
+        assert.equal(refused.httpSource ?? refused.source, recording);
+    }
+});
+
+test("a derived permission cites the refusal without borrowing its HTTP reply", () => {
+    const settings = { ...context.settings, taskRateEnabled: false };
+    const result = predictClockifyResponse("tasks.updateCostRate", { ...context, role: "admin", settings });
+    assert.equal(result.evidence, "derived");
+    assert.equal(result.rule, "disabled-module");
+    assert.equal(result.source, result.derivedFrom[0]);
+    assert.deepEqual([result.status, result.http, result.code], ["restricted", null, null]);
+});
+
+test("a malformed role leaves the local prediction unknown", () => {
+    const request = { method: "PUT", path: "/workspaces/w/tags/t", body: { name: "Edited", archived: false } };
+    const predict = (actor) => [
+        predictClockifyResponse("tags.update", { ...context, ...actor, entity: { archived: false } }),
+        predictClockifyRequest(request, { ...context, ...actor, workspaceId: "w", seed: { tags: [{ id: "t", archived: false }] } }),
+    ];
+    for (const result of predict({ role: "owner" })) assert.equal(result.http, 200);
+    for (const role of [null, 2, {}, ["owner"], "", "+owner", "owner+", "owner+owner", "owner+unknown", combined + "+team_manager"]) {
+        for (const result of predict({ role })) assert.deepEqual([result.status, result.http], ["unknown", null]);
+    }
+    for (const role of ["owner", combined]) {
+        for (const result of predict({ role, roles: ["member"] })) assert.deepEqual([result.status, result.http], ["unknown", null]);
+    }
+});
+
+test("an admin reply names the owner's recording and never claims to be observed", () => {
+    const owner = predictClockifyResponse("tags.list", { ...context, role: "owner", entity: {} });
+    const admin = predictClockifyResponse("tags.list", { ...context, role: "admin", entity: {} });
+    assert.equal(owner.evidence, "observed");
+    assert.deepEqual([admin.status, admin.http, admin.evidence, admin.httpSource], ["supported", owner.http, "inferred", owner.source]);
+});
+
+test("an admin cannot borrow HTTP from an owner whose creation permission was inferred", () => {
+    const file = "../../spec/evidence/cassettes/elevation/capabilities-creation-20261213063057786.json";
+    const { rows, settings } = JSON.parse(readFileSync(new URL(file, import.meta.url)));
+    const entity = { archived: false, managed: true, visibility: "public" };
+    for (const role of ["owner", "admin"]) {
+        const result = predictClockifyResponse("tasks.create", {
+            ...context, entity, role, recordedSettings: "0.11", settings: settings[rows[12].settings],
+        });
+        assert.deepEqual([result.evidence, result.http, result.httpSource], ["inferred", null, undefined]);
+    }
+});
+
+test("the local transport applies admin exceptions and leaves other targets unknown", async () => {
+    const e = createClockifyEmulator({ role: "admin" });
+    e.state.users.push({ ...user("boss", "WORKSPACE_ADMIN", "WORKSPACE_OWN") }, { ...user("peer", "WORKSPACE_ADMIN") });
+    const before = structuredClone(e.state.users);
+    const send = (path, method, body) => e.fetch(url(e) + path, { method, body: JSON.stringify(body) });
+    assert.equal((await send("/users/peer/roles", "DELETE", { role: "WORKSPACE_ADMIN" })).status, 400);
+    assert.equal((await send("/users/peer", "PUT", { status: "INACTIVE" })).status, 403);
+    assert.equal((await send("/users/boss", "PUT", { status: "INACTIVE" })).status, 403);
+    for (const [path, method, body] of [["/users/boss/roles", "DELETE", { role: "WORKSPACE_ADMIN" }],
+        ["/users/peer", "PUT", { status: "ACTIVE" }], ["/users/" + e.fixtures.otherUserId, "PUT", { status: "INACTIVE" }]]) {
+        assert.equal((await send(path, method, body)).headers.get("X-Clockify-Emulator"), "unknown");
+    }
+    assert.deepEqual(e.state.users, before);
+});
+
+test("an admin and a combined manager can use the in-memory transport", async () => {
+    for (const role of ["admin", combined]) {
+        const e = createClockifyEmulator({ role });
+        assert.equal(e.role, role);
+        const tags = await e.fetch(url(e) + "/tags");
+        assert.equal(tags.status, 200);
+        assert.equal(tags.headers.get("X-Clockify-Emulator"), "observed");
+        assert.equal(e.requests.at(-1).role, role);
+    }
+    const bound = createClockifyEmulator();
+    bound.state.users.find(row => row.id === bound.fixtures.otherUserId).roles = [{ role: "TEAM_MANAGER" }, { role: "PROJECT_MANAGER" }];
+    assert.equal(bound.asUser(bound.fixtures.otherUserId, { settings: bound.settings }).role, combined);
+});
+
+test("every recorded timer before the cutoff is unlocked until it stops", () => {
+    for (const name of ["automatic-20261215210538862", "fixed-20261215210326909"]) {
+        const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/capabilities-sweep-locks-" +
+            name + ".json", import.meta.url)));
+        const timers = new Set(rows.filter(row => row.method === "POST" && row.entity?.locked && row.entity.mode === "timer" &&
+            row.status === 201).map(row => row.response.id));
+        assert.equal(timers.size, 4);
+        const views = rows.flatMap(row => [row.response].flat()).filter(item => timers.has(item?.id) && item.timeInterval);
+        assert.ok(views.some(item => item.timeInterval.end));
+        for (const item of views) assert.equal(item.isLocked, item.timeInterval.end !== null);
+    }
+});
+
+test("a timer before the cutoff stays unlocked while it runs, then locks when stopped", async () => {
+    const run = JSON.parse(readFileSync(new URL("../../spec/evidence/cassettes/elevation/" +
+        "capabilities-sweep-locks-fixed-20261215210326909.json", import.meta.url)));
+    const settings = run.settings[run.rows[0].settings];
+    const e = createClockifyEmulator({ settings, now: "2026-12-15T21:00:00Z", rateLimit: false, seed: {
+        projects: [{ id: "work", name: "Work", public: true, memberships: [] }],
+        tasks: [{ id: "step", name: "Step", projectId: "work", status: "ACTIVE" }], tags: [{ id: "label", name: "Label" }],
+    } });
+    const send = async (path, method, body) => {
+        const response = await e.fetch(url(e) + path, { method, body: JSON.stringify(body) });
+        assert.equal(response.headers.get("X-Clockify-Emulator"), "observed");
+        return response.json();
+    };
+    const timer = await send("/time-entries", "POST", { billable: false, description: "Before", projectId: "work",
+        start: "2026-12-13T06:00:00.000Z", tagIds: ["label"], taskId: "step" });
+    assert.equal(timer.isLocked, false);
+    assert.equal(e.state.entries.find(row => row.id === timer.id).isLocked, false);
+    const stopped = await send("/user/" + e.userId + "/time-entries", "PATCH", { end: "2026-12-13T06:01:00.000Z" });
+    assert.equal(stopped.isLocked, true);
+});

@@ -5,9 +5,17 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ## [Unreleased]
 
+### Added
+
+- `clockify_doctor` lists combined grants in `AccessStatement.combinedRoles`. Derived denials include `rule` and up to three recorded refusals in `derivedFrom`. Mixed decisions keep the proof for each role in `combinedEvidence`. Each truncated list includes its total in `derivedFromCount`.
+
 ### Changed
 
 - Require SDK 0.15. List tools report an incomplete walk when an empty page claims that another page follows. Repeated page errors identify both page numbers.
+
+### Fixed
+
+- Access examples recognize workspace admins and use the caller’s complete set of measured roles. A manager grant no longer narrows an admin’s example project scope.
 
 ## [0.3.0] — 2026-12-14
 

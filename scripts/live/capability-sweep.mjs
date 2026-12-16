@@ -1,6 +1,3 @@
-// One pinned, serial measurement for a UI-confirmed settings profile. The
-// workspace has no public API for changing these switches. Never toggle them
-// here. Verify the *entire* projected delta before creating a single fixture.
 import { readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
@@ -14,7 +11,7 @@ import { createHookRotationProbe, probeHookAccess } from "./elevation-hook-acces
 import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 import { createProfileFieldProbe } from "./elevation-profile-field.mjs";
 import { openReceiver } from "./elevation-receiver.mjs";
-import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
+import { confirmSettings, failRun, orderedSettings, roleNames, runElevation } from "./elevation.mjs";
 
 export const referenceProfile = "spec/evidence/cassettes/elevation/capabilities-sweep-reference-start-20261214001644316.json";
 const before = new URL("../../" + referenceProfile, import.meta.url);
@@ -22,29 +19,66 @@ const baseline = JSON.parse(readFileSync(before, "utf8")).rows[0].response.works
 const id = (value) => typeof value === "string" && /^[0-9a-f]{24}$/.test(value);
 
 export function differences(settings, original = baseline) {
-    const sorted = (s) => {
-        const copy = structuredClone(s);
-        for (const list of [copy.adminOnlyPages, copy.approvalSettings?.approvalRoles,
-            copy.expenseApprovalSettings?.approvalRoles, copy.workingDays]) {
-            if (Array.isArray(list)) list.sort();
-        }
-        return copy;
-    };
-    const left = sorted(settings), right = sorted(original);
+    const left = orderedSettings(structuredClone(settings)), right = orderedSettings(structuredClone(original));
     return [...new Set([...Object.keys(left), ...Object.keys(right)])]
         .filter((key) => !isDeepStrictEqual(left[key], right[key])).sort();
 }
 
-// A wider recording alone cannot make a profile independent. Require at
-// least three changes to common settings and count mirrored switches once.
+const creationSwitches = {
+    onlyAdminsCreateProject: "whoCanCreateProjectsAndClients", onlyAdminsCreateTask: "whoCanCreateTasks", onlyAdminsCreateTag: "whoCanCreateTags",
+};
+const trainingSettings = new Set([
+    "durationFormat", "trackTimeDownToSecond", "decimalFormat", "round", "timeRoundingInReports",
+    "defaultBillableProjects", "kioskEnabled", "canManagerLaunchKiosk", "kioskProjectsAndTasksEnabled",
+    ...Object.keys(creationSwitches), "entityCreationPermissions",
+    "numberFormat", "currencyFormat", "timeViewMode", "workingDays", "workCapacity", "favoriteEntriesEnabled", "projectFavorites",
+    "overtimeCalculationPeriod", "activeBillableHours", "breakSettings.breaksEnabled",
+    "schedulingSettings.canSeeBillableAndCostAmount", "schedulingSettings.everyoneCanSeeAllAssignments",
+    "schedulingSettings.whoCanCreateAssignments", "timeOff.regularUserCanSeeOtherUsersTimeOff",
+    "expenseApprovalSettings.approvalEnabled", "expenseApprovalSettings.approvalPeriod", "expenseApprovalSettings.approvalRoles",
+]);
+
+/** `name`, or `group.field` for one field of a settings group. */
+export function knownSetting(path) {
+    const [name, field, ...rest] = path.split(".");
+    const group = Object.hasOwn(baseline, name) ? baseline[name] : undefined;
+    return !rest.length && Object.hasOwn(baseline, name) &&
+        (field === undefined || (group !== null && typeof group === "object" && !Array.isArray(group) && Object.hasOwn(group, field)));
+}
+
+/** Exactly these settings differ from the reference, and inside a group only the fields that were named. */
+export function confirmedDelta(settings, paths) {
+    const names = [...new Set(paths.map((path) => path.split(".")[0]))].sort();
+    return new Set(paths).size === paths.length && paths.every(knownSetting) && isDeepStrictEqual(differences(settings), names) &&
+        names.every((name) => {
+            const named = paths.filter((path) => path.split(".")[0] === name).map((path) => path.split(".")[1]);
+            if (named.includes(undefined)) return named.length === 1;
+            return settings[name] !== null && typeof settings[name] === "object" &&
+                isDeepStrictEqual(differences(settings[name], baseline[name]), named.sort());
+        });
+}
+
+/** One creation switch, with the same mirrored value as the earlier recordings. */
+export function confirmedCreation(settings) {
+    const on = Object.keys(creationSwitches).filter((key) => settings[key] === true);
+    return on.length === 1 && isDeepStrictEqual(settings.entityCreationPermissions,
+        { ...baseline.entityCreationPermissions, [creationSwitches[on[0]]]: "ADMINS_AND_PROJECT_MANAGERS" });
+}
+
+export function trainingPart(part, label, paths) {
+    const creation = paths.filter((path) => Object.hasOwn(creationSwitches, path));
+    return ["core", "domains", ...domainParts, "drafts", "extras", "fields", "hooks", "timers"].includes(part) &&
+        label.endsWith("-" + part) && paths.length > 0 && paths.every((path) => trainingSettings.has(path)) &&
+        (creation.length ? creation.length === 1 && paths.length === 2 : true) &&
+        paths.includes("entityCreationPermissions") === (creation.length === 1);
+}
+
 export function settingsDistance(settings, original) {
     const changed = new Set(differences(settings, original).filter((key) =>
         Object.hasOwn(settings, key) && Object.hasOwn(original, key)));
     if (["onlyAdminsCreateProject", "onlyAdminsCreateTask", "onlyAdminsCreateTag"].some((k) => changed.has(k))) {
         changed.delete("entityCreationPermissions");
     }
-    // All users, public projects and own entries are choices on one
-    // selector. Changing the dashboard is a separate decision.
     if (changed.has("onlyAdminsSeeAllTimeEntries")) changed.delete("onlyAdminsSeePublicProjectsEntries");
     if (changed.has("timeApprovalEnabled")) changed.delete("approvalSettings");
     if (changed.has("schedulingEnabled")) changed.delete("schedulingSettings");
@@ -59,9 +93,6 @@ export function settingsDistance(settings, original) {
     return changed.size;
 }
 
-// Some role controls are projected differently for callers and the owner.
-// Reject an accidental training profile before provisioning the first fixture.
-// Use the same read label as the supplements so later reads must agree.
 export async function preflightCallers({ workspaceId, clients, mark, project, last }, training, managersSeeAll = false) {
     const verification = managersSeeAll && await import("./capability-validation.mjs");
     for (const role of roleNames) {
@@ -85,10 +116,17 @@ export async function preflightCallers({ workspaceId, clients, mark, project, la
     }
 }
 
-// A synthetic entry makes the roster comparison independent of the order of
-// users and does not need an account-wide lookup. Use all required fields even
-// in the control so the same identity check works under each requirement.
-export async function identifyAll(ctx, owner) {
+function assignedRole(users, userId, role) {
+    const actor = users.find((user) => user.id === userId);
+    const expected = role === "owner" ? "WORKSPACE_OWN" : role.toUpperCase();
+    if (!id(actor?.id) || !Array.isArray(actor.roles) ||
+        (role === "member" ? actor.roles.length : !actor.roles.some((r) => r.role === expected))) {
+        throw new Error("incorrect_role_assignment");
+    }
+    return actor;
+}
+
+export async function identifyAll(ctx, owner, { roles = roleNames, confirm = assignedRole } = {}) {
     const { clients, mark, last, prefix, workspaceId, workspace } = ctx;
     mark("sweep-roster");
     const users = await owner.users.list({ "include-roles": true, "page-size": 200 });
@@ -113,8 +151,6 @@ export async function identifyAll(ctx, owner) {
         const project = await owner.projects.create({ name, isPublic: true });
         projectId = fresh(project);
         if (!project.public) throw new Error("identity_project_not_public");
-        // A just-created project may not be visible to the task service.
-        // Require a confirmed owner read, without retrying the task POST.
         for (const delay of [0, 500, 1500, 3000]) {
             if (delay) await wait(delay);
             let current;
@@ -130,26 +166,21 @@ export async function identifyAll(ctx, owner) {
         const task = await owner.tasks.create({ name, projectId });
         if (!id(task?.id) || task.projectId !== projectId || task.status !== "ACTIVE") throw new Error("identity_task_failed");
         tagId = fresh(await owner.tags.create({ name }));
-        for (const role of roleNames) {
-            const description = name + "-" + role.replace("_", "-");
+        for (const role of roles) {
+            const description = name + "-" + role.replace(/[_+]/g, "-");
             mark("identity-entry");
             const entry = await clients[role].workspace(workspaceId).timeEntries.create({
                 description, projectId, taskId: task.id, tagIds: [tagId],
-                start: new Date(now - 60_000).toISOString(), ...(!stopwatch && { end: new Date(now).toISOString() }),
+                ...(stopwatch ? { start: new Date(Math.floor(Date.now() / 1000) * 1000).toISOString() } :
+                    { start: new Date(now - 60_000).toISOString(), end: new Date(now).toISOString() }),
             });
             if (!id(entry?.id) || entry.workspaceId !== workspaceId || entry.description !== description ||
                 entry.projectId !== projectId) throw new Error("identity_entry_unconfirmed");
             try {
-                const actor = users.find((user) => user.id === entry.userId);
-                const expected = role === "owner" ? "WORKSPACE_OWN" : role.toUpperCase();
-                if (!id(actor?.id) || Object.values(ids).includes(actor.id) || !Array.isArray(actor.roles) ||
-                    (role === "member" ? actor.roles.length : !actor.roles.some((r) => r.role === expected))) {
-                    throw new Error("incorrect_role_assignment");
-                }
+                const actor = confirm(users, entry.userId, role);
+                if (Object.values(ids).includes(actor.id)) throw new Error("incorrect_role_assignment");
                 ids[role] = actor.id;
             } finally {
-                // The owner's replica can lag a just-created member entry.
-                // Confirm the exact ID and marker before the single delete.
                 for (const delay of [0, 500, 1500, 3000]) {
                     if (delay) await wait(delay);
                     mark("sweep-identity-readback");
@@ -185,9 +216,6 @@ export function createProbe(ctx, verify = false) {
         const operation = operations().get(name);
         if (!operation || !roleNames.includes(role)) throw new Error("invalid_sweep_operation");
         const start = ctx.calls();
-        // The second manager roster confirms these targets. A transport
-        // failure before the dispatcher returns must leave a retry target,
-        // never a completed write with the second roster missing.
         const pending = verify && entity?.managedUser !== undefined;
         ctx.mark(pending ? "managed-attempt" : "probe", { entity });
         let data, refusal;
@@ -200,7 +228,6 @@ export function createProbe(ctx, verify = false) {
         const row = ctx.last();
         if (ctx.calls() !== start + 1 || row.operationId !== operation.operationId || row.role !== role ||
             (refusal ? row.status !== refusal : row.status < 200 || row.status >= 300)) throw new Error("operation_mismatch");
-        // These probes only establish access. Avoid retaining user record content.
         if (!refusal && ["memberProfiles.get", "users.list", "users.filterWorkspaceUsers", "users.findUserTeamManagers",
             "webhooks.list"].includes(name)) row.response = null;
         return data;
@@ -208,8 +235,6 @@ export function createProbe(ctx, verify = false) {
 }
 
 export async function probeProfileFields(ctx, actors, verify) {
-    // The transport already annotates manager requests in a visibility
-    // supplement or when the owner has restricted access to other entries.
     const managerControls = verify && !ctx.explicitManagers && !ctx.managersSeeAll &&
         ctx.workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries === false;
     const fields = createProfileFieldProbe({ managerControls });
@@ -234,8 +259,6 @@ async function otherActions(ctx, actors, receiver, verify = false, hooksOnly = f
         for (const mode of ["fields", "project-fields"]) await probeCrud(ctx, mode, actors);
     }
     if (!hooksOnly) await probeProfileFields(ctx, actors, verify);
-    // Register the existing test receiver only after all tag creation is over.
-    // No events are triggered. Never change or adopt a pre-existing webhook.
     mark("sweep-hook-inventory");
     const owner = clients.owner.workspace(workspaceId);
     if (checkedHookInventory(await owner.webhooks.list(), workspaceId).length) throw new Error("nonempty_hook_inventory");
@@ -258,9 +281,6 @@ async function otherActions(ctx, actors, receiver, verify = false, hooksOnly = f
         }
     }
     await registrations(ctx);
-    // The panel includes manager reads of the owner's registrations both
-    // with and without an explicit visibility annotation. Use new targets,
-    // after the first inventory has been restored, on the same live lock.
     if (verify && !ctx.managersSeeAll && !ctx.workspace.workspaceSettings.onlyAdminsSeeAllTimeEntries) {
         const prefix = "zz-sdk-test-" + new Date().toISOString().replace(/\D/g, "") + "-";
         if (ctx.observations().feature !== "capabilities-validation" || ctx.managerEntryVisibility !== "all" ||
@@ -269,8 +289,6 @@ async function otherActions(ctx, actors, receiver, verify = false, hooksOnly = f
     }
 }
 
-// Each part owns its fixtures. Never share an ID, role check or response
-// with another run. The primary still owns the history and creation controls.
 const domainParts = ["finance", "administration"];
 export const holdoutParts = Object.freeze(["core-entries", ...domainParts, "fields", "hooks", "managed"]);
 
@@ -305,8 +323,6 @@ export async function measureHoldoutPart(batch, name) {
         for (const mode of ["scoped-project-field", "project-override"]) await probeCrud(batch, mode, actors);
         return otherActions(batch, actors, false, true);
     }
-    // Only this section requires the relay. Confirm its public route before
-    // checking the inventory and registering disposable listeners.
     if (name !== "hooks" || batch.quickRelay !== true) throw new Error("explicit_quick_relay_required");
     const receiver = await openReceiver(batch.workspaceId);
     try {
@@ -316,8 +332,6 @@ export async function measureHoldoutPart(batch, name) {
     }
 }
 
-// The disabled-module campaign keeps its targets alive during the same
-// serial sweep. Both paths take one confirmed workspace snapshot per stage.
 export async function measureProfile(batch, { verify = false, additionalOnly = false, supplement = false, permissions = false } = {}) {
     if (permissions && (verify || batch.observations().feature !== "capabilities")) {
         throw new Error("targeted_training_only");
@@ -331,19 +345,11 @@ export async function measureProfile(batch, { verify = false, additionalOnly = f
         return;
     }
     const { probeDomains } = await import("./capability-domains.mjs");
-    // HTTPS DNS propagation can take minutes. Warm up the listener in
-    // this run. Nothing subscribes to an event during fixture creation.
-    // All API requests continue to share the single serial request lane.
-    // A targeted permission comparison includes inventory and add-on
-    // filtering. Only the full sweep sets up disposable webhook targets.
     const receiver = !permissions && !supplement && !additionalOnly &&
         openReceiver(batch.workspaceId).catch((error) => ({ error }));
     try {
         await probeCore(batch, { repair: supplement, additionalOnly });
         batch.setGuard(undefined);
-        // For the member creation switches, cover entry, project, client,
-        // tag and task writes plus the scoped reads across other modules.
-        // Other writes stay untested. A holdout always runs all sections.
         if (permissions && ["onlyAdminsCreateProject", "onlyAdminsCreateTask", "onlyAdminsCreateTag"]
             .some((key) => batch.workspace.workspaceSettings[key] === true)) {
             await probeDomains(batch, { readsOnly: true });
@@ -364,16 +370,15 @@ export async function measureProfile(batch, { verify = false, additionalOnly = f
 }
 
 export async function sweep(label, keys, verify, additionalOnly = false, visibility, sections = [], auditOnly = false,
-    permissions = false, teamCreationOff = false, managersSeeAll = false, part, quickRelay = false, twoUnmanaged = false) {
+    permissions = false, teamCreationOff = false, managersSeeAll = false, part, quickRelay = false, twoUnmanaged = false, allowNonTagWebhooks = false, skipUnmanaged = false) {
+    const paths = keys;
+    keys = [...new Set(paths.map((path) => path.split(".")[0]))];
+    if (allowNonTagWebhooks && verify) throw new Error("existing_listener_during_holdout");
     if (typeof twoUnmanaged !== "boolean" || (twoUnmanaged && (!verify || !managersSeeAll ||
         (sections.length && !sections.includes("managed"))))) throw new Error("invalid_two_member_validation");
+    if (skipUnmanaged && (verify || !keys.includes("canManagerEditUsersTime"))) throw new Error("invalid_skip_unmanaged_target");
     if (part !== undefined && (verify || permissions || additionalOnly || visibility || sections.length || auditOnly ||
-        teamCreationOff || managersSeeAll ||
-        !["core", "domains", ...domainParts, "drafts", "extras", "fields", "hooks", "timers"].includes(part) ||
-        !label.endsWith("-" + part) || !keys.length || keys.some((key) => ![
-            "durationFormat", "trackTimeDownToSecond", "decimalFormat", "round", "timeRoundingInReports",
-            "defaultBillableProjects", "kioskEnabled", "canManagerLaunchKiosk", "kioskProjectsAndTasksEnabled",
-        ].includes(key)))) throw new Error("invalid_training_part");
+        teamCreationOff || managersSeeAll || !trainingPart(part, label, paths))) throw new Error("invalid_training_part");
     if (managersSeeAll && (managersSeeAll !== true || !verify || !/^holdout-[a-z0-9]+$/.test(label) ||
         additionalOnly || visibility || sections.some(name => !holdoutParts.includes(name)) ||
         auditOnly || permissions || teamCreationOff)) {
@@ -416,9 +421,6 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
     }
     if (verify && !visibility && !auditOnly && (!sections.length || sections.includes("hooks")) &&
         quickRelay !== true) throw new Error("explicit_quick_relay_required");
-    // A manager's explicit "all" and an omitted flag are distinct public
-    // queries. Exercise both with fresh targets, even where the role editor
-    // has no effect on the workspace DTO.
     const explicitManagers = verify && visibility === "all";
     const { probeCore } = await import("./capability-core.mjs");
     const { probeDomains } = await import("./capability-domains.mjs");
@@ -431,9 +433,6 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
             assertNewPrimary(label);
         }
     }
-    // Check against every compiled profile before the first fixture.
-    // A switch combination one step away from a non-baseline run is
-    // unsuitable for independent validation even if the baseline is far away.
     const data = verify && (await import("../generate-capabilities.mjs")).registeredCapabilities();
     const training = verify ? data.profiles : [];
     const panel = managersSeeAll ? questions(data, roleNames) : undefined;
@@ -459,8 +458,9 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
         const settings = project(workspace.workspaceSettings);
         const delta = differences(settings);
         console.info("Changed settings", delta.join(",") || "none");
-        if (settings.kioskEnabled !== kiosk || !isDeepStrictEqual(delta, [...keys].sort()) || JSON.stringify(settings).includes('"redacted"') ||
+        if (settings.kioskEnabled !== kiosk || !confirmedDelta(settings, paths) || JSON.stringify(settings).includes('"redacted"') ||
             !Object.keys(baseline).every((key) => Object.hasOwn(settings, key)) ||
+            (part && keys.includes("entityCreationPermissions") && !confirmedCreation(settings)) ||
             (verify && (delta.length < 3 || training.some((p) => settingsDistance(settings, p.settings) < 3)))) throw new Error("unconfirmed_settings_delta");
         last().observed = kiosk ? "ui-kiosk-on" : "ui-kiosk-off";
         if (verify) await preflightCallers(ctx, training, managersSeeAll);
@@ -470,14 +470,10 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
         if (managersSeeAll && !confirmedManagerVisibility(ctx.observations())) throw new Error("unconfirmed_manager_visibility");
         const batch = {
             ...ctx, users, ids, explicitManagers, managersSeeAll, setGuard(fn) { guard = fn; }, probe: createProbe(ctx, verify),
-            // Confirmed in the role editor. Keep manager switches fixed when
-            // changing member permissions. Record on applicable entities only.
             kiosk, teamManagerCreation: !teamCreationOff, managerEntryVisibility: visibility ?? "all", managerBillableEdit: true,
         };
         if (visibility) {
             const { probeManagerVisibility } = await import("./capability-manager.mjs");
-            // The response can describe this manager's visibility rather
-            // than the member defaults in the owner's workspace read.
             for (const role of ["team_manager", "project_manager"]) {
                 mark("manager-settings-read");
                 const current = await clients[role].workspace(workspaceId).workspaces.get();
@@ -506,9 +502,6 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
         }
         const supplement = label === "weekly-control" && !keys.length && !verify;
         if (!verify && !additionalOnly && settings.lockTimeEntries !== null) {
-            // The ordinary sweep keeps fixtures after the effective cutoff.
-            // Also measure the exact boundary and both sides of it before
-            // treating matching unlocked outcomes as a controlled comparison.
             const { probeRequired } = await import("./elevation-required.mjs");
             mark("sweep-lock-control");
             confirmSettings(ctx, await owner.workspaces.get());
@@ -532,8 +525,6 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
         else if (linkedCreation) await probeCore(batch, { linkedCreation });
         else if (part === "core") await probeCore(batch);
         else if (part) {
-            // Independent training receipts keep a completed batch usable
-            // when a later fixture fails. Re-read every caller's settings.
             for (const role of roleNames) {
                 await batch.probe(role, "workspaces.get", {}, () => clients[role].workspace(workspaceId).workspaces.get());
             }
@@ -559,12 +550,9 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
         else await measureProfile(batch, { verify, additionalOnly, supplement, permissions });
         if (!verify && settings.canManagerEditUsersTime && !additionalOnly && managedProfile(settings)) {
             const { probeManagedWrites } = await import("./capability-managed.mjs");
-            console.info("Manager edit comparisons", await probeManagedWrites(batch, { includeUnmanaged: true }));
+            console.info("Manager edit comparisons", await probeManagedWrites(batch, { includeUnmanaged: !skipUnmanaged }));
         }
         if (!verify && !additionalOnly && settings.onlyAdminsCanChangeBillableStatus) {
-            // Creation and editing are separate decisions. Finish with the
-            // guarded edit section's owner settings read so the compiler can
-            // verify the refusal, unchanged entry and cleanup together.
             const { createBillableProbe, probeBillableStart } = await import("./elevation-billable.mjs");
             await probeBillableStart(batch);
             const edit = createBillableProbe({ adminsOnly: true, managersEnabled: batch.managerBillableEdit });
@@ -586,7 +574,7 @@ export async function sweep(label, keys, verify, additionalOnly = false, visibil
         console.info("Sweep", comparison);
         if (comparison.mismatches.length) throw new Error("prediction_mismatch");
         if (verify) audit = { workspace, ids, actors: actorSettings(captured) };
-    }, { beforeRequest, explicitManagers });
+    }, { beforeRequest, explicitManagers, allowNonTagWebhooks });
     if (verify && !visibility) {
         const { validateAudit } = await import("./capability-audit.mjs");
         const { holdoutSections } = await import("./capability-holdout.mjs");
@@ -606,6 +594,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const teamCreationOff = args.includes("--team-creation-off");
     const managersSeeAll = args.includes("--managers-see-all");
     const twoUnmanaged = args.includes("--two-unmanaged");
+    const allowNonTagWebhooks = args.includes("--allow-non-tag-webhooks");
+    const skipUnmanaged = args.includes("--skip-unmanaged-target");
     const part = args.find((flag) => flag.startsWith("--train-"))?.slice(8);
     const keys = args.filter((flag) => !flag.startsWith("--"));
     const sections = args.filter((arg) => arg.startsWith("--section-")).map((arg) => arg.slice(10));
@@ -618,14 +608,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
                 [] : [permissions ? "--permissions" : "--quick-relay"]),
             teamCreationOff ? "--team-creation-off" : "--managers-unchanged"];
     if (!/^[a-z][a-z0-9-]*$/.test(label ?? "") || !required.every((flag) => args.includes(flag)) ||
-        keys.some((key) => !Object.hasOwn(baseline, key)) || (extra && (verify || visibility)) ||
+        !keys.every(knownSetting) || (extra && (verify || visibility)) ||
         args.length !== keys.length + required.length + sections.length + Number(auditOnly) + Number(managersSeeAll) +
-            Number(twoUnmanaged) + Number(part !== undefined) + (verify || extra ? 1 : 0)) {
+            Number(twoUnmanaged) + Number(allowNonTagWebhooks) + Number(skipUnmanaged) + Number(part !== undefined) + (verify || extra ? 1 : 0)) {
         failRun(new Error("confirm_sweep_profile"));
     } else {
-        // The imported controls also use helpers from this module. Finish
-        // module initialization before their dynamic imports resolve.
         sweep(label, keys, verify, extra, visibility, sections, auditOnly, permissions, teamCreationOff, managersSeeAll, part,
-            args.includes("--quick-relay"), twoUnmanaged).catch(failRun);
+            args.includes("--quick-relay"), twoUnmanaged, allowNonTagWebhooks, skipUnmanaged).catch(failRun);
     }
 }

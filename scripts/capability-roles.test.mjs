@@ -5,7 +5,7 @@ import test from "node:test";
 import { tsImport } from "tsx/esm/api";
 
 import { compileCapabilities } from "./generate-capabilities.mjs";
-import { compileCreationControls, compileRoleLimits } from "./lib/capability-roles.mjs";
+import { compileAdminModel, compileCreationControls, compileRoleLimits } from "./lib/capability-roles.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../" + path, import.meta.url)));
 const { canPerform } = await tsImport("../wrapper/capabilities.ts", import.meta.url);
@@ -192,4 +192,83 @@ test("a grant to the manager of a project does not follow from the team manager'
         assert.equal(remaining.find((p) => p.role === "project_manager"), undefined);
         assert.ok(remaining.some((p) => p.role === "member"));
     }
+});
+
+test("the admin model inherits from the owner and keeps documented exceptions explicit", () => {
+    const model = compileAdminModel({ actions: operations.map((o) => o.sdk.slice(7)) });
+    assert.equal(model.equivalentTo, "owner");
+    assert.deepEqual(model.exceptions.map((e) => [e.action, e.entity.targetRole, e.request, e.status]), [
+        ["users.removeRole", "admin", { role: "WORKSPACE_ADMIN" }, "restricted"],
+        ["workspaces.updateUserStatus", "admin", { status: "INACTIVE" }, "restricted"],
+        ["workspaces.updateUserStatus", "owner", { status: "INACTIVE" }, "restricted"],
+    ]);
+    assert.deepEqual(model.recordedExceptions, []);
+    for (const { source } of [model, ...model.exceptions, ...Object.values(model.documentedExclusions)]) {
+        const [file, pointer] = source.split("#/");
+        assert.ok(pointer.split("/").reduce((value, key) => value[key], read(file)), source);
+    }
+    assert.deepEqual(JSON.parse(JSON.stringify(model)), model);
+});
+
+test("the recorded admin refusals match their rules, including the HTTP 400", () => {
+    const data = { actions: operations.map((o) => o.sdk.slice(7)) };
+    const [cassette] = table.admin.exceptions[0].recording.split("#rows/");
+    const run = read(cassette);
+    const compile = (change = () => {}) => {
+        const copy = structuredClone(run), rules = structuredClone(table);
+        change(copy.rows, rules.admin.exceptions);
+        return compileAdminModel(data, rules, { operations, captures: [{ cassette, run: copy }] });
+    };
+    assert.deepEqual(compile().exceptions.map(({ recording }) => {
+        const { operationId, role, status, code, entity } = run.rows[Number(recording.split("#rows/")[1])];
+        return [operationId, role, status, code, entity.targetRole];
+    }), [
+        ["removeUserManagerRole", "admin", 400, 501, "admin"],
+        ["updateUserStatus", "admin", 403, 501, "admin"],
+        ["updateUserStatus", "admin", 403, 501, "owner"],
+    ]);
+    for (const [change, message] of [
+        [(rows) => { rows[17].status = 200; }, /another response/],
+        [(rows, rules) => { rows[17].status = 404; rules[0].http.status = 404; }, /doesn't refuse/],
+        [(rows) => { rows[17].role = "owner"; }, /doesn't match/],
+        [(rows) => { rows[20].entity.targetRole = "other"; }, /doesn't match/],
+        [(rows) => { rows[20].request.body.status = "ACTIVE"; }, /another request/],
+        [(rows) => { rows[19].observed = undefined; }, /unconfirmed refusal/],
+        [(rows, rules) => { rules[0].recording = "spec/evidence/cassettes/missing.json#rows/17"; }, /doesn't match/],
+    ]) assert.throws(() => compile(change), message);
+});
+
+test("the admin model rejects unsupported claims and malformed rules", () => {
+    const data = { actions: ["users.removeRole", "workspaces.updateUserStatus"] };
+    const recorded = { action: "users.removeRole", entity: { targetRole: "other" }, status: "restricted",
+        recovery: "Ask the owner.", recording: "spec/evidence/cassettes/elevation/example.json#rows/3" };
+    const compile = (change) => {
+        const altered = structuredClone(table);
+        change(altered.admin, altered.sources);
+        return compileAdminModel(data, altered);
+    };
+    for (const [change, message] of [
+        [(a) => { a.equivalentTo = "member"; }, /owner/],
+        [(a) => { a.sources.push("missing"); }, /unknown source/],
+        [(a, s) => { s.admins.evidence = "observed"; }, /documented/],
+        [(a, s) => { s.admins.url = "https://example.com/help/"; }, /match/],
+        [(a, s) => { s.admins.fact = " "; }, /missing fact/],
+        [(a) => { a.exceptions[0].action = "users.missing"; }, /unknown action/],
+        [(a) => { a.exceptions[0].entity.targetRole = "member"; }, /invalid target role/],
+        [(a) => { a.exceptions[0].entity = {}; }, /target role/],
+        [(a) => { a.exceptions[0].status = "supported"; }, /invalid status/],
+        [(a) => { a.exceptions[0].recovery = ""; }, /missing recovery/],
+        [(a) => { a.exceptions[0].sources = []; }, /missing sources/],
+        [(a) => { a.exceptions[0].request = {}; }, /invalid request/],
+        [(a) => { a.exceptions.push(a.exceptions[0]); }, /duplicate/],
+        [(a) => { delete a.documentedExclusions.sso; }, /missing exclusion sso/],
+        [(a) => { delete a.documentedExclusions.ownershipTransfer; }, /missing exclusion ownershipTransfer/],
+        [(a) => { delete a.recordedExceptions; }, /must be an array/],
+        [(a) => { a.recordedExceptions.push({ ...recorded, recording: undefined }); }, /requires a recording/],
+    ]) assert.throws(() => compile(change), message);
+    const row = (targetRole) => [["users.removeRole", "admin", 0, { targetRole }, "supported", 0, 0]];
+    assert.throws(() => compileAdminModel({ ...data, rows: row("admin") }, table), /contradicted by a recorded success/);
+    assert.doesNotThrow(() => compileAdminModel({ ...data, rows: row("other") }, table));
+    const { recordedExceptions } = compile((a) => { a.recordedExceptions.push(recorded); });
+    assert.equal(recordedExceptions[0].recording, recorded.recording);
 });

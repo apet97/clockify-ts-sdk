@@ -1199,8 +1199,11 @@ const caller = client.workspace(workspaceId).withContext(context);
 console.log(roles, caller.can("projects.create"));
 ```
 
-If the role list is hidden, incomplete or outside the recorded role combinations,
-the SDK leaves the role unknown. The plan can still rule out an unavailable feature.
+`loadWorkspaceCaller` sets `context.role` for one known role, including `admin`, or
+`context.roles` for several grants. A recorded combination takes precedence.
+Otherwise the SDK checks each role. A grant can override a role refusal, but a
+conflict with a lock or required field leaves the answer `unknown`. A hidden,
+incomplete or unrecognized role list still allows independent plan checks.
 
 If you already know the credential role, pass it to `withSettings` for one workspace read.
 Then check an action or take a snapshot locally.
@@ -1214,7 +1217,9 @@ if (decision.status === "unknown") console.log(decision.match.blockedSettings);
 if (decision.requiredPlan) console.log(decision.requiredPlan, decision.recovery);
 ```
 
-A missing plan feature returns `restricted` with `evidence: "documented"`. Trial observations apply to Pro and to the same features on Enterprise. A region selects the endpoint. Each action ignores only settings with four-role comparison evidence. Look in `decision.match` for the observation, plan and settings behind a result.
+A missing plan feature returns `restricted` with `evidence: "documented"`. Trial observations apply to Pro and to the same features on Enterprise. A region selects the endpoint.
+
+`decision.match.ignoredSettings` lists differences that comparisons found irrelevant for the action across all four base roles or for this caller’s role alone. `decision.match.mediatedSettings` lists lock differences explained by the entry’s known lock state. A derived refusal names its `rule` and links the recorded evidence in `derivedFrom`.
 
 Missing evidence returns `unknown`. Use `withContext` for an offline context and pass entity state when an action depends on it. The [capabilities guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/capabilities.md) covers settings, roles, historical cases and the [runnable example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/capabilities.mjs).
 

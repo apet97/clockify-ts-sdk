@@ -34,8 +34,7 @@ describe.each(schedules)("the %s workspace lock", (lockSchedule, cutoff) => {
         expect(known.status).toBe(role === "member" ? "restricted" : "supported");
         expect(known.source).toContain("capabilities-fields-");
         const settings = { ...mock.workspace.workspaceSettings, lockTimeEntries: before };
-        expect(ws.can("timeEntries.create", { entity, settings }).status).toBe("unknown");
-        expect(ws.can("timeEntries.create", { entity: { ...entity, taskStatus: "DONE" } }).status).toBe("unknown");
+        expect(ws.can("timeEntries.create", { entity, settings }).status).toBe(known.status);
         const startCount = mock.requests.length;
         if (role === "member") {
             await expect(ws.work.log({ ...input, start: before })).rejects.toBeInstanceOf(IntentRefusedError);

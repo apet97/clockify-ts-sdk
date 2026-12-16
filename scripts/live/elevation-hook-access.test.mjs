@@ -13,7 +13,6 @@ const prefix = "zz-sdk-test-20261210120102003-";
 const existing = { id: "f".repeat(24), workspaceId, name: "Private Hook", webhookEvent: "NEW_PROJECT" };
 const ownerId = "b".repeat(24);
 
-// Exercise generated clients, workspace guards and evidence projection entirely in memory.
 function sandbox(mode, url = callback, rotate = false, mutate) {
     let marker;
     let n = 0;
@@ -96,6 +95,9 @@ function sandbox(mode, url = callback, rotate = false, mutate) {
                 if (mode === "wrong-recipient") return response({ ...hook, url: callback + "/unexpected" });
                 if (mode === "wrong-source") return response({ ...hook, triggerSource: [existing.id] });
                 if (mode === "missing-value") return response({ ...hook, authToken: "" });
+                if (mode === "lagging" && rows.at(-2)?.name === "webhooks.updateToken") {
+                    return response({ ...hook, authToken: "DUMMY_SIGNING_MATERIAL" });
+                }
                 return response(hook);
             case "webhooks.updateToken":
                 assert.equal(request.method, "PATCH");
@@ -284,6 +286,14 @@ test("rotation checks four owner-created registrations and records only the inde
         assert.equal(rows.filter((row) => row.case === "hook-activity").length, 16);
         clean();
     }
+});
+
+test("a read that still shows the old value is repeated without another PATCH", async () => {
+    const { run, rows, clean } = sandbox("lagging", callback, true);
+    assert.deepEqual(await run(), { supported: 1, restricted: 3, unknown: 0, mismatches: 0 });
+    assert.equal(rows.filter((r) => r.name === "webhooks.updateToken").length, 4);
+    assert.equal(rows.filter((r) => r.name === "webhooks.get").length, 13);
+    clean();
 });
 
 test("a lost read-only status response permits one repeat, without repeating any mutation", async () => {

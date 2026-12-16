@@ -340,8 +340,10 @@ The primary caller starts with a synthetic roster entry for the selected role.
 If you replace that entry through `seed.users`, it must identify an active user with
 the matching assignment. The recorded owner has both `WORKSPACE_OWN` and
 `WORKSPACE_ADMIN`. Local fixtures use `OWNER` in place of `WORKSPACE_OWN`. Only
-one active owner is allowed. Managers have one `TEAM_MANAGER` or `PROJECT_MANAGER`
-role. Members have an explicit empty roles list. A missing list leaves the role
+one active owner is allowed. An `admin` has only `WORKSPACE_ADMIN`. Managers can
+hold `TEAM_MANAGER`, `PROJECT_MANAGER` or both. Use `role: "team_manager+project_manager"`
+for the combined caller and two separate grants in the roster. Members have an
+explicit empty roles list. A missing list leaves the role
 unverified. Secondary callers also need a name. The loopback server always uses
 the primary caller.
 

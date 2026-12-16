@@ -4,8 +4,6 @@ import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
 
-// A standalone checkout before the settings sweep has permission observations
-// but no matching UTC report projection. It must still abstain in that case.
 const measured = existsSync(new URL("../../spec/evidence/cassettes/elevation/" +
     "capabilities-sweep-full-baseline-20261214001756817.json", import.meta.url));
 const project = "1".repeat(24), task = "2".repeat(24), tag = "3".repeat(24), entry = "4".repeat(24);
@@ -83,6 +81,24 @@ test("one seeded minute retains its task, timezone and filtered report groups ac
             assert.equal(Object.hasOwn(week.groupOne[0], "amount"), role === "owner");
         }
     }
+});
+
+test("an inferred admin report uses the owner's HTTP recording and honors page faults", async () => {
+    const owner = fixture("owner", true);
+    const admin = fixture("admin", true, { hourlyRate: zero, costRate: zero });
+    const expected = await request(owner, "detailed");
+    const result = await request(admin, "detailed");
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get("Last-Page"), "true");
+    assert.deepEqual(await result.json(), await expected.json());
+    const { source, httpSource } = admin.requests.at(-1);
+    assert.equal(source, "spec/evidence/capability-roles.json#/admin");
+    assert.equal(httpSource, owner.requests.at(-1).source);
+    admin.inject({ kind: "skip-page", operation: "reports.detailed", page: 1, remaining: 1 });
+    const skipped = await request(admin, "detailed");
+    assert.equal(skipped.headers.get("Last-Page"), "false");
+    assert.deepEqual((await skipped.json()).timeentries, []);
+    assert.equal((await request(admin, "detailed")).headers.get("Last-Page"), "true");
 });
 
 test("explicit zero USD controls retain the weekly child minute and omit the PROFIT detail rate", async () => {

@@ -412,6 +412,7 @@
       "readWorkspaceAccess",
       "loadWorkspaceCaller",
       "measuredRole",
+      "measuredRoles",
       "readWorkspaceRoles"
     ],
     "./capabilities": [
@@ -544,6 +545,8 @@
       "CapabilityMatch",
       "CapabilityPlan",
       "CapabilitySnapshot",
+      "CombinedRoleEvidence",
+      "DerivedRule",
       "WorkspaceRole"
     ],
     "./intents": [

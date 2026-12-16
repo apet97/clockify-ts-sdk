@@ -5,11 +5,11 @@
     "commit": "33073a41b7123125456f1452f39ba6deb1790b12"
   },
   "panel": {
-    "questions": 3351,
-    "sha256": "07e78e896bfca132dd668618a81ae821bb5d625e93d40b736a34bdf22a96632a"
+    "questions": 3443,
+    "sha256": "26f34c940808cacffb1e4b4c4c59b713e2e9226a22473ca0f071421091942ce1"
   },
   "settings": {
-    "observedActions": 139,
+    "observedActions": 159,
     "withoutCurrentEvidence": [
       "files.uploadImage",
       "sharedReports.view",
@@ -24,446 +24,426 @@
       "approvals.submitWithType",
       "approvals.updateStatus",
       "auditLogReport.search",
-      "workspaces.updateCostRate",
-      "workspaces.updateBillableRate",
-      "invoiceSettings.update",
-      "invoicePayments.create",
-      "invoicePayments.delete",
       "workspaces.addLimitedUsersWithInfo",
-      "balanceAssignment.createBalanceAssignment",
-      "balanceAssignment.updateBalanceAssignment",
-      "balanceAssignment.deleteBalanceAssignment",
-      "balances.update",
-      "timeOff.submit",
-      "timeOff.changeTimeOffRequestStatus",
-      "timeOff.withdraw",
-      "timeOff.submitForUser",
-      "userGroups.addMembers",
-      "userGroups.removeMember",
       "workspaces.addUser",
-      "workspaces.updateUserStatus",
-      "workspaceDeprecated.removeMember",
-      "workspaces.updateUserCostRate",
-      "workspaces.updateUserHourlyRate",
-      "users.giveRole",
-      "users.removeRole"
+      "workspaceDeprecated.removeMember"
     ],
-    "comparisons": 11398,
+    "comparisons": 13038,
     "counts": {
-      "relevant": 136,
-      "irrelevant": 4748,
-      "untested": 6514
+      "relevant": 151,
+      "irrelevant": 5351,
+      "untested": 7536
     },
     "paths": {
       "activeBillableHours": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "adminOnlyPages.PROJECT": {
         "relevant": 1,
-        "irrelevant": 131,
-        "untested": 7
+        "irrelevant": 146,
+        "untested": 12
       },
       "adminOnlyPages.REPORTS": {
         "relevant": 1,
-        "irrelevant": 131,
-        "untested": 7
+        "irrelevant": 146,
+        "untested": 12
       },
       "adminOnlyPages.TEAM": {
         "relevant": 3,
-        "irrelevant": 129,
-        "untested": 7
+        "irrelevant": 144,
+        "untested": 12
       },
       "approvalSettings.approvalEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "approvalSettings.approvalPeriod": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "approvalSettings.approvalRoles": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "auditLogSettings.auditEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "auditLogSettings.clientAuditing": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "auditLogSettings.expensesAuditing": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "auditLogSettings.projectAuditing": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "auditLogSettings.tagAuditing": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "auditLogSettings.timeEntryAuditing": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "automaticLock": {
-        "relevant": 0,
-        "irrelevant": 1,
-        "untested": 138
+        "relevant": 8,
+        "irrelevant": 0,
+        "untested": 151
       },
       "breakSettings.breaksEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "canManagerEditUsersTime": {
         "relevant": 4,
-        "irrelevant": 135,
-        "untested": 0
+        "irrelevant": 143,
+        "untested": 12
       },
       "canManagerLaunchKiosk": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "canSeeTimeSheet": {
         "relevant": 0,
-        "irrelevant": 132,
-        "untested": 7
+        "irrelevant": 147,
+        "untested": 12
       },
       "canSeeTracker": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "currencyFormat": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "decimalFormat": {
         "relevant": 0,
         "irrelevant": 139,
-        "untested": 0
+        "untested": 20
       },
       "defaultBillableProjects": {
         "relevant": 0,
-        "irrelevant": 127,
-        "untested": 12
+        "irrelevant": 139,
+        "untested": 20
       },
       "durationFormat": {
         "relevant": 1,
         "irrelevant": 138,
-        "untested": 0
+        "untested": 20
       },
       "entityCreationPermissions.whoCanCreateProjectsAndClients": {
         "relevant": 5,
-        "irrelevant": 69,
-        "untested": 65
+        "irrelevant": 142,
+        "untested": 12
       },
       "entityCreationPermissions.whoCanCreateTags": {
         "relevant": 1,
-        "irrelevant": 73,
-        "untested": 65
+        "irrelevant": 146,
+        "untested": 12
       },
       "entityCreationPermissions.whoCanCreateTasks": {
         "relevant": 2,
-        "irrelevant": 72,
-        "untested": 65
+        "irrelevant": 145,
+        "untested": 12
       },
       "expenseApprovalSettings.approvalEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "expenseApprovalSettings.approvalPeriod": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "expenseApprovalSettings.approvalRoles": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "expensesEnabled": {
         "relevant": 11,
         "irrelevant": 128,
-        "untested": 0
+        "untested": 20
       },
       "favoriteEntriesEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "forceDescription": {
         "relevant": 6,
         "irrelevant": 132,
-        "untested": 1
+        "untested": 21
       },
       "forceProjects": {
         "relevant": 6,
-        "irrelevant": 133,
-        "untested": 0
+        "irrelevant": 141,
+        "untested": 12
       },
       "forceTags": {
         "relevant": 6,
         "irrelevant": 132,
-        "untested": 1
+        "untested": 21
       },
       "forceTasks": {
         "relevant": 6,
         "irrelevant": 132,
-        "untested": 1
+        "untested": 21
       },
       "highResolutionScreenshots": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "invoicingEnabled": {
         "relevant": 15,
         "irrelevant": 124,
-        "untested": 0
+        "untested": 20
       },
       "isCostRateActive": {
         "relevant": 5,
         "irrelevant": 134,
-        "untested": 0
+        "untested": 20
       },
       "isProjectPublicByDefault": {
         "relevant": 0,
-        "irrelevant": 138,
-        "untested": 1
+        "irrelevant": 147,
+        "untested": 12
       },
       "kioskAuthType": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "kioskAutologinEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "kioskEnabled": {
         "relevant": 0,
         "irrelevant": 139,
-        "untested": 0
+        "untested": 20
       },
       "kioskPhotoCaptureEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "kioskProjectsAndTasksEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "locationsEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "lockTimeEntries": {
-        "relevant": 1,
+        "relevant": 8,
         "irrelevant": 0,
-        "untested": 138
+        "untested": 151
       },
       "lockTimeZone": {
         "relevant": 0,
         "irrelevant": 15,
-        "untested": 124
+        "untested": 144
       },
       "multiFactorEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "numberFormat": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "onlyAdminsCanChangeBillableStatus": {
         "relevant": 2,
         "irrelevant": 130,
-        "untested": 7
+        "untested": 27
       },
       "onlyAdminsCreateProject": {
         "relevant": 5,
-        "irrelevant": 69,
-        "untested": 65
+        "irrelevant": 142,
+        "untested": 12
       },
       "onlyAdminsCreateTag": {
         "relevant": 1,
-        "irrelevant": 73,
-        "untested": 65
+        "irrelevant": 146,
+        "untested": 12
       },
       "onlyAdminsCreateTask": {
         "relevant": 2,
-        "irrelevant": 72,
-        "untested": 65
+        "irrelevant": 145,
+        "untested": 12
       },
       "onlyAdminsSeeAllTimeEntries": {
         "relevant": 4,
         "irrelevant": 132,
-        "untested": 3
+        "untested": 23
       },
       "onlyAdminsSeeBillableRates": {
         "relevant": 4,
         "irrelevant": 126,
-        "untested": 9
+        "untested": 29
       },
       "onlyAdminsSeeDashboard": {
         "relevant": 0,
-        "irrelevant": 132,
-        "untested": 7
+        "irrelevant": 147,
+        "untested": 12
       },
       "onlyAdminsSeeProjectStatus": {
         "relevant": 0,
-        "irrelevant": 132,
-        "untested": 7
+        "irrelevant": 147,
+        "untested": 12
       },
       "onlyAdminsSeePublicProjectsEntries": {
         "relevant": 3,
         "irrelevant": 133,
-        "untested": 3
+        "untested": 23
       },
       "overtimeCalculationPeriod": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "projectFavorites": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "projectPickerSpecialFilter": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "round.minutes": {
         "relevant": 0,
-        "irrelevant": 132,
-        "untested": 7
+        "irrelevant": 139,
+        "untested": 20
       },
       "round.round": {
         "relevant": 0,
-        "irrelevant": 132,
-        "untested": 7
+        "irrelevant": 139,
+        "untested": 20
       },
       "schedulingEnabled": {
         "relevant": 11,
         "irrelevant": 127,
-        "untested": 1
+        "untested": 21
       },
       "schedulingSettings.canSeeBillableAndCostAmount": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "schedulingSettings.enabled": {
         "relevant": 11,
         "irrelevant": 127,
-        "untested": 1
+        "untested": 21
       },
       "schedulingSettings.everyoneCanSeeAllAssignments": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "schedulingSettings.whoCanCreateAssignments": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "screenshotsEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "taskBillableEnabled": {
         "relevant": 0,
-        "irrelevant": 139,
-        "untested": 0
+        "irrelevant": 147,
+        "untested": 12
       },
       "taskRateEnabled": {
         "relevant": 2,
-        "irrelevant": 137,
-        "untested": 0
+        "irrelevant": 145,
+        "untested": 12
       },
       "timeApprovalEnabled": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "timeOff.active": {
         "relevant": 11,
         "irrelevant": 126,
-        "untested": 2
+        "untested": 22
       },
       "timeOff.regularUserCanSeeOtherUsersTimeOff": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "timeRoundingInReports": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "timeTrackingMode": {
         "relevant": 5,
         "irrelevant": 69,
-        "untested": 65
+        "untested": 85
       },
       "timeViewMode": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "trackTimeDownToSecond": {
         "relevant": 1,
         "irrelevant": 138,
-        "untested": 0
+        "untested": 20
       },
       "weekStart": {
         "relevant": 0,
-        "irrelevant": 138,
-        "untested": 1
+        "irrelevant": 147,
+        "untested": 12
       },
       "whitelistedForAggregateView": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "workCapacity": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       },
       "workingDays": {
         "relevant": 0,
         "irrelevant": 0,
-        "untested": 139
+        "untested": 159
       }
     }
   },
@@ -484,6 +464,7 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-administration-20261214100000404.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-approved-20261214101854774.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-core-entries-20261214095506735.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-core8-20261216070243274.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-duplicates-20261214104246501.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entities-20261214101933105.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214103448716.json",
@@ -516,30 +497,74 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-multiple-20261214110407461.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-field-single-20261214105844549.json"
       ],
-      "requests": 7648,
-      "probes": 2236,
-      "predicted": 2229,
-      "supported": 1196,
-      "restricted": 1033,
+      "requests": 7880,
+      "probes": 2272,
+      "predicted": 2269,
+      "supported": 1215,
+      "restricted": 1054,
       "actorChecks": 0,
       "errors": 0,
       "priorRequests": 2166,
       "callerOnlyByRole": {},
       "callerOnly": 0,
       "unverifiedActorPredictions": 0,
-      "actions": 140,
-      "pairs": 560,
-      "distinct": 2404,
+      "unmeasuredActorDerived": 0,
+      "impossibleActorPredictions": 0,
+      "actions": 148,
+      "pairs": 592,
+      "distinct": 2444,
       "unverified": 0,
-      "distinctPredictionsByRole": {
-        "owner": 530,
-        "team_manager": 622,
-        "project_manager": 595,
-        "member": 588
+      "unmeasuredDerived": 28,
+      "unmeasuredDerivedByRule": {
+        "disabled-module": 28,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
       },
-      "distinctPredictions": 2335,
+      "unmeasuredDerivedRuleA": 28,
+      "unmeasuredDerivedRuleB": 0,
+      "impossiblePredictions": 0,
+      "laterActions": [
+        "balanceAssignment.createBalanceAssignment",
+        "balanceAssignment.deleteBalanceAssignment",
+        "balanceAssignment.updateBalanceAssignment",
+        "balances.update",
+        "invoicePayments.create",
+        "invoicePayments.delete",
+        "invoiceSettings.update",
+        "timeOff.changeTimeOffRequestStatus",
+        "timeOff.submit",
+        "timeOff.submitForUser",
+        "timeOff.withdraw",
+        "userGroups.addMembers",
+        "userGroups.removeMember",
+        "users.giveRole",
+        "users.removeRole",
+        "workspaces.updateBillableRate",
+        "workspaces.updateCostRate",
+        "workspaces.updateUserCostRate",
+        "workspaces.updateUserHourlyRate",
+        "workspaces.updateUserStatus"
+      ],
+      "distinctPredictionsByRole": {
+        "owner": 542,
+        "team_manager": 635,
+        "project_manager": 608,
+        "member": 598
+      },
+      "distinctPredictions": 2383,
+      "distinctObserved": 2251,
+      "distinctDerived": 8,
+      "distinctDerivedByRule": {
+        "disabled-module": 8,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "distinctDerivedRuleA": 8,
+      "distinctDerivedRuleB": 0,
       "distinctDocumented": 4,
-      "distinctInferred": 152
+      "distinctInferred": 120
     },
     {
       "label": "b",
@@ -557,6 +582,7 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-administration-20261214112619501.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-approved-20261214114150500.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-core-entries-20261214112022194.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-core8-20261216070653246.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-duplicates-20261214121256835.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214115016695.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entries-20261214120223081.json",
@@ -588,12 +614,12 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-field-txt-20261214121452634.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-fields-20261214112900750.json"
       ],
-      "requests": 7712,
-      "probes": 2264,
-      "predicted": 2048,
-      "supported": 1074,
-      "restricted": 974,
-      "actorChecks": 1075,
+      "requests": 7943,
+      "probes": 2300,
+      "predicted": 2189,
+      "supported": 1169,
+      "restricted": 1020,
+      "actorChecks": 1099,
       "errors": 0,
       "priorRequests": 1500,
       "callerOnlyByRole": {
@@ -602,19 +628,63 @@
       },
       "callerOnly": 0,
       "unverifiedActorPredictions": 0,
-      "actions": 140,
-      "pairs": 560,
-      "distinct": 2432,
+      "unmeasuredActorDerived": 0,
+      "impossibleActorPredictions": 0,
+      "actions": 148,
+      "pairs": 592,
+      "distinct": 2468,
       "unverified": 0,
-      "distinctPredictionsByRole": {
-        "owner": 489,
-        "team_manager": 555,
-        "project_manager": 562,
-        "member": 542
+      "unmeasuredDerived": 0,
+      "unmeasuredDerivedByRule": {
+        "disabled-module": 0,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
       },
-      "distinctPredictions": 2148,
+      "unmeasuredDerivedRuleA": 0,
+      "unmeasuredDerivedRuleB": 0,
+      "impossiblePredictions": 0,
+      "laterActions": [
+        "balanceAssignment.createBalanceAssignment",
+        "balanceAssignment.deleteBalanceAssignment",
+        "balanceAssignment.updateBalanceAssignment",
+        "balances.update",
+        "invoicePayments.create",
+        "invoicePayments.delete",
+        "invoiceSettings.update",
+        "timeOff.changeTimeOffRequestStatus",
+        "timeOff.submit",
+        "timeOff.submitForUser",
+        "timeOff.withdraw",
+        "userGroups.addMembers",
+        "userGroups.removeMember",
+        "users.giveRole",
+        "users.removeRole",
+        "workspaces.updateBillableRate",
+        "workspaces.updateCostRate",
+        "workspaces.updateUserCostRate",
+        "workspaces.updateUserHourlyRate",
+        "workspaces.updateUserStatus"
+      ],
+      "distinctPredictionsByRole": {
+        "owner": 554,
+        "team_manager": 568,
+        "project_manager": 573,
+        "member": 598
+      },
+      "distinctPredictions": 2293,
+      "distinctObserved": 2161,
+      "distinctDerived": 0,
+      "distinctDerivedByRule": {
+        "disabled-module": 0,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "distinctDerivedRuleA": 0,
+      "distinctDerivedRuleB": 0,
       "distinctDocumented": 4,
-      "distinctInferred": 151
+      "distinctInferred": 128
     },
     {
       "label": "c",
@@ -633,6 +703,7 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130349154.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-approved-20261214132032650.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-core-entries-20261214125323375.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-core8-fields-20261216071335333.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-duplicates-20261214140429695.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entities-20261214132740174.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214134131614.json",
@@ -666,34 +737,78 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214133204774.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-reports-20261214132048580.json"
       ],
-      "requests": 7792,
-      "probes": 2234,
-      "predicted": 1888,
-      "supported": 953,
-      "restricted": 935,
-      "actorChecks": 1533,
+      "requests": 8095,
+      "probes": 2286,
+      "predicted": 2171,
+      "supported": 1145,
+      "restricted": 1026,
+      "actorChecks": 1674,
       "errors": 0,
       "priorRequests": 1906,
       "callerOnlyByRole": {
-        "team_manager": 70,
-        "project_manager": 65,
+        "team_manager": 9,
+        "project_manager": 3,
         "member": 0
       },
-      "callerOnly": 135,
+      "callerOnly": 12,
       "unverifiedActorPredictions": 0,
-      "actions": 140,
-      "pairs": 560,
-      "distinct": 2403,
+      "unmeasuredActorDerived": 14,
+      "impossibleActorPredictions": 0,
+      "actions": 148,
+      "pairs": 592,
+      "distinct": 2451,
       "unverified": 0,
-      "distinctPredictionsByRole": {
-        "owner": 396,
-        "team_manager": 495,
-        "project_manager": 486,
-        "member": 491
+      "unmeasuredDerived": 28,
+      "unmeasuredDerivedByRule": {
+        "disabled-module": 28,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
       },
-      "distinctPredictions": 1868,
+      "unmeasuredDerivedRuleA": 28,
+      "unmeasuredDerivedRuleB": 0,
+      "impossiblePredictions": 0,
+      "laterActions": [
+        "balanceAssignment.createBalanceAssignment",
+        "balanceAssignment.deleteBalanceAssignment",
+        "balanceAssignment.updateBalanceAssignment",
+        "balances.update",
+        "invoicePayments.create",
+        "invoicePayments.delete",
+        "invoiceSettings.update",
+        "timeOff.changeTimeOffRequestStatus",
+        "timeOff.submit",
+        "timeOff.submitForUser",
+        "timeOff.withdraw",
+        "userGroups.addMembers",
+        "userGroups.removeMember",
+        "users.giveRole",
+        "users.removeRole",
+        "workspaces.updateBillableRate",
+        "workspaces.updateCostRate",
+        "workspaces.updateUserCostRate",
+        "workspaces.updateUserHourlyRate",
+        "workspaces.updateUserStatus"
+      ],
+      "distinctPredictionsByRole": {
+        "owner": 540,
+        "team_manager": 569,
+        "project_manager": 561,
+        "member": 596
+      },
+      "distinctPredictions": 2266,
+      "distinctObserved": 2124,
+      "distinctDerived": 8,
+      "distinctDerivedByRule": {
+        "disabled-module": 8,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "distinctDerivedRuleA": 8,
+      "distinctDerivedRuleB": 0,
       "distinctDocumented": 4,
-      "distinctInferred": 274
+      "distinctInferred": 130
     },
     {
       "label": "d",
@@ -712,6 +827,7 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-administration-20261214150118575.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-approved-20261214152450995.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-core-entries-20261214144717007.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-core8-fields-20261216071644586.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-duplicates-20261214164842302.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154940879.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entries-20261214160520410.json",
@@ -745,34 +861,78 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214152506735.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214153146046.json"
       ],
-      "requests": 8187,
-      "probes": 2208,
-      "predicted": 1814,
-      "supported": 931,
-      "restricted": 883,
-      "actorChecks": 1455,
+      "requests": 8491,
+      "probes": 2260,
+      "predicted": 2149,
+      "supported": 1138,
+      "restricted": 1011,
+      "actorChecks": 1658,
       "errors": 0,
       "priorRequests": 2158,
       "callerOnlyByRole": {
-        "team_manager": 73,
+        "team_manager": 12,
         "project_manager": 0,
         "member": 0
       },
-      "callerOnly": 73,
+      "callerOnly": 12,
       "unverifiedActorPredictions": 0,
-      "actions": 140,
-      "pairs": 560,
-      "distinct": 2367,
+      "unmeasuredActorDerived": 26,
+      "impossibleActorPredictions": 0,
+      "actions": 148,
+      "pairs": 592,
+      "distinct": 2419,
       "unverified": 0,
-      "distinctPredictionsByRole": {
-        "owner": 389,
-        "team_manager": 486,
-        "project_manager": 479,
-        "member": 484
+      "unmeasuredDerived": 40,
+      "unmeasuredDerivedByRule": {
+        "disabled-module": 28,
+        "refused-role": 12,
+        "required-field": 0,
+        "entry-policy": 0
       },
-      "distinctPredictions": 1838,
+      "unmeasuredDerivedRuleA": 28,
+      "unmeasuredDerivedRuleB": 12,
+      "impossiblePredictions": 0,
+      "laterActions": [
+        "balanceAssignment.createBalanceAssignment",
+        "balanceAssignment.deleteBalanceAssignment",
+        "balanceAssignment.updateBalanceAssignment",
+        "balances.update",
+        "invoicePayments.create",
+        "invoicePayments.delete",
+        "invoiceSettings.update",
+        "timeOff.changeTimeOffRequestStatus",
+        "timeOff.submit",
+        "timeOff.submitForUser",
+        "timeOff.withdraw",
+        "userGroups.addMembers",
+        "userGroups.removeMember",
+        "users.giveRole",
+        "users.removeRole",
+        "workspaces.updateBillableRate",
+        "workspaces.updateCostRate",
+        "workspaces.updateUserCostRate",
+        "workspaces.updateUserHourlyRate",
+        "workspaces.updateUserStatus"
+      ],
+      "distinctPredictionsByRole": {
+        "owner": 533,
+        "team_manager": 560,
+        "project_manager": 552,
+        "member": 589
+      },
+      "distinctPredictions": 2234,
+      "distinctObserved": 2095,
+      "distinctDerived": 8,
+      "distinctDerivedByRule": {
+        "disabled-module": 8,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "distinctDerivedRuleA": 8,
+      "distinctDerivedRuleB": 0,
       "distinctDocumented": 4,
-      "distinctInferred": 271
+      "distinctInferred": 127
     },
     {
       "label": "e",
@@ -790,6 +950,7 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-administration-20261214171627543.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-approved-20261214173214008.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-core-entries-20261214170854186.json",
+        "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-core8-20261216071030637.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-duplicates-20261214175028071.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-entities-20261214173749360.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-entries-20261214174225929.json",
@@ -816,30 +977,263 @@
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-field-number-20261214180339238.json",
         "spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173229407.json"
       ],
-      "requests": 8183,
-      "probes": 2236,
-      "predicted": 2020,
-      "supported": 1057,
-      "restricted": 963,
+      "requests": 8416,
+      "probes": 2272,
+      "predicted": 2161,
+      "supported": 1152,
+      "restricted": 1009,
       "actorChecks": 0,
       "errors": 0,
       "priorRequests": 426,
       "callerOnlyByRole": {},
       "callerOnly": 0,
       "unverifiedActorPredictions": 0,
-      "actions": 140,
-      "pairs": 560,
-      "distinct": 2404,
+      "unmeasuredActorDerived": 0,
+      "impossibleActorPredictions": 0,
+      "actions": 148,
+      "pairs": 592,
+      "distinct": 2444,
       "unverified": 0,
-      "distinctPredictionsByRole": {
-        "owner": 475,
-        "team_manager": 555,
-        "project_manager": 548,
-        "member": 542
+      "unmeasuredDerived": 28,
+      "unmeasuredDerivedByRule": {
+        "disabled-module": 28,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
       },
-      "distinctPredictions": 2120,
+      "unmeasuredDerivedRuleA": 28,
+      "unmeasuredDerivedRuleB": 0,
+      "impossiblePredictions": 0,
+      "laterActions": [
+        "balanceAssignment.createBalanceAssignment",
+        "balanceAssignment.deleteBalanceAssignment",
+        "balanceAssignment.updateBalanceAssignment",
+        "balances.update",
+        "invoicePayments.create",
+        "invoicePayments.delete",
+        "invoiceSettings.update",
+        "timeOff.changeTimeOffRequestStatus",
+        "timeOff.submit",
+        "timeOff.submitForUser",
+        "timeOff.withdraw",
+        "userGroups.addMembers",
+        "userGroups.removeMember",
+        "users.giveRole",
+        "users.removeRole",
+        "workspaces.updateBillableRate",
+        "workspaces.updateCostRate",
+        "workspaces.updateUserCostRate",
+        "workspaces.updateUserHourlyRate",
+        "workspaces.updateUserStatus"
+      ],
+      "distinctPredictionsByRole": {
+        "owner": 542,
+        "team_manager": 568,
+        "project_manager": 561,
+        "member": 598
+      },
+      "distinctPredictions": 2269,
+      "distinctObserved": 2133,
+      "distinctDerived": 8,
+      "distinctDerivedByRule": {
+        "disabled-module": 8,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "distinctDerivedRuleA": 8,
+      "distinctDerivedRuleB": 0,
       "distinctDocumented": 4,
-      "distinctInferred": 179
+      "distinctInferred": 124
+    }
+  ],
+  "actorValidation": [
+    {
+      "actor": "admin",
+      "label": "reference",
+      "source": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-reference-20261215230322364.json",
+      "distance": 0,
+      "requests": 1049,
+      "probes": 244,
+      "errors": 0,
+      "observed": 0,
+      "derived": 0,
+      "documented": 0,
+      "inferred": 207,
+      "unknown": 37,
+      "derivedRuleA": 0,
+      "derivedRuleB": 0,
+      "derivedByRule": {
+        "disabled-module": 0,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "unverified": 0,
+      "unverifiedActorPredictions": 0,
+      "predicted": 207,
+      "ownerPairs": 244,
+      "ownerDifferences": 0
+    },
+    {
+      "actor": "admin",
+      "label": "heldout-a",
+      "source": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-a-20261215231929980.json",
+      "distance": 3,
+      "requests": 1049,
+      "probes": 244,
+      "errors": 0,
+      "observed": 0,
+      "derived": 2,
+      "documented": 0,
+      "inferred": 207,
+      "unknown": 35,
+      "derivedRuleA": 2,
+      "derivedRuleB": 0,
+      "derivedByRule": {
+        "disabled-module": 2,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "unverified": 0,
+      "unverifiedActorPredictions": 0,
+      "predicted": 209,
+      "ownerPairs": 244,
+      "ownerDifferences": 0
+    },
+    {
+      "actor": "admin",
+      "label": "heldout-b",
+      "source": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-b-20261215233045451.json",
+      "distance": 4,
+      "requests": 1049,
+      "probes": 244,
+      "errors": 0,
+      "observed": 0,
+      "derived": 0,
+      "documented": 0,
+      "inferred": 207,
+      "unknown": 37,
+      "derivedRuleA": 0,
+      "derivedRuleB": 0,
+      "derivedByRule": {
+        "disabled-module": 0,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "unverified": 0,
+      "unverifiedActorPredictions": 0,
+      "predicted": 207,
+      "ownerPairs": 244,
+      "ownerDifferences": 0
+    },
+    {
+      "actor": "admin",
+      "label": "heldout-c",
+      "source": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-c-20261215234134238.json",
+      "distance": 4,
+      "requests": 1049,
+      "probes": 244,
+      "errors": 0,
+      "observed": 0,
+      "derived": 2,
+      "documented": 0,
+      "inferred": 207,
+      "unknown": 35,
+      "derivedRuleA": 2,
+      "derivedRuleB": 0,
+      "derivedByRule": {
+        "disabled-module": 2,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "unverified": 0,
+      "unverifiedActorPredictions": 0,
+      "predicted": 209,
+      "ownerPairs": 244,
+      "ownerDifferences": 0
+    },
+    {
+      "actor": "admin",
+      "label": "heldout-d",
+      "source": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-d-20261216000350637.json",
+      "distance": 4,
+      "requests": 1049,
+      "probes": 244,
+      "errors": 0,
+      "observed": 0,
+      "derived": 2,
+      "documented": 0,
+      "inferred": 207,
+      "unknown": 35,
+      "derivedRuleA": 2,
+      "derivedRuleB": 0,
+      "derivedByRule": {
+        "disabled-module": 2,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "unverified": 0,
+      "unverifiedActorPredictions": 0,
+      "predicted": 209,
+      "ownerPairs": 244,
+      "ownerDifferences": 0
+    },
+    {
+      "actor": "admin",
+      "label": "heldout-e",
+      "source": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-e-20261216001645965.json",
+      "distance": 4,
+      "requests": 1049,
+      "probes": 244,
+      "errors": 0,
+      "observed": 0,
+      "derived": 2,
+      "documented": 0,
+      "inferred": 207,
+      "unknown": 35,
+      "derivedRuleA": 2,
+      "derivedRuleB": 0,
+      "derivedByRule": {
+        "disabled-module": 2,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "unverified": 0,
+      "unverifiedActorPredictions": 0,
+      "predicted": 209,
+      "ownerPairs": 244,
+      "ownerDifferences": 0
+    },
+    {
+      "actor": "project_manager+team_manager",
+      "label": "heldout-a",
+      "source": "spec/evidence/cassettes/elevation/capabilities-validation-sweep-team-manager-project-manager-heldout-a-20261216004308698.json",
+      "distance": 3,
+      "requests": 1086,
+      "probes": 244,
+      "errors": 0,
+      "observed": 242,
+      "derived": 0,
+      "documented": 0,
+      "inferred": 2,
+      "unknown": 0,
+      "derivedRuleA": 0,
+      "derivedRuleB": 0,
+      "derivedByRule": {
+        "disabled-module": 0,
+        "refused-role": 0,
+        "required-field": 0,
+        "entry-policy": 0
+      },
+      "unverified": 0,
+      "unverifiedActorPredictions": 0,
+      "predicted": 244
     }
   ],
   "coverage": {
@@ -851,445 +1245,1093 @@
           "region": "global",
           "plan": "TRIAL",
           "before": 2520,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "global",
           "plan": "PRO",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "global",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "euc1",
           "plan": "TRIAL",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "euc1",
           "plan": "PRO",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "euc1",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "use2",
           "plan": "TRIAL",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "use2",
           "plan": "PRO",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "use2",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "euw2",
           "plan": "TRIAL",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "euw2",
           "plan": "PRO",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "euw2",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "apse2",
           "plan": "TRIAL",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "apse2",
           "plan": "PRO",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "apse2",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "developer",
           "plan": "TRIAL",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "developer",
           "plan": "PRO",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         },
         {
           "region": "developer",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 2520,
+          "observed": 2520,
+          "derived": 0,
           "documented": 0,
-          "inferred": 0
+          "inferred": 0,
+          "unknown": 0,
+          "derivedRuleA": 0,
+          "derivedRuleB": 0,
+          "derivedByRule": {
+            "disabled-module": 0,
+            "refused-role": 0,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 0,
+          "addressableUnknown": 0
         }
       ]
     },
     "recorded": {
-      "profiles": 75,
-      "total": 251325,
+      "profiles": 79,
+      "total": 271997,
       "rows": [
         {
           "region": "global",
           "plan": "TRIAL",
-          "before": 17873,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "before": 19742,
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "global",
           "plan": "PRO",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "global",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 144377,
+          "observed": 142000,
+          "derived": 17009,
           "documented": 0,
-          "inferred": 12480
+          "inferred": 9688,
+          "unknown": 103300,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93822
         },
         {
           "region": "euc1",
           "plan": "TRIAL",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "euc1",
           "plan": "PRO",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "euc1",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 144377,
+          "observed": 142000,
+          "derived": 17009,
           "documented": 0,
-          "inferred": 12480
+          "inferred": 9688,
+          "unknown": 103300,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93822
         },
         {
           "region": "use2",
           "plan": "TRIAL",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "use2",
           "plan": "PRO",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "use2",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 144377,
+          "observed": 142000,
+          "derived": 17009,
           "documented": 0,
-          "inferred": 12480
+          "inferred": 9688,
+          "unknown": 103300,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93822
         },
         {
           "region": "euw2",
           "plan": "TRIAL",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "euw2",
           "plan": "PRO",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "euw2",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 144377,
+          "observed": 142000,
+          "derived": 17009,
           "documented": 0,
-          "inferred": 12480
+          "inferred": 9688,
+          "unknown": 103300,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93822
         },
         {
           "region": "apse2",
           "plan": "TRIAL",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "apse2",
           "plan": "PRO",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "apse2",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 144377,
+          "observed": 142000,
+          "derived": 17009,
           "documented": 0,
-          "inferred": 12480
+          "inferred": 9688,
+          "unknown": 103300,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93822
         },
         {
           "region": "developer",
           "plan": "TRIAL",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "developer",
           "plan": "PRO",
           "before": 0,
-          "after": 144677,
-          "documented": 300,
-          "inferred": 12480
+          "observed": 142000,
+          "derived": 17009,
+          "documented": 316,
+          "inferred": 9688,
+          "unknown": 102984,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93506
         },
         {
           "region": "developer",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 144377,
+          "observed": 142000,
+          "derived": 17009,
           "documented": 0,
-          "inferred": 12480
+          "inferred": 9688,
+          "unknown": 103300,
+          "derivedRuleA": 297,
+          "derivedRuleB": 10876,
+          "derivedByRule": {
+            "disabled-module": 297,
+            "refused-role": 10876,
+            "required-field": 5836,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 9478,
+          "addressableUnknown": 93822
         }
       ]
     },
     "heldOut": {
       "profiles": 5,
-      "total": 16755,
+      "total": 17215,
       "rows": [
         {
           "region": "global",
           "plan": "TRIAL",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "global",
           "plan": "PRO",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "global",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 10289,
+          "observed": 10764,
+          "derived": 156,
           "documented": 0,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5666,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4866
         },
         {
           "region": "euc1",
           "plan": "TRIAL",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "euc1",
           "plan": "PRO",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "euc1",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 10289,
+          "observed": 10764,
+          "derived": 156,
           "documented": 0,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5666,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4866
         },
         {
           "region": "use2",
           "plan": "TRIAL",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "use2",
           "plan": "PRO",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "use2",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 10289,
+          "observed": 10764,
+          "derived": 156,
           "documented": 0,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5666,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4866
         },
         {
           "region": "euw2",
           "plan": "TRIAL",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "euw2",
           "plan": "PRO",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "euw2",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 10289,
+          "observed": 10764,
+          "derived": 156,
           "documented": 0,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5666,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4866
         },
         {
           "region": "apse2",
           "plan": "TRIAL",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "apse2",
           "plan": "PRO",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "apse2",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 10289,
+          "observed": 10764,
+          "derived": 156,
           "documented": 0,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5666,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4866
         },
         {
           "region": "developer",
           "plan": "TRIAL",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "developer",
           "plan": "PRO",
           "before": 0,
-          "after": 10309,
+          "observed": 10764,
+          "derived": 156,
           "documented": 20,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5646,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4846
         },
         {
           "region": "developer",
           "plan": "ENTERPRISE",
           "before": 0,
-          "after": 10289,
+          "observed": 10764,
+          "derived": 156,
           "documented": 0,
-          "inferred": 1027
+          "inferred": 629,
+          "unknown": 5666,
+          "derivedRuleA": 144,
+          "derivedRuleB": 12,
+          "derivedByRule": {
+            "disabled-module": 144,
+            "refused-role": 12,
+            "required-field": 0,
+            "entry-policy": 0
+          },
+          "inapplicableUnknown": 800,
+          "addressableUnknown": 4866
         }
       ]
     }

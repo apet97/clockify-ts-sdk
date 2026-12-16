@@ -1,5 +1,3 @@
-// Supplemental entity controls run in a held-out sweep or a pinned reference section.
-// Ordinary projects, named entities and entry field controls run in probeCore.
 import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 
@@ -18,7 +16,7 @@ const ok = (row) => row.status >= 200 && row.status < 300;
 const label = (role) => role.replace("_", "-");
 const opId = (action) => operations().get(action).operationId;
 const statusValues = ["ACTIVE", "DONE"];
-const projectState = (role, visibility, archived) => ({
+export const projectState = (role, visibility, archived) => ({
     visibility, archived, managed: role === "owner", ...(visibility === "private" && { projectMember: role === "owner" }),
 });
 const entryState = (role, visibility, archived, status) => ({
@@ -27,10 +25,6 @@ const entryState = (role, visibility, archived, status) => ({
     ...(status && { task: true, taskStatus: status }),
 });
 
-// A generic validation error is inconclusive. For deletes, demand the same
-// actor on the same client or project, or a DONE sibling on the same project.
-// For entry combinations compare both the actor's active public control and
-// the owner's success with the exact target project and task in this sweep.
 export function confirmedEntityRefusal(action, row, rows) {
     if (row.case !== "probe" || row.status !== 400 || row.code !== 501 || !row.settings || !row.entity ||
         !roleNames.includes(row.role) || !row.request?.path || operations().get(action)?.operationId !== row.operationId) return false;
@@ -96,9 +90,6 @@ function panel(ctx, lookup) {
         return value.id;
     }
     const prior = [...run.rows.entries()].filter(([, r]) => r.case === "probe" && r.settings === profile);
-    // The primary has the creation control. An entity supplement may have
-    // no POST by this manager, so carry its confirmed grant into both the
-    // selection and the receipt without adding anything to the wire body.
     function facts(role, action, entity) {
         const flag = linkedCreation[action];
         if (role !== "team_manager" || !flag || settings[flag] !== true) return entity;
@@ -141,10 +132,7 @@ function panel(ctx, lookup) {
     return { ...ctx, settings, claim, needed, attempt, reference, owner: clients.owner.workspace(workspaceId) };
 }
 
-// Only fresh projects are eligible, even if a matching name already exists.
-// Never add users. Read back the membership, visibility and task state after
-// archival and before disposal. A changed target stops the run.
-async function withProject(ctx, suffix, visibility, archived, statuses, execute) {
+export async function withProject(ctx, suffix, visibility, archived, statuses, execute) {
     const { prefix, workspaceId, owner, claim, ids, mark } = ctx;
     const name = prefix + "panel-" + suffix;
     const isPublic = visibility === "public";
@@ -162,9 +150,6 @@ async function withProject(ctx, suffix, visibility, archived, statuses, execute)
         return project;
     }
     const read = async () => verify(await owner.projects.get(ref));
-    // A successful create can precede the first readable copy. Only retry
-    // this owner setup GET on the same returned ID. Never retry an actor
-    // probe, a write, or a successful read with conflicting project facts.
     async function firstRead() {
         for (const delay of [500, 1500, 3000]) {
             try {
@@ -322,8 +307,6 @@ async function projectActions(ctx, role, visibility, archived) {
     });
 }
 
-// The owner and the acting role use the very same link, one entry at a
-// time. The public positive control changes only the project and task state.
 async function entryActions(ctx) {
     const { needed, attempt, ids, settings, workspaceId, claim, mark, owner, last } = ctx;
     const action = "timeEntries.create";
@@ -335,8 +318,6 @@ async function entryActions(ctx) {
     }
     for (const role of roleNames) for (const visibility of ["public", "private"]) {
         for (const archived of [false, true]) for (const taskStatus of [undefined, ...statusValues]) {
-            // Ask about the request we will send. Every fixture below has a
-            // description and no tags. Scoring verifies the actual wire body.
             const entity = entryState(role, visibility, archived, taskStatus);
             if (settings.forceDescription === true) entity.description = true;
             if (settings.forceTags === true) entity.tag = false;
@@ -395,8 +376,6 @@ async function named(ctx, role, resource) {
             throw new Error("changed_named_entity");
         }
     }
-    // A fresh client can still be missing when the owner tries to
-    // archive it. Wait for the exact GET, without repeating a role probe.
     async function activeClient() {
         for (const delay of [0, 750, 2000, 5000]) {
             if (delay) await wait(delay);
@@ -434,8 +413,6 @@ async function named(ctx, role, resource) {
             else confirm(result, body.name ?? name);
         }
     } finally {
-        // A lost PUT has an unknown outcome. Keep the receipt for a
-        // verified inventory instead of sending the archive twice.
         if (!deleted && !archiving) {
             mark("entity-cleanup");
             if (!closed && resource === "clients") {

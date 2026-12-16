@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { tsImport } from "tsx/esm/api";
 
+import { roles } from "../generate-capabilities.mjs";
 import { buildBehaviorReference } from "./behavior-reference.mjs";
 
 const read = (file) => readFileSync(new URL("../../" + file, import.meta.url), "utf8");
@@ -18,8 +19,6 @@ const permitted = new Set(ledger.elevation.runs.filter((run) =>
     .map((run) => run.cassette));
 permitted.add(matrix);
 
-// Follow the public line link independently of the row number. Decode just the
-// object at the highlighted line and compare it with the indexed recording.
 const files = new Map();
 function follow(url, operation, source) {
     assert.ok(url.startsWith(base), url);
@@ -146,7 +145,7 @@ test("audit denials link each trial credential to its own response without claim
     const [file, line] = url.slice(base.length).split("#L");
     assert.equal(file, "spec/evidence/capability-plans.json");
     assert.match(read(file).split("\n")[line - 1], /clockify\.me\/help\/administration\/audit-log/);
-    assert.deepEqual(new Set(responses.map(item => item.role)), new Set(sdk.CAPABILITY_ROLES));
+    assert.deepEqual(new Set(responses.map(item => item.role)), new Set(roles));
     for (const { role, plan, http, source } of responses) {
         const row = follow(source.url, audit, source);
         assert.deepEqual([role, plan, http], [row.role, "TRIAL", 401]);
@@ -166,7 +165,7 @@ test("bulk tag refusals point to the single-entry update that accepts tags", () 
     assert.equal(row.status, 400);
     assert.ok(Array.isArray(row.request.body) && row.request.body.every(entry => !("tagIds" in entry)));
     assert.deepEqual(new Set(bulk.cases.filter(item => item.reason === note.text).map(item => item.role)),
-        new Set(sdk.CAPABILITY_ROLES));
+        new Set(roles));
     const single = lookup("timeEntries.update");
     const tagged = single.cases.find(item => item.status === "supported" && item.entity.tag && settings[item.settingsId].forceTags);
     assert.ok(follow(tagged.source.url, single).request.body.tagIds.length);
@@ -265,11 +264,14 @@ test("settings links open both sides of real role comparisons and distinguish sa
         for (const name of [...relevant, ...irrelevant]) {
             const cases = pairs[name];
             if (irrelevant.includes(name)) {
-                assert.deepEqual(new Set(cases.map(item => item.role)), new Set(sdk.CAPABILITY_ROLES));
+                assert.deepEqual(new Set(cases.map(item => item.role)), new Set(roles));
             }
-            for (const { role, observations } of cases) {
+            for (const { role, control, observations } of cases) {
                 assert.equal(observations.length, 2);
-                assert.notDeepEqual(observations[0].value, observations[1].value);
+                if (control === "cutoff") {
+                    assert.deepEqual(observations[0].value, observations[1].value);
+                    assert.deepEqual(observations.map(item => item.locked), [true, false]);
+                } else assert.notDeepEqual(observations[0].value, observations[1].value);
                 for (const { source, http, value } of observations) {
                     const row = follow(source.url, op, source);
                     assert.equal(row.role, role);

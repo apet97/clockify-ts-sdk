@@ -35,7 +35,6 @@ test("two local callers share records and time, with separate roles, settings an
     assert.equal(stale.headers.get("X-Clockify-Emulator"), "unknown");
     const updated = await edited.fetch(route);
     if (!modern) {
-        // The compact model has no workspace GET at forceDescription:true.
         assert.equal(updated.status, 501);
         assert.equal((await updated.json()).code, "emulator_unknown");
     } else {
@@ -76,7 +75,7 @@ test("only a known active assignment can drive a second caller, even when the ro
     assert.throws(() => e.asUser("absent", opts), /active/);
     assert.throws(() => e.asUser(id, {}), /settings/);
     const member = e.asUser(id, opts);
-    user.roles = [{ role: "TEAM_MANAGER" }, { role: "PROJECT_MANAGER" }];
+    user.roles = [{ role: "WORKSPACE_ADMIN" }, { role: "PROJECT_MANAGER" }];
     assert.throws(() => e.asUser(id, opts), /active/);
     assert.equal((await member.fetch(url(e) + "/time-entries", { method: "POST", body })).status, 501);
     assert.equal(e.state.entries.some(r => r.description === "Review"), false);

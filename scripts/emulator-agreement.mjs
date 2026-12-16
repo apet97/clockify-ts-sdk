@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// Offline only. Read one recording at a time. The checked-in report retains
-// counts and row pointers, never request or response bodies.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { registeredCapabilities } from "./generate-capabilities.mjs";
 import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, totalVisibilityTrial, visibilityTrial } from "./emulator-agreement-timing.mjs";
 
@@ -36,8 +35,6 @@ function requireThat(condition, message) {
     if (!condition) throw new BenchmarkError(message);
 }
 
-// Both a model that includes a validation file and a single result that cites
-// an undeclared source are rejected. A matching status cannot override this.
 export function checkProvenance(records, evidence, policyFiles = [], settingSources = []) {
     for (const source of settingSources) {
         const recording = records.get(source);
@@ -59,20 +56,43 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
             ["historical", "training"].includes(partition(recording)), "unregistered, changed or held-out emulator source");
         allowed.set(file, recording.calls);
     }
-    return (prediction) => {
+    const cite = (citation) => {
+        const [file, reference, extra] = (citation ?? "").split("#");
+        const row = /^rows\/(\d+)$/.exec(reference);
+        const observed = extra === undefined && allowed.has(file) && (file === matrix
+            ? /^[a-z]+\/[a-z_]+\/[a-z_.]+$/.test(reference)
+            : row && Number(row[1]) < allowed.get(file));
+        const policy = extra === undefined && policyFiles.includes(file) &&
+            (/^\/(actions|rules|creation|sources)\/[\w.]+$/.test(reference) || /^\/admin(\/(exceptions|recordedExceptions)\/\d+)?$/.test(reference));
+        return { file, row, observed, policy };
+    };
+    let refusals;
+    const proves = ({ rule, derivedFrom }, action, role) => {
+        if (!action || !role || !derivedFrom.every(anchor => cite(anchor).observed)) return false;
+        refusals ??= Map.groupBy(registeredCapabilities().derived.rules, item => item.action);
+        const roles = role.split("+");
+        const matching = (refusals.get(action) ?? []).filter(item => item.rule === rule &&
+            (roles.includes(item.role) || (item.role === "owner" && roles.includes("admin"))) &&
+            item.derivedFrom.every(anchor => derivedFrom.includes(anchor)));
+        return derivedFrom.every(anchor => matching.some(item => item.derivedFrom.includes(anchor)));
+    };
+    return (prediction, action = prediction?.action, role = prediction?.role) => {
         if (!prediction) return;
-        const { status, http, code, source, entryReceiptSource } = prediction;
+        const { status, http, code, source, httpSource, entryReceiptSource } = prediction;
         const measured = Number.isInteger(http) && http >= 100 && http < 600;
         requireThat((measured || http === null) && ((measured && Number.isSafeInteger(code)) || code === null) &&
             (status !== "unknown" || (!measured && code === null)), "invalid emulator prediction");
-        if (!source && status === "unknown" && entryReceiptSource === undefined) return;
-        const [file, reference, extra] = (source ?? "").split("#");
-        const row = /^rows\/(\d+)$/.exec(reference);
-        const observed = allowed.has(file) && (file === matrix
-            ? /^[a-z]+\/[a-z_]+\/[a-z_.]+$/.test(reference)
-            : row && Number(row[1]) < allowed.get(file));
-        const policy = policyFiles.includes(file) && /^\/(actions|rules|creation|sources)\/[\w.]+$/.test(reference);
-        requireThat(extra === undefined && (observed || policy), "prediction cites a missing, invalid or withheld source");
+        if (prediction.evidence === "derived") {
+            const { derivedFrom } = prediction;
+            requireThat(status === "restricted" && !measured && Array.isArray(derivedFrom) &&
+                source && source === derivedFrom[0] && proves(prediction, action, role),
+                "derived refusal needs a rule and observed training rows without an HTTP prediction");
+        }
+        if (!source && status === "unknown" && entryReceiptSource === undefined && httpSource === undefined) return;
+        const { file, row, observed, policy } = cite(source);
+        requireThat(observed || policy, "prediction cites a missing, invalid or withheld source");
+        requireThat(httpSource === undefined ? observed || http === null : policy && measured && cite(httpSource).observed,
+            "HTTP prediction needs an observed training reply");
         if (entryReceiptSource !== undefined) {
             const prior = /^([^#]+)#rows\/(\d+)$/.exec(entryReceiptSource);
             requireThat(http === 204 && observed && row && prior?.[1] === file && Number(prior[2]) < Number(row[1]),
@@ -81,8 +101,6 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
     };
 }
 
-// A delivery tests an outbound payload and header contract, independently
-// of the HTTP responses to registering a webhook or creating the tag.
 const webhookFixtures = "wrapper/tests/fixtures/webhook-events/";
 const tagDelivery = webhookFixtures + "new-tag.json";
 function recordedDelivery(index) {
@@ -122,8 +140,6 @@ export async function compareTagDelivery({ createClockifyEmulator }, fixture) {
         const payloadKeys = Object.keys(fixture.payload).sort();
         const actualKeys = Object.keys(payload ?? {}).sort();
         const sameKeys = (a, b) => a.length === b.length && a.every((key, i) => b[i] === key);
-        // The IDs, name and token belong to independent workspaces. Compare
-        // their relationships, never the recorded or local secret strings.
         const checks = {
             once: events.length === 1,
             headerNames: sameKeys([...recorded.keys()], [...(headers?.keys() ?? [])]),
@@ -233,8 +249,9 @@ export function scorecard() {
     const omitted = Object.fromEntries(metrics.map(k => [k, {}]));
     const differences = Object.fromEntries(metrics.map(k => [k, []]));
     const byAction = Object.create(null), byInput = {}, byRole = {}, holdoutProfiles = {}, recordings = [], disagreements = [];
+    const transient = Object.fromEntries(Object.keys(transientKinds).map(kind => [kind, []]));
     const groups = new Map();
-    const result = { totals, cohorts, holdoutProfiles, byAction, byInput, byRole, omitted, differences, disagreements, columns, recordings };
+    const result = { totals, cohorts, holdoutProfiles, byAction, byInput, byRole, omitted, differences, transient, disagreements, columns, recordings };
     return {
         result,
         recording(record) {
@@ -266,10 +283,13 @@ export function scorecard() {
                         fields.compared++;
                         if (row.results.fields) fields.matched++;
                     }
+                    if (row.results.http === false) {
+                        const { kind = "unexplained", retry } = row.transient ?? {};
+                        transient[kind].push({ row: reference, status: row.http,
+                            ...(retry !== undefined && { retry: record.cassette + "#rows/" + retry }) });
+                    }
                     const failed = metrics.filter(key => row.results[key] === false);
                     if (failed.length) {
-                        // Only retain operation names, status numbers and field paths.
-                        // One request can disagree on several independent metrics.
                         const result = { action: row.action, metrics: failed, observed: row.http,
                             ...(failed.includes("http") && { predicted: row.predicted.http }),
                             ...(failed.includes("transport") && { transport: row.transport }),
@@ -321,10 +341,10 @@ async function benchmark(model, selected) {
         const durations = run.feature === "testkit-totals" ? await totalVisibilityTrial(run, totalSamples) : undefined;
         if (durations) recordTotalVisibility(totalVisibility, durations);
         for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
-            validate(row.predicted);
-            if (row.permission) validate({ ...row.permission, http: null, code: null });
+            validate(row.predicted, row.action, row.role);
+            if (row.permission) validate({ ...row.permission, http: null, code: null }, row.action, row.role);
             if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
-                entryReceiptSource: row.transportEntryReceiptSource });
+                httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource });
             if (selected) console.log(JSON.stringify({ ...row, visibility: times?.get(row.index),
                 totalVisibility: durations?.get(row.index) }));
             counter.append(row);
@@ -359,9 +379,15 @@ const missingHttp = {
     "prerequisite-missing": "Missing prerequisite",
     "no-response": "No HTTP reply",
 };
+const transientKinds = {
+    "transient-visibility": "400/501 or 404 on an object created earlier in the run",
+    "transient-service": "Server error, or 404 from a collection",
+    "other-retry": "Other refusal that the same request later passed",
+    unexplained: "No proven retry",
+};
 
 export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
-    visibilitySources = [], totalVisibility = {}, totalSources = [], incompleteTotals = [], disagreements = [], reportFields, tagDelivery }) {
+    visibilitySources = [], totalVisibility = {}, totalSources = [], incompleteTotals = [], disagreements = [], transient, reportFields, tagDelivery }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
@@ -396,6 +422,19 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         ", " + countLabel(misses("transport"), "in-memory fetch", "es") + " and " +
         countLabel(misses("fields"), reportFields ? "response projection" : "write projection") +
         ". A row can differ in more than one comparison.");
+    if (transient && misses("http")) {
+        const proven = misses("http") - transient.unexplained.length;
+        table.push("", "Of the " + countLabel(misses("http"), "HTTP difference") + ", " + proven +
+            " had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, " +
+            "and no other write reached the object in between. These rows still count as differences above.", "",
+            "| HTTP difference | Rows | Example |", "|---|---:|---|");
+        for (const [kind, label] of Object.entries(transientKinds)) {
+            const [sample] = transient[kind];
+            if (!sample) continue;
+            const [file, index] = sample.row.split("#rows/");
+            table.push("| " + [label, transient[kind].length, "[Row " + index + "](../" + file + ")"].join(" | ") + " |");
+        }
+    }
     if (disagreements.length) {
         table.push("", "Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.", "",
             "| Action | Rows | Live HTTP | Model HTTP | Fetch HTTP | Differences | Example |",
@@ -516,7 +555,6 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
 }
 
 export function renderJson({ recordings, ...overview }) {
-    // One line per source keeps repeated counts small and reviewable.
     return JSON.stringify(overview, null, 2).slice(0, -2) + ',\n  "recordings": [\n' +
         recordings.map(row => "    " + JSON.stringify(row)).join(",\n") + "\n  ]\n}\n";
 }
@@ -546,8 +584,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
         await main(process.argv.slice(2));
     } catch (error) {
-        // Never print raw parsing, request or emulator failures. These can
-        // contain fragments of wire payloads or rejected identifiers.
         console.error(error instanceof BenchmarkError ? error.message : "emulator agreement could not be evaluated");
         process.exitCode = 1;
     }

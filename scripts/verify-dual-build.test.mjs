@@ -56,6 +56,11 @@ describe("dual-build smoke", { concurrency: true }, () => {
     });
 
     for (const [name, edit, expected] of [
+        ...["DerivedRule", "CombinedRoleEvidence"].map((type) => [
+            `the capabilities declaration drops ${type}`,
+            (edit) => edit("wrapper/dist/esm/capabilities.d.ts", (text) => text.replaceAll(type, "Missing" + type)),
+            new RegExp("capabilities\\.d\\.ts does not export the type " + type + "$", "m"),
+        ]),
         ["an ESM root export is missing", (edit) => { edit("wrapper/dist/esm/index.js", (text) => text.replace('export { createClockifyClient, } from "./create-client.js";', "")); }, /^import \. does not export createClockifyClient$/m],
         ["a CJS subpath export is missing", (edit) => { edit("wrapper/dist/cjs/timer.js", (text) => `${text}\ndelete exports.stopRunningEntry;\n`); }, /^require \.\/timer does not export stopRunningEntry$/m],
         ["an ESM subpath exports an unlisted name", (edit) => { edit("wrapper/dist/esm/bulk.js", (text) => `${text}\nexport const leaked = 1;\n`); }, /^import \.\/bulk exports names .*: leaked$/m],

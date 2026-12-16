@@ -6,7 +6,6 @@ import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 import { createAssignmentProbe } from "./elevation-assignment.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 
-// Purely in-memory responses. These exercise the safeguards, never infer permissions.
 function sandbox(mode, publish = false) {
     const { beforeRequest, execute } = createAssignmentProbe({ publish });
     let serial = 0, label, published = 0;
@@ -17,6 +16,7 @@ function sandbox(mode, publish = false) {
     const users = roleNames.map((role) => ({ id: id(), roles: role === "member" ? [] :
         [{ role: role === "owner" ? "WORKSPACE_OWN" : role.toUpperCase() }] }));
     const projects = new Map(), assignments = new Map(), rows = [];
+    let removed;
     const clients = Object.fromEntries(roleNames.map((role, i) => [role, createClockifyClient({
         apiKey: "synthetic", maxRetries: 0, retryPolicy: false,
         fetch: async (request) => {
@@ -71,7 +71,9 @@ function sandbox(mode, publish = false) {
                 if (mode === "delayed" && assignments.size === 1 && rows.at(-2)?.action === "scheduling.createRecurring" &&
                     rows.filter(r => r.action === "scheduling.createRecurring").length === 1) return reply([]);
                 if (mode === "occupied" || (published && mode === "after")) return reply([{ id: id() }]);
-                return reply([...assignments.values()].map((item) => ({ ...item,
+                const lagging = mode === "slow-delete" && removed ? [removed] : [];
+                removed = undefined;
+                return reply([...assignments.values(), ...lagging].map((item) => ({ ...item,
                     userId: mode === "drift" ? id() : item.userId, published: undefined, recurring: undefined })));
             }
             const refused = role === "team_manager" || role === "member";
@@ -122,6 +124,7 @@ function sandbox(mode, publish = false) {
             assert.equal(op.name, "scheduling.deleteRecurring");
             assert.equal(url.searchParams.get("seriesUpdateOption"), "THIS_ONE");
             if (mode !== "leak") assignments.delete(target);
+            removed = source;
             return reply([source]);
         },
     })]));
@@ -154,6 +157,17 @@ test("a fresh draft missing on the first complete page is confirmed before the f
     assert.deepEqual(rows.slice(start, start + 4).map(r => r.action),
         ["scheduling.createRecurring", "scheduling.list", "scheduling.list", "scheduling.updateRecurring"]);
     assert.equal(assignments.size + projects.size, 0);
+});
+
+test("reads again while a deleted assignment is still listed, without repeating the deletion", async () => {
+    const { run, rows, assignments, projects } = sandbox("slow-delete");
+    assert.deepEqual(await run(), { supported: 10, restricted: 10, unknown: 0, mismatches: 0 });
+    assert.equal(assignments.size + projects.size, 0);
+    const deletions = rows.flatMap((row, i) => row.action === "scheduling.deleteRecurring" && row.status === 200 ? [i] : []);
+    assert.equal(deletions.length, 6);
+    for (const i of deletions) {
+        assert.deepEqual(rows.slice(i + 1, i + 3).map((row) => row.action), ["scheduling.list", "scheduling.list"]);
+    }
 });
 
 test("only publishes on an empty interval checked immediately before and after every role", async () => {

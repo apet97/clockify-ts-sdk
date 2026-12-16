@@ -8,6 +8,7 @@ import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { lockProfile } from "./fixtures.mjs";
+import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
 
 export { emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "./emulator-admission.mjs";
@@ -78,7 +79,7 @@ function dataTables(mock, seed, scenarios) {
     const cutoff = Date.parse(mock.workspace.workspaceSettings.lockTimeEntries);
     for (const entry of state.entries) {
         if (Number.isFinite(cutoff) || scenarios.includes("locked")) {
-            entry.isLocked = Date.parse(entry.timeInterval.start) < cutoff;
+            entry.isLocked = entry.timeInterval.end !== null && Date.parse(entry.timeInterval.start) < cutoff;
         }
         if ([fixtures.entries.own.id, fixtures.entries.other.id].includes(entry.id)) {
             entry.taskId = null;
@@ -140,11 +141,18 @@ export function createClockifyEmulator(options = {}, addon) {
     const { clients, tags, projects, tasks, entries, customFields, ...extra } = seed;
     const base = Object.fromEntries(Object.entries({ clients, tags, projects, tasks, entries, customFields })
         .filter(([, list]) => list !== undefined));
+    const combined = role === "team_manager+project_manager";
     const mock = seedWorkspace({
-        role, now, workspaceId: options.workspaceId, userId: options.userId, seed: base,
+        role: role === "admin" ? "owner" : combined ? "team_manager" : role, now, workspaceId: options.workspaceId, userId: options.userId, seed: base,
         scenarios, lockSchedule, customFieldType,
     }, listener(dispatch));
     const { workspaceId, userId, workspace, requests } = mock;
+    const caller = mock.state.users.find(user => user.id === userId);
+    if (role === "admin") caller.roles = [{ role: "WORKSPACE_ADMIN" }];
+    if (combined) {
+        const { id, name } = MOCK_ROLE_FIXTURES.projects.joined;
+        caller.roles.push({ role: "PROJECT_MANAGER", entities: [{ id, name }] });
+    }
     const lock = scenarios.includes("locked") ? (lockSchedule ? workspace.workspaceSettings : lockProfile) : undefined;
     const { settings, recordedSettings } = emulatorProfile(options, lock);
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
@@ -236,6 +244,7 @@ export function createClockifyEmulator(options = {}, addon) {
             if (requests.length >= maxRequests) requests.shift();
             requests.push({ method, role, userId, path, status: reply.status, action: route?.action ?? "unknown",
                 at: clock.now(), kind: reply.headers.get(marker) ?? "synthetic", ...(evidence?.source && { source: evidence.source }),
+                ...(evidence?.httpSource && { httpSource: evidence.httpSource }),
                 ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }) });
             return reply;
         }

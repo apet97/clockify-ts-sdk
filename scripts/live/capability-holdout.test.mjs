@@ -8,7 +8,7 @@ import { confirmRerun } from "../capability-coverage.mjs";
 import { questionKey, questions } from "../lib/capability-panel.mjs";
 import { preflightAudit, resumeAudit } from "./capability-audit.mjs";
 import { probeEntryFields } from "./capability-entry-fields.mjs";
-import { assertNewPrimary, checkHoldoutPart, createHoldoutRunner, managerPrimary } from "./capability-holdout.mjs";
+import { assertNewPrimary, checkHoldoutPart, createHoldoutRunner, isHoldoutSection, managerPrimary } from "./capability-holdout.mjs";
 import { preflightCallers, sweep } from "./capability-sweep.mjs";
 import { validateSweep } from "./capability-validation.mjs";
 import { elevationRoute, interruptedFeature, projectEvidence, roleNames } from "./elevation.mjs";
@@ -75,8 +75,6 @@ function runner(files, record = () => assert.fail("started a live section"), loo
     });
 }
 
-// Each manager has one other account with the same role in the roster.
-// The entry owner identifies which credential actually made the request.
 const managerRoles = ["team_manager", "project_manager"];
 const managerAction = "users.findUserTeamManagers";
 async function visibilityFixture(optIn = true, alterRead = () => {}) {
@@ -263,8 +261,6 @@ test("split resumption accepts only the matching primary, confirmation, panel an
 
 test("new training near a caller blocks both section and audit resumption before any requests", async () => {
     const main = primary();
-    // The owner's four changes remain three away from this newer recording.
-    // The managers see unrestricted entries and are now just two away.
     const newer = { settings: { ...baseline, decimalFormat: !baseline.decimalFormat } };
     const profiles = [...training, newer];
     const files = { list: () => [filename], read: () => structuredClone(main) };
@@ -294,8 +290,6 @@ test("manager controls require a prior completed primary and its exact owner set
     }
 });
 
-// The owner and member see different restricted policies. The primary
-// manager can still create the resource on the very same workspace.
 function teamPrimary(resource) {
     const project = resource === "projects";
     const flag = project ? "onlyAdminsCreateProject" : "onlyAdminsCreateTask";
@@ -421,8 +415,6 @@ test("wrong mode, untrusted identifiers, incomplete controls and settings collis
     }
 });
 
-// Exercise real role clients against a closed, synthetic workspace. No default
-// transport, credentials, ledger mutation or network path exists here.
 function sandbox(main, mode) {
     const source = main.rows[0], run = { ...structuredClone(main), rows: [structuredClone(source)] };
     if (mode !== "stale") run.recordedAt = new Date(Date.parse(main.recordedAt) + 1000).toISOString();
@@ -602,7 +594,6 @@ function sandbox(main, mode) {
         await execute(ctx);
         if (rows.at(-1).status === 401) throw new Error("live_run_stopped");
     };
-    // Disagree only with the team manager's own read, never the owner DTO.
     const lookup = (action, { settings, role, entity }) => {
         if (mode?.team) {
             assert.equal(role, "team_manager");
@@ -625,8 +616,6 @@ function sandbox(main, mode) {
         fixtures, checked };
 }
 
-// Real serialized actor reads and identity entries. Replace only the large
-// domain fixture with a single read for each role using the same dispatcher.
 async function splitSandbox(mode = {}) {
     const { main, changes, panel } = await visibilityFixture();
     const mock = sandbox(main, mode);
@@ -933,4 +922,12 @@ test("an entity supplement requires the manager's creation choice from the match
         await runner({ [filename]: main }, () => { started = true; })(label, changes, ["entities"], training);
         assert.ok(started);
     }
+});
+
+test("the core8 supplements are accepted by name", () => {
+    for (const section of ["core8", "core8-fields"]) {
+        assert.ok(isHoldoutSection("sweep", section));
+        assert.ok(!isHoldoutSection("audit", section));
+    }
+    assert.ok(!isHoldoutSection("sweep", "core9"));
 });

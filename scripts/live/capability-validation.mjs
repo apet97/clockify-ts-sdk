@@ -1,6 +1,3 @@
-// Observe held-out responses independently. Do not run held-out captures
-// through the compiler, even temporarily. A missing seeded record does not
-// count as a successful prediction just because the endpoint returned 200.
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
@@ -28,8 +25,6 @@ function outcome(action, row, run, index) {
     const { rows } = run;
     if (!timerStartConfirmed(action, row, run.recordedAt)) return "unknown";
     if (action === "auditLogReport.search") {
-        // The transport marks the expected 401 as a probe. Any success
-        // instead remains an attempt, including a body the SDK cannot read.
         if (row.status >= 200 && row.status < 300) return "supported";
         const prior = rows[rows.indexOf(row) - 1];
         return row.case === "probe" && row.status === 401 && row.plan === "TRIAL" &&
@@ -64,9 +59,6 @@ export function isMeasurement(row) {
         "receipt-attempt", "audit-attempt"].includes(row.case);
 }
 
-// Several probes keep their attempt label until *all* readbacks and
-// cleanup finish. An interruption there cannot erase the earlier calls.
-// Do not include auxiliary reads such as entry-rates or changes-control.
 export function isValidationAttempt(row) {
     return isMeasurement(row) || Boolean(row.entity && (row.case?.endsWith("-attempt") ||
         row.case === "unconfirmed-report" || row.case === "billable-fixture" || row.case === "counterpart-read"));
@@ -89,13 +81,9 @@ export function measurementContext(run, row, index = run.rows.indexOf(row)) {
     return target;
 }
 
-// For a retry, keep the intended target even if a final control (for
-// example, the second manager roster) was never reached. A raw response
-// can contradict a prediction but can never confirm one or raise coverage.
 export function retryContext(run, row, index) {
     if (!["capabilities-validation-incomplete", "capabilities-validation-mismatch"].includes(run.feature) ||
         !isValidationAttempt(row)) throw new Error("expected_prior_validation_attempt");
-    // elevation-required adds these public facts only after cleanup.
     const facts = row.case === "field-attempt"
         ? { ...row.entity, mode: "manual", ...(row.entity.project && { visibility: "public" }) } : row.entity;
     const target = isMeasurement(row) ? measurementContext(run, row, index) : targetContext(run, row, index, facts);
@@ -104,9 +92,7 @@ export function retryContext(run, row, index) {
     return target;
 }
 
-// A successful caller read can agree with the owner. Remember that read for
-// retry checks, but only score an extra settings profile when it differs.
-export function actorViews(run) {
+function actorViews(run) {
     const actors = new Map(), reads = new Map();
     for (const row of run.rows) {
         if (row.operationId !== workspaceRead || row.status !== 200 ||
@@ -131,9 +117,6 @@ export function unrestrictedVisibility(settings) {
     return settings?.onlyAdminsSeeAllTimeEntries === false && settings.onlyAdminsSeePublicProjectsEntries === false;
 }
 
-// The role editor and each manager's own GET must agree. The roster can
-// contain several people with the same role. Bind these two credentials to
-// the active users who created the identity entries in this exact run.
 export function confirmedManagerVisibility(run) {
     const { rows } = run;
     const claims = rows.filter(row => row.observed === managerVisibilityReceipt);
@@ -184,8 +167,6 @@ export function actorContexts(context, actors) {
     const settings = actors.get(context.role);
     if (!settings) return [];
     const contexts = [{ ...context, settings }];
-    // Role editor choices are annotations, never API request parameters.
-    // Also score a caller using their own settings without an annotation.
     for (const key of ["managerEntryVisibility", "managerBillableEdit", "teamManagerCreation"]) {
         if (!Object.hasOwn(context.entity, key)) continue;
         for (const actual of [...contexts]) {
@@ -197,9 +178,6 @@ export function actorContexts(context, actors) {
     return contexts;
 }
 
-// An explicit role-editor choice and an omitted choice can describe one
-// wire. Only add a fixed-panel question. Keep owner and caller settings
-// separate, deduplicating the omission already supplied by actorContexts.
 export function validationViews(run, panel) {
     const { actors, reads } = actorViews(run);
     const all = confirmedManagerVisibility(run);
@@ -227,9 +205,6 @@ export function validationViews(run, panel) {
     return { actors, reads, all, candidates };
 }
 
-// A role limit also answers the question without target facts. Test that
-// broader prediction on every measured target, including the caller's view.
-// A role-only prediction can be the only answer for a measured request.
 export function roleOnlyPrediction(action, context, lookup) {
     if (!Object.keys(context.entity).length) return;
     let entity;
@@ -242,16 +217,16 @@ export function roleOnlyPrediction(action, context, lookup) {
         delete entity.teamManagerCreation;
     } else return;
     const result = lookup(action, { ...context, entity });
-    if (result.evidence === "inferred" && result.status !== "unknown") return { entity, status: result.status };
+    if (rule && !rule.roles.includes(context.role) && result.rule !== "disabled-module") return;
+    if (["inferred", "derived"].includes(result.evidence)) {
+        return { entity, ...result };
+    }
 }
 
 export function validateSweep(run, verify = true, lookup = canPerform, panel) {
     if (verify && run.feature !== "capabilities-validation") throw new Error("expected_held_out_capture");
     let probes = 0, predicted = 0, supported = 0, restricted = 0, actorChecks = 0;
     const mismatches = [], actions = new Set(), pairs = new Set();
-    // Validate both the fixed owner profile and the response a caller
-    // actually gets from withSettings. Do not count the same live attempt
-    // twice in the coverage or request denominator.
     const views = verify && validationViews(run, panel);
     for (const [index, row] of run.rows.entries()) {
         if (!isMeasurement(row)) continue;
@@ -286,8 +261,6 @@ export function validateSweep(run, verify = true, lookup = canPerform, panel) {
         }
         if (!answered) continue;
         predicted++;
-        // Keep every disagreement for diagnosis. A request counts as a
-        // success only if every prediction for it matched.
         if (mismatches.length !== previous) continue;
         if (actual === "supported") supported++;
         else restricted++;

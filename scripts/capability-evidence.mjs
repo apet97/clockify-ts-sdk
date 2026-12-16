@@ -1,26 +1,28 @@
 #!/usr/bin/env node
-// Read-only. node scripts/capability-evidence.mjs [action [role]]
-// This view contains the same redacted settings and entity facts as the SDK.
 import { pathToFileURL } from "node:url";
 
-import { registeredCapabilities, roles } from "./generate-capabilities.mjs";
+import { canonicalRole, registeredCapabilities, roles } from "./generate-capabilities.mjs";
+import { roleContext } from "./lib/capability-management.mjs";
 
 export function capabilityEvidence(data, args = []) {
-    const [action, role] = args;
+    const [action, label] = args;
+    const role = canonicalRole(label);
+    const combined = role?.includes("+");
     if (args.length > 2 || (args.length && !data.actions.includes(action)) ||
-        (args.length === 2 && !roles.includes(role))) {
-        throw new TypeError("Use node scripts/capability-evidence.mjs [action [role]] with a catalog action and a known role.");
+        (args.length === 2 && !role) || (combined && !data.combinedRows.some(([, actor]) => role === actor))) {
+        throw new TypeError("Use node scripts/capability-evidence.mjs [action [role]] with a catalog action and a recorded role or combination.");
     }
     if (!action) {
         const coverage = new Map(data.actions.map((name) => [name, new Set()]));
         for (const [name, actor] of data.rows) coverage.get(name).add(actor);
+        const complete = (actors) => roles.every((actor) => actors.has(actor));
         const historical = new Set(data.historical.map(([name]) => name));
         return {
-            actions: coverage.size, observations: data.rows.length, profiles: data.profiles.length,
-            actionsWithAllRoles: [...coverage.values()].filter((actors) => actors.size === roles.length).length,
+            actions: coverage.size, observations: data.rows.length, combinedObservations: data.combinedRows.length, profiles: data.profiles.length,
+            actionsWithAllRoles: [...coverage.values()].filter(complete).length,
             actionsWithSomeRoles: data.actions.filter((name) => {
-                const { size } = coverage.get(name);
-                return size > 0 && size < roles.length;
+                const actors = coverage.get(name);
+                return actors.size > 0 && !complete(actors);
             }),
             actionsWithHistoricalCasesOnly: data.actions.filter((name) => !coverage.get(name).size && historical.has(name)),
             actionsWithoutObservations: data.actions.filter((name) => !coverage.get(name).size && !historical.has(name)),
@@ -28,10 +30,10 @@ export function capabilityEvidence(data, args = []) {
         };
     }
     const cases = [];
-    for (const [name, actor, profile, entity, status, source, index, , caller, ownerCreationPolicy] of data.rows) {
+    for (const [name, actor, profile, entity, status, source, index, , caller, ownerCreationPolicy] of combined ? data.combinedRows : data.rows) {
         if (name !== action || (role && actor !== role)) continue;
         cases.push({
-            context: { role: actor, ...data.profiles[profile], entity },
+            context: { ...roleContext(actor), ...data.profiles[profile], entity },
             status, source: data.sources[source] + "#rows/" + index,
             ...(caller !== undefined && { callerSettingsSource: data.sources[source] + "#rows/" + caller, ownerCreationPolicy }),
         });
@@ -55,10 +57,13 @@ export function capabilityEvidence(data, args = []) {
         plan: data.plans.requirements[action],
         roleLimit: data.roleLimits[action],
         creationPolicy: data.creation[action],
+        derived: data.derived.rules.filter((item) => item.action === action && (!role || item.role === role)),
         settings: {
             relevant: Object.keys(proof.relevant),
             irrelevant: Object.keys(proof.irrelevant),
             untested: proof.untested,
+            ...(role && proof.scoped?.[role] && { ignoredForRole: Object.keys(proof.scoped[role]) }),
+            ...(proof.mediated && { mediated: proof.mediated, unlocked: Object.keys(proof.unlocked ?? {}) }),
             source: "spec/evidence/capability-settings.json#/actions/" + action,
         },
         cases, historical,

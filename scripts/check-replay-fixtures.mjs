@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { tsImport } from "tsx/esm/api";
 import YAML from "yaml";
 
 const root = process.cwd();
@@ -15,14 +15,8 @@ function readJson(relPath) {
     return JSON.parse(fs.readFileSync(path.join(root, relPath), "utf8"));
 }
 
-const moneyUrl = pathToFileURL(path.join(root, "wrapper", "money.ts")).href;
-const invoiceBodyUrl = pathToFileURL(path.join(root, "wrapper", "invoice-body.ts")).href;
-const { invoiceItemFromWire, invoiceItemToWire } = await import(moneyUrl);
-const { invoiceUpdateBodyFromExisting } = await import(invoiceBodyUrl);
-
-function invoicePercentBody(wire) {
-    return invoiceUpdateBodyFromExisting(wire);
-}
+const { invoiceItemFromWire, invoiceItemToWire } = await tsImport("../wrapper/money.ts", import.meta.url);
+const { invoiceUpdateBodyFromExisting } = await tsImport("../wrapper/invoice-body.ts", import.meta.url);
 
 const correctedSpec = YAML.parse(
     fs.readFileSync(path.join(root, "spec/corrected/clockify.corrected.openapi.yaml"), "utf8"),
@@ -97,7 +91,7 @@ for (const file of files) {
         }
     }
     if (assertion.helper === "invoiceUpdateBodyFromExisting") {
-        const body = invoicePercentBody(fixture.wire ?? {});
+        const body = invoiceUpdateBodyFromExisting(fixture.wire ?? {});
         for (const [key, expected] of Object.entries(assertion.expectPercent ?? {})) {
             if (body[key] !== expected) fail(rel, `invoice ${key} = ${body[key]}, expected ${expected}`);
         }

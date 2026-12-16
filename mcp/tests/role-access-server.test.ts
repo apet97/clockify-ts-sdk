@@ -27,7 +27,6 @@ const OPEN: WorkspaceAccess = {
     weekStart: "SUNDAY",
 };
 
-/** A workspace where every call the role is not given answers 403, as Clockify does. */
 function roleContext(access: WorkspaceAccess, allowed: Record<string, Record<string, (...args: unknown[]) => unknown>> = {}): Context {
     const client = new Proxy(
         {},
@@ -67,7 +66,8 @@ const ownAccount = (roles: string[] | "closed") => ({
     workspaces: { list: async () => [{ id: WS }] },
 });
 
-function capturedCaller(profile: "baseline" | "rates" | "managed", team = false, expires = false): Context {
+function capturedCaller(profile: "baseline" | "rates" | "managed", team = false, expires = false,
+    { roles = team ? ["TEAM_MANAGER"] : [], settings = {} }: { roles?: string[]; settings?: object } = {}): Context {
     const file = {
         baseline: "full-baseline-20261214001756817", rates: "member-rates-on-20261214044552030",
         managed: "manager-edit-20261214023458281",
@@ -79,12 +79,12 @@ function capturedCaller(profile: "baseline" | "rates" | "managed", team = false,
     const role = team ? "team_manager" : "member";
     const workspace = run.rows.find(row => row.operationId === "getWorkspaceInfo" && row.role === role)?.response;
     if (!workspace?.workspaceSettings) throw new Error("Missing recorded caller settings.");
-    const ctx = roleContext(OPEN, ownAccount(team ? ["TEAM_MANAGER"] : []));
+    const ctx = roleContext(OPEN, ownAccount(roles));
     let loaded = false;
     ctx.workspaceAccess = createWorkspaceAccessMemo(async () => {
         if (expires && loaded) throw new Error("Workspace no longer visible.");
         loaded = true;
-        return { ...workspace, id: WS };
+        return { ...workspace, id: WS, workspaceSettings: { ...workspace.workspaceSettings, ...settings } };
     });
     return ctx;
 }
@@ -131,7 +131,6 @@ async function call(ctx: Context, name: string, args: Record<string, unknown> = 
     return result.structuredContent as unknown as Envelope;
 }
 
-/** A guarded write: the preview first, then the same arguments with its token. */
 async function callConfirmed(ctx: Context, name: string, args: Record<string, unknown>): Promise<Envelope> {
     const server = buildServer(ctx, { statelessToolGroups: "all" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -175,6 +174,26 @@ describe("clockify_status tells the role what it may do", () => {
         expect(status.data.access?.cannot).toEqual([]);
         expect(status.data.access?.statements.find(s => s.action === "approvals.updateStatus"))
             .toMatchObject({ state: "unknown", evidence: "none" });
+    });
+
+    it("explains the inference behind a combined caller's refusals in doctor and keeps status short", async () => {
+        const roles = ["TEAM_MANAGER", "PROJECT_MANAGER"];
+        const ctx = () => capturedCaller("baseline", true, false, { roles, settings: { expensesEnabled: false, breakSettings: { breaksEnabled: false } } });
+        const doctor = await call(ctx(), "clockify_doctor");
+        const full = doctor.data.access!;
+        expect(full.role).toBe("project manager and team manager");
+        expect(full.statements.find(s => s.action === "expenses.create")).toMatchObject({
+            state: "denied", evidence: "derived", rule: "disabled-module", combinedRoles: ["team_manager", "project_manager"],
+            derivedFrom: expect.arrayContaining([expect.stringMatching(/^spec\/evidence\/cassettes\/.+#rows\/\d+$/)]),
+        });
+        expect(Buffer.byteLength(JSON.stringify(full))).toBeLessThan(12_000);
+        await teardown();
+        const status = await call(ctx(), "clockify_status");
+        expect(status.data.access!.statements.find(s => s.action === "invoices.list")).toMatchObject({ state: "denied", evidence: "derived" });
+        for (const statement of status.data.access!.statements) {
+            for (const key of ["rule", "derivedFrom", "derivedFromCount", "combinedRoles", "combinedEvidence"]) expect(statement).not.toHaveProperty(key);
+        }
+        expect(Buffer.byteLength(JSON.stringify(status.data.access))).toBeLessThan(6_000);
     });
 
     it("says the roles are hidden when the user list is closed to the role", async () => {
@@ -463,7 +482,6 @@ describe("a report for a role that may not see amounts", () => {
     const WEEK = { dateRangeStart: "2026-01-04T00:00:00.000Z", dateRangeEnd: "2026-01-10T23:59:59.000Z", summaryFilter: { groups: ["USER"] } };
     const reportsFor = (sent: unknown[]) => ({
         reports: {
-            // Clockify answers 403 to a report that asks for amounts the role may not see.
             summary: async (...args: unknown[]) => {
                 const request = args[0] as { amountShown?: string };
                 sent.push(request.amountShown);
@@ -482,10 +500,8 @@ describe("a report for a role that may not see amounts", () => {
         expect(sent).toEqual([undefined, "HIDE_AMOUNT"]);
         expect(report.warnings?.map((warning) => warning.code)).toEqual(["amounts_hidden"]);
         expect(report.warnings?.[0]?.message).toContain('"View hourly rates and amounts"');
-        // The totals are the time this user may see, with the amounts left out: not "complete".
         expect(report.warnings?.[0]?.message).not.toMatch(/complete/i);
         expect(report.warnings?.[0]?.message).toMatch(/allowed to see/);
-        // The totals are Clockify's over the permitted entries; the rows are the page asked for, so no scan claim.
         expect((report as { meta?: { coverage?: unknown } }).meta?.coverage).toEqual({ hidden: ["amounts"], visibility: "permitted" });
     });
 

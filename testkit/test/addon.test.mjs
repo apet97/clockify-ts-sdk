@@ -142,6 +142,25 @@ test("a viewer and installation reach HTTPS Clockify services without a socket o
     assert.equal(connect.mock.callCount(), 0);
 });
 
+test("admin and combined viewer roles cannot bypass add-on scopes or consume faults on refused requests", async () => {
+    for (const role of ["admin", "team_manager+project_manager"]) {
+        const { local, requests } = capture({ role, manifest: { ...manifest, scopes: ["TAG_READ"] } });
+        await local.sendComponent();
+        const token = new URL(requests[0].url).searchParams.get("auth_token");
+        assert.equal(checkCredential(local, token).workspaceRole, role.toUpperCase());
+        const tags = (init = {}) => call(local, "/tags", { headers: auth(token), ...init });
+        local.inject({ kind: "clockify-429", remaining: 1 });
+        const refused = await tags(write({ name: "Missing scope" }));
+        assert.equal(refused.status, 401);
+        assert.match((await refused.json()).message, /TAG_WRITE/);
+        assert.equal((await tags()).status, 429);
+        assert.equal((await tags()).status, 200);
+        const log = local.requests.at(-1);
+        assert.equal(log.role, role);
+        if (role === "admin") assert.match(log.httpSource, /#rows\/\d+$/);
+    }
+});
+
 test("global, regional and developer credentials select the documented service paths", async () => {
     const cases = [[{}, "api", "https://reports.api.clockify.me/v1"], [{ region: "eu" }, "euc1"],
         [{ region: "use2" }, "use2"], [{ developer: true }, "developer"]];
@@ -373,6 +392,20 @@ test("a member cannot see or consume the owner's previous hourly rate", async ()
     assert.equal((await (await local.fetch(path)).json()).hourlyRate.amount, 9000);
     assert.equal((await (await local.fetch(path)).json()).hourlyRate.amount, 0);
     assert.equal((await set(2400)).status, 200);
+});
+
+test("an admin sees current rates without consuming the owner's stale read or making a synthetic rate edit", async () => {
+    const local = createClockifyEmulator({ faults: [{ kind: "stale-rates", remaining: 1 }] });
+    const id = local.fixtures.otherUserId;
+    local.state.users.find(user => user.id === id).roles = [{ role: "WORKSPACE_ADMIN" }];
+    const admin = local.asUser(id, { settings: local.settings });
+    const path = root(local) + "/projects/" + local.fixtures.projects.public.id;
+    const initial = await (await local.fetch(path)).json();
+    assert.equal((await local.fetch(path, write({ hourlyRate: { amount: 9000 } }, "PUT"))).status, 200);
+    assert.equal((await admin.fetch(path, write({ hourlyRate: { amount: 100 } }, "PUT"))).status, 501);
+    assert.equal((await (await admin.fetch(path)).json()).hourlyRate.amount, 9000);
+    assert.deepEqual(await (await local.fetch(path)).json(), initial);
+    assert.equal((await (await local.fetch(path)).json()).hourlyRate.amount, 9000);
 });
 
 test("Clockify 429 with and without Retry-After and a proxy 429 all precede the write", async () => {

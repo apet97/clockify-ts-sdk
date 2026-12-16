@@ -12,8 +12,6 @@ const root = new URL("../../", import.meta.url);
 const read = (file) => readFileSync(new URL(file, root), "utf8");
 const matrixFile = "spec/evidence/role-access-matrix.json";
 
-// Each case keeps the SDK's zero-based row number. GitHub's line numbers are
-// one-based and point to that row in the selected revision of the recording.
 function recordings(base) {
     const cache = new Map();
     return (file) => {
@@ -70,8 +68,6 @@ function quirk(operation, text, source) {
     if (!operation.quirks.some((note) => note.text === text)) operation.quirks.push({ text, url: source.url });
 }
 
-// Both writes returned success. Only the inventory reads establish when the
-// field became required. These setup rows never become permission cases.
 function requiredFieldExamples(byAction, recording, sources) {
     const create = byAction.get("customFields.createForWorkspace");
     const update = byAction.get("customFields.updateForWorkspace");
@@ -103,8 +99,6 @@ function requiredFieldExamples(byAction, recording, sources) {
         "The next workspace field list showed required set to true.", updated);
 }
 
-// These examples from docs/api-behavior.md require a matching recording.
-// No raw request, response, or free-form OpenAPI note goes into the site.
 function recordedExamples(byAction, recording) {
     function example(action, text, matches) {
         const operation = byAction.get(action);
@@ -197,8 +191,6 @@ function recordedExamples(byAction, recording) {
 }
 
 function historicalExamples(byAction, matrix) {
-    // Validation errors may illustrate a wire quirk even when they say
-    // nothing about access. Only the compiler can admit a permission case.
     function note(action, scenario, role, profile, status, text, observed) {
         const operation = byAction.get(action);
         const index = matrix.rows.findIndex((r) => r.case === scenario && r.role === role && r.profile === profile &&
@@ -273,20 +265,19 @@ export function buildBehaviorReference({ revision = "main", agreement } = {}) {
         if (!link) throw new Error("Missing recording for " + text);
         return link;
     }
-    // Link to each side of the controlled comparison, including a changed
-    // saved interval when the two HTTP responses alone look identical.
     function settingPairs(proof) {
         const pairs = {};
         for (const [name, example] of Object.entries({ ...proof.relevant, ...proof.irrelevant })) {
             const byRole = example.role ? { [example.role]: example.rows } : example;
+            const cutoff = example.control === "cutoff";
             pairs[name] = Object.entries(byRole).map(([role, indices]) => ({
-                role, observations: indices.map(([file, i]) => {
+                role, ...(cutoff && { control: "cutoff" }), observations: indices.map(([file, i]) => {
                     const { rows, settings, links } = recording(compiled.settings.sources[file]);
                     const row = rows[i];
                     const value = settingValues(settings[row.settings])[name];
                     if (value === undefined || row.role !== role) throw new Error("Unconfirmed comparison for " + name);
                     const timing = timerInterval(rows, i);
-                    return { value, http: row.status, source: links[i], ...(timing && { savedSeconds: timing.saved / 1000 }) };
+                    return { value, http: row.status, source: links[i], ...(cutoff && { locked: row.entity?.locked }), ...(timing && { savedSeconds: timing.saved / 1000 }) };
                 }),
             }));
         }
@@ -299,8 +290,6 @@ export function buildBehaviorReference({ revision = "main", agreement } = {}) {
         const summary = action === "timeEntries.deleteMany" ? "Delete selected time entries for a user" :
             paths[path][method.toLowerCase()].summary ?? privileged[operationId];
         const plan = compiled.plans.requirements[action], role = compiled.roleLimits[action];
-        // These receipts corroborate the plan boundary. They cannot establish
-        // which roles can use the operation on a workspace with that feature.
         const { excluded } = compiled.settings;
         const planDenial = excluded.action === action ? {
             url: reference(planFile, excluded.source.split("/").at(-1)),
@@ -369,8 +358,6 @@ export function buildBehaviorReference({ revision = "main", agreement } = {}) {
             });
         }
     }
-    // A successful PATCH alone does not establish that the requested
-    // interval was saved. Link the exact counterexample, outside cases.
     const stop = "timeEntries.updateForUser";
     for (const [source, index] of compiled.settings.actions[stop].relevant.durationFormat?.rows ?? []) {
         const { rows, settings: profiles, links } = recording(compiled.settings.sources[source]);

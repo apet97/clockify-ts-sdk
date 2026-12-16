@@ -1,10 +1,7 @@
-import type { Capability, CapabilityContext, CapabilityMatch, CapabilityPlan } from "../capabilities.js";
+import type { Capability, CapabilityContext, CapabilityMatch, CapabilityPlan, CombinedRoleEvidence } from "../capabilities.js";
 
 import { ADDITIONAL_SETTINGS, CAPABILITY_TIERS, PLAN_ALIASES, PLAN_SOURCES } from "./capability-data.js";
 
-// Only explicit replay can use a narrower recording. A partial workspace
-// response might otherwise look identical to a projection that predates a
-// relevant field, such as timeOff.active. Newer groups always take precedence.
 const additionalGroups = [...new Set(ADDITIONAL_SETTINGS.map(key => key.split(".")[0]!))];
 export function expandedSettings(settings: CapabilityContext["settings"]): boolean {
     return !!settings && additionalGroups.some(key => Object.hasOwn(settings, key));
@@ -31,8 +28,92 @@ export function emptyMatch(plan: CapabilityMatch["plan"]): CapabilityMatch {
     return { plan, matchedSettings: [], relevantSettings: {}, ignoredSettings: {}, blockedSettings: [] };
 }
 
-export function unknownCapability(reason: string, match: CapabilityMatch): Capability {
+/** Why a refusal without a recording of its own follows from a recorded one. */
+export type DerivedRule = "disabled-module" | "refused-role" | "required-field" | "entry-policy";
+
+export type UnknownCapability = Extract<Capability, { status: "unknown" }>;
+
+export function unknownCapability(reason: string, match: CapabilityMatch): UnknownCapability {
     return { status: "unknown", evidence: "none", reason, match };
+}
+
+export const roleRefusal = ["Clockify refused this request for this role and settings.", "Check the workspace permissions for this action."] as const;
+
+function refusesRole(answer: Capability): boolean {
+    if (answer.evidence === "derived") return answer.rule === "refused-role";
+    return answer.status === "restricted" && (answer.reason === roleRefusal[0] || answer.reason === "role_permission_unavailable");
+}
+
+export function derivedCapability(
+    anchors: readonly [string, ...string[]], match: CapabilityMatch,
+    ...[rule, cause, hint]: ["disabled-module", string] | ["refused-role"] | ["required-field" | "entry-policy", string, string]
+): Extract<Capability, { evidence: "derived" }> {
+    const refused = "Clockify refused this request under settings that are no stricter than these.";
+    const [reason, recovery] = rule === "disabled-module"
+        ? ["Clockify refused this action even for the workspace owner while " + cause + ".",
+            "Ask a workspace owner or administrator to change this workspace setting."]
+        : rule === "required-field" || rule === "entry-policy" ? [refused + " " + cause, hint]
+            : ["Clockify refused this role under settings that are no stricter than these.", roleRefusal[1]];
+    const derivedFrom = [...anchors];
+    return {
+        status: "restricted", evidence: "derived", rule, derivedFrom, reason, recovery, source: anchors[0],
+        match: { ...match, derivedRule: rule, derivedFrom },
+    };
+}
+
+const permissionSource = "spec/evidence/capability-roles.json#/sources/permissions";
+type Known = Exclude<Capability, UnknownCapability>;
+const citation = (answer: Known) => answer.evidence === "derived" ? answer.source : answer.match.corroboratingCase ?? answer.source;
+
+function roleEvidence(answer: Known): CombinedRoleEvidence {
+    const { status, evidence, source, match: { corroboratingCase } } = answer;
+    return {
+        status, evidence, source, ...(corroboratingCase !== undefined && { corroboratingCase }),
+        ...(answer.evidence === "derived" && { derivedRule: answer.rule, derivedFrom: answer.derivedFrom }),
+    };
+}
+
+export function unionCapability(entries: readonly (readonly [role: string, answer: Capability])[], match: CapabilityMatch): Capability {
+    const answers: Known[] = [];
+    const unmeasured: string[] = [];
+    const combinedRoles: Record<string, string> = {};
+    const combinedEvidence: Record<string, CombinedRoleEvidence> = {};
+    for (const [role, answer] of entries) {
+        if (answer.status === "unknown") unmeasured.push(role);
+        else {
+            answers.push(answer);
+            combinedRoles[role] = citation(answer);
+            combinedEvidence[role] = roleEvidence(answer);
+        }
+    }
+    const [first] = answers;
+    if (!first || unmeasured.length) return unknownCapability("No answer for " + unmeasured.join(" or ") + " in this combination of roles.", match);
+    const supported = answers.find((answer) => answer.status === "supported");
+    const other = answers.find((answer) => answer.status === "restricted" && !refusesRole(answer));
+    if (supported && other) return unknownCapability("The combined roles disagree for a reason other than the role.", match);
+    const cause = supported ?? other ?? first;
+    const { recordedCase: _single, derivedRule: _rule, derivedFrom: _refusals, corroboratingCase: _model, ...shared } = cause.match;
+    const combined = { ...shared, combinedRoles, combinedEvidence };
+    if (supported) return { status: "supported", evidence: "inferred", source: permissionSource,
+        match: { ...combined, corroboratingCase: citation(supported) } };
+    if (first.evidence === "derived" && answers.every((answer) => answer.evidence === "derived" && answer.rule === first.rule)) {
+        const derivedFrom = [...new Set(answers.flatMap((answer) => answer.match.derivedFrom ?? []))];
+        return { ...first, derivedFrom, match: { ...combined, derivedRule: first.rule, derivedFrom } };
+    }
+    return { status: "restricted", evidence: "inferred", source: permissionSource,
+        reason: other?.reason ?? "role_permission_unavailable", recovery: cause.recovery ?? roleRefusal[1],
+        match: { ...combined, corroboratingCase: citation(cause) } };
+}
+
+/** The owner's answer applied to an admin. Only an admin's own recording is an observation. */
+export function ownerForAdmin(answer: Capability, source: string): Capability {
+    if (answer.evidence === "derived") return { ...answer, match: { ...answer.match, corroboratingCase: source } };
+    if (answer.evidence !== "observed" && answer.evidence !== "inferred") return answer;
+    const { recordedCase: _owner, ...match } = answer.match;
+    const proof = { evidence: "inferred", source, match: { ...match, corroboratingCase: answer.evidence === "observed"
+        ? answer.source : answer.match.corroboratingCase } } as const;
+    return answer.status === "supported" ? { ...proof, status: "supported" } :
+        { ...proof, status: "restricted", reason: answer.reason, recovery: answer.recovery };
 }
 
 export function unconfirmedCapability(context: CapabilityContext, reason: string): Capability {

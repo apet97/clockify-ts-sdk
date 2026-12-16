@@ -1,5 +1,5 @@
 import { emulateAddon, type AddonEmulator, type EmulateAddonOptions } from "../addon.mjs";
-import { createClockifyEmulator, type EmulatorFault } from "../emulator.mjs";
+import { createClockifyEmulator, predictClockifyRequest, type EmulatorFault, type EmulatorRole } from "../emulator.mjs";
 
 const faults: readonly EmulatorFault[] = [
     { kind: "not-visible", resource: "clients", status: 400, remaining: 2 },
@@ -13,7 +13,8 @@ const faults: readonly EmulatorFault[] = [
     { kind: "skip-page", remaining: 1 },
 ];
 const options: EmulateAddonOptions = {
-    manifest: { key: "example" }, faults, dispatchTimeoutMs: 500, region: "eu", workspaceId: "test", seed: { tags: [{ name: "North" }] },
+    manifest: { key: "example" }, role: "team_manager+project_manager", faults, dispatchTimeoutMs: 500,
+    region: "eu", workspaceId: "test", seed: { tags: [{ name: "North" }] },
     handler: async request => new Response(request.method),
 };
 const local: AddonEmulator = emulateAddon({ ...options, manifest: {
@@ -30,5 +31,16 @@ const calls: Promise<Response>[] = [
     local.sendComponent("/sidebar", { timezone: "Europe/Belgrade" }),
     local.sendWebhook("NEW_TAG", { name: "Billing" }, { idempotencyKey: "same" }), local.sendLifecycle("DELETED"),
 ];
-createClockifyEmulator({ faults }).inject({ kind: "before-write", remaining: 1 });
-void [transport, pem, jwks, calls];
+const viewer: EmulatorRole = local.role;
+const admin = createClockifyEmulator({ role: "admin", faults });
+admin.inject({ kind: "before-write", remaining: 1 });
+const receipt: string | undefined = admin.requests[0]?.httpSource;
+const { workspaceId, userId, role, settings } = admin;
+const prediction = predictClockifyRequest({
+    method: "PUT", path: `/workspaces/${workspaceId}/users/peer`, body: { status: "INACTIVE" },
+}, {
+    workspaceId, userId, role, settings,
+    seed: { users: [{ id: "peer", name: "Peer", status: "ACTIVE", roles: [{ role: "WORKSPACE_ADMIN" }] }] },
+});
+const target: "admin" | "owner" | "other" | undefined = prediction.entity?.targetRole;
+void [transport, pem, jwks, calls, viewer, receipt, target];

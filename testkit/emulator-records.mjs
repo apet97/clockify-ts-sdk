@@ -3,6 +3,7 @@ import {
     accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
     measuredProjectVisibility, measuredReport, membershipStates, privateSummary,
 } from "./emulator-admission.mjs";
+import { administers } from "./emulator-controls.mjs";
 import { report } from "./emulator-reports.mjs";
 import { calendarAction, calendarRequest } from "./emulator-calendar.mjs";
 import { projectControl, projectRateView } from "./emulator-project-controls.mjs";
@@ -96,7 +97,7 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     };
     if (verb === "list") {
         let rows = view.read(table);
-        if (projects && role !== "owner") rows = rows.filter((project) => project.public ||
+        if (projects && !administers(role)) rows = rows.filter((project) => project.public ||
             project.memberships?.some((m) => m.userId === userId && m.membershipStatus === "ACTIVE"));
         if (projects) {
             rows = rows.map((row) => present(withDuration(row)));
@@ -134,7 +135,7 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     }
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
-    if (projects && !current && role === "owner") fields.push("billable");
+    if (projects && !current && administers(role)) fields.push("billable");
     if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
         (body.archived !== undefined && typeof body.archived !== "boolean") ||
         (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
@@ -289,7 +290,7 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         if (!timer) return;
         const { start } = timer.timeInterval;
         const end = stamp(body.end);
-        const updated = { ...timer, timeInterval: { start, end, duration: isoDuration(start, end) } };
+        const updated = { ...timer, isLocked: entity.locked, timeInterval: { start, end, duration: isoDuration(start, end) } };
         return () => {
             view.write("entries", timer.id, updated);
             return updated;
@@ -309,8 +310,8 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null, billable: measuredEntryBillable(source) ?? body.billable ?? false, type: "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
-        tagIds: body.tagIds ?? (verb === "update" && ctx.role === "owner" ? [] : null),
-        timeInterval: { start, end, duration: end ? isoDuration(start, end) : null }, isLocked: entity.locked,
+        tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
+        timeInterval: { start, end, duration: end ? isoDuration(start, end) : null }, isLocked: end !== null && entity.locked,
         customFieldValues: body.customFields ?? (entity.requiredCustomField === undefined ? [] :
             state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
                 .map((f) => ({ customFieldId: f.id }))),
@@ -340,14 +341,14 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         headers["Last-Page"] = String(start + size >= rows.length);
         return rows.slice(start, start + size);
     }
-    const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.source };
+    const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
     if (table === "templateDeprecated" || (table === "projects" &&
         ["updateTemplate", "setMembers", "updateMemberships"].includes(verb))) return projectControl(action, params, request, ctx);
     if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
     if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
     if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
-    if (table === "reports") return report(input, ctx, measuredReport(prediction.source));
+    if (table === "reports") return report(input, ctx, measuredReport(input.source));
     if (table === "sharedReports") return sharedReport(input, ctx);
     if (table === "customFields") return prepareField(verb, params, request, ctx, input.entity);
     if (table === "scheduling") return assignment(input, ctx);

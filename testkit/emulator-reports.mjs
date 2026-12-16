@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { actorMatches, activeRosterUser } from "./emulator-controls.mjs";
+import { actorMatches, activeRosterUser, administers } from "./emulator-controls.mjs";
 
 const day = 86_400_000;
 const tuesday = Date.parse("2026-12-01T00:00:00Z");
@@ -15,7 +15,7 @@ function controlInput(verb, body, settings, role) {
         settings.timeRoundingInReports !== false || typeof settings.onlyAdminsSeeBillableRates !== "boolean") return;
     const { amountShown, description, dateRangeStart, dateRangeEnd } = body;
     const userId = body.users?.ids?.[0], projectId = body.projects?.ids?.[0];
-    const visible = role === "owner" || !settings.onlyAdminsSeeBillableRates;
+    const visible = administers(role) || !settings.onlyAdminsSeeBillableRates;
     const hidden = amountShown === "HIDE_AMOUNT";
     if (!text(description) || description === "Example" || !text(userId) || (body.projects && !text(projectId)) ||
         !measures.includes(amountShown) || (!hidden && !visible)) return;

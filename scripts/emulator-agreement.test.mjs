@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { checkFiles, checkProvenance, compareTagDelivery, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
-import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex } from "./emulator-agreement-recordings.mjs";
+import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex, transientReply } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
 import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
 
@@ -16,6 +16,8 @@ const root = "/workspaces/{workspaceId}";
 const routes = [
     ["workspaces.get", "GET", ""],
     ["users.list", "GET", "/users"],
+    ["users.giveRole", "POST", "/users/{userId}/roles"],
+    ["users.removeRole", "DELETE", "/users/{userId}/roles"],
     ["users.filterWorkspaceUsers", "POST", "/users/info"],
     ["users.findUserTeamManagers", "GET", "/users/{userId}/managers"],
     ["webhooks.list", "GET", "/webhooks"],
@@ -109,6 +111,20 @@ test("historical requests use the exact named scenario and keep skipped prerequi
     assert.equal(rows[0].results.code, false);
     assert.equal(rows[1].results.http, "prerequisite-missing");
     assert.throws(() => actionFor({ ...item, operationId: "projects.create" }), /unrecognized/);
+});
+
+test("role grants and removals retain assignedRole only when it agrees with the request", async () => {
+    const entity = { assignedRole: "PROJECT_MANAGER" };
+    for (const action of ["users.giveRole", "users.removeRole"]) {
+        const item = call(action, { entity });
+        const change = (role) => ({ ...item, request: { ...item.request, body: { role } } });
+        const seen = [];
+        const rows = await collect([snapshot, change("PROJECT_MANAGER"), change("TEAM_MANAGER")], {
+            model: { predictClockifyResponse(name, context) { seen.push([name, context.entity]); return accepted; } },
+        });
+        assert.deepEqual(seen, [[action, entity]]);
+        assert.equal(rows[2].results.http, "missing-or-conflicting-request-facts");
+    }
 });
 
 test("a conflicting owner snapshot invalidates the prior workspace until a fresh matching read", async () => {
@@ -389,8 +405,6 @@ test("a correct GET status can conceal a different project or task duration", as
         assert.equal(item.results.fields, false);
         assert.deepEqual(item.differingFields, ["duration"]);
     }
-    // A projected null does not erase a confirmed total. Replay with a transport
-    // that reads the last known task, without access to the current GET result.
     const listed = call("tasks.list", { response: [{ ...add.response, duration: null }] });
     const seeded = { createClockifyEmulator: ({ seed }) => {
         const requests = [];
@@ -643,7 +657,6 @@ test("an entity annotation cannot admit nested tasks or override an assignment k
     const nested = call("projects.create", { entity: {} });
     nested.request.body = { name: "Parent", isPublic: true, tasks: [{ name: "Nested" }] };
     const assigned = call("tasks.create", { entity: { managed: true }, status: 201,
-        // This redacted response omits the requested assignee.
         response: { id: task, projectId: project, status: "ACTIVE", userGroupIds: [] } });
     assigned.request.body = { name: "Assigned", assigneeIds: [actor] };
     const linked = call("timeEntries.create", { entity: { mode: "manual", taskStatus: "ACTIVE" } });
@@ -683,7 +696,6 @@ test("only verified compact receipts opt in to replay across entity, wire and tr
     };
     for (const settings of [compact, { ...compact, forceTags: true }, largeProfile]) {
         const run = { schemaVersion: compactRun.schemaVersion, rows, settings: { [label]: settings } };
-        // The incoming GET carries the response whose profile we are testing.
         rows[0] = { ...rows[0], response: { ...rows[0].response, workspaceSettings: settings } };
         seen.length = 0;
         await Array.fromAsync(compareRecording({ run, model, actionFor }));
@@ -1118,8 +1130,6 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
     assert.ok(calibrated.includes("](../" + folder + "timed.json)"));
     assert.match(calibrated, /each lower bound is zero/);
 
-    // A first stale reply, followed by a current one. The request and
-    // receipt may straddle a change, but they are one read in the report.
     const totalVisibility = {};
     const deleted = { resource: "tasks", operation: "delete", linked: true };
     const never = { dispatched: false, received: false };
@@ -1308,8 +1318,6 @@ test("owner reads follow generated IDs across four local writers with independen
     const posts = run.rows.filter(row => row.case === "visibility-create");
     const recordedIds = new Set(posts.map(row => row.response.userId));
     let writes = 0, reads = 0;
-    // Neither engine may seed the local writer from a future POST receipt
-    // or choose when to check visibility from the GET outcome.
     for (const [row, ready] of [[run.rows[3], () => writes >= 2], [run.rows[4], () => reads >= 4]]) {
         for (const field of ["response", "status"]) {
             const value = row[field];
@@ -1437,4 +1445,79 @@ test("the live delivery comparison detects missing headers or fields without pub
     assert.equal(comparison.checks.actionUrl, false);
     assert.equal(comparison.checks.payloadKeys, false);
     assert.equal(comparison.checks.signed, true);
+});
+
+const tagPath = "/workspaces/" + workspaceId + "/tags", tagId = "9".padStart(24, "0");
+const exchange = (method, path, status, extra = {}) => ({ method, role: "owner", status, code: null, response: null, ...extra,
+    request: { path, query: {}, ...extra.request } });
+const tagCreated = exchange("POST", tagPath, 201, { response: { id: tagId } });
+const tagMissing = exchange("GET", tagPath + "/" + tagId, 400, { code: 501 });
+const tagFound = exchange("GET", tagPath + "/" + tagId, 200);
+
+test("a proven retry separates delayed visibility from a service error", () => {
+    assert.deepEqual(transientReply([tagCreated, tagMissing, tagFound], 1), { kind: "transient-visibility", retry: 2 });
+    assert.deepEqual(transientReply([tagMissing, tagFound], 0), { kind: "other-retry", retry: 1 });
+    assert.deepEqual(transientReply([{ ...tagMissing, status: 500 }, tagFound], 0), { kind: "transient-service", retry: 1 });
+    assert.deepEqual(transientReply([exchange("GET", tagPath, 404), exchange("GET", tagPath, 200)], 0),
+        { kind: "transient-service", retry: 1 });
+});
+
+test("a write, another caller or a changed request cannot prove a retry", () => {
+    const rename = exchange("PUT", tagPath + "/" + tagId, 200);
+    const unexplained = { kind: "unexplained" };
+    assert.deepEqual(transientReply([tagCreated, tagMissing, rename, tagFound], 1), unexplained);
+    assert.deepEqual(transientReply([tagCreated, tagMissing, { ...rename, status: 500 }, tagFound], 1), unexplained);
+    assert.deepEqual(transientReply([tagCreated, tagMissing, { ...rename, status: 403 }, tagFound], 1),
+        { kind: "transient-visibility", retry: 3 });
+    for (const changed of [{ role: "member" }, { settings: "other" }, { tokenType: "addonToken" }, { plan: "BASIC" }, { region: "eu" }]) {
+        assert.deepEqual(transientReply([tagCreated, tagMissing, { ...tagFound, ...changed }], 1), unexplained);
+    }
+    assert.deepEqual(transientReply([tagCreated, tagMissing, exchange("GET", tagPath + "/" + tagId, 200, { request: { query: { a: "1" } } })], 1),
+        unexplained);
+    assert.deepEqual(transientReply([exchange("GET", tagPath, 404), tagCreated, exchange("GET", tagPath, 200)], 0), unexplained);
+});
+
+test("a proven retry stays in the HTTP comparison as a difference", () => {
+    const card = scorecard();
+    const record = { cassette: training, feature: "capabilities", calls: 1 };
+    const counter = card.recording(record);
+    counter.append({ index: 0, kind: "request", action: "tags.get", role: "owner", http: 400, predicted: { http: 200 },
+        transient: { kind: "transient-visibility", retry: 4 },
+        results: { http: false, support: "ambiguous-observation", code: "x", transport: "x", fields: "x" } });
+    counter.finish();
+    assert.deepEqual(card.result.totals.http, { compared: 1, matched: 0 });
+    assert.deepEqual(card.result.differences.http, [training + "#rows/0"]);
+    assert.deepEqual(card.result.transient["transient-visibility"],
+        [{ row: training + "#rows/0", status: 400, retry: training + "#rows/4" }]);
+});
+
+test("an inferred HTTP prediction needs a policy and an observed training reply", () => {
+    const record = { cassette: training, sha256: "digest", calls: 3, feature: "capabilities" };
+    const policy = "spec/evidence/capability-roles.json";
+    const check = checkProvenance(new Map([[training, record]]), { sources: [{ file: training, sha256: "digest" }] }, [policy]);
+    const inferred = { status: "restricted", http: 400, code: 501, source: policy + "#/admin/exceptions/0", httpSource: source };
+    check(inferred);
+    check({ ...inferred, source: policy + "#/admin" });
+    for (const change of [{ httpSource: undefined }, { httpSource: training + "#rows/3" }, { httpSource: policy + "#/admin" },
+        { source }, { http: null, code: null }]) {
+        assert.throws(() => check({ ...inferred, ...change }), /observed training reply/);
+    }
+    assert.throws(() => check({ ...inferred, source: policy + "#/admin/other" }), /withheld/);
+});
+
+test("a derived refusal needs its rule and every anchor, and never supplies HTTP", () => {
+    const file = folder + "capabilities-sweep-task-rates-off-20261214010011932.json";
+    const ledger = JSON.parse(readFileSync(new URL("../spec/evidence/live-probe-ledger.json", import.meta.url)));
+    const record = ledger.elevation.runs.find(item => item.cassette === file);
+    const check = checkProvenance(new Map([[file, record]]), { sources: [{ file, sha256: record.sha256 }] });
+    const anchor = file + "#rows/757", workspace = file + "#rows/0";
+    const derived = { action: "tasks.updateCostRate", role: "member", status: "restricted", evidence: "derived",
+        rule: "disabled-module", source: anchor, derivedFrom: [anchor], http: null, code: null };
+    check(derived);
+    for (const changed of [{ rule: "other" }, { status: "supported" }, { http: 403 }, { derivedFrom: [] },
+        { source: workspace, derivedFrom: [workspace] }, { action: "workspaces.get", source: workspace, derivedFrom: [workspace] },
+        { action: "tasks.delete" }, { rule: "required-field" }, { derivedFrom: [anchor, workspace] },
+        { derivedFrom: [anchor, file + "#rows/" + record.calls] }, { source: workspace }]) {
+        assert.throws(() => check({ ...derived, ...changed }), /derived refusal/);
+    }
 });

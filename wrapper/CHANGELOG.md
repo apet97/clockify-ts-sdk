@@ -13,6 +13,11 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - Use `/write-outcome` for a single write and marker search, `/lag` for bounded readbacks, and `/bounded-fetch` to cap a raw response and its deadline.
 - Read current user preferences and workspace settings with `/workspace-profile`.
 - Validate 51 event shapes with `/webhook-codecs`. The evidence map distinguishes one recorded delivery, four constructed examples and 46 unverified shapes.
+- `canPerform` can return `evidence: "derived"` only for a refusal. Handle the new case in exhaustive switches. `rule` names `disabled-module`, `refused-role`, `required-field` or `entry-policy`. A second role cannot override a lock or Force timer refusal. `derivedFrom` links the recorded anchors. A matching observation takes precedence.
+- Use `role: "admin"` with `entity.targetRole` for deactivation and role removal. `assignedRole` identifies the grant. Admin answers distinguish direct observations from owner-based inferences.
+- Pass `roles` for a combined caller. `measuredRoles` and `loadWorkspaceCaller` preserve known grants. `match.combinedEvidence` shows each role’s proof when a combination lacks its own recording.
+- `match.mediatedSettings` identifies lock differences explained by the entry’s known lock state. `match.ignoredSettings` includes role-specific comparisons, even when a switch matters to another role.
+- New observations cover rates, leave, locks, group membership, balance assignments, role grants, user status and invoice payments.
 
 ### Changed
 

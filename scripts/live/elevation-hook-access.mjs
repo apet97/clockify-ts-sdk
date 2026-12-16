@@ -14,9 +14,6 @@ import { openReceiver } from "./elevation-receiver.mjs";
 const event = { webhookEvent: "NEW_TAG" };
 const validId = (id) => typeof id === "string" && id.length === 24 && looksLikeClockifyId(id);
 
-// An empty history page exceeded 80 seconds during the duration comparison.
-// Profile D had no HTTP response at 180 seconds. Extend only this GET's
-// deadline. A timeout never counts as a permission decision.
 function historyOptions(method) {
     return method === "getWebhookEventStatusesWithLatestLog" ? { timeoutInSeconds: 285 } : undefined;
 }
@@ -64,8 +61,6 @@ async function inventory(ctx, owner, afterDeletion = false) {
     try {
         return checkedHookInventory(await owner.webhooks.list(), ctx.workspaceId);
     } catch (error) {
-        // A list immediately after DELETE returned 404/501 once. Absence
-        // still requires a complete, successful listing on the same scope.
         const row = ctx.last();
         if (!afterDeletion || error?.statusCode !== 404 || ctx.calls() !== before + 1 ||
             row.role !== "owner" || row.operationId !== operations().get("webhooks.list").operationId ||
@@ -75,8 +70,6 @@ async function inventory(ctx, owner, afterDeletion = false) {
     }
 }
 
-// Never touch an existing registration, including on an ambiguous POST or PUT.
-// The controlled random callback and synthetic name identify only this attempt.
 async function exercise(ctx, owner, role, probe, url, baseline, used) {
     const base = ctx.prefix.slice(0, 27) + "-" + roleNames.indexOf(role);
     const name = base + "a";
@@ -116,7 +109,7 @@ async function exercise(ctx, owner, role, probe, url, baseline, used) {
         let target = created.data;
         if (!created.ok) {
             if (created.status !== 403 || role === "owner") {
-                removed = true; // No successful fixture. Still require the original inventory.
+                removed = true;
                 return;
             }
             ctx.mark("hook-setup");
@@ -136,8 +129,6 @@ async function exercise(ctx, owner, role, probe, url, baseline, used) {
         removed = (await probe("delete", entity, { webhookId })).ok;
     } finally {
         if (!removed) {
-            // Read back before owner cleanup. Recover a lost create response by a
-            // single exact match, never by replaying the creation request.
             const hook = await visible();
             ctx.mark("hook-cleanup");
             await owner.webhooks.delete({ webhookId: hook.id });
@@ -150,14 +141,13 @@ async function exercise(ctx, owner, role, probe, url, baseline, used) {
 
 function receiverUrl(ctx, listener, original) {
     const url = listener?.url;
-    if (typeof url !== "string" || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/[a-f0-9]{64}$/.test(url) ||
+    if (typeof url !== "string" || !/^https:\/\/[a-z0-9-]+\.(?:trycloudflare\.com|ngrok-free\.app|ngrok-free\.dev|ngrok\.app|ngrok\.io)\/[a-f0-9]{64}$/.test(url) ||
         !validateWebhookUrl(url).ok || original.some((h) => h.url === url || h.name?.startsWith(ctx.prefix.slice(0, 27)))) {
         throw new Error("invalid_receiver_url");
     }
     return url;
 }
 
-// No event is triggered. A relay is required, even for a registration-only test.
 export async function probeHookAccess(ctx, receive, verify = false) {
     const owner = ctx.clients.owner.workspace(ctx.workspaceId);
     const original = await inventory(ctx, owner);
@@ -184,9 +174,7 @@ export async function probeHookAccess(ctx, receive, verify = false) {
 const workspaceBase = "https://api.clockify.me/api/v1/workspaces/";
 const rotation = "webhooks.updateToken";
 
-// Each change to the disposable registration consumes exactly one dispatch.
-// In particular, PATCH has no body (including {}), query or retry.
-export function createHookRotationProbe(receive, verify = false) {
+export function createHookRotationProbe(receive, verify = false, { preserveBaseline = false } = {}) {
     let pending, base;
     function beforeRequest({ role, op, url, dataSent }) {
         const expected = pending;
@@ -228,25 +216,28 @@ export function createHookRotationProbe(receive, verify = false) {
             !/^zz-sdk-test-\d{17}-$/.test(ctx.prefix)) throw new Error("invalid_rotation_scope");
         base = workspaceBase + ctx.workspaceId;
         try {
-            return await rotateDisposable(ctx, receive, dispatch, verify);
+            return await rotateDisposable(ctx, receive, dispatch, verify, preserveBaseline);
         } catch {
-            // Never propagate external error text, response data, callback addresses or nested causes.
             throw new Error("disposable_hook_unconfirmed");
         }
     }
     return { beforeRequest, execute };
 }
 
-async function rotateDisposable(ctx, receive, dispatch, verify) {
+async function rotateDisposable(ctx, receive, dispatch, verify, preserveBaseline) {
     const { clients, workspaceId, workspace, prefix, calls, mark, last } = ctx;
     const owner = clients.owner.workspace(workspaceId);
     const original = await inventory(ctx, owner);
-    if (original.length) throw new Error("empty_hook_inventory_required");
+    if (original.length && !preserveBaseline) throw new Error("empty_hook_inventory_required");
+    if (original.some((h) => h.enabled !== false && ["NEW_TAG", "TAG_DELETED"].includes(h.webhookEvent))) {
+        throw new Error("other_tag_listener");
+    }
+    const baseline = new Set(original.map((h) => h.id));
     mark("hook-owner");
     const users = await owner.users.list({ "include-roles": true, "page-size": 200 });
     const owners = users.filter((user) => user.roles?.some((r) => r.role === "WORKSPACE_OWN"));
     if (last().lastPage === false || owners.length !== 1 || !validId(owners[0].id)) throw new Error("unknown_workspace_owner");
-    const used = new Set([workspaceId, ...users.map((u) => u.id)]);
+    const used = new Set([workspaceId, ...baseline, ...users.map((u) => u.id)]);
     const probes = [];
     const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
     const listener = await receive(workspaceId);
@@ -270,9 +261,12 @@ async function rotateDisposable(ctx, receive, dispatch, verify) {
             async function visible(absent = false) {
                 for (let i = 0; i < 5; i++) {
                     const hooks = await inventory(ctx, owner, absent && i === 0);
-                    if (hooks.length > 1) throw new Error("webhook_inventory_changed");
-                    if (hooks.length) check(hooks[0]);
-                    if (hooks.length === (absent ? 0 : 1)) return hooks[0];
+                    const additions = hooks.filter((h) => !baseline.has(h.id));
+                    if (hooks.length !== baseline.size + additions.length || additions.length > 1) {
+                        throw new Error("webhook_inventory_changed");
+                    }
+                    if (additions.length) check(additions[0]);
+                    if (additions.length === (absent ? 0 : 1)) return additions[0];
                 }
                 throw new Error("unconfirmed_hook_inventory");
             }
@@ -284,8 +278,6 @@ async function rotateDisposable(ctx, receive, dispatch, verify) {
                     try {
                         page = await dispatch(ctx, method, webhookId);
                     } catch (error) {
-                        // At most one repeat of this read-only GET after a lost response.
-                        // Never repeat a PATCH or retry an HTTP error.
                         if (method !== "getWebhookEventStatusesWithLatestLog" || calls() !== before + 1 ||
                             last().status !== null || last().operationId !== operations().get("webhooks." + method).operationId) {
                             throw error;
@@ -315,7 +307,6 @@ async function rotateDisposable(ctx, receive, dispatch, verify) {
                 await inactive();
                 const initial = await read();
                 if (initial.authToken !== created.authToken) throw new Error("hook_changed_before_request");
-                // The roster can change while reading statuses and logs. Require this hook alone.
                 await visible();
                 const entity = hookFacts(ctx, role === "owner" ? "self" : "other");
                 const predicted = verify && clients[role].workspace(workspaceId).can(rotation, {
@@ -334,7 +325,12 @@ async function rotateDisposable(ctx, receive, dispatch, verify) {
                 if (calls() !== before + 1 || row.operationId !== operations().get(rotation).operationId ||
                     row.role !== role || row.status !== (refusal ?? 200)) throw new Error("operation_mismatch");
                 if (!refusal) check(result);
-                const after = await read();
+                let after = await read();
+                for (const delay of refusal ? [] : [750, 2000, 4000]) {
+                    if (after.authToken !== initial.authToken) break;
+                    await wait(delay);
+                    after = await read();
+                }
                 if (refusal ? after.authToken !== initial.authToken :
                     after.authToken === initial.authToken || after.authToken !== result.authToken) {
                     throw new Error("rotation_unconfirmed");
@@ -346,7 +342,6 @@ async function rotateDisposable(ctx, receive, dispatch, verify) {
                 if (verify && predicted.status !== status) counts.mismatches++;
                 probes.push(row);
             } finally {
-                // A lost POST can only be recovered by one matching list row and an independent GET.
                 const candidate = await visible();
                 webhookId = candidate.id;
                 await read(false);
@@ -371,7 +366,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         failRun(new Error("explicit_quick_relay_required"));
     } else if (flags.includes("--rotate")) {
         const verify = flags.includes("--verify");
-        const { execute, beforeRequest } = createHookRotationProbe(openReceiver, verify);
+        const { execute, beforeRequest } = createHookRotationProbe(openReceiver, verify, { preserveBaseline: true });
         await runElevation(verify ? "capabilities-validation" : "capabilities", "hook-rotate", async (ctx) => {
             console.info("Disposable webhook observations", await execute(ctx));
         }, { beforeRequest }).catch(() => failRun(new Error("disposable_hook_unconfirmed")));

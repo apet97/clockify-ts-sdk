@@ -1,4 +1,4 @@
-import { rosterAssignment } from "./emulator-controls.mjs";
+import { administers, rosterAssignment } from "./emulator-controls.mjs";
 
 const set = "projects.setMembers";
 const replace = "projects.updateMemberships";
@@ -17,10 +17,8 @@ function one(rows, id) {
     if (matches.length === 1) return matches[0];
 }
 
-// The rate comparison used one public, active USD project. Never turn an
-// actor's masked response into the new authoritative project.
 export function projectRateView(row, ctx) {
-    if (!row || ctx.role === "owner") return row;
+    if (!row || administers(ctx.role)) return row;
     if (row.costRate != null || (row.memberships != null && (!Array.isArray(row.memberships) ||
         row.memberships.some(member => member?.costRate != null || member?.hourlyRate != null)))) return;
     if (row.hourlyRate == null) return row;
@@ -43,8 +41,7 @@ function freshProject(seed, { workspaceId, projectId }) {
         owner.membershipStatus !== "ACTIVE" || owner.costRate != null || owner.hourlyRate != null ||
         (owner.membershipType !== undefined && owner.membershipType !== "PROJECT") ||
         (owner.targetId !== undefined && owner.targetId !== projectId) ||
-        rosterAssignment(seed.users, owner.userId, workspaceId)?.role !== "owner") return;
-    // The source projects were newly created and had no attached work.
+        !administers(rosterAssignment(seed.users, owner.userId, workspaceId)?.role)) return;
     for (const rows of [seed.tasks, seed.entries, seed.expenses ?? [], seed.assignments ?? []]) {
         if (!Array.isArray(rows) || rows.some(item => item?.projectId === projectId || item?.project?.id === projectId)) return;
     }
@@ -76,8 +73,6 @@ function control(action, params, request, { workspaceId, userId, role, seed }) {
         "/projects/" + projectId + (action === toggle ? "/template" : "/memberships"));
     if (path !== expected && path !== "/api/v1" + expected) return;
     if (action === list) {
-        // These are personal time-entry templates, independent of project
-        // flags. Only explicit empty inventories have a measured projection.
         if (body !== undefined || (seed.templates !== undefined && !empty(seed.templates)) || !(only(query, []) ||
             (only(query, ["name", "page-size"]) && text(query.name) && query["page-size"] === "1"))) return;
         return { templates: seed.templates };
@@ -98,7 +93,7 @@ export function projectControlFacts(action, params, request, ctx, facts) {
     const result = control(action, params, request, ctx);
     if (!result) return;
     if (action === list) return {};
-    if (facts?.visibility !== "public" || facts.archived !== false || facts.managed !== (ctx.role === "owner")) return;
+    if (facts?.visibility !== "public" || facts.archived !== false || facts.managed !== administers(ctx.role)) return;
     return action === toggle ? { ...facts, template: result.project.template } : { ...facts, empty: true };
 }
 
@@ -111,9 +106,7 @@ export function projectControl(action, params, request, ctx) {
     if (action === toggle) {
         updated.template = request.body.isTemplate;
     } else {
-        if (ctx.role !== "owner") return;
-        // Both the write and the next GET place the group in the userId slot.
-        // POST retains the owner. The empty PATCH selection replaces them.
+        if (!administers(ctx.role)) return;
         const [owner] = project.memberships;
         const link = { userId: group.id, membershipStatus: "ACTIVE",
             ...(owner.costRate === null && { costRate: null }), ...(owner.hourlyRate === null && { hourlyRate: null }) };

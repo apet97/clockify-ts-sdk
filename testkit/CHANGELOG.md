@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 - Use `emulateAddon` from `/addon` to exercise installation, component, webhook and deletion requests with a local signing key. Test scope refusals, delayed reads, rate limits, write failures and page faults without a Clockify account.
+- Replay an admin or a combined team and project manager. An inferred HTTP reply identifies its recording in `httpSource`. Derived refusals retain the rule and anchors and leave HTTP status and code unset.
+- Admin reports can use the owner’s recorded rate visibility. Stale-rate faults and synthetic rate edits remain owner-only.
+- Return `unknown` for malformed or conflicting emulator roles. Count only SDK observations in `emulatorEvidence().cases`, excluding supplementary HTTP replies.
+- Keep a running timer unlocked when it starts before the cutoff. Apply the lock on a successful stop.
 
 ## [0.5.0] — 2026-12-14
 

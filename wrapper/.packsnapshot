@@ -52,6 +52,8 @@ dist/cjs/internal/capability-entity.d.ts
 dist/cjs/internal/capability-entity.js
 dist/cjs/internal/capability-result.d.ts
 dist/cjs/internal/capability-result.js
+dist/cjs/internal/capability-settings.d.ts
+dist/cjs/internal/capability-settings.js
 dist/cjs/internal/change-feed.d.ts
 dist/cjs/internal/change-feed.js
 dist/cjs/internal/change-sqlite.d.ts
@@ -1675,6 +1677,8 @@ dist/esm/internal/capability-entity.d.ts
 dist/esm/internal/capability-entity.js
 dist/esm/internal/capability-result.d.ts
 dist/esm/internal/capability-result.js
+dist/esm/internal/capability-settings.d.ts
+dist/esm/internal/capability-settings.js
 dist/esm/internal/change-feed.d.ts
 dist/esm/internal/change-feed.js
 dist/esm/internal/change-sqlite.d.ts

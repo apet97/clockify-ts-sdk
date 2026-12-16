@@ -1,6 +1,5 @@
-// The assignment controls use a single unpublished, self-assigned draft
-// on an active public project. A repeating series has different semantics.
 import { isDeepStrictEqual as equal } from "node:util";
+import { administers } from "./emulator-controls.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
 const single = { seriesUpdateOption: "THIS_ONE" };
@@ -47,8 +46,6 @@ const first = { page: "1", "page-size": "50" };
 const scan = { start: "2099-06-12T00:00:00Z", end: "2099-06-21T00:00:00Z", ...first };
 const empty = { start: "2099-07-10T00:00:00Z", end: "2099-07-19T00:00:00Z", ...first };
 
-// A GET has a smaller projection than a draft write. The list only
-// confirms the fields shown here. No client ID is available in the ledger.
 function listed({ id, workspaceId, userId, projectId, taskId, billable, hoursPerDay, period }) {
     return { id, workspaceId, userId, projectId, taskId, billable, hoursPerDay, period };
 }
@@ -57,15 +54,13 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     const rows = state.assignments;
     const project = id => state.projects.find(record => record.id === id);
     if (verb === "list") {
-        if (role !== "owner" || rows.length > 2 ||
+        if (!administers(role) || rows.length > 2 ||
             rows.some(item => !draft(item, project(item.projectId)))) return;
         if (equal(query, scan)) return page(rows.map(listed));
         if (equal(query, empty) && !rows.length) return page([]);
         return;
     }
-    // Only the active owner self draft was successfully changed. Keep
-    // owner setup of someone else's draft outside the simulated workflow.
-    if (role !== "owner") return;
+    if (!administers(role)) return;
     if (verb === "createRecurring") {
         if (rows.length) return;
         return () => {

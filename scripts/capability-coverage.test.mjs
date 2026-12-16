@@ -1,17 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { completedHoldoutParts, confirmRerun, groups, settingCoverage } from "./capability-coverage.mjs";
+import {
+    actorLookup, completedHoldoutParts, confirmRerun, countEvidence, coverageSummary, groups, isInapplicable, observedChanges, scoreActorRun, settingCoverage, splitGaps,
+} from "./capability-coverage.mjs";
 import { withCoverage } from "./lib/capability-coverage-docs.mjs";
 import { questionKey, questions, uncovered } from "./lib/capability-panel.mjs";
 
+const byRule = (module = 0, role = 0, field = 0, policy = 0) =>
+    ({ "disabled-module": module, "refused-role": role, "required-field": field, "entry-policy": policy });
+
 test("the published comparison separates baseline, profile and live request denominators", () => {
-    const original = { profiles: 2, total: 6, rows: [{ plan: "TRIAL", region: "global", before: 6, after: 6 }] };
+    const row = (before, counts) => ({ plan: "TRIAL", region: "global", before, observed: 0, derived: 0, derivedByRule: byRule(),
+        documented: 0, inferred: 0, unknown: 0, inapplicableUnknown: 0, addressableUnknown: 0, ...counts });
+    const original = { profiles: 2, total: 6, rows: [row(6, { observed: 6 })] };
     const report = {
         coverage: {
             original,
-            recorded: { profiles: 3, total: 36, rows: [{ plan: "TRIAL", region: "global", before: 6, after: 18 }] },
-            heldOut: { profiles: 1, total: 12, rows: [{ plan: "TRIAL", region: "global", before: 0, after: 3 }] },
+            recorded: { profiles: 3, total: 36, rows: [row(6, { observed: 9, derived: 6, derivedByRule: byRule(2, 3, 1),
+                documented: 1, inferred: 2, unknown: 18, inapplicableUnknown: 5, addressableUnknown: 13 })] },
+            heldOut: { profiles: 1, total: 12, rows: [row(0, { observed: 2, derived: 1, derivedByRule: byRule(0, 1), unknown: 9, addressableUnknown: 9 })] },
         },
         panel: { questions: 12 },
         settings: { observedActions: 3, withoutCurrentEvidence: ["files.uploadImage"],
@@ -24,12 +32,40 @@ test("the published comparison separates baseline, profile and live request deno
         validation: [{ label: "a", primary: "spec/evidence/check.json", minimumActorDistance: 4, requests: 25,
             changes: { forceProjects: false, weekStart: "MONDAY", taskBillableEnabled: true, taskRateEnabled: false },
             distinctPredictionsByRole: { owner: 1, team_manager: 0, project_manager: 2, member: 0 },
-            callerOnly: 1, priorRequests: 19, predicted: 4, distinctPredictions: 3, supported: 1, restricted: 3, errors: 0, actorChecks: 2 }],
+            callerOnly: 1, priorRequests: 19, predicted: 4, distinctPredictions: 3, supported: 1, restricted: 3, errors: 0, actorChecks: 2,
+            distinctObserved: 2, distinctDerived: 1, distinctDerivedByRule: byRule(0, 1), distinctDocumented: 0, distinctInferred: 0,
+            unmeasuredDerived: 5, impossiblePredictions: 7 }],
+        actorValidation: [
+            { actor: "admin", label: "heldout-a", source: "spec/evidence/admin.json", distance: 3, requests: 40, probes: 12, ownerPairs: 12,
+                observed: 0, derived: 2, documented: 0, inferred: 9, unknown: 1, errors: 0 },
+            { actor: "project_manager+team_manager", label: "heldout-a", source: "spec/evidence/both.json", distance: 3, requests: 41, probes: 12,
+                observed: 11, derived: 0, documented: 0, inferred: 1, unknown: 0, errors: 0 },
+        ],
     };
     const guide = "Intro\n<!-- capability-coverage:start -->\nold\n<!-- capability-coverage:end -->\nNext";
     const updated = withCoverage(guide, report);
     assert.ok(updated.startsWith("Intro\n") && updated.endsWith("\nNext"));
-    assert.ok(updated.includes("6 (100.00%) | 6 (100.00%) | 6 (16.67%) | 18 (50.00%) | 0 (0.00%) | 3 (25.00%)"));
+    assert.match(updated, /four base roles/);
+    const lines = updated.split("\n");
+    const header = lines.find((line) => line.startsWith("| Questions |")).split("|").map((cell) => cell.trim()).slice(1, -1);
+    assert.deepEqual(header, ["Questions", "Plan", "Region", "Before", "Observed", "Derived: disabled feature", "Derived: refused role",
+        "Derived: required field", "Derived: entry policy", "Documented", "Inferred", "Unknown", "Unknown: not applicable", "Unknown: addressable"]);
+    assert.doesNotMatch(updated, /\| [^|\n]*\bafter\b[^|\n]*\|/i);
+    assert.ok(updated.includes("| Recorded | TRIAL | global | 6 (16.67%) | 9 (25.00%) | 2 (5.56%) | 3 (8.33%) | 1 (2.78%) | 0 (0.00%) | 1 (2.78%) | 2 (5.56%) | 18 (50.00%) | 5 (13.89%) | 13 (36.11%) |"));
+    assert.ok(updated.includes("| Held out | TRIAL | global | 0 (0.00%) | 2 (16.67%) | 0 (0.00%) | 1 (8.33%) |"));
+    assert.ok(!updated.includes("15 (41.67%)") && !updated.includes("3 (25.00%)"), "observed and derived were added together");
+    assert.ok(updated.includes("| A | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 5 | 7 | 0 |"));
+    assert.ok(updated.includes("| Admin | [heldout-a](../spec/evidence/admin.json) | 3 | 40 | 12 | 0 | 2 | 0 | 9 | 1 | 0 |"));
+    assert.ok(updated.includes("| Team manager and project manager | [heldout-a](../spec/evidence/both.json) | 3 | 41 | 12 | 11 | 0 | 0 | 1 | 0 | 0 |"));
+    const merged = structuredClone(report);
+    merged.coverage.recorded.rows[0].observed += 6;
+    assert.throws(() => withCoverage(guide, merged), /Incomplete evidence counts/);
+    const hidden = structuredClone(report);
+    hidden.coverage.recorded.rows[0].addressableUnknown--;
+    assert.throws(() => withCoverage(guide, hidden), /Incomplete evidence counts/);
+    const unruled = structuredClone(report);
+    unruled.coverage.recorded.rows[0].derivedByRule["refused-role"]--;
+    assert.throws(() => withCoverage(guide, unruled), /Incomplete counts by derived rule/);
     assert.ok(updated.includes("[A](../spec/evidence/check.json) | 4 | 25 | 4 | 1 | 3 | 0"));
     assert.match(updated, /3 distinct predictions using the owner’s settings/);
     assert.match(updated, /own settings. This added 1 question\./);
@@ -43,6 +79,100 @@ test("the published comparison separates baseline, profile and live request deno
     assert.equal(withCoverage(updated, report), updated);
     assert.throws(() => withCoverage(guide + guide, report), /single coverage section/);
     assert.throws(() => withCoverage("No table", report), /single coverage section/);
+});
+
+test("observed and derived answers are counted apart and every answer has one kind", () => {
+    const source = "spec/evidence/cassettes/elevation/example.json#rows/1";
+    const refused = { status: "restricted", evidence: "derived", source, derivedFrom: [source] };
+    assert.deepEqual(countEvidence([
+        { status: "supported", evidence: "observed" }, { status: "restricted", evidence: "observed" },
+        { ...refused, rule: "disabled-module" }, { ...refused, rule: "refused-role" }, { ...refused, rule: "refused-role" },
+        { status: "restricted", evidence: "documented" }, { status: "supported", evidence: "inferred" }, { status: "unknown", evidence: "none" },
+        { ...refused, rule: "required-field" }, { ...refused, rule: "entry-policy" },
+    ]), { observed: 2, derived: 5, derivedRuleA: 1, derivedRuleB: 2, derivedByRule: byRule(1, 2, 1, 1), documented: 1, inferred: 1, unknown: 1 });
+    assert.throws(() => countEvidence([{ ...refused, rule: "guessed" }]), /unrecognized rule/);
+    assert.throws(() => countEvidence([{ status: "supported", evidence: "derived", rule: "refused-role" }]), /derived.*restricted/);
+    assert.throws(() => countEvidence([refused]), /unrecognized rule/);
+    for (const derivedFrom of [[], undefined, [source, "missing"], ["run.json#rows/0"]]) {
+        assert.throws(() => countEvidence([{ ...refused, rule: "disabled-module", derivedFrom }]), /anchor/);
+    }
+    assert.throws(() => countEvidence([{ status: "supported", evidence: "guessed" }]), /unrecognized evidence/);
+});
+
+test("only a derived refusal or an impossible locked entry may remain unmeasured", () => {
+    const gap = (evidence, entity = {}) => ({ action: "timeEntries.updateForUser", role: "member", entity, evidence });
+    const locked = gap("observed", { locked: true });
+    const gaps = [gap("observed"), gap("inferred"), gap("documented"), gap("derived"), locked];
+    const open = { lockTimeEntries: null, automaticLock: null };
+    assert.deepEqual(splitGaps(gaps, open), { missing: gaps.slice(0, 3), derived: [gaps[3]], impossible: [locked] });
+    for (const lock of [{ lockTimeEntries: "2026-12-01T00:00:00Z" }, { automaticLock: {} }]) {
+        assert.deepEqual(splitGaps([locked], { ...open, ...lock }).missing, [locked]);
+    }
+    assert.deepEqual(splitGaps([locked], {}).missing, [locked]);
+});
+
+test("only a premise the settings rule out makes a question inapplicable", () => {
+    const open = { kioskEnabled: false, lockTimeEntries: null, automaticLock: null };
+    assert.equal(isInapplicable({ kiosk: true }, open), true);
+    assert.equal(isInapplicable({ kiosk: false }, { ...open, kioskEnabled: true }), true);
+    assert.equal(isInapplicable({ locked: true }, open), true);
+    for (const entity of [{}, { kiosk: false }, { locked: false }]) assert.equal(isInapplicable(entity, open), false);
+    assert.equal(isInapplicable({ locked: true }, { ...open, lockTimeEntries: "2026-12-01T00:00:00Z" }), false);
+    assert.equal(isInapplicable({ locked: true }, { ...open, automaticLock: {} }), false);
+    assert.equal(isInapplicable({ locked: true, kiosk: true }, {}), false);
+});
+
+test("a loss of observed answers stays visible when other evidence replaces it", () => {
+    const cohort = (observed, refused, unknown) => ({ heldOut: { total: 10, rows: ["global", "euc1"].map((region) => ({
+        region, plan: "TRIAL", observed, derivedByRule: byRule(0, refused), documented: 0, inferred: 0, unknown,
+        inapplicableUnknown: 1, addressableUnknown: unknown - 1,
+    })) } });
+    const before = cohort(6, 1, 3), after = cohort(5, 3, 2);
+    const { changes, losses } = observedChanges(before, after);
+    assert.deepEqual(losses, changes);
+    assert.deepEqual(losses[0], { cohort: "heldOut", region: "global", plan: "TRIAL", before: 6, after: 5 });
+    assert.equal(losses.length, 2);
+    assert.deepEqual(observedChanges(after, before).losses, []);
+    assert.equal(observedChanges(after, before).changes.length, 2);
+    assert.deepEqual(observedChanges(before, before), { changes: [], losses: [] });
+    assert.deepEqual(coverageSummary(before, after), ["heldOut TRIAL of 10: observed 5 (-1), derived/disabled-module 0, " +
+        "derived/refused-role 3, derived/required-field 0, derived/entry-policy 0, documented 0, inferred 0, unknown 2 (1 not applicable, 1 addressable)"]);
+    assert.match(coverageSummary(before, before)[0], /observed 6 \(no change\)/);
+});
+
+test("an actor run is scored for its own role and an admin is paired with the owner", () => {
+    const row = { case: "probe", plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base", entity: {},
+        operationId: "getProjectById" };
+    const run = (...rows) => ({ feature: "capabilities-validation", settings: { base: {} }, rows: [...rows, { case: "sweep-settings-check", observed: "settings-unchanged" }] });
+    const supported = (action, { role }) => role === "owner" ? { status: "unknown" } : { status: "supported", evidence: "inferred" };
+    const admin = run({ ...row, role: "owner", status: 200 }, { ...row, role: "admin", status: 200 });
+    const result = scoreActorRun(admin, "admin", supported);
+    assert.deepEqual([result.probes, result.predicted, result.inferred, result.errors, result.ownerPairs, result.ownerDifferences], [1, 1, 1, 0, 1, 0]);
+    const refused = run({ ...row, role: "owner", status: 200 }, { ...row, role: "admin", status: 403 });
+    const wrong = scoreActorRun(refused, "admin", supported);
+    assert.deepEqual([wrong.errors, wrong.ownerDifferences], [1, 1]);
+    assert.throws(() => scoreActorRun(run({ ...row, role: "admin", status: 200 }), "admin", supported), /unpaired/);
+    assert.throws(() => scoreActorRun({ ...admin, rows: admin.rows.slice(0, 2) }, "admin", supported), /unfinished/);
+    assert.throws(() => scoreActorRun(run({ ...row, role: "owner", status: 200 }), "admin", supported), /no measurements/);
+    const lookup = actorLookup((_, context) => context);
+    assert.deepEqual(lookup("projects.get", { role: "project_manager+team_manager", plan: "PRO" }), { roles: ["project_manager", "team_manager"], plan: "PRO" });
+    assert.deepEqual(lookup("projects.get", { role: "admin" }), { role: "admin" });
+});
+
+test("actor coverage detects a missing target even when another request keeps the same total", () => {
+    const row = { case: "probe", plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "base",
+        operationId: "getProjectById", status: 200, role: "admin" };
+    const run = (archived) => ({ feature: "capabilities-validation", settings: { base: {} }, rows: [
+        { ...row, case: "manager-settings-read", operationId: "getWorkspaceInfo", response: { workspaceSettings: { forceTags: true } } },
+        ...[false, archived].flatMap(value => ["owner", "admin"].map(role => ({ ...row, role, entity: { archived: value } }))),
+        { observed: "settings-unchanged" },
+    ] });
+    const lookup = () => ({ status: "supported", evidence: "inferred" });
+    for (const archived of [true, false]) {
+        const result = scoreActorRun(run(archived), "admin", lookup, undefined, run(true));
+        assert.equal(result.unverified, archived ? 0 : 1);
+        assert.equal(result.unverifiedActorPredictions, archived ? 0 : 1);
+    }
 });
 
 test("validation retries preserve contrary outcomes and cover the same role and target", () => {
@@ -72,8 +202,6 @@ test("an interrupted first workspace read may gain a caller view and must still 
     confirmRerun(prior, retry, lookup);
     assert.throws(() => confirmRerun(prior, { ...retry, rows: [{ ...success, role: "owner" }] }, lookup),
         /dropped a predicted target/);
-    // Neither a later read nor its agreement with the owner can replace an
-    // earlier successful read for a different view.
     const same = { ...success, response: { workspaceSettings: settings.base } };
     for (const [first, next] of [[same, success], [success, same], [same, undefined]]) {
         const failed = { ...prior, rows: [first, ...prior.rows] };
@@ -302,10 +430,10 @@ test("repeated fixtures do not inflate coverage or substitute for an untested ro
             [action, "member", 1, { approved: false, subject: "other" }],
             [action, "member", 1, { approved: true, subject: "other" }],
             [action, "owner", 0, { approved: false, subject: "other" }],
+            [action, "admin", 0, { approved: false, subject: "other" }],
         ],
     };
     const panel = questions(data, ["member", "owner"]);
-    // Six catalog questions plus three distinct entry questions.
     assert.equal(panel.size, 9);
     const measured = new Set([
         questionKey(action, "member", { approved: false, subject: "other" }),
@@ -313,21 +441,21 @@ test("repeated fixtures do not inflate coverage or substitute for an untested ro
     ]);
     const gaps = uncovered(panel, { plan: "PRO" }, measured, (name, { role, plan, entity }) => {
         assert.equal(plan, "PRO");
-        if (name === "auditLogReport.search") return { status: "restricted", source: "documented" };
+        if (name === "auditLogReport.search") return { status: "restricted", source: "documented", evidence: "documented" };
         if (!entity.subject) return { status: "unknown" };
-        return { status: role === "owner" ? "supported" : "restricted", source: "observed" };
+        return { status: role === "owner" ? "supported" : "restricted", source: "observed", evidence: "observed" };
     });
     assert.deepEqual(gaps, [
-        { action: "auditLogReport.search", role: "member", entity: { subject: "self" }, source: "documented" },
-        { action, role: "member", entity: { approved: true, subject: "other" }, source: "observed" },
-        { action, role: "owner", entity: { approved: false, subject: "other" }, source: "observed" },
+        { action: "auditLogReport.search", role: "member", entity: { subject: "self" }, source: "documented", evidence: "documented" },
+        { action, role: "member", entity: { approved: true, subject: "other" }, source: "observed", evidence: "observed" },
+        { action, role: "owner", entity: { approved: false, subject: "other" }, source: "observed", evidence: "observed" },
     ]);
 });
 
 test("a catalog-only action has no setting comparisons and remains visible in the report", () => {
     const data = {
         actions: ["projects.create", "files.uploadImage"],
-        rows: [["projects.create", "owner"], ["projects.create", "member"]],
+        rows: [["projects.create", "owner"], ["projects.create", "member"], ["files.uploadImage", "admin"]],
         settings: {
             settings: ["forceTasks", "onlyAdminsCreateProject", "multiFactorEnabled"],
             actions: {

@@ -1,38 +1,53 @@
 import {
     ADDITIONAL_SETTINGS,
-    CAPABILITY_ACTIONS,
+    ADMIN_MODEL,
     CAPABILITY_PROFILES,
     CAPABILITY_ROLES,
     CAPABILITY_ROWS,
     CAPABILITY_SETTINGS,
     CAPABILITY_SOURCES,
     type CAPABILITY_TIERS,
+    COMBINED_ROWS,
     CREATION_POLICIES,
     CREATION_SWITCHES,
+    DERIVED_ENTRY_ANCHORS,
+    DERIVED_EXCLUSIONS,
+    DERIVED_FIELD_ANCHORS,
+    DERIVED_FIXED_SETTINGS,
+    DERIVED_MODULE_RULES,
+    DERIVED_MONOTONICITY,
+    DERIVED_ROLE_ANCHORS,
     HISTORICAL_PLAN,
     HISTORICAL_ROWS,
     IRRELEVANT_SETTINGS,
     MANAGER_WRITES,
+    MEDIATED_SETTINGS,
     RELEVANT_SETTINGS,
     PLAN_REQUIREMENTS,
     PLAN_SOURCES,
     ROLE_LIMITS,
+    SCOPED_IRRELEVANT_SETTINGS,
     SETTINGS_EVIDENCE,
+    UNLOCKED_SETTINGS,
 } from "./internal/capability-data.js";
 import {
-    emptyMatch, expandedSettings, includesPlan, outsideControls, planDetails, transportConflict, unknownCapability, type LookupContext,
+    derivedCapability, emptyMatch, expandedSettings, includesPlan, outsideControls, ownerForAdmin, planDetails, roleRefusal,
+    transportConflict, unionCapability, unknownCapability, type DerivedRule, type LookupContext, type UnknownCapability,
 } from "./internal/capability-result.js";
+import { invalidSettings } from "./internal/capability-settings.js";
 import type { IdInput } from "./internal/domain-ids.js";
 import type { ClockifyRegion, ClockifyRegionHost } from "./internal/routing.js";
+import { OPERATION_NAMES } from "./operations-data.js";
 import type { OperationName } from "./operations.js";
 import type { ClockifyApi, SharedReportType } from "./requests.js";
 import { looksLikeClockifyId } from "./resolve.js";
 
 export { parseCapabilityEntity } from "./internal/capability-entity.js";
+export type { DerivedRule } from "./internal/capability-result.js";
 
 /** Stable dotted SDK operation names, including the generated read and write methods. */
 export type Action = OperationName;
-export const capabilityActions: readonly Action[] = Object.freeze([...CAPABILITY_ACTIONS]);
+export const capabilityActions: readonly Action[] = Object.freeze([...OPERATION_NAMES]);
 export type WorkspaceRole = (typeof CAPABILITY_ROLES)[number];
 type DocumentType = ClockifyApi.ChangeTrackerDocumentType;
 
@@ -96,8 +111,10 @@ export interface CapabilityEntity {
     readonly filterByInvoice?: boolean;
     /** The requested report covers more than 31 local calendar days. */
     readonly over31Days?: boolean;
-    /** Role granted by users.giveRole. Context.role is the caller. */
+    /** Role granted or removed by users.giveRole or users.removeRole. Context.role identifies the caller. */
     readonly assignedRole?: "WORKSPACE_ADMIN" | "TEAM_MANAGER" | "PROJECT_MANAGER";
+    /** Role of the user whose role or status changes. An admin can't demote or deactivate another admin. */
+    readonly targetRole?: "admin" | "owner" | "other";
     /** Whether the caller manages the target project. */
     readonly managed?: boolean;
     /** Whether the team manager manages the user whose time or expenses are being written. */
@@ -147,8 +164,11 @@ export interface CapabilityEntity {
 export interface CapabilityContext {
     /** Caller identity for comparing a target user with measured self/other cases. */
     readonly userId?: IdInput<"user">;
-    /** The user's sole effective role. Omit for combined roles or additional grants such as financial management. */
+    /** The user's sole effective role. Use roles for a combination and omit both for additional grants such as financial management. */
     readonly role?: WorkspaceRole;
+    /** All roles of a user with several. Supply either this or role. Without a recording of the same combination,
+     * the answer follows from each role's own answer and is unknown if any of those is unknown. */
+    readonly roles?: readonly WorkspaceRole[];
     readonly plan?: string;
     /** Replay the 30-field settings projection in recordings made for SDK 0.11. Leave unset for workspace responses. */
     readonly recordedSettings?: "0.11";
@@ -163,6 +183,16 @@ export interface CapabilityContext {
 }
 
 export type CapabilityPlan = (typeof CAPABILITY_TIERS)[number];
+
+/** One role's own proof within a combination of roles. */
+export interface CombinedRoleEvidence {
+    readonly status: "supported" | "restricted" | "unknown";
+    readonly evidence: "observed" | "derived" | "inferred" | "documented" | "none";
+    readonly source: string;
+    readonly corroboratingCase?: string;
+    readonly derivedRule?: DerivedRule;
+    readonly derivedFrom?: readonly string[];
+}
 
 export interface CapabilityMatch {
     readonly plan: {
@@ -183,6 +213,13 @@ export interface CapabilityMatch {
     readonly ownerCreationPolicy?: string;
     /** A second source corroborating a role inference. It is not a settings match. */
     readonly corroboratingCase?: string;
+    /** Evidence used for each role of a combination that was not recorded itself. */
+    readonly combinedRoles?: Readonly<Record<string, string>>;
+    /** How each of those roles was answered, including the rule behind a derived refusal. */
+    readonly combinedEvidence?: Readonly<Record<string, CombinedRoleEvidence>>;
+    /** The inference behind a derived refusal and the recorded refusals it rests on. */
+    readonly derivedRule?: DerivedRule;
+    readonly derivedFrom?: readonly string[];
     /** Same creation request with the team manager's grant disabled and enabled. */
     readonly creationControls?: { readonly disabled: string; readonly enabled: string };
     /** Additional fields absent from both an older recording and this context. */
@@ -190,10 +227,14 @@ export interface CapabilityMatch {
     /** Paths of display and identifying data excluded from the permission projection. No values are retained. */
     readonly omittedMetadata?: readonly string[];
     readonly matchedSettings: readonly string[];
-    /** Controls that changed this action for at least one measured role. */
+    /** Controls that changed this action for at least one measured role. One of them can still appear in ignoredSettings
+     * when comparisons for this role alone never changed the answer. */
     readonly relevantSettings: Readonly<Record<string, string>>;
     /** Setting name to the ledger-backed comparison proving irrelevance. */
     readonly ignoredSettings: Readonly<Record<string, string>>;
+    /** Different settings whose effect the supplied entity fact already states, with the recorded comparison.
+     * For example, entity.locked covers two different lock dates. */
+    readonly mediatedSettings?: Readonly<Record<string, string>>;
     /** Missing or different switches in the nearest otherwise compatible case. */
     readonly blockedSettings: readonly string[];
 }
@@ -227,8 +268,24 @@ export type Capability = {
     readonly requiredFeatures?: never;
 } & (
     | { readonly status: "supported"; readonly reason?: never; readonly recovery?: never }
-    | { readonly status: "restricted"; readonly reason: "role_permission_unavailable"; readonly recovery: string }
-)) | ({
+    | { readonly status: "restricted"; readonly reason: string; readonly recovery: string }
+)) | {
+    readonly status: "restricted";
+    readonly evidence: "derived";
+    /** The rule carrying a recorded module, role, required field or entry policy refusal. */
+    readonly rule: DerivedRule;
+    /** Recorded refusals, as a redacted recording and zero-based row. */
+    readonly derivedFrom: readonly string[];
+    readonly reason: string;
+    readonly recovery: string;
+    readonly source: string;
+    readonly match: CapabilityMatch & {
+        readonly derivedRule: DerivedRule;
+        readonly derivedFrom: readonly string[];
+    };
+    readonly requiredPlan?: never;
+    readonly requiredFeatures?: never;
+} | ({
     readonly evidence: "observed";
     readonly source: string;
     readonly match: ObservedMatch;
@@ -272,21 +329,23 @@ const restrictions = {
         "Check project access and try an active public project with no completed task."],
     "visible-field": ["Clockify refused to remove this workspace-visible field from the project.",
         "Review its workspace status and project override."],
-    role: ["Clockify refused this request for this role and settings.", "Check the workspace permissions for this action."],
+    role: roleRefusal,
 } as const;
 
-function result(supported: boolean, source: string, match: ObservedMatch, cause: keyof typeof restrictions = "role"): Capability {
+function result(supported: boolean, source: string, match: ObservedMatch, cause: keyof typeof restrictions = "role"): Extract<Capability, { evidence: "observed" }> {
     if (supported) return { status: "supported", evidence: "observed", source, match };
     const [reason, recovery] = restrictions[cause];
     return { status: "restricted", evidence: "observed", reason, recovery, source, match };
 }
 
+function refusalCause(action: Action, [, , , , reason]: Case): keyof typeof restrictions {
+    return action === "timeEntries.startTimer" && reason === "required-tag" ? "bulk-required-tag" : reason ?? "role";
+}
+
 function matches(actual: unknown, expected: unknown, subset = false): boolean {
     if (actual === expected) return true;
     if (Array.isArray(expected)) {
-        // Page, approval role and working day settings are unordered string lists.
         if (!Array.isArray(actual) || actual.length !== expected.length || !actual.every((v) => typeof v === "string")) return false;
-        // Entity arrays are query values. Only settings arrays ignore order.
         const values = subset ? [...actual].sort() : [...actual];
         return values.every((v, i) => v === expected[i]);
     }
@@ -296,8 +355,6 @@ function matches(actual: unknown, expected: unknown, subset = false): boolean {
         keys.every((key) => Object.hasOwn(actual, key) && matches(Reflect.get(actual, key), Reflect.get(expected, key), subset));
 }
 
-// A snapshot asks about every operation. Index the immutable generated rows
-// once, retaining their original order and evidence references within an action.
 function byAction<Row extends readonly [Action, ...unknown[]]>(rows: readonly Row[]) {
     const groups = new Map<Action, Row[]>();
     for (const row of rows) {
@@ -308,10 +365,18 @@ function byAction<Row extends readonly [Action, ...unknown[]]>(rows: readonly Ro
     return groups;
 }
 
-const current = /* @__PURE__ */ byAction(CAPABILITY_ROWS);
-const previous = /* @__PURE__ */ byAction(HISTORICAL_ROWS);
-
-type Case = (typeof CAPABILITY_ROWS)[number][3][number];
+type ObservedRow = (typeof COMBINED_ROWS)[number];
+type Case = ObservedRow[3][number];
+const holds = (role: string, name: WorkspaceRole) => role.split("+").includes(name);
+const manages = (role: string) => holds(role, "team_manager") || holds(role, "project_manager");
+function anchorRows(anchors: typeof DERIVED_ROLE_ANCHORS) {
+    const rows = new Map<ObservedRow, readonly Case[]>();
+    for (const [position, ...indexes] of anchors) {
+        const row = CAPABILITY_ROWS[position]!;
+        rows.set(row, indexes.map((index) => row[3][index]!));
+    }
+    return rows;
+}
 type PlanDetails = CapabilityMatch["plan"];
 
 function subjectState({ entity, userId: actor }: CapabilityContext): CapabilityEntity | undefined {
@@ -319,7 +384,6 @@ function subjectState({ entity, userId: actor }: CapabilityContext): CapabilityE
     const { userId, ...state } = entity;
     const valid = (id: unknown): id is string => typeof id === "string" && id.length === 24 && looksLikeClockifyId(id);
     if (!valid(actor) || !valid(userId)) return;
-    // IDs differing only in case do not establish two different accounts.
     if (actor !== userId && actor.toLowerCase() === userId.toLowerCase()) return;
     const subject = actor === userId ? "self" : "other";
     if (state.subject !== undefined && state.subject !== subject) return;
@@ -360,8 +424,6 @@ function recordedPlan(plan: PlanDetails, recorded: string): PlanDetails {
     };
 }
 
-// Explicit payloads in scripts/live/role-access-probe.mjs. Only consult these
-// after matching the recorded action, profile, exact scenario and caller.
 const historicalFeatures: Partial<Record<Action, Record<string, CapabilityEntity>>> = {
     "approvals.submitWithType": { "approval.submit_own_expense": { approvalType: "EXPENSE" } },
     "approvals.submitForUserWithType": { "approval.submit_for_other_expense": { approvalType: "EXPENSE" } },
@@ -385,7 +447,7 @@ const historicalFeatures: Partial<Record<Action, Record<string, CapabilityEntity
 };
 
 function historicalCase(action: Action, historical: NonNullable<CapabilityContext["historical"]>, role: WorkspaceRole, plan: PlanDetails) {
-    const row = previous.get(action)?.find(([, profile, scenario]) =>
+    const row = indexes().historical.get(action)?.find(([, profile, scenario]) =>
         profile === historical.profile && scenario === historical.case);
     const actor = CAPABILITY_ROLES.indexOf(role);
     const status = row?.[3][actor];
@@ -398,9 +460,7 @@ function historicalCase(action: Action, historical: NonNullable<CapabilityContex
     return { facts, match, observed };
 }
 
-const settingPaths = new Map(CAPABILITY_SETTINGS.map((name) => [name, name.split(".")]));
-// The recorder excludes names, addresses, display labels, assignment IDs
-// and audit timestamps. A new switch must never silently join that list.
+const settingPaths = new Map<string, string[]>();
 const metadataPaths = new Set([
     "companyAddress", "customLabels", "projectGroupingLabel", "projectLabel", "taskLabel",
     "breakSettings.defaultBreakEntities", "timeOff.showDefaultPoliciesMessageToUsers",
@@ -408,8 +468,6 @@ const metadataPaths = new Set([
     "auditLogSettings.clientStartedRecording", "auditLogSettings.tagStartedRecording",
     "auditLogSettings.expensesStartedRecording",
 ]);
-// Schedules compare as a unit. Still check their field names, including
-// when the recording for this action happened to have a null schedule.
 function recordedFields() {
     const fields = new Map<string, Set<string>>();
     for (const { settings } of CAPABILITY_PROFILES) {
@@ -422,17 +480,13 @@ function recordedFields() {
     }
     return fields;
 }
-const settingFields = /* @__PURE__ */ recordedFields();
-const pageChoices = new Set(CAPABILITY_SETTINGS.filter((name) => name.startsWith("adminOnlyPages."))
-    .map((name) => name.slice("adminOnlyPages.".length)));
 function settingValue(settings: CapabilityContext["settings"], name: string): unknown {
-    // Automatic schedules in the ledger always supply an effective cutoff.
-    // A null date alongside a schedule cannot establish an unlocked period.
     if (name === "lockTimeEntries" && settings?.automaticLock != null && settings.lockTimeEntries === null) return;
     if (name.startsWith("adminOnlyPages.")) {
         const pages = settings?.adminOnlyPages;
-        return Array.isArray(pages) ? pages.includes(settingPaths.get(name)![1]) : undefined;
+        return Array.isArray(pages) ? pages.includes(name.slice("adminOnlyPages.".length)) : undefined;
     }
+    if (!settingPaths.has(name)) settingPaths.set(name, name.split("."));
     let value: unknown = settings;
     for (const key of settingPaths.get(name)!) {
         if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return;
@@ -441,8 +495,6 @@ function settingValue(settings: CapabilityContext["settings"], name: string): un
     return value;
 }
 
-// Most profiles differ in one switch. Index those differences once so a
-// snapshot can compare the caller's settings to the common values just once.
 function indexProfiles(full: boolean) {
     const keys = full ? CAPABILITY_SETTINGS : CAPABILITY_SETTINGS.filter((key) => !ADDITIONAL_SETTINGS.includes(key));
     let common: unknown[] | undefined;
@@ -460,11 +512,27 @@ function indexProfiles(full: boolean) {
     return { keys, profiles, common: common ?? [] };
 }
 
-const originalIndex = /* @__PURE__ */ indexProfiles(false);
-const expandedIndex = /* @__PURE__ */ indexProfiles(true);
+function buildIndexes() {
+    return {
+        current: byAction(CAPABILITY_ROWS),
+        combined: byAction(COMBINED_ROWS),
+        historical: byAction(HISTORICAL_ROWS),
+        policies: anchorRows(DERIVED_ENTRY_ANCHORS),
+        refused: anchorRows(DERIVED_ROLE_ANCHORS),
+        incomplete: anchorRows(DERIVED_FIELD_ANCHORS),
+        fields: recordedFields(),
+        pages: new Set(CAPABILITY_SETTINGS.filter((name) => name.startsWith("adminOnlyPages."))
+            .map((name) => name.slice("adminOnlyPages.".length))),
+        original: indexProfiles(false),
+        expanded: indexProfiles(true),
+    };
+}
+let cachedIndexes: ReturnType<typeof buildIndexes> | undefined;
+const indexes = () => cachedIndexes ??= buildIndexes();
+
 function compareProfiles({ settings, recordedSettings }: CapabilityContext) {
     const full = recordedSettings !== "0.11" || expandedSettings(settings);
-    const { keys, profiles, common } = full ? expandedIndex : originalIndex;
+    const { keys, profiles, common } = full ? indexes().expanded : indexes().original;
     let initial: string[] | undefined;
     const cache = new Map<number, string[]>();
     const extra: string[] = [];
@@ -475,7 +543,7 @@ function compareProfiles({ settings, recordedSettings }: CapabilityContext) {
     }
     if (settings) {
         for (const key of Object.keys(settings)) {
-            const fields = settingFields.get(key);
+            const fields = indexes().fields.get(key);
             if (!fields) outside(key);
             else if (fields.size) {
                 const group = settings[key];
@@ -501,23 +569,43 @@ function compareProfiles({ settings, recordedSettings }: CapabilityContext) {
         cache.set(id, differences);
         return differences;
     }
-    return { compare, keys, full, extra, metadata };
+    function stricter(id: number, key: string) {
+        const order = Object.hasOwn(DERIVED_MONOTONICITY, key) ? DERIVED_MONOTONICITY[key] : undefined;
+        const supplied = settingValue(settings, key);
+        const recorded = settingValue(CAPABILITY_PROFILES[id]!.settings, key);
+        if (!order || supplied === undefined || recorded === undefined) return false;
+        if ("kind" in order) return recorded === null && supplied !== null;
+        const position = (value: unknown) => order.findIndex((item) => item === value);
+        return position(recorded) >= 0 && position(supplied) > position(recorded);
+    }
+    const effective = (values: CapabilityContext["settings"]) => typeof settingValue(values, "lockTimeEntries") === "string" &&
+        settingValue(values, "automaticLock") !== undefined;
+    const locked = effective(settings);
+    const known = settingValue(settings, "lockTimeEntries") !== undefined && settingValue(settings, "automaticLock") !== undefined;
+    function mediated(id: number, action: Action, state: CapabilityEntity): readonly string[] {
+        const facts = MEDIATED_SETTINGS[action];
+        const keys = facts && locked && effective(CAPABILITY_PROFILES[id]!.settings)
+            ? Object.keys(facts).filter((key) => typeof state[facts[key]!] === "boolean") : [];
+        return known && state.locked === false ? [...new Set([...keys, ...UNLOCKED_SETTINGS[action] ?? []])] : keys;
+    }
+    return { compare, stricter, mediated, keys, full, extra, metadata };
 }
 
-// Share immutable citations between lookups. Generating links for every
-// irrelevant setting dominates large snapshots otherwise.
-function settingProof(action: Action, full: boolean, required: readonly string[]) {
+function settingProof(action: Action, role: string, full: boolean, required: readonly string[]) {
     const available = (key: string) => full || !ADDITIONAL_SETTINGS.includes(key);
+    const scoped = (SCOPED_IRRELEVANT_SETTINGS[action]?.[role] ?? []).filter((key) => available(key) && !required.includes(key));
     const ignored = new Set((IRRELEVANT_SETTINGS[action] ?? []).filter(available));
-    // These comparisons held the manager's separate UI choice constant.
-    // Without that choice we still need the workspace flag that tells us
-    // whether the caller has to supply it. Explain that dependency too.
     for (const key of required) ignored.delete(key);
     const relevant = (RELEVANT_SETTINGS[action] ?? []).filter(available);
     const base = SETTINGS_EVIDENCE + "#/actions/" + action + "/";
     const links = (kind: string, keys: readonly string[]) =>
         Object.freeze(Object.fromEntries(keys.map((key) => [key, base + kind + "/" + key])));
-    return { ignored, ignoredSettings: links("irrelevant", [...ignored]), relevantSettings: links("relevant", relevant) };
+    const ignoredSettings = Object.freeze({ ...links("irrelevant", [...ignored]), ...links("scoped/" + role, scoped) });
+    return { ignored: new Set([...ignored, ...scoped]), ignoredSettings, relevantSettings: links("relevant", relevant) };
+}
+function lockProof(action: Action, key: string): string {
+    const kind = UNLOCKED_SETTINGS[action]?.includes(key) ? "unlocked/" : "relevant/";
+    return SETTINGS_EVIDENCE + "#/actions/" + action + "/" + kind + key;
 }
 const proofs = new Map<string, ReturnType<typeof settingProof>>();
 
@@ -526,46 +614,61 @@ function billableChoice(action: Action, state: CapabilityEntity): boolean {
         (action === "timeEntries.update" || (action === "timeEntries.create" && state.billable === true));
 }
 
-function observedResult(
-    action: Action, role: WorkspaceRole, state: CapabilityEntity, plan: PlanDetails, index: ReturnType<typeof compareProfiles>,
-): Capability {
-    const cases = current.get(action);
-    if (!cases) return unknownCapability("No current observation covers this action.", emptyMatch(plan));
-    const group = cases.find(([, actor, entity]) => role === actor && matches(state, entity));
-    if (!group) return unknownCapability("No observation covers this role and entity state.", emptyMatch(plan));
-    const manager = role.endsWith("_manager");
+function recordedRow(action: Action, role: string, state: CapabilityEntity): ObservedRow | undefined {
+    const rows: readonly ObservedRow[] | undefined = (role.includes("+") ? indexes().combined : indexes().current).get(action);
+    return rows?.find(([, actor, entity]) => role === actor && matches(state, entity));
+}
+
+function settingsFor(action: Action, role: string, state: CapabilityEntity, full: boolean) {
+    const manager = manages(role);
+    const team = holds(role, "team_manager");
     const required = [];
     if (manager && (state.subject === "other" || action === "timeEntries.listInProgress") && state.managerEntryVisibility === undefined) {
         required.push("onlyAdminsSeeAllTimeEntries");
     }
     const creationFlag = CREATION_SWITCHES[action];
-    if (role === "team_manager" && creationFlag && state.teamManagerCreation === undefined) required.push(creationFlag);
+    if (team && creationFlag && state.teamManagerCreation === undefined) required.push(creationFlag);
     if (manager && billableChoice(action, state)) {
         required.push("onlyAdminsCanChangeBillableStatus");
     }
-    if (role === "team_manager" && state.subject === "other" && MANAGER_WRITES.includes(action) &&
+    if (team && state.subject === "other" && MANAGER_WRITES.includes(action) &&
         state.managedUser === undefined) required.push("canManagerEditUsersTime");
-    const proofKey = [action, index.full, ...required].join("/");
-    if (!proofs.has(proofKey)) proofs.set(proofKey, settingProof(action, index.full, required));
-    const { ignored, ignoredSettings, relevantSettings } = proofs.get(proofKey)!;
-    let nearest: Case | undefined, blocked: string[] = [];
+    const scope = SCOPED_IRRELEVANT_SETTINGS[action]?.[role] ? role : "";
+    const proofKey = [action, scope, full, ...required].join("/");
+    if (!proofs.has(proofKey)) proofs.set(proofKey, settingProof(action, role, full, required));
+    return proofs.get(proofKey)!;
+}
+
+function coversPlan(profile: number, plan: PlanDetails): boolean {
+    const recorded = planDetails(CAPABILITY_PROFILES[profile]!.plan).normalized;
+    return recorded === "PRO" || recorded === plan.normalized;
+}
+
+function observedResult(
+    action: Action, role: string, state: CapabilityEntity, plan: PlanDetails, index: ReturnType<typeof compareProfiles>,
+): Extract<Capability, { evidence: "observed" | "none" }> {
+    if (!(role.includes("+") ? indexes().combined : indexes().current).has(action)) {
+        return unknownCapability("No current observation covers this action.", emptyMatch(plan));
+    }
+    const group = recordedRow(action, role, state);
+    if (!group) return unknownCapability("No observation covers this role and entity state.", emptyMatch(plan));
+    const { ignored, ignoredSettings, relevantSettings } = settingsFor(action, role, state, index.full);
+    let nearest: Case | undefined, blocked: string[] = [], mediated: string[] = [];
     let distance = Infinity;
     let conflict = false;
     for (const row of group[3]) {
-        const profile = CAPABILITY_PROFILES[row[0]]!;
-        const recorded = planDetails(profile.plan).normalized;
-        if (recorded !== "PRO" && recorded !== plan.normalized) continue;
+        if (!coversPlan(row[0], plan)) continue;
         const missing = index.compare(row[0]);
         if (!missing) continue;
-        const blockers = missing.filter((key) => !ignored.has(key));
+        const explained = index.mediated(row[0], action, state);
+        const blockers = missing.filter((key) => !ignored.has(key) && !explained.includes(key));
         if (nearest && !blockers.length && !blocked.length &&
             (nearest[1] !== row[1] || (nearest[4] ?? undefined) !== (row[4] ?? undefined))) conflict = true;
-        // Prefer an exact recording over an equivalent projection, preserving
-        // stable provenance for callers replaying a specific cassette.
         if (!nearest || blockers.length < blocked.length || (blockers.length === blocked.length && missing.length < distance)) {
             nearest = row;
             blocked = blockers;
             distance = missing.length;
+            mediated = explained.filter((key) => missing.includes(key) && !ignored.has(key));
         }
     }
     if (!nearest) return unknownCapability("No observation covers this set of recorded settings.", {
@@ -573,25 +676,23 @@ function observedResult(
         blockedSettings: [...index.extra, ...ADDITIONAL_SETTINGS.filter((key) => !(IRRELEVANT_SETTINGS[action] ?? []).includes(key))],
     });
     blocked.push(...index.extra);
-    const matchedSettings = index.keys.filter((key) => !ignored.has(key) && !blocked.includes(key));
+    const matchedSettings = index.keys.filter((key) => !ignored.has(key) && !blocked.includes(key) && !mediated.includes(key));
     const match = {
         plan, matchedSettings, relevantSettings, ignoredSettings, blockedSettings: blocked.sort(),
+        ...(mediated.length > 0 && { mediatedSettings: Object.fromEntries(mediated.map((key) => [key, lockProof(action, key)])) }),
         ...(!index.full && ADDITIONAL_SETTINGS.length > 0 && { unrecordedSettings: [...ADDITIONAL_SETTINGS] }),
         ...(index.metadata.length > 0 && { omittedMetadata: [...index.metadata].sort() }),
     };
     if (blocked.length) return unknownCapability("Missing or different settings prevent a match.", match);
     if (conflict) return unknownCapability("The matching observations disagree.", match);
     const source = CAPABILITY_SOURCES[nearest[2]]! + "#rows/" + String(nearest[3]);
-    const cause = action === "timeEntries.startTimer" && nearest[4] === "required-tag" ? "bulk-required-tag" : nearest[4] ?? undefined;
     return result(nearest[1] === "supported", source, {
         ...match, recordedCase: source, plan: recordedPlan(plan, CAPABILITY_PROFILES[nearest[0]]!.plan),
         ...(nearest[5] !== undefined && { callerSettingsSource: CAPABILITY_SOURCES[nearest[2]]! + "#rows/" + String(nearest[5]) }),
         ...(nearest[6] !== undefined && { ownerCreationPolicy: nearest[6] }),
-    }, cause);
+    }, refusalCause(action, nearest));
 }
 
-// The team manager's checkbox can be absent from the workspace DTO.
-// For another role, require both a controlled pair and a settings match.
 function creationDecision(action: Action, role: WorkspaceRole, state: CapabilityEntity, plan: PlanDetails,
     settings: CapabilityContext["settings"], index: ReturnType<typeof compareProfiles>): Capability | undefined {
     const rule = CREATION_POLICIES[action];
@@ -611,8 +712,68 @@ function creationDecision(action: Action, role: WorkspaceRole, state: Capability
     };
 }
 
+const excluded = (action: Action, role: WorkspaceRole) =>
+    DERIVED_EXCLUSIONS.some((item) => item.action === action && item.roles.includes(role));
+
+function disabledModule(action: Action, role: WorkspaceRole, plan: PlanDetails, settings: CapabilityContext["settings"],
+    match: CapabilityMatch): Capability | undefined {
+    if (excluded(action, role)) return;
+    const rule = DERIVED_MODULE_RULES[action]?.find((item) => item.roles.includes(role) && coversPlan(item.profile, plan) &&
+        settingValue(settings, item.setting) === item.value);
+    return rule && derivedCapability(rule.derivedFrom, match, "disabled-module",
+        rule.setting + " was " + String(rule.value));
+}
+
+function carriedRefusal(action: Action, role: WorkspaceRole, state: CapabilityEntity, plan: PlanDetails,
+    index: ReturnType<typeof compareProfiles>, match: CapabilityMatch): Capability | undefined {
+    if (excluded(action, role) || index.extra.length) return;
+    const row = recordedRow(action, role, state);
+    if (!row) return;
+    const { ignored } = settingsFor(action, role, state, index.full);
+    const fixed = DERIVED_FIXED_SETTINGS[action + "/" + role] ?? [];
+    const anchorIn = (rows: ReturnType<typeof anchorRows>) => rows.get(row)?.find(([profile]) => {
+        const explained = index.mediated(profile, action, state);
+        return coversPlan(profile, plan) && index.compare(profile)?.every((key) =>
+            ignored.has(key) || explained.includes(key) || (!fixed.includes(key) && index.stricter(profile, key)));
+    });
+    const source = (anchor: Case) => [CAPABILITY_SOURCES[anchor[2]]! + "#rows/" + String(anchor[3])] as const;
+    const policy = anchorIn(indexes().policies);
+    if (policy) return derivedCapability(source(policy), match, "entry-policy", ...restrictions[refusalCause(action, policy)]);
+    const incomplete = anchorIn(indexes().incomplete);
+    if (incomplete) return derivedCapability(source(incomplete), match, "required-field", ...restrictions[refusalCause(action, incomplete)]);
+    const refused = anchorIn(indexes().refused);
+    return refused && derivedCapability(source(refused), match, "refused-role");
+}
+
+function adminException(action: Action, { targetRole, assignedRole }: CapabilityEntity, plan: PlanDetails): Capability | undefined {
+    const rules = [...ADMIN_MODEL.recordedExceptions, ...ADMIN_MODEL.exceptions].filter((item) => item.action === action);
+    if (!rules.length) return;
+    if (targetRole === undefined) return unknownCapability("Supply targetRole. An admin can't change every user.", emptyMatch(plan));
+    const rule = rules.find((item) => item.entity.targetRole === targetRole);
+    if (!rule) return;
+    if (assignedRole !== undefined && rule.request?.role && assignedRole !== rule.request.role) {
+        return unknownCapability("The recorded admin restriction covers a different role assignment.", emptyMatch(plan));
+    }
+    if (rule.status === "unknown") return unknownCapability(rule.recovery, emptyMatch(plan));
+    return {
+        status: "restricted", evidence: "inferred", reason: "role_permission_unavailable", recovery: rule.recovery, source: rule.source,
+        match: { ...emptyMatch(plan), corroboratingCase: rule.recording ?? rule.source },
+    };
+}
+
+type Choice = { readonly roles: readonly WorkspaceRole[] } | { readonly invalid: string };
+function chosenRoles({ role, roles }: CapabilityContext): Choice {
+    if (role !== undefined && roles !== undefined) return { invalid: "Supply either role or roles, not both." };
+    const selected = Array.isArray(roles) ? [...new Set<unknown>(roles)] : role === undefined ? [] : [role];
+    const known = (value: unknown): value is WorkspaceRole => CAPABILITY_ROLES.some((name) => name === value);
+    if (!selected.length || !selected.every(known)) return { invalid: "Missing or unrecognized role." };
+    return { roles: selected.sort() };
+}
+
 function resolve(context: LookupContext): (action: Action) => Capability {
-    const { role, tokenType, historical } = context;
+    const { tokenType, historical } = context;
+    const choice = chosenRoles(context);
+    const sole = "roles" in choice && choice.roles.length === 1 ? choice.roles[0] : undefined;
     const plan = planDetails(context.plan);
     const invalid = context[transportConflict];
     if (invalid) return () => unknownCapability("Conflicting " + invalid + " on the bound client.", emptyMatch(plan));
@@ -621,87 +782,58 @@ function resolve(context: LookupContext): (action: Action) => Capability {
         return () => unknownCapability("Historical cases cannot be combined with settings or entity facts.", emptyMatch(plan));
     }
     const state = subjectState(context);
-    // Unconfirmed identities invalidate subject-based gates. They do not
-    // change whether a request includes a break, a rate or a custom field.
     const planFacts = state ?? independentFeatures(context.entity);
+    const invalidKeys = invalidSettings((key) => settingValue(context.settings, key));
+    if (invalidKeys) return () => unknownCapability("Invalid or conflicting workspace settings.", {
+        ...emptyMatch(plan), blockedSettings: [...invalidKeys],
+    });
     const compare = compareProfiles(context);
     const pages = context.settings?.adminOnlyPages;
     const invalidPages = pages !== undefined && (!Array.isArray(pages) ||
-        pages.some((page: unknown) => typeof page !== "string" || !pageChoices.has(page)) ||
+        pages.some((page: unknown) => typeof page !== "string" || !indexes().pages.has(page)) ||
         new Set(pages).size !== pages.length);
-    return (action) => {
-        if (action === "projects.create" && planFacts.usesProjectDefault && planFacts.visibility !== undefined) {
-            const { visibility: _explicit, ...independent } = planFacts;
-            return planRestriction(action, plan, independent) ??
-                unknownCapability("Conflicting project visibility inputs.", emptyMatch(plan));
+    function missingChoice(action: Action, role: string, state: CapabilityEntity, settled: boolean): UnknownCapability | undefined {
+        if (!manages(role)) return;
+        const team = holds(role, "team_manager");
+        const ask = (reason: string, setting: string) => unknownCapability(reason, { ...emptyMatch(plan), blockedSettings: [setting] });
+        const creationFlag = CREATION_SWITCHES[action];
+        if (team && creationFlag && context.settings?.[creationFlag] === true && state.teamManagerCreation === undefined) {
+            return ask("Supply teamManagerCreation from the manager's role permissions.", creationFlag);
         }
-        const replay = historical && role && tokenType === "apiKey" ? historicalCase(action, historical, role, plan) : undefined;
-        const restriction = planRestriction(action, plan, replay?.facts ?? planFacts);
-        if (restriction) return replay?.facts ? { ...restriction, match: replay.match } : restriction;
-        if (plan.normalized !== "PRO" && plan.normalized !== "ENTERPRISE") {
-            return unknownCapability("No role observations cover this plan.", emptyMatch(plan));
+        if (team && state.subject === "other" && state.managedUser === undefined &&
+            context.settings?.canManagerEditUsersTime === true && MANAGER_WRITES.includes(action)) {
+            return ask("Supply managedUser for this team manager and target user.", "canManagerEditUsersTime");
         }
-        if (tokenType !== "apiKey") return unknownCapability("Only API keys were measured.", emptyMatch(plan));
-        if (!role || !CAPABILITY_ROLES.includes(role)) return unknownCapability("Missing or unrecognized role.", emptyMatch(plan));
-        if (historical) return replay?.observed ??
-            unknownCapability("No observation covers this historical case and role.", emptyMatch(plan));
-        if (!state) return unknownCapability("The actor and target identities could not be confirmed.", emptyMatch(plan));
-        if (invalidPages) return unknownCapability("Unrecognized workspace page permissions.", {
-            ...emptyMatch(plan), blockedSettings: ["adminOnlyPages"],
-        });
-        if (state.kiosk !== undefined && context.settings?.kioskEnabled !== undefined &&
-            state.kiosk !== context.settings.kioskEnabled) {
-            return unknownCapability("The Kiosk setting conflicts with the entry context.", {
-                ...emptyMatch(plan), blockedSettings: ["kioskEnabled"],
-            });
+        if (settled) return;
+        if ((state.subject === "other" || action === "timeEntries.listInProgress") && state.managerEntryVisibility === undefined &&
+            context.settings?.onlyAdminsSeeAllTimeEntries === true) {
+            return ask("Supply managerEntryVisibility from the manager's role permissions.", "onlyAdminsSeeAllTimeEntries");
         }
+        if (billableChoice(action, state) && context.settings?.onlyAdminsCanChangeBillableStatus === true) {
+            return ask("Supply managerBillableEdit from the manager's role permissions.", "onlyAdminsCanChangeBillableStatus");
+        }
+        return;
+    }
+    function single(action: Action, role: WorkspaceRole, state: CapabilityEntity): Capability {
         const rule = ROLE_LIMITS[action];
         const corroboratingCase = rule?.subject && rule.subject !== state.subject ? undefined : rule?.cases[role];
-        // These workspace switches determine which *additional* role facts
-        // are required. Projecting a setting away cannot supply a UI choice.
-        if (role.endsWith("_manager")) {
-            const creationFlag = CREATION_SWITCHES[action];
-            if (role === "team_manager" && creationFlag && context.settings?.[creationFlag] === true &&
-                state.teamManagerCreation === undefined) {
-                return unknownCapability("Supply teamManagerCreation from the manager's role permissions.", {
-                    ...emptyMatch(plan), blockedSettings: [creationFlag],
-                });
-            }
-            if (role === "team_manager" && state.subject === "other" && state.managedUser === undefined &&
-                context.settings?.canManagerEditUsersTime === true && MANAGER_WRITES.includes(action)) {
-                return unknownCapability("Supply managedUser for this team manager and target user.", {
-                    ...emptyMatch(plan), blockedSettings: ["canManagerEditUsersTime"],
-                });
-            }
-            // A separate role restriction can settle the question without
-            // access to the time-entry controls, e.g. another user's webhook.
-            if (!corroboratingCase && (state.subject === "other" || action === "timeEntries.listInProgress") &&
-                state.managerEntryVisibility === undefined &&
-                context.settings?.onlyAdminsSeeAllTimeEntries === true) {
-                return unknownCapability("Supply managerEntryVisibility from the manager's role permissions.", {
-                    ...emptyMatch(plan), blockedSettings: ["onlyAdminsSeeAllTimeEntries"],
-                });
-            }
-            if (!corroboratingCase && billableChoice(action, state) && context.settings?.onlyAdminsCanChangeBillableStatus === true) {
-                return unknownCapability("Supply managerBillableEdit from the manager's role permissions.", {
-                    ...emptyMatch(plan), blockedSettings: ["onlyAdminsCanChangeBillableStatus"],
-                });
-            }
-        }
-        // Preserve the original public control. An omitted wire value
-        // uses a separate case, even if the workspace defaults to public.
-        let target = state;
-        if (action === "projects.create" && state.visibility === "public") {
-            const { visibility: _visibility, ...facts } = state;
-            target = facts;
-        }
         const outside = context[outsideControls];
-        const observed = outside ? unknownCapability(outside, emptyMatch(plan)) : observedResult(action, role, target, plan, compare);
+        const missing = missingChoice(action, role, state, corroboratingCase !== undefined);
+        if (missing) return (!outside && disabledModule(action, role, plan, context.settings, missing.match)) || missing;
+        const observed = outside ? unknownCapability(outside, emptyMatch(plan)) : observedResult(action, role, state, plan, compare);
         if (observed.status !== "unknown") return observed;
-        const creation = outside ? undefined : creationDecision(action, role, target, plan, context.settings, compare);
-        if (creation) return creation;
-        // The published rule must cover the target. Keep the settings
-        // that prevented a direct match visible, even for this inference.
+        const exception = role === "admin" ? adminException(action, state, plan) : undefined;
+        if (exception) return exception;
+        if (!outside) {
+            const decision = creationDecision(action, role, state, plan, context.settings, compare) ??
+                disabledModule(action, role, plan, context.settings, observed.match) ??
+                carriedRefusal(action, role, state, plan, compare, observed.match);
+            if (decision) return decision;
+        }
+        if (role === "admin") {
+            const { targetRole, ...facts } = state;
+            return ownerForAdmin(single(action, "owner", targetRole === "other" ? facts : state), ADMIN_MODEL.source);
+        }
         if (!rule || !corroboratingCase) return observed;
         if (rule.subject === "other" && state.managedUser === true) {
             return unknownCapability("Team management is an additional role for this caller.", observed.match);
@@ -714,6 +846,45 @@ function resolve(context: LookupContext): (action: Action) => Capability {
             source: rule.source, recovery: rule.recovery,
             match: { ...observed.match, corroboratingCase },
         };
+    }
+    return (action) => {
+        if (action === "projects.create" && planFacts.usesProjectDefault && planFacts.visibility !== undefined) {
+            const { visibility: _explicit, ...independent } = planFacts;
+            return planRestriction(action, plan, independent) ??
+                unknownCapability("Conflicting project visibility inputs.", emptyMatch(plan));
+        }
+        const replay = historical && sole && tokenType === "apiKey" ? historicalCase(action, historical, sole, plan) : undefined;
+        const restriction = planRestriction(action, plan, replay?.facts ?? planFacts);
+        if (restriction) return replay?.facts ? { ...restriction, match: replay.match } : restriction;
+        if (plan.normalized !== "PRO" && plan.normalized !== "ENTERPRISE") {
+            return unknownCapability("No role observations cover this plan.", emptyMatch(plan));
+        }
+        if (tokenType !== "apiKey") return unknownCapability("Only API keys were measured.", emptyMatch(plan));
+        if ("invalid" in choice) return unknownCapability(choice.invalid, emptyMatch(plan));
+        if (historical) return replay?.observed ??
+            unknownCapability("No observation covers this historical case and role.", emptyMatch(plan));
+        if (!state) return unknownCapability("The actor and target identities could not be confirmed.", emptyMatch(plan));
+        if (invalidPages) return unknownCapability("Unrecognized workspace page permissions.", {
+            ...emptyMatch(plan), blockedSettings: ["adminOnlyPages"],
+        });
+        if (state.kiosk !== undefined && context.settings?.kioskEnabled !== undefined &&
+            state.kiosk !== context.settings.kioskEnabled) {
+            return unknownCapability("The Kiosk setting conflicts with the entry context.", {
+                ...emptyMatch(plan), blockedSettings: ["kioskEnabled"],
+            });
+        }
+        let target = state;
+        if (action === "projects.create" && state.visibility === "public") {
+            const { visibility: _visibility, ...facts } = state;
+            target = facts;
+        }
+        if (sole) return single(action, sole, target);
+        const combined = choice.roles.join("+");
+        if (!context[outsideControls] && !missingChoice(action, combined, target, false)) {
+            const observed = observedResult(action, combined, target, plan, compare);
+            if (observed.status !== "unknown") return observed;
+        }
+        return unionCapability(choice.roles.map((role) => [role, single(action, role, target)]), emptyMatch(plan));
     };
 }
 

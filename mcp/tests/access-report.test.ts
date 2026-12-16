@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { canPerform } from "@apet97/clockify115-sdk/capabilities";
 import { describe, expect, it } from "vitest";
 
 import { accessReport } from "../src/capability-report.js";
@@ -104,5 +105,76 @@ describe("the access report", () => {
         expect(statementsOf(report).map((statement) => statement.text).sort()).toEqual(
             [...report.can, ...report.cannot, ...statementsOf(report).filter((s) => s.state === "conditional" || s.state === "unknown").map((s) => s.text)].sort(),
         );
+    });
+
+    describe("for a team manager who is also a project manager", () => {
+        const BOTH = ["TEAM_MANAGER", "PROJECT_MANAGER"];
+        const run = JSON.parse(fs.readFileSync(path.join(ROOT,
+            "spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001756817.json"), "utf8")) as {
+            rows: Array<{ role: string; operationId: string; response?: { workspaceSettings?: Record<string, unknown> } }>;
+        };
+        const settings = run.rows.find((row) => row.role === "team_manager" && row.operationId === "getWorkspaceInfo")!.response!.workspaceSettings!;
+        const facts = { plan: "TRIAL", userId: "me", settings: { ...settings, expensesEnabled: false, breakSettings: { breaksEnabled: false } } };
+
+        it("gives the SDK's combined answer, its rule and its recordings", () => {
+            const report = accessReport(BOTH, OPEN, facts);
+            for (const statement of report.statements) {
+                const answer = canPerform(statement.action, { ...facts, tokenType: "apiKey", roles: ["team_manager", "project_manager"],
+                    ...(statement.entity && { entity: statement.entity }) });
+                expect(answer.reason ?? "").not.toMatch(/role or roles|unrecognized role/);
+                expect(statement).toMatchObject({ evidence: answer.evidence, combinedRoles: ["team_manager", "project_manager"] });
+                if (answer.evidence !== "derived") continue;
+                expect(statement).toMatchObject({ state: "denied", rule: answer.rule, derivedFrom: answer.derivedFrom.slice(0, 3) });
+            }
+            expect(new Set(report.statements.map(({ rule }) => rule))).toEqual(new Set([undefined, "disabled-module", "refused-role"]));
+        });
+
+        it("adds the hints of both roles and leaves managed records conditional", () => {
+            const report = accessReport(BOTH, { ...OPEN, managersEditTeamTime: false });
+            expect(about(report, /add time for a user you manage/)).toMatchObject([{ state: "conditional" }]);
+            expect(about(report, /create tasks on an active public project you manage/)).toMatchObject([{ state: "conditional" }]);
+            expect(report.limits.filter(({ state }) => state === "applies").map(({ effect }) => effect).join(" ")).toContain("team manager switch");
+            expect(about(accessReport(BOTH, toTeamManagers), /approve .*timesheets for users you manage \(/)).toHaveLength(1);
+            expect(about(accessReport(BOTH, toProjectManagers), /approve .*timesheets on projects you manage \(/)).toHaveLength(1);
+            const either = { ...OPEN, approvalRoles: ["TEAM_MANAGER", "PROJECT_MANAGER"] };
+            expect(about(accessReport(BOTH, either), /for users you manage or on projects you manage/)).toHaveLength(1);
+        });
+
+        it("does not narrow an admin to the records a manager role covers", () => {
+            const report = accessReport(["WORKSPACE_ADMIN", "TEAM_MANAGER"], toTeamManagers);
+            expect(about(report, /users? you manage/)).toEqual([]);
+            expect(about(report, /a project you do not manage/)).toEqual([]);
+        });
+
+        it("keeps the admin's derived expense denial beside the team manager's observation", () => {
+            const context = { plan: "TRIAL", settings: { ...settings, expensesEnabled: false } };
+            const report = accessReport(["WORKSPACE_ADMIN", "TEAM_MANAGER"], OPEN, context);
+            const expense = report.statements.find(({ action }) => action === "expenses.create")!;
+            const answer = canPerform("expenses.create", { ...context, tokenType: "apiKey", roles: ["admin", "team_manager"],
+                entity: expense.entity! });
+            expect(expense).toMatchObject({ state: "denied", evidence: "inferred", source: answer.source, combinedEvidence: {
+                admin: { evidence: "derived", derivedRule: "disabled-module", derivedFrom: answer.match.combinedEvidence!["admin"]!.derivedFrom },
+                team_manager: { evidence: "observed", source: answer.match.combinedEvidence!["team_manager"]!.source },
+            } });
+            expect(expense.combinedEvidence!["admin"]!.derivedFrom).toHaveLength(2);
+            expect(expense).not.toHaveProperty("rule");
+        });
+
+        it("uses the measured roles for the label and retains the original codes", () => {
+            const roles = ["OWNER", "WORKSPACE_ADMIN", "TEAM_MANAGER"];
+            const report = accessReport(roles, OPEN, facts);
+            expect(report).toMatchObject({ role: "owner and team manager", roles, admin: true });
+            for (const statement of report.statements) expect(statement.combinedRoles).toEqual(["owner", "team_manager"]);
+        });
+
+        it("makes no claim for a combination with an unrecognized role", () => {
+            const report = accessReport([...BOTH, "FINANCE_MANAGER"], OPEN, facts);
+            expect(report.can).toEqual([]);
+            for (const statement of report.statements) expect(statement).not.toHaveProperty("combinedRoles");
+        });
+
+        it("adds nothing to the statements of a single role", () => {
+            for (const statement of accessReport(["TEAM_MANAGER"], OPEN, facts).statements) expect(statement).not.toHaveProperty("combinedRoles");
+        });
     });
 });

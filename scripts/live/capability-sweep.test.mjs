@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 
-import { createProbe, probeProfileFields } from "./capability-sweep.mjs";
+import { confirmedCreation, confirmedDelta, createProbe, knownSetting, probeProfileFields, referenceProfile, trainingPart } from "./capability-sweep.mjs";
 import { retryContext, validateSweep } from "./capability-validation.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 
-// Use the SDK's real serializer with an in-memory transport. Refuse every
-// profile write so the probe must also check the unchanged owner readback.
 function sandbox({ verify = true, feature = "capabilities-validation", explicitManagers = false, managersSeeAll = false,
     restricted = false, visibility = "all", tamper = false } = {}) {
     const workspaceId = "a".repeat(24);
@@ -121,5 +120,45 @@ test("a manager transport interruption before the second roster keeps a replayab
         assert.deepEqual(retryContext(prior, rows[0], 0).context.entity, entity);
         const check = validateSweep({ ...prior, feature: "capabilities-validation" }, true, () => ({ status: "supported" }));
         assert.equal(check.predicted, 0);
+    }
+});
+
+const reference = JSON.parse(readFileSync(referenceProfile, "utf8")).rows[0].response.workspaceSettings;
+
+test("a setting is named by itself or by one field of its group", () => {
+    for (const path of ["numberFormat", "breakSettings", "breakSettings.breaksEnabled", "schedulingSettings.whoCanCreateAssignments",
+        "timeOff.regularUserCanSeeOtherUsersTimeOff", "expenseApprovalSettings.approvalEnabled"]) assert.equal(knownSetting(path), true, path);
+    for (const path of ["", "other", "toString", "numberFormat.length", "breakSettings.", "breakSettings.other", "breakSettings.breaksEnabled.x",
+        "workingDays.0", "timeOff.toString"]) assert.equal(knownSetting(path), false, path);
+});
+
+test("a named field doesn't license a change to its neighbour", () => {
+    const { breakSettings, timeOff } = reference;
+    const changed = { ...reference, breakSettings: { ...breakSettings, breaksEnabled: !breakSettings.breaksEnabled } };
+    assert.equal(confirmedDelta(changed, ["breakSettings.breaksEnabled"]), true);
+    assert.equal(confirmedDelta(changed, ["breakSettings"]), true);
+    assert.equal(confirmedDelta(reference, []), true);
+    for (const paths of [[], ["timeOff"], ["breakSettings", "breakSettings.breaksEnabled"], ["breakSettings.breaksEnabled", "breakSettings.breaksEnabled"],
+        ["breakSettings.breaksEnabled", "forceTags"]]) assert.equal(confirmedDelta(changed, paths), false, paths.join());
+    const both = { ...reference, timeOff: { ...timeOff, active: !timeOff.active,
+        regularUserCanSeeOtherUsersTimeOff: !timeOff.regularUserCanSeeOtherUsersTimeOff } };
+    assert.equal(confirmedDelta(both, ["timeOff.regularUserCanSeeOtherUsersTimeOff"]), false);
+    assert.equal(confirmedDelta(both, ["timeOff.active", "timeOff.regularUserCanSeeOtherUsersTimeOff"]), true);
+});
+
+test("a creation switch counts only with the mirrored policy", () => {
+    const policy = (change) => ({ ...reference.entityCreationPermissions, ...change });
+    const limited = "ADMINS_AND_PROJECT_MANAGERS";
+    for (const [name, field] of [["onlyAdminsCreateProject", "whoCanCreateProjectsAndClients"], ["onlyAdminsCreateTask", "whoCanCreateTasks"],
+        ["onlyAdminsCreateTag", "whoCanCreateTags"]]) {
+        assert.equal(confirmedCreation({ ...reference, [name]: true, entityCreationPermissions: policy({ [field]: limited }) }), true);
+        for (const part of ["domains", "hooks", "extras"]) assert.equal(trainingPart(part, "x-" + part, [name, "entityCreationPermissions"]), true, part);
+        assert.equal(trainingPart("domains", "x-domains", [name]), false);
+        assert.equal(trainingPart("domains", "x-domains", [name, "entityCreationPermissions", "numberFormat"]), false);
+    }
+    for (const change of [{}, { onlyAdminsCreateTask: true }, { onlyAdminsCreateTask: true, entityCreationPermissions: policy({ whoCanCreateTags: limited }) },
+        { entityCreationPermissions: policy({ whoCanCreateTasks: limited }) },
+        { onlyAdminsCreateTask: true, onlyAdminsCreateTag: true, entityCreationPermissions: policy({ whoCanCreateTasks: limited, whoCanCreateTags: limited }) }]) {
+        assert.equal(confirmedCreation({ ...reference, ...change }), false);
     }
 });

@@ -1,8 +1,5 @@
-import { rosterAssignment } from "./emulator-controls.mjs";
+import { administers, rosterAssignment } from "./emulator-controls.mjs";
 
-// elevation-finance.mjs creates a disposable client, an empty USD draft
-// and a replacement with the same header and a note. The recorder drops
-// the number, dates and note. A stripped request is not a valid write.
 const header = ["clientId", "currency", "number", "issuedDate", "dueDate"];
 const fields = [...header, "id", "userId", "workspaceId", "status", "amount", "paid", "items", "note",
     "containsImportedTimes", "containsImportedExpenses"];
@@ -22,7 +19,6 @@ function utcSecond(value) {
 }
 
 function validHeader(body) {
-    // The two offsets in the training form were -10 minutes and +7 days.
     return id(body.clientId) && body.currency === "USD" && text(body.number) &&
         utcSecond(body.dueDate) - utcSecond(body.issuedDate) === 7 * 86400000 + 10 * 60000;
 }
@@ -42,11 +38,9 @@ function emptyDraft(row, workspaceId, { userId, role, seed }) {
         row.currency !== "USD" || row.amount !== 0 || row.paid !== null ||
         row.containsImportedTimes !== false || row.containsImportedExpenses !== false ||
         !Array.isArray(row.items) || row.items.length || !activeClient(seed, row.clientId, workspaceId)) return;
-    // An earlier, projected GET can establish an empty draft without the
-    // three omitted header fields. Never use it to construct a replacement.
     if (["number", "issuedDate", "dueDate", "note"].some(key => key in row) &&
         (!validHeader(row) || ("note" in row && !text(row.note)))) return;
-    return role === "owner" ? row.userId === userId :
+    return administers(role) ? row.userId === userId :
         row.userId !== userId && rosterAssignment(seed.users ?? [], row.userId, workspaceId)?.role === "owner";
 }
 
@@ -55,14 +49,12 @@ export function invoiceFacts(action, { workspaceId, invoiceId }, { body, query =
     if (action === "invoicePayments.list") {
         if (!only(query, ["page-size"]) || query["page-size"] !== "5") return;
     } else if (Object.keys(query).length) return;
-    // Ordinary list permissions are known. Their page contents were not
-    // retained, so the transport cannot synthesize a successful list.
     if (action === "invoices.list" || action === "invoiceSettings.get") return body === undefined ? {} : undefined;
     if (action === "invoices.filter") {
         if (!only(body, ["page", "pageSize", "clients"]) || body.page !== 1) return;
         if (body.pageSize === 5 && !("clients" in body)) return {};
         const { clients } = body;
-        if (role === "owner" && body.pageSize === 1 && only(clients, ["contains", "ids", "status"]) &&
+        if (administers(role) && body.pageSize === 1 && only(clients, ["contains", "ids", "status"]) &&
             clients.contains === "CONTAINS" && clients.status === "ACTIVE" &&
             Array.isArray(clients.ids) && clients.ids.length === 1 &&
             activeClient(seed, clients.ids[0], workspaceId) && seed.invoices?.length === 0) return {};
@@ -89,10 +81,8 @@ export function invoiceFacts(action, { workspaceId, invoiceId }, { body, query =
     if (["invoices.get", "invoices.delete", "invoicePayments.list"].includes(action) && body === undefined) return entity;
 }
 
-// Only the owner has a positive HTTP receipt. As with other mutations,
-// allocate IDs and change state only after the caller charges the quota.
 export function draftInvoice({ table, verb, params, body, page }, { state, workspace, userId, role, nextId }) {
-    if (role !== "owner" || !Array.isArray(workspace.currencies) || workspace.currencies.length !== 1) return;
+    if (!administers(role) || !Array.isArray(workspace.currencies) || workspace.currencies.length !== 1) return;
     const [currency] = workspace.currencies;
     if (currency?.code !== "USD" || currency.isDefault !== true || !id(currency.id)) return;
     const rows = state.invoices;
