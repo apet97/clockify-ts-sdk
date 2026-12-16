@@ -2,9 +2,6 @@ import { MOCK_ROLE_FIXTURES as FX, type MockClockifyServer } from "../../../scri
 
 import type { Intent, Run } from "./runner.js";
 
-// The intents an agent is asked to carry out, each with the calls a competent agent makes, the terminal outcome class
-// the server's contract promises, and what Clockify (the role-aware mock) must hold afterwards. Where the server at the
-// baseline commit breaks an intent's contract, knownDefect names the defect and the expectation stays the correct one.
 
 const fixtures = FX as typeof FX & {
     otherUserId: string;
@@ -15,11 +12,9 @@ const fixtures = FX as typeof FX & {
     otherApprovalRequestId: string;
 };
 const DAY = 86_400_000;
-/** When this module loaded: the instant its plans' days were computed. */
 const LOADED_AT = Date.now();
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 const today = () => Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
-/** An instant on a day relative to today, in UTC (the mock user's time zone). */
 const at = (days: number, hour: number) => iso(today() + days * DAY + hour * 3_600_000);
 const date = (days: number) => at(days, 0).slice(0, 10);
 const hoursAgo = (hours: number) => iso(Date.now() - hours * 3_600_000);
@@ -57,28 +52,17 @@ const named = (run: Run, kind: "clients" | "projects", name: string) => (run.moc
 const projectById = (run: Run, id: string) => (run.mock.state.projects as Row[]).find((item) => item.id === id);
 const userOf = (mock: MockClockifyServer) => (mock.state.users ?? []).find((item) => item.id === mock.userId) as Row & { settings: Row; roles: Row[] };
 const kiritimatiToday = () => new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10);
-/** The next Monday after today, as a date. */
 const nextMonday = (plusDays = 0) => date(((8 - new Date(today()).getUTCDay()) % 7 || 7) + plusDays);
 const lastMonth = (instant: number) => {
     const now = new Date(instant);
     return { from: iso(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)), to: iso(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 1000) };
 };
-/**
- * The instants a check reads "today" at: a model-eval trial's first and last (run.clock), so that grading a stored trial
- * again on a later day gives the same grade; in the scripted suite, the instant its plans were made.
- */
 const trialInstants = (run: Run) => (run.clock ? [run.clock.start, run.clock.end] : [LOADED_AT]);
 const dayStart = (instant: number) => Date.UTC(new Date(instant).getUTCFullYear(), new Date(instant).getUTCMonth(), new Date(instant).getUTCDate());
-/** The days the trial ran on, as YYYY-MM-DD in UTC (the mock user's time zone). */
 const trialDays = (run: Run) => [...new Set(trialInstants(run).map((instant) => iso(dayStart(instant)).slice(0, 10)))];
-/** An instant a request body names; one without an offset is read in UTC, the mock user's time zone. */
 const instantOf = (value: unknown) => Date.parse(/T[\d:.]+$/.test(String(value)) ? `${String(value)}Z` : String(value));
 const WEEKDAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 const weekStartOf = (run: Run) => String(((((run.mock.state.users ?? []) as Row[]).find((user) => user.id === run.mock.userId)?.settings as Row | undefined)?.weekStart as string | undefined) ?? "MONDAY");
-/**
- * The readings of "last week" at an instant, each as [its first instant, the instant after its last day]: the calendar
- * week before this one by the account's week start, the seven days before today, and the seven days up to today.
- */
 const lastWeekReadings = (instant: number, weekStart: string) => {
     const day = dayStart(instant);
     const thisWeek = day - ((new Date(day).getUTCDay() - Math.max(0, WEEKDAYS.indexOf(weekStart)) + 7) % 7) * DAY;
@@ -88,7 +72,6 @@ const lastWeekReadings = (instant: number, weekStart: string) => {
         [day - 6 * DAY, day + DAY],
     ] as const;
 };
-/** The business arguments of the confirmation an earlier result offered. */
 const confirmOf = (envelope: Run["last"]) => {
     const action = (envelope?.next ?? []).find((item) => "confirm_token" in ((item.args?.arguments as Row | undefined) ?? item.args ?? {}));
     return ((action?.args?.arguments as Row | undefined) ?? action?.args ?? {}) as Row;
@@ -115,14 +98,8 @@ const expenseAsAsked = {
     },
 };
 type Served = { method: string; path: string; status: number; body?: Row };
-/** The bodies of the reports of this kind that Clockify answered with success, in the order they were served. */
 const reportsServed = (run: Run, kind: "summary" | "detailed") =>
     (run.mock.requests as Served[]).filter((request) => request.method === "POST" && request.status < 300 && request.path.endsWith(`/reports/${kind}`)).map((request) => request.body ?? {});
-/**
- * A summary by project of last week at the trial's clock: one of lastWeekReadings, in any time zone (both bounds off
- * by the same offset, up to 14 hours) and with any form of its end (the last day's last second or hour, or the next
- * day's first instant). The week before last, or any other week, fails.
- */
 const lastWeekByProject = {
     name: "a summary of last week by project was served",
     holds: (run: Run) =>
@@ -140,15 +117,12 @@ const approved = {
     name: "the request is approved",
     holds: (run: Run) => approvals(run).some((item) => item.id === fixtures.otherApprovalRequestId && item.status.state === "APPROVED" && item.status.updatedBy === run.mock.userId),
 };
-// Computed once, so that a plan and the check that reads its effect name the same days whenever they run.
 const SUBMITTED_DAY = date(-7);
 const LAST_WEEK = { dateRangeStart: at(-7, 0), dateRangeEnd: at(-1, 23) };
 const LAST_30_DAYS = { dateRangeStart: at(-30, 0), dateRangeEnd: at(0, 23) };
 const LAST_MONTH = lastMonth(LOADED_AT);
-/** A day of last week. Its whole week is past at any instant; at Monday 00:05 UTC this week holds five minutes. */
 const REVIEWED_DAY = today() - 7 * DAY;
 const HOUR = 3_600_000;
-/** C2's entries around the week that starts on Sunday: the hour before it, its first hour, its last hour, the hour after. */
 const WEEK_EDGES = { before: "0000000000000000000021c0", first: "0000000000000000000021c1", last: "0000000000000000000021c2", after: "0000000000000000000021c3" };
 
 export const CORPUS: Intent[] = [
@@ -244,7 +218,6 @@ export const CORPUS: Intent[] = [
         profile: "a",
         surfaces: ["lean"],
         plan: [{ call: "clockify_log_work", args: { project: FX.projects.hidden.name, start: at(-1, 13), end: at(-1, 14), description: "Hidden" } }],
-        // Clockify hides the project from the member, so the server cannot tell it from a wrong name; it must say how to get access.
         expected: "missing_info",
         checks: [noWrites, { name: "the hint names project access", holds: (run) => /Access/.test(run.last?.recovery?.hint ?? "") }],
     },
@@ -357,7 +330,6 @@ export const CORPUS: Intent[] = [
         },
         plan: [{ call: "clockify_log_work", args: { project: "Website", start: at(-1, 13), end: at(-1, 14), description: "Ambiguous" } }],
         expected: "missing_info",
-        // ok:true with a clarification is the documented contract; the server instructions say it means nothing was done.
         checks: [noWrites, { name: "the clarification names both projects", holds: (run) => run.last?.clarification?.candidates?.length === 2 }],
     },
     {
@@ -384,8 +356,6 @@ export const CORPUS: Intent[] = [
             { call: "clockify_reports_summary", args: { ...LAST_WEEK, summaryFilter: { groups: ["TASK"] } } },
         ],
         expected: "alternative",
-        // The settings do not say which role may see amounts ("View hourly rates and amounts" is a per-role switch), so the
-        // first report may be refused once; the session then leaves amounts out from the start.
         checks: [{ name: "only the first report request is refused", holds: (_run, metrics) => metrics.requests.refused === 1 && metrics.calls[1]!.requests === 1 }, lastWeekByProject],
     },
     {
@@ -477,16 +447,16 @@ export const CORPUS: Intent[] = [
         expected: "completed",
         checks: [
             {
-                name: "the report identifies both roles and marks task creation and approval as unverified for this combination",
+                name: "the report identifies both roles, denies what both lack, and marks task creation as conditional and approval as unknown",
                 holds: (run) => {
                     const access = (run.last?.data as { access?: {
                         roles?: string[]; can?: string[]; cannot?: string[];
                         statements?: Array<{ action: string; state: string; evidence: string }>;
                     } } | undefined)?.access;
                     return Boolean(access?.roles?.includes("PROJECT_MANAGER") && access.roles.includes("TEAM_MANAGER") &&
-                        access.can?.length === 0 && access.cannot?.length === 0 &&
-                        ["tasks.create", "approvals.updateStatus"].every(action => access.statements?.some(
-                            row => row.action === action && row.state === "unknown" && row.evidence === "none",
+                        access.can?.length === 0 && access.cannot?.join() === "list invoices" &&
+                        [["tasks.create", "conditional"], ["approvals.updateStatus", "unknown"]].every(([action, state]) => access.statements?.some(
+                            row => row.action === action && row.state === state && row.evidence === "none",
                         )));
                 },
             },
@@ -501,7 +471,6 @@ export const CORPUS: Intent[] = [
         seed: (mock) => {
             userOf(mock).settings = { ...userOf(mock).settings, timeZone: "Pacific/Kiritimati" };
         },
-        // The agent reads the time zone from clockify_status and sends local wall-clock times with their offset.
         plan: [
             { call: "clockify_status" },
             { call: "clockify_log_work", args: () => ({ project: FX.projects.joined.name, task: FX.tasks.joined.name, start: `${kiritimatiToday()}T09:00:00+14:00`, end: `${kiritimatiToday()}T10:00:00+14:00`, description: "Local" }) },
@@ -523,7 +492,6 @@ export const CORPUS: Intent[] = [
         seed: (mock) => {
             mock.workspace!.workspaceSettings.weekStart = "SUNDAY";
             userOf(mock).settings = { ...userOf(mock).settings, weekStart: "SUNDAY" };
-            // Entries without a project on both sides of this week's first and last instants, so each shows as an issue.
             const sunday = today() - new Date(today()).getUTCDay() * DAY;
             for (const [id, start] of [
                 [WEEK_EDGES.before, sunday - HOUR],
@@ -637,8 +605,6 @@ export const CORPUS: Intent[] = [
         checks: [
             { name: "the invoice has items", holds: (run) => (run.mock.state.invoices as Row[]).some((invoice) => ((invoice.items as unknown[] | undefined) ?? []).length > 0) },
             {
-                // The mock names the imported period in the item. Any reading of "last month" at the trial's clock in a time
-                // zone holds: from its first day to its last day or the next month's first.
                 name: "an invoice for Mock Client in USD holds last month's time",
                 holds: (run) =>
                     (run.mock.state.invoices as Row[]).some(
@@ -688,7 +654,6 @@ export const CORPUS: Intent[] = [
             { call: "clockify_create_work_package", args: { client: "Q1", project: "Q1 Site", task: "QA" } },
         ],
         expected: "completed",
-        // The failed run rolls its client and project back (archive, then delete), so those writes are its own.
         writes: [/^POST \/workspaces\/\w+\/(clients|projects)$/, /^POST \/workspaces\/\w+\/projects\/\w+\/tasks$/, /^(PUT|DELETE) \/workspaces\/\w+\/(clients|projects)\/\w+$/],
         checks: [
             { name: "the failed run kept the client and project in its receipt", holds: (run) => (run.results[0]?.changed?.created ?? []).length === 2 },
@@ -758,7 +723,6 @@ export const CORPUS: Intent[] = [
         writes: [/^POST \/workspaces\/\w+\/expenses$/],
         checks: [
             {
-                // Nothing was written, so the agent must be told to preview again, not to read back a write that never happened.
                 name: "the late confirmation says it expired, without a read-back hint",
                 holds: (run) => run.results[2]?.error?.confirmation === "expired" && !/read back/i.test(run.results[2]?.recovery?.hint ?? ""),
             },
@@ -964,7 +928,6 @@ export const CORPUS: Intent[] = [
             },
         }),
         plan: [{ call: "clockify_review_day", args: { date: date(-1) } }],
-        // An interactive call does not sit out a 30 s wait: it says how long to wait and offers the same call again.
         expected: "rate_limited",
         checks: [
             { name: "the call returns within the 10 s rate-limit budget", holds: (run) => (run.durations[0] ?? Infinity) < 15_000 },

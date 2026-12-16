@@ -1,5 +1,5 @@
-import { canPerform, type Action, type Capability, type CapabilityContext, type CapabilityEntity } from "@apet97/clockify115-sdk/capabilities";
-import { measuredRole, type WorkspaceAccess, type WorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
+import { canPerform, type Action, type Capability, type CapabilityContext, type CapabilityEntity, type DerivedRule, type WorkspaceRole } from "@apet97/clockify115-sdk/capabilities";
+import { measuredRole, measuredRoles, type WorkspaceAccess, type WorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 
 import { ROLE_SETTINGS, fieldList, type RequiredField } from "./workspace-diagnostics.js";
 
@@ -23,7 +23,16 @@ export interface AccessStatement {
     entity?: CapabilityEntity;
     reason?: string;
     recovery?: string;
+    rule?: DerivedRule;
+    /** Recorded refusals the rule rests on, at most MAX_DERIVED_FROM. */
+    derivedFrom?: readonly string[];
+    /** How many recordings there are when derivedFrom lists only some of them. */
+    derivedFromCount?: number;
+    /** Every role of a caller with several. The decision takes all of them into account. */
+    combinedRoles?: readonly WorkspaceRole[];
 }
+
+const MAX_DERIVED_FROM = 3;
 
 export interface AccessReport {
     role: string;
@@ -38,15 +47,14 @@ export interface AccessReport {
     settings?: "fresh" | "cached";
 }
 
-function roleLabel(roles: WorkspaceCaller["roles"]): string {
-    if (typeof roles === "string") return "unknown";
-    const names = new Map([
-        ["WORKSPACE_OWN", "owner"], ["OWNER", "owner"], ["WORKSPACE_ADMIN", "workspace admin"],
-        ["PROJECT_MANAGER", "project manager"], ["TEAM_MANAGER", "team manager"],
-    ]);
-    if (!roles.length) return "member";
-    if (measuredRole(roles) === "owner") return "owner";
-    return roles.map(role => names.get(role) ?? role).sort().join(" and ");
+function roleLabel(caller: Caller, roles: readonly string[] | undefined): string {
+    if (!roles) return "unknown";
+    const label = (role: WorkspaceRole) => role === "admin" ? "workspace admin" : role.replace("_", " ");
+    const names = caller?.map(label) ?? roles.map(code => {
+        const role = measuredRole([code]);
+        return role ? label(role) : code;
+    });
+    return names.sort().join(" and ");
 }
 
 type Facts = Pick<CapabilityContext, "plan" | "settings" | "userId">;
@@ -62,24 +70,41 @@ function ownOnlyEffect(roles: readonly string[] | undefined): string {
     return roles ? start + "your own time first." : start + "the permissions for your specific role.";
 }
 
+type Caller = readonly WorkspaceRole[] | undefined;
+
+function holdsRole(caller: Caller, ...roles: WorkspaceRole[]): boolean {
+    return roles.some(role => caller?.includes(role));
+}
+
+function provenance(result: Capability): Pick<AccessStatement, "rule" | "derivedFrom" | "derivedFromCount"> {
+    if (result.evidence !== "derived") return {};
+    const { rule, derivedFrom: recordings } = result;
+    return {
+        rule, derivedFrom: recordings.slice(0, MAX_DERIVED_FROM),
+        ...(recordings.length > MAX_DERIVED_FROM && { derivedFromCount: recordings.length }),
+    };
+}
+
 /** Each sentence describes one SDK question. Conditions are examples, never guesses about a selected record. */
 export function accessReport(known: WorkspaceCaller["roles"], access: WorkspaceAccess | undefined, facts: Facts = {}): AccessReport {
-    const role = measuredRole(known);
+    const caller = measuredRoles(known);
+    const combined = caller && caller.length > 1 ? caller : undefined;
     const roles = typeof known === "string" ? undefined : known;
     const admin = roles?.some(code => ["OWNER", "WORKSPACE_OWN", "WORKSPACE_ADMIN"].includes(code)) ?? null;
     const statements: AccessStatement[] = [];
     const ask = (action: Action, text: string, help: string, entity?: CapabilityEntity, conditional = false) => {
-        const result = canPerform(action, { ...facts, tokenType: "apiKey", ...(role && { role }), ...(entity && { entity }) });
+        const result = canPerform(action, { ...facts, tokenType: "apiKey", ...(caller && { roles: caller }), ...(entity && { entity }) });
         const state = result.status === "supported" ? "allowed" : result.status === "restricted" ? "denied" :
-            role && conditional ? "conditional" : "unknown";
+            caller && conditional ? "conditional" : "unknown";
         statements.push({
             action, state, text, evidence: result.evidence, source: result.source ?? help,
             ...(entity && { entity }), ...(result.reason && { reason: result.reason }),
             ...(result.recovery && { recovery: result.recovery }),
+            ...provenance(result), ...(combined && { combinedRoles: combined }),
         });
     };
     const project = { archived: false, visibility: "public" } as const;
-    const task = { ...project, managed: role === "owner" || role === "project_manager" };
+    const task = { ...project, managed: holdsRole(caller, "owner", "admin", "project_manager") };
     const target = task.managed ? "an active public project you manage" : "an active public project you do not manage";
     const own = { ...project, subject: "self", approved: false, locked: false, project: true,
         tag: true, task: true, taskStatus: "ACTIVE" } as const;
@@ -93,9 +118,10 @@ export function accessReport(known: WorkspaceCaller["roles"], access: WorkspaceA
     ask("timeEntries.updateForUser", "stop your own timer " + scope, "docs:time-entries", { ...own, running: true });
     ask("timeEntries.update", "edit your own entry with a description " + scope, "matrix:entry.update_own", entry);
     ask("timeEntries.delete", "delete your own entry " + scope, "matrix:entry.delete_own", own);
-    const managed = role === "team_manager";
-    ask("timeEntries.createForUser", (managed ? "add time for a user you manage " : "add another user's time ") + scope,
-        "matrix:entry.update_other", { ...own, subject: "other", ...(managed && { managedUser: true }) }, managed);
+    const managesUsers = !admin && holdsRole(caller, "team_manager");
+    const managesProjects = !admin && holdsRole(caller, "project_manager");
+    ask("timeEntries.createForUser", (managesUsers ? "add time for a user you manage " : "add another user's time ") + scope,
+        "matrix:entry.update_other", { ...own, subject: "other", ...(managesUsers && { managedUser: true }) }, managesUsers);
     ask("projects.create", "create an explicitly public project", "docs:projects");
     ask("projects.updateEstimate", "change the estimate on " + target, "docs:projects", task);
     ask("tasks.create", "create tasks on " + target, "docs:tasks-tags-and-clients", task, true);
@@ -113,8 +139,10 @@ export function accessReport(known: WorkspaceCaller["roles"], access: WorkspaceA
     for (const kind of ["TIMESHEET", "EXPENSE"] as const) {
         const names = kind === "TIMESHEET" ? "timesheets" : "expenses";
         const holders = kind === "TIMESHEET" ? access?.approvalRoles : access?.expenseApprovalRoles;
-        const hint = role === "team_manager" && holders?.includes("TEAM_MANAGER") ? " for users you manage" :
-            role === "project_manager" && holders?.includes("PROJECT_MANAGER") && kind === "TIMESHEET" ? " on projects you manage" : "";
+        const hint = [
+            ...(managesUsers && holders?.includes("TEAM_MANAGER") ? [" for users you manage"] : []),
+            ...(managesProjects && holders?.includes("PROJECT_MANAGER") && kind === "TIMESHEET" ? [" on projects you manage"] : []),
+        ].join(" or");
         const assignment = holders?.includes("PROJECT_MANAGER") ? "project manager" :
             holders?.includes("TEAM_MANAGER") ? "team manager" : undefined;
         ask("approvals.updateStatus", "approve other people's " + names + hint +
@@ -130,9 +158,7 @@ export function accessReport(known: WorkspaceCaller["roles"], access: WorkspaceA
             state: "applies", source: "docs:where-the-permissions-are-set",
         });
     }
-    const tm = role === "team_manager";
     if (access && !admin) {
-        // These values hold one setting for the workspace and do not say which role a switch is off for.
         const maybe = (setting: RoleSetting, effect: string, source: string) =>
             limits.push({ setting: setting.name, where: setting.where, effect, state: "conditional", source });
         if (access.adminOnlyPages.includes("PROJECT")) {
@@ -145,7 +171,7 @@ export function accessReport(known: WorkspaceCaller["roles"], access: WorkspaceA
         if (access.onlyAdminsCreateTask) maybe(ROLE_SETTINGS.createTasks, "Where it is off for your role, creating and editing tasks is refused.", "docs:creation-switches-off");
         if (access.onlyAdminsCreateTag) maybe(ROLE_SETTINGS.createTags, "Where it is off for your role, creating tags is refused.", "docs:creation-switches-off");
         if (access.onlyAdminsSeeBillableRates) maybe(ROLE_SETTINGS.rates, "Where it is off for your role, rates and amounts are left out of entries and reports.", "docs:view-hourly-rates-and-amounts-on");
-        if (tm && access.managersEditTeamTime === false) {
+        if (managesUsers && access.managersEditTeamTime === false) {
             limits.push({ setting: ROLE_SETTINGS.editOthersTime.name, where: ROLE_SETTINGS.editOthersTime.where, effect: "The team manager switch for editing other people's time is off.", state: "applies", source: "docs:the-switches-in-the-api" });
         }
         if (access.everyoneSeesAssignments === false) {
@@ -154,7 +180,7 @@ export function accessReport(known: WorkspaceCaller["roles"], access: WorkspaceA
         if (access.onlyAdminsSeeAllTimeEntries) maybe(ROLE_SETTINGS.timeVisibility, ownOnlyEffect(roles), "docs:their-own-only");
     }
     return {
-        role: roleLabel(known), roles: typeof known === "string" ? known : [...known], admin,
+        role: roleLabel(caller, roles), roles: typeof known === "string" ? known : [...known], admin,
         ...(facts.plan && { plan: facts.plan }), requiredFields, limits, statements,
         can: statements.filter(statement => statement.state === "allowed").map(statement => statement.text),
         cannot: statements.filter(statement => statement.state === "denied").map(statement => statement.text),
