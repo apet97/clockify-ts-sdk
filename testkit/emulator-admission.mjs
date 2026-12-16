@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, fieldInstant as finiteInstant, utcInstant } from "./entry-shapes.mjs";
 import {
-    administers, assignedTask, conflictingCaller, holdsRole, managesWork, outsideTaskControls, rosterAssignment, timerStartAt,
+    administers, assignedTask, conflictingCaller, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
@@ -94,6 +94,8 @@ function unknown(reason, action) {
     return { ...(action && { action }), status: "unknown", evidence: "none", http: null, code: null, reason };
 }
 
+const validActor = ({ role, roles }) => roles === undefined && emulatorRoles.includes(role);
+
 /** Permission and status only. Do not manufacture an HTTP response for a documented plan rule. */
 export function predictClockifyResponse(action, context) {
     if (!plain(context)) return unknown("Supply a capability context.", action);
@@ -101,8 +103,9 @@ export function predictClockifyResponse(action, context) {
         return unknown("Unknown settings recording format.", action);
     }
     const { role, ...facts } = context;
+    if ((role !== undefined || context.roles !== undefined) && !validActor(context)) return unknown("Invalid emulator role.", action);
     const { canPerform, outcomes } = model();
-    const decision = canPerform(action, typeof role === "string" && role.includes("+") ? { ...facts, roles: role.split("+") } : context);
+    const decision = canPerform(action, role?.includes("+") ? { ...facts, roles: role.split("+") } : context);
     const httpSource = decision.evidence === "inferred" ? inferredReceipt(role, decision, outcomes) : undefined;
     const [http, code] = outcomes.get(decision.evidence === "observed" ? decision.source : httpSource) ?? [null, null];
     return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
@@ -702,7 +705,7 @@ export function predictClockifyRequest(request, options) {
     if (!plain(options)) return unknown("Supply a workspace context.", action);
     const { role, plan = "TRIAL", settings, recordedSettings, userId, workspaceId, region = "global", tokenType = "apiKey",
         seed = {}, scope = {} } = options;
-    if (!workspaceId || workspaceId !== params.workspaceId || !nonempty(role) || !plain(settings) || !plain(seed) || !plain(scope)) {
+    if (!workspaceId || workspaceId !== params.workspaceId || !validActor(options) || !plain(settings) || !plain(seed) || !plain(scope)) {
         return unknown("The workspace, role or settings are missing or inconsistent.", action);
     }
     for (const [key, rows] of Object.entries(seed)) {

@@ -22,7 +22,7 @@ Copy a result’s `context` into `canPerform(action, context)`. Follow `source` 
 | 44,516 single-role observations | 79 recorded profiles. Of 175 actions, 158 have all four base roles. Only `invoiceSettings.update` has partial coverage. |
 | 283 combined-role observations | A team manager who also manages projects. Separate from the single-role count. |
 | 351 [historical cases](../spec/evidence/role-access-matrix.json) | Ten actions have only historical observations. Six have none. |
-| 3,066 refusal rules | 312 disabled-module, 2,090 refused-role and 664 required-field rules. A rule can answer many questions. |
+| 3,066 refusal rules | 312 disabled-module, 2,019 refused-role, 664 required-field and 71 entry-policy rules. A rule can answer many questions. |
 
 ### Counting coverage
 
@@ -127,13 +127,16 @@ The [timesheet approval comparison](../spec/evidence/cassettes/elevation/capabil
 
 ### Derived refusals checked live
 
-**154 confirmed, zero pending, zero failures.** The [sample](../spec/evidence/capability-settings.json#/derived/spotChecks) spans 45 combinations of rule and action family. The 15 completed spot-check recordings contain 206 tagged attempts including repeats. None supplies a training row.
+**148 of 154 confirmed, six pending, zero contradictions.** The [sample](../spec/evidence/capability-settings.json#/derived/spotChecks) spans 46 combinations of rule and action family. The 15 completed spot-check recordings contain 206 tagged attempts including repeats. None supplies a training row.
 
-| Rule | Planned checks | What confirmed them |
+| Rule | Confirmed / planned | Evidence required |
 |---|---:|---|
-| `disabled-module` | 22 | Owner refusal with the feature off, extended to the tested role. Rule A also covers the owner under a new settings combination. |
-| `refused-role` | 120 | A 403 for the planned role, operation, entity and selected changes |
-| `required-field` | 12 | The expected 400 and API code plus a successful matching field control. A setup write cannot serve as that control. |
+| `disabled-module` | 22 / 22 | A controlled owner refusal with the feature off, extended to the tested role. |
+| `refused-role` | 115 / 115 | A 403 for the planned role, operation, entity and selected changes. |
+| `required-field` | 7 / 12 | The expected 400 and API code plus a successful control for the same check, target and missing field. |
+| `entry-policy` | 4 / 5 | A 403 with the same lock or Force timer code. Existing check IDs keep their original prefix. |
+
+The [six pending checks](../spec/evidence/capability-settings.json#/derived/pendingSpotChecks) need fresh recordings. Four timers included an undeclared task, one lacked its declared tag and one duplicate used the owner's unlinked entry in place of the project manager's linked entry. The verifier checks the setup request and saved entry against the actor and declared facts. New field controls carry the probe's check ID. Older controls must match the entry and correction in the recorded requests and responses.
 
 A check confirms the **refusal**. It does not always isolate its cause. In [one run](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216080727443.json), five full-profile lookups select a disabled module before the planned role rule. One `tasks.update` lookup needs the team manager’s creation choice. Those six requests still returned 403. Two older module cases had no extra setting to tighten. They were checked with the module disabled.
 

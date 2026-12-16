@@ -7,7 +7,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Added
 
-- `clockify_status` and `clockify_doctor` report combined grants in `AccessStatement.combinedRoles`. Derived denials include `rule` (`disabled-module`, `refused-role` or `required-field`) and up to three recorded anchors in `derivedFrom`. `derivedFromCount` gives the total when the list is truncated.
+- `clockify_doctor` lists combined grants in `AccessStatement.combinedRoles`. Derived denials include `rule` and up to three recorded refusals in `derivedFrom`. Mixed decisions keep the proof for each role in `combinedEvidence`. Each truncated list includes its total in `derivedFromCount`.
 
 ### Fixed
 

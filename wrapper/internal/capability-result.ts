@@ -29,7 +29,7 @@ export function emptyMatch(plan: CapabilityMatch["plan"]): CapabilityMatch {
 }
 
 /** Why a refusal without a recording of its own follows from a recorded one. */
-export type DerivedRule = "disabled-module" | "refused-role" | "required-field";
+export type DerivedRule = "disabled-module" | "refused-role" | "required-field" | "entry-policy";
 
 export type UnknownCapability = Extract<Capability, { status: "unknown" }>;
 
@@ -40,22 +40,23 @@ export function unknownCapability(reason: string, match: CapabilityMatch): Unkno
 export const roleRefusal = ["Clockify refused this request for this role and settings.", "Check the workspace permissions for this action."] as const;
 
 function refusesRole(answer: Capability): boolean {
-    return answer.status === "restricted" && (answer.reason === roleRefusal[0] || answer.reason === "role_permission_unavailable" ||
-        (answer.evidence === "derived" && answer.rule === "refused-role"));
+    if (answer.evidence === "derived") return answer.rule === "refused-role";
+    return answer.status === "restricted" && (answer.reason === roleRefusal[0] || answer.reason === "role_permission_unavailable");
 }
 
 export function derivedCapability(
-    derivedFrom: readonly [string, ...string[]], match: CapabilityMatch,
-    ...[rule, cause, hint]: ["disabled-module", string] | ["refused-role"] | ["required-field", string, string]
+    anchors: readonly [string, ...string[]], match: CapabilityMatch,
+    ...[rule, cause, hint]: ["disabled-module", string] | ["refused-role"] | ["required-field" | "entry-policy", string, string]
 ): Extract<Capability, { evidence: "derived" }> {
     const refused = "Clockify refused this request under settings that are no stricter than these.";
     const [reason, recovery] = rule === "disabled-module"
         ? ["Clockify refused this action even for the workspace owner while " + cause + ".",
             "Ask a workspace owner or administrator to change this workspace setting."]
-        : rule === "required-field" ? [refused + " " + cause, hint]
+        : rule === "required-field" || rule === "entry-policy" ? [refused + " " + cause, hint]
             : ["Clockify refused this role under settings that are no stricter than these.", roleRefusal[1]];
+    const derivedFrom = [...anchors];
     return {
-        status: "restricted", evidence: "derived", rule, derivedFrom, reason, recovery, source: derivedFrom[0],
+        status: "restricted", evidence: "derived", rule, derivedFrom, reason, recovery, source: anchors[0],
         match: { ...match, derivedRule: rule, derivedFrom },
     };
 }

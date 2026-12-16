@@ -164,7 +164,7 @@ export function loadEmulatorModel() {
         if (feature === "testkit-totals") totals.push({ file, sha256, ...parseTotalExperiment(JSON.parse(bytes)) });
         else timing.push({ file, sha256, samples: parseReadAfterWrite(JSON.parse(bytes)) });
     }
-    const count = outcomes.reduce((total, group) => total + group.length, 0);
+    const count = indices.reduce((total, group) => total + group.length, 0);
     const evidence = { sources, timing, totals, cases: count, historicalScenarios: historical.length };
     const entryControls = single.some(([action, , entity]) => action === "timeEntries.update" && entity.kiosk === false);
     for (const receipt of verifiedPosts.values()) if (receipt) manualPosts.push(receipt);

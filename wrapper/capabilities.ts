@@ -10,6 +10,7 @@ import {
     COMBINED_ROWS,
     CREATION_POLICIES,
     CREATION_SWITCHES,
+    DERIVED_ENTRY_ANCHORS,
     DERIVED_EXCLUSIONS,
     DERIVED_FIELD_ANCHORS,
     DERIVED_FIXED_SETTINGS,
@@ -33,6 +34,7 @@ import {
     derivedCapability, emptyMatch, expandedSettings, includesPlan, outsideControls, ownerForAdmin, planDetails, roleRefusal,
     transportConflict, unionCapability, unknownCapability, type DerivedRule, type LookupContext, type UnknownCapability,
 } from "./internal/capability-result.js";
+import { invalidSettings } from "./internal/capability-settings.js";
 import type { IdInput } from "./internal/domain-ids.js";
 import type { ClockifyRegion, ClockifyRegionHost } from "./internal/routing.js";
 import { OPERATION_NAMES } from "./operations-data.js";
@@ -270,8 +272,7 @@ export type Capability = {
 )) | {
     readonly status: "restricted";
     readonly evidence: "derived";
-    /** A disabled workspace feature, or a role or a request without a required field that was refused under the same or
-     * more permissive settings. */
+    /** The rule carrying a recorded module, role, required field or entry policy refusal. */
     readonly rule: DerivedRule;
     /** Recorded refusals, as a redacted recording and zero-based row. */
     readonly derivedFrom: readonly string[];
@@ -516,6 +517,7 @@ function buildIndexes() {
         current: byAction(CAPABILITY_ROWS),
         combined: byAction(COMBINED_ROWS),
         historical: byAction(HISTORICAL_ROWS),
+        policies: anchorRows(DERIVED_ENTRY_ANCHORS),
         refused: anchorRows(DERIVED_ROLE_ANCHORS),
         incomplete: anchorRows(DERIVED_FIELD_ANCHORS),
         fields: recordedFields(),
@@ -735,10 +737,12 @@ function carriedRefusal(action: Action, role: WorkspaceRole, state: CapabilityEn
             ignored.has(key) || explained.includes(key) || (!fixed.includes(key) && index.stricter(profile, key)));
     });
     const source = (anchor: Case) => [CAPABILITY_SOURCES[anchor[2]]! + "#rows/" + String(anchor[3])] as const;
-    const refused = anchorIn(indexes().refused);
-    if (refused) return derivedCapability(source(refused), match, "refused-role");
+    const policy = anchorIn(indexes().policies);
+    if (policy) return derivedCapability(source(policy), match, "entry-policy", ...restrictions[refusalCause(action, policy)]);
     const incomplete = anchorIn(indexes().incomplete);
-    return incomplete && derivedCapability(source(incomplete), match, "required-field", ...restrictions[refusalCause(action, incomplete)]);
+    if (incomplete) return derivedCapability(source(incomplete), match, "required-field", ...restrictions[refusalCause(action, incomplete)]);
+    const refused = anchorIn(indexes().refused);
+    return refused && derivedCapability(source(refused), match, "refused-role");
 }
 
 function adminException(action: Action, { targetRole, assignedRole }: CapabilityEntity, plan: PlanDetails): Capability | undefined {
@@ -779,6 +783,10 @@ function resolve(context: LookupContext): (action: Action) => Capability {
     }
     const state = subjectState(context);
     const planFacts = state ?? independentFeatures(context.entity);
+    const invalidKeys = invalidSettings((key) => settingValue(context.settings, key));
+    if (invalidKeys) return () => unknownCapability("Invalid or conflicting workspace settings.", {
+        ...emptyMatch(plan), blockedSettings: [...invalidKeys],
+    });
     const compare = compareProfiles(context);
     const pages = context.settings?.adminOnlyPages;
     const invalidPages = pages !== undefined && (!Array.isArray(pages) ||

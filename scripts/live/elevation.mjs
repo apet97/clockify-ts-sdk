@@ -49,14 +49,14 @@ export function verifyActorRole(users, userId, role) {
     if (!/^[a-f0-9]{24}$/.test(userId) || matches.length !== 1 || !Array.isArray(assigned)) {
         throw new Error("incorrect_role_assignment");
     }
-    const held = new Set(assigned.map((item) => item?.role));
-    const only = (...expected) => held.size === expected.length && expected.every((name) => held.has(name));
+    const held = assigned.map((item) => item?.role);
+    const only = (...expected) => held.length === expected.length && expected.every((name) => held.includes(name));
     const confirmed = {
-        owner: () => held.has("WORKSPACE_OWN"),
-        admin: () => held.has("WORKSPACE_ADMIN") && !held.has("WORKSPACE_OWN") && !held.has("OWNER"),
+        owner: () => only("WORKSPACE_OWN") || only("WORKSPACE_OWN", "WORKSPACE_ADMIN"),
+        admin: () => only("WORKSPACE_ADMIN"),
         team_manager: () => only("TEAM_MANAGER"),
         project_manager: () => only("PROJECT_MANAGER"),
-        member: () => assigned.length === 0,
+        member: () => only(),
         "team_manager+project_manager": () => only("TEAM_MANAGER", "PROJECT_MANAGER"),
     };
     if (!Object.hasOwn(confirmed, role) || !confirmed[role]()) throw new Error("incorrect_role_assignment");

@@ -789,6 +789,9 @@ test("the entry's state never makes a missing lock look like a cutoff", () => {
     assert.deepEqual(explainedLocks(row, { subject: "self" }, cutoff, later), []);
     assert.deepEqual(explainedLocks({}, locked, cutoff, later), []);
     const proven = { ...row, unlocked: { lockTimeEntries: {} } };
+    for (const lockTimeEntries of ["", "not-a-date", "2026-02-30T00:00:00Z"]) {
+        for (const entry of [locked, unlocked]) assert.deepEqual(explainedLocks(proven, entry, cutoff, { ...later, lockTimeEntries }), []);
+    }
     assert.deepEqual(explainedLocks(proven, unlocked, cutoff, none), ["lockTimeEntries"]);
     assert.deepEqual(explainedLocks(proven, locked, cutoff, none), []);
     assert.deepEqual(explainedLocks(proven, unlocked, cutoff, { lockTimeEntries: null, automaticLock: schedule }), []);

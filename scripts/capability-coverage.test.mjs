@@ -7,7 +7,8 @@ import {
 import { withCoverage } from "./lib/capability-coverage-docs.mjs";
 import { questionKey, questions, uncovered } from "./lib/capability-panel.mjs";
 
-const byRule = (module = 0, role = 0, field = 0) => ({ "disabled-module": module, "refused-role": role, "required-field": field });
+const byRule = (module = 0, role = 0, field = 0, policy = 0) =>
+    ({ "disabled-module": module, "refused-role": role, "required-field": field, "entry-policy": policy });
 
 test("the published comparison separates baseline, profile and live request denominators", () => {
     const row = (before, counts) => ({ plan: "TRIAL", region: "global", before, observed: 0, derived: 0, derivedByRule: byRule(),
@@ -48,12 +49,12 @@ test("the published comparison separates baseline, profile and live request deno
     const lines = updated.split("\n");
     const header = lines.find((line) => line.startsWith("| Questions |")).split("|").map((cell) => cell.trim()).slice(1, -1);
     assert.deepEqual(header, ["Questions", "Plan", "Region", "Before", "Observed", "Derived: disabled feature", "Derived: refused role",
-        "Derived: required field", "Documented", "Inferred", "Unknown", "Unknown: not applicable", "Unknown: addressable"]);
+        "Derived: required field", "Derived: entry policy", "Documented", "Inferred", "Unknown", "Unknown: not applicable", "Unknown: addressable"]);
     assert.doesNotMatch(updated, /\| [^|\n]*\bafter\b[^|\n]*\|/i);
-    assert.ok(updated.includes("| Recorded | TRIAL | global | 6 (16.67%) | 9 (25.00%) | 2 (5.56%) | 3 (8.33%) | 1 (2.78%) | 1 (2.78%) | 2 (5.56%) | 18 (50.00%) | 5 (13.89%) | 13 (36.11%) |"));
+    assert.ok(updated.includes("| Recorded | TRIAL | global | 6 (16.67%) | 9 (25.00%) | 2 (5.56%) | 3 (8.33%) | 1 (2.78%) | 0 (0.00%) | 1 (2.78%) | 2 (5.56%) | 18 (50.00%) | 5 (13.89%) | 13 (36.11%) |"));
     assert.ok(updated.includes("| Held out | TRIAL | global | 0 (0.00%) | 2 (16.67%) | 0 (0.00%) | 1 (8.33%) |"));
     assert.ok(!updated.includes("15 (41.67%)") && !updated.includes("3 (25.00%)"), "observed and derived were added together");
-    assert.ok(updated.includes("| A | 2 | 0 | 1 | 0 | 0 | 0 | 5 | 7 | 0 |"));
+    assert.ok(updated.includes("| A | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 5 | 7 | 0 |"));
     assert.ok(updated.includes("| Admin | [heldout-a](../spec/evidence/admin.json) | 3 | 40 | 12 | 0 | 2 | 0 | 9 | 1 | 0 |"));
     assert.ok(updated.includes("| Team manager and project manager | [heldout-a](../spec/evidence/both.json) | 3 | 41 | 12 | 11 | 0 | 0 | 1 | 0 | 0 |"));
     const merged = structuredClone(report);
@@ -87,8 +88,8 @@ test("observed and derived answers are counted apart and every answer has one ki
         { status: "supported", evidence: "observed" }, { status: "restricted", evidence: "observed" },
         { ...refused, rule: "disabled-module" }, { ...refused, rule: "refused-role" }, { ...refused, rule: "refused-role" },
         { status: "restricted", evidence: "documented" }, { status: "supported", evidence: "inferred" }, { status: "unknown", evidence: "none" },
-        { ...refused, rule: "required-field" },
-    ]), { observed: 2, derived: 4, derivedRuleA: 1, derivedRuleB: 2, derivedByRule: byRule(1, 2, 1), documented: 1, inferred: 1, unknown: 1 });
+        { ...refused, rule: "required-field" }, { ...refused, rule: "entry-policy" },
+    ]), { observed: 2, derived: 5, derivedRuleA: 1, derivedRuleB: 2, derivedByRule: byRule(1, 2, 1, 1), documented: 1, inferred: 1, unknown: 1 });
     assert.throws(() => countEvidence([{ ...refused, rule: "guessed" }]), /unrecognized rule/);
     assert.throws(() => countEvidence([{ status: "supported", evidence: "derived", rule: "refused-role" }]), /derived.*restricted/);
     assert.throws(() => countEvidence([refused]), /unrecognized rule/);
@@ -135,7 +136,7 @@ test("a loss of observed answers stays visible when other evidence replaces it",
     assert.equal(observedChanges(after, before).changes.length, 2);
     assert.deepEqual(observedChanges(before, before), { changes: [], losses: [] });
     assert.deepEqual(coverageSummary(before, after), ["heldOut TRIAL of 10: observed 5 (-1), derived/disabled-module 0, " +
-        "derived/refused-role 3, derived/required-field 0, documented 0, inferred 0, unknown 2 (1 not applicable, 1 addressable)"]);
+        "derived/refused-role 3, derived/required-field 0, derived/entry-policy 0, documented 0, inferred 0, unknown 2 (1 not applicable, 1 addressable)"]);
     assert.match(coverageSummary(before, before)[0], /observed 6 \(no change\)/);
 });
 

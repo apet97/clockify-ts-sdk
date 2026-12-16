@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 import {
-    compileDerivedRules, DERIVED_RULES, DISABLED_MODULE, pendingSpotChecks, REFUSED_ROLE, REQUIRED_FIELD, verifySpotCheckCoverage, verifySpotChecks,
+    compileDerivedRules, DERIVED_RULES, DISABLED_MODULE, ENTRY_POLICY, pendingSpotChecks, REFUSED_ROLE, REQUIRED_FIELD, verifySpotCheckCoverage, verifySpotChecks,
 } from "./lib/capability-inference.mjs";
 import { baseRoles as roles, managedTarget, managerWrites } from "./lib/capability-management.mjs";
 import { compilePlans, renderPlanTable } from "./lib/capability-plans.mjs";
@@ -864,6 +864,7 @@ ${Object.entries(modules).map(([name, items]) => "    " + JSON.stringify(name) +
 };
 type Anchors = readonly (readonly [row: number, first: number, ...observations: number[]])[];
 export const DERIVED_ROLE_ANCHORS: Anchors = ${anchorTable(REFUSED_ROLE)};
+export const DERIVED_ENTRY_ANCHORS: Anchors = ${anchorTable(ENTRY_POLICY)};
 export const DERIVED_FIELD_ANCHORS: Anchors = ${anchorTable(REQUIRED_FIELD)};
 export const DERIVED_FIXED_SETTINGS: Readonly<Partial<Record<string, readonly string[]>>> = ${JSON.stringify(fixed)};
 
@@ -909,14 +910,14 @@ export function registeredCapabilities() {
     return { ...data, profiles, plans, roleLimits, creation, admin, derived, settings: { ...data.settings, excluded }, pendingSpotChecks: pending };
 }
 
-function derivedEvidence({ monotonicity, exclusions, rules, conflicts, spotChecks, spotCheckFailures }) {
+function derivedEvidence({ monotonicity, exclusions, rules, conflicts, spotChecks, spotCheckFailures }, pending) {
     const modules = rules.filter(({ rule }) => rule === DISABLED_MODULE);
     return {
         summary: { ...Object.fromEntries(DERIVED_RULES.map((name) => [name, rules.filter(({ rule }) => rule === name).length])),
             conflicts: conflicts.length, spotChecks: spotChecks.length, spotCheckFailures: spotCheckFailures.length },
         monotonicity, exclusions,
         modules: modules.map(({ action, role, setting, value, derivedFrom }) => ({ action, role, setting, value, derivedFrom })),
-        conflicts, spotChecks, spotCheckFailures,
+        conflicts, spotChecks, pendingSpotChecks: pending.map(check => check.id), spotCheckFailures,
     };
 }
 
@@ -924,7 +925,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const data = registeredCapabilities();
     verifySpotChecks(data.derived);
     const outputs = [
-        [settingsPath, renderSettings({ ...data.settings, derived: derivedEvidence(data.derived) })],
+        [settingsPath, renderSettings({ ...data.settings, derived: derivedEvidence(data.derived, data.pendingSpotChecks) })],
         ["spec/evidence/capability-plans.md", renderPlanTable(data.plans)],
         [output, render(data)],
     ];

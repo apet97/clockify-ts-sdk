@@ -46,7 +46,7 @@ function sandbox({ roles = four, settings = {}, refuse = () => false, hooks = [a
     users.push(target, secondAdmin);
     const workspace = { id: workspaceId, featureSubscriptionType: "TRIAL", hourlyRate: { amount: 2000, currency: "EUR" },
         costRate: { amount: 900, currency: "EUR" }, workspaceSettings: { ...structuredClone(reference), ...settings } };
-    const store = { projects: new Map(), tasks: new Map(), tags: new Map(), entries: new Map(), groups: new Map(), policies: new Map(),
+    const store = { projects: new Map(), tasks: new Map(), tags: new Map(), entries: new Map(), fields: new Map(), groups: new Map(), policies: new Map(),
         requests: new Map(), approvals: new Map(), hooks: new Map(hooks.map((hook) => [hook.id, hook])) };
     const rows = [];
     let marker = { case: "workspace" };
@@ -70,7 +70,8 @@ function sandbox({ roles = four, settings = {}, refuse = () => false, hooks = [a
         };
         const entry = (userId, input, id = nextId()) => {
             const item = { id, workspaceId, userId, description: input.description, projectId: input.projectId ?? null, taskId: input.taskId ?? null,
-                tagIds: input.tagIds ?? [], billable: input.billable, isLocked: false, timeInterval: { start: input.start, end: input.end ?? null } };
+                tagIds: input.tagIds ?? [], billable: input.billable, isLocked: false, timeInterval: { start: input.start, end: input.end ?? null },
+                customFieldValues: [...store.fields.keys()].map(customFieldId => ({ customFieldId })) };
             store.entries.set(id, item);
             return item;
         };
@@ -118,7 +119,10 @@ function sandbox({ roles = four, settings = {}, refuse = () => false, hooks = [a
             case "tags.create": return add(store.tags, body);
             case "tags.delete": store.tags.delete(ids[0]); return null;
             case "tags.list": return named(store.tags);
-            case "clients.list": case "customFields.listForWorkspace": return [];
+            case "clients.list": return [];
+            case "customFields.listForWorkspace": return [...store.fields.values()];
+            case "customFields.createForWorkspace": return add(store.fields, body);
+            case "customFields.deleteForWorkspace": store.fields.delete(ids[0]); return null;
             case "userGroups.list": return named(store.groups);
             case "userGroups.create": return add(store.groups, { ...body, userIds: [] });
             case "userGroups.delete": store.groups.delete(ids[0]); return null;
@@ -173,12 +177,14 @@ function sandbox({ roles = four, settings = {}, refuse = () => false, hooks = [a
         const wire = { role, op, url: new URL(url), dataSent: structuredClone(body) };
         if (tamper === op.name) wire.dataSent = { ...wire.dataSent, extra: true };
         (guard ?? writer.beforeRequest)(wire);
-        const row = { ...marker, operationId: op.operationId, name: op.name, role, plan: "TRIAL", settings: "a", request: { body } };
+        const row = { ...marker, operationId: op.operationId, name: op.name, role, plan: "TRIAL", settings: "a", method: op.method,
+            region: "global", tokenType: "apiKey", request: { path: url.pathname.slice(url.pathname.indexOf("/workspaces/")), body } };
         rows.push(row);
         const refused = /^(?:part3|hook)-attempt$|^probe$/.test(marker.case) && refuse({ role, name: op.name, entity: marker.entity, body });
-        const data = refused ? { status: 403 } : structuredClone(handle(role, op, url, body));
+        const data = refused ? { status: 403, ...refused } : structuredClone(handle(role, op, url, body));
+        row.response = data;
         row.status = [400, 403, 404].includes(data?.status) ? data.status : data === null ? 204 : op.name.endsWith("create") ? 201 : 200;
-        if (row.status >= 400) return Response.json({ code: row.code = 501 }, { status: row.status });
+        if (row.status >= 400) return Response.json({ code: row.code = data.code ?? 501 }, { status: row.status });
         if (data === null) return new Response(null, { status: 204 });
         return Response.json(baseline.present({ op, role, data }) ?? present?.({ op, role, data }) ?? data);
     });
@@ -191,7 +197,7 @@ function sandbox({ roles = four, settings = {}, refuse = () => false, hooks = [a
         observations: () => ({ feature: "capabilities", settings: { a: workspace.workspaceSettings }, rows: structuredClone(rows) }),
     };
     const clean = () => {
-        for (const name of ["projects", "tags", "entries", "groups"]) assert.equal(store[name].size, 0, name);
+        for (const name of ["projects", "tags", "entries", "groups", "fields"]) assert.equal(store[name].size, 0, name);
         assert.deepEqual([...store.hooks.values()], hooks);
         assert.equal(rows.at(-1).observed, "settings-unchanged");
         assert.ok(!rows.some((row) => row.case === "part3-attempt"));
@@ -205,9 +211,18 @@ test("an actor needs exactly the role it claims", () => {
     const roster = (...held) => [{ id, roles: held.map((role) => ({ role })) }];
     for (const role of allRoles) {
         assert.equal(verifyActorRole(roster(...assigned[role]), id, role).id, id);
+        for (const extra of [...assigned[role], "TEAM_MANAGER", "UNKNOWN"]) {
+            assert.throws(() => verifyActorRole(roster(...assigned[role], extra), id, role), /incorrect_role_assignment/, role + " plus " + extra);
+        }
         for (const other of allRoles.filter((name) => name !== role)) {
             assert.throws(() => verifyActorRole(roster(...assigned[other]), id, role), /incorrect_role_assignment/, role + " as " + other);
         }
+    }
+    assert.equal(verifyActorRole(roster("PROJECT_MANAGER", "TEAM_MANAGER"), id, combined).id, id);
+    const owner = ["WORKSPACE_ADMIN", "WORKSPACE_OWN"];
+    assert.equal(verifyActorRole(roster(...owner), id, "owner").id, id);
+    for (const extra of [...owner, "PROJECT_MANAGER", "UNKNOWN"]) {
+        assert.throws(() => verifyActorRole(roster(...owner, extra), id, "owner"), /incorrect_role_assignment/);
     }
     assert.throws(() => verifyActorRole(roster("WORKSPACE_ADMIN", "WORKSPACE_OWN"), id, "admin"));
     assert.throws(() => verifyActorRole(roster(...assigned[combined], "WORKSPACE_ADMIN"), id, combined));
@@ -682,8 +697,8 @@ test("spot checks run only where the live settings satisfy their rule", () => {
     };
     const anchor = { forceTags: false, onlyAdminsCreateTag: false, weekStart: "SUNDAY" };
     const ids = (settings, filter) => applicableChecks(table, { ...anchor, ...settings }, filter, () => ({ settings: anchor })).map((item) => item.id);
-    assert.deepEqual(ids({ timeOff: { active: true } }), ["role"]);
-    assert.deepEqual(ids({ timeOff: { active: false }, weekStart: "MONDAY" }), ["module", "role"]);
+    assert.deepEqual(ids({ timeOff: { active: true } }), []);
+    assert.deepEqual(ids({ timeOff: { active: false }, weekStart: "MONDAY", onlyAdminsCreateTag: true }), ["module", "role"]);
     assert.deepEqual(ids({ timeOff: { active: false } }, { key: "timeOff.active", value: false }), ["module"]);
     assert.deepEqual(ids({ onlyAdminsCreateTag: true }, { key: "onlyAdminsCreateTag", value: true }), ["role"]);
     table.derived.spotChecks[1].fixedSettings = ["onlyAdminsCreateTag"];
@@ -700,10 +715,79 @@ test("the generated sample loads, has a fixture for each action and reads its an
     for (const item of checks) assert.ok(supports(item.action), item.action);
     const { runs } = read("spec/evidence/live-probe-ledger.json").elevation;
     const completed = runs.filter(({ feature }) => feature === "capabilities-spot-check").map(({ cassette }) => read(cassette));
-    assert.deepEqual(confirmedChecks(table, completed), new Set(checks.map(({ id }) => id)));
+    const confirmed = confirmedChecks(table, completed);
+    assert.deepEqual(checks.filter(({ id }) => !confirmed.has(id)).map(({ id }) => id), table.derived.pendingSpotChecks);
     for (const item of applicableChecks(table, reference)) {
         assert.equal(item.rule === "disabled-module" && item.value === false && reference[item.setting] === true, false, item.id);
     }
+});
+
+const timerSettings = { forceProjects: true, forceTags: true, breakSettings: { breaksEnabled: false } };
+
+test("the five timer checks run with no task, the required tags and their own successful controls", async () => {
+    const table = read("spec/evidence/capability-settings.json");
+    const checks = table.derived.spotChecks.filter(item => item.action === "timeEntries.updateForUser" &&
+        item.rule === "required-field" && (item.entity.project || item.entity.tag));
+    const ids = new Set(checks.map(item => item.id));
+    assert.equal(ids.size, 5);
+    const { ctx, writer, rows, clean } = sandbox({ settings: timerSettings,
+        refuse: ({ name }) => name === "timeEntries.updateForUser" && { status: 400 } });
+    const result = await probeSpotChecks(ctx, writer, { table, ids, confirmed: new Set() });
+    assert.deepEqual(new Set(result.passed), ids);
+    for (const check of checks) {
+        const index = rows.findIndex(row => row.case === "probe" && row.observed === "spot-check:" + check.id);
+        const seed = rows[index - 1], control = rows[index + 2];
+        assert.equal(seed.role, check.role);
+        assert.equal(seed.name, "timeEntries.create");
+        assert.equal("taskId" in seed.request.body, false);
+        assert.equal(Boolean(seed.request.body.projectId), check.entity.project);
+        assert.equal(seed.request.body.tagIds?.length, 1);
+        assert.equal(control.case, "spot-control");
+        assert.equal(control.observed, rows[index].observed);
+        assert.equal(control.response.id, seed.response.id);
+    }
+    assert.deepEqual(confirmedChecks(table, [{ ...ctx.observations(), feature: "capabilities-spot-check" }]), ids);
+    clean();
+});
+
+test("a linked duplicate uses the project manager's own entry across the Force timer switch", async () => {
+    const table = read("spec/evidence/capability-settings.json");
+    const check = table.derived.spotChecks.find(item => item.action === "timeEntries.duplicate" && item.entity.project);
+    assert.equal(check.role, "project_manager");
+    const enabled = { ...reference, timeTrackingMode: "STOPWATCH_ONLY" };
+    assert.equal(applicableChecks(table, enabled).includes(check), false);
+    const switched = { ...enabled, ...timerSettings };
+    assert.ok(applicableChecks(table, switched).includes(check));
+    let reads = 0;
+    const { ctx, people, writer, rows, clean } = sandbox({ settings: timerSettings,
+        refuse: ({ name }) => name === "timeEntries.duplicate" && { code: 4030 },
+        present: ({ op, data }) => op.name === "workspaces.get" && reads++ < 2 ? { ...data, workspaceSettings: switched } : undefined });
+    const ids = new Set([check.id]);
+    const result = await probeSpotChecks(ctx, writer, { table, ids, switched: true, confirmed: new Set() });
+    assert.deepEqual(result.passed, [check.id]);
+    const seed = rows.find(row => row.case === "spot-setup" && row.name === "timeEntries.create");
+    assert.equal(seed.role, check.role);
+    assert.equal(seed.response.userId, people.get(check.role));
+    assert.ok(seed.request.body.projectId && seed.request.body.taskId && seed.request.body.tagIds.length === 1);
+    const run = { ...ctx.observations(), feature: "capabilities-spot-check" };
+    const probe = run.rows.find(row => row.case === "probe");
+    probe.settings = "switched";
+    run.settings.switched = switched;
+    assert.equal(probe.request.path, "/workspaces/" + workspaceId + "/user/" + seed.response.userId + "/time-entries/" + seed.response.id + "/duplicate");
+    assert.deepEqual(confirmedChecks(table, [run]), ids);
+    probe.code = 501;
+    assert.equal(confirmedChecks(table, [run]).size, 0);
+    clean();
+});
+
+test("an unlinked saved entry cannot become a linked duplicate fixture", async () => {
+    const { ctx, people, users, writer, store } = sandbox({ present: ({ op, data }) =>
+        op.name === "timeEntries.create" ? { ...data, taskId: null } : undefined });
+    const fixtures = createFixtures(ctx, writer, { ids: Object.fromEntries(people), users });
+    await assert.rejects(fixtures.prepare({ action: "timeEntries.duplicate", role: "project_manager",
+        entity: { subject: "self", project: true, task: true, tag: true } }), /spot_entry_mismatch/);
+    await fixtures.remove();
+    assert.equal(store.entries.size, 0);
 });
 
 test("a failed fixture setup before the settings switch removes fixtures already created", async () => {
@@ -738,6 +822,12 @@ test("a missing field passes only next to a successful control of the same actor
     assert.equal(passes(row(400), [control]), true);
     assert.equal(passes(row(400), []), false);
     assert.equal(passes(row(400), [{ ...control, role: "owner" }]), false);
+    assert.equal(passes(row(400), [{ ...control, observed: "spot-check:required-field:y" }]), false);
+    assert.equal(passes(row(403), [control]), false);
+    const other = { ...check, id: "required-field:y" };
+    const second = row(400, { observed: "spot-check:" + other.id });
+    const pair = scoreChecks([check, other], [row(400), second], [control, { ...control, observed: second.observed }]);
+    assert.deepEqual(pair.passed, [check.id, other.id]);
     assert.equal(passes(row(400, { code: 1 }), [control]), false);
     assert.equal(passes(row(201), [control]), false);
     const table = { settings: [], actions: {}, derived: { spotChecks: [check] } };
@@ -806,19 +896,28 @@ test("the combined caller manages a new project only during the run", async () =
             const actor = users[1];
             actor.roles = held.map((role) => ({ role }));
             const before = structuredClone(users);
-            const result = await probeCombinedManaged(ctx, writer, { keys, setGuard() {}, async managedWrites(batch, options) {
+            const run = probeCombinedManaged(ctx, writer, { keys, setGuard() {}, async managedWrites(batch, options) {
                 assert.deepEqual(roleNames, ["owner", "team_manager"]);
                 assert.ok(actor.roles.some(({ role }) => role === "PROJECT_MANAGER") && options.includeUnmanaged);
                 assert.deepEqual(Object.keys(batch.ids), four);
                 return { probes: 9 };
             } });
-            assert.equal(result.managed.probes, 9);
-            assert.equal(result.restricted, 1);
-            assert.ok(probes().length >= 12 && probes().every((row) => row.role === "team_manager" && row.entity.managed === true));
+            if (held.includes("PROJECT_MANAGER")) {
+                await assert.rejects(run, /combined_role_unconfirmed/);
+                assert.equal(probes().length, 0);
+                assert.equal(rows.some(row => row.case === "part3-attempt"), false);
+                assert.equal(rows.at(-1).name, "projects.delete");
+                assert.equal(rows.at(-1).status, 204);
+            } else {
+                const result = await run;
+                assert.equal(result.managed.probes, 9);
+                assert.equal(result.restricted, 1);
+                assert.ok(probes().length >= 12 && probes().every((row) => row.role === "team_manager" && row.entity.managed === true));
+                clean();
+            }
             assert.equal(rows.filter((row) => row.name === "users.giveRole").length, 1);
             assert.equal(rows.filter((row) => row.name === "users.removeRole").length, 1);
             assert.deepEqual(users, before);
-            clean();
         }
     }
 });
@@ -943,14 +1042,15 @@ test("a field that is created as optional is made required, and is removed eithe
             clients: { member: { workspace: () => ({ timeEntries: { listForUser: async () => [] } }) }, owner: { workspace: () => ({}) } } };
         const writer = { async send(_, role, name, input) {
             calls.push(name);
-            if (name === "timeEntries.create") return { id: "c".repeat(24), workspaceId, userId: "d".repeat(24), description: input.description };
+            if (name === "timeEntries.create") return { id: "c".repeat(24), workspaceId, userId: "d".repeat(24),
+                description: input.description, timeInterval: { start: input.start, end: null } };
             const field = { id: fieldId, workspaceId, name: input.name, type: "LINK", status: "VISIBLE" };
             if (name === "customFields.createForWorkspace") return { ...field, required: false };
             if (name === "customFields.updateForWorkspace") return { ...field, required: !refused };
         } };
         const fixtures = createFixtures(ctx, writer, { ids: { member: "d".repeat(24) }, users: [] });
         const prepared = fixtures.prepare({ action: "timeEntries.updateForUser", role: "member", rule: "required-field",
-            entity: { subject: "self", requiredCustomField: true, fieldType: "LINK" } });
+            entity: { subject: "self", running: true, requiredCustomField: true, fieldType: "LINK" } });
         if (refused) await assert.rejects(prepared, /field_not_required/);
         else await prepared;
         assert.ok(calls.includes("customFields.updateForWorkspace"));

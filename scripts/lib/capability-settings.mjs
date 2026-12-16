@@ -1,4 +1,5 @@
 import { isDeepStrictEqual as equal } from "node:util";
+import { isLockCutoff, mirroredSettings } from "./capability-monotonicity.mjs";
 import { linkedCreation, timerInterval, timerSeed } from "./capability-requirements.mjs";
 
 export const creationColumns = {
@@ -47,10 +48,7 @@ export function settingValues(settings) {
     return result;
 }
 
-export const mirroredSettings = [
-    ["timeApprovalEnabled", "approvalSettings.approvalEnabled"],
-    ["schedulingEnabled", "schedulingSettings.enabled"],
-];
+export { mirroredSettings };
 
 function contrast(left, right, keys) {
     if (left.plan !== right.plan || left.tokenType !== right.tokenType || left.region !== right.region) return [];
@@ -263,7 +261,7 @@ function retainInteractions({ profiles, rows }, table, select) {
 
 function mediatedLock(mediated, entity, settings) {
     return Object.keys(mediated ?? {}).length > 0 && typeof entity?.locked === "boolean" &&
-        typeof settings.lockTimeEntries === "string" && settings.automaticLock !== undefined;
+        isLockCutoff(settings.lockTimeEntries) && settings.automaticLock !== undefined;
 }
 
 /**
@@ -273,8 +271,8 @@ function mediatedLock(mediated, entity, settings) {
  */
 export function explainedLocks({ mediated, unlocked }, entity, ...profiles) {
     const keys = profiles.every((settings) => mediatedLock(mediated, entity, settings)) ? Object.keys(mediated) : [];
-    const known = (settings) => settings.automaticLock !== undefined && settings.lockTimeEntries !== undefined &&
-        (settings.automaticLock === null || settings.lockTimeEntries !== null);
+    const known = ({ automaticLock, lockTimeEntries }) => automaticLock !== undefined &&
+        (isLockCutoff(lockTimeEntries) || (automaticLock === null && lockTimeEntries === null));
     return entity?.locked === false && profiles.every(known) ? [...new Set([...keys, ...Object.keys(unlocked ?? {})])] : keys;
 }
 

@@ -1506,12 +1506,18 @@ test("an inferred HTTP prediction needs a policy and an observed training reply"
 });
 
 test("a derived refusal needs its rule and every anchor, and never supplies HTTP", () => {
-    const record = { cassette: training, sha256: "digest", calls: 3, feature: "capabilities" };
-    const check = checkProvenance(new Map([[training, record]]), { sources: [{ file: training, sha256: "digest" }] });
-    const derived = { status: "restricted", evidence: "derived", rule: "refused-role", source, derivedFrom: [source], http: null, code: null };
+    const file = folder + "capabilities-sweep-task-rates-off-20261214010011932.json";
+    const ledger = JSON.parse(readFileSync(new URL("../spec/evidence/live-probe-ledger.json", import.meta.url)));
+    const record = ledger.elevation.runs.find(item => item.cassette === file);
+    const check = checkProvenance(new Map([[file, record]]), { sources: [{ file, sha256: record.sha256 }] });
+    const anchor = file + "#rows/757", workspace = file + "#rows/0";
+    const derived = { action: "tasks.updateCostRate", role: "member", status: "restricted", evidence: "derived",
+        rule: "disabled-module", source: anchor, derivedFrom: [anchor], http: null, code: null };
     check(derived);
     for (const changed of [{ rule: "other" }, { status: "supported" }, { http: 403 }, { derivedFrom: [] },
-        { derivedFrom: [source, training + "#rows/3"] }, { source: training + "#rows/0" }]) {
+        { source: workspace, derivedFrom: [workspace] }, { action: "workspaces.get", source: workspace, derivedFrom: [workspace] },
+        { action: "tasks.delete" }, { rule: "required-field" }, { derivedFrom: [anchor, workspace] },
+        { derivedFrom: [anchor, file + "#rows/" + record.calls] }, { source: workspace }]) {
         assert.throws(() => check({ ...derived, ...changed }), /derived refusal/);
     }
 });

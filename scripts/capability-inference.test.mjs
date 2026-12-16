@@ -22,7 +22,7 @@ function fixture(rows, { irrelevant = {}, scoped = {}, locks = {}, raw = [] } = 
     const add = ([action, role, values, status, options = {}]) => {
         const name = JSON.stringify(values);
         settings[name] = values;
-        wires.push({ operationId: "op:" + action, role, status, settings: name, ...scope, entity: options.entity ?? entity,
+        wires.push({ operationId: "op:" + action, role, status, code: options.code, settings: name, ...scope, entity: options.entity ?? entity,
             ...(status === 400 && { code: 501 }) });
         return name;
     };
@@ -99,6 +99,10 @@ test("a lock is stricter than no lock but two locks are incomparable", () => {
     assert.equal(isEqualOrStricter("lockTimeEntries", "2026-12-02T00:00:00Z", "2026-12-01T00:00:00Z"), false);
     assert.equal(isEqualOrStricter("lockTimeEntries", null, null), true);
     assert.equal(isStricter("lockTimeEntries", undefined, null), false);
+    for (const invalid of ["", "not-a-date", "0", "2026-12-01", "2026-12-01T00:00:00", "2026-02-30T00:00:00Z", 1]) {
+        assert.equal(isStricter("lockTimeEntries", invalid, null), false);
+        assert.equal(isEqualOrStricter("lockTimeEntries", invalid, invalid), false);
+    }
     assert.equal(isStricter("automaticLock", schedule, null), true);
     assert.equal(isEqualOrStricter("automaticLock", schedule, { ...schedule }), true);
     assert.equal(isEqualOrStricter("automaticLock", schedule, { ...schedule, olderThanValue: 2 }), false);
@@ -129,8 +133,9 @@ test("an owner's refusal under a disabled module covers every role, including th
 });
 
 test("only a concrete 403 with no other cause disables a module", () => {
-    for (const [status, options] of [[400, {}], [403, { reason: "approved" }], [403, { reason: "force-timer" }]]) {
-        const { compiled } = infer(fixture([["expenses.list", "owner", off, status, options]]));
+    for (const [status, options] of [[400, {}], [403, { reason: "approved" }], [403, { reason: "force-timer" }],
+        [403, { code: 1003 }], [403, { code: 4030 }]]) {
+        const { compiled } = infer(fixture([["expenses.list", "owner", off, status, options], ["expenses.list", "owner", base, 200]]));
         assert.deepEqual(byRule(compiled, "disabled-module"), []);
     }
     const both = { ...off, invoicingEnabled: false };
@@ -138,6 +143,26 @@ test("only a concrete 403 with no other cause disables a module", () => {
     const controlled = infer(fixture([["expenses.list", "owner", both, 403],
         ["expenses.list", "owner", { ...both, expensesEnabled: true }, 200]])).compiled;
     assert.deepEqual([...new Set(byRule(controlled, "disabled-module").map((rule) => rule.setting))], ["expensesEnabled"]);
+});
+
+test("a disabled module needs a matching positive owner control and consistent scheduling switches", () => {
+    const modules = (...rows) => byRule(infer(fixture(rows)).compiled, "disabled-module");
+    const refusal = ["projects.get", "owner", off, 403];
+    assert.deepEqual(modules(refusal), []);
+    for (const control of [["projects.get", "member", base, 200], ["projects.list", "owner", base, 200],
+        ["projects.get", "owner", base, 200, { entity: { subject: "other" } }], ["projects.get", "owner", { ...base, forceProjects: true }, 200]]) {
+        assert.deepEqual(modules(refusal, control), []);
+    }
+    const schedule = (outer, inner, status) => ["scheduling.list", "owner",
+        { ...base, schedulingEnabled: outer, schedulingSettings: { enabled: inner } }, status];
+    const on = schedule(true, true, 200), disabled = schedule(false, false, 403);
+    for (const [a, b] of [[false, true], [true, false]]) {
+        assert.deepEqual(modules(on, schedule(a, b, 403)), []);
+        assert.deepEqual(modules(schedule(a, b, 200), disabled), []);
+    }
+    const { compiled, ask } = infer(fixture([on, disabled]));
+    assert.equal(byRule(compiled, "disabled-module").length, 10);
+    assert.equal(ask("scheduling.list", "member", schedule(false, true)[2]), undefined);
 });
 
 test("a controlled comparison can identify another switch, only on its strict side", () => {
@@ -153,12 +178,13 @@ test("a controlled comparison can identify another switch, only on its strict si
 test("a module refusal cites the owner's refusal for each entity", () => {
     const { compiled } = infer(fixture([["expenses.list", "owner", off, 403],
         ["expenses.list", "owner", off, 403, { entity: { managed: true } }],
-        ["expenses.list", "owner", { ...off, weekStart: "SUNDAY" }, 403]]));
+        ["expenses.list", "owner", { ...off, weekStart: "SUNDAY" }, 403],
+        ["expenses.list", "owner", base, 200]]));
     assert.deepEqual(byRule(compiled, "disabled-module").map((rule) => rule.derivedFrom), Array(5).fill(["run.json#rows/0", "run.json#rows/1"]));
 });
 
 test("a success with any entity or the owner's own success disproves a module refusal", () => {
-    const rows = [["expenses.list", "owner", off, 403]];
+    const rows = [["expenses.list", "owner", off, 403], ["expenses.list", "owner", base, 200]];
     const other = { entity: { subject: "other" } };
     const member = infer(fixture([...rows, ["expenses.list", "member", off, 200, other]]));
     assert.deepEqual(byRule(member.compiled, "disabled-module").map((rule) => rule.role), ["admin", "owner", "team_manager", "project_manager"]);
@@ -167,7 +193,7 @@ test("a success with any entity or the owner's own success disproves a module re
     assert.deepEqual(byRule(owner, "disabled-module"), []);
     assert.equal(owner.conflicts.filter((item) => item.rule === "disabled-module").length, 5);
     const setup = fixture(rows, { raw: [["expenses.list", "owner", off, 200]] });
-    delete setup.captures[0].run.rows[1].entity;
+    delete setup.captures[0].run.rows.at(-1).entity;
     assert.deepEqual(byRule(infer(setup).compiled, "disabled-module"), []);
 });
 
@@ -249,10 +275,15 @@ test("a recorded answer for the same case always wins", () => {
         inferenceContext(data, forged)), undefined);
 });
 
-test("an approval lock isn't a role refusal", () => {
-    const { compiled } = infer(fixture([["timeEntries.update", "member", base, 403, { reason: "approved" }],
-        ["tags.create", "member", base, 400]]));
-    assert.deepEqual(compiled.rules, []);
+test("only generic 403s carry role refusals", () => {
+    for (const [reason, code] of [["locked", 1003], ["force-timer", 4030], ["approved", 4005], ["archived", 501], ["other", 501]]) {
+        const input = (options) => infer(fixture([["timeEntries.update", "member", base, 403, options]])).compiled;
+        const result = input({ reason, code });
+        assert.deepEqual(byRule(result, "refused-role"), []);
+        assert.equal(byRule(result, "entry-policy").length, Number([1003, 4030].includes(code)));
+        if (code !== 501) assert.deepEqual(input({ code }).rules, []);
+    }
+    assert.deepEqual(infer(fixture([["tags.create", "member", base, 400]])).compiled.rules, []);
 });
 
 test("excluded actions derive nothing for the listed roles", () => {
@@ -394,7 +425,12 @@ test("the registered recordings compile to traceable refusals", (t) => {
             const [file, row] = source.split("#rows/");
             const wire = wires.get(file)[row];
             assert.equal(wire.status, rule.rule === "required-field" ? 400 : 403, source);
-            if (rule.rule === "required-field") assert.deepEqual(rule.expected, { status: 400, code: wire.code });
+            if (rule.rule === "refused-role") assert.ok([403, 501].includes(wire.code), source);
+            if (rule.rule === "entry-policy") assert.ok([1003, 4030].includes(wire.code), source);
+            if (rule.rule === "required-field") {
+                assert.deepEqual([rule.expected.status, rule.expected.code], [400, wire.code]);
+                assert.ok(["projectId", "taskId", "tagIds", "description", "customFields"].includes(rule.expected.field));
+            }
             assert.equal(wire.role, rule.rule === "disabled-module" ? "owner" : rule.role);
         }
     }
@@ -416,7 +452,7 @@ test("the registered recordings compile to traceable refusals", (t) => {
     }
     assert.deepEqual(data.derived.rules, compiled.rules);
     assert.doesNotThrow(() => verifySpotChecks(data.derived));
-    t.diagnostic(`${modules.length} disabled-module rules, ${refusals.length} refused-role and ${fields.length} required-field anchors, ` +
+    t.diagnostic(`${modules.length} disabled-module rules, ${refusals.length} refused-role, ${byRule(compiled, "entry-policy").length} entry-policy and ${fields.length} required-field anchors, ` +
         `${compiled.conflicts.length} conflicts, ${compiled.spotChecks.length} spot checks across ${families.size} rule families`);
     for (const conflict of compiled.conflicts) t.diagnostic("conflict: " + JSON.stringify(conflict));
 });
@@ -428,7 +464,7 @@ test("a missing required field stays refused only under equal or stricter settin
     const { compiled, ask } = infer(fixture([needsTag(forceTags), ["timeEntries.create", "member", forceTags, 201, { entity: { subject: "self", tag: true } }]]));
     assert.deepEqual(compiled.rules, [{
         rule: "required-field", action: "timeEntries.create", role: "member", entity: noTag, anchorProfileId: 0,
-        derivedFrom: ["run.json#rows/0"], expected: { status: 400, code: 501 },
+        derivedFrom: ["run.json#rows/0"], expected: { status: 400, code: 501, field: "tagIds" },
     }]);
     const stricter = { ...forceTags, forceProjects: true };
     assert.deepEqual(ask("timeEntries.create", "member", stricter, { entity: noTag }), { status: "restricted", evidence: "derived",
@@ -481,6 +517,7 @@ test("two cutoffs compare equal only once the entry's locked state is known", ()
     assert.equal(other({ lockTimeEntries: "2031-05-01T00:00:00Z", automaticLock: { type: "WEEKLY" } })?.rule, "refused-role");
     assert.equal(other({ lockTimeEntries: "2031-05-01T00:00:00Z" }, unstated), undefined);
     assert.equal(other({ lockTimeEntries: null }), undefined);
+    assert.equal(other({ lockTimeEntries: "not-a-date" }), undefined);
     assert.equal(other({ lockTimeEntries: null, automaticLock: { type: "WEEKLY" } }), undefined);
 });
 
@@ -546,6 +583,7 @@ test("every planned check needs its own confirming answer", () => {
     const [first, ...rest] = all, [check] = compiled.spotChecks;
     assert.deepEqual(pendingSpotChecks(compiled, rest, names), [check]);
     for (const wrong of [answer(check, { status: 200 }), answer(check, { status: 400, code: 501 }), answer(check, { role: "owner2" }),
+        answer(check, { code: 1003 }), answer(check, { code: 4030 }),
         answer(check, { entity: { subject: "other" } }), answer(check, { observed: undefined }), answer(check, { case: "other-attempt" }),
         answer(check, { plan: "FREE" }), answer(check, { region: "euc1" }), answer(check, { tokenType: "addonToken" }),
         answer(check, {}, {})]) {
@@ -554,14 +592,14 @@ test("every planned check needs its own confirming answer", () => {
     assert.deepEqual(pendingSpotChecks(compiled, [first, ...rest], names), []);
 });
 
-test("a generic 400 confirms a missing field only next to a success by the same actor", () => {
+test("a generic 400 needs a success bound to its own check and actor", () => {
     const input = fixture([needsTag(forceTags)]);
     const { compiled } = infer(input);
     const [check] = compiled.spotChecks;
     const names = { actionOf: (id) => id.slice(3), table: input.data.settings, profileOf: (check) => input.data.profiles[check.profileId] };
     const probe = { case: "probe", operationId: "op:timeEntries.create", role: "member", entity: noTag, status: 400, code: 501, settings: "a",
         observed: "spot-check:" + check.id, ...scope };
-    const control = { ...probe, case: "spot-control", entity: undefined, status: 201, code: undefined, observed: undefined };
+    const control = { ...probe, case: "spot-control", entity: undefined, status: 201, code: undefined };
     const run = (...rows) => [{ cassette: "spot.json", run: { settings: { a: { ...forceTags, ...check.change } }, rows } }];
     const read = (captures) => readSpotChecks({ data: input.data, compiled, captures, ...names }).map(({ actualStatus }) => actualStatus);
     assert.deepEqual(read(run(probe, control)), ["restricted"]);
@@ -572,9 +610,55 @@ test("a generic 400 confirms a missing field only next to a success by the same 
     assert.deepEqual(read(run(probe)), []);
     assert.deepEqual(read(run(probe, { ...control, case: "spot-setup" })), []);
     assert.deepEqual(read(run(probe, { ...control, role: "owner" })), []);
+    for (const observed of [undefined, probe.observed + ":other"]) {
+        const wrong = run(probe, { ...control, observed });
+        assert.deepEqual(read(wrong), []);
+        assert.deepEqual(pendingSpotChecks(compiled, wrong, names), [check]);
+    }
     assert.equal(pendingSpotChecks(compiled, run(probe), names).length, 1);
     assert.deepEqual(read(run({ ...probe, status: 400, code: 1 }, control)), ["HTTP 400"]);
     assert.deepEqual(read(run({ ...probe, status: 201 })), ["supported"]);
+});
+
+test("the original sample rejects exactly the six mislabeled entries and binds each field control", () => {
+    const read = (file) => JSON.parse(readFileSync(new URL("../" + file, import.meta.url)));
+    const actions = new Map(read("spec/surface/operation-parity.json").operations.map(({ operationId, sdk }) => [operationId, sdk.slice(7)]));
+    const captures = read("spec/evidence/live-probe-ledger.json").elevation.runs
+        .filter(({ feature, recordedAt }) => feature === "capabilities-spot-check" && recordedAt <= "2026-12-16T08:52:03.014Z")
+        .map(({ cassette }) => ({ cassette, run: read(cassette) }));
+    const options = { actionOf: (id) => actions.get(id), table: registered.settings, profileOf: ({ profileId }) => registered.profiles[profileId] };
+    const pending = () => pendingSpotChecks(registered.derived, captures, options).map(({ id }) => id).sort();
+    const run = (stamp) => captures.find(({ cassette }) => cassette.endsWith(stamp + ".json")).run;
+    const id = (row) => row.observed.slice("spot-check:".length);
+    const { rows } = run("081730910");
+    const bad = [rows[38], ...[52, 60, 68].map(i => run("082018285").rows[i]), run("082529585").rows[33],
+        run("080727443").rows[118]].map(id).sort();
+    assert.deepEqual(pending(), bad);
+    assert.ok(registered.pendingSpotChecks.every(item => bad.includes(item.id)));
+    const results = () => readSpotChecks({ data: registered, compiled: registered.derived, captures, ...options });
+    assert.deepEqual(results().filter(item => bad.includes(item.id)), []);
+    const edits = run("082018285").rows;
+    for (const [i, field] of [[33, "tagIds"], [38, "taskId"], [43, "projectId"], [46, "projectId"]]) {
+        const control = edits[i + 1], original = control.request.body;
+        control.request.body = structuredClone(original);
+        delete (control.request.body[0] ?? control.request.body)[field];
+        assert.deepEqual(pending(), [...bad, id(edits[i])].sort());
+        control.request.body = original;
+    }
+    const target = id(rows[46]), unrelated = id(rows[54]);
+    const missing = [...bad, target].sort();
+    const [control] = rows.splice(48, 1);
+    assert.deepEqual(pending(), missing);
+    assert.equal(results().some(item => item.id === target), false);
+    assert.equal(results().some(item => item.id === unrelated), true);
+    rows.splice(48, 0, control);
+    control.observed = rows[54].observed;
+    assert.deepEqual(pending(), missing);
+    control.observed = rows[46].observed;
+    assert.deepEqual(pending(), bad);
+    const field = rows[47].request.body.customFields[0];
+    field.customFieldId = rows[55].request.body.customFields[0].customFieldId;
+    assert.deepEqual(pending(), missing);
 });
 
 test("the SDK derives exactly the refusals that the compiler derives", async (t) => {
@@ -589,7 +673,8 @@ test("the SDK derives exactly the refusals that the compiler derives", async (t)
         return run.settings[run.rows[0].settings];
     };
     const reference = settingsOf(referenceProfile);
-    const profiles = [["reference", reference], ...validation.map(({ label, primary }) => ["held-out " + label, settingsOf(primary)])];
+    const profiles = [["reference", reference], ...validation.map(({ label, primary }) => ["held-out " + label, settingsOf(primary)]),
+        ["Force timer with a required project", { ...reference, timeTrackingMode: "STOPWATCH_ONLY", forceProjects: true }]];
     assert.equal(validation.length, 5);
     const schedule = data.profiles.find(({ settings }) => settings.automaticLock).settings.automaticLock;
     for (const path of data.settings.settings) {
@@ -621,15 +706,15 @@ test("the SDK derives exactly the refusals that the compiler derives", async (t)
             counts[compiled.rule] = (counts[compiled.rule] ?? 0) + 1;
         }
     }
-    assert.deepEqual(Object.keys(counts).sort(), ["disabled-module", "refused-role", "required-field"]);
+    assert.deepEqual(Object.keys(counts).sort(), ["disabled-module", "entry-policy", "refused-role", "required-field"]);
     t.diagnostic(profiles.length * panel.length + " questions, derived " + JSON.stringify(counts));
 });
 
 test("the registered sample exercises every switch that a check can change", () => {
-    const { derived, pendingSpotChecks: pending } = registered;
+    const { derived } = registered;
     const exercised = new Set(derived.spotChecks.flatMap(({ change = {} }) => Object.keys(change)));
     assert.deepEqual(SPOT_CHECK_TOGGLES.filter((key) => !exercised.has(key)), []);
-    assert.deepEqual(pending, []);
+    assert.equal(derived.spotChecks.length, 154);
     assert.deepEqual(derived.spotCheckFailures, []);
     for (const { id, change = {} } of derived.spotChecks) {
         if (change.onlyAdminsSeePublicProjectsEntries) assert.equal(change.onlyAdminsSeeAllTimeEntries, true, id);

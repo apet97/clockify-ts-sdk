@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Replay an admin or a combined team and project manager. An inferred HTTP reply identifies its recording in `httpSource`. Derived refusals retain the rule and anchors and leave HTTP status and code unset.
+- Return `unknown` for malformed or conflicting emulator roles. Count only SDK observations in `emulatorEvidence().cases`, excluding supplementary HTTP replies.
 - Keep a running timer unlocked when it starts before the cutoff. Apply the lock on a successful stop.
 
 ## [0.5.0] — 2026-12-14

@@ -27,6 +27,27 @@ const ask = (action: Action, context: CapabilityContext) =>
     canPerform(action, { plan: "PRO", tokenType: "apiKey", settings: baseline, ...context });
 
 describe("disabled workspace features", () => {
+    it("does not infer a scheduling refusal from conflicting module switches", () => {
+        for (const enabled of [true, false]) {
+            const settings = { ...baseline, schedulingEnabled: !enabled, schedulingSettings: { enabled } };
+            expect(ask("scheduling.list", { role: "admin", settings }).status).toBe("unknown");
+        }
+    });
+
+    it("keeps the recorded anchors private across individual and combined lookups", () => {
+        const settings = { ...baseline, taskRateEnabled: false };
+        const lookup = () => ask("tasks.updateCostRate", { role: "admin", settings });
+        const result = lookup();
+        if (result.evidence !== "derived") throw new Error("expected a derived refusal");
+        const original = [...result.derivedFrom];
+        (result.derivedFrom as string[]).splice(0);
+        const combined = ask("tasks.updateCostRate", { roles: ["admin", "member"], settings });
+        const member = combined.match.combinedEvidence!["member"]!;
+        expect(member.derivedFrom).toEqual(original);
+        (member.derivedFrom as string[]).splice(0);
+        expect(lookup()).toMatchObject({ source: original[0], derivedFrom: original, match: { derivedFrom: original } });
+    });
+
     it("refuses rate changes for every role while rates are off", () => {
         for (const [action, setting] of [
             ["tasks.updateCostRate", "isCostRateActive"], ["tasks.updateCostRate", "taskRateEnabled"],
@@ -106,6 +127,34 @@ describe("roles refused under more permissive settings", () => {
             expect(DERIVED_MONOTONICITY).not.toHaveProperty([name]);
         }
     });
+});
+
+it("keeps a lock refusal when an admin and team manager disagree after billable edits are restricted", () => {
+    const profile = CAPABILITY_PROFILES[2]!;
+    const entity = { approved: false, locked: true, mode: "manual", project: false, subject: "self" } as const;
+    for (const onlyAdminsCanChangeBillableStatus of [false, true]) {
+        const context = { ...profile, entity, settings: { ...profile.settings, onlyAdminsCanChangeBillableStatus } };
+        expect(canPerform("timeEntries.create", { ...context, role: "admin" }).status).toBe("supported");
+        expect(canPerform("timeEntries.create", { ...context, roles: ["admin", "team_manager"] })).toMatchObject({
+            status: "unknown", reason: expect.stringContaining("disagree"),
+        });
+        expect(canPerform("timeEntries.create", { ...context, role: "team_manager" })).toMatchObject({
+            status: "restricted", reason: expect.stringContaining("locked period"),
+            ...(onlyAdminsCanChangeBillableStatus && { rule: "entry-policy" }),
+        });
+    }
+});
+
+it("does not let a grant override a derived Force timer refusal", () => {
+    const profile = CAPABILITY_PROFILES[64]!;
+    const entity = { approved: false, archived: false, locked: false, project: true, subject: "self",
+        tag: true, task: true, taskStatus: "ACTIVE", visibility: "public" } as const;
+    const refused = canPerform("timeEntries.duplicate", { ...profile, role: "project_manager", entity,
+        settings: { ...profile.settings, forceProjects: true } });
+    expect(refused).toMatchObject({ status: "restricted", rule: "entry-policy", reason: expect.stringContaining("Force timer") });
+    const match = emptyMatch(planDetails("PRO"));
+    const grant = { status: "supported", evidence: "observed", source: "run#rows/1", match: { ...match, recordedCase: "run#rows/1" } } as const;
+    expect(unionCapability([["admin", grant], ["project_manager", refused]], match).status).toBe("unknown");
 });
 
 describe("limits of derived refusals", () => {
@@ -422,6 +471,20 @@ describe("lock dates", () => {
     const rows = CAPABILITY_ROWS.flatMap(([action, role, entity, cases]) => MEDIATED_SETTINGS[action] && typeof entity.locked === "boolean"
         ? cases.filter(([profile, , , , , caller]) => caller === undefined && typeof CAPABILITY_PROFILES[profile]!.settings["lockTimeEntries"] === "string")
             .map(([profile, status]) => ({ action, role, entity, status, profile: CAPABILITY_PROFILES[profile]! })) : []);
+
+    it("requires a real instant with a timezone before using the entry's locked state", () => {
+        const profile = CAPABILITY_PROFILES[2]!;
+        const lookup = (lockTimeEntries: unknown, locked = true) => canPerform("timeEntries.create", {
+            ...profile, role: "owner", entity: { approved: false, locked, mode: "manual", project: false, subject: "self" },
+            settings: { ...profile.settings, lockTimeEntries },
+        });
+        expect(lookup("2032-02-29T01:23:45.123+01:00")).toMatchObject({ status: "supported", evidence: "observed" });
+        for (const value of ["", "not-a-date", "0", "2026-12-12", "2026-12-12T08:00:00", "2026-02-29T00:00:00Z", "2026-12-12T24:00:00Z", 1]) {
+            for (const locked of [false, true]) expect(lookup(value, locked)).toMatchObject({
+                status: "unknown", match: { blockedSettings: ["lockTimeEntries"] },
+            });
+        }
+    });
 
     it("answers for any effective cutoff once the entry's locked state is known", () => {
         expect(rows.length).toBeGreaterThan(50);

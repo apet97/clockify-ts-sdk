@@ -4,7 +4,8 @@ const rows = records => records.map(values => "| " + values.join(" | ") + " |").
 
 const roleNames = { admin: "Admin", "project_manager+team_manager": "Team manager and project manager" };
 
-const ruleNames = { "disabled-module": "disabled feature", "refused-role": "refused role", "required-field": "required field" };
+const ruleNames = { "disabled-module": "disabled feature", "refused-role": "refused role", "required-field": "required field",
+    "entry-policy": "entry policy" };
 const derivedHeaders = Object.values(ruleNames).map((name) => "Derived: " + name);
 function ruleCounts(derivedByRule, derived) {
     const counts = Object.keys(ruleNames).map((rule) => derivedByRule[rule]);
@@ -97,7 +98,7 @@ function coverageNotes(report) {
         rows([["Set", "Profiles", "Questions"], ["---", "---:", "---:"],
             ["Recorded", recorded.profiles, number(recorded.total)], ["Held out", heldOut.profiles, number(heldOut.total)]]),
         "**Before** counts all known answers in SDK 0.11.0. For current coverage, read **Observed** through **Unknown**. " +
-            "Each question counts once. Only **Observed** matches a recording. The three **Derived** columns count refusals by rule.",
+            "Each question counts once. Only **Observed** matches a recording. The **Derived** columns count refusals by rule.",
         "**Unknown** splits into impossible inputs (conflicting Kiosk state or a locked entry without a lock) and addressable gaps. " +
             "Clockify measurements used global Trial. Other plans and regions replay the same inputs offline.",
         coverageTable(report),

@@ -1,4 +1,7 @@
 import { isDeepStrictEqual as equal } from "node:util";
+import { require as load } from "tsx/cjs/api";
+
+export const { isLockCutoff, invalidSettings, mirroredSettings } = load("../../wrapper/internal/capability-settings.ts", import.meta.url);
 
 const restriction = Object.freeze([false, true]);
 const grant = Object.freeze([true, false]);
@@ -57,7 +60,7 @@ export function isStricter(setting, candidateValue, anchorValue) {
     if (candidateValue === undefined || anchorValue === undefined ||
         !Object.hasOwn(SETTING_MONOTONICITY, setting)) return false;
     const order = SETTING_MONOTONICITY[setting];
-    if (!Array.isArray(order)) return anchorValue === null && candidateValue !== null;
+    if (!Array.isArray(order)) return anchorValue === null && (setting === "lockTimeEntries" ? isLockCutoff(candidateValue) : candidateValue !== null);
     const anchor = order.indexOf(anchorValue);
     return anchor >= 0 && order.indexOf(candidateValue) > anchor;
 }
@@ -65,5 +68,6 @@ export function isStricter(setting, candidateValue, anchorValue) {
 /** A missing value is unknown, so it does not even equal another missing value. */
 export function isEqualOrStricter(setting, candidateValue, anchorValue) {
     if (candidateValue === undefined || anchorValue === undefined) return false;
+    if (setting === "lockTimeEntries" && candidateValue !== null && !isLockCutoff(candidateValue)) return false;
     return equal(candidateValue, anchorValue) || isStricter(setting, candidateValue, anchorValue);
 }

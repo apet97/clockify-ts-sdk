@@ -39,11 +39,12 @@ For a **derived** answer, `source` is the first anchor. Follow every `derivedFro
 
 | Rule | When it applies | Safeguard |
 |---|---|---|
-| `disabled-module` (Rule A) | A disabled feature blocked even the owner. The restriction includes the owner, admin and other roles across targets. | A success with that setting can disqualify the rule for the affected role. |
+| `disabled-module` (Rule A) | The same owner action and entity succeeded with the feature on and failed with it off. | Only that switch and its matching mirror may change. A success with the feature off disqualifies the rule for the affected role. |
 | `refused-role` (Rule B) | The same role and entity were refused under equal or more permissive settings. | Every relevant difference must have a [reviewed order](../spec/evidence/capability-settings.json#/derived/monotonicity). |
 | `required-field` (Rule C) | The same request still lacks a required field under equal or stricter settings. | A matched control establishes the cause. Supplying the field changes the question. |
+| `entry-policy` | A lock (1003) or Force timer (4030) blocked the same time entry operation under equal or more permissive settings. | A grant from another role cannot override the policy. A conflicting grant leaves the combined answer `unknown`. |
 
-The compiler excludes `expenses.delete` and `projects.updateTemplate` for the member and both managers. Those operations can succeed while nearby edits fail. [All 154 planned spot checks](./workspace-evidence.md#derived-refusals-checked-live) confirmed refusals. The sample covers only part of the rule set.
+The compiler excludes `expenses.delete` and `projects.updateTemplate` for the member and both managers. Those operations can succeed while nearby edits fail. The [spot-check sample](./workspace-evidence.md#derived-refusals-checked-live) covers part of the rule set and lists checks still awaiting confirmation.
 
 ```ts
 if (decision.evidence === "derived") {
@@ -82,6 +83,8 @@ A local lookup can omit `region`. Bound clients use their actual transport and r
 ## Which settings matter
 
 The [settings index](../spec/evidence/capability-settings.json) compares 82 paths across 64 top-level fields. Supply the nested workspace response. Missing, `false` and `null` are distinct. Working days, approval roles and admin-only pages are unordered. `PROJECT`, `REPORTS` and `TEAM` have independent controls.
+
+Use `null` for no lock or an ISO timestamp with seconds and a time zone for `lockTimeEntries`. An invalid cutoff returns `unknown`. If the top-level and nested switches for scheduling or approvals disagree, `match.blockedSettings` identifies the conflicting pair.
 
 | Inside `match` | How to use it |
 |---|---|
@@ -197,23 +200,23 @@ The original 2,520 questions use their recorded settings. The panel asks 3,443 q
 | Recorded | 79 | 271,997 |
 | Held out | 5 | 17,215 |
 
-**Before** counts all known answers in SDK 0.11.0. For current coverage, read **Observed** through **Unknown**. Each question counts once. Only **Observed** matches a recording. The three **Derived** columns count refusals by rule.
+**Before** counts all known answers in SDK 0.11.0. For current coverage, read **Observed** through **Unknown**. Each question counts once. Only **Observed** matches a recording. The **Derived** columns count refusals by rule.
 
 **Unknown** splits into impossible inputs (conflicting Kiosk state or a locked entry without a lock) and addressable gaps. Clockify measurements used global Trial. Other plans and regions replay the same inputs offline.
 
-| Questions | Plan | Region | Before | Observed | Derived: disabled feature | Derived: refused role | Derived: required field | Documented | Inferred | Unknown | Unknown: not applicable | Unknown: addressable |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Original | TRIAL | global | 2,520 (100.00%) | 2,520 (100.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) |
-| Original | TRIAL | euc1, use2, euw2, apse2, developer | 0 (0.00%) | 2,520 (100.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) |
-| Original | PRO | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 2,520 (100.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) |
-| Original | ENTERPRISE | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 2,520 (100.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) |
-| Recorded | TRIAL | global | 19,742 (7.26%) | 142,000 (52.21%) | 297 (0.11%) | 10,876 (4.00%) | 5,836 (2.15%) | 316 (0.12%) | 9,688 (3.56%) | 102,984 (37.86%) | 9,478 (3.48%) | 93,506 (34.38%) |
-| Recorded | TRIAL | euc1, use2, euw2, apse2, developer | 0 (0.00%) | 142,000 (52.21%) | 297 (0.11%) | 10,876 (4.00%) | 5,836 (2.15%) | 316 (0.12%) | 9,688 (3.56%) | 102,984 (37.86%) | 9,478 (3.48%) | 93,506 (34.38%) |
-| Recorded | PRO | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 142,000 (52.21%) | 297 (0.11%) | 10,876 (4.00%) | 5,836 (2.15%) | 316 (0.12%) | 9,688 (3.56%) | 102,984 (37.86%) | 9,478 (3.48%) | 93,506 (34.38%) |
-| Recorded | ENTERPRISE | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 142,000 (52.21%) | 297 (0.11%) | 10,876 (4.00%) | 5,836 (2.15%) | 0 (0.00%) | 9,688 (3.56%) | 103,300 (37.98%) | 9,478 (3.48%) | 93,822 (34.49%) |
-| Held out | TRIAL | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 10,764 (62.53%) | 144 (0.84%) | 12 (0.07%) | 0 (0.00%) | 20 (0.12%) | 629 (3.65%) | 5,646 (32.80%) | 800 (4.65%) | 4,846 (28.15%) |
-| Held out | PRO | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 10,764 (62.53%) | 144 (0.84%) | 12 (0.07%) | 0 (0.00%) | 20 (0.12%) | 629 (3.65%) | 5,646 (32.80%) | 800 (4.65%) | 4,846 (28.15%) |
-| Held out | ENTERPRISE | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 10,764 (62.53%) | 144 (0.84%) | 12 (0.07%) | 0 (0.00%) | 0 (0.00%) | 629 (3.65%) | 5,666 (32.91%) | 800 (4.65%) | 4,866 (28.27%) |
+| Questions | Plan | Region | Before | Observed | Derived: disabled feature | Derived: refused role | Derived: required field | Derived: entry policy | Documented | Inferred | Unknown | Unknown: not applicable | Unknown: addressable |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | TRIAL | global | 2,520 (100.00%) | 2,520 (100.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) |
+| Original | TRIAL | euc1, use2, euw2, apse2, developer | 0 (0.00%) | 2,520 (100.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) |
+| Original | PRO | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 2,520 (100.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) |
+| Original | ENTERPRISE | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 2,520 (100.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) |
+| Recorded | TRIAL | global | 19,742 (7.26%) | 142,000 (52.21%) | 297 (0.11%) | 10,876 (4.00%) | 5,836 (2.15%) | 0 (0.00%) | 316 (0.12%) | 9,688 (3.56%) | 102,984 (37.86%) | 9,478 (3.48%) | 93,506 (34.38%) |
+| Recorded | TRIAL | euc1, use2, euw2, apse2, developer | 0 (0.00%) | 142,000 (52.21%) | 297 (0.11%) | 10,876 (4.00%) | 5,836 (2.15%) | 0 (0.00%) | 316 (0.12%) | 9,688 (3.56%) | 102,984 (37.86%) | 9,478 (3.48%) | 93,506 (34.38%) |
+| Recorded | PRO | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 142,000 (52.21%) | 297 (0.11%) | 10,876 (4.00%) | 5,836 (2.15%) | 0 (0.00%) | 316 (0.12%) | 9,688 (3.56%) | 102,984 (37.86%) | 9,478 (3.48%) | 93,506 (34.38%) |
+| Recorded | ENTERPRISE | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 142,000 (52.21%) | 297 (0.11%) | 10,876 (4.00%) | 5,836 (2.15%) | 0 (0.00%) | 0 (0.00%) | 9,688 (3.56%) | 103,300 (37.98%) | 9,478 (3.48%) | 93,822 (34.49%) |
+| Held out | TRIAL | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 10,764 (62.53%) | 144 (0.84%) | 12 (0.07%) | 0 (0.00%) | 0 (0.00%) | 20 (0.12%) | 629 (3.65%) | 5,646 (32.80%) | 800 (4.65%) | 4,846 (28.15%) |
+| Held out | PRO | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 10,764 (62.53%) | 144 (0.84%) | 12 (0.07%) | 0 (0.00%) | 0 (0.00%) | 20 (0.12%) | 629 (3.65%) | 5,646 (32.80%) | 800 (4.65%) | 4,846 (28.15%) |
+| Held out | ENTERPRISE | global, euc1, use2, euw2, apse2, developer | 0 (0.00%) | 10,764 (62.53%) | 144 (0.84%) | 12 (0.07%) | 0 (0.00%) | 0 (0.00%) | 0 (0.00%) | 629 (3.65%) | 5,666 (32.91%) | 800 (4.65%) | 4,866 (28.27%) |
 
 ### Held-out requests
 
@@ -234,14 +237,14 @@ One request can check several predictions. API totals include setup, controls, u
 
 Each row counts distinct questions. **Unmeasured refusals** are derived answers outside the original checks. **Impossible matches** are observations that would require a locked entry in an unlocked workspace.
 
-| Profile | Observed | Derived: disabled feature | Derived: refused role | Derived: required field | Documented | Inferred | Unmeasured refusals | Impossible matches | Mismatches |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| A | 2,251 | 8 | 0 | 0 | 4 | 120 | 28 | 0 | 0 |
-| B | 2,161 | 0 | 0 | 0 | 4 | 128 | 0 | 0 | 0 |
-| C | 2,124 | 8 | 0 | 0 | 4 | 130 | 28 | 0 | 0 |
-| D | 2,095 | 8 | 0 | 0 | 4 | 127 | 40 | 0 | 0 |
-| E | 2,133 | 8 | 0 | 0 | 4 | 124 | 28 | 0 | 0 |
-| Total | 10,764 | 32 | 0 | 0 | 20 | 629 | 124 | 0 | 0 |
+| Profile | Observed | Derived: disabled feature | Derived: refused role | Derived: required field | Derived: entry policy | Documented | Inferred | Unmeasured refusals | Impossible matches | Mismatches |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 2,251 | 8 | 0 | 0 | 0 | 4 | 120 | 28 | 0 | 0 |
+| B | 2,161 | 0 | 0 | 0 | 0 | 4 | 128 | 0 | 0 | 0 |
+| C | 2,124 | 8 | 0 | 0 | 0 | 4 | 130 | 28 | 0 | 0 |
+| D | 2,095 | 8 | 0 | 0 | 0 | 4 | 127 | 40 | 0 | 0 |
+| E | 2,133 | 8 | 0 | 0 | 0 | 4 | 124 | 28 | 0 | 0 |
+| Total | 10,764 | 32 | 0 | 0 | 0 | 20 | 629 | 124 | 0 | 0 |
 
 ### Admin and combined-role validation
 

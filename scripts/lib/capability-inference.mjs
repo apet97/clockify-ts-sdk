@@ -2,13 +2,16 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual as equal } from "node:util";
 
 import { managerWrites } from "./capability-management.mjs";
-import { isEqualOrStricter, isStricter, SETTING_MONOTONICITY } from "./capability-monotonicity.mjs";
+import { invalidSettings, isEqualOrStricter, isStricter, SETTING_MONOTONICITY } from "./capability-monotonicity.mjs";
 import { canonical, creationColumns, creationSwitches, explainedLocks, mirroredSettings, settingValues } from "./capability-settings.mjs";
+import { matchesSpotControl, spotEntry } from "./capability-spot-evidence.mjs";
 
 export const DISABLED_MODULE = "disabled-module";
 export const REFUSED_ROLE = "refused-role";
 export const REQUIRED_FIELD = "required-field";
-export const DERIVED_RULES = Object.freeze([DISABLED_MODULE, REFUSED_ROLE, REQUIRED_FIELD]);
+export const ENTRY_POLICY = "entry-policy";
+const carried = [ENTRY_POLICY, REQUIRED_FIELD, REFUSED_ROLE];
+export const DERIVED_RULES = Object.freeze([DISABLED_MODULE, REFUSED_ROLE, REQUIRED_FIELD, ENTRY_POLICY]);
 
 /** Workspace switches that turn a feature off for the owner as well. */
 export const MODULE_SWITCHES = Object.freeze([
@@ -38,6 +41,7 @@ const familyOf = (action) => action.split(".")[0];
 const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 const valuesOf = (settings) => canonical(settingValues(settings));
+const invalid = (values) => invalidSettings((key) => values[key]);
 const entityKey = (entity) => JSON.stringify(Object.keys(entity).sort().map((key) => [key, entity[key]]));
 const actorKey = (action, role) => action + "/" + role;
 const caseKey = (action, role, entity) => JSON.stringify([action, role, entityKey(entity)]);
@@ -89,8 +93,9 @@ function equalOrStricterProfile(question, entity, candidate, anchor, fixed = [])
 }
 
 export function matchesSpotCheckAnchor(table, check, values, anchor) {
+    if (invalid(values) || !includes(values, check.change ?? {})) return false;
     if (check.rule === DISABLED_MODULE) return Object.hasOwn(values, check.setting) && equal(values[check.setting], check.value);
-    if (check.rule !== REFUSED_ROLE && check.rule !== REQUIRED_FIELD) throw new Error("unknown_spot_check_rule");
+    if (!carried.includes(check.rule)) throw new Error("unknown_spot_check_rule");
     const { action, role, entity, fixedSettings } = check;
     const question = { keys: comparedSettings(table, action, role), locks: table.actions[action] ?? {} };
     return equalOrStricterProfile(question, entity, values, anchor, fixedSettings);
@@ -138,18 +143,20 @@ function wireEvidence(data, captures) {
     return { observations, profiles, successes: (action, role) => successes.get(actorKey(action, role)) ?? [] };
 }
 
-function controlledSwitches(row, { profiles, successes }) {
+function controlledSwitches(rows, { profiles, successes }) {
+    const [row] = rows;
     const refused = profiles[row.profileId];
     const found = new Set();
+    if (invalid(refused.values)) return found;
     for (const other of successes(row.action, "owner")) {
-        if (other.profileId === undefined || other.callerView || !equal(other.entity, row.entity)) continue;
+        if (!success(other.wireStatus) || other.callerView || !rows.some((item) => equal(other.entity, item.entity))) continue;
         const allowed = other.profile;
-        if (!sameScope(refused, allowed)) continue;
+        if (!sameScope(refused, allowed) || invalid(allowed.values)) continue;
         const keys = new Set([...Object.keys(refused.values), ...Object.keys(allowed.values)]);
         const changed = [...keys].filter((key) => !equal(refused.values[key], allowed.values[key]));
         if (!changed.length || changed.length > 2 || (changed.length === 2 && mirrorOf(changed[0]) !== changed[1])) continue;
         for (const key of changed) {
-            if (typeof refused.values[key] === "boolean" && typeof allowed.values[key] === "boolean") found.add(key);
+            if (typeof refused.values[key] === "boolean" && isStricter(key, refused.values[key], allowed.values[key])) found.add(key);
         }
     }
     return found;
@@ -158,20 +165,19 @@ function controlledSwitches(row, { profiles, successes }) {
 function disabledModules(evidence, roles) {
     const { observations, profiles, successes } = evidence;
     const candidates = new Map();
-    for (const row of observations) {
-        if (row.role !== "owner" || row.status !== "restricted" || row.wireStatus !== 403 || row.reason || row.callerView) continue;
+    const denials = observations.filter((row) => row.role === "owner" && carriedRule(row) === REFUSED_ROLE);
+    for (const rows of Map.groupBy(denials, (row) => actorKey(row.action, row.profileId)).values()) {
+        const [row] = rows;
         const { values } = profiles[row.profileId];
-        const controlled = controlledSwitches(row, evidence);
-        const off = MODULE_SWITCHES.filter((key) => values[key] === false);
-        const single = off.length === 1 || (off.length === 2 && mirrorOf(off[0]) === off[1]);
-        for (const setting of new Set([...controlled, ...(single ? off : [])])) {
+        for (const setting of controlledSwitches(rows, evidence)) {
             const value = values[setting];
-            if (Object.hasOwn(SETTING_MONOTONICITY, setting) && !isStricter(setting, value, !value)) continue;
             const key = JSON.stringify([row.action, setting, value]);
             if (!candidates.has(key)) candidates.set(key, { ...row, setting, value, refusals: new Map() });
             const { refusals } = candidates.get(key);
-            const asked = entityKey(row.entity);
-            if (!refusals.has(asked)) refusals.set(asked, row.source);
+            for (const refusal of rows) {
+                const asked = entityKey(refusal.entity);
+                if (!refusals.has(asked)) refusals.set(asked, refusal.source);
+            }
         }
     }
     const rules = [], conflicts = [];
@@ -188,12 +194,21 @@ function disabledModules(evidence, roles) {
     return { rules, conflicts };
 }
 
-function carriedRule({ status, wireStatus, callerView, reason, action, role }) {
+const roleCode = code => code == null || code === 403 || code === 501;
+const requiredInput = {
+    "required-field": "projectId", "task-without-project": "projectId", "required-task": "taskId",
+    "required-tag": "tagIds", "required-description": "description", "required-custom-field": "customFields",
+    "required-number-field": "customFields", "required-typed-field": "customFields",
+};
+
+function carriedRule({ status, wireStatus, wireCode, callerView, reason, action, role }) {
     if (status !== "restricted" || callerView || isExcluded(action, role)) return undefined;
-    if (reason?.startsWith("required-") || reason === "task-without-project") {
+    if (Object.hasOwn(requiredInput, reason)) {
         return wireStatus === 400 || wireStatus === 403 ? REQUIRED_FIELD : undefined;
     }
-    return wireStatus === 403 && reason !== "approved" ? REFUSED_ROLE : undefined;
+    if (wireStatus !== 403) return;
+    if ((reason === "locked" && wireCode === 1003) || (reason === "force-timer" && wireCode === 4030)) return ENTRY_POLICY;
+    if (reason == null && roleCode(wireCode)) return REFUSED_ROLE;
 }
 
 function carriedRefusals(data, { observations, profiles, successes }) {
@@ -236,9 +251,10 @@ function carriedRefusals(data, { observations, profiles, successes }) {
         const covers = (a, b) => sameScope(profiles[a.profileId], profiles[b.profileId]) &&
             equalOrStricterProfile(questionOf(action, role), entity, profiles[b.profileId].values, profiles[a.profileId].values, held);
         return anchors.filter((row, i) => !anchors.some((other, j) =>
-            i !== j && covers(other, row) && (j < i || !covers(row, other)))).map(({ entity, profileId, source, wireStatus, wireCode }) => ({
+            i !== j && covers(other, row) && (j < i || !covers(row, other)))).map(({ entity, profileId, source, wireStatus, wireCode, reason }) => ({
             rule, action, role, entity, anchorProfileId: profileId, derivedFrom: [source],
-            ...(rule === REQUIRED_FIELD && { expected: { status: wireStatus, code: wireCode ?? null } }),
+            ...(rule !== REFUSED_ROLE && { expected: { status: wireStatus, code: wireCode ?? null,
+                ...(rule === REQUIRED_FIELD && { field: requiredInput[reason] }) } }),
             ...(held.length && { fixedSettings: held }),
         }));
     });
@@ -253,7 +269,7 @@ export function inferenceContext(data, { rules }) {
     return {
         data, profiles: data.profiles.map((profile) => ({ ...profile, values: valuesOf(profile.settings) })),
         modules: Map.groupBy(rules.filter((item) => item.rule === DISABLED_MODULE), (item) => actorKey(item.action, item.role)),
-        refusals: Map.groupBy([REFUSED_ROLE, REQUIRED_FIELD].flatMap((rule) => rules.filter((item) => item.rule === rule)),
+        refusals: Map.groupBy(carried.flatMap((rule) => rules.filter((item) => item.rule === rule)),
             (item) => caseKey(item.action, item.role, item.entity)),
         rows: Map.groupBy(data.rows, ([action, role, , entity]) => caseKey(action, role, entity)),
         settings: new Set(data.settings.settings),
@@ -280,6 +296,7 @@ export function deriveRefusal({ action, role, entity, profile }, context, { meta
     } catch {
         return undefined;
     }
+    if (invalid(values)) return undefined;
     const known = (key) => values[key] !== undefined;
     const observed = (context.rows.get(caseKey(action, role, entity)) ?? []).some(([, , profileId]) => {
         const other = context.profiles[profileId];
@@ -366,8 +383,12 @@ export function selectSpotCheckSample({ data, rules, rate = 0.05, measured: answ
             !(key === "timeTrackingMode" && familyOf(action) === "timeEntries")).map((key) => [key, tighten(anchor, key)]).filter(([, change]) =>
             change && !Object.keys(change).some((key) => fixedSettings.includes(key) || choices.includes(key)) &&
             !measured.some((values) => keys.every((key) => equal(values[key], Object.hasOwn(change, key) ? change[key] : anchor[key])))));
-        const seed = digest([rule, action, role, setting ?? null, entityKey(entity), derivedFrom]);
-        const id = rule + ":" + action + ":" + role + ":" + seed.slice(0, 12);
+        const identity = (kind) => {
+            const seed = digest([kind, action, role, setting ?? null, entityKey(entity), derivedFrom]);
+            return { seed, id: kind + ":" + action + ":" + role + ":" + seed.slice(0, 12) };
+        };
+        const previous = rule === ENTRY_POLICY && identity(REFUSED_ROLE);
+        const { seed, id } = previous && prior.has(previous.id) ? previous : identity(rule);
         const names = [...options.keys()];
         const seeded = names[Number.parseInt(seed.slice(0, 8), 16) % names.length];
         const width = (key) => Object.keys(options.get(key)).length;
@@ -429,12 +450,14 @@ export function applySpotChecks(compiled, spotCheckResults = []) {
     };
 }
 
-export function spotCheckStatus(rows, row, { rule, expected }) {
+export function spotCheckStatus(rows, row, { id, action, rule, expected }) {
+    const needsEntry = action === "timeEntries.updateForUser" || action === "timeEntries.duplicate";
+    const entry = needsEntry && spotEntry(rows, row, action);
+    if (needsEntry && !entry) return;
     if (success(row.status)) return "supported";
-    if (row.status === 403) return "restricted";
-    if (rule !== REQUIRED_FIELD || !expected || row.status !== expected.status || (row.code ?? null) !== expected.code) return "HTTP " + row.status;
-    return rows.some((other) => other.case === "spot-control" && other.operationId === row.operationId &&
-        other.role === row.role && other.settings === row.settings && success(other.status)) ? "restricted" : undefined;
+    if (rule !== REQUIRED_FIELD && rule !== ENTRY_POLICY) return row.status === 403 && roleCode(row.code) ? "restricted" : "HTTP " + row.status;
+    if (!expected || row.status !== expected.status || (row.code ?? null) !== expected.code) return "HTTP " + row.status;
+    if (rule === ENTRY_POLICY || (id && matchesSpotControl(rows, row, spotCheckTag(id), entry, expected.field))) return "restricted";
 }
 export const spotCheckTag = (id) => "spot-check:" + id;
 
@@ -457,7 +480,7 @@ export function pendingSpotChecks({ spotChecks }, captures, { actionOf, roleOf =
         const anchor = valuesOf(profile.settings);
         return !answers.get(check.id).some(({ run, row, values }) =>
             sameScope(profile, row) && actionOf(row.operationId) === check.action && roleOf(row.role) === check.role &&
-            equal(row.entity, check.entity) && includes(values, check.change ?? {}) &&
+            equal(row.entity, check.entity) &&
             matchesSpotCheckAnchor(table, check, values, anchor) && spotCheckStatus(run.rows, row, check) === "restricted");
     });
 }
@@ -489,7 +512,7 @@ export function readSpotChecks({ data, compiled, captures, actionOf, roleOf = (r
             const planned = tagged ?? cell.find((item) => item.rule === rule);
             const { expected } = planned ?? compiled.rules.find((item) => item.rule === rule && item.action === action &&
                 item.role === role && equal(item.entity, entity)) ?? {};
-            const actualStatus = spotCheckStatus(run.rows, row, { rule, expected });
+            const actualStatus = spotCheckStatus(run.rows, row, { id: tagged?.id, action, rule, expected });
             return actualStatus === undefined ? [] : [{ id: planned?.id ?? rule + ":" + action + ":" + role, family: familyOf(action),
                 rule, action, role, source, actualStatus }];
         });

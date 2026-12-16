@@ -506,6 +506,8 @@
       "CapabilityMatch",
       "CapabilityPlan",
       "CapabilitySnapshot",
+      "CombinedRoleEvidence",
+      "DerivedRule",
       "WorkspaceRole"
     ],
     "./intents": [

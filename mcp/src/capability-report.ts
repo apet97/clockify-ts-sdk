@@ -1,4 +1,5 @@
-import { canPerform, type Action, type Capability, type CapabilityContext, type CapabilityEntity, type DerivedRule, type WorkspaceRole } from "@apet97/clockify115-sdk/capabilities";
+import { canPerform, type Action, type Capability, type CapabilityContext, type CapabilityEntity, type CombinedRoleEvidence,
+    type DerivedRule, type WorkspaceRole } from "@apet97/clockify115-sdk/capabilities";
 import { measuredRole, measuredRoles, type WorkspaceAccess, type WorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 
 import { ROLE_SETTINGS, fieldList, type RequiredField } from "./workspace-diagnostics.js";
@@ -30,6 +31,7 @@ export interface AccessStatement {
     derivedFromCount?: number;
     /** Every role of a caller with several. The decision takes all of them into account. */
     combinedRoles?: readonly WorkspaceRole[];
+    combinedEvidence?: Readonly<Record<string, CombinedRoleEvidence & { derivedFromCount?: number }>>;
 }
 
 const MAX_DERIVED_FROM = 3;
@@ -76,13 +78,19 @@ function holdsRole(caller: Caller, ...roles: WorkspaceRole[]): boolean {
     return roles.some(role => caller?.includes(role));
 }
 
-function provenance(result: Capability): Pick<AccessStatement, "rule" | "derivedFrom" | "derivedFromCount"> {
-    if (result.evidence !== "derived") return {};
-    const { rule, derivedFrom: recordings } = result;
+function anchors(recordings: readonly string[]) {
     return {
-        rule, derivedFrom: recordings.slice(0, MAX_DERIVED_FROM),
+        derivedFrom: recordings.slice(0, MAX_DERIVED_FROM),
         ...(recordings.length > MAX_DERIVED_FROM && { derivedFromCount: recordings.length }),
     };
+}
+
+function provenance(result: Capability): Pick<AccessStatement, "rule" | "derivedFrom" | "derivedFromCount" | "combinedEvidence"> {
+    if (result.evidence === "derived") return { rule: result.rule, ...anchors(result.derivedFrom) };
+    const roles = Object.entries(result.match.combinedEvidence ?? {});
+    if (!roles.some(([, proof]) => proof.derivedFrom)) return {};
+    return { combinedEvidence: Object.fromEntries(roles.map(([role, proof]) =>
+        [role, proof.derivedFrom ? { ...proof, ...anchors(proof.derivedFrom) } : proof])) };
 }
 
 /** Each sentence describes one SDK question. Conditions are examples, never guesses about a selected record. */

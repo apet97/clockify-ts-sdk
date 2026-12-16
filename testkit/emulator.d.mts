@@ -20,7 +20,7 @@ export interface EmulatorContext {
     readonly historical?: { readonly profile: string; readonly case: string };
 }
 
-type DerivedRule = "disabled-module" | "refused-role" | "required-field";
+type DerivedRule = "disabled-module" | "refused-role" | "required-field" | "entry-policy";
 type RoleEvidence = {
     readonly status: "supported" | "restricted";
     readonly evidence: "observed" | "derived" | "documented" | "inferred";

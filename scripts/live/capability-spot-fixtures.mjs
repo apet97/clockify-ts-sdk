@@ -2,6 +2,7 @@ import { setTimeout as wait } from "node:timers/promises";
 
 import { invoiceItemToWire } from "@apet97/clockify115-sdk/money";
 
+import { matchesEntryFacts, matchesSavedEntry } from "../lib/capability-spot-evidence.mjs";
 import { createClaims, eventually, isId, seconds, slug } from "./capability-probe.mjs";
 
 const minute = 60_000, day = 86_400_000;
@@ -51,7 +52,8 @@ export function createFixtures(ctx, writer, { ids, users, receive }) {
         }
     }, (value) => value !== undefined, "fixture_not_visible");
     const other = (role) => role === "owner" ? "member" : "owner";
-    const userOf = ({ role, entity }) => ids[entity.subject === "other" ? other(role) : role];
+    const targetOf = ({ role, entity }) => entity.subject === "other" ? other(role) : role;
+    const userOf = check => ids[targetOf(check)];
 
     const project = ({ visibility = "public", archived = false }) => once("project/" + visibility + "/" + archived, async () => {
         const name = prefix + "spot-" + visibility + (archived ? "-closed" : "-open"), isPublic = visibility === "public";
@@ -252,10 +254,20 @@ export function createFixtures(ctx, writer, { ids, users, receive }) {
         if (field?.id !== customFieldId || field.required !== true) throw new Error("field_not_required");
         return { customFieldId, value: fieldValues[fieldType], remove };
     }
-    const links = async () => {
-        const { projectId, tasks } = await project({});
-        return { projectId, taskId: tasks.ACTIVE.taskId, tagIds: [(await tag()).tagId] };
+    const links = async (entity = { project: true, task: true, tag: true }) => {
+        const target = (entity.project || entity.task) && await project(entity);
+        const tagged = entity.tag ?? (entity.requiredCustomField && ctx.workspace?.workspaceSettings?.forceTags);
+        return { ...(entity.project && { projectId: target.projectId }),
+            ...(entity.task && { taskId: target.tasks[entity.taskStatus ?? "ACTIVE"].taskId }),
+            ...(tagged && { tagIds: [(await tag()).tagId] }) };
     };
+    async function seedEntry(check, body) {
+        if (!matchesEntryFacts(check.entity, body)) throw new Error("spot_entry_mismatch");
+        const created = await send("timeEntries.create", body, undefined, targetOf(check));
+        const timeEntryId = keep(created, userOf(check), body.description);
+        if (!matchesSavedEntry(check.entity, body, created, ids[check.role])) throw new Error("spot_entry_mismatch");
+        return timeEntryId;
+    }
     async function idle(role) {
         mark("spot-timer-read");
         const running = await clients[role].workspace(workspaceId).timeEntries.listForUser({ userId: ids[role], "in-progress": true, "page-size": 2 });
@@ -463,10 +475,14 @@ export function createFixtures(ctx, writer, { ids, users, receive }) {
         },
         "timeEntries.deleteMany": async (check) => ({ input: { userId: userOf(check),
             "time-entry-ids": (await pair(userOf(check))).map((item) => item.timeEntryId) } }),
-        "timeEntries.duplicate": async (check) => ({ input: { userId: userOf(check), timeEntryId: (await entry("copy", {})).timeEntryId },
-            accepted(data) {
-                for (const item of [data].flat()) keep(item, userOf(check), item.description);
-            } }),
+        "timeEntries.duplicate": async (check) => {
+            const start = Date.now() - 60 * minute, userId = userOf(check);
+            const timeEntryId = await seedEntry(check, { start: seconds(start), end: seconds(start + minute),
+                description: prefix + "spot-copy", billable: false, ...await links(check.entity) });
+            return { input: { userId, timeEntryId }, accepted(data) {
+                for (const item of [data].flat()) keep(item, userId, item.description);
+            } };
+        },
         "timeEntries.markInvoiced": async (check) => {
             const linked = await links(), userId = userOf(check);
             const targets = [await entry("invoiced-1", linked, userId), await entry("invoiced-2", linked, userId)];
@@ -492,20 +508,20 @@ export function createFixtures(ctx, writer, { ids, users, receive }) {
             if (check.rule !== "required-field") return { input: full };
             return { input: asRecorded(full, check.entity), control: { input: full } };
         },
-        "timeEntries.updateForUser": async ({ role, entity, rule }) => {
-            const target = entity.subject === "self" ? role : "owner", userId = ids[target];
-            await idle(target);
+        "timeEntries.updateForUser": async (check) => {
+            const { role, entity, rule } = check;
+            await idle(targetOf(check));
             const start = entity.locked ? Date.parse("2026-12-12T10:00:00Z") : Date.now() - 5 * minute;
             const description = prefix + "spot-running-" + slug(role);
-            const supplied = entity.project ? await links() : {};
+            const supplied = await links(entity);
             const required = rule === "required-field" && entity.requiredCustomField ? await requiredField(entity) : undefined;
             const body = { start: seconds(start), description, ...supplied };
-            const timeEntryId = keep(await send("timeEntries.create", body, undefined, target), userId, description);
-            const input = { userId, end: seconds(start + minute) };
+            const timeEntryId = await seedEntry(check, body);
+            const input = { userId: userOf(check), end: seconds(start + minute) };
             if (rule !== "required-field") return { input };
             const before = async () => {
-                const all = await links();
-                await send("timeEntries.update", { timeEntryId, start: body.start, billable: false, description, ...all,
+                const complete = required ? supplied : await links({ ...entity, project: true, task: ctx.workspace?.workspaceSettings?.forceTasks });
+                await send("timeEntries.update", { timeEntryId, start: body.start, billable: false, description, ...complete,
                     ...(required && { customFields: [{ customFieldId: required.customFieldId, sourceType: "WORKSPACE",
                         value: required.value }] }) });
             };

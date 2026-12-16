@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { tsImport } from "tsx/esm/api";
 
 import {
     createClockifyEmulator, emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse,
@@ -62,6 +63,16 @@ test("assigned tasks cannot borrow an unassigned request or nested project contr
         Object.assign(task, { assigneeId: null, assigneeIds: [], userGroupIds: [] });
     }
     assert.deepEqual(counts(), before);
+});
+
+test("evidence counts only SDK observations while retaining the admin exception's HTTP receipt", async () => {
+    const { CAPABILITY_ROWS, COMBINED_ROWS } = await tsImport("../../wrapper/internal/capability-data.ts", import.meta.url);
+    const count = (rows) => rows.reduce((total, row) => total + row[3].length, 0);
+    assert.equal(emulatorEvidence().cases, count(CAPABILITY_ROWS) + count(COMBINED_ROWS));
+    const refusal = predictClockifyResponse("users.removeRole", { role: "admin", plan: "TRIAL", tokenType: "apiKey",
+        settings: emulatorSettings(), entity: { targetRole: "admin", assignedRole: "WORKSPACE_ADMIN" } });
+    assert.equal(refusal.http, 400);
+    assert.match(refusal.httpSource, /#rows\/17$/);
 });
 
 test("the admission model identifies its registered sources without shipping request bodies", () => {
@@ -138,7 +149,6 @@ test("an audit-log request retains the SDK plan decision without turning a 401 i
 });
 
 test("team manager creation uses the independent UI grant and no refusal creates a record", async () => {
-    // This combination of all three restrictions was recorded by SDK 0.11.
     const replay = { recordedSettings: "0.11" };
     const settings = {
         ...emulatorSettings(replay), onlyAdminsCreateProject: true, onlyAdminsCreateTask: true, onlyAdminsCreateTag: true,

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { DERIVED_RULES } from "./lib/capability-inference.mjs";
+import { registeredCapabilities } from "./generate-capabilities.mjs";
 import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, totalVisibilityTrial, visibilityTrial } from "./emulator-agreement-timing.mjs";
 
@@ -66,16 +66,26 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
             (/^\/(actions|rules|creation|sources)\/[\w.]+$/.test(reference) || /^\/admin(\/(exceptions|recordedExceptions)\/\d+)?$/.test(reference));
         return { file, row, observed, policy };
     };
-    return (prediction) => {
+    let refusals;
+    const proves = ({ rule, derivedFrom }, action, role) => {
+        if (!action || !role || !derivedFrom.every(anchor => cite(anchor).observed)) return false;
+        refusals ??= Map.groupBy(registeredCapabilities().derived.rules, item => item.action);
+        const roles = role.split("+");
+        const matching = (refusals.get(action) ?? []).filter(item => item.rule === rule &&
+            (roles.includes(item.role) || (item.role === "owner" && roles.includes("admin"))) &&
+            item.derivedFrom.every(anchor => derivedFrom.includes(anchor)));
+        return derivedFrom.every(anchor => matching.some(item => item.derivedFrom.includes(anchor)));
+    };
+    return (prediction, action = prediction?.action, role = prediction?.role) => {
         if (!prediction) return;
         const { status, http, code, source, httpSource, entryReceiptSource } = prediction;
         const measured = Number.isInteger(http) && http >= 100 && http < 600;
         requireThat((measured || http === null) && ((measured && Number.isSafeInteger(code)) || code === null) &&
             (status !== "unknown" || (!measured && code === null)), "invalid emulator prediction");
         if (prediction.evidence === "derived") {
-            const { rule, derivedFrom } = prediction;
-            requireThat(status === "restricted" && !measured && DERIVED_RULES.includes(rule) && Array.isArray(derivedFrom) &&
-                source && source === derivedFrom[0] && derivedFrom.every(anchor => cite(anchor).observed),
+            const { derivedFrom } = prediction;
+            requireThat(status === "restricted" && !measured && Array.isArray(derivedFrom) &&
+                source && source === derivedFrom[0] && proves(prediction, action, role),
                 "derived refusal needs a rule and observed training rows without an HTTP prediction");
         }
         if (!source && status === "unknown" && entryReceiptSource === undefined && httpSource === undefined) return;
@@ -331,8 +341,8 @@ async function benchmark(model, selected) {
         const durations = run.feature === "testkit-totals" ? await totalVisibilityTrial(run, totalSamples) : undefined;
         if (durations) recordTotalVisibility(totalVisibility, durations);
         for await (const row of compareRecording({ run, historical: file === matrix, actionFor, model })) {
-            validate(row.predicted);
-            if (row.permission) validate({ ...row.permission, http: null, code: null });
+            validate(row.predicted, row.action, row.role);
+            if (row.permission) validate({ ...row.permission, http: null, code: null }, row.action, row.role);
             if (row.transport != null) validate({ source: row.transportSource, http: row.transport, code: null,
                 httpSource: row.transportHttpSource, entryReceiptSource: row.transportEntryReceiptSource });
             if (selected) console.log(JSON.stringify({ ...row, visibility: times?.get(row.index),

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { administers, holdsRole, managesWork, rosterAssignment } from "../emulator-controls.mjs";
-import { createClockifyEmulator, emulatorSettings, predictClockifyResponse } from "../emulator.mjs";
+import { createClockifyEmulator, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "../emulator.mjs";
 
 const combined = "team_manager+project_manager";
 const reviewed = JSON.parse(readFileSync(new URL("../../spec/evidence/capability-roles.json", import.meta.url))).admin;
@@ -46,8 +46,17 @@ test("a derived permission cites the refusal without borrowing its HTTP reply", 
 });
 
 test("a malformed role leaves the local prediction unknown", () => {
-    for (const role of [null, 2, {}, ["owner"]]) {
-        assert.equal(predictClockifyResponse("tags.list", { ...context, role }).status, "unknown");
+    const request = { method: "PUT", path: "/workspaces/w/tags/t", body: { name: "Edited", archived: false } };
+    const predict = (actor) => [
+        predictClockifyResponse("tags.update", { ...context, ...actor, entity: { archived: false } }),
+        predictClockifyRequest(request, { ...context, ...actor, workspaceId: "w", seed: { tags: [{ id: "t", archived: false }] } }),
+    ];
+    for (const result of predict({ role: "owner" })) assert.equal(result.http, 200);
+    for (const role of [null, 2, {}, ["owner"], "", "+owner", "owner+", "owner+owner", "owner+unknown", combined + "+team_manager"]) {
+        for (const result of predict({ role })) assert.deepEqual([result.status, result.http], ["unknown", null]);
+    }
+    for (const role of ["owner", combined]) {
+        for (const result of predict({ role, roles: ["member"] })) assert.deepEqual([result.status, result.http], ["unknown", null]);
     }
 });
 

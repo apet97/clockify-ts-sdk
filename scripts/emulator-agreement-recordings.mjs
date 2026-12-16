@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { administers, assignedTask, conflictingCaller, holdsRole, outsideTaskControls, rosterAssignment, timerStartAt } from "../testkit/emulator-controls.mjs";
+import { administers, assignedTask, conflictingCaller, emulatorRoles, holdsRole, outsideTaskControls, rosterAssignment, timerStartAt } from "../testkit/emulator-controls.mjs";
 import { changedEntries, entrySettings, manualPostShape, ownerDeleteShape, rememberEntryReceipt } from "../testkit/emulator-entry-controls.mjs";
 import { expenseFacts, expenseInput } from "../testkit/emulator-expenses.mjs";
 import { fieldDefaults, fieldRequest } from "../testkit/emulator-fields.mjs";
@@ -11,7 +11,6 @@ import { lockProfile } from "../testkit/fixtures.mjs";
 const ok = (status) => status >= 200 && status < 300;
 const record = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const id = (x) => typeof x === "string" && /^0{20}\d{4}$/.test(x);
-const roles = ["owner", "team_manager", "project_manager", "member", "admin", "team_manager+project_manager"];
 const reports = new Set(["reports.summary", "reports.detailed", "reports.weekly"]);
 const drafts = new Set(["invoices.create", "invoices.get", "invoices.update", "invoices.updateStatus",
     "invoices.delete", "invoices.filter", "invoicePayments.list"]);
@@ -70,7 +69,7 @@ export function operationIndex(operations) {
     return (row) => {
         const path = row.route?.split("?")[0] ?? row.path;
         const op = routes.get(row.method + " " + path);
-        if (!op || !roles.includes(row.role) || (row.operationId && row.operationId !== op.operationId)) {
+        if (!op || !emulatorRoles.includes(row.role) || (row.operationId && row.operationId !== op.operationId)) {
             throw new Error("unrecognized benchmark operation or role");
         }
         return op.action;
@@ -841,6 +840,10 @@ export function transientReply(rows, index) {
 
 export const metrics = ["http", "support", "code", "transport", "fields"];
 
+function provenance({ status, source, evidence, rule, derivedFrom }) {
+    return { status, source, ...(evidence === "derived" && { evidence, rule, derivedFrom }) };
+}
+
 export async function* compareRecording({ run, historical = false, actionFor, model }) {
     const state = memory();
     for (const [index, row] of run.rows.entries()) {
@@ -930,7 +933,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                             state.seed.expenses.get(params.expenseId)?.userId);
                 }
                 if (action === "reports.weekly" && (body?.dateRangeStart || body?.dateRangeEnd)) {
-                    permission = { status: prediction.status, source: prediction.source };
+                    permission = provenance(prediction);
                     prediction = model.predictClockifyRequest(request, wire);
                     if (!userId) unmodeled = "weekly-actor-not-established";
                     else if (permission.status !== "unknown") unmodeled = "weekly-request-not-modeled";
@@ -971,8 +974,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
             ...(results.http === false && { transient: transientReply(run.rows, index) }),
             http: row.status, code: row.code ?? null,
             support: observedSupport(action, row, run.rows[index - 1]) ?? null,
-            predicted: { status: prediction.status, http: prediction.http, code: prediction.code, source: prediction.source,
-                ...(prediction.evidence === "derived" && { evidence: prediction.evidence, rule: prediction.rule, derivedFrom: prediction.derivedFrom }),
+            predicted: { ...provenance(prediction), http: prediction.http, code: prediction.code,
                 ...(prediction.httpSource && { httpSource: prediction.httpSource }),
                 ...(prediction.entryReceiptSource && { entryReceiptSource: prediction.entryReceiptSource }) },
             permission,

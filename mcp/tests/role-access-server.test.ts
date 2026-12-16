@@ -191,7 +191,7 @@ describe("clockify_status tells the role what it may do", () => {
         const status = await call(ctx(), "clockify_status");
         expect(status.data.access!.statements.find(s => s.action === "invoices.list")).toMatchObject({ state: "denied", evidence: "derived" });
         for (const statement of status.data.access!.statements) {
-            for (const key of ["rule", "derivedFrom", "combinedRoles"]) expect(statement).not.toHaveProperty(key);
+            for (const key of ["rule", "derivedFrom", "derivedFromCount", "combinedRoles", "combinedEvidence"]) expect(statement).not.toHaveProperty(key);
         }
         expect(Buffer.byteLength(JSON.stringify(status.data.access))).toBeLessThan(6_000);
     });

@@ -65,6 +65,7 @@ export function applicableChecks(table, settings, filter, profileOf = recordedPr
 }
 
 export function scoreChecks(checks, rows, controls = []) {
+    const evidence = rows.concat(controls);
     const list = operations();
     const result = { passed: [], mismatches: [], unmeasured: [] };
     for (const check of checks) {
@@ -72,7 +73,7 @@ export function scoreChecks(checks, rows, controls = []) {
             row.operationId === list.get(check.action)?.operationId && equal(row.entity, check.entity));
         const statuses = [...new Set(found.map((row) => row.status))];
         if (!found.length) result.unmeasured.push(check.id);
-        else if (found.every((row) => spotCheckStatus(controls, row, check) === "restricted")) result.passed.push(check.id);
+        else if (found.every((row) => spotCheckStatus(evidence, row, check) === "restricted")) result.passed.push(check.id);
         else result.mismatches.push({ id: check.id, statuses });
     }
     return result;
@@ -121,17 +122,14 @@ export async function probeSpotChecks(ctx, writer, { table, filter, ids: wanted,
     const { ids, users } = await identifyRoles(ctx, writer, standardRoles);
     const { attempt, promote } = createAttempts(ctx, writer);
     const fixtures = createFixtures(ctx, writer, { ids, users, receive });
-    const rows = [], controls = [];
     async function measure(check, { input, wire, accepted, control, after }) {
         const result = await attempt(check.role, check.action, check.entity, input, wire);
         result.row.observed = spotCheckTag(check.id);
-        rows.push(result.row);
         if (result.ok) await accepted?.(result.data);
         if (control && !result.ok) {
             await control.before?.();
-            ctx.mark("spot-control");
+            ctx.mark("spot-control", { observed: spotCheckTag(check.id) });
             await writer.send(ctx, check.role, check.action, control.input);
-            controls.push(ctx.last());
             ctx.mark("part3-setup");
         }
         await after?.();
@@ -169,7 +167,7 @@ export async function probeSpotChecks(ctx, writer, { table, filter, ids: wanted,
     await checkLeftovers(ctx, Object.values(ids));
     await closeSettings(ctx);
     console.info("Answers", promote());
-    const result = scoreChecks(planned, rows, controls);
+    const result = scoreChecks(planned, ctx.observations().rows);
     for (const item of result.mismatches) console.info("Mismatch", JSON.stringify(item));
     for (const id of result.unmeasured) console.info("Not measured", id);
     console.info("Spot checks", { passed: result.passed.length, mismatches: result.mismatches.length, unmeasured: result.unmeasured.length });

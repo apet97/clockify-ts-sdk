@@ -146,6 +146,20 @@ describe("the access report", () => {
             expect(about(report, /a project you do not manage/)).toEqual([]);
         });
 
+        it("keeps the admin's derived expense denial beside the team manager's observation", () => {
+            const context = { plan: "TRIAL", settings: { ...settings, expensesEnabled: false } };
+            const report = accessReport(["WORKSPACE_ADMIN", "TEAM_MANAGER"], OPEN, context);
+            const expense = report.statements.find(({ action }) => action === "expenses.create")!;
+            const answer = canPerform("expenses.create", { ...context, tokenType: "apiKey", roles: ["admin", "team_manager"],
+                entity: expense.entity! });
+            expect(expense).toMatchObject({ state: "denied", evidence: "inferred", source: answer.source, combinedEvidence: {
+                admin: { evidence: "derived", derivedRule: "disabled-module", derivedFrom: answer.match.combinedEvidence!["admin"]!.derivedFrom },
+                team_manager: { evidence: "observed", source: answer.match.combinedEvidence!["team_manager"]!.source },
+            } });
+            expect(expense.combinedEvidence!["admin"]!.derivedFrom).toHaveLength(2);
+            expect(expense).not.toHaveProperty("rule");
+        });
+
         it("uses the measured roles for the label and retains the original codes", () => {
             const roles = ["OWNER", "WORKSPACE_ADMIN", "TEAM_MANAGER"];
             const report = accessReport(roles, OPEN, facts);
