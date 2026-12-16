@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { comparisonPage, operationResult } from "./emulator.mjs";
 
 const github = "https://github.com/apet97/clockify-ts-sdk";
-const roles = { owner: "Owner", team_manager: "Team manager", project_manager: "Project manager", member: "Member" };
+const roles = { owner: "Owner", team_manager: "Team manager", project_manager: "Project manager", member: "Member", admin: "Admin" };
 const html = (text) => String(text ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const count = (n, label) => `${n.toLocaleString("en-US")} ${label}${n === 1 ? "" : "s"}`;
@@ -108,7 +108,7 @@ ${[...groups.values()].map(group => {
         const row = group[0];
         return `<article class="history"><div><h3>${html(row.scenario)}</h3>
 <p>${html(row.description)}</p><small>Profile ${html(row.profile)} · ${html(row.plan)}</small></div>
-<dl>${Object.entries(roles).map(([role,label]) => {
+<dl>${Object.entries(roles).filter(([role]) => role !== "admin" || group.some(item => item.role === role)).map(([role,label]) => {
             const c = group.find(item => item.role === role);
             return `<div><dt>${html(label)}</dt><dd>${c ? `<a href="${source(c.source.url)}">${html(c.http)} ↗</a>` : "—"}</dd></div>`;
         }).join("")}</dl></article>`;
@@ -129,12 +129,13 @@ The <a href="${source(creation.url)}">creation rule ↗</a> also requires a matc
 function comparisonPath(field, pairs) {
     const name = `<code>${html(field)}</code>`;
     if (!pairs) return name;
-    const observation = ({ value, http, source: link, savedSeconds }) => {
+    const observation = ({ value, http, source: link, savedSeconds, locked }) => {
         const duration = savedSeconds === undefined ? "" : ` · saved ${html(savedSeconds)} s`;
-        return `<a href="${source(link.url)}">${hex(value)} · HTTP ${html(http)}${duration} · row ${link.row} ↗</a>`;
+        const side = locked === undefined ? "" : ` · ${locked ? "locked" : "unlocked"} entry`;
+        return `<a href="${source(link.url)}">${hex(value)}${side} · HTTP ${html(http)}${duration} · row ${link.row} ↗</a>`;
     };
-    const items = pairs.map(({ role, observations }) =>
-        `<li><strong>${html(roles[role])}</strong>${observations.map(observation).join("")}</li>`);
+    const items = pairs.map(({ role, control, observations }) =>
+        `<li><strong>${html(roles[role])}</strong>${control === "cutoff" ? " · lock cutoff comparison, same settings" : ""}${observations.map(observation).join("")}</li>`);
     return `<details class="pair"><summary>${name}</summary><ul>${items.join("")}</ul></details>`;
 }
 function rules({ requirement, planDenial, limits, comparison, creation }) {
