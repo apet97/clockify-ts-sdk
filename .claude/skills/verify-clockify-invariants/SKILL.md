@@ -1,22 +1,35 @@
 ---
 name: verify-clockify-invariants
-description: Check bounded TLA+ safety properties when changing Clockify SDK request retries, redirects, aborts or composition, the CLI batch command, or MCP key admission, read-only deployments, guarded writes, recovery or HTTP drain.
+description: Check bounded TLA+ properties for Clockify SDK request retries, write outcomes, marker readback, page integrity, cancellation, bulk streams, rollback, CLI batch workers and MCP admission, confirmation, recovery or drain.
 ---
 
 # Verify Clockify invariants
 
-TLC explores interleavings of SDK dispatch, cancellation, garbage collection, retry and rollback, the workers of a CLI batch, MCP key verification and preview consumption, and HTTP shutdown. The properties constrain duplicate or misdirected writes, lost cancellations and request bodies, misleading recovery, unauthorized token use and premature teardown within the [bounds and assumptions](references/bounds.md).
+Use this skill when you change the generated request emitter, transport, error classification, write helpers, iterator, stream, composition, batch command or MCP request handlers. Check the [coverage record](references/coverage.md) and the [bounds and assumptions](references/bounds.md) before you change a model.
 
-Sync commit: `fd28986ba6ee10bbaaf01697ba9f1a42eab6b73f`
+Sync commit: `494b4d7dcc39e708917342c0fe0a1016d0cfbfcd`
 
-Use this skill for changes to those behaviours, including the generated request emitter, fetch boundary, batch command, tool authorization, guarded-tool helpers, confirmation stores and HTTP handlers. From the repository root, `node formal/verify.mjs --coverage` prints the authoritative file/function → model/action table. Read the [coverage record](references/coverage.md) for the current correspondence and the conditions for adding a guarded tool.
+## Run the checks
+
+Start at the SDK repository root. Use Java 11 or later, the pinned TLC v1.7.4 jar and the generated request runtime for this checkout. The runner checks the local jar at `~/.cache/tla2tools/v1.7.4/tla2tools.jar` or the path in `TLA2TOOLS_JAR`. The checks need no Clockify account or network access.
 
 ```sh
+node formal/verify.mjs --coverage
+CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node --test formal/sync.test.mjs
 CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node formal/verify.mjs
 CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node formal/verify.mjs --mutants
+CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node formal/verify.mjs --deep
 ```
 
-- **PASS** means the configured invariants held throughout that finite search. Use the [property catalogue](references/properties.md) to interpret the promise and the [exclusions](references/exclusions.md) to delimit it.
-- **Counterexample** means TLC reached a state that violates the named invariant. Replay the action sequence against the current source. A feasible, independently reproduced trace is a product finding. Correct an impossible model step or unsupported assumption at its source. Follow the [drift walkthrough](references/triage.md).
-- **CAUGHT** means the broken variant violated its designated invariant. A surviving mutant makes the suite red. Inspect the guard, the invariant and whether the bounds can reach the distinguishing state. Layer controls should pass.
-- **DRIFT** means the pin, a covered source or an anchor disagrees. Even a complete model search then needs source review. Advance both pins together to the reviewed source revision only after reconciling every changed row, running both suites and accounting for every outcome. Rerun with the matching pins and require a clean correspondence check. Keep accepted findings and historical controls in the [findings record](references/findings.md).
+The coverage command lists each source, symbol, model and operator. Run `--list` for all run IDs. Use `--only ID --trace` to investigate one run.
+
+## Interpret the results
+
+- **PASS** means TLC completed the configured search. Read the [properties](references/properties.md) and [exclusions](references/exclusions.md) for its scope.
+- **CAUGHT** means the selected fault violated its designated invariant. Layer controls must pass. A different violation, a surviving fault or a TLC failure needs review. State counts for counterexamples can vary with worker scheduling.
+- **DRIFT** means a pin, a source file, an exact ordered code fragment, a coverage name or the generated runtime disagrees with the reviewed version. Review the full file, including code between anchors.
+- **UNEXPECTED** requires investigation. Use the [triage steps](references/triage.md) to distinguish a product defect from a model error.
+
+For write changes, check that only a fresh, verified Clockify refusal can authorize a later physical write. Check both retry layers, the batch worker and the bounded marker search. For page changes, check rejection before yield, the fingerprint window, caller truncation and the safety limit.
+
+Advance both pins together only after source review. Rerun the checks with matching pins and account for every result in the [findings record](references/findings.md).

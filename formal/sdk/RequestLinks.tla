@@ -6,18 +6,17 @@ CONSTANT Broken
 VARIABLES
     entry,
     composed,
-    timed,
     retrier,
     node22,
     hookClone,
     phase, attempt,
     alive,
     intact,
-    released,
+    uploads,
     userAborted, abortedAt, reached, replayFailed
 
-env  == <<entry, composed, timed, retrier, node22, hookClone>>
-vars == <<entry, composed, timed, retrier, node22, hookClone, phase, attempt, alive, intact, released,
+env  == <<entry, composed, retrier, node22, hookClone>>
+vars == <<env, phase, attempt, alive, intact, uploads,
           userAborted, abortedAt, reached, replayFailed>>
 
 Has(fact) == fact \notin Broken
@@ -31,17 +30,20 @@ FromRequest == entry \in {"fetchRequest", "retarget", "composedRequest"}
 Layers      == When(HasG, {"G"}) \cup When(policy, {"C"})
 
 Template(l) == IF l = "C" THEN "Ct" ELSE IF entry \in {"fetch", "fetchRequest"} THEN "P" ELSE "T"
-Copy(l)     == IF l = "C" THEN "Cc" ELSE "Gc"
-Eager(l)    == IF l = "C" THEN "Ce" ELSE "Ge"
+Copy(l)     == CASE l = "C" -> "Cc"
+                 [] retrier = "G" /\ Has("core preflights") -> "Gp"
+                 [] OTHER -> "Gc"
 Sent(l)     == IF l = "C" THEN "Cs" ELSE "S"
+Templates   == {Template(l) : l \in Layers}
+Attempts    == {Sent(l) : l \in Layers}
 
 Chain ==
     When(FromRequest, {"In"}) \cup When(Passthrough, {"P"})
       \cup UNION {{Template(l), Sent(l)} : l \in Layers}
 
 Kept ==
-    When(HasG /\ Has(IF timed THEN "timed keeps template" ELSE "core keeps template"), {Template("G")})
-      \cup When(HasG /\ Has(IF timed THEN "timed keeps sent" ELSE "core keeps sent"), {"S"})
+    When(HasG /\ Has("core keeps template"), {Template("G")})
+      \cup When(HasG /\ Has("core keeps sent"), {"S"})
       \cup When(Passthrough /\ Has("passthrough keeps property request"), {"P"})
       \cup When(HasG /\ FromRequest /\ Has("passthrough keeps input"), {"In"})
       \cup When(policy /\ Has("composed keeps template"), {"Ct"})
@@ -49,120 +51,136 @@ Kept ==
       \cup When(policy /\ Has("composed keeps input"), When(HasG, {"S"}) \cup When(~HasG /\ FromRequest, {"In"}))
       \cup When(composed = "single" /\ Has("composed single keeps input"), When(HasG, {"S"}) \cup When(~HasG /\ FromRequest, {"In"}))
 
-Clones(l) ==
-    When(Has(IF l = "C" THEN "composed keeps copy" ELSE "core keeps copy"), {Copy(l)})
-      \cup When(l = retrier /\ Has(IF l = "C" THEN "composed keeps eager" ELSE "core keeps eager"), {Eager(l)})
-
 Calling == {"hook", "inflight", "reading", "releasing", "backoff"}
 
+\* Both loops use runAttempts. Its finally keeps latestClone live until
+\* the loop exits. The composed preflight also crosses beforeRequest.
+Active == CASE phase \in {"hook", "inflight"} -> Layers
+            [] phase \in {"releasing", "backoff"} /\ retrier = "C" -> Layers
+            [] phase \in Calling -> {"G"}
+            [] OTHER -> {}
+
+Clones(l) ==
+    IF l = "C" /\ phase = "hook" THEN When(Has("composed keeps preflight"), {"Cc"})
+    ELSE When(Has(IF l = "C" THEN "composed keeps copy" ELSE "core keeps copy"), {Copy(l)})
+
 Roots ==
-    CASE phase = "inflight" -> {Template(l) : l \in Layers} \cup Kept
+    CASE phase = "inflight" -> Templates \cup Attempts \cup Kept
       [] phase = "hook" \/ (phase \in {"releasing", "backoff"} /\ retrier = "C") ->
-            {Template(l) : l \in Layers} \cup (Kept \ {"Cs"})
+            Templates \cup When(HasG, {"S"}) \cup (Kept \ {"Cs"})
       [] phase \in {"releasing", "backoff"} -> {Template("G")} \cup (Kept \ {"S", "Ct", "Cs"})
-      [] phase = "reading" -> {Template("G")} \cup Kept
+      [] phase = "reading" -> {Template("G"), "S"} \cup Kept
       [] phase \in {"body", "dropped"}       -> Kept
       [] OTHER                               -> When(~Has("map is weak"), Kept)
 
-Reachable == Roots \cup UNION {Clones(l) : l \in {k \in Layers : Template(k) \in Roots}}
+Reachable == Roots \cup UNION {Clones(l) : l \in Active}
+
+Preflight == When(retrier = "C", {"Cc"})
+FirstUploads == Templates \cup When(HasG, {"S"}) \cup Preflight
+FreeTemplates == {Template(l) : l \in {k \in Layers :
+    Has(IF k = "C" THEN "composed releases replay" ELSE "core releases replay")}}
+FreePending == {Sent(l) : l \in {k \in Layers :
+    Has(IF k = "C" THEN "composed releases pending" ELSE "core releases pending")}}
 
 Init ==
     /\ entry \in {"typed", "void", "fetch", "fetchRequest", "retarget", "composed", "composedRequest"}
     /\ composed \in {"single", "retry"} \cup When(HasG, {"absent"})
-    /\ timed \in {FALSE} \cup When(HasG, {TRUE})
     /\ retrier \in When(HasG, {"G"}) \cup When(policy, {"C"}) \cup When(Layers = {}, {"none"})
     /\ node22 \in BOOLEAN /\ hookClone \in BOOLEAN
-    /\ phase = "start" /\ attempt = 1 /\ alive = {} /\ intact = {"G", "C"} /\ released = {}
+    /\ phase = "start" /\ attempt = 1 /\ alive = {} /\ intact = {"G", "C"} /\ uploads = {}
     /\ userAborted = FALSE /\ abortedAt = "none" /\ reached = FALSE /\ replayFailed = FALSE
 
 Start ==
     /\ phase = "start"
     /\ alive' = When(FromRequest, {"In"}) \cup When(Passthrough, {"P"})
-                  \cup When(HasG, {Template("G"), "Gc", "S"}) \cup When(policy, {"Ct"})
-                  \cup {Eager(l) : l \in Layers \cap {retrier}}
+                  \cup When(HasG, {Template("G"), Copy("G"), "S"}) \cup When(policy, {"Ct"})
+                  \cup Preflight
+    /\ uploads' = FirstUploads
     /\ phase' = IF policy THEN "hook" ELSE "inflight"
-    /\ UNCHANGED <<env, attempt, intact, released, userAborted, abortedAt, reached, replayFailed>>
+    /\ UNCHANGED <<env, attempt, intact, userAborted, abortedAt, reached, replayFailed>>
 
 Dispatch(l) ==
     IF l \in intact
       THEN /\ phase' = IF l = "G" /\ policy THEN "hook" ELSE "inflight"
-           /\ alive' = (IF l = "G" THEN alive \ {"Ct", "Ce", "Cc", "Cs"} ELSE alive)
+           /\ alive' = (IF l = "G" THEN alive \ {"Ct", "Cc", "Cs"} ELSE alive)
                          \cup {Copy(l), Sent(l)} \cup When(l = "G" /\ policy, {"Ct"})
            /\ intact' = IF l = "G" THEN intact \cup {"C"} ELSE intact
-           /\ released' = IF l = "G" THEN {} ELSE released
+           /\ uploads' = IF l = "G" THEN FirstUploads ELSE (uploads \ {"Cc"}) \cup {"Cs"}
            /\ UNCHANGED replayFailed
-      ELSE phase' = "closed" /\ replayFailed' = TRUE /\ UNCHANGED <<alive, intact, released>>
+      ELSE phase' = "closed" /\ replayFailed' = TRUE /\ UNCHANGED <<alive, intact, uploads>>
 
 HookDone ==
     /\ phase = "hook" /\ ~userAborted
     /\ Dispatch("C")
     /\ UNCHANGED <<env, attempt, userAborted, abortedAt, reached>>
 
-Frees(l) == IF l = "C" THEN Has("composed releases replay") ELSE Has("core releases replay")
-
 RespondRetryable ==
     /\ phase = "inflight" /\ ~userAborted /\ retrier # "none" /\ attempt = 1
     /\ phase' = IF Has("cancel is not awaited") THEN "backoff" ELSE "releasing"
-    /\ released' = IF retrier = "G" THEN {l \in Layers \ {"G"} : Frees(l)} ELSE released
+    /\ uploads' = IF retrier = "G"
+                    THEN uploads \ ({"Cs"} \cup (FreeTemplates \cap {"Ct"}) \cup (FreePending \cap {"S"}))
+                    ELSE uploads \ (FreePending \cap {"Cs"})
     /\ UNCHANGED <<env, attempt, alive, intact, userAborted, abortedAt, reached, replayFailed>>
 
 CancelSettles ==
     /\ phase = "releasing" /\ ~hookClone
     /\ phase' = "backoff"
-    /\ UNCHANGED <<env, attempt, alive, intact, released, userAborted, abortedAt, reached, replayFailed>>
+    /\ UNCHANGED <<env, attempt, alive, intact, uploads, userAborted, abortedAt, reached, replayFailed>>
 
 BackoffDone ==
     /\ phase = "backoff" /\ ~userAborted
     /\ attempt' = 2
-    /\ IF retrier = "C" THEN phase' = "hook" /\ UNCHANGED <<alive, intact, released, replayFailed>> ELSE Dispatch("G")
+    /\ IF retrier = "C"
+       THEN /\ phase' = "hook" /\ alive' = (alive \ {"Cs"}) \cup Preflight
+            /\ uploads' = uploads \cup Preflight /\ UNCHANGED <<intact, replayFailed>>
+       ELSE Dispatch("G")
     /\ UNCHANGED <<env, userAborted, abortedAt, reached>>
 
 RespondFinal ==
     /\ phase = "inflight" /\ ~userAborted
-    /\ released' = {l \in Layers : Frees(l) /\ ~(Typed /\ l = "G")}
+    /\ uploads' = uploads \ (Attempts \cup (FreeTemplates \ When(Typed, {Template("G")})))
     /\ phase' = IF Typed THEN "reading" ELSE "body"
     /\ UNCHANGED <<env, attempt, alive, intact, userAborted, abortedAt, reached, replayFailed>>
 
 ReadDone ==
     /\ phase = "reading" /\ ~userAborted
     /\ entry = "void" /\ ~Has("void cancel is not awaited") => ~hookClone
-    /\ released' = {l \in Layers : Frees(l)}
+    /\ uploads' = uploads \ FreeTemplates
     /\ phase' = "closed"
     /\ UNCHANGED <<env, attempt, alive, intact, userAborted, abortedAt, reached, replayFailed>>
 
 CallRejects ==
     /\ phase \in Calling /\ userAborted
     /\ phase' = "closed"
-    /\ UNCHANGED <<env, attempt, alive, intact, released, userAborted, abortedAt, reached, replayFailed>>
+    /\ uploads' = uploads \ (FreeTemplates \cup FreePending \cup When(Has("composed releases preflight"), {"Cc"}))
+    /\ UNCHANGED <<env, attempt, alive, intact, userAborted, abortedAt, reached, replayFailed>>
 
 ReadEnds ==
     /\ phase = "body"
     /\ phase' = "closed"
-    /\ UNCHANGED <<env, attempt, alive, intact, released, userAborted, abortedAt, reached, replayFailed>>
+    /\ UNCHANGED <<env, attempt, alive, intact, uploads, userAborted, abortedAt, reached, replayFailed>>
 
 DropResponse ==
     /\ phase = "body"
     /\ phase' = "dropped"
-    /\ UNCHANGED <<env, attempt, alive, intact, released, userAborted, abortedAt, reached, replayFailed>>
+    /\ UNCHANGED <<env, attempt, alive, intact, uploads, userAborted, abortedAt, reached, replayFailed>>
 
 ResponseCollected ==
     /\ phase = "dropped" /\ Has("map does not hold the response")
     /\ phase' = "closed"
-    /\ UNCHANGED <<env, attempt, alive, intact, released, userAborted, abortedAt, reached, replayFailed>>
+    /\ UNCHANGED <<env, attempt, alive, intact, uploads, userAborted, abortedAt, reached, replayFailed>>
 
 Abort ==
     /\ phase \in Calling \cup {"body"} /\ ~userAborted
     /\ userAborted' = TRUE /\ abortedAt' = phase
     /\ reached' = (Chain \subseteq alive)
-    /\ UNCHANGED <<env, phase, attempt, alive, intact, released, replayFailed>>
-
-Latest(l) == IF l = "C" /\ phase = "hook" /\ attempt = 1 THEN "Ce" ELSE Copy(l)
+    /\ UNCHANGED <<env, phase, attempt, alive, intact, uploads, replayFailed>>
 
 Collect(o) ==
     /\ o \in alive \ Reachable
     /\ alive' = alive \ {o}
-    /\ intact' = IF node22 THEN {l \in intact : l \notin Layers \/ Latest(l) # o} ELSE intact
-    /\ UNCHANGED <<env, phase, attempt, released, userAborted, abortedAt, reached, replayFailed>>
+    /\ intact' = IF node22 THEN {l \in intact : l \notin Layers \/ Copy(l) # o} ELSE intact
+    /\ UNCHANGED <<env, phase, attempt, uploads, userAborted, abortedAt, reached, replayFailed>>
 
 Step ==
     \/ Start \/ HookDone \/ RespondRetryable \/ CancelSettles \/ BackoffDone \/ RespondFinal
@@ -177,8 +195,8 @@ Spec == Init /\ [][Next]_vars
 TypeOK ==
     /\ phase \in {"start", "body", "dropped", "closed"} \cup Calling
     /\ attempt \in 1..2
-    /\ alive \subseteq {"In", "P", "T", "Ge", "Gc", "S", "Ct", "Ce", "Cc", "Cs"}
-    /\ intact \subseteq {"G", "C"} /\ released \subseteq {"G", "C"}
+    /\ alive \subseteq {"In", "P", "T", "Gp", "Gc", "S", "Ct", "Cc", "Cs"}
+    /\ intact \subseteq {"G", "C"} /\ uploads \subseteq Templates \cup Attempts \cup Preflight
     /\ userAborted \in BOOLEAN /\ reached \in BOOLEAN /\ replayFailed \in BOOLEAN
 
 AbortReachesTransport == abortedAt \in {"inflight", "reading", "body"} => reached
@@ -187,12 +205,11 @@ RetriedBodySurvives == ~replayFailed
 
 NeverWaitsOnCaller == phase \notin {"body", "closed"} => ENABLED Step
 
-Unread(l) == When(l = retrier, {Eager(l)})
-
-Buffered ==
-    UNION {{Template(l)} \cup Unread(l) : l \in Layers \ released}
-      \cup UNION {Unread(l) : l \in {k \in released : ~Has(IF k = "C" THEN "composed releases clones" ELSE "core releases clones")}}
-UploadIsFreed == phase \in {"body", "dropped"} => Buffered \cap Reachable = {}
+UploadIsFreed ==
+    /\ phase \in {"body", "dropped", "closed"} => uploads = {}
+    /\ phase = "backoff" =>
+         /\ Sent(retrier) \notin uploads
+         /\ retrier = "G" => "Ct" \notin uploads
 
 NothingOutlivesTheBody == phase = "closed" => Reachable = {}
 =============================================================================

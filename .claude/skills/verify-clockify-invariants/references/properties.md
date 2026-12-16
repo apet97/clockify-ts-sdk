@@ -4,21 +4,51 @@
 
 | Property | Bounded promise |
 | --- | --- |
-| P1 · `NoUnsafeRedispatch` | POST and PATCH dispatch at most once. PUT and DELETE require a mutation retry opt-in to dispatch again. An Idempotency-Key adds no permission to retry. |
-| P1b · `RetryBudget` | Nested loops send at most (1 + generated retry budget) × (1 + composed retry budget) requests. |
+| P1 · `NoUnsafeRedispatch` | A write has permission for one initial dispatch. Only an opted-in PUT or DELETE can be sent again. Every extra send must consume a distinct verified refusal from the immediately preceding physical dispatch. An idempotency key grants no permission. |
+| P1b · `RetryBudget` | Dispatches are bounded by (1 + generated budget) × (1 + composed budget). |
+| `RefusalInspection` | The SDK recognizes exactly the complete Clockify 429 samples within the inclusive 64 KiB limit. The expected wire evidence is separate from the inspection logic. |
+| `GeneratedRespectsPolicy`, `ComposedRespectsPolicy` | For writes the retrying layer must have its own method permission, a verified refusal and remaining attempts. The composed layer must also enable status 429. |
+| `AtMostOneApplication` | A logical write applies at most once, including when both loops can retry. |
+| `UncertainStopsWrites` | The dispatch count stays at its value when the first uncertain write result occurs. This includes all marker searches and their results. |
+| `ReadbackBound` | At most two marker searches start. |
+| `ReadbackOrder` | Only an uncertain typed write reaches readback. The second search requires a first absence. A terminal absence requires both searches. A found or unreadable result ends the search. |
 | P2 · `AuthStaysOnTrustedOrigin` | Auth headers stay on an allowed Clockify, loopback or explicitly trusted origin, including when the server redirects. |
-| P3 · `NoDispatchAfterAbort` | A caller abort or attempt timeout prevents further sends for that attempt, including an abandoned composed loop. |
-| P3b · `AbortCancelsPassthroughBody` | A pending passthrough body read still follows caller cancellation after headers and timer cleanup, subject to A8. It decides which signal the body follows; L1 decides whether that signal can still reach it. |
-| P3c · `AbandonedResponseIsReleased` | A Response that arrives after its attempt was abandoned, by a caller abort or a timeout, has its body cancelled in whichever loop stopped waiting. A transport that never answers is permitted. |
-| P4 · `ReplayIsComplete` | A replayable body has a fresh template for each dispatch. A disturbed body fails before a partial replay. |
-| P5 · `WriteOutcomeSound` | A write applied on any attempt cannot classify as definitely failed on the raw, promoted or mapped add-on error. This prevents a misleading invitation to repeat it. It covers a 2xx whose body was cut off, a connection that was never made and a timeout whose attempt the transport held unsent (a request pacer's queue); the last two are definitely failed only when no earlier attempt of the write was ambiguous. |
-| P5b · `ErrorBodyKeepsStatus` | Failure to read the final HTTP error body retains its 4xx/5xx class while the attempt signal is live. |
-| P5c · `StrictDecodeKeepsStatus` | With strict decoding, a 2xx body that is malformed or mislabelled rejects with its HTTP context. It is never returned as text. |
-| P5d · `BodyCutKeepsStatus` | In either decoding mode, a 2xx whose body read fails rejects as a connection error that keeps its status. It never surfaces as the bare read failure or as a decode error. |
-| P5e · `BodyCutEndsWrite` | A write whose 2xx arrived and whose body was then cut off is never dispatched again, mutation retry opt-in or not: the answer says it applied. |
-| P6 · `BlockedRedirectIsTerminal` | No later dispatch follows a blocked redirect, even when timeout wins during an async error hook. |
+| P3 · `NoDispatchAfterAbort` | A caller abort or attempt timeout prevents later sends for that attempt, including an abandoned composed loop. |
+| P3b · `AbortCancelsPassthroughBody` | A pending passthrough body read still follows caller cancellation after headers and timer cleanup, subject to A8. L1 checks reachability of the signal. |
+| P3c · `AbandonedResponseIsReleased` | A response that resolves after its caller has abandoned the attempt goes to the discard handler of the layer that stopped waiting. A transport can also fail to answer. |
+| P4 · `ReplayIsComplete` | Each retry has a fresh Request copy. A disturbed body fails before replay. |
+| P5 · `WriteOutcomeSound` | A definite failure implies zero applications and no earlier uncertain outcome. This covers raw, promoted and add-on errors. |
+| `RefusalEvidence` | Verified 429, complete ordinary 4xx, proven connect failure, a pre-dispatch block and a timeout marked `NOT_SENT` are definite. An earlier uncertainty mark overrides these cases. An unverified 429, returned redirect, server error, I/O failure, unmarked timeout, abort, cut, oversize, decode failure or missing ID remains uncertain. |
+| P5b · `ErrorBodyKeepsStatus` | A failed error-body read retains its HTTP class. The cause can be interruption or overflow. |
+| P5c · `StrictDecodeKeepsStatus` | Invalid JSON in a strict successful response rejects with its 2xx context. |
+| P5d · `BodyCutKeepsStatus` | A failed 2xx read retains its status and the distinction between a failed read and invalid JSON. |
+| P5e · `BodyCutEndsWrite` | Losing a 2xx answer in a hook or while reading the body ends all write sends. |
+| `AnsweredTimeoutKeepsStatus` | A timeout after a write was answered 2xx keeps that status. |
+| P6 · `BlockedRedirectIsTerminal` | No later dispatch follows a blocked redirect, even when a timeout wins during an async error hook. |
 
-`TypeOK` checks model types and has no product mutant.
+`TypeOK` checks model types. The [bounds](bounds.md) define the input classes.
+
+## Page walks
+
+| Property | Bounded promise |
+| --- | --- |
+| `AcceptedPagesConsecutive` | The yielded sequence starts at the selected page and advances by one. |
+| `SkippedNeverYielded` | A wrong or malformed supplied page number, or an empty page with more to come, fails before yield. |
+| `RepeatedNeverAccepted` | No fingerprint repeats within the last bounded set of identified pages. Anonymous pages leave that set intact. |
+| `FirstSeenAccurate` | A repeat fails before yield and reports the page that supplied the retained fingerprint. |
+| `SeenBounded`, `SeenIsFIFO` | The map never exceeds its cap. Its keys and first-seen page numbers equal the last retained identified entries reconstructed independently from the accepted sequence. |
+| `SafeLimitNeverNotifiesTruncated` | A safety walk never calls `onTruncated`. |
+| `RequestsWithinLimit` | The number of requests cannot exceed the selected limit. Every checked page uses the next requested number. |
+| `EndIsTruthful` | A complete walk has reached the last page. Only an exhausted caller limit with more pages gives a truncation notice. Exhausting the safety limit gives an incomplete result. An integrity failure cannot become successful. |
+
+## Bounded bulk stream
+
+| Property | Bounded promise |
+| --- | --- |
+| `Permits`, `Backpressure` | Running items stay within concurrency. Running items plus buffered outcomes also stay within that limit. |
+| `NoLateStart`, `InFlightSeesAbort` | A halt prevents further starts. Abort and early consumer exit reach the running items. |
+| `EveryStartedYielded`, `ReturnWaits` | Normal exhaustion delivers all started outcomes. An early return waits for started work to settle. |
+| `Terminates`, `EveryCallSettles` | Under A18, the stream ends or the consumer leaves, and eventually no calls remain in flight. |
 
 ## Request links
 
@@ -27,9 +57,9 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | Property | Bounded promise |
 | --- | --- |
 | L1 · `AbortReachesTransport` | A caller abort during a request, an SDK body read or the caller's body read reaches the transport. |
-| L2 · `RetriedBodySurvives` | A collection between attempts never destroys the body a retry replays. |
+| L2 · `RetriedBodySurvives` | A collection during a hook, request or backoff cannot destroy the body a retry replays. |
 | L3 · `NeverWaitsOnCaller` | Until the caller holds the body, the call can proceed without the caller doing more. It never waits for a clone a hook kept, and a response dropped unread can be collected. |
-| L4 · `UploadIsFreed` | While the caller holds the response, no buffered copy of the upload is reachable. |
+| L4 · `UploadIsFreed` | A discarded attempt releases its pending upload before backoff. The loop releases its retained upload branches on return or rejection. |
 | L5 · `NothingOutlivesTheBody` | Once the body is gone, nothing kept for it is reachable. |
 
 ## Work-package composition
@@ -47,12 +77,13 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | --- | --- |
 | `InvalidBatchSendsNothing` | One bad row means that no row is sent. |
 | `AppliedAtMostOnce` | The write of a row applies at most once. |
-| `ResentOnlyAfter429` | The command sends a row again only after a 429, and no more often than the waits allow. |
+| `ResentOnlyAfter429` | A write can wait for a resend only after a verified Clockify 429. A read can wait after either 429 class. The stop signal and wait budget apply to both. |
 | `StopIsFinal` | After an interrupt, a result that could not be written, an unknown outcome, a 429 that was not waited out or, with `--on-error stop`, any outcome but `ok`, no row starts and no waiting row is sent again. |
+| `UnknownStopsBatch` | The worker sets the stop signal when it reports an unknown write, including a proxy 429. This also holds for the last row. |
 | `SkippedWasNotSent` | A row reported as `skipped` was never sent. |
-| `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it did not, and that no answer to it was lost or given up. |
+| `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it did not. A lost, abandoned or proxy-429 write must be `unknown`. |
 | `EveryRowReportedOnce` | When the command ends, every row of a valid batch has exactly one result. |
-| `QuitEnds` | After the second interrupt some worker can always go on until the batch has ended, whether or not anyone reads the output. |
+| `QuitEnds` | After the second interrupt, every unfinished state allows a worker to advance, even when nobody reads the output. |
 
 ## PostgreSQL confirmation
 

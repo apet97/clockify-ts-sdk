@@ -2,9 +2,10 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Rows, Workers, MaxWaits,
-          ResendUnknown, ResendRefused, KeepGoingOnUnknown, KeepGoingOnLimit,
+          ResendUnknown, ResendProxy429, ResendRefused, KeepGoingOnUnknown, KeepGoingOnLimit,
           IgnoreStop, WakeIgnoresStop, SkipSends, HideRefused, UnboundedWaits,
-          SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, KeepGoingOnOutput, WaitForReader, GivenUp
+          SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, ProxyIsRejected,
+          KeepGoingOnOutput, WaitForReader, GivenUp
 
 R == 1..Rows
 VARIABLES mode, valid, kind, next, stopped, signals, out, phase, row, waits, sends, applied, maybe, outcome,
@@ -48,29 +49,34 @@ Advance(w) ==
 Answer(w, answer, hit) ==
     LET r == row[w]
         isWrite == kind[r] = "write"
-        commits == isWrite /\ (answer = "ok" \/ (answer = "lost" /\ hit))
-        limited == answer \in {"limited", "busy"}
-        wait == answer = "limited" /\ ~stopped /\ (UnboundedWaits \/ waits[w] < MaxWaits)
-        resend == wait \/ (ResendUnknown /\ answer = "lost") \/ (ResendRefused /\ answer = "refused")
+        uncertain == isWrite /\ answer \in {"lost", "proxy429"}
+        commits == isWrite /\ (answer = "ok" \/ (uncertain /\ hit))
+        retryable == answer = "clockify429" \/ (answer = "proxy429" /\ (~isWrite \/ ResendProxy429))
+        rateStop == retryable \/ answer = "busy"
+        wait == retryable /\ ~stopped /\ (UnboundedWaits \/ waits[w] < MaxWaits)
+        resend == wait \/ (ResendUnknown /\ isWrite /\ answer = "lost") \/ (ResendRefused /\ answer = "refused")
         final == CASE answer = "ok" -> "ok"
-                   [] answer = "lost" /\ isWrite /\ ~LostIsRejected -> "unknown"
+                   [] uncertain -> IF (answer = "lost" /\ LostIsRejected) \/ (answer = "proxy429" /\ ProxyIsRejected)
+                                   THEN "rejected" ELSE "unknown"
                    [] isWrite -> "rejected"
                    [] OTHER -> "failed"
         stops == \/ (final = "unknown" /\ ~KeepGoingOnUnknown)
-                 \/ (limited /\ ~KeepGoingOnLimit)
+                 \/ (rateStop /\ ~KeepGoingOnLimit)
                  \/ (mode = "stop" /\ final # "ok")
     IN
-    /\ phase[w] = "flight" /\ (answer # "lost" => ~hit)
+    /\ phase[w] = "flight" /\ (hit => uncertain)
     /\ applied' = IF commits THEN [applied EXCEPT ![r] = @ + 1] ELSE applied
-    /\ maybe' = [maybe EXCEPT ![r] = @ \/ (isWrite /\ answer = "lost")]
+    /\ maybe' = [maybe EXCEPT ![r] = @ \/ uncertain]
     /\ IF resend
        THEN /\ phase' = [phase EXCEPT ![w] = "waiting"] /\ waits' = [waits EXCEPT ![w] = @ + 1]
-            /\ badResend' = (badResend \/ answer # "limited" \/ waits[w] >= MaxWaits)
+            /\ badResend' = (badResend \/ stopped \/ waits[w] >= MaxWaits
+                               \/ answer \notin {"clockify429", "proxy429"}
+                               \/ (isWrite /\ answer # "clockify429"))
             /\ UNCHANGED <<outcome, wrong, stopped, halted>>
        ELSE /\ phase' = [phase EXCEPT ![w] = "writing"]
             /\ IF HideRefused /\ final = "rejected" THEN UNCHANGED <<outcome, wrong>> ELSE Report(r, final)
             /\ stopped' = (stopped \/ stops)
-            /\ halted' = (halted \/ final = "unknown" \/ limited \/ (mode = "stop" /\ final # "ok"))
+            /\ halted' = (halted \/ final = "unknown" \/ rateStop \/ (mode = "stop" /\ final # "ok"))
             /\ UNCHANGED <<waits, badResend>>
     /\ UNCHANGED <<mode, valid, kind, next, signals, out, row, sends, lateStart>>
 
@@ -124,19 +130,22 @@ Step(w) == Take(w) \/ Advance(w) \/ Wake(w) \/ GiveUp(w) \/ Write(w) \/ Finish(w
 
 Next ==
     \/ \E w \in Workers : Step(w)
-    \/ \E w \in Workers, a \in {"ok", "refused", "limited", "busy", "lost"}, hit \in BOOLEAN : Answer(w, a, hit)
+    \/ \E w \in Workers, a \in {"ok", "refused", "clockify429", "proxy429", "busy", "lost"},
+          hit \in BOOLEAN : Answer(w, a, hit)
     \/ Interrupt \/ LoseOutput
     \/ (Ended /\ UNCHANGED vars)
 Spec == Init /\ [][Next]_vars
 
 InvalidBatchSendsNothing == ~valid => \A r \in R : sends[r] = 0
 AppliedAtMostOnce == \A r \in R : applied[r] <= 1
-ResentOnlyAfter429 == ~badResend
+ResentOnlyAfter429 == ~badResend /\ \A r \in R : sends[r] <= 1 + MaxWaits
 StopIsFinal == ~lateStart
+UnknownStopsBatch == (\E r \in R : outcome[r] = "unknown") => stopped
 SkippedWasNotSent == \A r \in R : outcome[r] = "skipped" => sends[r] = 0
 OutcomeIsTruthful == \A r \in R : kind[r] = "write" =>
     /\ outcome[r] = "ok" => applied[r] = 1
     /\ outcome[r] = "rejected" => applied[r] = 0 /\ ~maybe[r]
+    /\ maybe[r] => outcome[r] = "unknown"
 QuitEnds == signals = 2 /\ ~Ended => \E w \in Workers : ENABLED Step(w)
 EveryRowReportedOnce == ~wrong /\ ((valid /\ Ended) => \A r \in R : outcome[r] # "none")
 =============================================================================
