@@ -9,15 +9,13 @@ rmSync(folder, { recursive: true, force: true });
 mkdirSync(folder);
 const sibling = /((?:from|import)\s+["']\.\/[\w-]+)\.mjs(["'])/g;
 
-// Use the SDK's matcher verbatim. Bundle redacted HTTP outcomes, default
-// visibility and timing controls, route templates and source digests.
-async function emulator() {
+async function bundle(module) {
     const directory = fileURLToPath(new URL("./", import.meta.url));
-    const { data } = loadEmulatorModel();
     const result = await build({
-        absWorkingDir: directory, entryPoints: ["emulator.mjs"], platform: "node", target: "node22",
+        absWorkingDir: directory, entryPoints: [module + ".mjs"], platform: "node", target: "node22",
         bundle: true, format: "esm", write: false, charset: "utf8",
-        external: ["./scenarios.mjs", "./entry-shapes.mjs", "./fixtures.mjs"],
+        external: module === "index" ? ["./emulator.mjs", "./mock-clockify-server.mjs", "./scenarios.mjs", "./cassettes.mjs"] :
+            ["./scenarios.mjs", "./entry-shapes.mjs", "./fixtures.mjs"],
         plugins: [{
             name: "standalone-emulator",
             setup(builder) {
@@ -27,25 +25,33 @@ async function emulator() {
                         import { canPerform } from "../wrapper/capabilities.ts";
                         import { CAPABILITY_SOURCES as files, CAPABILITY_PROFILES as workspaceProfiles } from "../wrapper/internal/capability-data.ts";
                         export function loadEmulatorModel() {
-                            return { canPerform, files, workspaceProfiles, data: ${JSON.stringify(data)} };
+                            return { canPerform, files, workspaceProfiles, data: ${JSON.stringify(loadEmulatorModel().data)} };
                         }
                     `,
                 }));
+                builder.onLoad({ filter: /addon-scopes\.json$/ }, ({ path }) => {
+                    const { operations } = JSON.parse(readFileSync(path, "utf8"));
+                    return { loader: "json", contents: JSON.stringify({
+                        operations: operations.map(({ operation, addonScope: { status, scope } }) =>
+                            ({ operation, addonScope: { status, scope } })),
+                    }) };
+                });
             },
         }],
     });
     return result.outputFiles[0].text;
 }
 
+const read = file => readFileSync(new URL(file, import.meta.url), "utf8");
 for (const module of ["fixtures", "entry-shapes", "index", "mock-clockify-server", "scenarios", "cassettes", "emulator"]) {
-    const source = module === "emulator" ? await emulator() : readFileSync(new URL(module + ".mjs", import.meta.url), "utf8");
+    const source = module === "emulator" || module === "index" ? await bundle(module) : read(module + ".mjs");
     writeFileSync(folder + module + ".mjs", source);
     const { code } = transformSync(source.replace(sibling, "$1.cjs$2"), {
         target: "node22", format: "cjs", platform: "node", charset: "utf8",
     });
     writeFileSync(folder + module + ".cjs", code);
     if (module === "fixtures" || module === "entry-shapes") continue;
-    const types = readFileSync(new URL(module + ".d.mts", import.meta.url), "utf8");
+    const types = read(module + ".d.mts").replace('export * from "./addon.mjs";', () => read("addon.d.mts"));
     writeFileSync(folder + module + ".d.mts", types);
     writeFileSync(folder + module + ".d.cts", types.replace(sibling, "$1.cjs$2"));
 }

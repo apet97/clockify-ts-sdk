@@ -1,0 +1,147 @@
+const maxFaults = 100;
+const maxOccurrences = 10_000;
+const maxRetrySeconds = 86_400;
+const maxPage = 2_147_483_647;
+const resources = ["clients", "projects", "tags", "tasks", "timeEntries"];
+const none = { kind: "none" };
+
+export function assertNever(value) {
+    throw new TypeError("Unexpected variant: " + String(value));
+}
+
+function bounded(value, min, max, name) {
+    if (!Number.isSafeInteger(value) || value < min || value > max) {
+        throw new RangeError(`${name} must be an integer from ${min} to ${max}.`);
+    }
+    return value;
+}
+
+function control({ kind, remaining, operation, status, resource, retryAfter, page }) {
+    bounded(remaining, 1, maxOccurrences, "remaining");
+    const count = { kind, remaining };
+    if (operation !== undefined && (typeof operation !== "string" || !operation.trim())) {
+        throw new TypeError("Specify an operation name.");
+    }
+    switch (kind) {
+        case "not-visible":
+            if (!resources.includes(resource)) throw new TypeError("Specify a resource for read lag.");
+            if (status !== undefined && status !== 400 && status !== 404) throw new TypeError("Use 400 or 404 for read lag.");
+            return { ...count, resource, status: status ?? 404, target: { kind: "next" } };
+        case "stale-rates":
+            return { ...count, resource: "projects", target: { kind: "next" } };
+        case "clockify-429":
+            if (retryAfter !== undefined) bounded(retryAfter, 0, maxRetrySeconds, "retryAfter");
+            return { ...count, operation, retryAfter };
+        case "proxy-429":
+        case "disconnect-after-write":
+            return { ...count, operation };
+        case "before-write":
+        case "after-write":
+            return { ...count, operation, status: bounded(status ?? 503, 500, 599, "status") };
+        case "repeat-page":
+        case "skip-page":
+            if (page !== undefined) bounded(page, kind === "repeat-page" ? 2 : 1, maxPage, "page");
+            return { ...count, operation, page };
+        default: return assertNever(kind);
+    }
+}
+
+function matches(fault, action, prepared, page, role) {
+    if (fault.operation && fault.operation !== action) return false;
+    switch (fault.kind) {
+        case "not-visible":
+        case "stale-rates":
+            return (fault.kind !== "stale-rates" || role === "owner") && fault.target.kind === "written" &&
+                action === fault.resource + ".get" && prepared?.id === fault.target.id;
+        case "clockify-429":
+        case "proxy-429": return true;
+        case "before-write":
+        case "after-write":
+        case "disconnect-after-write": return typeof prepared === "function";
+        case "repeat-page":
+        case "skip-page": return fault.page === undefined ? page > 1 : page === fault.page;
+        default: return assertNever(fault.kind);
+    }
+}
+
+/** Consume a control only after the request passes admission and quota checks. */
+export function faultControls(initial = []) {
+    if (!Array.isArray(initial)) throw new TypeError("Supply an array of faults.");
+    const queue = [];
+    let rateWrites = false;
+    function inject(fault) {
+        bounded(queue.length + 1, 1, maxFaults, "Queued faults");
+        queue.push(control(fault));
+        if (fault.kind === "stale-rates") rateWrites = true;
+    }
+    bounded(initial.length, 0, maxFaults, "Initial faults");
+    for (const fault of initial) inject(fault);
+    function take(action, prepared, page, role) {
+        const index = queue.findIndex(fault => matches(fault, action, prepared, page, role));
+        if (index < 0) return none;
+        const fault = queue[index];
+        if (--fault.remaining === 0) queue.splice(index, 1);
+        return fault;
+    }
+    function stored(action, row, previous) {
+        if (!queue.length || !row?.id) return;
+        const resource = action.split(".")[0];
+        const waiting = kind => queue.find(f => f.kind === kind && f.resource === resource && f.target.kind === "next");
+        const lag = waiting("not-visible");
+        if (lag) lag.target = { kind: "written", id: row.id };
+        const rates = previous && waiting("stale-rates");
+        if (rates) rates.target = { kind: "written", id: row.id, previous };
+    }
+    return { inject, take, stored, get rateWrites() { return rateWrites; } };
+}
+
+const rateFields = ["hourlyRate", "costRate"];
+const memberRates = new Map([["projects.updateUserHourlyRate", "hourlyRate"], ["projects.updateUserCostRate", "costRate"]]);
+
+function ratesOf(record) {
+    return { hourlyRate: record.hourlyRate, costRate: record.costRate };
+}
+
+export function staleRates(project, previous) {
+    const rates = new Map(previous.memberships?.map(member => [member.userId, ratesOf(member)]));
+    return { ...project, ...ratesOf(previous),
+        memberships: project.memberships?.map(member => ({ ...member, ...rates.get(member.userId) })) };
+}
+
+function validRate(rate) {
+    return Number.isSafeInteger(rate?.amount) && rate.amount >= 0 &&
+        Object.keys(rate).every(key => key === "amount" || key === "since") &&
+        (rate.since === undefined || (typeof rate.since === "string" && Number.isFinite(Date.parse(rate.since))));
+}
+
+/** Prepare a synthetic owner rate edit. The replica publishes it with the other project writes. */
+export function prepareRate({ action, params }, { body, query }, { role, state, view, workspace }) {
+    const field = memberRates.get(action);
+    if (role !== "owner" || !body || Object.keys(query).length ||
+        (!field && (action !== "projects.update" || !rateFields.some(key => Object.hasOwn(body, key))))) return;
+    const project = state.projects.find(row => row.id === params.projectId);
+    if (project?.archived !== false) return;
+    const updated = { ...project };
+    const currency = workspace.currencies.find(row => row.isDefault)?.code;
+    const rate = ({ amount }) => ({ amount, currency });
+    if (field) {
+        const member = project.memberships?.find(row => row.userId === params.userId && row.membershipStatus === "ACTIVE");
+        if (!member || !validRate(body)) return;
+        updated.memberships = project.memberships.map(row => row === member ? { ...row, [field]: rate(body) } : row);
+    } else {
+        for (const [key, value] of Object.entries(body)) {
+            if (rateFields.includes(key)) {
+                if (!validRate(value)) return;
+                updated[key] = rate(value);
+            } else if (!["name", "isPublic", "billable", "archived"].includes(key) ||
+                value !== project[key === "isPublic" ? "public" : key]) return;
+        }
+    }
+    return {
+        previous: project,
+        commit() {
+            view.write("projects", project.id, updated);
+            return updated;
+        },
+    };
+}

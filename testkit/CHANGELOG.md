@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Use `emulateAddon` from `/addon` to exercise installation, component, webhook and deletion requests with a local signing key. Test scope refusals, delayed reads, rate limits, write failures and page faults without a Clockify account.
+
 ## [0.5.0] — 2026-12-14
 
 - Add `createClockifyEmulator` and the `/emulator` export for isolated HTTP tests through injected fetch or a loopback server. The standalone package bundles the SDK permission matcher with checked HTTP outcomes and evidence references.

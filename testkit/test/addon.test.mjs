@@ -1,0 +1,492 @@
+import assert from "node:assert/strict";
+import { createPublicKey, verify } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { Socket } from "node:net";
+import { json } from "node:stream/consumers";
+import test from "node:test";
+
+import scopeMap from "../../spec/surface/addon-scopes.json" with { type: "json" };
+import { emulateAddon } from "../addon.mjs";
+import { createClockifyEmulator } from "../emulator.mjs";
+
+const key = "example.clock";
+const lifecycle = [
+    { type: "INSTALLED", path: "/install" }, { type: "STATUS_CHANGED", path: "/status" },
+    { type: "SETTINGS_UPDATED", path: "/settings" }, { type: "DELETED", path: "/uninstall" },
+];
+const webhooks = [{ event: "NEW_TAG", path: "/tag" }, { event: "TAG_UPDATED", path: "/tag" }];
+const manifest = { key, baseUrl: "https://example.invalid/addon/", lifecycle, webhooks,
+    components: [{ path: "/viewer?tab=list" }], scopes: ["TAG_READ", "TAG_WRITE", "USER_READ", "WORKSPACE_READ"] };
+const fields = ["addonId", "exp", "iat", "iss", "jti", "sub", "type", "workspaceId"];
+const services = ["backendUrl", "reportsUrl", "ptoUrl", "screenshotsUrl", "locationsUrl"];
+const fromBase64 = input => JSON.parse(Buffer.from(input, "base64url").toString());
+const auth = token => ({ "X-Addon-Token": token });
+const write = (body, method = "POST") => ({ method, body: JSON.stringify(body) });
+const root = local => "/workspaces/" + local.workspaceId;
+const call = (local, path, init = {}) => local.fetch(local.backendUrl + root(local) + path, { headers: auth(local.authToken), ...init });
+
+function capture(options = {}) {
+    const requests = [];
+    const local = emulateAddon({ manifest, handler(request) {
+        requests.push(request);
+        return new Response(null, { status: 202 });
+    }, ...options });
+    return { local, requests };
+}
+
+function claims(local, token) {
+    const [header, body, signature] = token.split(".");
+    assert.deepEqual(fromBase64(header), { alg: "RS256", typ: "JWT" });
+    const signed = payload => verify("RSA-SHA256", Buffer.from(header + "." + payload),
+        local.publicKeyPem, Buffer.from(signature, "base64url"));
+    assert.ok(signed(body));
+    const value = fromBase64(body);
+    const tampered = Buffer.from(JSON.stringify({ ...value, workspaceId: "other" })).toString("base64url");
+    assert.equal(signed(tampered), false);
+    assert.equal(value.sub, key);
+    assert.equal(value.iss, "clockify");
+    assert.equal(value.type, "addon");
+    assert.equal(value.workspaceId, local.workspaceId);
+    assert.equal(value.addonId, local.addonId);
+    assert.ok(value.jti && Number.isSafeInteger(value.iat) && value.exp > value.iat);
+    return value;
+}
+
+function checkCredential(local, token) {
+    const value = claims(local, token);
+    assert.equal(value.user, local.userId);
+    for (const service of services) assert.ok(URL.canParse(value[service]));
+    assert.equal(value.backendUrl, local.backendUrl);
+    assert.equal(value.reportsUrl, local.reportsUrl);
+    assert.equal(value.ptoUrl, local.ptoUrl);
+    return value;
+}
+
+test("each lifecycle signature is RS256, has no service claims and rejects a changed workspace", async () => {
+    const { local, requests } = capture({ workspaceId: "workspace", addonId: "addon" });
+    assert.match(local.publicKeyPem, /^-----BEGIN PUBLIC KEY-----/);
+    assert.equal(createPublicKey(local.publicKeyPem).asymmetricKeyDetails.modulusLength, 2048);
+    const settings = [{ id: "rate", name: "Rate", value: 0 }];
+    const ids = { workspaceId: local.workspaceId, addonId: local.addonId };
+    const original = local.authToken;
+    const expected = [{ asUser: local.userId, apiUrl: local.backendUrl, addonUserId: local.userId },
+        { status: "INACTIVE" }, { settings }, { asUser: local.userId }];
+    const signatures = new Set();
+    for (const [index, { type, path }] of lifecycle.entries()) {
+        assert.equal((await local.sendLifecycle(type, expected[index])).status, 202);
+        const request = requests[index];
+        assert.equal(request.method, "POST");
+        assert.equal(new URL(request.url).pathname, "/addon" + path);
+        const signature = request.headers.get("x-addon-lifecycle-token");
+        assert.equal(signature, request.headers.get("clockify-webhook-signature"));
+        assert.deepEqual(Object.keys(claims(local, signature)).sort(), fields);
+        signatures.add(signature);
+        const { authToken, webhooks, ...payload } = await request.json();
+        assert.deepEqual(payload, { ...ids, ...expected[index] });
+        if (type === "INSTALLED") {
+            assert.equal(authToken, original);
+            assert.notEqual(authToken, signature);
+            assert.deepEqual(Object.keys(checkCredential(local, authToken)).sort(), [...fields, ...services, "user"].sort());
+            assert.equal(webhooks.length, 1);
+            assert.equal(webhooks[0].path, "/tag");
+            assert.equal(webhooks[0].webhookType, "ADDON");
+            claims(local, webhooks[0].authToken);
+        } else assert.equal(authToken ?? webhooks, undefined);
+    }
+    assert.equal(signatures.size, lifecycle.length);
+    assert.equal((await call(local, "/tags")).status, 401);
+    await local.sendLifecycle("INSTALLED");
+    assert.notEqual(local.authToken, original);
+    assert.equal((await call(local, "/tags")).status, 200);
+});
+
+test("a viewer and installation reach HTTPS Clockify services without a socket or ambient fetch", async t => {
+    const network = () => { throw new Error("Unexpected network call."); };
+    const outbound = t.mock.method(globalThis, "fetch", network);
+    const connect = t.mock.method(Socket.prototype, "connect", network);
+    const { local, requests } = capture();
+    const options = { theme: "DARK", language: "DE", timezone: "Europe/Belgrade" };
+    assert.equal((await local.sendComponent(undefined, options)).status, 202);
+    const request = requests[0];
+    assert.equal(request.method, "GET");
+    const url = new URL(request.url);
+    assert.equal(url.pathname, "/addon/viewer");
+    assert.equal(url.searchParams.get("tab"), "list");
+    const [token] = url.searchParams.getAll("auth_token");
+    const viewer = checkCredential(local, token);
+    assert.equal(viewer.workspaceRole, "OWNER");
+    for (const [name, value] of Object.entries(options)) assert.equal(viewer[name], value);
+    const headers = auth(token);
+    const backends = ["api", "developer", "euc1", "use2", "euw2", "apse2"];
+    for (const host of backends) {
+        const response = await local.fetch(new Request(`https://${host}.clockify.me/api/v1/user`, { headers }));
+        assert.equal((await response.json()).id, local.userId);
+    }
+    const reports = [local.reportsUrl, "https://reports.api.clockify.me/report/v1", "https://developer.clockify.me/report/v1",
+        "https://euc1.clockify.me/report/v1"];
+    for (const base of reports) {
+        const response = await local.fetch(base + root(local) + "/reports/summary", { headers, ...write({}) });
+        assert.equal(response.status, 401);
+        assert.match((await response.json()).message, /REPORTS_READ/);
+    }
+    await local.sendLifecycle("INSTALLED");
+    await call(local, "/tags", write({ name: "Offline" }));
+    assert.equal(requests.at(-1).headers.get("clockify-webhook-event-type"), "NEW_TAG");
+    await assert.rejects(local.fetch("https://other.invalid/api/v1/user"), /Clockify HTTPS/);
+    assert.equal(outbound.mock.callCount(), 0);
+    assert.equal(connect.mock.callCount(), 0);
+});
+
+test("global, regional and developer credentials select the documented service paths", async () => {
+    const cases = [[{}, "api", "https://reports.api.clockify.me/v1"], [{ region: "eu" }, "euc1"],
+        [{ region: "use2" }, "use2"], [{ developer: true }, "developer"]];
+    for (const [options, host, reportsUrl] of cases) {
+        const { local } = capture(options);
+        const api = "https://" + host + ".clockify.me";
+        const credential = checkCredential(local, local.authToken);
+        assert.equal(credential.backendUrl, api + "/api/v1");
+        assert.equal(credential.reportsUrl, reportsUrl ?? api + "/report/v1");
+        assert.equal((await call(local, "")).status, 200);
+    }
+});
+
+test("the reports service honors read access and the installation-specific create refusal", async () => {
+    const local = emulateAddon({ manifest: { key, scopes: ["REPORTS_READ", "REPORTS_WRITE"] }, region: "au" });
+    const reports = local.reportsUrl + root(local) + "/shared-reports";
+    const headers = auth(local.authToken);
+    const result = await local.fetch(reports, { headers });
+    assert.equal(result.status, 200);
+    assert.deepEqual(await result.json(), { count: 0, reports: [] });
+    const refused = await local.fetch(reports, { headers, ...write({}) });
+    assert.equal(refused.status, 403);
+    assert.equal((await refused.json()).message, "You don't have a permission for that action");
+});
+
+test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {
+    const local = emulateAddon({ manifest: { key }, rateLimit: false });
+    const before = structuredClone(local.state);
+    for (const { operation, method, path, addonScope } of scopeMap.operations) {
+        const route = path.replace("{workspaceId}", local.workspaceId).replace(/\{\w+\}/g, "local-id");
+        const result = await local.fetch(route, { method, headers: auth(local.authToken) });
+        if (addonScope.status === "unverified") {
+            assert.notEqual(result.status, 401, operation);
+            assert.equal(result.status, (await local.fetch(route, { method })).status, operation);
+        } else {
+            assert.equal(result.status, 401, operation);
+            const message = addonScope.status === "unreachable" ? "API is not accessible." :
+                `Addon with id ${local.addonId} does not have permission ${addonScope.scope}.`;
+            assert.deepEqual(await result.json(), { code: 401, message }, operation);
+        }
+    }
+    assert.deepEqual(local.state, before);
+});
+
+test("unknown, altered, expired, lifecycle and webhook tokens are distinct from scope failures", async () => {
+    const { local, requests } = capture({ tokenTtlSeconds: 60 });
+    await local.sendLifecycle("INSTALLED");
+    const signature = requests[0].headers.get("x-addon-lifecycle-token");
+    const installation = await requests[0].json();
+    const foreign = emulateAddon({ manifest, addonId: local.addonId });
+    const invalid = ["", "unknown", local.authToken + "x", foreign.authToken, signature, installation.webhooks[0].authToken];
+    const badToken = async token => {
+        const result = await call(local, "/tags", { headers: auth(token) });
+        assert.equal(result.status, 401);
+        assert.equal((await result.json()).code, 4017);
+    };
+    for (const token of invalid) await badToken(token);
+    assert.equal((await call(local, "/tags")).status, 200);
+    const unreachable = await local.fetch("/workspaces", { headers: auth(local.authToken) });
+    assert.equal(unreachable.status, 401);
+    assert.equal((await unreachable.json()).message, "API is not accessible.");
+    await local.advance(60_000);
+    await badToken(local.authToken);
+    assert.equal((await local.fetch(root(local) + "/tags")).status, 200);
+    assert.doesNotMatch(JSON.stringify(local.requests), /auth_token|eyJ/);
+});
+
+test("a committed event uses the installation's RS256 path token and can be replayed byte for byte", async () => {
+    const { local, requests } = capture();
+    await local.sendLifecycle("INSTALLED");
+    const [hook] = (await requests[0].json()).webhooks;
+    const result = await call(local, "/tags", write({ name: "Backlog" }));
+    assert.equal(result.status, 201);
+    const tag = await result.json();
+    const [event] = local.events;
+    assert.equal(event.status, "SUCCEEDED");
+    const delivery = { idempotencyKey: event.attempts[0].id };
+    await local.sendWebhook("NEW_TAG", tag, delivery);
+    await local.sendWebhook("NEW_TAG", tag, delivery);
+    assert.equal(requests.length, 4);
+    const first = requests[1];
+    for (const request of requests.slice(1)) {
+        assert.equal(request.method, "POST");
+        assert.equal(request.url, manifest.baseUrl + "tag");
+        assert.deepEqual([...request.headers], [...first.headers]);
+        assert.equal(request.headers.get("clockify-signature"), hook.authToken);
+        assert.equal(request.headers.get("clockify-webhook-signature"), hook.authToken);
+        assert.equal(request.headers.get("clockify-webhook-event-type"), "NEW_TAG");
+        assert.equal(request.headers.get("idempotency-key"), delivery.idempotencyKey);
+        claims(local, request.headers.get("clockify-signature"));
+        assert.equal(await request.text(), JSON.stringify(tag));
+    }
+    await call(local, "/tags/" + tag.id, write({ name: "Done" }, "PUT"));
+    assert.equal(requests.at(-1).headers.get("clockify-webhook-event-type"), "TAG_UPDATED");
+    await assert.rejects(local.sendWebhook("NEW_CLIENT", tag), /manifest webhook/);
+});
+
+test("an add-on receiver failure uses the emulator retry clock and preserves the committed payload", async () => {
+    const calls = [];
+    const local = emulateAddon({
+        manifest: { key, scopes: ["TIME_ENTRY_WRITE"], webhooks: [{ event: "NEW_TIME_ENTRY", path: "/entries" }] },
+        webhookRetryMs: [25],
+        async handler(request) {
+            calls.push(await request.json());
+            return new Response(null, { status: calls.length === 1 ? 503 : 200 });
+        },
+    });
+    const entry = await call(local, "/time-entries", write({
+        start: "2026-12-01T08:00:00Z", end: "2026-12-01T08:01:00Z", description: "Test minute",
+    }));
+    assert.equal(entry.status, 201);
+    const saved = await entry.json();
+    assert.deepEqual(calls, [saved]);
+    assert.equal(local.events[0].status, "RETRYING");
+    await local.advance(25);
+    assert.equal(local.events[0].status, "SUCCEEDED");
+    assert.deepEqual(calls, [saved, saved]);
+});
+
+test("deleting an installation cancels its retry and preserves independent workspace deliveries", async () => {
+    const workspaceId = "demo";
+    const hook = { id: "existing", workspaceId, enabled: true, planEnabled: true, deliveryEnabled: true,
+        webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID", triggerSource: [], authToken: "workspace" };
+    const calls = [];
+    const local = emulateAddon({
+        manifest, workspaceId, seed: { webhooks: [hook] }, webhookRetryMs: [10],
+        handler(request) {
+            calls.push(new URL(request.url).pathname);
+            return new Response(null, { status: request.headers.has("x-addon-lifecycle-token") ? 200 : 503 });
+        },
+        onWebhook(request) {
+            calls.push(request.headers.get("clockify-signature"));
+            return new Response();
+        },
+    });
+    await call(local, "/tags", write({ name: "Before" }));
+    assert.deepEqual(local.events.map(event => event.status), ["PENDING", "RETRYING"]);
+    await local.sendLifecycle("DELETED");
+    await local.sendLifecycle("INSTALLED");
+    await local.advance(10);
+    assert.deepEqual(calls, ["/addon/tag", "/addon/uninstall", "/addon/install", "workspace"]);
+    assert.deepEqual(local.events.map(event => event.status), ["SUCCEEDED", "CANCELLED"]);
+});
+
+test("a project write fans out only to the registered paths and each path has its own token", async () => {
+    const { local, requests } = capture({ manifest: { key, scopes: ["PROJECT_WRITE"], webhooks: [
+        { event: "NEW_PROJECT", path: "/one" }, { event: "NEW_PROJECT", path: "/two" },
+        { event: "NEW_TASK", path: "/other" },
+    ] } });
+    await local.sendLifecycle("INSTALLED");
+    const { webhooks } = await requests[0].json();
+    assert.notEqual(webhooks[0].authToken, webhooks[1].authToken);
+    const created = await call(local, "/projects", write({ isPublic: true, name: "Support" }));
+    assert.equal(created.status, 201);
+    const project = await created.json();
+    assert.equal(requests.length, 3);
+    for (const [index, request] of requests.slice(1).entries()) {
+        assert.equal(request.headers.get("clockify-signature"), webhooks[index].authToken);
+        assert.equal(new URL(request.url).pathname, webhooks[index].path);
+        assert.deepEqual(await request.json(), project);
+    }
+    await assert.rejects(local.sendWebhook("NEW_PROJECT", project), /path/);
+    await local.sendWebhook("NEW_PROJECT", project, { path: "/two" });
+    assert.equal(new URL(requests.at(-1).url).pathname, "/two");
+});
+
+test("read lag follows the next stored ID through exactly N detail reads", async () => {
+    const local = createClockifyEmulator({ faults: [
+        { kind: "not-visible", resource: "tags", remaining: 2 },
+        { kind: "not-visible", resource: "clients", status: 400, remaining: 1 },
+    ] });
+    for (const [resource, status, count] of [["tags", 404, 2], ["clients", 400, 1]]) {
+        const path = root(local) + "/" + resource;
+        const { id } = await (await local.fetch(path, write({ name: "Created " + resource }))).json();
+        assert.equal(local.state[resource].at(-1).id, id);
+        assert.equal((await local.fetch(path)).status, 200);
+        assert.equal((await local.fetch(path + "/" + local.state[resource][0].id)).status, 200);
+        const read = () => local.fetch(path + "/" + id);
+        for (let attempt = 0; attempt < count; attempt++) {
+            const result = await read();
+            assert.equal(result.status, status);
+            if (status === 400) assert.deepEqual(await result.json(), { code: 501, message: "Client doesn't belong to Workspace" });
+        }
+        assert.equal((await (await read()).json()).id, id);
+    }
+});
+
+test("project and member rates read back stale while authoritative rates are current", async () => {
+    const local = emulateAddon({ manifest: { key, scopes: ["PROJECT_READ", "PROJECT_WRITE"] } });
+    const id = local.fixtures.projects.public.id;
+    const path = "/projects/" + id;
+    const member = path + "/users/" + local.userId;
+    const read = async () => (await call(local, path)).json();
+    const initial = await read();
+    local.inject({ kind: "stale-rates", remaining: 2 });
+    const save = async (url, body) => assert.equal((await call(local, url, write(body, "PUT"))).status, 200);
+    await save(path, { name: initial.name, hourlyRate: { amount: 9000 } });
+    await save(member + "/cost-rate", { amount: 2400 });
+    await save(member + "/hourly-rate", { amount: 7500, since: "2026-12-01T00:00:00Z" });
+    const current = local.state.projects.find(row => row.id === id);
+    assert.deepEqual(current.hourlyRate, { amount: 9000, currency: "USD" });
+    assert.equal(current.memberships[0].costRate.amount, 2400);
+    assert.equal(current.memberships[0].hourlyRate.amount, 7500);
+    assert.equal((await call(local, "/projects/" + local.fixtures.projects.joined.id)).status, 200);
+    assert.deepEqual(await read(), initial);
+    assert.deepEqual(await read(), initial);
+    assert.deepEqual(await read(), current);
+    local.inject({ kind: "stale-rates", remaining: 1 });
+    await save(member + "/hourly-rate", { amount: 3000 });
+    assert.equal((await read()).memberships[0].hourlyRate.amount, 7500);
+    assert.equal((await read()).memberships[0].hourlyRate.amount, 3000);
+});
+
+test("a member cannot see or consume the owner's previous hourly rate", async () => {
+    const local = createClockifyEmulator({ faults: [{ kind: "stale-rates", remaining: 1 }] });
+    const member = local.asUser(local.fixtures.otherUserId, { settings: local.settings });
+    const path = root(local) + "/projects/" + local.fixtures.projects.public.id;
+    const set = amount => local.fetch(path, write({ hourlyRate: { amount } }, "PUT"));
+    assert.equal((await set(9000)).status, 200);
+    assert.equal((await local.fetch(path)).status, 200);
+    local.inject({ kind: "stale-rates", remaining: 1 });
+    assert.equal((await set(0)).status, 200);
+    const projection = await member.fetch(path);
+    assert.equal(projection.status, 200);
+    assert.equal((await projection.json()).hourlyRate, null);
+    assert.equal((await (await local.fetch(path)).json()).hourlyRate.amount, 9000);
+    assert.equal((await (await local.fetch(path)).json()).hourlyRate.amount, 0);
+    assert.equal((await set(2400)).status, 200);
+});
+
+test("Clockify 429 with and without Retry-After and a proxy 429 all precede the write", async () => {
+    const { local, requests } = capture();
+    const send = () => call(local, "/tags", write({ name: "Accepted once" }));
+    const before = local.state.tags.length;
+    const provider = { code: 429, message: "Too many requests!" };
+    const cases = [[{ kind: "clockify-429", retryAfter: 3 }, "3", provider], [{ kind: "clockify-429" }, null, provider],
+        [{ kind: "proxy-429" }, null, { message: "Rate exceeded" }]];
+    for (const [control, header, body] of cases) {
+        local.inject({ ...control, operation: "tags.create", remaining: 1 });
+        assert.equal((await call(local, "/tags")).status, 200);
+        const result = await send();
+        assert.equal(result.status, 429);
+        assert.equal(result.headers.get("retry-after"), header);
+        assert.deepEqual(await result.json(), body);
+        assert.equal(local.state.tags.length, before);
+        assert.equal(requests.length, 0);
+    }
+    assert.equal((await send()).status, 201);
+    assert.equal(requests.length, 1);
+});
+
+test("a 5xx before storage leaves no trace in records or hooks, a 5xx or disconnect afterwards commits once", async () => {
+    const { local, requests } = capture({ faults: [
+        { kind: "before-write", status: 500, remaining: 1 }, { kind: "after-write", status: 502, remaining: 1 },
+        { kind: "disconnect-after-write", remaining: 1 },
+    ] });
+    const send = name => call(local, "/tags", write({ name }));
+    const start = local.state.tags.length;
+    assert.equal((await call(local, "/tags", { headers: auth("invalid"), ...write({ name: "Blocked" }) })).status, 401);
+    assert.equal((await send("Refused")).status, 500);
+    assert.equal(local.state.tags.length, start);
+    assert.equal(local.events.length, 0);
+    assert.equal((await send("Stored")).status, 502);
+    await assert.rejects(send("Also stored"), { code: "ECONNRESET" });
+    assert.equal((await send("Success")).status, 201);
+    const saved = local.state.tags.slice(start);
+    assert.deepEqual(saved.map(row => row.name), ["Stored", "Also stored", "Success"]);
+    assert.deepEqual(local.requests.map(request => request.status), [401, 500, 502, 0, 201]);
+    assert.deepEqual(await Promise.all(requests.map(request => request.json())), saved);
+});
+
+test("repeat and skip affect only the selected page of a paged list", async () => {
+    const local = createClockifyEmulator({ seed: { tags: [
+        { name: "Second", archived: false }, { name: "Third", archived: false },
+    ] } });
+    const read = async page => {
+        const result = await local.fetch(root(local) + "/tags?page-size=1&page=" + page);
+        assert.equal(result.status, 200);
+        return { last: result.headers.get("last-page"), rows: await result.json() };
+    };
+    local.inject({ kind: "repeat-page", operation: "tags.list", remaining: 1 });
+    const first = await read(1);
+    assert.equal(first.last, "false");
+    assert.deepEqual(await read(2), first);
+    const second = await read(2);
+    assert.notDeepEqual(first, second);
+    local.inject({ kind: "skip-page", page: 3, remaining: 1 });
+    assert.deepEqual(await read(2), second);
+    assert.deepEqual(await read(3), { last: "false", rows: [] });
+    assert.equal((await read(3)).rows[0].name, "Third");
+});
+
+test("the loopback listener shares authentication, commits, delivery and a real socket close", async t => {
+    const calls = [];
+    const server = createServer(async (request, response) => {
+        const body = request.method === "POST" ? await json(request) : undefined;
+        calls.push({ path: request.url, headers: request.headers, body });
+        if (request.url === "/local/redirect") response.writeHead(302, { location: "/never" });
+        response.end();
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    t.after(() => server.close());
+    const addonUrl = `http://127.0.0.1:${server.address().port}/local`;
+    const local = emulateAddon({ manifest, addonUrl });
+    t.after(() => local.close());
+    const api = await local.listen();
+    assert.equal(api, local.url);
+    assert.match(api, /^http:\/\/127\.0\.0\.1:\d+\/api\/v1$/);
+    await local.sendLifecycle("INSTALLED");
+    const installed = calls[0];
+    assert.equal(installed.path, "/local/install");
+    checkCredential(local, installed.body.authToken);
+    claims(local, installed.headers["x-addon-lifecycle-token"]);
+    const headers = auth(installed.body.authToken);
+    const tags = api + root(local) + "/tags";
+    const invalid = await fetch(tags, { headers: auth("wrong") });
+    assert.equal(invalid.status, 401);
+    assert.equal((await invalid.json()).code, 4017);
+    assert.equal((await fetch(api + "/workspaces", { headers })).status, 401);
+    const reports = await fetch(local.reportsUrl + root(local) + "/reports/summary", { headers, ...write({}) });
+    assert.equal(reports.status, 401);
+    assert.match((await reports.json()).message, /REPORTS_READ/);
+    local.inject({ kind: "disconnect-after-write", remaining: 1 });
+    await assert.rejects(fetch(tags, { headers, ...write({ name: "Saved" }) }), TypeError);
+    assert.equal(calls[1].path, "/local/tag");
+    assert.equal(calls[1].headers["clockify-signature"], installed.body.webhooks[0].authToken);
+    assert.deepEqual(calls[1].body, local.state.tags.at(-1));
+    assert.equal((await (await call(local, "/tags")).json()).at(-1).name, "Saved");
+    await assert.rejects(local.sendWebhook("NEW_TAG", {}, { path: "/redirect" }), /manifest webhook/);
+    const redirect = emulateAddon({ addonUrl, manifest: { key, lifecycle: [{ type: "INSTALLED", path: "/redirect" }] } });
+    await assert.rejects(redirect.sendLifecycle("INSTALLED"), TypeError);
+    assert.equal(calls.at(-1).path, "/local/redirect");
+});
+
+test("invalid or unbounded controls and non-loopback destinations fail before dispatch", () => {
+    const local = createClockifyEmulator();
+    for (const remaining of [0, -1, 1.5, Infinity, 10_001]) {
+        assert.throws(() => local.inject({ kind: "proxy-429", remaining }), RangeError);
+    }
+    for (const bad of [
+        { kind: "other" }, { kind: "after-write", status: 400 }, { kind: "clockify-429", retryAfter: -1 },
+        { kind: "not-visible", resource: "tags", status: 403 }, { kind: "not-visible", resource: "unknown" },
+        { kind: "repeat-page", page: 1 }, { kind: "skip-page", page: 0 },
+    ]) assert.throws(() => local.inject({ ...bad, remaining: 1 }));
+    assert.throws(() => createClockifyEmulator({ faults: new Array(101) }), RangeError);
+    for (const addonUrl of ["https://example.invalid", "http://127.0.0.1.invalid", "http://user@localhost"]) {
+        assert.throws(() => emulateAddon({ manifest, addonUrl }), /loopback/);
+    }
+    assert.throws(() => emulateAddon({ manifest, region: "unknown" }), /region/);
+    assert.throws(() => emulateAddon({ manifest, tokenTtlSeconds: Infinity }), RangeError);
+});

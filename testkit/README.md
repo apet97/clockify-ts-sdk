@@ -42,6 +42,63 @@ gets a separate request budget. See the [two-caller example](https://github.com/
 
 See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#emulate-a-workspace), [SDK example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/emulator.mjs) and [agreement report](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/emulator-agreement.md). The report distinguishes agreement on measured requests from coverage of all recorded attempts.
 
+## Test an add-on offline
+
+Pass a Clockify manifest and a Fetch handler. The handler receives signed lifecycle, component and webhook requests. Give your add-on verifier `local.publicKeyPem` and use `local.fetch` for its Clockify client.
+
+```js
+import assert from "node:assert/strict";
+import { emulateAddon } from "@apet97/clockify115-testkit/addon";
+
+const received = [];
+const local = emulateAddon({
+    manifest: {
+        key: "example.tags",
+        scopes: ["TAG_WRITE"],
+        lifecycle: [{ type: "INSTALLED", path: "/install" }],
+        components: [{ path: "/sidebar" }],
+        webhooks: [{ event: "NEW_TAG", path: "/tags" }],
+    },
+    handler(request) {
+        received.push(request);
+        return new Response(null, { status: 204 });
+    },
+});
+await local.sendLifecycle("INSTALLED");
+const installation = await received[0].json();
+await local.sendComponent();
+const created = await local.fetch(local.backendUrl + "/workspaces/" + local.workspaceId + "/tags", {
+    method: "POST",
+    headers: { "X-Addon-Token": installation.authToken },
+    body: JSON.stringify({ name: "Review" }),
+});
+assert.equal(created.status, 201);
+const hook = received[2];
+assert.equal(hook.headers.get("clockify-signature"), installation.webhooks[0].authToken);
+await local.sendWebhook("NEW_TAG", await created.json(), { idempotencyKey: hook.headers.get("idempotency-key") });
+assert.equal(await received[3].text(), await hook.text());
+```
+
+- Each instance signs with its own RSA-2048 key. Verify `x-addon-lifecycle-token` against the manifest key. Read the service URLs from the verified installation `authToken` or the component's `auth_token`. The lifecycle signature has no service URLs.
+- Use `sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" })`, `sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "sync", name: "Sync", value: true }] })` or `sendLifecycle("DELETED")`. A successful deletion revokes the issued API credentials. `sendComponent("/sidebar", { theme: "DARK", language: "EN", timezone: "UTC" })` selects a viewer path and preferences.
+- A matching write delivers the first webhook before the write returns. Inspect `local.events` and use `await local.advance(ms)` for retries. Reuse the same event, payload and idempotency key for an exact replay. Add `path` to the options if the event has multiple destinations.
+- The default HTTPS addresses work with the SDK bridge. Set `region` to `eu`, `us`, `uk` or `au`, or set `developer: true`. The injected fetch uses the local workspace for all these hosts. For HTTP tests, call `await local.listen()` **before** installation, then use `local.backendUrl`, `local.reportsUrl` and `await local.close()`. To deliver requests to an add-on server, replace `handler` with a loopback HTTP `addonUrl`. Redirects fail.
+- The bundled scope map applies to requests with `X-Addon-Token`. Unknown and expired tokens return 401 with code 4017. Missing permissions name the scope. Inaccessible operations return 401. Unverified operations continue to normal emulator checks. Use `tokenTtlSeconds` or advance the clock to test expiry.
+
+## Inject a fault
+
+Both emulators accept `faults` at creation or `local.inject({ kind: "after-write", operation: "tags.create", remaining: 1 })` later. Queue up to 100 controls. Each consumes 1 to 10,000 matching requests. Use `operation` to limit a refusal, write failure or page fault to one SDK operation.
+
+| Kind | Effect |
+| --- | --- |
+| `not-visible` | Set `resource` to `clients`, `projects`, `tags`, `tasks` or `timeEntries`. Detail reads of the next written ID return 404. Set `status: 400` for the workspace error. |
+| `stale-rates` | The owner's next project or project-member rate edit changes state immediately. Project detail reads return the previous rates until the count runs out. |
+| `clockify-429` | Return Clockify's 429 body. Set `retryAfter` in seconds to include `Retry-After`. |
+| `proxy-429` | Return 429 with `{"message":"Rate exceeded"}`. |
+| `before-write`, `after-write` | Return `status` (500–599, default 503). Only `after-write` stores the write and triggers its hooks. |
+| `disconnect-after-write` | Store the write, then reject fetch or close the socket. The request log shows status 0. |
+| `repeat-page`, `skip-page` | Return the previous list page or an empty page with `Last-Page: false`. Set `page` to target a page. The default starts at page 2. |
+
 ## Run a test without a key
 
 Save the following as `workspace.test.mjs` and run `node --test workspace.test.mjs`.
@@ -97,4 +154,4 @@ For one-minute boundary checks, combine `scenarios: ["locked"]` with a `lockSche
 
 The [owner report fixture](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) covers 36 recorded USD results across summary, detailed and weekly reports. It includes two pairs of billable and nonbillable entries and the measured limits of `HIDE_AMOUNT`.
 
-The root module re-exports `/emulator`, `/scenarios`, `/server` and `/cassettes`. See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) for coverage and limitations.
+The root module includes `/addon`, `/emulator`, `/scenarios`, `/server` and `/cassettes`. See the [guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) for coverage and limitations.

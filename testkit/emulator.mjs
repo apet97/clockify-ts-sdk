@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
+import { assertNever, faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
@@ -16,6 +17,13 @@ export { parseTotalVisibility } from "./emulator-totals.mjs";
 const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
 const notVisible = Symbol("not visible yet");
+const maxBodyBytes = 1_048_576;
+const maxRequests = 10_000;
+const maxId = Number.MAX_SAFE_INTEGER;
+
+class ConnectionClosed extends TypeError {
+    code = "ECONNRESET";
+}
 
 function json(status, data, headers, kind) {
     return new Response(data == null || status === 204 ? null : JSON.stringify(data), {
@@ -34,21 +42,24 @@ function queryObject(params) {
     }));
 }
 
-// Both transports share this dispatch path. Never follow a URL or forward HTTP
-// headers to another computer. The 1 MiB limit includes multipart framing.
 function listener(dispatch) {
     return async (req, res) => {
         let response;
         try {
             const chunks = [];
             let size = 0;
-            for await (const chunk of req) {
+            for await (const chunk of req.iterator({ destroyOnReturn: false })) {
                 size += chunk.length;
-                if (size <= 1048576) chunks.push(chunk);
+                if (size > maxBodyBytes) {
+                    req.resume();
+                    break;
+                }
+                chunks.push(chunk);
             }
-            response = size > 1048576 ? unknown("Body too large.") :
-                await dispatch(req.method, new URL(req.url, origin), Buffer.concat(chunks), req.headers["content-type"]);
-        } catch {
+            response = size > maxBodyBytes ? unknown("Body too large.") :
+                await dispatch(req.method, new URL(req.url, origin), Buffer.concat(chunks), new Headers(req.headers));
+        } catch (error) {
+            if (error instanceof ConnectionClosed) return res.destroy();
             response = unknown("The request could not be processed.");
         }
         res.writeHead(response.status, Object.fromEntries(response.headers));
@@ -61,13 +72,9 @@ function dataTables(mock, seed, scenarios) {
     state.tasks = tasks;
     state.memberProfiles = [];
     state.expenses = expenses;
-    // A single optional custom field changes the evidence shape. Do not turn
-    // the legacy placeholder into an implicit field in a clean workspace.
     if (!scenarios.includes("required-custom-fields")) {
         state.customFields = state.customFields.filter((f) => f.id !== fixtures.customField.id);
     }
-    // The seeder anchors its original entries to 'now' and appends custom
-    // rows separately. Apply the final workspace cutoff to both populations.
     const cutoff = Date.parse(mock.workspace.workspaceSettings.lockTimeEntries);
     for (const entry of state.entries) {
         if (Number.isFinite(cutoff) || scenarios.includes("locked")) {
@@ -79,8 +86,6 @@ function dataTables(mock, seed, scenarios) {
         }
     }
     if (scenarios.includes("approved")) {
-        // capabilities-approved-entry exercised an unchanged replacement
-        // of a different user's approved, billable entry on a project task.
         const target = state.entries.find((entry) => entry.id === fixtures.entries.other.id);
         target.projectId = fixtures.projects.public.id;
         target.taskId = fixtures.tasks.public.id;
@@ -117,16 +122,16 @@ function uniqueIds(state) {
     const taken = new Set(Object.values(state).filter(Array.isArray).flatMap((list) => list.map((r) => r.id)));
     let counter = 0;
     return () => {
-        let id;
-        do id = "e9" + (++counter).toString(16).padStart(22, "0");
-        while (taken.has(id));
-        taken.add(id);
-        return id;
+        while (counter < maxId) {
+            const id = "e9" + (++counter).toString(16).padStart(22, "0");
+            if (!taken.has(id)) return id;
+        }
+        throw new RangeError("No emulator IDs remain.");
     };
 }
 
 /** Offline transport and optional loopback server backed by one isolated workspace. */
-export function createClockifyEmulator(options = {}) {
+export function createClockifyEmulator(options = {}, addon) {
     const { role = "owner", plan = "TRIAL", region = "global", tokenType = "apiKey",
         now = "2026-12-16T12:00:00Z", seed = {}, scenarios = [], lockSchedule, customFieldType } = options;
     if (!Array.isArray(scenarios) || scenarios.some((item) => !["locked", "approved", "archived", "required-custom-fields"].includes(item))) {
@@ -140,16 +145,12 @@ export function createClockifyEmulator(options = {}) {
         scenarios, lockSchedule, customFieldType,
     }, listener(dispatch));
     const { workspaceId, userId, workspace, requests } = mock;
-    // The unscheduled mock has extra synthetic fields. Use the exact fixed
-    // lock receipt instead, just as the named schedule fixtures do.
     const lock = scenarios.includes("locked") ? (lockSchedule ? workspace.workspaceSettings : lockProfile) : undefined;
     const { settings, recordedSettings } = emulatorProfile(options, lock);
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
     workspace.workspaceSettings = settings;
     workspace.featureSubscriptionType = plan;
     const state = dataTables(mock, extra, scenarios);
-    // The generic seeder defaults an absent description to "". Preserve a
-    // recorded null on an explicit input so an exact target check stays exact.
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
     for (const entry of state.entries) if (blank.has(entry.id)) entry.description = null;
     const entryReceipts = new Map();
@@ -158,7 +159,8 @@ export function createClockifyEmulator(options = {}) {
     }
     const nextId = uniqueIds(state);
     const clock = createClock(now);
-    const budget = limiter(clock, plan, tokenType, options.rateLimit);
+    const budget = limiter(clock, plan, addon ? "addonToken" : tokenType, options.rateLimit);
+    const faults = faultControls(options.faults);
     const actors = options.readAfterWrite === "actor-upper-bound";
     const measured = actors || options.readAfterWrite === "upper-bound";
     const samples = measured ? emulatorEvidence().timing.flatMap((capture) => capture.samples).filter(sample =>
@@ -173,7 +175,7 @@ export function createClockifyEmulator(options = {}) {
         throw new TypeError("Total visibility needs upper-bound, completed samples and no explicit timeEntries delay.");
     }
     const view = replica(clock, state, options.visibilityDelayMs, samples, totals);
-    const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId,
+    const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
     const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings };
     const scope = { kiosk: false, ...options.scope };
@@ -190,8 +192,6 @@ export function createClockifyEmulator(options = {}) {
             isDeepStrictEqual(current.roles, actor.roles);
     }
 
-    // The caller comes from the local roster, never request headers. Bind
-    // the caller's settings separately and keep a single quota per user.
     function asUser(id, options) {
         const current = assignment(id);
         if (!current?.named || (current.role === "owner" && identity.role === "owner" && id !== identity.userId)) {
@@ -201,8 +201,6 @@ export function createClockifyEmulator(options = {}) {
         if (!options?.settings || typeof options.settings !== "object" || Array.isArray(options.settings)) {
             throw new TypeError("Supply the workspace settings visible to the local user.");
         }
-        // A caller's recording format belongs to that caller's settings.
-        // Never opt a partial workspace into the primary user's compact replay.
         const { settings, recordedSettings } = emulatorProfile(options);
         const scope = { kiosk: false, ...options.scope };
         const previous = users.get(id);
@@ -226,12 +224,25 @@ export function createClockifyEmulator(options = {}) {
         return { role, userId: id, fetch: (input, init) => localFetch(input, init, actor) };
     }
 
-    async function dispatch(method, url, bytes, contentType, actor = primary, signal) {
-        const request = { method, path: url.pathname, query: queryObject(url.searchParams) };
+    async function dispatch(method, url, bytes, incoming, actor = primary, signal) {
+        const path = addon ? addon.operationPath(url) : url.pathname;
+        const request = { method, path, query: queryObject(url.searchParams) };
         const route = matchRoute(request);
+        const { identity, local, budget, entryReceipts } = actor;
+        const { role, userId, settings } = identity;
+        function finish(reply, evidence) {
+            if (requests.length >= maxRequests) requests.shift();
+            requests.push({ method, role, userId, path, status: reply.status, action: route?.action ?? "unknown",
+                at: clock.now(), kind: reply.headers.get(marker) ?? "synthetic", ...(evidence?.source && { source: evidence.source }),
+                ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }) });
+            return reply;
+        }
+        const refusal = addon?.refusal(incoming.get("X-Addon-Token"), route?.action);
+        if (refusal) return finish(json(refusal.status, refusal.body, {}, "synthetic"));
         const self = route?.action === "users.getCurrentUser" && method === "GET" &&
             !bytes.length && !Object.keys(request.query).length;
         if (!route || (!self && route.params.workspaceId !== workspaceId)) return unknown("Unknown operation or workspace.");
+        const contentType = incoming.get("Content-Type");
         try {
             if (route.action === "expenses.create" || route.action === "expenses.update") {
                 request.body = await expenseForm(bytes, contentType);
@@ -244,29 +255,13 @@ export function createClockifyEmulator(options = {}) {
             return unknown("The request body could not be decoded.");
         }
         signal?.throwIfAborted();
-        const { identity, local, budget, entryReceipts } = actor;
-        const { role, userId, settings } = identity;
         if (users.get(userId) !== actor || !valid(actor, assignment(userId))) {
             return unknown("The local actor or role changed. Bind the caller again.");
         }
-        const finish = (reply, evidence) => {
-            if (requests.length >= 10000) requests.shift();
-            requests.push({ method, role, userId, path: request.path, status: reply.status, action: route.action,
-                at: clock.now(), kind: reply.headers.get(marker), ...(evidence?.source && { source: evidence.source }),
-                ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }) });
-            return reply;
-        };
-        const quota = () => json(429, { code: 429, message: "Too many requests!" }, {}, "synthetic");
-        if (self) {
-            // A local identity lets clients bind a caller before their first
-            // workspace read. It is not evidence of any workspace permission.
-            const { id, name, email } = state.users.find(row => row.id === userId);
-            return finish(budget.allow() ? json(200, { id, name, email }, {}, "synthetic") : quota());
-        }
+        const quota = retryAfter => json(429, { code: 429, message: "Too many requests!" },
+            retryAfter === undefined ? {} : { "Retry-After": String(retryAfter) }, "synthetic");
         const seed = { ...state };
-        // A delayed delete can still be visible. Use the last readable entity
-        // for access checks, or the current record for a not-yet-visible create.
-        if (method === "GET") {
+        if (!self && method === "GET") {
             for (const table of ["clients", "tags", "projects", "tasks", "entries"]) {
                 const visible = view.read(table);
                 if (visible === state[table]) continue;
@@ -279,37 +274,67 @@ export function createClockifyEmulator(options = {}) {
             actor.receiptSettings = undefined;
         }
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
-        const prediction = predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
-        let result;
+        const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
+        const prediction = self || rate ? { status: "supported", http: 200 } :
+            predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
         const { http, status, reason, code } = prediction;
-        // Unsupported projections abstain even when the quota is exhausted.
-        // Only commit a prepared mutation after charging its modeled reply.
+        if (http === null) return finish(unknown(reason), prediction);
         const headers = {};
-        const prepared = http !== null && status === "supported" ?
-            prepareRequest(route, request, prediction, local, headers) : undefined;
-        if (http === null) result = unknown(reason);
-        else if (status !== "restricted" && prepared === undefined) {
-            result = unknown("No modeled response body or state transition for this request.");
+        let prepared;
+        if (self) {
+            const { id, name, email } = state.users.find(row => row.id === userId);
+            prepared = { id, name, email };
+        } else if (status === "supported") {
+            prepared = rate?.commit ?? prepareRequest(route, request, prediction, local, headers);
+            if (prepared === undefined) return finish(unknown("No modeled response body or state transition for this request."), prediction);
         }
-        else if (!budget.allow()) result = quota();
-        else if (status === "restricted") result = json(http, { code, message: reason }, {}, "observed");
-        else {
-            const response = typeof prepared === "function" ? prepared() : prepared;
-            if (response === notVisible) result = json(400, { code: 501, message: "Record doesn't belong to Workspace" }, {}, "synthetic");
-            else {
-                result = json(http, response, headers, "observed");
-                if (method !== "GET" && route.action.startsWith("timeEntries.")) {
-                    // One caller's edit can invalidate someone else's confirmed target.
-                    const touched = changedEntries(route.action, route.params, request, response);
-                    for (const other of users.values()) {
-                        for (const id of touched) if (id) other.entryReceipts.delete(id);
-                    }
-                }
-                rememberEntryReceipt(entryReceipts, route.action, method, http, response, route.params);
-                if (entryReceipts.size && !actor.receiptSettings) actor.receiptSettings = structuredClone(settings);
+        if (!budget.allow()) return finish(quota(), prediction);
+        if (status === "restricted") return finish(json(http, { code, message: reason }, {}, "observed"), prediction);
+        const page = Array.isArray(prepared) && headers["Last-Page"] ? Number(request.query.page ?? 1) : 0;
+        const fault = faults.take(route.action, prepared, page, role);
+        const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, {}, "synthetic");
+        const invisible = () => json(400, { code: 501, message: (fault.resource === "clients" ? "Client" : "Record") +
+            " doesn't belong to Workspace" }, {}, "synthetic");
+        switch (fault.kind) {
+            case "clockify-429": return finish(quota(fault.retryAfter));
+            case "proxy-429": return finish(json(429, { message: "Rate exceeded" }, {}, "synthetic"));
+            case "before-write": return finish(failure());
+            case "not-visible": return finish(fault.status === 400 ? invisible() :
+                json(404, { code: 404, message: "Not found." }, {}, "synthetic"));
+            case "stale-rates": return finish(json(http, staleRates(prepared, fault.target.previous), headers, "synthetic"));
+            case "skip-page": return finish(json(http, [], { "Last-Page": "false" }, "synthetic"));
+            case "repeat-page": {
+                const query = { ...request.query, page: String(page - 1) };
+                const rows = prepareRequest(route, { ...request, query }, prediction, local, headers);
+                return finish(json(http, rows, { "Last-Page": "false" }, "synthetic"));
+            }
+            case "none":
+            case "after-write":
+            case "disconnect-after-write": break;
+            default: return assertNever(fault.kind);
+        }
+        const write = typeof prepared === "function";
+        const response = write ? prepared() : prepared;
+        if (response === notVisible) return finish(invisible());
+        if (method !== "GET" && route.action.startsWith("timeEntries.")) {
+            const touched = changedEntries(route.action, route.params, request, response);
+            for (const other of users.values()) {
+                for (const id of touched) if (id) other.entryReceipts.delete(id);
             }
         }
-        return finish(result, prediction);
+        if (fault.kind === "none") {
+            rememberEntryReceipt(entryReceipts, route.action, method, http, response, route.params);
+            if (entryReceipts.size && !actor.receiptSettings) actor.receiptSettings = structuredClone(settings);
+        }
+        const result = fault.kind === "disconnect-after-write" ? Response.error() :
+            fault.kind === "after-write" ? failure() : json(http, response, headers, self || rate ? "synthetic" : "observed");
+        finish(result, prediction);
+        if (write) {
+            if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);
+            if (addon) await hooks.committed(route, response, request.body);
+        }
+        if (result.status === 0) throw new ConnectionClosed("Connection closed after the write.");
+        return result;
     }
 
     async function localFetch(input, init, actor = primary) {
@@ -317,12 +342,12 @@ export function createClockifyEmulator(options = {}) {
         request.signal.throwIfAborted();
         const bytes = Buffer.from(await request.arrayBuffer());
         request.signal.throwIfAborted();
-        if (bytes.length > 1048576) return unknown("Body too large.");
-        return dispatch(request.method, new URL(request.url), bytes, request.headers.get("content-type"), actor, request.signal);
+        if (bytes.length > maxBodyBytes) return unknown("Body too large.");
+        return dispatch(request.method, new URL(request.url), bytes, request.headers, actor, request.signal);
     }
 
     return {
         ...mock, role, settings, ...(recordedSettings && { recordedSettings }), scope, events: hooks.events, rateLimit: budget.policy,
-        now: clock.now, advance: clock.advance, fetch: (input, init) => localFetch(input, init), asUser,
+        now: clock.now, advance: clock.advance, fetch: (input, init) => localFetch(input, init), asUser, inject: faults.inject,
     };
 }

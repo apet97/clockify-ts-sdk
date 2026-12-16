@@ -175,9 +175,26 @@ export interface EmulatorRateLimit {
     readonly limit: number;
     readonly windowMs: number;
 }
+
+type RequestFault = { readonly operation?: string } & (
+    | { readonly kind: "clockify-429"; readonly retryAfter?: number }
+    | { readonly kind: "proxy-429" }
+    | { readonly kind: "before-write" | "after-write"; readonly status?: number }
+    | { readonly kind: "disconnect-after-write" }
+    | { readonly kind: "repeat-page" | "skip-page"; readonly page?: number }
+);
+
+/** Each fault applies to a bounded number of matching requests. */
+export type EmulatorFault = { readonly remaining: number } & (
+    | RequestFault
+    | { readonly kind: "not-visible"; readonly resource: EmulatorResource; readonly status?: 400 | 404 }
+    | { readonly kind: "stale-rates" }
+);
+
 export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>,
     Pick<SeedWorkspaceOptions, "lockSchedule" | "customFieldType"> {
     readonly scenarios?: readonly ("locked" | "approved" | "archived" | "required-custom-fields")[];
+    readonly faults?: readonly EmulatorFault[];
     /** Synthetic read lag. Writes change authoritative state immediately. */
     readonly visibilityDelayMs?: Partial<Record<EmulatorResource, number>>;
     /** Cycle recorded upper bounds for creates. An explicit resource delay takes precedence. */
@@ -195,6 +212,7 @@ export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>
 export interface EmulatorEvent {
     readonly id: string;
     readonly webhookId: string;
+    readonly eventType: string;
     readonly requestBody: string;
     readonly status: "PENDING" | "SUCCEEDED" | "RETRYING" | "FAILED" | "CANCELLED";
     readonly attempts: readonly { readonly id: string; readonly at: number; readonly statusCode: number }[];
@@ -220,6 +238,8 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     }>;
     readonly events: readonly EmulatorEvent[];
     readonly rateLimit: EmulatorRateLimit | false;
+    /** Queue a fault on the shared workspace without changing any record. */
+    inject(fault: EmulatorFault): void;
     /** Epoch milliseconds on the local deterministic clock. */
     now(): number;
     /** Advance the virtual clock and run all due local deliveries in order. */
