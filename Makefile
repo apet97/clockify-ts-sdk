@@ -163,6 +163,7 @@ operation-parity: mcp-tool-manifest
 	node scripts/generate-operations.mjs
 operation-parity-drift: mcp-tool-manifest-drift
 	node scripts/generate-operation-parity.mjs --check
+	node --test scripts/lib/addon-scopes.test.mjs
 	node scripts/generate-operations.mjs --check
 	node --import tsx --test mcp/scripts/exact-operations.test.mjs
 operation-coverage-run:

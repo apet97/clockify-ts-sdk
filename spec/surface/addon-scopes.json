@@ -1,0 +1,1726 @@
+{
+  "schemaVersion": 1,
+  "source": "spec/evidence/recordings/addon-scopes.json",
+  "environment": "developer",
+  "recordedAt": "2026-12-16T03:41:47.411Z",
+  "operations": [
+    {
+      "operation": "files.uploadImage",
+      "method": "POST",
+      "path": "/file/image",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "USER_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "sharedReports.view",
+      "method": "GET",
+      "path": "/shared-reports/{sharedReportId}",
+      "addonScope": {
+        "status": "unverified"
+      }
+    },
+    {
+      "operation": "users.getCurrentUser",
+      "method": "GET",
+      "path": "/user",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "USER_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "workspaces.list",
+      "method": "GET",
+      "path": "/workspaces",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "workspaces.create",
+      "method": "POST",
+      "path": "/workspaces",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "workspaces.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "WORKSPACE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "webhooks.listForAddon",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/addons/{addonId}/webhooks",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "approvals.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "APPROVAL_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "approvals.submit",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "APPROVAL_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "approvals.resubmit",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "APPROVAL_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "approvals.submitForUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "APPROVAL_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "approvals.resubmitForUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "APPROVAL_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "approvals.submitForUserWithType",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "APPROVAL_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "approvals.submitWithType",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "APPROVAL_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "approvals.updateStatus",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "APPROVAL_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "auditLogReport.search",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "addonScope": {
+        "status": "unverified"
+      }
+    },
+    {
+      "operation": "clients.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CLIENT_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "clients.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CLIENT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "clients.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CLIENT_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "clients.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CLIENT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "clients.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CLIENT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "workspaces.updateCostRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "WORKSPACE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "customFields.listForWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CUSTOM_FIELDS_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "customFields.updateForWorkspace",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CUSTOM_FIELDS_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "customFields.deleteForWorkspace",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "entityChangesExperimental.listCreated",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/entities/created",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "entityChangesExperimental.listDeleted",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/entities/deleted",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "entityChangesExperimental.listUpdated",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/entities/updated",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "expenses.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenses.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenseCategories.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenseCategories.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenseCategories.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenseCategories.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenseCategories.archive",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenses.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenses.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenses.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenses.downloadReceipt",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "EXPENSE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "holidays.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "holidays.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "holidays.listInPeriod",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays/in-period",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "holidays.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "holidays.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "workspaces.updateBillableRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/hourly-rate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "WORKSPACE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoices.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoices.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoices.filter",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoiceSettings.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoiceSettings.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoices.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoices.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoices.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoices.duplicate",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoices.export",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoiceItems.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoiceItems.import",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoiceItems.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoicePayments.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoicePayments.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoicePayments.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "invoices.updateStatus",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "INVOICE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "workspaces.addLimitedUsersWithInfo",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/limited-users",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "memberProfiles.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "USER_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "memberProfiles.update",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "USER_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.createFromTemplate",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/from-template",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "customFields.listForProject",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CUSTOM_FIELDS_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "customFields.updateForProject",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CUSTOM_FIELDS_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "customFields.removeFromProject",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CUSTOM_FIELDS_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.updateEstimate",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.setMembers",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.updateMemberships",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tasks.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TASK_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tasks.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TASK_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tasks.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TASK_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tasks.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TASK_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tasks.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TASK_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tasks.updateCostRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TASK_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tasks.updateBillableRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TASK_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.updateTemplate",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.updateUserCostRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "projects.updateUserHourlyRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "PROJECT_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "reports.attendance",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/attendance",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "REPORTS_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "reports.detailed",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "REPORTS_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "expenseReport.generateDetailedReportV1",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "REPORTS_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "reports.summary",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "REPORTS_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "reports.weekly",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/weekly",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "REPORTS_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "schedulingDeprecated.getProjectTotals",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.listPerProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.listOnProject",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.publish",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.createRecurring",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.updateRecurring",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.deleteRecurring",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.getUsersCapacityFiltered",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.getUserCapacity",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "scheduling.copy",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "SCHEDULING_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "sharedReports.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "REPORTS_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "sharedReports.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "REPORTS_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "sharedReports.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "REPORTS_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "sharedReports.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "REPORTS_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tags.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TAG_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tags.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TAG_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tags.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TAG_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tags.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TAG_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "tags.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TAG_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "templateDeprecated.getTemplates",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/templates",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "templateDeprecated.getTemplate",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "templateDeprecated.update",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "addonScope": {
+        "status": "unverified"
+      }
+    },
+    {
+      "operation": "templateDeprecated.delete1",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "addonScope": {
+        "status": "unverified"
+      }
+    },
+    {
+      "operation": "timeEntries.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.getMultipleTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.markInvoiced",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.listInProgress",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "balanceAssignment.getBalanceAssignmentsForUserAndPolicy",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "balanceAssignment.updateBalanceAssignment",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "balanceAssignment.deleteBalanceAssignment",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "balances.listForPolicy",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "balances.update",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "balances.getForUser",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.updateStatus",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOff.submit",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOff.changeTimeOffRequestStatus",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOff.withdraw",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOff.submitForUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeOff.list",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/requests",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_OFF_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "userGroups.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "GROUP_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "userGroups.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "GROUP_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "userGroups.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "GROUP_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "userGroups.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "GROUP_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "userGroups.addMembers",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "GROUP_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "userGroups.removeMember",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "GROUP_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.listForUser",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.createForUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.startTimer",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.updateForUser",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.deleteMany",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "timeEntries.duplicate",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "TIME_ENTRY_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "users.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "USER_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "workspaces.addUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "WORKSPACE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "users.filterWorkspaceUsers",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users/info",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "USER_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "workspaces.updateUserStatus",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "WORKSPACE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "workspaceDeprecated.removeMember",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "WORKSPACE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "workspaces.updateUserCostRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "WORKSPACE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "users.updateUserCustomFieldValue",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "CUSTOM_FIELDS_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "workspaces.updateUserHourlyRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "WORKSPACE_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "users.findUserTeamManagers",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "USER_READ",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "users.giveRole",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "USER_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "users.removeRole",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "addonScope": {
+        "status": "recorded",
+        "scope": "USER_WRITE",
+        "cassette": "spec/evidence/recordings/addon-scopes.json"
+      }
+    },
+    {
+      "operation": "webhooks.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.searchLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    },
+    {
+      "operation": "webhooks.getWebhookEventStatusesWithLatestLog",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "addonScope": {
+        "status": "unverified"
+      }
+    },
+    {
+      "operation": "webhooks.updateToken",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/token",
+      "addonScope": {
+        "status": "unreachable",
+        "reason": "API is not accessible."
+      }
+    }
+  ]
+}

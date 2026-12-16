@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { ADDON_SCOPE_OPERATIONS } from "../addon-scopes.js";
 import { createClockifyClient } from "../create-client.js";
 import {
     callOperation,
@@ -113,6 +114,12 @@ describe("the operation catalog", () => {
         const helpers = Object.keys(updates).filter((name) => name.endsWith("Update"));
         const named = all.flatMap(({ replacedBy }) => (replacedBy === undefined ? [] : [replacedBy]));
         expect(named.sort()).toEqual(helpers.sort());
+    });
+
+    it("gives each operation the add-on scope of the scope table", () => {
+        expect(all.map(({ name, method, path, service, addonScope }) => ({ operation: name, method, path, service, addonScope }))).toEqual(
+            ADDON_SCOPE_OPERATIONS,
+        );
     });
 
     it("types a call by its operation name", () => {

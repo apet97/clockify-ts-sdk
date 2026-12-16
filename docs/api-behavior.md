@@ -6,6 +6,7 @@ from a production migration on a Trial-plan workspace (2026-11-18) and are not i
 Clockify can change any of this without notice.
 
 - [Authentication and hosts](#authentication-and-hosts)
+- [Add-on token access](#add-on-token-access)
 - [Errors and limits](#errors-and-limits)
 - [Lists](#lists)
 - [Updates that replace the record](#updates-that-replace-the-record)
@@ -28,15 +29,55 @@ Clockify can change any of this without notice.
 
 - A request carries exactly one of `X-Api-Key` and `X-Addon-Token`. Both, neither, or `Authorization: Bearer` answer 401
   with code 1000. An unknown API key is 401 with code 4003, an invalid add-on token 401 with code 4017. `createClockifyClient` takes exactly one credential.
-- Some endpoint families refuse every add-on token, whatever its scopes, with a 401 that says the endpoint is not
-  accessible to add-ons. Which families is an observation, not a contract: webhooks, custom-field changes and
-  `GET /workspaces` were refused, and an add-on was also reported creating a webhook. `mapAddonTokenRestriction` tells
-  this apart from a bad token.
+- Some operations refuse every add-on token, and each other operation needs one scope: see
+  [Add-on token access](#add-on-token-access). An add-on was also reported creating a webhook, which the recording does not
+  show. `mapAddonTokenRestriction` tells a refused operation from a bad token.
 - Reports and the audit log have their own hosts. The SDK routes each operation. Only the global routing
   profile was tested live. Acknowledge unconfirmed routing when using a regional client. The
   [permission lookup](./capabilities.md) uses the same role evidence across hosting regions.
 - No endpoint answers with a redirect, so the SDK follows none.
 - A base URL with `?` or `#` is refused, because every path appended to it would end up behind that character.
+
+## Add-on token access
+
+Each fact here comes from one recording of the developer environment (`developer.clockify.me`), made on 2026-12-16 with
+add-on installation tokens: [`addon-scopes.json`](../spec/evidence/recordings/addon-scopes.json). The production and
+regional hosts were not recorded.
+
+A 401 for an add-on token has three meanings. Read the message to tell them apart.
+
+| Meaning | Answer | What to do |
+| --- | --- | --- |
+| The token is not valid | Code 4017 | Use the token of a current installation. |
+| The manifest does not declare the scope | `Addon with id <id> does not have permission <SCOPE>.` | Add the scope that the message names to the manifest. |
+| No add-on token can use the operation | `API is not accessible.` | Do not call the operation with an add-on token. No scope opens it. |
+
+- The Clockify documentation gives 403 for a missing scope. The API answers 401.
+- Each operation that named a scope named exactly one. Tokens with all READ scopes or all WRITE scopes got no second
+  scope refusal. Twelve writes were not repeated with a token that has the scope.
+- A scope does not replace a permission. `sharedReports.create` passes the scope check and then answers 403.
+- `@apet97/clockify115-sdk/addon-scopes` has one row for each operation. `scopesForOperations` names the scopes that a
+  manifest must declare. It also names the operations in the two lists below, because no scope is known for them.
+  `operationsForScopes` gives the operations that a set of scopes opens.
+
+These 22 operations are `unreachable`. They answered `API is not accessible.`:
+
+- `workspaces`: `list`, `create`, `addLimitedUsersWithInfo`
+- `webhooks`: `list`, `listForAddon`, `create`, `get`, `update`, `delete`, `searchLogs`, `updateToken`
+- `customFields`: `createForWorkspace`, `deleteForWorkspace`
+- `entityChangesExperimental`: `listCreated`, `listDeleted`, `listUpdated`
+- `templateDeprecated`: `getTemplates`, `createMany`, `getTemplate`
+- `balanceAssignment`: `createBalanceAssignment`, `updateBalanceAssignment`, `deleteBalanceAssignment`
+
+These 5 operations are `unverified`. Their answers did not show if a scope is necessary:
+
+| Operation | Answer without a scope |
+| --- | --- |
+| `sharedReports.view` | 404 `NOT FOUND` |
+| `auditLogReport.search` | 405 without a message |
+| `templateDeprecated.update` | 500 `Internal server error.` |
+| `templateDeprecated.delete1` | 500 `Internal server error.` |
+| `webhooks.getWebhookEventStatusesWithLatestLog` | 400 `Webhook doesn't belong to Workspace` |
 
 ## Errors and limits
 

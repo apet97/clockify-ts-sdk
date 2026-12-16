@@ -398,6 +398,11 @@
       "OperationInputError",
       "searchOperations"
     ],
+    "./addon-scopes": [
+      "ADDON_SCOPE_OPERATIONS",
+      "operationsForScopes",
+      "scopesForOperations"
+    ],
     "./workspace-access": [
       "readWorkspaceAccess",
       "loadWorkspaceCaller",
@@ -617,6 +622,13 @@
       "MajorUnits",
       "ReportedMinorUnits",
       "DurationSeconds"
+    ],
+    "./addon-scopes": [
+      "AddonScope",
+      "AddonScopeName",
+      "AddonScopeNeeds",
+      "AddonScopeOperation",
+      "AddonScopeOperationName"
     ]
   }
 }

@@ -1,3 +1,5 @@
+import { ADDON_SCOPE_CASSETTE } from "./addon-scopes-data.js";
+import type { AddonScope } from "./addon-scopes.js";
 import { isRecord } from "./internal/is-record.js";
 import type { ClockifyService } from "./internal/routing.js";
 import { OPERATION_ROWS, type OPERATION_NAMES } from "./operations-data.js";
@@ -51,6 +53,8 @@ export interface Operation {
     readonly responseMedia?: readonly string[];
     readonly returnsSigningToken?: true;
     readonly input: OperationSchema;
+    /** The scope that an add-on token needs for this operation. */
+    readonly addonScope: AddonScope;
 }
 
 export interface OperationInput {
@@ -84,10 +88,15 @@ brandErrorClass(OperationInputError, "OperationInputError");
 
 let catalog: ReadonlyMap<string, Operation> | undefined;
 
+function parseRow(row: string): Operation {
+    const operation = JSON.parse(row) as Operation;
+    const { addonScope } = operation;
+    if (addonScope.status !== "recorded") return operation;
+    return { ...operation, addonScope: { ...addonScope, cassette: ADDON_SCOPE_CASSETTE } };
+}
+
 export function operations(): ReadonlyMap<string, Operation> {
-    catalog ??= new Map(
-        OPERATION_ROWS.map((row) => JSON.parse(row) as Operation).map((operation) => [operation.name, operation]),
-    );
+    catalog ??= new Map(OPERATION_ROWS.map(parseRow).map((operation) => [operation.name, operation]));
     return catalog;
 }
 

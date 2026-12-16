@@ -1,9 +1,9 @@
 {
   "name": "@apet97/clockify115-sdk",
   "version": "0.14.0",
-  "description": "Unofficial, community-built \u2014 not affiliated with CAKE.com or Clockify. TypeScript SDK for the Clockify API, generated locally from the canonical OpenAPI and wrapped with a publishable package layout.",
+  "description": "Unofficial, community-built — not affiliated with CAKE.com or Clockify. TypeScript SDK for the Clockify API, generated locally from the canonical OpenAPI and wrapped with a publishable package layout.",
   "license": "MIT",
-  "author": "Aleksandar Petkovi\u0107 <petkovic.aleksandar037@gmail.com>",
+  "author": "Aleksandar Petković <petkovic.aleksandar037@gmail.com>",
   "homepage": "https://github.com/apet97/clockify-ts-sdk",
   "repository": {
     "type": "git",
@@ -335,6 +335,16 @@
       "require": {
         "types": "./dist/cjs/operations.d.ts",
         "default": "./dist/cjs/operations.js"
+      }
+    },
+    "./addon-scopes": {
+      "import": {
+        "types": "./dist/esm/addon-scopes.d.ts",
+        "default": "./dist/esm/addon-scopes.js"
+      },
+      "require": {
+        "types": "./dist/cjs/addon-scopes.d.ts",
+        "default": "./dist/cjs/addon-scopes.js"
       }
     },
     "./workspace-access": {

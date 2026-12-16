@@ -1,0 +1,3111 @@
+{
+  "description": "Answers of developer.clockify.me to an add-on installation token. withoutScopes: the manifest declared no scope. granted: the manifest declared every READ scope (reads) or every WRITE scope (writes).",
+  "environment": "developer",
+  "recordedAt": "2026-12-16T03:41:47.411Z",
+  "producer": "addon-lab/scope-probe",
+  "answers": [
+    {
+      "operation": "files.uploadImage",
+      "method": "POST",
+      "path": "/file/image",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission USER_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "USER_WRITE"
+      }
+    },
+    {
+      "operation": "sharedReports.view",
+      "method": "GET",
+      "path": "/shared-reports/{sharedReportId}",
+      "withoutScopes": {
+        "status": 404,
+        "code": "404",
+        "message": "NOT FOUND"
+      },
+      "finding": {
+        "kind": "inconclusive"
+      }
+    },
+    {
+      "operation": "users.getCurrentUser",
+      "method": "GET",
+      "path": "/user",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission USER_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "USER_READ"
+      }
+    },
+    {
+      "operation": "workspaces.list",
+      "method": "GET",
+      "path": "/workspaces",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "workspaces.create",
+      "method": "POST",
+      "path": "/workspaces",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "workspaces.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission WORKSPACE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "WORKSPACE_READ"
+      }
+    },
+    {
+      "operation": "webhooks.listForAddon",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/addons/{addonId}/webhooks",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "approvals.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission APPROVAL_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "APPROVAL_READ"
+      }
+    },
+    {
+      "operation": "approvals.submit",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission APPROVAL_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "APPROVAL_WRITE"
+      }
+    },
+    {
+      "operation": "approvals.resubmit",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission APPROVAL_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "APPROVAL_WRITE"
+      }
+    },
+    {
+      "operation": "approvals.submitForUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission APPROVAL_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "APPROVAL_WRITE"
+      }
+    },
+    {
+      "operation": "approvals.resubmitForUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission APPROVAL_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "APPROVAL_WRITE"
+      }
+    },
+    {
+      "operation": "approvals.submitForUserWithType",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission APPROVAL_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "APPROVAL_WRITE"
+      }
+    },
+    {
+      "operation": "approvals.submitWithType",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission APPROVAL_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "APPROVAL_WRITE"
+      }
+    },
+    {
+      "operation": "approvals.updateStatus",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission APPROVAL_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "APPROVAL_WRITE"
+      }
+    },
+    {
+      "operation": "auditLogReport.search",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/audit-log",
+      "withoutScopes": {
+        "status": 405,
+        "code": "",
+        "message": ""
+      },
+      "finding": {
+        "kind": "inconclusive"
+      }
+    },
+    {
+      "operation": "clients.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CLIENT_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CLIENT_READ"
+      }
+    },
+    {
+      "operation": "clients.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/clients",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CLIENT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CLIENT_WRITE"
+      }
+    },
+    {
+      "operation": "clients.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CLIENT_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CLIENT_READ"
+      }
+    },
+    {
+      "operation": "clients.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CLIENT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CLIENT_WRITE"
+      }
+    },
+    {
+      "operation": "clients.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CLIENT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CLIENT_WRITE"
+      }
+    },
+    {
+      "operation": "workspaces.updateCostRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/cost-rate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission WORKSPACE_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "WORKSPACE_WRITE"
+      }
+    },
+    {
+      "operation": "customFields.listForWorkspace",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CUSTOM_FIELDS_READ"
+      }
+    },
+    {
+      "operation": "customFields.createForWorkspace",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/custom-fields",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "customFields.updateForWorkspace",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CUSTOM_FIELDS_WRITE"
+      }
+    },
+    {
+      "operation": "customFields.deleteForWorkspace",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "entityChangesExperimental.listCreated",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/entities/created",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "entityChangesExperimental.listDeleted",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/entities/deleted",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "entityChangesExperimental.listUpdated",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/entities/updated",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "expenses.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_READ"
+      }
+    },
+    {
+      "operation": "expenses.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_WRITE"
+      }
+    },
+    {
+      "operation": "expenseCategories.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_READ"
+      }
+    },
+    {
+      "operation": "expenseCategories.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/expenses/categories",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_WRITE"
+      }
+    },
+    {
+      "operation": "expenseCategories.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_WRITE"
+      }
+    },
+    {
+      "operation": "expenseCategories.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_WRITE"
+      }
+    },
+    {
+      "operation": "expenseCategories.archive",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_WRITE"
+      }
+    },
+    {
+      "operation": "expenses.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_READ"
+      }
+    },
+    {
+      "operation": "expenses.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_WRITE"
+      }
+    },
+    {
+      "operation": "expenses.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_WRITE"
+      }
+    },
+    {
+      "operation": "expenses.downloadReceipt",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission EXPENSE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "EXPENSE_READ"
+      }
+    },
+    {
+      "operation": "holidays.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_READ"
+      }
+    },
+    {
+      "operation": "holidays.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "holidays.listInPeriod",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays/in-period",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 403,
+        "code": "403"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_READ"
+      }
+    },
+    {
+      "operation": "holidays.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "holidays.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "workspaces.updateBillableRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/hourly-rate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission WORKSPACE_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "WORKSPACE_WRITE"
+      }
+    },
+    {
+      "operation": "invoices.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_READ"
+      }
+    },
+    {
+      "operation": "invoices.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoices.filter",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/info",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_READ"
+      }
+    },
+    {
+      "operation": "invoiceSettings.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_READ"
+      }
+    },
+    {
+      "operation": "invoiceSettings.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/settings",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoices.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_READ"
+      }
+    },
+    {
+      "operation": "invoices.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoices.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoices.duplicate",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoices.export",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_READ"
+      }
+    },
+    {
+      "operation": "invoiceItems.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoiceItems.import",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoiceItems.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoicePayments.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_READ"
+      }
+    },
+    {
+      "operation": "invoicePayments.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoicePayments.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "invoices.updateStatus",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission INVOICE_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "INVOICE_WRITE"
+      }
+    },
+    {
+      "operation": "workspaces.addLimitedUsersWithInfo",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/limited-users",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "memberProfiles.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission USER_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "USER_READ"
+      }
+    },
+    {
+      "operation": "memberProfiles.update",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission USER_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "USER_WRITE"
+      }
+    },
+    {
+      "operation": "projects.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_READ"
+      }
+    },
+    {
+      "operation": "projects.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "projects.createFromTemplate",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/from-template",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "projects.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_READ"
+      }
+    },
+    {
+      "operation": "projects.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "projects.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "customFields.listForProject",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CUSTOM_FIELDS_READ"
+      }
+    },
+    {
+      "operation": "customFields.updateForProject",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CUSTOM_FIELDS_WRITE"
+      }
+    },
+    {
+      "operation": "customFields.removeFromProject",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CUSTOM_FIELDS_WRITE"
+      }
+    },
+    {
+      "operation": "projects.updateEstimate",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "projects.setMembers",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "projects.updateMemberships",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "tasks.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TASK_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TASK_READ"
+      }
+    },
+    {
+      "operation": "tasks.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TASK_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TASK_WRITE"
+      }
+    },
+    {
+      "operation": "tasks.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TASK_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TASK_READ"
+      }
+    },
+    {
+      "operation": "tasks.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TASK_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TASK_WRITE"
+      }
+    },
+    {
+      "operation": "tasks.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TASK_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TASK_WRITE"
+      }
+    },
+    {
+      "operation": "tasks.updateCostRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TASK_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TASK_WRITE"
+      }
+    },
+    {
+      "operation": "tasks.updateBillableRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TASK_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TASK_WRITE"
+      }
+    },
+    {
+      "operation": "projects.updateTemplate",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "projects.updateUserCostRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "projects.updateUserHourlyRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission PROJECT_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "PROJECT_WRITE"
+      }
+    },
+    {
+      "operation": "reports.attendance",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/attendance",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "Addon with id <id> does not have permission REPORTS_READ."
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "REPORTS_READ"
+      }
+    },
+    {
+      "operation": "reports.detailed",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "Addon with id <id> does not have permission REPORTS_READ."
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "REPORTS_READ"
+      }
+    },
+    {
+      "operation": "expenseReport.generateDetailedReportV1",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "Addon with id <id> does not have permission REPORTS_READ."
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "REPORTS_READ"
+      }
+    },
+    {
+      "operation": "reports.summary",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "Addon with id <id> does not have permission REPORTS_READ."
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "REPORTS_READ"
+      }
+    },
+    {
+      "operation": "reports.weekly",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/weekly",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "Addon with id <id> does not have permission REPORTS_READ."
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "REPORTS_READ"
+      }
+    },
+    {
+      "operation": "scheduling.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_READ"
+      }
+    },
+    {
+      "operation": "schedulingDeprecated.getProjectTotals",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_READ"
+      }
+    },
+    {
+      "operation": "scheduling.listPerProject",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_READ"
+      }
+    },
+    {
+      "operation": "scheduling.listOnProject",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_READ"
+      }
+    },
+    {
+      "operation": "scheduling.publish",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_WRITE"
+      }
+    },
+    {
+      "operation": "scheduling.createRecurring",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_WRITE"
+      }
+    },
+    {
+      "operation": "scheduling.updateRecurring",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_WRITE"
+      }
+    },
+    {
+      "operation": "scheduling.deleteRecurring",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_WRITE"
+      }
+    },
+    {
+      "operation": "scheduling.changeRecurringPeriod",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 403,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_WRITE"
+      }
+    },
+    {
+      "operation": "scheduling.getUsersCapacityFiltered",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_READ"
+      }
+    },
+    {
+      "operation": "scheduling.getUserCapacity",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_READ"
+      }
+    },
+    {
+      "operation": "scheduling.copy",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission SCHEDULING_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "SCHEDULING_WRITE"
+      }
+    },
+    {
+      "operation": "sharedReports.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "Addon with id <id> does not have permission REPORTS_READ."
+      },
+      "granted": {
+        "token": "reads",
+        "status": 403,
+        "code": "403"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "REPORTS_READ"
+      }
+    },
+    {
+      "operation": "sharedReports.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/shared-reports",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "Addon with id <id> does not have permission REPORTS_WRITE."
+      },
+      "granted": {
+        "token": "writes",
+        "status": 403,
+        "code": "403"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "REPORTS_WRITE"
+      }
+    },
+    {
+      "operation": "sharedReports.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "Addon with id <id> does not have permission REPORTS_WRITE."
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "404"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "REPORTS_WRITE"
+      }
+    },
+    {
+      "operation": "sharedReports.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "Addon with id <id> does not have permission REPORTS_WRITE."
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "404"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "REPORTS_WRITE"
+      }
+    },
+    {
+      "operation": "tags.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TAG_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TAG_READ"
+      }
+    },
+    {
+      "operation": "tags.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/tags",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TAG_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TAG_WRITE"
+      }
+    },
+    {
+      "operation": "tags.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TAG_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TAG_READ"
+      }
+    },
+    {
+      "operation": "tags.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TAG_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TAG_WRITE"
+      }
+    },
+    {
+      "operation": "tags.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TAG_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TAG_WRITE"
+      }
+    },
+    {
+      "operation": "templateDeprecated.getTemplates",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/templates",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "templateDeprecated.createMany",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/templates",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "templateDeprecated.getTemplate",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "templateDeprecated.update",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "withoutScopes": {
+        "status": 500,
+        "code": "500",
+        "message": "Internal server error."
+      },
+      "finding": {
+        "kind": "inconclusive"
+      }
+    },
+    {
+      "operation": "templateDeprecated.delete1",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "withoutScopes": {
+        "status": 500,
+        "code": "500",
+        "message": "Internal server error."
+      },
+      "finding": {
+        "kind": "inconclusive"
+      }
+    },
+    {
+      "operation": "timeEntries.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_WRITE"
+      }
+    },
+    {
+      "operation": "timeEntries.getMultipleTimeEntries",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_READ"
+      }
+    },
+    {
+      "operation": "timeEntries.markInvoiced",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_WRITE"
+      }
+    },
+    {
+      "operation": "timeEntries.listInProgress",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_READ"
+      }
+    },
+    {
+      "operation": "timeEntries.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_READ"
+      }
+    },
+    {
+      "operation": "timeEntries.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_WRITE"
+      }
+    },
+    {
+      "operation": "timeEntries.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_WRITE"
+      }
+    },
+    {
+      "operation": "balanceAssignment.createBalanceAssignment",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "balanceAssignment.getBalanceAssignmentsForUserAndPolicy",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_READ"
+      }
+    },
+    {
+      "operation": "balanceAssignment.updateBalanceAssignment",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "balanceAssignment.deleteBalanceAssignment",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "balances.listForPolicy",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_READ"
+      }
+    },
+    {
+      "operation": "balances.update",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "balances.getForUser",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_READ"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_READ"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_READ"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.updateStatus",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "timeOffPolicies.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "timeOff.submit",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "timeOff.changeTimeOffRequestStatus",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "timeOff.withdraw",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "400"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "timeOff.submitForUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_WRITE"
+      }
+    },
+    {
+      "operation": "timeOff.list",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-off/requests",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_OFF_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_OFF_READ"
+      }
+    },
+    {
+      "operation": "userGroups.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission GROUP_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "GROUP_READ"
+      }
+    },
+    {
+      "operation": "userGroups.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission GROUP_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 201,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "GROUP_WRITE"
+      }
+    },
+    {
+      "operation": "userGroups.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission GROUP_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "GROUP_WRITE"
+      }
+    },
+    {
+      "operation": "userGroups.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission GROUP_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "GROUP_WRITE"
+      }
+    },
+    {
+      "operation": "userGroups.addMembers",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission GROUP_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "GROUP_WRITE"
+      }
+    },
+    {
+      "operation": "userGroups.removeMember",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission GROUP_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "GROUP_WRITE"
+      }
+    },
+    {
+      "operation": "timeEntries.listForUser",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_READ"
+      }
+    },
+    {
+      "operation": "timeEntries.createForUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 404,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_WRITE"
+      }
+    },
+    {
+      "operation": "timeEntries.startTimer",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_WRITE"
+      }
+    },
+    {
+      "operation": "timeEntries.updateForUser",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_WRITE"
+      }
+    },
+    {
+      "operation": "timeEntries.deleteMany",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_WRITE"
+      }
+    },
+    {
+      "operation": "timeEntries.duplicate",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission TIME_ENTRY_WRITE.\""
+      },
+      "granted": {
+        "token": "writes",
+        "status": 400,
+        "code": "501"
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "TIME_ENTRY_WRITE"
+      }
+    },
+    {
+      "operation": "users.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission USER_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "USER_READ"
+      }
+    },
+    {
+      "operation": "workspaces.addUser",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission WORKSPACE_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "WORKSPACE_WRITE"
+      }
+    },
+    {
+      "operation": "users.filterWorkspaceUsers",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users/info",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission USER_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "USER_READ"
+      }
+    },
+    {
+      "operation": "workspaces.updateUserStatus",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission WORKSPACE_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "WORKSPACE_WRITE"
+      }
+    },
+    {
+      "operation": "workspaceDeprecated.removeMember",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission WORKSPACE_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "WORKSPACE_WRITE"
+      }
+    },
+    {
+      "operation": "workspaces.updateUserCostRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission WORKSPACE_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "WORKSPACE_WRITE"
+      }
+    },
+    {
+      "operation": "users.updateUserCustomFieldValue",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission CUSTOM_FIELDS_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "CUSTOM_FIELDS_WRITE"
+      }
+    },
+    {
+      "operation": "workspaces.updateUserHourlyRate",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission WORKSPACE_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "WORKSPACE_WRITE"
+      }
+    },
+    {
+      "operation": "users.findUserTeamManagers",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission USER_READ.\""
+      },
+      "granted": {
+        "token": "reads",
+        "status": 200,
+        "code": ""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "USER_READ"
+      }
+    },
+    {
+      "operation": "users.giveRole",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission USER_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "USER_WRITE"
+      }
+    },
+    {
+      "operation": "users.removeRole",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "\"Addon with id <id> does not have permission USER_WRITE.\""
+      },
+      "finding": {
+        "kind": "scope",
+        "scope": "USER_WRITE"
+      }
+    },
+    {
+      "operation": "webhooks.list",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "webhooks.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "webhooks.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "webhooks.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "webhooks.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "webhooks.searchLogs",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    },
+    {
+      "operation": "webhooks.getWebhookEventStatusesWithLatestLog",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "withoutScopes": {
+        "status": 400,
+        "code": "501",
+        "message": "Webhook doesn't belong to Workspace"
+      },
+      "finding": {
+        "kind": "inconclusive"
+      }
+    },
+    {
+      "operation": "webhooks.updateToken",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/token",
+      "withoutScopes": {
+        "status": 401,
+        "code": "401",
+        "message": "API is not accessible."
+      },
+      "finding": {
+        "kind": "not-accessible"
+      }
+    }
+  ]
+}
