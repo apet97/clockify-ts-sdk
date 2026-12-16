@@ -1,4 +1,4 @@
-import { ADDON_SCOPE_CASSETTE } from "./addon-scopes-data.js";
+import { ADDON_SCOPE_CASSETTE } from "./addon-scope-cassette.js";
 import type { AddonScope } from "./addon-scopes.js";
 import { isRecord } from "./internal/is-record.js";
 import type { ClockifyService } from "./internal/routing.js";
@@ -88,11 +88,18 @@ brandErrorClass(OperationInputError, "OperationInputError");
 
 let catalog: ReadonlyMap<string, Operation> | undefined;
 
+type RecordedScope = Extract<AddonScope, { status: "recorded" }>;
+type CatalogOperationRow = Omit<Operation, "addonScope"> & {
+    readonly addonScope: Exclude<AddonScope, RecordedScope> | Omit<RecordedScope, "cassette">;
+};
+
 function parseRow(row: string): Operation {
-    const operation = JSON.parse(row) as Operation;
+    const operation = JSON.parse(row) as CatalogOperationRow;
     const { addonScope } = operation;
-    if (addonScope.status !== "recorded") return operation;
-    return { ...operation, addonScope: { ...addonScope, cassette: ADDON_SCOPE_CASSETTE } };
+    return {
+        ...operation,
+        addonScope: addonScope.status === "recorded" ? { ...addonScope, cassette: ADDON_SCOPE_CASSETTE } : addonScope,
+    };
 }
 
 export function operations(): ReadonlyMap<string, Operation> {

@@ -9,12 +9,13 @@ import {
     type AddonScope,
     type AddonScopeName,
     type AddonScopeOperationName,
+    type OperationPolicy,
 } from "../addon-scopes.js";
 import type { OperationName } from "../operations.js";
 
 const cassette = "spec/evidence/recordings/addon-scopes.json";
 const recording = JSON.parse(readFileSync(new URL(`../../${cassette}`, import.meta.url), "utf8")) as {
-    answers: { operation: string; finding: { kind: "scope" | "not-accessible" | "inconclusive"; scope?: string } }[];
+    answers: { operation: string; granted?: { status: number }; finding: { kind: "scope" | "not-accessible" | "inconclusive"; scope?: string } }[];
 };
 const recordedAs = (kind: string) =>
     recording.answers.filter(({ finding }) => finding.kind === kind).map(({ operation }) => operation);
@@ -46,6 +47,16 @@ describe("the add-on scope table", () => {
 
     it("types names as literals", () => {
         expectTypeOf<AddonScopeOperationName>().toEqualTypeOf<OperationName>();
+        expectTypeOf<keyof OperationPolicy>().toEqualTypeOf<OperationName>();
+        expectTypeOf<OperationPolicy["tags.get"]>().toEqualTypeOf<{
+            readonly status: "recorded";
+            readonly scope: "TAG_READ";
+            readonly cassette: typeof cassette;
+            readonly effect: "read";
+        }>();
+        expectTypeOf<OperationPolicy["tags.create"]["effect"]>().toEqualTypeOf<"business_write">();
+        expectTypeOf<OperationPolicy["webhooks.create"]["status"]>().toEqualTypeOf<"unreachable">();
+        expectTypeOf<OperationPolicy["sharedReports.view"]["status"]>().toEqualTypeOf<"unverified">();
         expectTypeOf<"TIME_ENTRY_READ" extends AddonScopeName ? true : false>().toEqualTypeOf<true>();
         expectTypeOf<"TIME_ENTRY" extends AddonScopeName ? true : false>().toEqualTypeOf<false>();
     });
@@ -62,6 +73,28 @@ describe("operationsForScopes and scopesForOperations", () => {
     it("gives every operation with a scope for all scopes, and none for no scope", () => {
         expect(operationsForScopes(scopeNames).map(({ operation }) => operation)).toEqual(withStatus("recorded"));
         expect(operationsForScopes([])).toEqual([]);
+    });
+
+    it("rejects a scope string instead of using substring matching", () => {
+        // @ts-expect-error A single string is not a list of scopes.
+        expect(() => operationsForScopes("TAG_READ")).toThrow(TypeError);
+    });
+
+    it("ignores unknown scope names and lists each matching operation only once", () => {
+        // @ts-expect-error A JavaScript caller can supply an unknown name.
+        expect(operationsForScopes(["UNKNOWN"])).toEqual([]);
+        const expected = operationsForScopes(["TAG_WRITE", "TAG_READ"]);
+        expect(expected.some(row => row.operation === "tags.get")).toBe(true);
+        expect(expected.some(row => row.operation === "tags.create")).toBe(true);
+        // @ts-expect-error Ignore unknown names in a mixed list.
+        expect(operationsForScopes(["TAG_READ", "UNKNOWN", "TAG_WRITE", "TAG_READ"])).toEqual(expected);
+    });
+
+    it("keeps REPORTS_WRITE for sharedReports.create even though the granted probe returned 403", () => {
+        const operation = "sharedReports.create";
+        expect(recording.answers.find(row => row.operation === operation)?.granted?.status).toBe(403);
+        expect(operationsForScopes(["REPORTS_WRITE"]).find(row => row.operation === operation)?.addonScope)
+            .toEqual({ status: "recorded", scope: "REPORTS_WRITE", cassette });
     });
 
     it("does not hide the operations without a known scope", () => {
@@ -81,7 +114,8 @@ describe("operationsForScopes and scopesForOperations", () => {
     });
 
     it("refuses an operation that does not exist", () => {
-        expect(() => scopesForOperations(["tags.fetch" as "tags.get"])).toThrow(
+        // @ts-expect-error The name is absent from the generated operation catalog.
+        expect(() => scopesForOperations(["tags.fetch"])).toThrow(
             new TypeError('There is no operation named "tags.fetch".'),
         );
     });

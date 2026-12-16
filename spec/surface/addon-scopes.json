@@ -8,6 +8,7 @@
       "operation": "files.uploadImage",
       "method": "POST",
       "path": "/file/image",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "USER_WRITE",
@@ -18,6 +19,7 @@
       "operation": "sharedReports.view",
       "method": "GET",
       "path": "/shared-reports/{sharedReportId}",
+      "service": "reports",
       "addonScope": {
         "status": "unverified"
       }
@@ -26,6 +28,7 @@
       "operation": "users.getCurrentUser",
       "method": "GET",
       "path": "/user",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "USER_READ",
@@ -36,6 +39,7 @@
       "operation": "workspaces.list",
       "method": "GET",
       "path": "/workspaces",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -45,6 +49,7 @@
       "operation": "workspaces.create",
       "method": "POST",
       "path": "/workspaces",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -54,6 +59,7 @@
       "operation": "workspaces.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "WORKSPACE_READ",
@@ -64,6 +70,7 @@
       "operation": "webhooks.listForAddon",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/addons/{addonId}/webhooks",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -73,6 +80,7 @@
       "operation": "approvals.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/approval-requests",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "APPROVAL_READ",
@@ -83,6 +91,7 @@
       "operation": "approvals.submit",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "APPROVAL_WRITE",
@@ -93,6 +102,7 @@
       "operation": "approvals.resubmit",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/resubmit-entries-for-approval",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "APPROVAL_WRITE",
@@ -103,6 +113,7 @@
       "operation": "approvals.submitForUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "APPROVAL_WRITE",
@@ -113,6 +124,7 @@
       "operation": "approvals.resubmitForUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "APPROVAL_WRITE",
@@ -123,6 +135,7 @@
       "operation": "approvals.submitForUserWithType",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "APPROVAL_WRITE",
@@ -133,6 +146,7 @@
       "operation": "approvals.submitWithType",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "APPROVAL_WRITE",
@@ -143,6 +157,7 @@
       "operation": "approvals.updateStatus",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "APPROVAL_WRITE",
@@ -153,6 +168,7 @@
       "operation": "auditLogReport.search",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/audit-log",
+      "service": "audit",
       "addonScope": {
         "status": "unverified"
       }
@@ -161,6 +177,7 @@
       "operation": "clients.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CLIENT_READ",
@@ -171,6 +188,7 @@
       "operation": "clients.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/clients",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CLIENT_WRITE",
@@ -181,6 +199,7 @@
       "operation": "clients.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CLIENT_READ",
@@ -191,6 +210,7 @@
       "operation": "clients.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CLIENT_WRITE",
@@ -201,6 +221,7 @@
       "operation": "clients.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/clients/{clientId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CLIENT_WRITE",
@@ -211,6 +232,7 @@
       "operation": "workspaces.updateCostRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/cost-rate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "WORKSPACE_WRITE",
@@ -221,6 +243,7 @@
       "operation": "customFields.listForWorkspace",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/custom-fields",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CUSTOM_FIELDS_READ",
@@ -231,6 +254,7 @@
       "operation": "customFields.createForWorkspace",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/custom-fields",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -240,6 +264,7 @@
       "operation": "customFields.updateForWorkspace",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CUSTOM_FIELDS_WRITE",
@@ -250,6 +275,7 @@
       "operation": "customFields.deleteForWorkspace",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -259,6 +285,7 @@
       "operation": "entityChangesExperimental.listCreated",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/entities/created",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -268,6 +295,7 @@
       "operation": "entityChangesExperimental.listDeleted",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/entities/deleted",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -277,6 +305,7 @@
       "operation": "entityChangesExperimental.listUpdated",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/entities/updated",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -286,6 +315,7 @@
       "operation": "expenses.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/expenses",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_READ",
@@ -296,6 +326,7 @@
       "operation": "expenses.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/expenses",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_WRITE",
@@ -306,6 +337,7 @@
       "operation": "expenseCategories.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/expenses/categories",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_READ",
@@ -316,6 +348,7 @@
       "operation": "expenseCategories.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/expenses/categories",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_WRITE",
@@ -326,6 +359,7 @@
       "operation": "expenseCategories.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_WRITE",
@@ -336,6 +370,7 @@
       "operation": "expenseCategories.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_WRITE",
@@ -346,6 +381,7 @@
       "operation": "expenseCategories.archive",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_WRITE",
@@ -356,6 +392,7 @@
       "operation": "expenses.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_READ",
@@ -366,6 +403,7 @@
       "operation": "expenses.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_WRITE",
@@ -376,6 +414,7 @@
       "operation": "expenses.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_WRITE",
@@ -386,6 +425,7 @@
       "operation": "expenses.downloadReceipt",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "EXPENSE_READ",
@@ -396,6 +436,7 @@
       "operation": "holidays.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/holidays",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_READ",
@@ -406,6 +447,7 @@
       "operation": "holidays.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/holidays",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -416,6 +458,7 @@
       "operation": "holidays.listInPeriod",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/holidays/in-period",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_READ",
@@ -426,6 +469,7 @@
       "operation": "holidays.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -436,6 +480,7 @@
       "operation": "holidays.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -446,6 +491,7 @@
       "operation": "workspaces.updateBillableRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/hourly-rate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "WORKSPACE_WRITE",
@@ -456,6 +502,7 @@
       "operation": "invoices.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_READ",
@@ -466,6 +513,7 @@
       "operation": "invoices.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -476,6 +524,7 @@
       "operation": "invoices.filter",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/info",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_READ",
@@ -486,6 +535,7 @@
       "operation": "invoiceSettings.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices/settings",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_READ",
@@ -496,6 +546,7 @@
       "operation": "invoiceSettings.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/invoices/settings",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -506,6 +557,7 @@
       "operation": "invoices.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_READ",
@@ -516,6 +568,7 @@
       "operation": "invoices.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -526,6 +579,7 @@
       "operation": "invoices.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -536,6 +590,7 @@
       "operation": "invoices.duplicate",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/duplicate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -546,6 +601,7 @@
       "operation": "invoices.export",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/export",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_READ",
@@ -556,6 +612,7 @@
       "operation": "invoiceItems.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -566,6 +623,7 @@
       "operation": "invoiceItems.import",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -576,6 +634,7 @@
       "operation": "invoiceItems.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -586,6 +645,7 @@
       "operation": "invoicePayments.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_READ",
@@ -596,6 +656,7 @@
       "operation": "invoicePayments.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -606,6 +667,7 @@
       "operation": "invoicePayments.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -616,6 +678,7 @@
       "operation": "invoices.updateStatus",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/status",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "INVOICE_WRITE",
@@ -626,6 +689,7 @@
       "operation": "workspaces.addLimitedUsersWithInfo",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/limited-users",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -635,6 +699,7 @@
       "operation": "memberProfiles.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "USER_READ",
@@ -645,6 +710,7 @@
       "operation": "memberProfiles.update",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "USER_WRITE",
@@ -655,6 +721,7 @@
       "operation": "projects.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_READ",
@@ -665,6 +732,7 @@
       "operation": "projects.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/projects",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -675,6 +743,7 @@
       "operation": "projects.createFromTemplate",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/projects/from-template",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -685,6 +754,7 @@
       "operation": "projects.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_READ",
@@ -695,6 +765,7 @@
       "operation": "projects.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -705,6 +776,7 @@
       "operation": "projects.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/projects/{projectId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -715,6 +787,7 @@
       "operation": "customFields.listForProject",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CUSTOM_FIELDS_READ",
@@ -725,6 +798,7 @@
       "operation": "customFields.updateForProject",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CUSTOM_FIELDS_WRITE",
@@ -735,6 +809,7 @@
       "operation": "customFields.removeFromProject",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CUSTOM_FIELDS_WRITE",
@@ -745,6 +820,7 @@
       "operation": "projects.updateEstimate",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/estimate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -755,6 +831,7 @@
       "operation": "projects.setMembers",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -765,6 +842,7 @@
       "operation": "projects.updateMemberships",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/memberships",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -775,6 +853,7 @@
       "operation": "tasks.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TASK_READ",
@@ -785,6 +864,7 @@
       "operation": "tasks.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TASK_WRITE",
@@ -795,6 +875,7 @@
       "operation": "tasks.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TASK_READ",
@@ -805,6 +886,7 @@
       "operation": "tasks.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TASK_WRITE",
@@ -815,6 +897,7 @@
       "operation": "tasks.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TASK_WRITE",
@@ -825,6 +908,7 @@
       "operation": "tasks.updateCostRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TASK_WRITE",
@@ -835,6 +919,7 @@
       "operation": "tasks.updateBillableRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TASK_WRITE",
@@ -845,6 +930,7 @@
       "operation": "projects.updateTemplate",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/template",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -855,6 +941,7 @@
       "operation": "projects.updateUserCostRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -865,6 +952,7 @@
       "operation": "projects.updateUserHourlyRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "PROJECT_WRITE",
@@ -875,6 +963,7 @@
       "operation": "reports.attendance",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/attendance",
+      "service": "reports",
       "addonScope": {
         "status": "recorded",
         "scope": "REPORTS_READ",
@@ -885,6 +974,7 @@
       "operation": "reports.detailed",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/detailed",
+      "service": "reports",
       "addonScope": {
         "status": "recorded",
         "scope": "REPORTS_READ",
@@ -895,6 +985,7 @@
       "operation": "expenseReport.generateDetailedReportV1",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/expenses/detailed",
+      "service": "reports",
       "addonScope": {
         "status": "recorded",
         "scope": "REPORTS_READ",
@@ -905,6 +996,7 @@
       "operation": "reports.summary",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/summary",
+      "service": "reports",
       "addonScope": {
         "status": "recorded",
         "scope": "REPORTS_READ",
@@ -915,6 +1007,7 @@
       "operation": "reports.weekly",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/reports/weekly",
+      "service": "reports",
       "addonScope": {
         "status": "recorded",
         "scope": "REPORTS_READ",
@@ -925,6 +1018,7 @@
       "operation": "scheduling.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/all",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_READ",
@@ -935,6 +1029,7 @@
       "operation": "schedulingDeprecated.getProjectTotals",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_READ",
@@ -945,6 +1040,7 @@
       "operation": "scheduling.listPerProject",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_READ",
@@ -955,6 +1051,7 @@
       "operation": "scheduling.listOnProject",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_READ",
@@ -965,6 +1062,7 @@
       "operation": "scheduling.publish",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_WRITE",
@@ -975,6 +1073,7 @@
       "operation": "scheduling.createRecurring",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_WRITE",
@@ -985,6 +1084,7 @@
       "operation": "scheduling.updateRecurring",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_WRITE",
@@ -995,6 +1095,7 @@
       "operation": "scheduling.deleteRecurring",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_WRITE",
@@ -1005,6 +1106,7 @@
       "operation": "scheduling.changeRecurringPeriod",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_WRITE",
@@ -1015,6 +1117,7 @@
       "operation": "scheduling.getUsersCapacityFiltered",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_READ",
@@ -1025,6 +1128,7 @@
       "operation": "scheduling.getUserCapacity",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_READ",
@@ -1035,6 +1139,7 @@
       "operation": "scheduling.copy",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "SCHEDULING_WRITE",
@@ -1045,6 +1150,7 @@
       "operation": "sharedReports.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/shared-reports",
+      "service": "reports",
       "addonScope": {
         "status": "recorded",
         "scope": "REPORTS_READ",
@@ -1055,6 +1161,7 @@
       "operation": "sharedReports.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/shared-reports",
+      "service": "reports",
       "addonScope": {
         "status": "recorded",
         "scope": "REPORTS_WRITE",
@@ -1065,6 +1172,7 @@
       "operation": "sharedReports.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "service": "reports",
       "addonScope": {
         "status": "recorded",
         "scope": "REPORTS_WRITE",
@@ -1075,6 +1183,7 @@
       "operation": "sharedReports.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "service": "reports",
       "addonScope": {
         "status": "recorded",
         "scope": "REPORTS_WRITE",
@@ -1085,6 +1194,7 @@
       "operation": "tags.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/tags",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TAG_READ",
@@ -1095,6 +1205,7 @@
       "operation": "tags.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/tags",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TAG_WRITE",
@@ -1105,6 +1216,7 @@
       "operation": "tags.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TAG_READ",
@@ -1115,6 +1227,7 @@
       "operation": "tags.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TAG_WRITE",
@@ -1125,6 +1238,7 @@
       "operation": "tags.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/tags/{tagId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TAG_WRITE",
@@ -1135,6 +1249,7 @@
       "operation": "templateDeprecated.getTemplates",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/templates",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1144,6 +1259,7 @@
       "operation": "templateDeprecated.createMany",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/templates",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1153,6 +1269,7 @@
       "operation": "templateDeprecated.getTemplate",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1162,6 +1279,7 @@
       "operation": "templateDeprecated.update",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "service": "regular",
       "addonScope": {
         "status": "unverified"
       }
@@ -1170,6 +1288,7 @@
       "operation": "templateDeprecated.delete1",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/templates/{templateId}",
+      "service": "regular",
       "addonScope": {
         "status": "unverified"
       }
@@ -1178,6 +1297,7 @@
       "operation": "timeEntries.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-entries",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_WRITE",
@@ -1188,6 +1308,7 @@
       "operation": "timeEntries.getMultipleTimeEntries",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-entries/batch",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_READ",
@@ -1198,6 +1319,7 @@
       "operation": "timeEntries.markInvoiced",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/time-entries/invoiced",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_WRITE",
@@ -1208,6 +1330,7 @@
       "operation": "timeEntries.listInProgress",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-entries/status/in-progress",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_READ",
@@ -1218,6 +1341,7 @@
       "operation": "timeEntries.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_READ",
@@ -1228,6 +1352,7 @@
       "operation": "timeEntries.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_WRITE",
@@ -1238,6 +1363,7 @@
       "operation": "timeEntries.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_WRITE",
@@ -1248,6 +1374,7 @@
       "operation": "balanceAssignment.createBalanceAssignment",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/balance/assignment",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1257,6 +1384,7 @@
       "operation": "balanceAssignment.getBalanceAssignmentsForUserAndPolicy",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_READ",
@@ -1267,6 +1395,7 @@
       "operation": "balanceAssignment.updateBalanceAssignment",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1276,6 +1405,7 @@
       "operation": "balanceAssignment.deleteBalanceAssignment",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1285,6 +1415,7 @@
       "operation": "balances.listForPolicy",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_READ",
@@ -1295,6 +1426,7 @@
       "operation": "balances.update",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -1305,6 +1437,7 @@
       "operation": "balances.getForUser",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_READ",
@@ -1315,6 +1448,7 @@
       "operation": "timeOffPolicies.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/policies",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_READ",
@@ -1325,6 +1459,7 @@
       "operation": "timeOffPolicies.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/policies",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -1335,6 +1470,7 @@
       "operation": "timeOffPolicies.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_READ",
@@ -1345,6 +1481,7 @@
       "operation": "timeOffPolicies.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -1355,6 +1492,7 @@
       "operation": "timeOffPolicies.updateStatus",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -1365,6 +1503,7 @@
       "operation": "timeOffPolicies.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -1375,6 +1514,7 @@
       "operation": "timeOff.submit",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -1385,6 +1525,7 @@
       "operation": "timeOff.changeTimeOffRequestStatus",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -1395,6 +1536,7 @@
       "operation": "timeOff.withdraw",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -1405,6 +1547,7 @@
       "operation": "timeOff.submitForUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_WRITE",
@@ -1415,6 +1558,7 @@
       "operation": "timeOff.list",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/time-off/requests",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_OFF_READ",
@@ -1425,6 +1569,7 @@
       "operation": "userGroups.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/user-groups",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "GROUP_READ",
@@ -1435,6 +1580,7 @@
       "operation": "userGroups.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user-groups",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "GROUP_WRITE",
@@ -1445,6 +1591,7 @@
       "operation": "userGroups.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "GROUP_WRITE",
@@ -1455,6 +1602,7 @@
       "operation": "userGroups.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "GROUP_WRITE",
@@ -1465,6 +1613,7 @@
       "operation": "userGroups.addMembers",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "GROUP_WRITE",
@@ -1475,6 +1624,7 @@
       "operation": "userGroups.removeMember",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "GROUP_WRITE",
@@ -1485,6 +1635,7 @@
       "operation": "timeEntries.listForUser",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_READ",
@@ -1495,6 +1646,7 @@
       "operation": "timeEntries.createForUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_WRITE",
@@ -1505,6 +1657,7 @@
       "operation": "timeEntries.startTimer",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_WRITE",
@@ -1515,6 +1668,7 @@
       "operation": "timeEntries.updateForUser",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_WRITE",
@@ -1525,6 +1679,7 @@
       "operation": "timeEntries.deleteMany",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_WRITE",
@@ -1535,6 +1690,7 @@
       "operation": "timeEntries.duplicate",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "TIME_ENTRY_WRITE",
@@ -1545,6 +1701,7 @@
       "operation": "users.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/users",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "USER_READ",
@@ -1555,6 +1712,7 @@
       "operation": "workspaces.addUser",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/users",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "WORKSPACE_WRITE",
@@ -1565,6 +1723,7 @@
       "operation": "users.filterWorkspaceUsers",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/users/info",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "USER_READ",
@@ -1575,6 +1734,7 @@
       "operation": "workspaces.updateUserStatus",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/users/{userId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "WORKSPACE_WRITE",
@@ -1585,6 +1745,7 @@
       "operation": "workspaceDeprecated.removeMember",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/users/{userId}",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "WORKSPACE_WRITE",
@@ -1595,6 +1756,7 @@
       "operation": "workspaces.updateUserCostRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "WORKSPACE_WRITE",
@@ -1605,6 +1767,7 @@
       "operation": "users.updateUserCustomFieldValue",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/users/{userId}/custom-field/{customFieldId}/value",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "CUSTOM_FIELDS_WRITE",
@@ -1615,6 +1778,7 @@
       "operation": "workspaces.updateUserHourlyRate",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "WORKSPACE_WRITE",
@@ -1625,6 +1789,7 @@
       "operation": "users.findUserTeamManagers",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/users/{userId}/managers",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "USER_READ",
@@ -1635,6 +1800,7 @@
       "operation": "users.giveRole",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "USER_WRITE",
@@ -1645,6 +1811,7 @@
       "operation": "users.removeRole",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "service": "regular",
       "addonScope": {
         "status": "recorded",
         "scope": "USER_WRITE",
@@ -1655,6 +1822,7 @@
       "operation": "webhooks.list",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/webhooks",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1664,6 +1832,7 @@
       "operation": "webhooks.create",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/webhooks",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1673,6 +1842,7 @@
       "operation": "webhooks.get",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1682,6 +1852,7 @@
       "operation": "webhooks.update",
       "method": "PUT",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1691,6 +1862,7 @@
       "operation": "webhooks.delete",
       "method": "DELETE",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1700,6 +1872,7 @@
       "operation": "webhooks.searchLogs",
       "method": "POST",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."
@@ -1709,6 +1882,7 @@
       "operation": "webhooks.getWebhookEventStatusesWithLatestLog",
       "method": "GET",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+      "service": "regular",
       "addonScope": {
         "status": "unverified"
       }
@@ -1717,6 +1891,7 @@
       "operation": "webhooks.updateToken",
       "method": "PATCH",
       "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/token",
+      "service": "regular",
       "addonScope": {
         "status": "unreachable",
         "reason": "API is not accessible."

@@ -4,7 +4,15 @@ const FINDINGS = { recorded: "scope", unreachable: "not-accessible", unverified:
 
 export const documentedScopes = {};
 
-function classify({ operation, withoutScopes: { status, message } }, cassette) {
+function checkStatus(operation, field, result) {
+    if (!Number.isInteger(result?.status) || result.status < 100 || result.status > 599)
+        throw Error(`${operation}: ${field}.status must be an integer HTTP status`);
+}
+
+function classify({ operation, withoutScopes }, cassette) {
+    checkStatus(operation, "withoutScopes", withoutScopes);
+    const { status, message } = withoutScopes;
+    if (typeof message !== "string") throw Error(`${operation}: withoutScopes.message must be text`);
     const scope = SCOPE_REFUSAL.exec(message)?.[1];
     if (status === 401 && scope) return { status: "recorded", scope, cassette };
     if (status === 401 && message === NOT_ACCESSIBLE) return { status: "unreachable", reason: message };
@@ -13,11 +21,24 @@ function classify({ operation, withoutScopes: { status, message } }, cassette) {
     return { status: "unverified" };
 }
 
+function checkGranted({ operation, granted }, addonScope) {
+    if (granted === undefined) return;
+    checkStatus(operation, "granted", granted);
+    const { token, status, code, message, finding } = granted;
+    if ((token !== "reads" && token !== "writes") || typeof code !== "string" ||
+        (message !== undefined && typeof message !== "string"))
+        throw Error(`${operation}: invalid granted token, code or message`);
+    if (addonScope.status !== "recorded" || !addonScope.scope.endsWith(token === "reads" ? "_READ" : "_WRITE") ||
+        status === 401 || finding !== undefined || message === NOT_ACCESSIBLE || SCOPE_REFUSAL.test(message))
+        throw Error(`${operation}: the granted answer contradicts the recorded finding`);
+}
+
 function readAnswer(answer, cassette) {
     const { operation, finding } = answer;
     const addonScope = classify(answer, cassette);
-    if (finding.kind !== FINDINGS[addonScope.status] || finding.scope !== addonScope.scope)
+    if (finding?.kind !== FINDINGS[addonScope.status] || finding.scope !== addonScope.scope)
         throw Error(`${operation}: the recorded finding ${JSON.stringify(finding)} does not agree with its message`);
+    checkGranted(answer, addonScope);
     return addonScope;
 }
 
@@ -38,6 +59,8 @@ export function addonScopes({ operations, recording, cassette, documented = docu
         if (answers.has(answer.operation)) throw Error(`${answer.operation}: the recording has two answers`);
         if (answer.method !== operation.method || answer.path !== operation.path)
             throw Error(`${answer.operation}: recorded as ${answer.method} ${answer.path}, not ${operation.method} ${operation.path}`);
+        if (answer.service !== undefined && answer.service !== operation.service)
+            throw Error(`${answer.operation}: recorded service ${answer.service} differs from ${operation.service}`);
         answers.set(answer.operation, readAnswer(answer, cassette));
     }
     for (const name of Object.keys(documented))

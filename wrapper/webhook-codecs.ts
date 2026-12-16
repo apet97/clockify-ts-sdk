@@ -1,0 +1,214 @@
+import { isRecord } from "./internal/is-record.js";
+import type { ClockifyApi } from "./src/index.js";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName, type WebhookEventOf } from "./webhook-events.js";
+
+export type PayloadEvidence = "recorded" | "documented" | "constructed" | "unverified";
+
+const fixtures: Partial<Record<WebhookEventName, PayloadEvidence>> = {
+    NEW_TAG: "recorded",
+    NEW_PROJECT: "constructed",
+    NEW_TIME_ENTRY: "constructed",
+    TIMER_STOPPED: "constructed",
+    APPROVAL_REQUEST_STATUS_UPDATED: "constructed",
+};
+
+/**
+ * Evidence for each event's payload shape. The fixtures under tests/fixtures/webhook-events
+ * include one redacted delivery (new-tag.json) and four examples (new-project.json,
+ * new-time-entry.json, timer-stopped.json and approval-request-status-updated.json).
+ */
+export const WEBHOOK_PAYLOAD_EVIDENCE = Object.freeze(
+    Object.fromEntries(CLOCKIFY_WEBHOOK_EVENT_NAMES.map((event) => [event, fixtures[event] ?? "unverified"])) as Record<WebhookEventName, PayloadEvidence>,
+);
+
+type Payload<Name extends WebhookEventName> = Omit<WebhookEventOf<Name>, "event">;
+type Guard<T> = (value: unknown) => value is T;
+type Fields<T> = { [K in keyof T]-?: Guard<T[K]> };
+
+function shape<T extends object>(fields: Fields<T>, requireKnownField = false): Guard<T> {
+    return (value): value is T => {
+        if (!isRecord(value)) return false;
+        let matched = false;
+        for (const key in fields) {
+            const field = value[key];
+            if (!fields[key](field)) return false;
+            if (field !== undefined) {
+                if (!Object.hasOwn(value, key)) return false;
+                matched = true;
+            }
+        }
+        return matched || !requireKnownField;
+    };
+}
+
+const text = (value: unknown): value is string => typeof value === "string";
+const number = (value: unknown): value is number => Number.isFinite(value);
+const bool = (value: unknown): value is boolean => typeof value === "boolean";
+const optional = <T>(check: Guard<T>): Guard<T | undefined> => (value): value is T | undefined =>
+    value === undefined || check(value);
+const nullable = <T>(check: Guard<T>): Guard<T | null> => (value): value is T | null =>
+    value === null || check(value);
+const list = <T>(check: Guard<T>): Guard<T[]> => (value): value is T[] => {
+    if (!Array.isArray(value)) return false;
+    for (const item of value) if (!check(item)) return false;
+    return true;
+};
+
+const strings = list(text);
+const maybeText = optional(text);
+const maybeBool = optional(bool);
+const nullableText = nullable(text);
+const optionalNullableText = optional(nullableText);
+const named = { id: maybeText, name: maybeText };
+const tag = { ...named, workspaceId: maybeText, archived: maybeBool };
+const project = {
+    ...tag, clientId: optionalNullableText, clientName: optionalNullableText, duration: optionalNullableText,
+    estimate: optional(nullable(shape<ClockifyApi.EstimateDtoV1>({
+        estimate: maybeText, type: optional((value): value is "AUTO" | "MANUAL" => value === "AUTO" || value === "MANUAL"),
+    }))),
+    memberships: optional(list(isRecord)), color: maybeText, billable: maybeBool, public: maybeBool, note: maybeText,
+};
+const task = {
+    ...named, projectId: maybeText, status: maybeText, billable: maybeBool, estimate: maybeText, assigneeIds: optional(strings),
+};
+const dateRange = shape({ start: text, end: text });
+const timeEntry = shape<Payload<"NEW_TIME_ENTRY">>({
+    id: text, description: text, tagIds: strings, userId: text, billable: bool, taskId: nullableText,
+    projectId: nullableText, workspaceId: text, isLocked: maybeBool, hourlyRate: optional(nullable(number)),
+    costRate: optional(nullable(number)), timeInterval: shape({ start: text, end: nullableText, duration: nullableText }),
+    customFieldValues: optional(list(shape({
+        customFieldId: text, value: (value): value is unknown => value !== undefined, timeEntryId: maybeText, sourceType: maybeText,
+    }))),
+    project: optional(shape(project)), task: optional(shape(task)), tags: optional(list(shape(tag))),
+    user: optional(shape({ ...named, email: maybeText, profilePicture: maybeText })),
+});
+const projectPayload = shape<Payload<"NEW_PROJECT">>({
+    ...project, hourlyRate: optional(shape({ amount: number, currency: text })),
+}, true);
+const tagPayload = shape<Payload<"NEW_TAG">>(tag, true);
+const taskPayload = shape<Payload<"NEW_TASK">>(task, true);
+const client = shape<Payload<"NEW_CLIENT">>({
+    ...tag, address: optionalNullableText, email: optionalNullableText, note: optionalNullableText,
+}, true);
+const invoice = shape<Payload<"NEW_INVOICE">>({
+    id: text, number: text, status: text, issuedDate: text, dueDate: text, subtotal: number, discount: number,
+    tax: number, tax2: number, discountAmount: number, taxAmount: number, tax2Amount: number, amount: number,
+    currency: text, subject: text, note: text, clientId: text, clientName: text, clientAddress: text, userId: text,
+    items: list(shape({
+        order: number, quantity: number, description: text, unitPrice: number, amount: number,
+        itemType: nullableText, timeEntryIds: strings,
+    })),
+});
+const userFields = { id: text, email: text, name: text, profilePicture: maybeText, settings: optional(isRecord) };
+const user = shape<Payload<"USER_UPDATED">>(userFields);
+const approval = shape<Payload<"NEW_APPROVAL_REQUEST">>({
+    id: text, workspaceId: text, dateRange, ownerId: maybeText,
+    owner: optional(shape({ userId: text, userName: text, timezone: text, startOfWeek: text })),
+    status: shape({ state: text, updatedBy: text, updatedByUserName: maybeText, updatedAt: text, note: text }),
+});
+const member = { workspaceId: text, userId: text };
+const timeOff = shape<Payload<"TIME_OFF_REQUESTED">>({
+    ...member, id: text, policyId: text, timeZone: text, halfDay: bool, timeOffPeriod: shape({ period: dateRange }),
+    note: nullableText, balanceDiff: number, createdAt: text, requesterUserId: text, excludeDays: strings,
+    negativeBalanceUsed: number, balanceValueAtRequest: number,
+    status: shape({
+        statusType: text, changedByUserId: nullableText, changedByUserName: nullableText, changedAt: nullableText, note: nullableText,
+    }),
+});
+const expenseFields = { ...member, projectId: text, categoryId: text };
+const expense = shape<Payload<"EXPENSE_CREATED">>({
+    ...expenseFields, id: text, date: text, taskId: optionalNullableText, notes: text, quantity: number,
+    billable: bool, fileId: text, total: number, locked: maybeBool,
+});
+const expenseChange = shape({ ...expenseFields, expenseId: text });
+const assignment = shape({ ...member, projectId: text, assignmentId: text });
+const group = shape({ id: text, name: text, workspaceId: text, userIds: strings, teamManagers: strings });
+const amount = shape({ amount: number });
+const rate = shape<Payload<"COST_RATE_UPDATED">>({
+    workspaceId: text, rateChangeSource: text, currency: shape({ id: text, code: text }), amount: number, since: text,
+    modifiedEntity: shape({
+        userId: text, hourlyRate: amount, costRate: amount, targetId: text, membershipType: text, membershipStatus: text,
+    }),
+});
+
+const codecs: { [Name in WebhookEventName]: Guard<Payload<Name>> } = {
+    NEW_TIMER_STARTED: timeEntry,
+    TIMER_STOPPED: timeEntry,
+    NEW_TIME_ENTRY: timeEntry,
+    TIME_ENTRY_UPDATED: timeEntry,
+    TIME_ENTRY_DELETED: timeEntry,
+    TIME_ENTRY_RESTORED: timeEntry,
+    TIME_ENTRY_SPLIT: timeEntry,
+    NEW_PROJECT: projectPayload,
+    PROJECT_UPDATED: projectPayload,
+    PROJECT_DELETED: projectPayload,
+    NEW_TASK: taskPayload,
+    TASK_UPDATED: taskPayload,
+    TASK_DELETED: taskPayload,
+    NEW_CLIENT: client,
+    CLIENT_UPDATED: client,
+    CLIENT_DELETED: client,
+    NEW_TAG: tagPayload,
+    TAG_UPDATED: tagPayload,
+    TAG_DELETED: tagPayload,
+    NEW_INVOICE: invoice,
+    INVOICE_UPDATED: invoice,
+    USER_JOINED_WORKSPACE: user,
+    USER_DELETED_FROM_WORKSPACE: user,
+    USER_DEACTIVATED_ON_WORKSPACE: user,
+    USER_ACTIVATED_ON_WORKSPACE: user,
+    USER_EMAIL_CHANGED: shape({ ...userFields, oldEmail: text }),
+    USER_UPDATED: user,
+    USERS_INVITED_TO_WORKSPACE: shape({ workspaceId: text, inviter: user, invitedUserEmails: strings }),
+    LIMITED_USERS_ADDED_TO_WORKSPACE: shape({ workspaceId: text, inviter: user, invitedUserNames: strings }),
+    NEW_APPROVAL_REQUEST: approval,
+    APPROVAL_REQUEST_STATUS_UPDATED: approval,
+    TIME_OFF_REQUESTED: timeOff,
+    TIME_OFF_REQUEST_STARTED: timeOff,
+    TIME_OFF_REQUEST_UPDATED: timeOff,
+    TIME_OFF_REQUEST_APPROVED: timeOff,
+    TIME_OFF_REQUEST_REJECTED: timeOff,
+    TIME_OFF_REQUEST_WITHDRAWN: timeOff,
+    BALANCE_UPDATED: shape({ ...member, value: text, note: text, updatedBy: text }),
+    EXPENSE_CREATED: expense,
+    EXPENSE_RESTORED: expense,
+    EXPENSE_UPDATED: expenseChange,
+    EXPENSE_DELETED: expenseChange,
+    ASSIGNMENT_CREATED: assignment,
+    ASSIGNMENT_PUBLISHED: assignment,
+    ASSIGNMENT_UPDATED: assignment,
+    ASSIGNMENT_DELETED: assignment,
+    USER_GROUP_CREATED: group,
+    USER_GROUP_UPDATED: group,
+    USER_GROUP_DELETED: group,
+    BILLABLE_RATE_UPDATED: rate,
+    COST_RATE_UPDATED: rate,
+};
+
+export type WebhookDecodeResult<Name extends WebhookEventName = WebhookEventName> =
+    | { [K in Name]: { ok: true; event: K; payload: Payload<K>; evidence: PayloadEvidence } }[Name]
+    | { ok: false; reason: "invalid-payload" | "event-mismatch" | "workspace-mismatch"; message: string };
+
+type DecodeOptions = { workspaceId?: string | undefined };
+
+/** Validate a parsed delivery without changing its fields. With workspaceId, a matching workspace is required. */
+export function decodeWebhookPayload<Name extends WebhookEventName>(
+    event: Name,
+    payload: unknown,
+    options?: DecodeOptions,
+): WebhookDecodeResult<Name>;
+export function decodeWebhookPayload(event: WebhookEventName, payload: unknown, options: DecodeOptions = {}) {
+    if (!text(event) || !Object.hasOwn(codecs, event) || (isRecord(payload) &&
+        ((payload.event !== undefined && payload.event !== event) ||
+        (payload.eventType !== undefined && payload.eventType !== event)))) {
+        return { ok: false, reason: "event-mismatch", message: "Unknown or conflicting webhook event." };
+    }
+    if (options.workspaceId !== undefined && isRecord(payload) &&
+        (!Object.hasOwn(payload, "workspaceId") || payload.workspaceId !== options.workspaceId)) {
+        return { ok: false, reason: "workspace-mismatch", message: "Missing or conflicting webhook workspace." };
+    }
+    if (!codecs[event](payload)) {
+        return { ok: false, reason: "invalid-payload", message: "Invalid payload for " + event + "." };
+    }
+    return { ok: true, event, payload, evidence: WEBHOOK_PAYLOAD_EVIDENCE[event] };
+}

@@ -23,7 +23,7 @@ export interface ClockifyWebhookApprovalOwner {
 export interface ClockifyWebhookApprovalStatus {
     state: string;
     updatedBy: string;
-    updatedByUserName: string;
+    updatedByUserName?: string | undefined;
     updatedAt: string;
     note: string;
 }
@@ -40,8 +40,11 @@ export interface WebhookPayloadEmbeddedProject {
     id?: string | undefined;
     name?: string | undefined;
     workspaceId?: string | undefined;
-    clientId?: string | undefined;
-    clientName?: string | undefined;
+    clientId?: string | null | undefined;
+    clientName?: string | null | undefined;
+    estimate?: ClockifyApi.EstimateDtoV1 | null | undefined;
+    duration?: string | null | undefined;
+    memberships?: Record<string, unknown>[] | undefined;
     color?: string | undefined;
     archived?: boolean | undefined;
     billable?: boolean | undefined;
@@ -83,10 +86,10 @@ export interface WebhookPayloadTimeEntry {
     projectId: string | null;
     timeInterval: ClockifyWebhookTimeInterval;
     workspaceId: string;
-    isLocked: boolean;
-    hourlyRate: number | null;
-    costRate: number | null;
-    customFieldValues: ClockifyWebhookCustomFieldValue[];
+    isLocked?: boolean | undefined;
+    hourlyRate?: number | null | undefined;
+    costRate?: number | null | undefined;
+    customFieldValues?: ClockifyWebhookCustomFieldValue[] | undefined;
     project?: WebhookPayloadEmbeddedProject | undefined;
     task?: WebhookPayloadEmbeddedTask | undefined;
     user?: WebhookPayloadEmbeddedUser | undefined;
@@ -293,7 +296,8 @@ export interface WebhookPayloadApproval {
         start: string;
         end: string;
     };
-    owner: ClockifyWebhookApprovalOwner;
+    owner?: ClockifyWebhookApprovalOwner | undefined;
+    ownerId?: string | undefined;
     status: ClockifyWebhookApprovalStatus;
 }
 

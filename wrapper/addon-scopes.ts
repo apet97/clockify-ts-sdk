@@ -2,12 +2,13 @@ import {
     ADDON_SCOPE_OPERATIONS,
     type AddonScopeName,
     type AddonScopeOperationName,
+    type OperationPolicy,
 } from "./addon-scopes-data.js";
 import { assertNever } from "./internal/assert-never.js";
 import type { ClockifyService } from "./internal/routing.js";
 
 export { ADDON_SCOPE_OPERATIONS };
-export type { AddonScopeName, AddonScopeOperationName };
+export type { AddonScopeName, AddonScopeOperationName, OperationPolicy };
 
 /** The scope that an add-on token needs for one operation, and the source of that fact. */
 export type AddonScope =
@@ -34,6 +35,7 @@ export interface AddonScopeNeeds {
 
 /** Lists the operations that need one of these scopes. The list does not include unverified or unreachable operations. */
 export function operationsForScopes(scopes: readonly AddonScopeName[]): readonly AddonScopeOperation[] {
+    if (!Array.isArray(scopes)) throw new TypeError("Provide an array of add-on scopes.");
     return ADDON_SCOPE_OPERATIONS.filter(
         ({ addonScope }) => "scope" in addonScope && scopes.includes(addonScope.scope),
     );

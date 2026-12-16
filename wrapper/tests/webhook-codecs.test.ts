@@ -1,0 +1,199 @@
+import { describe, expect, expectTypeOf, it } from "vitest";
+
+import { decodeWebhookPayload, WEBHOOK_PAYLOAD_EVIDENCE } from "../webhook-codecs.js";
+import {
+    CLOCKIFY_WEBHOOK_EVENT_NAMES,
+    type WebhookEventName,
+    type WebhookEventOf,
+    type WebhookPayloadTag,
+    type WebhookPayloadTimeEntry,
+} from "../webhook-events.js";
+
+const named = { id: "id", name: "name" };
+const workspaceId = "workspace";
+const member = { workspaceId, userId: "user" };
+const dateRange = { start: "2026-05-19T00:00:00Z", end: "2026-05-25T23:59:59Z" };
+const entry = {
+    ...member, id: "entry", description: "", tagIds: ["tag"], projectId: null, taskId: null, billable: false,
+    timeInterval: { ...dateRange, duration: "PT1H" },
+};
+const project = { ...named, workspaceId, clientId: null, clientName: null, duration: null, estimate: null };
+const invoice = {
+    id: "invoice", number: "1", status: "DRAFT", issuedDate: dateRange.start, dueDate: dateRange.end,
+    subtotal: 1, discount: 0, tax: 0, tax2: 0, discountAmount: 0, taxAmount: 0, tax2Amount: 0, amount: 1,
+    currency: "USD", subject: "", note: "", clientId: "client", clientName: "name", clientAddress: "", userId: "user",
+    items: [{ order: 1, quantity: 1, description: "", unitPrice: 1, amount: 1, itemType: null, timeEntryIds: ["entry"] }],
+};
+const user = { ...named, email: "user@example.com" };
+const approval = {
+    workspaceId, id: "request", ownerId: "user", dateRange,
+    status: { state: "APPROVED", updatedBy: "user", updatedAt: dateRange.end, note: "" },
+};
+const timeOff = {
+    ...member, id: "leave", policyId: "policy", timeZone: "UTC", halfDay: false,
+    timeOffPeriod: { period: dateRange }, note: null, balanceDiff: -1, createdAt: dateRange.start,
+    requesterUserId: "user", excludeDays: [], negativeBalanceUsed: 0, balanceValueAtRequest: 1,
+    status: { statusType: "PENDING", changedByUserId: null, changedByUserName: null, changedAt: null, note: null },
+};
+const expenseChange = { ...member, projectId: "project", categoryId: "category", expenseId: "expense" };
+const expense = {
+    ...expenseChange, id: "expense", date: dateRange.start, notes: "", quantity: 1, billable: true, fileId: "file", total: 20,
+};
+const assignment = { ...member, projectId: "project", assignmentId: "assignment" };
+const group = { ...named, workspaceId, userIds: ["user"], teamManagers: [] };
+const rate = {
+    workspaceId, rateChangeSource: "project", currency: { id: "currency", code: "USD" }, amount: 1, since: dateRange.start,
+    modifiedEntity: {
+        userId: "user", targetId: "project", membershipType: "PROJECT", membershipStatus: "ACTIVE",
+        costRate: { amount: 1 }, hourlyRate: { amount: 2 },
+    },
+};
+
+const examples = {
+    NEW_TIMER_STARTED: { ...entry, timeInterval: { start: dateRange.start, end: null, duration: null } },
+    TIMER_STOPPED: entry,
+    NEW_TIME_ENTRY: entry,
+    TIME_ENTRY_UPDATED: { ...entry, isLocked: true, hourlyRate: null, costRate: 100, customFieldValues: [] },
+    TIME_ENTRY_DELETED: entry,
+    TIME_ENTRY_RESTORED: entry,
+    TIME_ENTRY_SPLIT: entry,
+    NEW_PROJECT: project,
+    PROJECT_UPDATED: { ...project, hourlyRate: { amount: 500, currency: "USD" } },
+    PROJECT_DELETED: { id: "project" },
+    NEW_TASK: named,
+    TASK_UPDATED: { ...named, assigneeIds: ["user"] },
+    TASK_DELETED: named,
+    NEW_CLIENT: { ...named, email: null },
+    CLIENT_UPDATED: named,
+    CLIENT_DELETED: named,
+    NEW_TAG: named,
+    TAG_UPDATED: named,
+    TAG_DELETED: { id: "tag" },
+    NEW_INVOICE: invoice,
+    INVOICE_UPDATED: invoice,
+    USER_JOINED_WORKSPACE: user,
+    USER_DELETED_FROM_WORKSPACE: user,
+    USER_DEACTIVATED_ON_WORKSPACE: user,
+    USER_ACTIVATED_ON_WORKSPACE: user,
+    USER_EMAIL_CHANGED: { ...user, oldEmail: "old@example.com" },
+    USER_UPDATED: user,
+    USERS_INVITED_TO_WORKSPACE: { workspaceId, inviter: user, invitedUserEmails: [user.email] },
+    LIMITED_USERS_ADDED_TO_WORKSPACE: { workspaceId, inviter: user, invitedUserNames: ["name"] },
+    NEW_APPROVAL_REQUEST: { ...approval, owner: { userId: "user", userName: "name", timezone: "UTC", startOfWeek: "MONDAY" } },
+    APPROVAL_REQUEST_STATUS_UPDATED: approval,
+    TIME_OFF_REQUESTED: timeOff,
+    TIME_OFF_REQUEST_STARTED: timeOff,
+    TIME_OFF_REQUEST_UPDATED: timeOff,
+    TIME_OFF_REQUEST_APPROVED: timeOff,
+    TIME_OFF_REQUEST_REJECTED: timeOff,
+    TIME_OFF_REQUEST_WITHDRAWN: timeOff,
+    BALANCE_UPDATED: { ...member, value: "2", note: "", updatedBy: "user" },
+    EXPENSE_CREATED: expense,
+    EXPENSE_RESTORED: expense,
+    EXPENSE_UPDATED: expenseChange,
+    EXPENSE_DELETED: expenseChange,
+    ASSIGNMENT_CREATED: assignment,
+    ASSIGNMENT_PUBLISHED: assignment,
+    ASSIGNMENT_UPDATED: assignment,
+    ASSIGNMENT_DELETED: assignment,
+    USER_GROUP_CREATED: group,
+    USER_GROUP_UPDATED: group,
+    USER_GROUP_DELETED: group,
+    BILLABLE_RATE_UPDATED: rate,
+    COST_RATE_UPDATED: rate,
+} satisfies { [K in WebhookEventName]: Omit<WebhookEventOf<K>, "event"> };
+
+describe("webhook payload codecs", () => {
+    it("reports evidence for each event without transferring it to other events in the same family", () => {
+        expect(Object.keys(WEBHOOK_PAYLOAD_EVIDENCE)).toEqual(CLOCKIFY_WEBHOOK_EVENT_NAMES);
+        expect(Object.isFrozen(WEBHOOK_PAYLOAD_EVIDENCE)).toBe(true);
+        expect(Object.values(WEBHOOK_PAYLOAD_EVIDENCE).filter((e) => e === "unverified")).toHaveLength(46);
+        expect(WEBHOOK_PAYLOAD_EVIDENCE.NEW_TAG).toBe("recorded");
+        expect(WEBHOOK_PAYLOAD_EVIDENCE.TAG_UPDATED).toBe("unverified");
+    });
+
+    it.each(CLOCKIFY_WEBHOOK_EVENT_NAMES)("%s validates the matching structure", (event) => {
+        const payload = examples[event];
+        expect(decodeWebhookPayload(event, payload)).toEqual({
+            ok: true, event, payload, evidence: WEBHOOK_PAYLOAD_EVIDENCE[event],
+        });
+        const wrongTypes = Object.fromEntries(Object.keys(payload).map((key) => [key, 1234]));
+        for (const invalid of [null, [], 0, "text", {}, { unrelated: true }, wrongTypes]) {
+            expect(decodeWebhookPayload(event, invalid)).toMatchObject({
+                ok: false, reason: "invalid-payload", message: expect.any(String),
+            });
+        }
+    });
+
+    it("preserves sparse and extra fields and narrows both literal and dynamic events", () => {
+        const payload = Object.freeze({ name: "tag", extra: 42 });
+        const tag = decodeWebhookPayload("NEW_TAG", payload);
+        expect(tag.ok && tag.payload).toBe(payload);
+        if (tag.ok) expectTypeOf(tag.payload).toEqualTypeOf<WebhookPayloadTag>();
+        const decode = (event: WebhookEventName) => decodeWebhookPayload(event, entry);
+        const result = decode("NEW_TIME_ENTRY");
+        if (result.ok && result.event === "NEW_TIME_ENTRY") {
+            expectTypeOf(result.payload).toEqualTypeOf<WebhookPayloadTimeEntry>();
+            expect(result.payload).not.toHaveProperty("isLocked");
+        }
+    });
+
+    it("requires payload fields to come from the delivery itself", () => {
+        const inherited: unknown = Object.create(named);
+        expect(decodeWebhookPayload("NEW_TAG", inherited)).toMatchObject({ ok: false, reason: "invalid-payload" });
+        const sparse = new Array<string>(1);
+        expect(decodeWebhookPayload("NEW_TIME_ENTRY", { ...entry, tagIds: sparse }).ok).toBe(false);
+    });
+
+    it("refuses an unknown or conflicting event before interpreting its payload", () => {
+        for (const field of ["event", "eventType"]) {
+            expect(decodeWebhookPayload("NEW_TAG", { ...named, [field]: "NEW_CLIENT" })).toMatchObject({
+                ok: false, reason: "event-mismatch",
+            });
+        }
+        // @ts-expect-error: JavaScript can pass a name outside the event union
+        expect(decodeWebhookPayload("toString", named)).toMatchObject({ ok: false, reason: "event-mismatch" });
+        expect(decodeWebhookPayload("NEW_TAG", { ...named, event: "NEW_TAG" }).ok).toBe(true);
+    });
+
+    it("rejects values that coerce to an event name", () => {
+        for (const event of [["NEW_TAG"], { toString: () => "NEW_TAG" }, null]) {
+            // @ts-expect-error JavaScript callers can pass values outside the event union.
+            expect(decodeWebhookPayload(event, named)).toMatchObject({ ok: false, reason: "event-mismatch" });
+        }
+    });
+
+    it("does not accept an inherited workspace ID for an event without a workspace field", () => {
+        const task: unknown = Object.assign(Object.create({ workspaceId }), named);
+        expect(decodeWebhookPayload("NEW_TASK", task, { workspaceId })).toMatchObject({
+            ok: false, reason: "workspace-mismatch",
+        });
+        expect(decodeWebhookPayload("NEW_TASK", { ...named, workspaceId }, { workspaceId }).ok).toBe(true);
+    });
+
+    it("requires a matching top-level workspace when requested", () => {
+        expect(decodeWebhookPayload("NEW_PROJECT", project, { workspaceId }).ok).toBe(true);
+        for (const payload of [named, { ...named, workspaceId: "other" }]) {
+            expect(decodeWebhookPayload("NEW_TAG", payload, { workspaceId })).toMatchObject({
+                ok: false, reason: "workspace-mismatch",
+            });
+        }
+    });
+
+    it.each([
+        ["NEW_TIME_ENTRY", { ...entry, timeInterval: { start: dateRange.start } }],
+        ["NEW_TIME_ENTRY", { ...entry, project: { billable: 1 } }],
+        ["NEW_TIME_ENTRY", { ...entry, customFieldValues: [{ customFieldId: "field" }] }],
+        ["NEW_TIME_ENTRY", { ...entry, tags: [{ name: false }] }],
+        ["NEW_PROJECT", { ...project, estimate: { type: "unknown" } }],
+        ["NEW_PROJECT", { ...project, hourlyRate: { amount: Infinity, currency: "USD" } }],
+        ["NEW_APPROVAL_REQUEST", { ...approval, owner: { userId: "user" } }],
+        ["APPROVAL_REQUEST_STATUS_UPDATED", { ...approval, status: { ...approval.status, updatedByUserName: 42 } }],
+        ["TIME_OFF_REQUEST_STARTED", { ...timeOff, timeOffPeriod: { period: [] } }],
+        ["NEW_INVOICE", { ...invoice, items: [{ ...invoice.items[0], timeEntryIds: [1] }] }],
+        ["USER_EMAIL_CHANGED", user],
+        ["COST_RATE_UPDATED", { ...rate, modifiedEntity: { ...rate.modifiedEntity, costRate: { amount: "1" } } }],
+    ] as const)("rejects a malformed nested or event-specific field on %s", (event, payload) => {
+        expect(decodeWebhookPayload(event, payload)).toMatchObject({ ok: false, reason: "invalid-payload" });
+    });
+});
