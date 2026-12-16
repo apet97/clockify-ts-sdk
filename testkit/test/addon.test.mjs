@@ -540,6 +540,29 @@ test("a delayed settings or status response cannot restore deleted subscriptions
     }
 });
 
+test("dispatch aborts the handler and loopback fetch with TimeoutError before rejecting", async t => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    let signal;
+    function handler(request) {
+        signal = request.signal;
+        return Promise.withResolvers().promise;
+    }
+    t.mock.method(globalThis, "fetch", async (_request, options) => {
+        signal = options.signal;
+        await once(signal, "abort");
+        throw signal.reason;
+    });
+    for (const target of [{ handler }, { addonUrl: "http://localhost" }]) {
+        const local = emulateAddon({ manifest, dispatchTimeoutMs: 20, ...target });
+        const pending = local.sendLifecycle("INSTALLED");
+        assert.equal(signal.aborted, false);
+        t.mock.timers.tick(20);
+        await assert.rejects(pending, { name: "TimeoutError" });
+        assert.equal(signal.aborted, true);
+        assert.equal(signal.reason?.name, "TimeoutError");
+    }
+});
+
 test("an unresponsive handler times out and late and immediate automatic response bodies are released", async () => {
     for (const dispatchTimeoutMs of [0, 30_001, Infinity]) {
         assert.throws(() => emulateAddon({ manifest, dispatchTimeoutMs }), RangeError);
@@ -555,6 +578,7 @@ test("an unresponsive handler times out and late and immediate automatic respons
     const created = await call(local, "/tags", write({ name: "Dispatch deadline" }));
     assert.equal(created.status, 201);
     assert.equal(signals[0].aborted, true);
+    assert.equal(signals[0].reason?.name, "TimeoutError");
     assert.equal(local.events[0].status, "RETRYING");
     late.resolve(response());
     await local.advance(1);

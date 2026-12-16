@@ -85,16 +85,22 @@ function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatch
     }
     async function dispatch(request) {
         if (!handler && addonUrl === undefined) throw new TypeError("Supply handler or addonUrl to dispatch a request.");
-        const signal = globalThis.AbortSignal.timeout(dispatchTimeoutMs);
-        if (!handler) return fetch(request, { signal });
-        const timeout = Promise.withResolvers();
-        const dispatchTimer = setTimeout(() => timeout.reject(signal.reason ?? new Error("Add-on dispatch timed out.")), dispatchTimeoutMs);
+        const controller = new AbortController();
+        const { signal } = controller;
+        const error = new globalThis.DOMException("Add-on dispatch timed out.", "TimeoutError");
+        const timeout = handler ? Promise.withResolvers() : undefined;
+        const dispatchTimer = setTimeout(() => {
+            controller.abort(error);
+            timeout?.reject(error);
+        }, dispatchTimeoutMs);
         try {
-            const delivery = Promise.resolve(handler(new Request(request, { signal }))).then(result => {
+            if (!handler) return await fetch(request, { signal });
+            const deliveryRequest = new Request(request, { signal });
+            const delivery = Promise.resolve(handler(deliveryRequest)).then(result => {
                 if (!(result instanceof Response)) throw new TypeError("The add-on must return a Response.");
-                if (signal.aborted) {
+                if (deliveryRequest.signal.aborted) {
                     releaseDelivery(result);
-                    throw signal.reason;
+                    throw deliveryRequest.signal.reason;
                 }
                 return result;
             });
