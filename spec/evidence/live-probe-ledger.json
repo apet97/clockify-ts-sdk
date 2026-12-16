@@ -1808,6 +1808,22 @@
         "calls": 57
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216110759524.json",
+        "sha256": "fd58afd41f4a3c73cbebe473ab8b697c7f60b99b8f343567e89940462222c034",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-spot-check",
+        "recordedAt": "2026-12-16T11:07:59.524Z",
+        "calls": 90
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216110835602.json",
+        "sha256": "d0f5cd276789798e55a3d950abaa8e5e8dea23db5ab982c9ac2a3e5fdd50286d",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-spot-check",
+        "recordedAt": "2026-12-16T11:08:35.602Z",
+        "calls": 56
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-sweep-admin-exceptions-20261215230002632.json",
         "sha256": "40809e79fd19d98a527358ddfb691f6d215cdf420f51fbb05ac61d6454b8f1c8",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -4584,6 +4600,14 @@
         "calls": 18
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-restored-20261216110959622.json",
+        "sha256": "c497d33380f9308f6c8aa3726c0a0229e3c23d808298beb17c2d630f31338495",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-16T11:09:59.622Z",
+        "calls": 18
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261213091509378.json",
         "sha256": "1cadb25e0131f488a9f92e6a22a8e58c7533a546e5d1f1f4d34be58c0ace0ec1",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -4669,6 +4693,14 @@
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
         "feature": "capabilities-validation",
         "recordedAt": "2026-12-16T08:54:03.900Z",
+        "calls": 47
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261216111032016.json",
+        "sha256": "26bf6998c4e082353c0361e95191947c855e7d557934f78f4f800f0359186c32",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "capabilities-validation",
+        "recordedAt": "2026-12-16T11:10:32.016Z",
         "calls": 47
       },
       {

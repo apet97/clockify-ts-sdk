@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "inputSha256": "9fcc082a6822b633e0e591c2aa3d31ac8f7e82ad1a25c14715ad85f1cd392b80",
+  "inputSha256": "d608a936245d54c9bbef899c278a866d97360abd350ed2cf99334082cbbab23f",
   "modelSources": 290,
   "supplemental": {
     "manifest": {
@@ -236,15 +236,15 @@
     "spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214090046077.json"
   ],
   "totals": {
-    "rows": 208859,
-    "responses": 208825,
+    "rows": 209070,
+    "responses": 209036,
     "http": {
-      "compared": 184064,
-      "matched": 184016
+      "compared": 184084,
+      "matched": 184036
     },
     "support": {
-      "compared": 183117,
-      "matched": 183117
+      "compared": 183138,
+      "matched": 183138
     },
     "code": {
       "compared": 33315,
@@ -333,15 +333,15 @@
       }
     },
     "heldOut": {
-      "rows": 61764,
-      "responses": 61763,
+      "rows": 61829,
+      "responses": 61828,
       "http": {
-        "compared": 51221,
-        "matched": 51201
+        "compared": 51241,
+        "matched": 51221
       },
       "support": {
-        "compared": 50453,
-        "matched": 50453
+        "compared": 50473,
+        "matched": 50473
       },
       "code": {
         "compared": 6672,
@@ -381,15 +381,15 @@
       }
     },
     "other": {
-      "rows": 1894,
-      "responses": 1893,
+      "rows": 2040,
+      "responses": 2039,
       "http": {
         "compared": 989,
         "matched": 989
       },
       "support": {
-        "compared": 1193,
-        "matched": 1193
+        "compared": 1194,
+        "matched": 1194
       },
       "code": {
         "compared": 0,
@@ -592,15 +592,15 @@
       }
     },
     "workspaces.get": {
-      "rows": 3422,
-      "responses": 3422,
+      "rows": 3435,
+      "responses": 3435,
       "http": {
-        "compared": 2469,
-        "matched": 2469
+        "compared": 2471,
+        "matched": 2471
       },
       "support": {
-        "compared": 2469,
-        "matched": 2469
+        "compared": 2471,
+        "matched": 2471
       },
       "code": {
         "compared": 0,
@@ -616,15 +616,15 @@
       }
     },
     "projects.list": {
-      "rows": 2243,
-      "responses": 2243,
+      "rows": 2249,
+      "responses": 2249,
       "http": {
-        "compared": 2227,
-        "matched": 2227
+        "compared": 2229,
+        "matched": 2229
       },
       "support": {
-        "compared": 2227,
-        "matched": 2227
+        "compared": 2229,
+        "matched": 2229
       },
       "code": {
         "compared": 0,
@@ -640,8 +640,8 @@
       }
     },
     "projects.get": {
-      "rows": 9438,
-      "responses": 9438,
+      "rows": 9442,
+      "responses": 9442,
       "http": {
         "compared": 9364,
         "matched": 9353
@@ -664,8 +664,8 @@
       }
     },
     "projects.update": {
-      "rows": 4222,
-      "responses": 4222,
+      "rows": 4226,
+      "responses": 4226,
       "http": {
         "compared": 4124,
         "matched": 4123
@@ -760,8 +760,8 @@
       }
     },
     "tasks.get": {
-      "rows": 902,
-      "responses": 902,
+      "rows": 906,
+      "responses": 906,
       "http": {
         "compared": 857,
         "matched": 855
@@ -784,8 +784,8 @@
       }
     },
     "tasks.create": {
-      "rows": 1713,
-      "responses": 1713,
+      "rows": 1719,
+      "responses": 1719,
       "http": {
         "compared": 1485,
         "matched": 1484
@@ -808,8 +808,8 @@
       }
     },
     "tasks.update": {
-      "rows": 855,
-      "responses": 855,
+      "rows": 857,
+      "responses": 857,
       "http": {
         "compared": 810,
         "matched": 810
@@ -832,15 +832,15 @@
       }
     },
     "tags.list": {
-      "rows": 767,
-      "responses": 767,
+      "rows": 773,
+      "responses": 773,
       "http": {
-        "compared": 751,
-        "matched": 751
+        "compared": 753,
+        "matched": 753
       },
       "support": {
-        "compared": 751,
-        "matched": 751
+        "compared": 753,
+        "matched": 753
       },
       "code": {
         "compared": 0,
@@ -856,8 +856,8 @@
       }
     },
     "tags.create": {
-      "rows": 1232,
-      "responses": 1232,
+      "rows": 1236,
+      "responses": 1236,
       "http": {
         "compared": 1198,
         "matched": 1198
@@ -880,15 +880,15 @@
       }
     },
     "clients.list": {
-      "rows": 935,
-      "responses": 935,
+      "rows": 941,
+      "responses": 941,
       "http": {
-        "compared": 919,
-        "matched": 919
+        "compared": 921,
+        "matched": 921
       },
       "support": {
-        "compared": 919,
-        "matched": 919
+        "compared": 921,
+        "matched": 921
       },
       "code": {
         "compared": 0,
@@ -928,8 +928,8 @@
       }
     },
     "timeEntries.create": {
-      "rows": 14171,
-      "responses": 14171,
+      "rows": 14185,
+      "responses": 14185,
       "http": {
         "compared": 12432,
         "matched": 12431
@@ -952,8 +952,8 @@
       }
     },
     "timeEntries.updateForUser": {
-      "rows": 2522,
-      "responses": 2522,
+      "rows": 2532,
+      "responses": 2532,
       "http": {
         "compared": 2407,
         "matched": 2406
@@ -976,8 +976,8 @@
       }
     },
     "timeEntries.get": {
-      "rows": 7241,
-      "responses": 7241,
+      "rows": 7249,
+      "responses": 7249,
       "http": {
         "compared": 5534,
         "matched": 5527
@@ -1000,8 +1000,8 @@
       }
     },
     "timeEntries.update": {
-      "rows": 2355,
-      "responses": 2352,
+      "rows": 2360,
+      "responses": 2357,
       "http": {
         "compared": 2220,
         "matched": 2219
@@ -1024,8 +1024,8 @@
       }
     },
     "timeEntries.listForUser": {
-      "rows": 17052,
-      "responses": 17052,
+      "rows": 17105,
+      "responses": 17105,
       "http": {
         "compared": 15800,
         "matched": 15800
@@ -1048,15 +1048,15 @@
       }
     },
     "timeEntries.listInProgress": {
-      "rows": 2195,
-      "responses": 2195,
+      "rows": 2196,
+      "responses": 2196,
       "http": {
-        "compared": 2193,
-        "matched": 2193
+        "compared": 2194,
+        "matched": 2194
       },
       "support": {
-        "compared": 2193,
-        "matched": 2193
+        "compared": 2194,
+        "matched": 2194
       },
       "code": {
         "compared": 8,
@@ -1216,15 +1216,15 @@
       }
     },
     "timeOffPolicies.list": {
-      "rows": 483,
-      "responses": 483,
+      "rows": 486,
+      "responses": 486,
       "http": {
-        "compared": 475,
-        "matched": 475
+        "compared": 476,
+        "matched": 476
       },
       "support": {
-        "compared": 475,
-        "matched": 475
+        "compared": 476,
+        "matched": 476
       },
       "code": {
         "compared": 4,
@@ -1360,8 +1360,8 @@
       }
     },
     "expenses.list": {
-      "rows": 693,
-      "responses": 693,
+      "rows": 694,
+      "responses": 694,
       "http": {
         "compared": 655,
         "matched": 655
@@ -1384,15 +1384,15 @@
       }
     },
     "expenseCategories.list": {
-      "rows": 406,
-      "responses": 406,
+      "rows": 408,
+      "responses": 408,
       "http": {
-        "compared": 406,
-        "matched": 406
+        "compared": 408,
+        "matched": 408
       },
       "support": {
-        "compared": 406,
-        "matched": 406
+        "compared": 408,
+        "matched": 408
       },
       "code": {
         "compared": 12,
@@ -1456,15 +1456,15 @@
       }
     },
     "scheduling.list": {
-      "rows": 2656,
-      "responses": 2656,
+      "rows": 2657,
+      "responses": 2657,
       "http": {
-        "compared": 2653,
-        "matched": 2653
+        "compared": 2654,
+        "matched": 2654
       },
       "support": {
-        "compared": 2655,
-        "matched": 2655
+        "compared": 2656,
+        "matched": 2656
       },
       "code": {
         "compared": 149,
@@ -1504,15 +1504,15 @@
       }
     },
     "users.list": {
-      "rows": 2415,
-      "responses": 2415,
+      "rows": 2418,
+      "responses": 2418,
       "http": {
-        "compared": 2397,
-        "matched": 2397
+        "compared": 2398,
+        "matched": 2398
       },
       "support": {
-        "compared": 2397,
-        "matched": 2397
+        "compared": 2398,
+        "matched": 2398
       },
       "code": {
         "compared": 6,
@@ -1528,15 +1528,15 @@
       }
     },
     "userGroups.list": {
-      "rows": 5364,
-      "responses": 5364,
+      "rows": 5367,
+      "responses": 5367,
       "http": {
-        "compared": 5353,
-        "matched": 5353
+        "compared": 5354,
+        "matched": 5354
       },
       "support": {
-        "compared": 5353,
-        "matched": 5353
+        "compared": 5354,
+        "matched": 5354
       },
       "code": {
         "compared": 7,
@@ -1600,15 +1600,15 @@
       }
     },
     "customFields.listForWorkspace": {
-      "rows": 6784,
-      "responses": 6784,
+      "rows": 6788,
+      "responses": 6788,
       "http": {
-        "compared": 6775,
-        "matched": 6775
+        "compared": 6777,
+        "matched": 6777
       },
       "support": {
-        "compared": 6775,
-        "matched": 6775
+        "compared": 6777,
+        "matched": 6777
       },
       "code": {
         "compared": 0,
@@ -1624,15 +1624,15 @@
       }
     },
     "holidays.list": {
-      "rows": 2338,
-      "responses": 2338,
+      "rows": 2339,
+      "responses": 2339,
       "http": {
-        "compared": 2338,
-        "matched": 2338
+        "compared": 2339,
+        "matched": 2339
       },
       "support": {
-        "compared": 2337,
-        "matched": 2337
+        "compared": 2338,
+        "matched": 2338
       },
       "code": {
         "compared": 0,
@@ -1648,8 +1648,8 @@
       }
     },
     "invoices.list": {
-      "rows": 315,
-      "responses": 315,
+      "rows": 316,
+      "responses": 316,
       "http": {
         "compared": 294,
         "matched": 294
@@ -1672,15 +1672,15 @@
       }
     },
     "webhooks.list": {
-      "rows": 3708,
-      "responses": 3708,
+      "rows": 3713,
+      "responses": 3713,
       "http": {
-        "compared": 3685,
-        "matched": 3683
+        "compared": 3686,
+        "matched": 3684
       },
       "support": {
-        "compared": 3684,
-        "matched": 3684
+        "compared": 3685,
+        "matched": 3685
       },
       "code": {
         "compared": 173,
@@ -1696,15 +1696,15 @@
       }
     },
     "sharedReports.list": {
-      "rows": 1809,
-      "responses": 1809,
+      "rows": 1810,
+      "responses": 1810,
       "http": {
-        "compared": 1809,
-        "matched": 1809
+        "compared": 1810,
+        "matched": 1810
       },
       "support": {
-        "compared": 1807,
-        "matched": 1807
+        "compared": 1808,
+        "matched": 1808
       },
       "code": {
         "compared": 0,
@@ -2128,8 +2128,8 @@
       }
     },
     "timeEntries.delete": {
-      "rows": 15449,
-      "responses": 15446,
+      "rows": 15463,
+      "responses": 15460,
       "http": {
         "compared": 5749,
         "matched": 5746
@@ -2176,15 +2176,15 @@
       }
     },
     "timeEntries.duplicate": {
-      "rows": 676,
-      "responses": 676,
+      "rows": 677,
+      "responses": 677,
       "http": {
         "compared": 643,
         "matched": 643
       },
       "support": {
-        "compared": 594,
-        "matched": 594
+        "compared": 595,
+        "matched": 595
       },
       "code": {
         "compared": 59,
@@ -2440,8 +2440,8 @@
       }
     },
     "tags.delete": {
-      "rows": 1470,
-      "responses": 1470,
+      "rows": 1474,
+      "responses": 1474,
       "http": {
         "compared": 1454,
         "matched": 1452
@@ -2536,8 +2536,8 @@
       }
     },
     "projects.delete": {
-      "rows": 4103,
-      "responses": 4100,
+      "rows": 4107,
+      "responses": 4104,
       "http": {
         "compared": 3943,
         "matched": 3939
@@ -3592,8 +3592,8 @@
       }
     },
     "projects.create": {
-      "rows": 3559,
-      "responses": 3559,
+      "rows": 3563,
+      "responses": 3563,
       "http": {
         "compared": 3071,
         "matched": 3071
@@ -3904,8 +3904,8 @@
       }
     },
     "templateDeprecated.getTemplates": {
-      "rows": 815,
-      "responses": 815,
+      "rows": 816,
+      "responses": 816,
       "http": {
         "compared": 766,
         "matched": 766
@@ -4072,8 +4072,8 @@
       }
     },
     "customFields.createForWorkspace": {
-      "rows": 1303,
-      "responses": 1303,
+      "rows": 1307,
+      "responses": 1307,
       "http": {
         "compared": 1180,
         "matched": 1180
@@ -4096,8 +4096,8 @@
       }
     },
     "customFields.updateForWorkspace": {
-      "rows": 349,
-      "responses": 349,
+      "rows": 353,
+      "responses": 353,
       "http": {
         "compared": 244,
         "matched": 244
@@ -4120,8 +4120,8 @@
       }
     },
     "customFields.deleteForWorkspace": {
-      "rows": 1303,
-      "responses": 1303,
+      "rows": 1307,
+      "responses": 1307,
       "http": {
         "compared": 1151,
         "matched": 1151
@@ -4650,15 +4650,15 @@
       }
     },
     "request": {
-      "rows": 124711,
-      "responses": 124707,
+      "rows": 124916,
+      "responses": 124912,
       "http": {
-        "compared": 101716,
-        "matched": 101676
+        "compared": 101736,
+        "matched": 101696
       },
       "support": {
-        "compared": 102100,
-        "matched": 102100
+        "compared": 102120,
+        "matched": 102120
       },
       "code": {
         "compared": 1,
@@ -4674,15 +4674,15 @@
       }
     },
     "entity": {
-      "rows": 82937,
-      "responses": 82934,
+      "rows": 82943,
+      "responses": 82940,
       "http": {
         "compared": 81223,
         "matched": 81215
       },
       "support": {
-        "compared": 79892,
-        "matched": 79892
+        "compared": 79893,
+        "matched": 79893
       },
       "code": {
         "compared": 32949,
@@ -4700,15 +4700,15 @@
   },
   "byRole": {
     "owner": {
-      "rows": 134935,
-      "responses": 134924,
+      "rows": 135126,
+      "responses": 135115,
       "http": {
-        "compared": 112957,
-        "matched": 112913
+        "compared": 112977,
+        "matched": 112933
       },
       "support": {
-        "compared": 112794,
-        "matched": 112794
+        "compared": 112814,
+        "matched": 112814
       },
       "code": {
         "compared": 773,
@@ -4724,8 +4724,8 @@
       }
     },
     "member": {
-      "rows": 23763,
-      "responses": 23753,
+      "rows": 23773,
+      "responses": 23763,
       "http": {
         "compared": 23156,
         "matched": 23152
@@ -4748,15 +4748,15 @@
       }
     },
     "project_manager": {
-      "rows": 23658,
-      "responses": 23652,
+      "rows": 23666,
+      "responses": 23660,
       "http": {
         "compared": 22770,
         "matched": 22770
       },
       "support": {
-        "compared": 22535,
-        "matched": 22535
+        "compared": 22536,
+        "matched": 22536
       },
       "code": {
         "compared": 10413,
@@ -4772,8 +4772,8 @@
       }
     },
     "team_manager": {
-      "rows": 24016,
-      "responses": 24009,
+      "rows": 24018,
+      "responses": 24011,
       "http": {
         "compared": 23038,
         "matched": 23038
@@ -4855,23 +4855,23 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-http-prediction": {
-        "count": 689,
+        "count": 691,
         "example": "spec/evidence/role-access-matrix.json#rows/179"
       },
       "no-prior-workspace-snapshot": {
-        "count": 901,
+        "count": 905,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-matching-context": {
-        "count": 4890,
+        "count": 5003,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json#rows/44"
       },
       "unmodeled-request-or-target": {
-        "count": 11185,
+        "count": 11253,
         "example": "spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json#rows/3"
       },
       "unconfirmed-owner-delete": {
-        "count": 6989,
+        "count": 6993,
         "example": "spec/evidence/cassettes/elevation/capabilities-baseline-20261213022250935.json#rows/15"
       },
       "no-response": {
@@ -4893,7 +4893,7 @@
     },
     "support": {
       "ambiguous-observation": {
-        "count": 2255,
+        "count": 2260,
         "example": "spec/evidence/role-access-matrix.json#rows/18"
       },
       "prerequisite-missing": {
@@ -4901,11 +4901,11 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 901,
+        "count": 905,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-support-prediction": {
-        "count": 22535,
+        "count": 22716,
         "example": "spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json#rows/3"
       },
       "no-response": {
@@ -4919,11 +4919,11 @@
     },
     "code": {
       "no-observed-code": {
-        "count": 173695,
+        "count": 173896,
         "example": "spec/evidence/role-access-matrix.json#rows/0"
       },
       "no-code-prediction": {
-        "count": 897,
+        "count": 903,
         "example": "spec/evidence/role-access-matrix.json#rows/18"
       },
       "prerequisite-missing": {
@@ -4931,7 +4931,7 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 901,
+        "count": 905,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-response": {
@@ -4953,15 +4953,15 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 901,
+        "count": 905,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "actor-not-established": {
-        "count": 6387,
+        "count": 6460,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
       },
       "transport-abstained": {
-        "count": 43412,
+        "count": 43546,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/4"
       },
       "expense-form-redacted": {
@@ -4987,11 +4987,11 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 901,
+        "count": 905,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "actor-not-established": {
-        "count": 6387,
+        "count": 6460,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
       },
       "no-comparable-write-fields": {
@@ -4999,7 +4999,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3"
       },
       "transport-abstained": {
-        "count": 43412,
+        "count": 43546,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/4"
       },
       "expense-form-redacted": {
@@ -6720,6 +6720,8 @@
     ["spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216084332432.json","other",47,47,45,45,46,46,0,0,38,38,14,14],
     ["spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216084725098.json","other",47,47,45,45,46,46,0,0,38,38,14,13],
     ["spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216085203014.json","other",57,57,43,43,46,46,0,0,39,39,15,15],
+    ["spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216110759524.json","other",90,90,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216110835602.json","other",56,56,0,0,1,1,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-admin-exceptions-20261215230002632.json","training",39,39,38,38,37,37,3,3,34,34,6,6],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-approvals-20261215205957453.json","training",20,20,19,19,19,19,6,6,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json","training",1579,1579,1435,1435,1435,1435,278,278,1179,1179,523,523],
@@ -7067,6 +7069,7 @@
     ["spec/evidence/cassettes/elevation/capabilities-validation-restored-20261216065127259.json","heldOut",18,18,17,17,17,17,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-restored-20261216072549465.json","heldOut",18,18,17,17,17,17,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-restored-20261216085331553.json","heldOut",18,18,17,17,17,17,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-restored-20261216110959622.json","heldOut",18,18,17,17,17,17,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261213091509378.json","heldOut",15,15,3,3,3,3,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261213213755843.json","heldOut",16,16,3,3,3,3,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261214182646705.json","heldOut",38,38,1,1,1,1,0,0,0,0,0,0],
@@ -7078,6 +7081,7 @@
     ["spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261216065159369.json","heldOut",47,47,3,3,3,3,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261216072623274.json","heldOut",47,47,3,3,3,3,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261216085403900.json","heldOut",47,47,3,3,3,3,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-restored-records-20261216111032016.json","heldOut",47,47,3,3,3,3,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-round-expanded-20261214083438275.json","heldOut",11,11,1,1,1,1,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-round-member-20261214083906798.json","heldOut",8,8,3,3,3,3,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-round-project-check-20261214085411413.json","heldOut",3,3,2,2,2,2,0,0,0,0,0,0],

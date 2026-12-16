@@ -7722,14 +7722,7 @@
       {"id":"required-field:timeEntries.updateForUser:project_manager:3c8f96dbf88a","rule":"required-field","family":"timeEntries","action":"timeEntries.updateForUser","role":"project_manager","change":{"forceTags":true},"expected":{"status":400,"code":501,"field":"projectId"},"profileId":51,"entity":{"approved":false,"description":true,"kiosk":false,"locked":false,"project":false,"running":true,"subject":"self","tag":true,"task":false},"derivedFrom":["spec/evidence/cassettes/elevation/capabilities-sweep-targets-forceprojects-20261214055248734.json#rows/315"]},
       {"id":"required-field:timeEntries.updateForUser:project_manager:895004498772","rule":"required-field","family":"timeEntries","action":"timeEntries.updateForUser","role":"project_manager","change":{"breakSettings.breaksEnabled":false},"expected":{"status":400,"code":501,"field":"customFields"},"profileId":30,"entity":{"approved":false,"kiosk":false,"locked":false,"project":false,"requiredCustomField":true,"running":true,"subject":"self","task":false},"derivedFrom":["spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-txt-20261214003755291.json#rows/114"]}
     ],
-    "pendingSpotChecks": [
-      "refused-role:timeEntries.duplicate:project_manager:2801c5362654",
-      "required-field:timeEntries.updateForUser:member:4f76d5e0e124",
-      "required-field:timeEntries.updateForUser:member:7c8eca3c496f",
-      "required-field:timeEntries.updateForUser:owner:1866b201f776",
-      "required-field:timeEntries.updateForUser:owner:279c51dd0d3a",
-      "required-field:timeEntries.updateForUser:project_manager:3c8f96dbf88a"
-    ],
+    "pendingSpotChecks": [],
     "spotCheckFailures": []
   }
 }
