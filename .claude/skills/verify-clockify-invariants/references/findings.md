@@ -35,6 +35,7 @@ The reviewed runtime at `79901f7af8b87b2029226adebf753438b229f03c` uses a shared
 
 ## Subsequent regressions kept as controls
 
+- At `777350b0`, the merged emulator admits admins and combined managers. The covered sources match `ec8ab534`. The `mut-fault-owner` control checks that only an owner consumes a stale-rate fault. The add-on tests also verify that an admin sees the current rate, cannot make a synthetic rate edit and leaves the owner's pending read intact.
 - At `ec8ab534`, add-on dispatch uses one timer to abort before rejecting with the same `TimeoutError`. The delivery callback retains the request because Node can lose the abort link when only the signal survives. `mut-addon-no-timeout` checks the deadline in the model. The mock clock in `testkit/test/addon.test.mjs` checks the signal and rejection on both dispatch paths.
 - A cut 2xx once escaped as a bare `TypeError` or a strict decode error. `revert-sdk-24` and `revert-strict-cut-decode` cover P5d. `mut-body-cut-retries-write` checks that an opted-in PUT or DELETE stops on that cut. The two answered-timeout controls cover an async hook and body consumption separately.
 - A previous loop could resend an uncertain write and lose its mark when a hook froze an error, when the runtime wrapped a transport error or when a queued retry timed out. The current no-resend checks supersede those loop controls. Connect codes now use an explicit list. `mut-sent-failure-never-sent` and `mut-timeout-ignores-unsent-mark` retain the distinction between lost and unsent attempts.
