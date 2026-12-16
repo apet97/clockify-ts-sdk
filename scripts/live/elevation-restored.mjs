@@ -1,5 +1,3 @@
-// Owner-only inventory after the workspace campaign. No cleanup or other write
-// is performed here. Each fixture run already checks its own mutations.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -37,7 +35,7 @@ export function verifyWorkspace(ctx, current) {
     }
 }
 
-export function checkInventory(name, response, row, scope) {
+export function checkInventory(name, response, row, scope, { allowNonTag = false } = {}) {
     const hook = name === "webhooks.list";
     const field = name === "expenseCategories.list" ? "categories" : name === "sharedReports.list" ? "reports" : undefined;
     const items = hook ? checkedHookInventory(response, scope) : field ? response?.[field] : response;
@@ -48,15 +46,17 @@ export function checkInventory(name, response, row, scope) {
     }
     const timers = name === "timeEntries.listInProgress";
     const value = (item) => timers ? item.description : item.name;
+    const unexpectedHook = (item) => !allowNonTag || item.name?.startsWith(prefix) ||
+        ["NEW_TAG", "TAG_DELETED"].includes(item.webhookEvent);
     if ((!hook && !timers && items.some((item) => typeof value(item) !== "string")) ||
-        (hook ? items.length : items.some((item) => value(item)?.startsWith(prefix)))) {
+        (hook ? items.some(unexpectedHook) : items.some((item) => value(item)?.startsWith(prefix)))) {
         throw new Error("inventory_needs_review");
     }
     row.observed = "no-prefix-matches";
-    if (hook) row.observed = "no-active-listeners";
+    if (hook) row.observed = items.length ? "only-existing-listeners" : "no-active-listeners";
 }
 
-export async function inventory(ctx) {
+async function inventory(ctx, options) {
     const { clients, workspaceId, mark, last } = ctx;
     verifyWorkspace(ctx, ctx.workspace);
     const owner = clients.owner.workspace(workspaceId);
@@ -65,9 +65,8 @@ export async function inventory(ctx) {
         const [resource, method] = name.split(".");
         const response = await owner[resource][method](query);
         const row = last();
-        // Retain no private record values, including on an unexpected result.
         row.response = null;
-        checkInventory(name, response, row, workspaceId);
+        checkInventory(name, response, row, workspaceId, options);
     }
     mark("restored-settings");
     verifyWorkspace(ctx, await clients.owner.workspaces.get({ workspaceId }));
@@ -76,7 +75,10 @@ export async function inventory(ctx) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    await runElevation("capabilities-validation", "restored", async (ctx) => {
-        console.info("Restoration verified", await inventory(ctx));
+    const flags = process.argv.slice(2);
+    const allowNonTag = flags[0] === "--allow-non-tag-webhooks";
+    if (flags.length !== Number(allowNonTag)) failRun(new Error("invalid_restoration_flag"));
+    else await runElevation("capabilities-validation", "restored", async (ctx) => {
+        console.info("Restoration verified", await inventory(ctx, { allowNonTag }));
     }, { beforeRequest: checkRestoration }).catch(failRun);
 }

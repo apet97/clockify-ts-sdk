@@ -1,5 +1,3 @@
-// Optional, single-event receiver for the manual workspace proof. Never print addresses,
-// inbound data, subprocess output or application credentials. No other local service is exposed.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -7,6 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { getClockifyWebhookEvent, verifyClockifyWebhook } from "@apet97/clockify115-sdk/webhooks";
@@ -14,9 +13,7 @@ import { getClockifyWebhookEvent, verifyClockifyWebhook } from "@apet97/clockify
 const maxBodyBytes = 16384;
 const empty = { verified: false, matched: false, applied: false };
 
-// Cloudflared never receives the Clockify API keys, account configuration or ambient environment.
-// The HTTPS relay forwards only to a dedicated loopback listener with a single random path.
-export async function quickRelay(local) {
+async function quickRelay(local) {
     if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(local)) throw new Error("unexpected_receiver_address");
     const home = mkdtempSync(join(tmpdir(), "clockify-callback-"));
     const child = spawn("cloudflared", ["tunnel", "--no-autoupdate", "--protocol", "http2",
@@ -50,14 +47,63 @@ export async function quickRelay(local) {
         }
     }
     try {
-        return { origin: await ready.promise, close };
+        return { origin: await ready.promise, close, readyDelays: [6000, 9000, 16000, 31000, 45000] };
     } catch {
         await close();
         throw new Error("relay_unavailable");
     } finally { clearTimeout(timeout); }
 }
 
-export async function openReceiver(workspaceId, relay = quickRelay) {
+const ngrokHost = /\.(?:ngrok-free\.app|ngrok-free\.dev|ngrok\.app|ngrok\.io)$/;
+const ngrokOrigin = /^https:\/\/[a-z0-9-]+\.(?:ngrok-free\.app|ngrok-free\.dev|ngrok\.app|ngrok\.io)$/;
+
+async function ngrokRelay(local) {
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(local)) throw new Error("unexpected_receiver_address");
+    const child = spawn("ngrok", ["http", new URL(local).host, "--inspect=false", "--log=stdout", "--log-format=json"], {
+        stdio: ["ignore", "pipe", "pipe"], env: { HOME: process.env.HOME, PATH: process.env.PATH },
+    });
+    const ready = Promise.withResolvers();
+    const failure = () => ready.reject(new Error("relay_unavailable"));
+    const exited = new Promise((resolve) => child.once("close", resolve));
+    const kill = () => { if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL"); };
+    const timeout = setTimeout(failure, 20000);
+    process.once("exit", kill);
+    child.on("error", failure);
+    child.once("close", failure);
+    child.stderr.resume();
+    createInterface({ input: child.stdout }).on("line", (line) => {
+        let entry;
+        try { entry = JSON.parse(line); } catch { return; }
+        if (typeof entry?.url === "string" && ngrokOrigin.test(entry.url)) ready.resolve(entry.url);
+    });
+    async function close() {
+        child.kill("SIGTERM");
+        const grace = setTimeout(kill, 2000);
+        try { await exited; }
+        finally {
+            clearTimeout(grace);
+            process.off("exit", kill);
+        }
+    }
+    try {
+        return { origin: await ready.promise, close, readyDelays: [500, 1500, 3000, 5000] };
+    } catch {
+        await close();
+        throw new Error("relay_unavailable");
+    } finally { clearTimeout(timeout); }
+}
+
+async function defaultRelay(local) {
+    if (process.env.CLOCKIFY_RELAY === "ngrok") return ngrokRelay(local);
+    try {
+        return await quickRelay(local);
+    } catch (error) {
+        if (error?.message !== "relay_unavailable") throw error;
+        return ngrokRelay(local);
+    }
+}
+
+export async function openReceiver(workspaceId, relay = defaultRelay) {
     const path = "/" + randomBytes(32).toString("hex");
     const readiness = randomBytes(20).toString("hex");
     const context = Promise.withResolvers();
@@ -65,7 +111,6 @@ export async function openReceiver(workspaceId, relay = quickRelay) {
     let accepting = true;
     let busy = false;
     let transport;
-    // A callback can arrive before the response to the triggering POST.
     async function handle(request, response) {
         const reply = (code) => { response.writeHead(code, { Connection: "close" }); response.end(); };
         if (accepting && request.url === path + "/ready" && request.method === "GET") {
@@ -124,18 +169,19 @@ export async function openReceiver(workspaceId, relay = quickRelay) {
     }
     try {
         transport = await relay("http://127.0.0.1:" + server.address().port);
-        // Registration may precede public DNS. Require a response from this instance
-        // over the actual HTTPS route before registering any Clockify subscription.
         const url = transport.origin + path;
+        const headers = ngrokHost.test(new URL(url).hostname) ? { "ngrok-skip-browser-warning": "1" } : {};
         let ready = false;
-        for (const wait of (relay === quickRelay ? [6000, 9000, 16000, 31000, 45000] : [0])) {
+        for (const wait of transport.readyDelays ?? [0]) {
             if (wait) await delay(wait);
             try {
-                const ping = await fetch(url + "/ready", { redirect: "error", signal: AbortSignal.timeout(7000) });
+                const ping = await fetch(url + "/ready", { headers, redirect: "error", signal: AbortSignal.timeout(7000) });
                 ready = ping.status === 204 && ping.headers.get("X-Sync-Ready") === readiness;
                 await ping.body?.cancel();
                 if (ready) break;
-            } catch { /* Never log a relay address or a network error containing it. */ }
+            } catch {
+                continue;
+            }
         }
         if (!ready) throw new Error("relay_not_ready");
         return {

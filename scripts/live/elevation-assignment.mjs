@@ -1,5 +1,3 @@
-// Normal mode edits only newly created self-assigned drafts. --publish is a
-// separate control on an empty range, never the range containing those drafts.
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -13,8 +11,6 @@ const draft = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
 const empty = { start: "2099-07-13T00:00:00Z", end: "2099-07-15T00:00:00Z" };
 const one = { seriesUpdateOption: "THIS_ONE" };
 
-// Consume exactly one grant at the transport boundary, including the unfiltered
-// owner scans. Neither an omitted notifyUsers nor an SDK retry can pass.
 export function createAssignmentProbe({ publish = false, verify = false } = {}) {
     let pending;
     function beforeRequest({ role, op, url, dataSent }) {
@@ -58,8 +54,6 @@ function checkProject(record, { workspaceId, projectId, name, ownerId }, archive
     }
 }
 
-// The list DTO need not repeat published/recurring. Confirm them on the draft
-// itself and reject any conflicting state, extra task or changed owner on reads.
 function checkAssignment(item, fixture, listed = false) {
     const start = Date.parse(item?.period?.start);
     const end = Date.parse(item?.period?.end);
@@ -78,8 +72,6 @@ async function probe(ctx, dispatch, publish, verify, batchActors) {
     const range = publish ? empty : draft;
     if (!valid(workspaceId) || workspace.id !== workspaceId || !/^zz-sdk-test-\d{17}-$/.test(prefix) ||
         Date.now() >= Date.parse(range.start)) throw new Error("assignment_baseline_required");
-    // Standalone identity probes log completed entries. The settings batch
-    // supplies verified actors and still requires an empty owner window below.
     if (!batchActors && (settings.schedulingEnabled !== true || settings.lockTimeEntries !== null ||
         settings.automaticLock !== null || ["forceProjects", "forceTasks", "forceTags", "forceDescription"]
             .some((key) => settings[key] !== false))) throw new Error("assignment_baseline_required");
@@ -87,24 +79,23 @@ async function probe(ctx, dispatch, publish, verify, batchActors) {
     const owner = clients.owner.workspace(workspaceId);
     const counts = { supported: 0, restricted: 0, unknown: 0, mismatches: 0 };
     const issued = new Set([workspaceId]);
-    // Pad both ends to include any boundary or timezone normalization. A short
-    // page without a positive Last-Page header is insufficient for publishing.
     const scan = publish
         ? { start: "2099-07-10T00:00:00Z", end: "2099-07-19T00:00:00Z" }
         : { start: "2099-06-12T00:00:00Z", end: "2099-06-21T00:00:00Z" };
-    async function checkWindow(fixture, ids = [], created) {
-        // A successful creation can precede visibility to the owner. Retry
-        // only a complete page missing exactly that one new draft. Never
-        // accept an extra assignment or retry a pre-publication check.
+    async function checkWindow(fixture, ids = [], created, removed) {
         for (const delay of [0, 750, 2000]) {
             if (delay) await new Promise(resolve => setTimeout(resolve, delay));
             mark("assignment-window");
             const rows = await dispatch(ctx, "owner", "list", { ...scan, page: 1, "page-size": 50 });
             if (!Array.isArray(rows) || last().lastPage !== true ||
-                new Set(rows.map((row) => row.id)).size !== rows.length || rows.some((row) => !ids.includes(row.id))) {
+                new Set(rows.map((row) => row.id)).size !== rows.length || rows.some((row) => row.id !== removed && !ids.includes(row.id))) {
                 throw new Error("assignment_window_unconfirmed");
             }
             for (const row of rows) checkAssignment(row, fixture, true);
+            if (removed && rows.some((row) => row.id === removed)) {
+                if (rows.length !== ids.length + 1) break;
+                continue;
+            }
             if (rows.length === ids.length) return;
             if (publish || !created || rows.length !== ids.length - 1 || rows.some(row => row.id === created)) break;
         }
@@ -167,7 +158,6 @@ async function probe(ctx, dispatch, publish, verify, batchActors) {
                 recurringAssignment: { repeat: false, weeks: 1 } };
             const made = await attempt("createRecurring", create, entity);
             if (!made.ok) await checkWindow();
-            // Only a definite refusal permits the owner to seed the actor's own draft.
             if (role === "owner") canSeed = made.ok;
             const seed = role !== "owner" && made.status === 403 && canSeed;
             if (made.ok || seed) {
@@ -191,13 +181,14 @@ async function probe(ctx, dispatch, publish, verify, batchActors) {
                 const update = await attempt("updateRecurring", { assignmentId, ...draft, ...one, hoursPerDay: 2, note: name }, entity);
                 if (update.ok) checkEdit(update.data);
                 await confirm();
+                let copiedId;
                 const copy = await attempt("copy", { assignmentId, ...one, userId: fixture.userId }, entity);
                 if (copy.ok) {
-                    const copiedId = created(copy.data);
+                    copiedId = created(copy.data);
                     await checkWindow(fixture, [assignmentId, copiedId], copiedId);
                     await remove(copiedId);
                 }
-                await confirm();
+                await checkWindow(fixture, [assignmentId], undefined, copiedId);
                 const period = await attempt("changeRecurringPeriod", { assignmentId, repeat: false, weeks: 1 }, entity);
                 if (period.ok) checkEdit(period.data);
                 await confirm();
@@ -206,7 +197,7 @@ async function probe(ctx, dispatch, publish, verify, batchActors) {
                     await confirm();
                     await remove(assignmentId);
                 }
-                await checkWindow();
+                await checkWindow(fixture, [], undefined, assignmentId);
 
                 function checkEdit(items) {
                     if (!Array.isArray(items) || items.length > 1) throw new Error("ambiguous_assignment_edit");
@@ -225,7 +216,6 @@ async function probe(ctx, dispatch, publish, verify, batchActors) {
             checkProject(Array.isArray(closed.memberships) ? closed : await owner.projects.get(ref), fixture, true);
             await owner.projects.delete(ref);
         }
-        // Do not publish partial rows as evidence if any isolation or cleanup check failed.
         for (const { row, expected } of observations) {
             row.case = "probe";
             const status = row.status === 403 ? "restricted" : row.status < 300 ? "supported" : "unknown";

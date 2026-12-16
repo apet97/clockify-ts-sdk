@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Register new workspace-only captures with --register. With no arguments this is an offline check.
-// The historic approval is bound to its own manifest and receipt. Never rewrite it for a partial run.
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +13,7 @@ const directory = "cassettes/elevation";
 const workspace = "000000000000000000000001";
 const placeholder = /^0{20}\d{4}$/;
 const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const temporaryRoles = ["admin", "team_manager+project_manager"];
 const label = (value) => typeof value === "string" && /^[\w.+:/-]+$/.test(value);
 const fields = (object, keys) => record(object) && Object.keys(object).every((key) => keys.includes(key));
 
@@ -22,7 +21,6 @@ function parse(bytes) {
     try {
         return JSON.parse(bytes);
     } catch {
-        // SyntaxError messages can contain excerpts from the rejected file.
         throw new Error("invalid evidence JSON");
     }
 }
@@ -48,7 +46,6 @@ function checkFields(value) {
 function checkHygiene(value) {
     checkFields(value);
     const text = JSON.stringify(value);
-    // Preserve the original cassettes' synthetic ID convention while applying the attestation scanner.
     const normalized = text.replace(/(?<![a-f0-9])0{20}\d{4}(?![a-f0-9])/gi, "placeholder");
     if (secretPatterns.some((pattern) => pattern.test(text)) || scanForSecretLikeData(normalized).length
         || /(?<![a-f0-9])[a-f0-9]{24}(?![a-f0-9])/i.test(normalized)) {
@@ -56,12 +53,18 @@ function checkHygiene(value) {
     }
 }
 
-function matchesPath(template, actual) {
+function matchesPath(template, actual, operationId) {
     if (typeof actual !== "string" || !template.startsWith("/workspaces/{workspaceId}")) return false;
     const segments = template.split("/");
     const parts = actual.split("/");
     return segments.length === parts.length && segments.every((segment, index) => {
         if (segment === "{workspaceId}") return parts[index] === workspace;
+        if (operationId === "createApprrovalRequest_1" && segment === "{approvalRequestId}") {
+            return ["TIMESHEET", "EXPENSE"].includes(parts[index]);
+        }
+        if (operationId === "createApprovalForOtherWithType" && segment === "{type}") {
+            return ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"].includes(parts[index]);
+        }
         if (segment.endsWith("Id}")) return placeholder.test(parts[index]);
         if (segment.startsWith("{")) return /^[a-zA-Z0-9_-]+$/.test(parts[index]);
         return segment === parts[index];
@@ -72,7 +75,6 @@ function validQuery(row) {
     const query = row.request.query;
     if (!record(query)) return false;
     if (Array.isArray(query.type) && ["getCreatedEntityInfo", "getUpdatedEntityInfo", "getDeletedEntityInfo"].includes(row.operationId)) {
-        // Only the measured repeated type filter, in its original wire order.
         return query.type.length === 2 && isDeepStrictEqual([...query.type].sort(), ["PROJECTS", "TAGS"]) &&
             ["1", "2"].includes(query.limit) && Object.keys(query).length === 4 &&
             [query.start, query.end].every((instant) => typeof instant === "string" &&
@@ -80,8 +82,6 @@ function validQuery(row) {
             Date.parse(query.end) > Date.parse(query.start) && Date.parse(query.end) - Date.parse(query.start) <= 60_000;
     }
     if (row.operationId !== "deleteMany") return Object.values(query).every((item) => typeof item === "string");
-    // Clockify encodes a bulk delete with repeated time-entry-ids keys. This
-    // lane permits exactly one distinct pair of synthetic identifiers.
     const ids = query["time-entry-ids"];
     return Object.keys(query).length === 1 && Array.isArray(ids) && ids.length === 2 && ids[0] !== ids[1] &&
         ids.every((value) => typeof value === "string" && placeholder.test(value) && value !== workspace);
@@ -109,6 +109,9 @@ export function validateElevationCassette(run) {
         || !record(run.settings) || !Array.isArray(run.rows) || run.rows.length === 0) {
         throw new Error("invalid cassette metadata or empty capture");
     }
+    const start = run.rows[0];
+    const confirmedStart = start?.role === "owner" && start.operationId === "getWorkspaceInfo" && start.status === 200;
+    const accepted = confirmedStart ? [...ROLES, ...temporaryRoles] : ROLES;
     for (const [index, row] of run.rows.entries()) {
         if (/^testkit-(?:timing|totals)(?:-incomplete)?$/.test(run.feature) && row.status !== null) {
             const value = row.observed;
@@ -120,13 +123,13 @@ export function validateElevationCassette(run) {
         }
         const operation = operations.get(row?.operationId);
         if (!operation || row.method !== operation.method || row.path !== operation.path
-            || !matchesPath(row.path, row.request?.path)) {
+            || !matchesPath(row.path, row.request?.path, row.operationId)) {
             throw new Error(`row ${index}: request does not match a workspace operation`);
         }
         if (!fields(row, ["operationId", "role", "plan", "settings", "method", "path", "status", "request",
             "response", "case", "region", "tokenType", "code", "entity", "observed", "lastPage"])
             || (row.lastPage !== undefined && typeof row.lastPage !== "boolean")
-            || !ROLES.includes(row.role) || !label(row.plan) || !label(row.case)
+            || !accepted.includes(row.role) || !label(row.plan) || !label(row.case)
             || !label(row.settings) || !Object.hasOwn(run.settings, row.settings) || !record(run.settings[row.settings])
             || row.region !== "global" || row.tokenType !== "apiKey") {
             throw new Error(`row ${index}: missing or invalid observation context`);
@@ -182,7 +185,6 @@ export function checkElevationEvidence({ dir = evidenceDir, register = false } =
         historicalApprovalSha256: approval,
         runs,
     };
-    // --register only adds new captures. Existing proof can never be re-stamped by this command.
     if (ledger.elevation !== undefined) {
         const names = new Set(existing.map((run) => run.cassette));
         const preserved = { ...elevation, runs: runs.filter((run) => names.has(run.cassette)) };

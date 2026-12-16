@@ -1,5 +1,3 @@
-// The elevation lane deliberately has no account-wide discovery step, arbitrary hosts,
-// ambient credentials, automatic retries or raw request/response logging.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
@@ -11,6 +9,7 @@ import { createRequestPacer } from "@apet97/clockify115-sdk/rate-limit";
 
 import { createRecorder, projectEvidence } from "../../testkit/cassettes.mjs";
 import { workspaceProjection } from "./capability-workspace.mjs";
+import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 import { dottedReceiptId } from "./elevation-receipt-bytes.mjs";
 
 import { acquireLiveLock, releaseLiveLock, scopedRequestBody, validateLiveEnvironment, workspaceOnlyFetch } from "./orchestrator.mjs";
@@ -23,11 +22,81 @@ const roles = {
     project_manager: "PROJECT_MANAGER_CLOCKIFY_API_KEY",
     member: "REGULAR_MEMBER_CLOCKIFY_API_KEY",
 };
-export const roleNames = Object.keys(roles);
+const temporaryRoles = {
+    admin: "ADMIN_CLOCKIFY_API_KEY",
+    "team_manager+project_manager": "COMBINED_CLOCKIFY_API_KEY",
+};
+const keyNames = { ...roles, ...temporaryRoles };
+export const standardRoles = Object.freeze(Object.keys(roles));
+export const allRoles = Object.freeze(Object.keys(keyNames));
+export const roleNames = [...standardRoles];
 
-// Compare the same public switches the compiler consumes. Clockify can return
-// administrative pages and approval roles in a different order on each read.
-function orderedSettings(settings) {
+export async function withProbeRoles(selected, execute) {
+    if (!Array.isArray(selected) || selected[0] !== "owner" || new Set(selected).size !== selected.length ||
+        selected.some((role) => !standardRoles.includes(role))) throw new Error("invalid_probe_roles");
+    const previous = [...roleNames];
+    roleNames.splice(0, roleNames.length, ...selected);
+    try {
+        return await execute();
+    } finally {
+        roleNames.splice(0, roleNames.length, ...previous);
+    }
+}
+
+export function verifyActorRole(users, userId, role) {
+    const matches = Array.isArray(users) ? users.filter((user) => user?.id === userId) : [];
+    const assigned = matches[0]?.roles;
+    if (!/^[a-f0-9]{24}$/.test(userId) || matches.length !== 1 || !Array.isArray(assigned)) {
+        throw new Error("incorrect_role_assignment");
+    }
+    const held = new Set(assigned.map((item) => item?.role));
+    const only = (...expected) => held.size === expected.length && expected.every((name) => held.has(name));
+    const confirmed = {
+        owner: () => held.has("WORKSPACE_OWN"),
+        admin: () => held.has("WORKSPACE_ADMIN") && !held.has("WORKSPACE_OWN") && !held.has("OWNER"),
+        team_manager: () => only("TEAM_MANAGER"),
+        project_manager: () => only("PROJECT_MANAGER"),
+        member: () => assigned.length === 0,
+        "team_manager+project_manager": () => only("TEAM_MANAGER", "PROJECT_MANAGER"),
+    };
+    if (!Object.hasOwn(confirmed, role) || !confirmed[role]()) throw new Error("incorrect_role_assignment");
+    return matches[0];
+}
+
+export function createHookBaseline(workspaceId) {
+    let baseline;
+    const facts = ({ name, url, webhookEvent, triggerSourceType, triggerSource, enabled, userId }) =>
+        ({ name, url, webhookEvent, triggerSourceType, triggerSource, enabled, userId });
+    function establish(hooks) {
+        if (hooks.some((hook) => hook.name?.startsWith("zz-sdk-test-"))) throw new Error("test_webhook_left_behind");
+        if (hooks.some((hook) => ["NEW_TAG", "TAG_DELETED"].includes(hook.webhookEvent))) throw new Error("other_tag_listener");
+        baseline = new Map(hooks.map((hook) => [hook.id, facts(hook)]));
+    }
+    return {
+        events: () => [...baseline?.values() ?? []].map((hook) => hook.webhookEvent),
+        guard({ op, url }) {
+            if (!op.name.startsWith("webhooks.") || ["webhooks.list", "webhooks.listForAddon"].includes(op.name)) return;
+            if (!baseline) throw new Error("unconfirmed_webhook_baseline");
+            if (url.pathname.split("/").some((part) => baseline.has(part))) throw new Error("baseline_webhook_request");
+        },
+        present({ op, role, data }) {
+            if (!["webhooks.list", "webhooks.listForAddon"].includes(op.name)) return undefined;
+            const hooks = checkedHookInventory(data, workspaceId);
+            if (op.name === "webhooks.list" && role === "owner") {
+                if (!baseline) establish(hooks);
+                for (const [id, expected] of baseline) {
+                    const current = hooks.find((hook) => hook.id === id);
+                    if (!current || !isDeepStrictEqual(facts(current), expected)) throw new Error("webhook_baseline_changed");
+                }
+            }
+            if (!baseline) return undefined;
+            const added = hooks.filter((hook) => !baseline.has(hook.id));
+            return { ...data, webhooks: added, workspaceWebhookCount: added.length };
+        },
+    };
+}
+
+export function orderedSettings(settings) {
     for (const list of [settings?.adminOnlyPages, settings?.approvalSettings?.approvalRoles,
         settings?.expenseApprovalSettings?.approvalRoles, settings?.workingDays]) {
         if (Array.isArray(list) && list.every((item) => typeof item === "string")) list.sort();
@@ -44,7 +113,20 @@ export function confirmSettings({ workspace, project = (value) => value }, after
     }
 }
 
-function config() {
+export function selectKeys(env, ambient, activeRoles) {
+    if (!Array.isArray(activeRoles) || !activeRoles.includes("owner") || new Set(activeRoles).size !== activeRoles.length ||
+        activeRoles.some((role) => !allRoles.includes(role))) throw new Error("invalid_active_roles");
+    const configured = (role) => [
+        Object.hasOwn(temporaryRoles, role) ? ambient[keyNames[role]]?.trim() : undefined, env[keyNames[role]]?.trim(),
+    ].filter(Boolean);
+    const keys = Object.fromEntries(activeRoles.map((role) => [role, configured(role)[0]]));
+    if (!Object.values(keys).every(Boolean) || new Set(Object.values(keys)).size !== activeRoles.length) {
+        throw new Error("missing_or_duplicate_role_key");
+    }
+    return { keys, secrets: [...new Set(allRoles.flatMap(configured))] };
+}
+
+function config(activeRoles) {
     const env = parseEnv(readFileSync(new URL("../../.env.local", import.meta.url), "utf8"));
     const { workspaceId } = validateLiveEnvironment(env);
     const rolePin = JSON.parse(readFileSync(new URL("role-test-workspace-fingerprint.json", evidence), "utf8"));
@@ -52,11 +134,7 @@ function config() {
         rolePin.workspaceIdSha256 !== pin || createHash("sha256").update(workspaceId).digest("hex") !== pin) {
         throw new Error("invalid_elevation_target");
     }
-    const keys = Object.fromEntries(Object.entries(roles).map(([role, name]) => [role, env[name]?.trim()]));
-    if (!Object.values(keys).every(Boolean) || new Set(Object.values(keys)).size !== roleNames.length) {
-        throw new Error("missing_or_duplicate_role_key");
-    }
-    return { workspaceId, keys };
+    return { workspaceId, ...selectKeys(env, process.env, activeRoles) };
 }
 
 export { projectEvidence };
@@ -69,14 +147,24 @@ export function elevationRoute(request, projectPath) {
         if (!route.startsWith(op.server + "/")) continue;
         const path = route.slice(op.server.length);
         const item = op.operationId === "deleteInvoiceItem";
+        const payment = op.name === "invoicePayments.delete";
         const receipt = op.name === "expenses.downloadReceipt" && dottedReceiptId(path.split("/").at(-1));
+        const typed = op.name === "approvals.submitWithType" || op.name === "approvals.submitForUserWithType";
         const pattern = op.path.replace(/\{[^}]+\}/g, (key) =>
+            typed && key === "{approvalRequestId}" ? "(?:TIMESHEET|EXPENSE)" :
+            typed && key === "{type}" ? "(?:TIMESHEET|EXPENSE|TIMESHEET_AND_EXPENSE)" :
+            payment && key === "{paymentId}" ? "[a-zA-Z0-9]{24}" :
             item && key === "{order}" ? "[1-9][0-9]{0,9}" :
                 receipt && key === "{fileId}" ? "[a-zA-Z0-9_.-]{39}" : "[a-f0-9]{24}");
         if (!new RegExp("^" + pattern + "$").test(path)) continue;
-        if (!item) return { op, url, path: projectPath(path) };
-        // Only InvoiceItem.Order is numeric. Keep the projector strict for every other path.
+        if (payment) {
+            const ref = path.slice(path.lastIndexOf("/") + 1);
+            const known = /^[a-f0-9]{24}$/.test(ref) ? ref : createHash("sha256").update(ref).digest("hex").slice(0, 24);
+            return { op, url, path: projectPath(path.slice(0, -ref.length) + known) };
+        }
+        if (!item && !typed) return { op, url, path: projectPath(path) };
         const slash = path.lastIndexOf("/");
+        if (typed) return { op, url, path: projectPath(path.slice(0, slash)) + path.slice(slash) };
         const order = Number(path.slice(slash + 1));
         if (order > 2147483647) throw new Error("invalid_item_order");
         return { op, url, path: projectPath(path.slice(0, slash)) + "/" + order };
@@ -84,8 +172,8 @@ export function elevationRoute(request, projectPath) {
     throw new Error("unrecognized_operation");
 }
 
-// The audit host's expected 401 stops the transport by design. Only a
-// confirmed terminal denial may be retained as a completed validation run.
+const sweepFeatures = ["capabilities", "capabilities-validation", "capabilities-spot-check"];
+
 export function interruptedFeature({ feature, rows }, label, error) {
     if (["testkit-timing", "testkit-totals", "testkit-task-defaults"].includes(feature)) return feature + "-incomplete";
     if (feature === "capabilities-validation") {
@@ -97,20 +185,32 @@ export function interruptedFeature({ feature, rows }, label, error) {
                 owner.operationId === "getWorkspaceInfo" && control.operationId === owner.operationId &&
                 control.case === "audit-credential-control" && control.status === 200 && control.role === audit.role &&
                 control.plan === "TRIAL" && control.plan === audit.plan && control.settings === audit.settings &&
-                roleNames.includes(audit.role) && label.endsWith("-" + audit.role.replace("_", "-")) &&
+                standardRoles.includes(audit.role) && label.endsWith("-" + audit.role.replace("_", "-")) &&
                 audit.case === "probe" && audit.operationId === "searchAuditLogs" && audit.status === 401 &&
                 audit.observed === "plan-feature-unavailable";
             return complete ? feature : feature + "-incomplete";
         }
     }
-    return ["capabilities", "capabilities-validation"].includes(feature) && label.startsWith("sweep-")
-        ? feature + "-incomplete" : feature;
+    return sweepFeatures.includes(feature) && label.startsWith("sweep-") ? feature + "-incomplete" : feature;
 }
 
-export async function runElevation(feature, label, execute, { beforeRequest, explicitManagers = false, expanded = false } = {}) {
+export function seatActor({ roles: activeRoles, actor, seat = "member" }) {
+    if (actor === undefined && seat === "member") return { actual: (role) => role, clientNames: activeRoles };
+    const seats = {
+        member: Object.hasOwn(temporaryRoles, actor ?? "") ? ["owner", actor] : undefined,
+        team_manager: actor === "team_manager+project_manager" ? ["owner", actor, "project_manager", "member"] : undefined,
+    };
+    if (!Object.hasOwn(seats, seat) || !seats[seat] || !isDeepStrictEqual(activeRoles, seats[seat])) throw new Error("invalid_single_actor");
+    return { actual: (role) => role === seat ? actor : role, clientNames: seat === "member" ? ["owner", "member"] : [...standardRoles] };
+}
+
+export async function runElevation(feature, label, execute, { beforeRequest, explicitManagers = false, expanded = false,
+    roles: activeRoles = standardRoles, actor, seat, allowNonTagWebhooks = false, present } = {}) {
     if (!/^[a-z0-9-]+$/.test(feature) || !/^[a-z0-9-]+$/.test(label)) throw new Error("invalid_run_name");
-    const { workspaceId, keys } = config();
-    const sweep = ["capabilities", "capabilities-validation"].includes(feature) && label.startsWith("sweep-");
+    const { actual, clientNames } = seatActor({ roles: activeRoles, actor, seat });
+    const { workspaceId, keys, secrets } = config(activeRoles);
+    const hooks = allowNonTagWebhooks ? createHookBaseline(workspaceId) : undefined;
+    const sweep = sweepFeatures.includes(feature) && label.startsWith("sweep-");
     if (explicitManagers && (!sweep || feature !== "capabilities-validation")) throw new Error("expected_held_out_capture");
     const { clean, path, query: projectQuery } = projectEvidence(workspaceId, {
         reports: sweep || feature === "reports" || feature === "domain" || label === "access" || label === "access-public-entry",
@@ -127,11 +227,6 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
     const dir = new URL("cassettes/elevation/", evidence);
     const file = new URL(feature + "-" + label + "-" + stamp + ".json", dir);
     mkdirSync(dir, { recursive: true });
-    // Serial across all roles. A sweep shares one budget, well below the
-    // documented TRIAL limit of 20 requests/second for the whole workspace.
-    // The visibility experiment uses the same pace as a sweep, without
-    // the sweep's post-write pauses. Time the actual dispatch, not time
-    // waiting in the request queue. Only relative times leave the process.
     const timing = (feature === "testkit-timing" || feature === "testkit-totals") && label === "read-after-write";
     const start = performance.now();
     const elapsed = () => Math.round(performance.now() - start);
@@ -147,11 +242,10 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
     const transport = (role, allowExpenseForms) => workspaceOnlyFetch(workspaceId, async (request) => {
         if (halted) throw new Error("live_run_stopped");
         const { op, url, path: route } = elevationRoute(request, path);
-        if (request.headers.get("x-api-key") !== keys[role]) throw new Error("incorrect_role");
+        if (request.headers.get("x-api-key") !== keys[actual(role)]) throw new Error("incorrect_role");
         const query = projectQuery(url.searchParams);
         const dataSent = await scopedRequestBody(request, workspaceId, allowExpenseForms);
-        // A fixture can assert its final target IDs without receiving headers or
-        // access to the mutable Request/transport.
+        hooks?.guard({ op, url });
         await beforeRequest?.({ role, op, url: new URL(url), dataSent: structuredClone(dataSent) });
         const body = dataSent === undefined ? undefined : clean(dataSent);
         if (allowExpenseForms && ["createExpense", "updateExpense"].includes(op.operationId)) {
@@ -169,10 +263,14 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
             request: { path: route, query, ...(body === undefined ? {} : { body }) },
             status: null, response: null, ...observation, region: "global", tokenType: "apiKey",
         };
-        if (sweep && row.entity?.subject === "other" && role.endsWith("_manager") &&
+        if (sweep && row.entity?.subject === "other" && actual(role).endsWith("_manager") &&
             (explicitManagers || run.settings[settings]?.onlyAdminsSeeAllTimeEntries === true) &&
             row.entity.managerEntryVisibility === undefined) {
             row.entity = { ...row.entity, managerEntryVisibility: "all" };
+        }
+        if (actual(role) !== role && actual(role).endsWith("_manager") && op.name === "timeEntries.update" && row.entity &&
+            run.settings[settings]?.onlyAdminsCanChangeBillableStatus === true && row.entity.managerBillableEdit === undefined) {
+            row.entity = { ...row.entity, managerBillableEdit: true };
         }
         run.rows.push(row);
         if (feature === "testkit" && settings !== "unknown" && !recordings.has(role)) {
@@ -180,9 +278,6 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
                 workspaceId, role, plan, feature, fetch: (scoped) => pacer.fetch(scoped),
             }));
         }
-        // D's project total moved from one hour to minus one after
-        // the last deletion. Require a second settled total before
-        // starting the next write. The probe checks the same ID and rates.
         if (sweep && feature === "capabilities-validation" && op.name === "projects.get" &&
             observation.case === "measure-total-confirm") await wait(15000);
         const response = await (recordings.get(role) ?? pacer).fetch(request);
@@ -207,112 +302,62 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
         }
         else if (typeof data?.code === "number") row.response = { code: row.code = data.code };
         if ([401, 402, 429].includes(response.status)) halted = true;
-        console.info(role, op.name, row.status, row.code ?? "");
-        // A new project, tag or timer can take a moment to become visible to
-        // dependent reads and cleanup. Never replay a measurement or write.
+        console.info(actual(role), op.name, row.status, row.code ?? "");
         if (sweep && response.status === 201) {
             if (op.name === "projects.create") await wait(feature === "capabilities-validation" ? 1500 : 650);
-            // An entity fixture was still missing from both archive and
-            // cleanup after 1000 ms despite a successful tag creation.
             if (op.name === "tags.create") await wait(observation.case === "entity-fixture" ? 2500 : 1000);
             if (op.name === "clients.create" && observation.case === "entity-fixture") await wait(3000);
-            // One new timer was already listed while stopping it still
-            // returned 404. Give starts more time before the single check.
-            // In a held-out run the project total changed from four
-            // minutes to minus four after the sources and copies were
-            // removed. Space linked copies and cleanup farther apart.
             if (feature === "capabilities-validation" && op.name === "timeEntries.duplicate" &&
                 observation.case === "duplicate-attempt" && observation.entity?.project) await wait(4000);
             if (op.name === "timeEntries.create" || op.name === "timeEntries.createForUser") {
-                // Some caller reads in the held-out entry workflow missed
-                // the first saved copy even after the normal sweep delay.
                 const holdout = feature === "capabilities-validation";
-                // Immediate owner cleanup of identity, linked and blank
-                // entries failed after 850 ms. Give all held-out manual
-                // writes extra time, especially those with no marker.
-                // Never repeat a measured write or the cleanup request.
-                // In profile C the member created an unlinked minute but
-                // both the edit and owner cleanup returned 400/501. The
-                // original row was still visible in the final user list.
                 const editable = observation.case === "entry-setup" || observation.case === "duplicate-source" ||
                     (observation.case === "entry-attempt" && observation.entity?.mode === "manual");
                 if (holdout && dataSent?.end) await wait(editable ? 3500 : observation.case === "field-attempt" ? 2500 : 1700);
                 else await wait(dataSent?.end ? 450 : (holdout ? 1500 : 1100));
             }
         }
-        // The owner cleans up timers just stopped by another caller. A
-        // successful stop can precede visibility to a different key.
         if (sweep && op.name === "timeEntries.updateForUser" && response.status === 200) {
-            // A team manager's successful field stop was still running in
-            // the owner's read at 750 ms. Preserve the single verification.
             await wait(observation.case === "entry-field-stop-attempt" ? 2000 : 750);
         }
-        // The first owner GET of an empty-group policy returned 404/501
-        // immediately after a 201. Keep the original single readback.
         if (sweep && feature === "capabilities-validation" && op.name === "timeOffPolicies.create" &&
             response.status === 201) await wait(1800);
-        // This bulk create returns 200. The immediate template read once
-        // failed with a 500 although the new template was present afterwards.
         if (sweep && op.name === "templateDeprecated.createMany" && response.ok) await wait(1000);
-        // D's DELETE returned the pre-edit name even though PATCH returned
-        // the new name. Space these two requests without repeating either.
-        // The template and absence checks still have to pass.
         if (sweep && feature === "capabilities-validation" && op.name === "templateDeprecated.update" &&
             response.status === 200) await wait(2000);
-        // C's linked fixture still went from five minutes to minus
-        // five despite an empty inventory. Keep its zero check intact.
         if (sweep && feature === "capabilities-validation" && op.name === "timeEntries.delete" &&
             response.status === 204 && observation.case === "duplicate-cleanup") await wait(3500);
-        // The report fixture held four hours. After four rapid removals
-        // the total went from PT4H to minus four hours with no entries.
-        // Space the cleanup calls, keeping the strict zero check.
         if (sweep && feature === "capabilities-validation" && op.name === "timeEntries.delete" &&
             response.status === 204 && observation.case === "measure-cleanup") await wait(2500);
-        // A successful deletion can precede the change on the invoice list.
-        // Keep the subsequent zero-draft assertion and every failed check.
         if (sweep && op.name === "invoices.delete" && response.ok) await wait(1500);
         if (sweep && op.name === "projects.delete" && response.ok &&
             ["duplicate-project-cleanup", "entry-field-project-cleanup"].includes(observation.case)) await wait(1500);
-        // Immediate lists have missed a new private report or holiday and
-        // retained an empty group after deletion. Delay the read, never
-        // the decision about whether its result confirms the mutation.
         if (sweep && response.ok && ["sharedReports.create", "sharedReports.update", "sharedReports.delete",
             "userGroups.create", "userGroups.update", "userGroups.delete",
             "holidays.create", "holidays.update", "holidays.delete"]
             .includes(op.name)) await wait(800);
-        // The field list in a held-out cleanup retained the most recently
-        // deleted ID. Keep deletion and the final inventory single-shot.
         if (sweep && op.name === "customFields.deleteForWorkspace" && response.status === 204 &&
             observation.case === "cleanup-field") await wait(1800);
-        // Preserve the single owner readback after a successful profile
-        // mutation. An immediate GET has returned the previous field value.
         if (sweep && response.ok && ["users.updateUserCustomFieldValue", "memberProfiles.update"].includes(op.name)) {
             await wait(800);
         }
-        // A deletion can still see an active record just after the archive
-        // succeeds. Preserve the archive receipt and issue a single delete.
         if (sweep && ["projects.update", "clients.update", "expenseCategories.archive"].includes(op.name) &&
             dataSent?.archived === true && response.ok) {
-            // In a held-out field run an archived project was already
-            // visible by ID but deletion still failed with 400/501.
-            // The owner also saw 400/501 on an empty template source
-            // immediately after archiving it in the core comparisons.
-            // An archived private project was visible before its active
-            // task. Delay the single setup GET instead of retrying probes.
             const heldProject = feature === "capabilities-validation" && op.name === "projects.update" &&
                 ["core-cleanup", "entity-fixture", "entity-cleanup"].includes(observation.case);
             await wait(heldProject || observation.case === "entry-field-project-cleanup" ? 2500 : 1000);
         }
-        return response;
+        if (!response.ok || (!hooks && !present)) return response;
+        const shown = hooks?.present({ op, role, data }) ?? present?.({ op, role, data });
+        if (shown === undefined) return response;
+        return Response.json(shown, { status: response.status, headers: lastPage ? { "Last-Page": lastPage } : {} });
     }, { allowExpenseForms });
     const capture = (role) => (input, init) => {
-        // Both the scope guard and the recorder must check the same multipart
-        // shape. A receipt has its own stricter, fixed-file allowlist.
         const mode = sweep ? (observation.case.startsWith("receipt-") ? "receipt" : true) : forms;
         return transport(role, mode)(input, init);
     };
-    const clients = Object.fromEntries(roleNames.map((role) => [role, createClockifyClient({
-        apiKey: keys[role], fetch: capture(role), timeoutInSeconds: 30, retryPolicy: false, maxRetries: 0,
+    const clients = Object.fromEntries(clientNames.map((role) => [role, createClockifyClient({
+        apiKey: keys[actual(role)], fetch: capture(role), timeoutInSeconds: 30, retryPolicy: false, maxRetries: 0,
     })]));
     const lock = acquireLiveLock();
     try {
@@ -324,6 +369,7 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
             recording: (role) => recordings.get(role)?.cassette(),
             calls: () => run.rows.length,
             last: () => run.rows.at(-1),
+            ...(hooks && { baselineEvents: hooks.events }),
             ...(sweep && { observations: () => structuredClone(run) }),
         });
         if (halted) throw new Error("live_run_stopped");
@@ -333,13 +379,12 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
     } finally {
         try {
             if (run.rows.some((r) => r.settings === "unknown")) run.settings.unknown = {};
-            // A sweep contains more than a thousand requests. Keep one
-            // reviewable line per row, with the same redaction and schema.
+            for (const row of run.rows) row.role = actual(row.role);
             const serialized = sweep
                 ? JSON.stringify({ ...run, rows: undefined }).slice(0, -1) + ',"rows":[\n' +
                     run.rows.map((row) => JSON.stringify(row)).join(",\n") + "\n]}\n"
                 : JSON.stringify(run, null, 2) + "\n";
-            if ([workspaceId, ...Object.values(keys)].some((s) => serialized.includes(s))) throw new Error("unsafe_evidence");
+            if ([workspaceId, ...secrets].some((s) => serialized.includes(s))) throw new Error("unsafe_evidence");
             if (run.rows.length) writeFileSync(file, serialized, { flag: "wx" });
             console.info("Recorded", run.rows.length, "calls in", file.pathname.split("/").at(-1));
         } finally {
@@ -348,7 +393,6 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
     }
 }
 
-// Never print a raw SDK error, body, key or URL, even if a transport error bubbles up.
 export function failRun(error) {
     const reason = /^[a-z_]+$/.test(error?.message) ? error.message : "probe_failed";
     console.error(reason, error?.statusCode ?? "", error?.cause?.code ?? "");
