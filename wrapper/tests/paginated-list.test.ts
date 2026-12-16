@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
+import { IncompletePagesError, mapPage, RepeatedPageError } from "../iter.js";
 import { paginatedList, PaginatedList } from "../paginated-list.js";
 
 describe("PaginatedList", () => {
@@ -84,6 +85,51 @@ describe("PaginatedList", () => {
         };
         const list = paginatedList(fetcher, {});
         await expect(list.toArray()).rejects.toThrow("boom");
+    });
+
+    it("does not collect a mapped page from another offset or report truncation", async () => {
+        const onPartialPage = vi.fn();
+        const onTruncated = vi.fn();
+        const fetcher = ({ page }: { page?: number }) =>
+            mapPage(Promise.resolve({ page: page === 1 ? 1 : 3, rows: [page] }), data => data.rows);
+        const list = paginatedList(fetcher, {}, { pageSize: 1, maxPages: 2, onPartialPage, onTruncated });
+        const result = list.collect();
+        await expect(result).rejects.toBeInstanceOf(IncompletePagesError);
+        await expect(result).rejects.not.toBeInstanceOf(RepeatedPageError);
+        await expect(result).rejects.toMatchObject({
+            reason: { kind: "skipped-page", page: 2, requested: 2, received: 3 },
+        });
+        expect(onPartialPage).toHaveBeenCalledExactlyOnceWith({ page: 2, count: 1 });
+        expect(onTruncated).not.toHaveBeenCalled();
+    });
+
+    it("unwraps numbered page envelopes and rejects a skipped number before yielding its rows", async () => {
+        const fetcher = async ({ page }: { page?: number }) => ({
+            page: page === 5 ? 5 : 7,
+            items: [{ id: String(page) }],
+        });
+        const pages = paginatedList(fetcher, {}, { startPage: 5, pageSize: 1 }).pages();
+        await expect(pages.next()).resolves.toEqual({
+            done: false, value: { page: 5, pageSize: 1, items: [{ id: "5" }], hasNextPage: true },
+        });
+        await expect(pages.next()).rejects.toMatchObject({
+            kind: "incomplete", reason: { kind: "skipped-page", page: 6, requested: 6, received: 7 },
+        });
+    });
+
+    it("starts a separate page history for each walk and respects an item limit at a page boundary", async () => {
+        const fetcher = vi.fn(async ({ page }: { page?: number }) => [{ id: page === 2 ? "b" : "a" }]);
+        const onTruncated = vi.fn();
+        const list = paginatedList(fetcher, {}, { pageSize: 1, maxPages: 3, onTruncated });
+        await expect(list.collect({ limit: 2 })).resolves.toStrictEqual({
+            items: [{ id: "a" }, { id: "b" }], limited: true, truncated: false,
+        });
+        expect(fetcher).toHaveBeenCalledTimes(2);
+        await expect(list.toArray()).rejects.toMatchObject({
+            reason: { kind: "repeated-page", firstSeenAt: 1, page: 3 },
+        });
+        expect(fetcher).toHaveBeenCalledTimes(5);
+        expect(onTruncated).not.toHaveBeenCalled();
     });
 
     it("rejects invalid pageSize / maxPages / startPage at iteration time", async () => {

@@ -43,13 +43,32 @@ describe("iterPages properties", () => {
         expect(pages.map((page) => page.hasNextPage)).toEqual([true, false]);
     });
 
-    it("stops on an empty page even when Last-Page is false", async () => {
-        const fetcher = (req: PaginatedRequest) =>
-            response(req.page === 1 ? [] : [1], req.page === 1 ? "false" : "true");
+    it("finds a repeated page at each distance and names its first copy", async () => {
+        await fc.assert(
+            fc.asyncProperty(
+                fc.integer({ min: 2, max: 12 }),
+                fc.integer({ min: 0, max: 100 }),
+                fc.integer({ min: 1, max: 5 }),
+                fc.integer({ min: 1, max: 100 }),
+                async (pageCount, rawFirst, pageSize, startPage) => {
+                    const first = startPage + (rawFirst % (pageCount - 1));
+                    const last = startPage + pageCount - 1;
+                    const fetcher = async (req: PaginatedRequest) => {
+                        const source = req.page === last ? first : req.page!;
+                        return Array.from({ length: pageSize }, (_, index) => ({ id: `${source}-${index}` }));
+                    };
+                    const yielded: number[] = [];
+                    const walk = async () => {
+                        for await (const { page } of iterPages(fetcher, {}, { pageSize, startPage })) yielded.push(page);
+                    };
 
-        const pages = await collect(iterPages(fetcher, {}, { pageSize: 2 }));
-
-        expect(pages).toEqual([{ items: [], page: 1, pageSize: 2, hasNextPage: false }]);
+                    await expect(walk()).rejects.toMatchObject({
+                        reason: { kind: "repeated-page", page: last, firstSeenAt: first },
+                    });
+                    expect(yielded).toEqual(Array.from({ length: pageCount - 1 }, (_, i) => startPage + i));
+                },
+            ),
+        );
     });
 
     it("flattens pages as concat and emits strictly increasing page envelopes", async () => {

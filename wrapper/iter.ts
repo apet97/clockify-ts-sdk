@@ -1,6 +1,6 @@
-import { pageFingerprint } from "./internal/page-fingerprint.js";
-import { type HeadersLike, pageMetadata } from "./internal/response-page.js";
-import { brandErrorClass } from "./src/errors/brand.js";
+import { isRecord } from "./internal/is-record.js";
+import { pageIdentity } from "./internal/page-fingerprint.js";
+import { headerPage, type PageFetcher, pageMetadata, type PagePromise, pageResponse } from "./internal/response-page.js";
 
 export type PaginatedRequest = {
     page?: number;
@@ -9,11 +9,11 @@ export type PaginatedRequest = {
 
 export interface IterOptions {
     pageSize?: number;
+    /** A finite limit permits truncation. Other walks must finish within MAX_WALK_PAGES. */
     maxPages?: number;
     startPage?: number;
     onPage?: (info: { page: number; count: number }) => void;
-    /** Called before yielding incomplete data, an oversized page or an empty page marked nonfinal.
-     * Lookup callers can throw here when they need to prove uniqueness or absence. */
+    /** Called for partial, oversized or skipped pages. Throw here to require a complete list. */
     onPartialPage?: (info: { page: number; count: number }) => void;
     onTruncated?: (info: { lastPage: number; pageSize: number }) => void;
 }
@@ -25,23 +25,9 @@ export interface PageEnvelope<TItem> {
     hasNextPage: boolean;
 }
 
-export type KnownPaginatedMethod =
-    | { readonly resource: "approvals"; readonly method: "list" }
-    | { readonly resource: "auditLogReport"; readonly method: "search" }
-    | { readonly resource: "clients"; readonly method: "list" }
-    | { readonly resource: "invoicePayments"; readonly method: "list" }
-    | { readonly resource: "projects"; readonly method: "list" }
-    | { readonly resource: "scheduling"; readonly method: "list" }
-    | { readonly resource: "tags"; readonly method: "list" }
-    | { readonly resource: "tasks"; readonly method: "list" }
-    | { readonly resource: "timeEntries"; readonly method: "listInProgress" }
-    | { readonly resource: "timeEntries"; readonly method: "listForUser" }
-    | { readonly resource: "timeOffPolicies"; readonly method: "list" }
-    | { readonly resource: "userGroups"; readonly method: "list" }
-    | { readonly resource: "users"; readonly method: "findUserTeamManagers" }
-    | { readonly resource: "users"; readonly method: "list" };
+export type KnownPaginatedMethod = (typeof KNOWN_PAGINATED_METHODS)[number];
 
-export const KNOWN_PAGINATED_METHODS: ReadonlyArray<KnownPaginatedMethod> = [
+export const KNOWN_PAGINATED_METHODS = [
     { resource: "approvals", method: "list" },
     { resource: "auditLogReport", method: "search" },
     { resource: "clients", method: "list" },
@@ -59,24 +45,13 @@ export const KNOWN_PAGINATED_METHODS: ReadonlyArray<KnownPaginatedMethod> = [
 ] as const;
 
 export async function* iterAll<TRequest, TItem>(
-    fetcher: (request: TRequest) => PromiseLike<readonly TItem[]>,
+    fetcher: PageFetcher<TRequest, TItem>,
     baseRequest: Omit<TRequest, "page" | "page-size">,
-    options: IterOptions = {},
+    options?: IterOptions,
 ): AsyncGenerator<TItem, void, void> {
     for await (const page of iterPages(fetcher, baseRequest, options)) {
-        for (const item of page.items) yield item;
+        yield* page.items;
     }
-}
-
-interface RawResponseAware<T> extends PromiseLike<T> {
-    withRawResponse(): Promise<{
-        readonly data: T;
-        readonly rawResponse: { readonly headers: HeadersLike; readonly status?: number };
-    }>;
-}
-
-function hasWithRawResponse<T>(value: PromiseLike<T>): value is RawResponseAware<T> {
-    return typeof (value as { withRawResponse?: unknown }).withRawResponse === "function";
 }
 
 export interface ReadPage<T> {
@@ -87,142 +62,138 @@ export interface ReadPage<T> {
 }
 
 export async function readPage<T>(response: PromiseLike<T>): Promise<ReadPage<T>> {
-    if (!hasWithRawResponse(response)) return { data: await response };
-    const { data, rawResponse } = await response.withRawResponse();
+    const { data, rawResponse } = await pageResponse(response);
     return { data, ...pageMetadata(rawResponse) };
 }
 
 /** Require the complete GET result before using it as a write target or replacement. */
 export async function readCompleteRecord<T>(response: PromiseLike<T>): Promise<T> {
     const { data, partial, lastPageHeader } = await readPage(response);
-    if (partial || lastPageHeader === false) throw new Error("Clockify returned an incomplete record. No change can be prepared from it.");
+    if (partial || lastPageHeader === false) throw new Error("incomplete record");
     return data;
 }
 
+/** Select rows without losing the envelope page number or response headers. */
 export function mapPage<Page, Item>(
     response: PromiseLike<Page>,
     itemsOf: (data: Page) => readonly Item[],
 ): PromiseLike<readonly Item[]> {
-    if (!hasWithRawResponse(response)) return response.then(itemsOf);
-    const mapped: RawResponseAware<readonly Item[]> = {
+    const source: PagePromise<readonly Item[]> = {
         then: (resolve, reject) => response.then(itemsOf).then(resolve, reject),
         async withRawResponse() {
-            const { data, rawResponse } = await response.withRawResponse();
-            return { data: itemsOf(data), rawResponse };
+            const result = await pageResponse(response);
+            return {
+                ...result,
+                data: itemsOf(result.data),
+                source: isRecord(result.data) ? result.data.page : result.source,
+            };
         },
     };
-    return mapped;
+    return source;
 }
 
-const MAX_PAGE_SIZE = 200;
+/** Maximum requests in one walk without a finite caller limit. */
+export const MAX_WALK_PAGES = 5_000;
 
-export class RepeatedPageError extends Error {
-    constructor(public readonly page: number, public readonly itemCount: number, walker = "iterPages") {
-        super(`${walker}: the server returned the identical non-empty page twice in a row (page ${page - 1} and ${page}, ${itemCount} items) — stopped before yielding duplicate items.`);
-        this.name = "RepeatedPageError";
+/** The first page that cannot be accepted, or the exhausted request budget. */
+export type PageIntegrityReason =
+    | { readonly kind: "repeated-page"; readonly page: number; readonly firstSeenAt: number }
+    | { readonly kind: "skipped-page"; readonly page: number }
+    | { readonly kind: "skipped-page"; readonly page: number; readonly requested: number; readonly received: number }
+    | { readonly kind: "page-limit"; readonly limit: number };
+
+const INCOMPLETE = Symbol.for("@apet97/clockify115-sdk.errors.IncompletePagesError");
+const REPEATED = Symbol.for("@apet97/clockify115-sdk.errors.RepeatedPageError");
+
+/** The iterator could not establish that the list is complete. */
+export class IncompletePagesError extends Error {
+    declare readonly reason: PageIntegrityReason;
+    readonly kind = "incomplete";
+    get [INCOMPLETE](): boolean { return true; }
+
+    static override [Symbol.hasInstance](this: object, value: unknown): boolean {
+        const flags: Record<symbol, unknown> = isRecord(value) ? value : {};
+        return super[Symbol.hasInstance](value) ||
+            (this === IncompletePagesError && flags[INCOMPLETE] === true) ||
+            (this === RepeatedPageError && flags[REPEATED] === true);
+    }
+
+    override name = "IncompletePagesError";
+
+    constructor(reason: PageIntegrityReason, message: string = reason.kind) {
+        super(message);
+        this.reason = reason;
     }
 }
-brandErrorClass(RepeatedPageError, "RepeatedPageError");
 
-type PageWalkState =
-    | {
-          readonly active: true;
-          readonly page: number;
-          readonly previousFingerprint: string | undefined;
-      }
-    | {
-          readonly active: false;
-          readonly lastPage: number;
-      };
+/** A page repeated the ordered IDs from an earlier page in this walk. */
+export class RepeatedPageError extends IncompletePagesError {
+    declare readonly reason: Extract<PageIntegrityReason, { kind: "repeated-page" }>;
+    declare readonly page: number;
+    declare readonly itemCount: number;
+    override name = "RepeatedPageError";
+    get [REPEATED](): boolean { return true; }
 
+    constructor(page: number, itemCount: number, walker = "iterPages", firstSeenAt = page - 1) {
+        super(
+            { kind: "repeated-page", page, firstSeenAt },
+            `${walker}: identical non-empty page ${firstSeenAt} and ${page}, ${itemCount} items`,
+        );
+        this.page = page;
+        this.itemCount = itemCount;
+    }
+}
+
+function positive(name: string, value: number, max?: number) {
+    if (!Number.isSafeInteger(value) || value < 1 || (max != null && value > max)) {
+        throw new RangeError(`${name} must be a positive integer <= ${max ?? "Number.MAX_SAFE_INTEGER"}`);
+    }
+}
+
+/** Validate each page before yielding it. Earlier pages can already have reached the caller. */
 export async function* iterPages<TRequest, TItem>(
-    fetcher: (request: TRequest) => PromiseLike<readonly TItem[]>,
+    fetcher: PageFetcher<TRequest, TItem>,
     baseRequest: Omit<TRequest, "page" | "page-size">,
     options: IterOptions = {},
 ): AsyncGenerator<PageEnvelope<TItem>, void, void> {
-    const pageSize = options.pageSize ?? 50;
-    const maxPages = options.maxPages ?? Number.POSITIVE_INFINITY;
-    const startPage = options.startPage ?? 1;
-
-    if (!Number.isInteger(pageSize) || pageSize <= 0) {
-        throw new RangeError(`iterPages: pageSize must be a positive integer (got ${pageSize})`);
-    }
-    if (pageSize > MAX_PAGE_SIZE) {
-        throw new RangeError(
-            `iterPages: pageSize must be at most ${MAX_PAGE_SIZE} (the documented Clockify maximum; got ${pageSize})`,
+    const { pageSize = 50, startPage = 1, maxPages = Infinity } = options;
+    const limit = maxPages === Infinity ? MAX_WALK_PAGES : maxPages;
+    positive("pageSize", pageSize, 200);
+    positive("startPage", startPage);
+    positive("maxPages", limit);
+    const seen = new Map<string, number>();
+    let page = startPage;
+    if (maxPages !== Infinity) positive("final page", startPage - 1 + limit);
+    for (; page - startPage < limit; page++) {
+        positive("next page", page);
+        const { data, rawResponse, page: reported, source } = await pageResponse(
+            fetcher({ ...baseRequest, page, "page-size": pageSize } as TRequest),
         );
-    }
-    if (
-        maxPages !== Number.POSITIVE_INFINITY &&
-        (!Number.isSafeInteger(maxPages) || maxPages <= 0)
-    ) {
-        throw new RangeError(
-            `iterPages: maxPages must be a positive integer no greater than Number.MAX_SAFE_INTEGER (got ${maxPages})`,
-        );
-    }
-    if (!Number.isSafeInteger(startPage) || startPage <= 0) {
-        throw new RangeError(
-            `iterPages: startPage must be a positive integer no greater than Number.MAX_SAFE_INTEGER (got ${startPage})`,
-        );
-    }
-    if (
-        maxPages !== Number.POSITIVE_INFINITY &&
-        startPage > Number.MAX_SAFE_INTEGER - maxPages + 1
-    ) {
-        throw new RangeError(
-            `iterPages: the final page (startPage + maxPages - 1) must not exceed Number.MAX_SAFE_INTEGER (got ${startPage} + ${maxPages} - 1)`,
-        );
-    }
-
-    const endPage = startPage + maxPages - 1;
-    let state: PageWalkState = {
-        active: true,
-        page: startPage,
-        previousFingerprint: undefined,
-    };
-    while (state.active) {
-        const page: number = state.page;
-        const previousFingerprint: string | undefined = state.previousFingerprint;
-        if (!Number.isSafeInteger(page)) {
-            throw new RangeError("iterPages: the next page exceeds Number.MAX_SAFE_INTEGER");
+        const items = "items" in data ? data.items : data;
+        const { partial, lastPageHeader } = pageMetadata(rawResponse);
+        const headers = rawResponse?.headers;
+        const count = items.length;
+        const received = [reported, source, data.page, headerPage(headers?.get("X-Page")), headerPage(headers?.get("X-Page-Number"))]
+            .find(value => value !== undefined && value !== page);
+        const hasNextPage = !(lastPageHeader ?? count !== pageSize);
+        const skipped = received !== undefined || (hasNextPage && !count);
+        if (partial || count > pageSize || skipped) options.onPartialPage?.({ page, count });
+        if (skipped) throw new IncompletePagesError({
+            kind: "skipped-page", page,
+            ...typeof received === "number" && { requested: page, received },
+        });
+        const identity = (seen.size || hasNextPage) && pageIdentity(items);
+        if (identity) {
+            const first = seen.get(identity);
+            if (first) throw new RepeatedPageError(page, count, "iterPages", first);
+            if (seen.size >= MAX_WALK_PAGES) seen.delete(seen.keys().next().value!);
+            seen.set(identity, page);
         }
-        const request = {
-            ...baseRequest,
-            page,
-            "page-size": pageSize,
-        } as TRequest;
-
-        const { data: items, lastPageHeader: lastPageFromHeader, partial } = await readPage(fetcher(request));
-        if (partial || items.length > pageSize || (lastPageFromHeader === false && items.length === 0)) {
-            options.onPartialPage?.({ page, count: items.length });
-        }
-
-        const hasNextPage =
-            lastPageFromHeader === true ? false
-            : lastPageFromHeader === false ? items.length > 0
-            : items.length === pageSize;
-        let nextFingerprint: string | undefined;
-        if (hasNextPage || previousFingerprint !== undefined) {
-            nextFingerprint = pageFingerprint(items);
-            if (nextFingerprint != null && nextFingerprint === previousFingerprint) {
-                throw new RepeatedPageError(page, items.length);
-            }
-        }
-        options.onPage?.({ page, count: items.length });
+        options.onPage?.({ page, count });
         yield { items, page, pageSize, hasNextPage };
-        if (!hasNextPage) {
-            return;
-        }
-        if (page >= endPage) {
-            state = { active: false, lastPage: page };
-        } else {
-            state = {
-                active: true,
-                page: page + 1,
-                previousFingerprint: nextFingerprint,
-            };
-        }
+        if (!hasNextPage) return;
     }
 
-    options.onTruncated?.({ lastPage: state.lastPage, pageSize });
+    if (maxPages === Infinity) throw new IncompletePagesError({ kind: "page-limit", limit });
+    options.onTruncated?.({ lastPage: page - 1, pageSize });
 }

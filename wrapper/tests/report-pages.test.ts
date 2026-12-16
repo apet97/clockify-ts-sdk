@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { seedWorkspace } from "../../testkit/index.mjs";
 import { reportPages } from "../internal/report-pages.js";
-import { RepeatedPageError } from "../iter.js";
+import { IncompletePagesError, RepeatedPageError } from "../iter.js";
 import { detailedEntries, detailedFilter, type DetailedReportResponse } from "../reports.js";
 
 const rows = (...ids: string[]) => ids.map((id) => ({ id }));
@@ -149,9 +149,23 @@ describe("streaming detailed report pages", () => {
         );
         const pages = reportPages(repeated.read);
         await pages.next();
-        await expect(pages.next()).rejects.toMatchObject({ name: "RepeatedPageError", page: 2, itemCount: 2 });
+        const duplicate = pages.next();
+        await expect(duplicate).rejects.toBeInstanceOf(IncompletePagesError);
+        await expect(duplicate).rejects.toMatchObject({
+            name: "RepeatedPageError", page: 2, itemCount: 2,
+            reason: { kind: "repeated-page", page: 2, firstSeenAt: 1 },
+        });
         const anonymous = { timeEntries: [{ description: "No ID" }] };
         await expect(consume(reportPages(source(anonymous, anonymous).read))).rejects.toBeInstanceOf(RepeatedPageError);
+    });
+
+    it("distinguishes anonymous report rows by their content", async () => {
+        const src = source(
+            { timeentries: [{ description: "first" }] },
+            { timeentries: [{ description: "second" }] },
+            { timeentries: [] },
+        );
+        expect(await consume(reportPages(src.read))).toBe(2);
     });
 
     it.each([["a", "b", "a"], ["a", "b", "c", "d", "e", "c", "d"]])(

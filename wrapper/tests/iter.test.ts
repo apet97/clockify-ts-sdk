@@ -1,11 +1,17 @@
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
+import { pageFingerprint, pageIdentity } from "../internal/page-fingerprint.js";
 import {
+    IncompletePagesError,
     iterAll,
     iterPages,
     KNOWN_PAGINATED_METHODS,
     mapPage,
+    MAX_WALK_PAGES,
     readCompleteRecord,
     readPage,
     RepeatedPageError,
@@ -178,7 +184,7 @@ describe("iterAll", () => {
         );
     });
 
-    it("uses JSON identity when an item has an empty id", async () => {
+    it("keeps equal positions when an item has an empty id", async () => {
         const pages: Record<number, readonly { id: string; revision: number }[]> = {
             1: [{ id: "", revision: 1 }],
             2: [{ id: "", revision: 2 }],
@@ -300,7 +306,7 @@ describe("iterAll", () => {
                     },
                 ),
             ),
-        ).rejects.toThrow("iterPages: the next page exceeds Number.MAX_SAFE_INTEGER");
+        ).rejects.toThrow(/next page.*Number\.MAX_SAFE_INTEGER/);
         expect(fetcher).toHaveBeenCalledOnce();
     });
 
@@ -436,14 +442,16 @@ describe("iterPages — Last-Page header consumption", () => {
         expect(seen).toEqual([1, 2, 3]);
     });
 
-    it("stops on an empty page even when Last-Page: false and no maxPages is set", async () => {
+    it("fails on an empty page that Last-Page: false marks as not the last", async () => {
         const seen: number[] = [];
+        const partial: unknown[] = [];
         const fetcher = (req: PaginatedRequest) => {
             seen.push(req.page!);
             return fakeHttpResponsePromise([] as number[], "false");
         };
-        const pages = await collect(iterPages(fetcher, {}, { pageSize: 2 }));
-        expect(pages).toEqual([{ items: [], page: 1, pageSize: 2, hasNextPage: false }]);
+        const walk = collect(iterPages(fetcher, {}, { pageSize: 2, onPartialPage: (info) => partial.push(info) }));
+        await expect(walk).rejects.toMatchObject({ reason: { kind: "skipped-page", page: 1 } });
+        expect(partial).toEqual([{ page: 1, count: 0 }]);
         expect(seen).toEqual([1]);
     });
 
@@ -459,6 +467,15 @@ describe("iterPages — Last-Page header consumption", () => {
 });
 
 describe("IterOptions.onPage", () => {
+    it("keeps the page count independent of changes made by a partial-page callback", async () => {
+        const onPage = vi.fn();
+        const pages = await collect(iterPages(async () => [1, 2], {}, {
+            pageSize: 1, onPage, onPartialPage(info) { info.count = 0; },
+        }));
+        expect(pages).toHaveLength(1);
+        expect(onPage).toHaveBeenCalledExactlyOnceWith({ page: 1, count: 2 });
+    });
+
     it("fires once per page with the page number and item count", async () => {
         const dataset: Record<number, readonly number[]> = { 1: [1, 2], 2: [3, 4], 3: [5] };
         const calls: Array<{ page: number; count: number }> = [];
@@ -570,7 +587,7 @@ describe("IterOptions.onTruncated", () => {
                 withRawResponse: () =>
                     Promise.resolve({
                         data,
-                        rawResponse: { headers: { get: () => "true" } },
+                        rawResponse: { headers: new Headers({ "Last-Page": "true" }) },
                     }),
             });
         };
@@ -668,19 +685,25 @@ it("recognises a RepeatedPageError that another copy of the package threw", () =
     expect(new Error("unbranded")).not.toBeInstanceOf(RepeatedPageError);
 });
 
+it("preserves the legacy repeated-page constructor and the identity of subclasses", () => {
+    class CustomRepeat extends RepeatedPageError {}
+    const error = new RepeatedPageError(9, 3, "customList");
+    expect(error).toBeInstanceOf(IncompletePagesError);
+    expect(error).not.toBeInstanceOf(CustomRepeat);
+    expect(error.reason.firstSeenAt).toBe(8);
+    expect(error.message).toMatch(/^customList: .*page 8 and 9, 3 items/);
+});
+
 describe("readPage and mapPage", () => {
-    function withLastPage<T>(data: T, lastPage: string | null) {
+    function withHeaders<T>(data: T, headers: Record<string, string>) {
         return Object.assign(Promise.resolve(data), {
-            withRawResponse: () =>
-                Promise.resolve({ data, rawResponse: {
-                    headers: { get: (name: string) => name.toLowerCase() === "last-page" ? lastPage : null },
-                } }),
+            withRawResponse: async () => ({ data, rawResponse: { headers: new Headers(headers) } }),
         });
     }
     const ids = (page: { rows: number[] }) => page.rows;
 
     it("reads the Last-Page header through a mapped page", async () => {
-        const mapped = mapPage(withLastPage({ rows: [1, 2] }, "true"), ids);
+        const mapped = mapPage(withHeaders({ rows: [1, 2] }, { "Last-Page": "true" }), ids);
         await expect(mapped).resolves.toEqual([1, 2]);
         await expect(readPage(mapped)).resolves.toStrictEqual({ data: [1, 2], lastPageHeader: true });
     });
@@ -699,6 +722,267 @@ describe("readPage and mapPage", () => {
     });
 
     it("leaves lastPageHeader out when the header is missing", async () => {
-        await expect(readPage(withLastPage([4], null))).resolves.toStrictEqual({ data: [4] });
+        await expect(readPage(withHeaders([4], {}))).resolves.toStrictEqual({ data: [4] });
     });
+
+    it.each(["X-Page", "X-Page-Number"])("rejects a mismatched %s before a final page is visible", async (header) => {
+        const onPage = vi.fn();
+        const fetcher = () => withHeaders([1], { [header]: " 8 ", "Last-Page": "true" });
+        const pages = iterPages(fetcher, {}, { startPage: 7, onPage });
+        await expect(pages.next()).rejects.toMatchObject({
+            name: "IncompletePagesError", reason: { kind: "skipped-page", page: 7, requested: 7, received: 8 },
+        });
+        expect(onPage).not.toHaveBeenCalled();
+    });
+
+    it("checks each reported number even when another number matches", async () => {
+        const fetcher = () => mapPage(withHeaders({ page: 3, rows: [1] }, {
+            "X-Page": "3", "X-Page-Number": "2",
+        }), ids);
+        await expect(collect(iterAll(fetcher, {}, { startPage: 3 }))).rejects.toMatchObject({
+            reason: { kind: "skipped-page", page: 3, requested: 3, received: 2 },
+        });
+    });
+
+    it.each([true, false])("preserves a mapped envelope's page number with raw headers %s", async (raw) => {
+        const data = { page: 0, rows: [1] };
+        const fetcher = () => mapPage(raw ? withHeaders(data, { "X-Page": "1" }) : Promise.resolve(data), ids);
+        await expect(collect(iterAll(fetcher, {}))).rejects.toMatchObject({
+            reason: { kind: "skipped-page", page: 1, requested: 1, received: 0 },
+        });
+    });
+
+    it("accepts matching numbers on a mapped page and ignores row-level page fields", async () => {
+        const rows = [{ id: "one", page: 5 }];
+        const fetcher = () => mapPage(withHeaders({ page: 2, rows }, {
+            "X-Page": "2", "X-Page-Number": " 2 ", "Last-Page": "true",
+        }), (body) => body.rows);
+        await expect(collect(iterAll(fetcher, {}, { startPage: 2, pageSize: 1 }))).resolves.toEqual(rows);
+    });
+
+    it.each(["unknown", "", "   "])("treats a nonnumeric page header %j as missing", async header => {
+        const unnumbered = () => withHeaders([1], { "X-Page": header, "Last-Page": "true" });
+        await expect(collect(iterAll(unnumbered, {}, { pageSize: 1 }))).resolves.toEqual([1]);
+    });
+
+    it.each(["8.5", "1e0", "-1", "9007199254740992", "bad", "+1", "0x1"])(
+        "rejects invalid positions in either page header %j", async (value) => {
+            for (const name of ["X-Page", "X-Page-Number"]) {
+                const fetcher = () => withHeaders([1], { [name]: value });
+                await expect(iterPages(fetcher, {}).next()).rejects.toMatchObject({
+                    reason: { kind: "skipped-page", page: 1 },
+                });
+            }
+        },
+    );
+
+    it.each(["8.5", "9007199254740992", true, "1e0", "1", "", null, 1.5, Number.MAX_SAFE_INTEGER + 1])(
+        "checks both supplied JSON positions even on mapped pages, rejecting %j", async (value) => {
+            for (const [page, reported] of [[value, 1], [1, value]]) {
+                const data = { page, items: [1] };
+                const fetcher = () => Object.assign(Promise.resolve(data), {
+                    withRawResponse: async () => ({ page: reported, data }),
+                });
+                const onPage = vi.fn();
+                for (const source of [fetcher, () => mapPage(fetcher(), (body) => body.items)]) {
+                    await expect(iterPages(source, {}, { onPage }).next()).rejects.toMatchObject({
+                        reason: { kind: "skipped-page", page: 1 },
+                    });
+                }
+                expect(onPage).not.toHaveBeenCalled();
+            }
+        },
+    );
+
+    it("checks an explicit page zero", async () => {
+        const zero = () => withHeaders([1], { "X-Page-Number": "0" });
+        await expect(collect(iterAll(zero, {}))).rejects.toMatchObject({
+            reason: { kind: "skipped-page", page: 1, requested: 1, received: 0 },
+        });
+    });
+
+    it("lets a caller reject a partial result with its own error before any page is counted", async () => {
+        const onPage = vi.fn();
+        const error = new Error("Incomplete lookup");
+        const fetcher = () => withHeaders([], { "Last-Page": "false" });
+        const pages = iterPages(fetcher, {}, { onPage, onPartialPage() { throw error; } });
+        await expect(pages.next()).rejects.toBe(error);
+        expect(onPage).not.toHaveBeenCalled();
+    });
+});
+
+describe("page integrity", () => {
+    const ids = (...values: string[]) => values.map((id) => ({ id }));
+    const serve = (pages: readonly (readonly unknown[])[]) => async (req: PaginatedRequest) => pages[req.page! - 1] ?? [];
+
+    async function walk(pages: readonly (readonly unknown[])[], pageSize: number) {
+        const items: unknown[] = [];
+        let failure: unknown;
+        try {
+            for await (const item of iterAll(serve(pages), {}, { pageSize })) items.push(item);
+        } catch (error) {
+            failure = error;
+        }
+        return { items, failure };
+    }
+
+    it("finds a repeated page that is not next to its first copy", async () => {
+        const { items, failure } = await walk([ids("a", "b"), ids("c", "d"), ids("e", "f"), ids("a", "b")], 2);
+        expect(items).toEqual(ids("a", "b", "c", "d", "e", "f"));
+        expect(failure).toBeInstanceOf(RepeatedPageError);
+        expect(failure).toBeInstanceOf(IncompletePagesError);
+        expect(failure).toMatchObject({
+            kind: "incomplete", page: 4, itemCount: 2, reason: { kind: "repeated-page", page: 4, firstSeenAt: 1 },
+            message: expect.stringContaining("page 1 and 4, 2 items") as unknown,
+        });
+    });
+
+    it("finds a repeated last page that is short", async () => {
+        const pages = [[ids("a"), "false"], [ids("b"), "false"], [ids("a"), "true"]] as const;
+        const fetcher = (req: PaginatedRequest) => {
+            const [data, last] = pages[req.page! - 1]!;
+            return Object.assign(Promise.resolve(data), {
+                withRawResponse: async () => ({ data, rawResponse: { headers: new Headers({ "Last-Page": last }) } }),
+            });
+        };
+        await expect(collect(iterPages(fetcher, {}, { pageSize: 2 }))).rejects.toMatchObject({
+            reason: { kind: "repeated-page", page: 3, firstSeenAt: 1 },
+        });
+    });
+
+    it("compares the whole page, not only its count, first ID and last ID", async () => {
+        const { items, failure } = await walk([ids("a", "b", "z"), ids("a", "c", "z"), ids("a")], 3);
+        expect(failure).toBeUndefined();
+        expect(items).toHaveLength(7);
+    });
+
+    it("accepts equal pages when no row has an ID", async () => {
+        const day = { capacity: "PT8H" };
+        const { items, failure } = await walk([[day, day], [day, day], [day]], 2);
+        expect(failure).toBeUndefined();
+        expect(items).toHaveLength(5);
+    });
+
+    it("identifies a mixed page by the IDs that it has and their positions", async () => {
+        const repeated = await walk([[{ id: "a" }, { note: 1 }], [{ id: "a" }, { note: 2 }]], 2);
+        expect(repeated.failure).toBeInstanceOf(RepeatedPageError);
+        const moved = await walk([[{ id: "a" }, { note: 1 }], [{ note: 1 }, { id: "a" }]], 2);
+        expect(moved.failure).toBeUndefined();
+    });
+
+    it("identifies approval rows by the ID of their approval request", async () => {
+        const row = { approvalRequest: { id: "a" }, total: "PT1H" };
+        const { failure } = await walk([[row], [{ ...row, total: "PT2H" }]], 1);
+        expect(failure).toBeInstanceOf(RepeatedPageError);
+    });
+
+    it("does not treat an empty last page as a repeat", async () => {
+        const pages = await collect(iterPages(serve([ids("a"), ids("b"), []]), {}, { pageSize: 1 }));
+        expect(pages.map(({ items }) => items.length)).toEqual([1, 1, 0]);
+    });
+
+    it.each([{}, { maxPages: Number.POSITIVE_INFINITY }])(
+        "fails at MAX_WALK_PAGES when the caller sets no finite bound %j", async (options) => {
+            let requests = 0;
+            const truncated = vi.fn();
+            const fetcher = async () => [requests++];
+            const drain = async () => {
+                for await (const page of iterPages(fetcher, {}, { pageSize: 1, onTruncated: truncated, ...options })) {
+                    expect(page.hasNextPage).toBe(true);
+                }
+            };
+            await expect(drain()).rejects.toMatchObject({ reason: { kind: "page-limit", limit: MAX_WALK_PAGES } });
+            expect(requests).toBe(MAX_WALK_PAGES);
+            expect(truncated).not.toHaveBeenCalled();
+        }, 30_000,
+    );
+
+    it("does not hold the rows of earlier pages", async () => {
+        setFlagsFromString("--expose-gc");
+        const collectGarbage = runInNewContext("gc") as () => void;
+        const pageCount = 201;
+        const walked: WeakRef<object>[] = [];
+        const fetcher = async (req: PaginatedRequest) => {
+            const rows = ids(...Array.from({ length: 200 }, (_, index) => `${req.page}-${index}`));
+            walked.push(new WeakRef(rows));
+            return req.page === pageCount ? [] : rows;
+        };
+        let peak = 0;
+        for await (const { page } of iterPages(fetcher, {}, { pageSize: 200 })) {
+            if (page % 10 !== 0) continue;
+            await new Promise((resolve) => setImmediate(resolve));
+            collectGarbage();
+            peak = Math.max(peak, walked.filter((ref) => ref.deref() !== undefined).length);
+        }
+        expect(walked).toHaveLength(pageCount);
+        expect(peak).toBeLessThanOrEqual(2);
+    });
+
+    it("keeps a page identity of the same size for each page size", () => {
+        const id = (index: number) => index.toString(16).padStart(24, "0");
+        const size = (count: number) => pageIdentity(ids(...Array.from({ length: count }, (_, index) => id(index))))!.length;
+        expect(size(1)).toBe(8);
+        expect(size(200) - size(1)).toBeLessThanOrEqual(16);
+    });
+
+    it("keeps the count, both endpoint keys and the ordered digest in separate words", () => {
+        const words = (...keys: string[]) => {
+            const value = pageIdentity(ids(...keys))!;
+            return [0, 2, 4, 6].map(offset => value.slice(offset, offset + 2));
+        };
+        const [count, first, last, order] = words("a", "b", "c", "z");
+        const reordered = words("a", "c", "b", "z");
+        expect(count).toBe(String.fromCharCode(0, 4));
+        expect(first).toBe(words("a")[1]);
+        expect(last).toBe(words("z")[2]);
+        expect(reordered.slice(0, 3)).toEqual([count, first, last]);
+        expect(reordered[3]).not.toBe(order);
+        expect(pageFingerprint(ids('{"x":1}'))).not.toBe(pageFingerprint([{ x: 1 }]));
+    });
+
+    it("evicts only the oldest identity on long walks with a large caller limit", async () => {
+        let calls = 0;
+        const fetcher = async () => {
+            calls++;
+            if (calls === MAX_WALK_PAGES + 2) return ids("1");
+            if (calls === MAX_WALK_PAGES + 3) return ids("3");
+            return ids(String(calls));
+        };
+        await expect(collect(iterAll(fetcher, {}, { pageSize: 1, maxPages: 1_000_000 }))).rejects.toMatchObject({
+            reason: { kind: "repeated-page", firstSeenAt: 3, page: MAX_WALK_PAGES + 3 },
+        });
+        expect(calls).toBe(MAX_WALK_PAGES + 3);
+    });
+
+    it("omits empty and anonymous identities and includes anonymous row positions in mixed pages", () => {
+        expect(pageIdentity([])).toBeUndefined();
+        expect(pageIdentity([null, {}, { id: 1 }, { id: "" }])).toBeUndefined();
+        expect(pageIdentity([{ id: "a" }, {}])).not.toBe(pageIdentity(ids("a")));
+        expect(pageIdentity([{ id: "", approvalRequest: { id: "a" } }])).toBe(pageIdentity(ids("a")));
+        expect(pageIdentity([{ id: 42, approvalRequest: { id: "a" } }])).toBe(pageIdentity(ids("a")));
+        expect(pageIdentity([{ id: "a", approvalRequest: { id: "b" } }])).toBe(pageIdentity(ids("a")));
+        expect(pageIdentity(ids("a".repeat(100_000)))!.length).toBe(pageIdentity(ids("a"))!.length);
+    });
+
+    it("finishes normally when the last allowed request proves the end", async () => {
+        let count = 0;
+        const fetcher = async () => ++count === MAX_WALK_PAGES ? [] : [count];
+        expect(await collect(iterAll(fetcher, {}, { pageSize: 1 }))).toHaveLength(MAX_WALK_PAGES - 1);
+        expect(count).toBe(MAX_WALK_PAGES);
+    });
+
+    it("allows an explicit finite bound beyond the default guard", async () => {
+        const onTruncated = vi.fn();
+        const maxPages = MAX_WALK_PAGES + 1;
+        const fetcher = async () => [0];
+        const pages = await collect(iterPages(fetcher, {}, { startPage: 3, pageSize: 1, maxPages, onTruncated }));
+        expect(pages).toHaveLength(maxPages);
+        expect(onTruncated).toHaveBeenCalledExactlyOnceWith({ lastPage: maxPages + 2, pageSize: 1 });
+    });
+});
+
+it("recognises an IncompletePagesError that another copy of the package threw", () => {
+    const brand = Symbol.for("@apet97/clockify115-sdk.errors.IncompletePagesError");
+    expect(Object.assign(new Error("foreign"), { [brand]: true })).toBeInstanceOf(IncompletePagesError);
+    expect(Object.assign(new Error("foreign"), { [brand]: true })).not.toBeInstanceOf(RepeatedPageError);
 });
