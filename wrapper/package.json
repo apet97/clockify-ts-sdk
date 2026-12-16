@@ -1,6 +1,6 @@
 {
   "name": "@apet97/clockify115-sdk",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Unofficial, community-built — not affiliated with CAKE.com or Clockify. TypeScript SDK for the Clockify API, generated locally from the canonical OpenAPI and wrapped with a publishable package layout.",
   "license": "MIT",
   "author": "Aleksandar Petković <petkovic.aleksandar037@gmail.com>",
@@ -445,6 +445,56 @@
       "require": {
         "types": "./dist/cjs/domain.d.ts",
         "default": "./dist/cjs/domain.js"
+      }
+    },
+    "./bounded-fetch": {
+      "import": {
+        "types": "./dist/esm/bounded-fetch.d.ts",
+        "default": "./dist/esm/bounded-fetch.js"
+      },
+      "require": {
+        "types": "./dist/cjs/bounded-fetch.d.ts",
+        "default": "./dist/cjs/bounded-fetch.js"
+      }
+    },
+    "./lag": {
+      "import": {
+        "types": "./dist/esm/lag.d.ts",
+        "default": "./dist/esm/lag.js"
+      },
+      "require": {
+        "types": "./dist/cjs/lag.d.ts",
+        "default": "./dist/cjs/lag.js"
+      }
+    },
+    "./write-outcome": {
+      "import": {
+        "types": "./dist/esm/write-outcome.d.ts",
+        "default": "./dist/esm/write-outcome.js"
+      },
+      "require": {
+        "types": "./dist/cjs/write-outcome.d.ts",
+        "default": "./dist/cjs/write-outcome.js"
+      }
+    },
+    "./workspace-profile": {
+      "import": {
+        "types": "./dist/esm/workspace-profile.d.ts",
+        "default": "./dist/esm/workspace-profile.js"
+      },
+      "require": {
+        "types": "./dist/cjs/workspace-profile.d.ts",
+        "default": "./dist/cjs/workspace-profile.js"
+      }
+    },
+    "./webhook-codecs": {
+      "import": {
+        "types": "./dist/esm/webhook-codecs.d.ts",
+        "default": "./dist/esm/webhook-codecs.js"
+      },
+      "require": {
+        "types": "./dist/cjs/webhook-codecs.d.ts",
+        "default": "./dist/cjs/webhook-codecs.js"
       }
     }
   },

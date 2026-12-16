@@ -213,10 +213,24 @@ credential. Plain HTTP stays rejected.
 
 ### Timeouts
 
-`timeoutInSeconds` has no default: without it a request waits until the socket
-gives up, because detailed reports and exports can run for minutes. Set it on
-the client, or use `withRequestTimeout(seconds)` for one call, wherever your
-recovery depends on a timeout.
+By default each generated attempt has 180 seconds for GET, HEAD or OPTIONS and
+30 seconds for other methods. The deadline covers headers and the typed response body.
+Set `timeoutInSeconds` on the client or use `withRequestTimeout(seconds)` for one call.
+Allow extra time for long reports. The SDK stops reading a typed body above 32 MiB
+and limits 429 bodies to 64 KiB.
+
+For a raw response or binary stream, use `boundedFetch` from
+`@apet97/clockify115-sdk/bounded-fetch` as the client's `fetch`. Its `deadlineMs`
+continues through the last decoded byte. Exceeding `maxResponseBytes` cancels
+the body and raises `ResponseTooLargeError`. The defaults are 180 s for reads,
+30 s for writes and 32 MiB. `parseRetryAfterMs` accepts seconds or a future HTTP date.
+
+### Add-on scopes
+
+Use `scopesForOperations` from `@apet97/clockify115-sdk/addon-scopes` to list required
+scopes. Check `unreachable` and `unverified` too. `OperationPolicy` gives TypeScript
+the scope evidence and effect of each operation. A required scope alone cannot
+establish that a role or plan permits the call.
 
 ### Advanced (custom auth, no auth)
 
@@ -274,9 +288,10 @@ precedence is request options → client options → two retries. Because
 for response headers; the caller's abort signal keeps cancelling the body read
 (`response.text()`, `response.json()`, the stream) after `fetch()` resolves.
 
-Only `GET`, `HEAD`, and `OPTIONS` retry by default (RETRY-001; `PUT`/`DELETE`
-require the explicit `retryMutationMethods` opt-in), for status `408`, `429`,
-`500`, `502`, `503`, or `504`. Retry and timeout controls are
+Only `GET`, `HEAD` and `OPTIONS` retry by default, for status `408`, `429`,
+`500`, `502`, `503` or `504`. With `retryMutationMethods`, `PUT` and `DELETE`
+can retry only after a [verified Clockify 429](#classifying-write-outcomes).
+Retry and timeout controls are
 validated before dispatch. Retryable bodies must be cloneable: the SDK builds
 one finalized `Request` template, preflights replayability, and dispatches a
 fresh clone for every attempt. Caller abort reasons are preserved, retryable
@@ -366,10 +381,20 @@ for await (const project of ws.iterProjects({})) {
 }
 ```
 
-`iterAll(fetcher, baseRequest, options?)` walks pages until the
-server signals end-of-pages (via `Last-Page: true` if emitted,
-else a non-full page). `options`: `pageSize` (default 50),
-`maxPages` (default ∞), `startPage` (default 1, for resume flows).
+`iterAll(fetcher, baseRequest, options?)` follows `Last-Page`. Without a valid header,
+a full page triggers another request. `pageSize` defaults to 50 and `startPage` to 1.
+An omitted or infinite `maxPages` sets a 5,000-request safety limit (`MAX_WALK_PAGES`).
+If another page is needed, the walk throws `IncompletePagesError`. A finite `maxPages`
+permits truncation and calls `onTruncated` when more pages remain.
+
+`iterPages` checks reported positions and remembers at most 5,000 page fingerprints.
+Inspect `reason.kind` for `skipped-page`, `repeated-page` or `page-limit`. A repeat
+also matches `RepeatedPageError`. Earlier rows may already have reached the caller.
+Import the error classes and `PageIntegrityReason` from `@apet97/clockify115-sdk/iter`.
+
+For workspace display settings, `workspaceProfile(client, workspaceId)` from
+`@apet97/clockify115-sdk/workspace-profile` reads the current user and workspace.
+It identifies the source of fallback values and reports unknown facts explicitly.
 
 For a resource without a scoped iterator (or to walk across
 workspaces), call `iterAll` directly with a bound fetcher:
@@ -733,13 +758,14 @@ returns `undefined` when neither is present.
 
 ## Retries
 
-By default the SDK retries 408 / 429 / 5xx up to **2 times** with
-exponential backoff (initial 1s, max 60s, ±20% jitter), honouring
-`Retry-After` and `X-RateLimit-Reset`. Only read-only methods
-(`GET`, `HEAD`, `OPTIONS`) retry by default. `PUT`, `DELETE`, `POST`,
-and `PATCH` do not: a 5xx or transport failure on a write is
-ambiguous — the server may have already applied it — so a blind
-retry could double-apply a mutation.
+By default the SDK retries GET, HEAD and OPTIONS up to **2 times** on 408, 429,
+500, 502, 503 or 504. It uses `Retry-After` or `X-RateLimit-Reset` when present.
+Otherwise the delay starts at 1 s and doubles up to 60 s with ±20% jitter.
+
+Writes have no automatic retries by default. Even with an explicit policy, PUT
+and DELETE can retry only after a verified Clockify 429 within the retry budget.
+A timeout, lost connection, 5xx or unverified 429 ends the write. Adding a status
+to `retryableStatusCodes` cannot override this rule.
 
 A connection that drops while the body of a 2xx is read is a transport failure
 too. A `GET`, `HEAD` or `OPTIONS` is sent again, like one that failed before
@@ -758,13 +784,11 @@ rejects as a connection error that keeps the status; a timeout rejects with the
 from `client.fetch()` or a binary operation, is never read ahead, so a cut
 there is the caller's own read error.
 
-Retrying `PUT`/`DELETE` is opt-in and available on every code path:
-- Typed generated methods: `retryMutationMethods: true` (client-level
-  `createClockifyClient({ retryMutationMethods: true })` or
-  per-request `client.tags.update(request, { retryMutationMethods: true })`).
-- The wrapper's own `composedFetch` retry layer (only active when you
-  pass `retryPolicy`): add `"PUT"` / `"DELETE"` to
-  `retryPolicy.retryableMethods`.
+To enable PUT and DELETE retries after a verified refusal, choose one retry layer.
+
+- For generated methods set `retryMutationMethods: true` on the client or on one request.
+- For `composedFetch` add `"PUT"` or `"DELETE"` to `retryPolicy.retryableMethods`
+  and include 429 if you override `retryableStatusCodes`.
 
 `POST`/`PATCH` are never auto-retried by either layer, regardless
 of these options — they are not idempotent enough to retry blindly. Supplying
@@ -839,52 +863,53 @@ await client.tags.list({ workspaceId: "..." }, { maxRetries: 0 });
 
 ### Classifying write outcomes
 
-`classifyWriteOutcome(err)` turns the ambiguity above into an explicit
-value instead of leaving every catch site to re-derive it: a timeout, an
-abort, a connection that failed after the request may have left (a reset, or
-a 2xx whose body was cut off), or a 5xx is `"possibly-committed"` — the write
-may already be applied server-side; a 4xx is `"definitely-failed"` — the
-server rejected it before applying anything. A connection that was never made
-is `"definitely-failed"` too: nothing was sent. The SDK recognises it by the
-code Node's `fetch` puts on the cause of its `TypeError: fetch failed`:
-`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or one of
-the certificate codes Node documents for a refused certificate, such as
-`DEPTH_ZERO_SELF_SIGNED_CERT` or `CERT_HAS_EXPIRED`. A code it does not know,
-however it is spelled, and a runtime that gives no such code, such as Workers,
-stay `"possibly-committed"`. So does a timeout, unless the request was still
-waiting in a [request pacer](#staying-under-the-rate-limit)'s queue. Anything else (a non-SDK error, or a status this SDK does not
-classify) is `"unknown"`. Classification only — it does not retry or
-change the defaults above. If you opted writes into retries
-(`retryMutationMethods`, or PUT/DELETE in `retryPolicy.retryableMethods`) and an
-earlier attempt had an ambiguous outcome, the final 4xx (e.g. DELETE: 502 then
-404) is still `"possibly-committed"`: the earlier attempt may have applied.
+`classifyWriteOutcome(err)` classifies a failure without sending another request.
+
+| Classification | When to expect it |
+| --- | --- |
+| `"possibly-committed"` | A timeout or abort after dispatch, a lost connection, a 3xx or 5xx, an oversized or unreadable answer, or an unverified 429. Read the record back. |
+| `"definitely-failed"` | A confirmed refusal, including a verified Clockify 429, or proof the call never went out. |
+| `"unknown"` | An error the SDK cannot classify. Investigate before sending another write. |
+
+For a 429, `isClockifyRateLimitBody` requires a JSON object whose own `message` is
+exactly `Too many requests!` or `Too many requests`. The transport requires complete,
+valid UTF-8 JSON within 64 KiB. An empty body or a proxy message such as
+`Rate exceeded` leaves the write uncertain. A receipt's `retryable` flag describes
+the error. Use `replaySafe` to check the write.
+
+Known Node connection failures such as `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`,
+`UND_ERR_CONNECT_TIMEOUT` and refused certificate codes can prove that nothing
+was sent. A reset, an unknown connection code or a missing code leaves the write
+uncertain. See [queue timeouts](#staying-under-the-rate-limit) for the pacer exception.
+
+Save a unique marker before creating a record. `runWrite` from
+`@apet97/clockify115-sdk/write-outcome` calls the write function once and returns
+`created`, `refused` or `possibly-committed`. It expects a nonblank string `id`.
+Provide `extractId` for another shape or `extractId: false` for a write without an ID.
 
 ```typescript
-import { classifyWriteOutcome, createClockifyClient } from "@apet97/clockify115-sdk";
+import { runWrite } from "@apet97/clockify115-sdk/write-outcome";
 
-const client = createClockifyClient();
-
-try {
-    await client.timeEntries.create({ workspaceId, body });
-} catch (err) {
-    switch (classifyWriteOutcome(err)) {
-        case "possibly-committed":
-            // check whether the entry actually landed before retrying
-            break;
-        case "definitely-failed":
-            throw err; // fix the request and retry freely
-        case "unknown":
-            throw err;
-    }
+const result = await runWrite(() => client.timeEntries.create({ workspaceId, body }));
+if (result.status === "possibly-committed") {
+    console.warn("Check the saved marker before continuing.", result.cause);
 }
 ```
 
+Supply `readBack` or call `resolveUncertainWrite` to search for the marker.
+A search can report `found`, `absent` or `unreadable`. Only a complete search
+can establish absence. The SDK checks an empty search once more and never
+resends the write. `createClockifyLag` from `@apet97/clockify115-sdk/lag`
+provides bounded waits for delayed records and stale rates. Set `scale: 0`
+in tests to keep the reads and skip the waits.
+
 ## Staying under the rate limit
 
-Clockify answers 429 once a key sends more requests per second than its limit, and a 429 to a
-`POST` means the record was not created. The SDK retries a 429 on reads but never on creates, and
-each call backs off on its own. A bulk job that runs `mapBounded` at its default concurrency of 4
-against ~100 ms latency sends ~40 requests per second, twice the limit seen on a Trial key.
+The SDK can retry a read after a 429. It never retries POST. A verified
+Clockify refusal establishes that the create did not take effect. For any
+other 429 on a write, check the record before proceeding. A bulk job using
+`mapBounded` with concurrency 4 and 100 ms latency sends about 40 requests
+per second, twice the rate measured with a Trial key.
 
 `createRequestPacer` spaces requests evenly so a job stays under the limit instead of finding it
 through 429s. It is opt-in: pass its `fetch` to the client. Use it for imports, exports, syncs and
@@ -923,11 +948,11 @@ How it behaves:
   request that is waiting when the cooldown ends goes at the full rate.
 - A request still waiting for its slot rejects with its signal's reason as soon as the signal aborts,
   and takes no slot.
-- Queue time counts against `timeoutInSeconds`, which starts when the client hands a request to
-  `fetch`: give a paced job a timeout that covers the wait. A request whose timeout runs out in
-  the queue was never sent, and `classifyWriteOutcome` says `"definitely-failed"` for it, unless
-  an earlier attempt of the same call was ambiguous. With `retryPolicy` the pacer is handed a copy
-  of each attempt, so such a timeout stays `"possibly-committed"`.
+- Queue time counts against `timeoutInSeconds`. Allow time for the wait.
+  A timeout before dispatch is `"definitely-failed"` when the client sees the
+  pacer's unsent mark. With `retryPolicy` the pacer receives a copy. The client
+  cannot see the mark on that copy, so the outcome stays `"possibly-committed"`.
+  A frozen request also cannot carry the mark.
 - `onWait` receives each request's local queue time as it leaves the queue, and `stats()` returns
   `started`, `waiting`, `waitedMs`, `maxWaitMs`, `rateLimited` and the `requestsPerSecond` in
   force. The `durationMs` that hooks report includes the queue time, because the pacer sits inside
@@ -1461,6 +1486,13 @@ const client = createClockifyClient({
 already does that.
 
 ## Webhooks
+
+After verifying the delivery, use `decodeWebhookPayload(event, payload, { workspaceId })`
+from `@apet97/clockify115-sdk/webhook-codecs`. The optional workspace check requires a
+matching top-level `workspaceId`. On success the decoder returns the original payload
+and its evidence level. A failure reports `invalid-payload`, `event-mismatch` or
+`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. One shape
+has a recorded delivery, four have constructed examples and 46 remain unverified.
 
 Clockify sends a webhook's 32-character signing secret in the
 `Clockify-Signature` header and the event name in

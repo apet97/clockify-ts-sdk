@@ -5,6 +5,12 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ## [Unreleased]
 
+### Changed
+
+- Require SDK 0.15 for scope evidence and verified write refusals.
+- Show add-on scope evidence for operations. A recorded scope is a requirement and cannot guarantee access.
+- Batch writes retry a 429 only when Clockify's response confirms refusal. An empty or unfamiliar 429 stops the batch with `unknown`. Read the record back before continuing.
+
 ## [0.3.0] — 2026-12-14
 
 ### Added

@@ -1,5 +1,13 @@
 LICENSE
 README.md
+dist/cjs/addon-scope-cassette.d.ts
+dist/cjs/addon-scope-cassette.js
+dist/cjs/addon-scopes-data.d.ts
+dist/cjs/addon-scopes-data.js
+dist/cjs/addon-scopes.d.ts
+dist/cjs/addon-scopes.js
+dist/cjs/bounded-fetch.d.ts
+dist/cjs/bounded-fetch.js
 dist/cjs/bulk.d.ts
 dist/cjs/bulk.js
 dist/cjs/capabilities.d.ts
@@ -34,6 +42,8 @@ dist/cjs/index.d.ts
 dist/cjs/index.js
 dist/cjs/intents.d.ts
 dist/cjs/intents.js
+dist/cjs/internal/assert-never.d.ts
+dist/cjs/internal/assert-never.js
 dist/cjs/internal/authenticated-boundary-fetch.d.ts
 dist/cjs/internal/authenticated-boundary-fetch.js
 dist/cjs/internal/capability-data.d.ts
@@ -124,6 +134,8 @@ dist/cjs/invoice-body.d.ts
 dist/cjs/invoice-body.js
 dist/cjs/iter.d.ts
 dist/cjs/iter.js
+dist/cjs/lag.d.ts
+dist/cjs/lag.js
 dist/cjs/lookup.d.ts
 dist/cjs/lookup.js
 dist/cjs/money.d.ts
@@ -1593,6 +1605,8 @@ dist/cjs/timer.d.ts
 dist/cjs/timer.js
 dist/cjs/updates.d.ts
 dist/cjs/updates.js
+dist/cjs/webhook-codecs.d.ts
+dist/cjs/webhook-codecs.js
 dist/cjs/webhook-events.d.ts
 dist/cjs/webhook-events.js
 dist/cjs/webhook-url.d.ts
@@ -1603,6 +1617,18 @@ dist/cjs/with-response.d.ts
 dist/cjs/with-response.js
 dist/cjs/workspace-access.d.ts
 dist/cjs/workspace-access.js
+dist/cjs/workspace-profile.d.ts
+dist/cjs/workspace-profile.js
+dist/cjs/write-outcome.d.ts
+dist/cjs/write-outcome.js
+dist/esm/addon-scope-cassette.d.ts
+dist/esm/addon-scope-cassette.js
+dist/esm/addon-scopes-data.d.ts
+dist/esm/addon-scopes-data.js
+dist/esm/addon-scopes.d.ts
+dist/esm/addon-scopes.js
+dist/esm/bounded-fetch.d.ts
+dist/esm/bounded-fetch.js
 dist/esm/bulk.d.ts
 dist/esm/bulk.js
 dist/esm/capabilities.d.ts
@@ -1637,6 +1663,8 @@ dist/esm/index.d.ts
 dist/esm/index.js
 dist/esm/intents.d.ts
 dist/esm/intents.js
+dist/esm/internal/assert-never.d.ts
+dist/esm/internal/assert-never.js
 dist/esm/internal/authenticated-boundary-fetch.d.ts
 dist/esm/internal/authenticated-boundary-fetch.js
 dist/esm/internal/capability-data.d.ts
@@ -1727,6 +1755,8 @@ dist/esm/invoice-body.d.ts
 dist/esm/invoice-body.js
 dist/esm/iter.d.ts
 dist/esm/iter.js
+dist/esm/lag.d.ts
+dist/esm/lag.js
 dist/esm/lookup.d.ts
 dist/esm/lookup.js
 dist/esm/money.d.ts
@@ -3195,6 +3225,8 @@ dist/esm/timer.d.ts
 dist/esm/timer.js
 dist/esm/updates.d.ts
 dist/esm/updates.js
+dist/esm/webhook-codecs.d.ts
+dist/esm/webhook-codecs.js
 dist/esm/webhook-events.d.ts
 dist/esm/webhook-events.js
 dist/esm/webhook-url.d.ts
@@ -3205,4 +3237,8 @@ dist/esm/with-response.d.ts
 dist/esm/with-response.js
 dist/esm/workspace-access.d.ts
 dist/esm/workspace-access.js
+dist/esm/workspace-profile.d.ts
+dist/esm/workspace-profile.js
+dist/esm/write-outcome.d.ts
+dist/esm/write-outcome.js
 package.json

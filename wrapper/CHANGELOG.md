@@ -5,6 +5,22 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.15.0] — Local candidate
+
+### Added
+
+- Use `/addon-scopes` and its `OperationPolicy` type to find the required scopes and evidence for 175 operations.
+- Use `/write-outcome` for a single write and marker search, `/lag` for bounded readbacks, and `/bounded-fetch` to cap a raw response and its deadline.
+- Read current user preferences and workspace settings with `/workspace-profile`.
+- Validate 51 event shapes with `/webhook-codecs`. The evidence map distinguishes one recorded delivery, four constructed examples and 46 unverified shapes.
+
+### Changed
+
+- Automatic PUT and DELETE retries require explicit opt-in and a verified Clockify 429. Unverified 429 responses leave the write uncertain. Generated requests have default deadlines of 180 seconds for reads and 30 seconds for writes. Typed responses have a 32 MiB limit and 429 responses have a 64 KiB limit.
+- Page walks detect skipped and repeated pages and keep up to 5,000 fingerprints. A walk without a finite limit fails with `IncompletePagesError` if it needs more than 5,000 requests.
+- A nested request from `onWait` keeps its place in the request queue. The generated runtime loads without a Node `process` global.
+- Webhook types allow missing time-entry rates and lock fields, null project details and approvals with only an owner ID.
+
 ## [0.14.0] — 2026-12-14
 
 ### Added

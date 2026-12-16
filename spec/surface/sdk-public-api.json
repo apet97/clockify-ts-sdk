@@ -146,7 +146,8 @@
     "resolveHeaders",
     "toRawResponse",
     "unknownRawResponse",
-    "url"
+    "url",
+    "isClockifyRateLimitBody"
   ],
   "subpaths": {
     ".": [
@@ -159,7 +160,8 @@
       "USER_AGENT_HEADER",
       "defaultUserAgent",
       "generateRequestId",
-      "getRequestIdFromError"
+      "getRequestIdFromError",
+      "isClockifyRateLimitBody"
     ],
     "./create-client": [
       "createClockifyClient",
@@ -205,7 +207,8 @@
       "isServiceUnavailableError",
       "mapAddonTokenRestriction",
       "recoveryForCode",
-      "retryableForCode"
+      "retryableForCode",
+      "isClockifyRateLimitBody"
     ],
     "./health": [
       "clockifyHealth"
@@ -217,7 +220,9 @@
       "iterPages",
       "mapPage",
       "readPage",
-      "readCompleteRecord"
+      "readCompleteRecord",
+      "IncompletePagesError",
+      "MAX_WALK_PAGES"
     ],
     "./expense-list": [
       "listExpensesFiltered",
@@ -487,6 +492,35 @@
       "durationSeconds",
       "parseDuration",
       "roundDuration"
+    ],
+    "./bounded-fetch": [
+      "ResponseTooLargeError",
+      "boundedFetch",
+      "parseRetryAfterMs"
+    ],
+    "./lag": [
+      "ABSENCE_CONFIRM_MS",
+      "DELETED_CONFIRM_MS",
+      "FINAL_CHECK_SETTLE_MS",
+      "NEW_ENTRY_SETTLE_MS",
+      "NOT_FOUND_PAUSE_MS",
+      "NOT_FOUND_REPEATS",
+      "RATES_SETTLE_MS",
+      "RATE_READS",
+      "RATE_RECHECK_MS",
+      "UNCERTAIN_CREATE_SETTLE_MS",
+      "createClockifyLag"
+    ],
+    "./write-outcome": [
+      "resolveUncertainWrite",
+      "runWrite"
+    ],
+    "./workspace-profile": [
+      "workspaceProfile"
+    ],
+    "./webhook-codecs": [
+      "WEBHOOK_PAYLOAD_EVIDENCE",
+      "decodeWebhookPayload"
     ]
   },
   "typeExports": {
@@ -628,7 +662,32 @@
       "AddonScopeName",
       "AddonScopeNeeds",
       "AddonScopeOperation",
-      "AddonScopeOperationName"
+      "AddonScopeOperationName",
+      "OperationPolicy"
+    ],
+    "./iter": [
+      "PageIntegrityReason"
+    ],
+    "./bounded-fetch": [
+      "BoundedFetchOptions"
+    ],
+    "./lag": [
+      "ClockifyLag",
+      "ClockifyLagOptions"
+    ],
+    "./write-outcome": [
+      "PossiblyCommittedCause",
+      "ReadbackOutcome",
+      "WriteOptions",
+      "WriteOutcome",
+      "WriteRefusalReason"
+    ],
+    "./workspace-profile": [
+      "WorkspaceProfile"
+    ],
+    "./webhook-codecs": [
+      "PayloadEvidence",
+      "WebhookDecodeResult"
     ]
   }
 }

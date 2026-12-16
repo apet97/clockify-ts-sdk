@@ -318,17 +318,19 @@ it("CLI-16 rejects a binary-only Accept header with JSON before sending the writ
 });
 
 it("CLI-13 keeps a definitive write rejection distinct from an ambiguous write", async () => {
-    for (const [status, stage, retryable] of [
-        [429, "dispatched_rejected", true],
-        [503, "dispatched_unknown", false],
+    for (const [status, body, stage, retryable] of [
+        [429, { code: 429, message: "Too many requests!" }, "dispatched_rejected", true],
+        [429, null, "dispatched_unknown", false],
+        [429, { message: "Rate exceeded" }, "dispatched_unknown", false],
+        [503, null, "dispatched_unknown", false],
     ] as const) {
-        const fetch = vi.fn(async () => new Response(null, { status }));
+        const fetch = vi.fn(async () => body === null ? new Response(null, { status }) : Response.json(body, { status }));
         expect(await run(["--json", "api", "DELETE", "/example"], { fetch })).toBe(1);
         expect(fetch).toHaveBeenCalledOnce();
         expect(JSON.parse(err.pop()!)).toMatchObject({
             status,
             stage,
-            replaySafe: status === 429,
+            replaySafe: stage === "dispatched_rejected",
             retryable,
         });
     }
@@ -703,7 +705,7 @@ it("expenses list reports a repeated page as a failure of the walk, not a cancel
     const rows = Array.from({ length: 50 }, (_, i) => ({ id: `expense-${i}`, date: "2026-01-02" }));
     const client = { expenses: { list: () => Promise.resolve({ expenses: { expenses: rows, count: 400 } }) } };
     expect(await run(["expenses", "list", "--start", "2026-06-01", "--end", "2026-06-30", "--json"], client)).toBe(1);
-    expect(JSON.parse(err[0]!)).toMatchObject({ ok: false, code: "error", error: expect.stringMatching(/identical non-empty page twice/) as unknown });
+    expect(JSON.parse(err[0]!)).toMatchObject({ ok: false, code: "error", error: expect.stringMatching(/identical non-empty page 1 and 2, 50 items/) });
     expect(out).toEqual([]);
 });
 

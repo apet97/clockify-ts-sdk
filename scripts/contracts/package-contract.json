@@ -102,6 +102,7 @@
         ".",
         "./server",
         "./emulator",
+        "./addon",
         "./scenarios",
         "./cassettes"
       ],

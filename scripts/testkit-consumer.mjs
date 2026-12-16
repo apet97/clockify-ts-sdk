@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Run after building testkit. Pack from an empty directory so no repository npm configuration is loaded.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -11,20 +10,20 @@ import { fileURLToPath } from "node:url";
 const root = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
 const name = "@apet97/clockify115-testkit";
 const entryPoints = {
-    "": "index", "/server": "mock-clockify-server", "/scenarios": "scenarios", "/cassettes": "cassettes", "/emulator": "emulator",
+    "": "index", "/server": "mock-clockify-server", "/scenarios": "scenarios", "/cassettes": "cassettes", "/emulator": "emulator", "/addon": "index",
 };
 const files = [
     "package.json", "LICENSE", "README.md", "CHANGELOG.md", "dist/fixtures.mjs", "dist/fixtures.cjs",
     "dist/entry-shapes.mjs", "dist/entry-shapes.cjs",
-    ...Object.values(entryPoints).flatMap((base) => ["mjs", "cjs", "d.mts", "d.cts"].map((ext) => `dist/${base}.${ext}`)),
+    ...[...new Set(Object.values(entryPoints))].flatMap((base) => ["mjs", "cjs", "d.mts", "d.cts"].map((ext) => `dist/${base}.${ext}`)),
 ].sort();
 const temp = realpathSync(tmpdir());
-assert.ok(temp !== root && !temp.startsWith(root + sep), "Use a temporary directory outside the repository");
+const insideRepository = temp === root || temp.startsWith(root + sep);
 const project = mkdtempSync(join(temp, "clockify-testkit-consumer-"));
 const write = (file, text) => writeFileSync(join(project, file), text);
 const read = (file) => JSON.parse(readFileSync(join(project, file), "utf8"));
 const env = {
-    PATH: process.env.PATH, HOME: project, USERPROFILE: project,
+    PATH: process.env.PATH, HOME: project, USERPROFILE: project, TMPDIR: project, TMP: project, TEMP: project,
     npm_config_userconfig: join(project, "user.npmrc"), npm_config_globalconfig: join(project, "global.npmrc"),
     npm_config_cache: join(project, "cache"), npm_config_offline: "true", npm_config_ignore_scripts: "true",
     npm_config_update_notifier: "false", npm_config_audit: "false", npm_config_fund: "false",
@@ -71,6 +70,9 @@ for (const format of ["mjs", "cjs"]) {
         assert.equal(typeof (await load("/server")).createMockClockifyServer, "function");
         assert.equal(typeof (await load("/scenarios")).seedWorkspace, "function");
         assert.equal(typeof (await load("/cassettes")).createReplay, "function");
+        const { emulateAddon } = await load("/addon");
+        assert.equal(typeof emulateAddon, "function");
+        assert.equal(emulateAddon, kit.emulateAddon);
         const { createClockifyEmulator } = await load("/emulator");
         assert.equal(createClockifyEmulator, kit.createClockifyEmulator);
         const twin = createClockifyEmulator({ role: "member", visibilityDelayMs: { tags: 5 } });
@@ -104,15 +106,19 @@ for (const format of ["mjs", "cjs"]) {
     });
 }
 `);
-    run(process.execPath, ["--test", "consumer.test.mjs"]);
+    const isolatedRuntime = insideRepository
+        ? ["--permission", "--allow-fs-read=" + project, ...(process.allowedNodeEnvironmentFlags.has("--allow-net") ? ["--allow-net"] : [])]
+        : ["--test"];
+    run(process.execPath, [...isolatedRuntime, "consumer.test.mjs"]);
 
-    // Use the root compiler and Node declarations without installing tooling into the consumer.
     for (const ext of ["mts", "cts"]) {
         write("consumer." + ext, `
 import * as kit from "${name}";
 import type { MockClockifyServer } from "${name}/server";
 import type { SeededWorkspace } from "${name}/scenarios";
 import { createReplay } from "${name}/cassettes";
+import { emulateAddon } from "${name}/addon";
+const addon: typeof kit.emulateAddon = emulateAddon;
 import { createClockifyEmulator } from "${name}/emulator";
 const emulator: kit.ClockifyEmulator = createClockifyEmulator({ role: "owner" });
 const transport: typeof fetch = emulator.fetch;
@@ -139,7 +145,12 @@ const invalid: number = mock.workspaceId;
         },
         files: ["consumer.mts", "consumer.cts"],
     }));
-    run(process.execPath, [join(root, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"]);
+    const rootCompiler = join(root, "node_modules/typescript/bin/tsc");
+    const declarations = run(process.execPath, [rootCompiler, "-p", "tsconfig.json", "--listFiles"], true);
+    for (const format of ["mts", "cts"]) {
+        const entry = join(project, installed, "dist", "index.d." + format).replaceAll("\\", "/");
+        assert.ok(declarations.replaceAll("\\", "/").includes(entry), "Expected installed declarations at " + entry);
+    }
     console.log(`Verified ${name}@${pack.version} ${pack.integrity} (${files.length} files, ESM, CJS, NodeNext).`);
 } finally {
     rmSync(project, { recursive: true, force: true });

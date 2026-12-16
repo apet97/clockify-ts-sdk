@@ -85,7 +85,7 @@ it("classifies errors across the installed module formats", async () => {
         const client = producer.createClockifyClient({
             apiKey: crypto.randomUUID(),
             maxRetries: 0,
-            fetch: async () => Response.json({}, { status: 429 }),
+            fetch: async () => Response.json({ code: 429, message: "Too many requests!" }, { status: 429 }),
         });
         const failure: unknown = await client.workspaces.list().catch((err: unknown) => err);
         expect(failure).toBeInstanceOf(producer.ClockifyApiError);
@@ -93,6 +93,12 @@ it("classifies errors across the installed module formats", async () => {
         expect(consumer.isRateLimitError(failure)).toBe(true);
         expect(consumer.getStableErrorCode(failure)).toBe("rate_limited");
         expect(consumer.classifyWriteOutcome(failure)).toBe("definitely-failed");
+        const empty = new producer.ClockifyApiClient({
+            apiKey: crypto.randomUUID(), maxRetries: 0, fetch: async () => new Response(null, { status: 429 }),
+        });
+        const unverified: unknown = await empty.workspaces.list().catch((err: unknown) => err);
+        expect(consumer.isRateLimitError(unverified)).toBe(true);
+        expect(consumer.classifyWriteOutcome(unverified)).toBe("possibly-committed");
         const promoted = producer.promoteApiError(failure);
         expect(consumer.promoteApiError(promoted)).toBe(promoted);
         expect(consumer.isConnectionError(new producer.ClockifyConnectionError({}))).toBe(true);

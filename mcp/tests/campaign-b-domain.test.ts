@@ -247,7 +247,7 @@ it.each([
         return Response.json(Array.isArray(envelopeShape) ? page : { expenses: { ...envelopeShape.expenses, expenses: page } });
     }));
     const result = await app.call(name, name === "clockify_expenses_list" ? { start: "2026-06-01", end: "2026-06-30" } : args);
-    expect(result).toMatchObject({ ok: false, error: { code: "error", message: expect.stringMatching(/identical non-empty page twice/) } });
+    expect(result).toMatchObject({ ok: false, error: { code: "error", message: expect.stringMatching(/identical non-empty page 1 and 2, (50|200) items/) } });
 });
 
 it.each([

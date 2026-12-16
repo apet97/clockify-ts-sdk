@@ -434,9 +434,10 @@ Each row gets one result line with its `index`, `id`, `operation`, `outcome` and
 | `failed` | A read failed. |
 | `skipped` | The row was not sent. |
 
-A row is sent again only after a 429, which changed nothing: up to three times, after the wait that Clockify asks for,
-when that is at most a minute. A rate limit that outlasts this stops the batch. So does a write with an unknown outcome.
-Both do so with `--on-error continue` too. Interrupting the batch (Ctrl-C, SIGTERM, or a terminal that closes) lets the
+The batch can retry a read after any 429. A write also needs Clockify's exact `Too many requests!` or
+`Too many requests` message in a complete JSON body. An empty or unrecognized 429 gives the write an
+`unknown` outcome and stops the batch. The batch permits up to three waits of at most a minute each.
+A longer rate limit or an uncertain write stops the batch even with `--on-error continue`. Interrupting the batch (Ctrl-C, SIGTERM, or a terminal that closes) lets the
 requests in flight finish. Interrupting it again gives them up, and a write that was given up is `unknown`. When the
 output cannot be written the batch stops, and every result goes to stderr; so it does when nobody reads the output
 within a second after the second interrupt. Each way, every row is reported. Requests run one at a time unless

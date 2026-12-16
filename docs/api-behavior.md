@@ -1,14 +1,17 @@
 # How the Clockify API behaves
 
-What the live API does that its documentation does not say, and the helper that deals with it. Every statement was
-observed on a real workspace by this project, except those that start with **Seen elsewhere**: those were reported
-from a production migration on a Trial-plan workspace (2026-11-18) and are not in this repository's evidence.
-Clockify can change any of this without notice.
+This guide describes the behavior observed on test workspaces and the SDK rules that handle it.
+**Seen elsewhere** marks observations from a production migration or a separate probe. Those results
+are outside this repository's recordings. Clockify can change this behavior without notice.
 
 - [Authentication and hosts](#authentication-and-hosts)
 - [Add-on token access](#add-on-token-access)
 - [Errors and limits](#errors-and-limits)
+- [Write outcomes](#write-outcomes)
+- [Lag after a write](#lag-after-a-write)
 - [Lists](#lists)
+- [Page integrity](#page-integrity)
+- [Workspace profile](#workspace-profile)
 - [Updates that replace the record](#updates-that-replace-the-record)
 - [Deletes](#deletes)
 - [Time entries and the timer](#time-entries-and-the-timer)
@@ -29,9 +32,9 @@ Clockify can change any of this without notice.
 
 - A request carries exactly one of `X-Api-Key` and `X-Addon-Token`. Both, neither, or `Authorization: Bearer` answer 401
   with code 1000. An unknown API key is 401 with code 4003, an invalid add-on token 401 with code 4017. `createClockifyClient` takes exactly one credential.
-- Some operations refuse every add-on token, and each other operation needs one scope: see
-  [Add-on token access](#add-on-token-access). An add-on was also reported creating a webhook, which the recording does not
-  show. `mapAddonTokenRestriction` tells a refused operation from a bad token.
+- [Add-on token access](#add-on-token-access) lists required scopes and operations that refused an installation token.
+  `mapAddonTokenRestriction` distinguishes an inaccessible operation from an invalid token. A separate report of an
+  add-on creating a webhook remains unconfirmed by this recording.
 - Reports and the audit log have their own hosts. The SDK routes each operation. Only the global routing
   profile was tested live. Acknowledge unconfirmed routing when using a regional client. The
   [permission lookup](./capabilities.md) uses the same role evidence across hosting regions.
@@ -40,9 +43,8 @@ Clockify can change any of this without notice.
 
 ## Add-on token access
 
-Each fact here comes from one recording of the developer environment (`developer.clockify.me`), made on 2026-12-16 with
-add-on installation tokens: [`addon-scopes.json`](../spec/evidence/recordings/addon-scopes.json). The production and
-regional hosts were not recorded.
+The [scope recording](../spec/evidence/recordings/addon-scopes.json) covers 175 operations on
+`developer.clockify.me` on 2026-12-16. It used installation tokens. Production and regional hosts remain untested.
 
 A 401 for an add-on token has three meanings. Read the message to tell them apart.
 
@@ -50,26 +52,38 @@ A 401 for an add-on token has three meanings. Read the message to tell them apar
 | --- | --- | --- |
 | The token is not valid | Code 4017 | Use the token of a current installation. |
 | The manifest does not declare the scope | `Addon with id <id> does not have permission <SCOPE>.` | Add the scope that the message names to the manifest. |
-| No add-on token can use the operation | `API is not accessible.` | Do not call the operation with an add-on token. No scope opens it. |
+| The developer API refused add-on access | `API is not accessible.` | Treat the operation as unreachable with an installation token. |
 
-- The Clockify documentation gives 403 for a missing scope. The API answers 401.
-- Each operation that named a scope named exactly one. Tokens with all READ scopes or all WRITE scopes got no second
-  scope refusal. Twelve writes were not repeated with a token that has the scope.
-- A scope does not replace a permission. `sharedReports.create` passes the scope check and then answers 403.
-- `@apet97/clockify115-sdk/addon-scopes` has one row for each operation. `scopesForOperations` names the scopes that a
-  manifest must declare. It also names the operations in the two lists below, because no scope is known for them.
-  `operationsForScopes` gives the operations that a set of scopes opens.
+Clockify documents 403 for a missing scope. The probe received 401. In 148 cases, that response named
+a required scope. Each follow-up token carried 15 scopes together, either all read scopes or all write scopes.
+There was no second scope refusal with those tokens. This cannot establish that one scope alone suffices or
+exclude another required scope in the same group. Twelve writes had no follow-up with a granted token.
 
-These 22 operations are `unreachable`. They answered `API is not accessible.`:
+A workspace role, plan or setting can still block a request. These four operations returned HTTP 403 even
+with the named scope present. The original refusal still establishes the scope requirement.
+
+| Operation | Required scope | With the scope |
+| --- | --- | --- |
+| `holidays.listInPeriod` | `TIME_OFF_READ` | 403 |
+| `scheduling.changeRecurringPeriod` | `SCHEDULING_WRITE` | 403 |
+| `sharedReports.list` | `REPORTS_READ` | 403 |
+| `sharedReports.create` | `REPORTS_WRITE` | 403 |
+
+Use `scopesForOperations` from `@apet97/clockify115-sdk/addon-scopes` to plan a manifest. Inspect its
+`unreachable` and `unverified` lists too. `operationsForScopes` matches an array of scope names to operations
+with those requirements. Neither lookup grants access. The `OperationPolicy` type maps each operation to its
+scope evidence and read or write effect at compile time.
+
+The probe classified 22 calls as `unreachable`. Each returned `API is not accessible.`
 
 - `workspaces`: `list`, `create`, `addLimitedUsersWithInfo`
 - `webhooks`: `list`, `listForAddon`, `create`, `get`, `update`, `delete`, `searchLogs`, `updateToken`
 - `customFields`: `createForWorkspace`, `deleteForWorkspace`
 - `entityChangesExperimental`: `listCreated`, `listDeleted`, `listUpdated`
-- `templateDeprecated`: `getTemplates`, `createMany`, `getTemplate`
-- `balanceAssignment`: `createBalanceAssignment`, `updateBalanceAssignment`, `deleteBalanceAssignment`
+- `templateDeprecated.getTemplates`, `templateDeprecated.createMany`, `templateDeprecated.getTemplate`
+- `balanceAssignment.createBalanceAssignment`, `balanceAssignment.updateBalanceAssignment`, `balanceAssignment.deleteBalanceAssignment`
 
-These 5 operations are `unverified`. Their answers did not show if a scope is necessary:
+Five operations are `unverified`. Their answers left the scope requirement open.
 
 | Operation | Answer without a scope |
 | --- | --- |
@@ -92,26 +106,78 @@ These 5 operations are `unverified`. Their answers did not show if a scope is ne
   a locked expense. Code 4005 indicates an approved period (see [Approvals](#approvals)). Code 501 can occur
   with disabled rates and with other refusals.
 - 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
-- There is no idempotency key; the header is accepted and ignored.
-  A write that times out may have been applied, so the SDK does not repeat one by itself. So may a write whose
-  connection drops after it was sent, even while a 2xx body is read. `classifyWriteOutcome` says which failures are
-  ambiguous; a connection that was refused or never resolved sent nothing.
+- Clockify accepts and ignores the idempotency header. A timeout may follow a successful write.
+  See [Write outcomes](#write-outcomes) before sending another request.
 - Rate limits: Clockify documents, per workspace and API key, 30 requests an hour on FREE, 20 a second on TRIAL,
   BASIC, STANDARD and PRO, and 50 a second on ENTERPRISE; an add-on gets 50 a second on one workspace. It documents
-  no header. This project's recorded evidence holds no 429. **Seen elsewhere:** a 429 with the body
-  `{"message":"Too many requests!","code":429}` and a message that names the limit of 20 requests a second of the
-  Trial plan, without `Retry-After` or any `X-RateLimit-` header; none of 170 POSTs answered 429 had been applied.
-  The SDK waits for `Retry-After` or `X-RateLimit-Reset` when a 429 has one, and otherwise backs off exponentially
-  (1 s, doubling, at most 60 s, with jitter). By default it retries reads only. To stay under a limit,
-  `createRequestPacer` (`@apet97/clockify115-sdk/rate-limit`) spaces requests and halves the rate after a 429.
-- `X-Request-Id` is not echoed; `x-amz-cf-id` identifies a response.
-- **Seen elsewhere:** a record read right after its create can briefly read as missing, as 404 or as 400 "doesn't
-  belong to Workspace" (17 of about 6,600 reads; for a client, 0 to 1 s after the create). For a record you have just
-  created, and only then, read it again after 1, 2, 4 and 8 s while `classifyClockifyError(err)?.code` is
-  `not_found`.
+  no header. **Seen elsewhere** on the Trial plan, a 429 response had no `Retry-After` or `X-RateLimit-*` header.
+  The SDK uses `Retry-After` or `X-RateLimit-Reset` when present. Otherwise it backs off from 1 s up to 60 s with
+  jitter. `createRequestPacer` from `@apet97/clockify115-sdk/rate-limit` spaces requests and halves the rate after a 429.
+- `X-Request-Id` is not echoed. `x-amz-cf-id` identifies a response.
+- **Seen elsewhere** a new record can briefly appear to be missing. See [Lag after a write](#lag-after-a-write).
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
 - A name is taken while its project, client or tag exists, archived or not, and a create with it answers 400. It is free
   again after the delete.
+
+## Write outcomes
+
+Save a unique marker before you create a record. A response can be lost after Clockify stores a change.
+`runWrite` from `@apet97/clockify115-sdk/write-outcome` calls the supplied write function once.
+
+| Status | Meaning | Next step |
+| --- | --- | --- |
+| `created` | Clockify acknowledged the write and the response passed the ID check. | Keep the result. |
+| `refused` | Clockify refused the write or the SDK established that the request never left. | Check the reason. A `not-sent` result has status code 0. |
+| `possibly-committed` | Clockify may have applied the change. | Search for the marker. Do not resend the write. |
+
+A create needs a nonblank string `id` by default. Supply `WriteOptions.extractId` for a different response shape.
+Use `extractId: false` for a write that returns no ID. A missing ID, a timeout after dispatch, a lost
+connection, a 3xx or 5xx response, an oversized or unreadable body and an unverified 429 all leave the result uncertain.
+
+A 429 counts as a `rate-limited` refusal only when its complete UTF-8 JSON body fits in 64 KiB and has the
+exact `message` value `Too many requests!` or `Too many requests`. A proxy message or an empty body cannot
+establish refusal. **Seen elsewhere** in the Harvest production probe on 2026-11-19, an API key sent 300
+creates in a Trial workspace. A complete list 15 s later contained all 130 accepted entries and none of the
+170 entries that received 429. The probe saw `{"code":429,"message":"Too many requests!"}`. Clockify documents
+the spelling without the exclamation mark for add-ons. The add-on response body remains unmeasured.
+
+The SDK retries reads by default. An explicit PUT or DELETE retry policy permits another attempt only
+after a verified 429 and within the retry budget. A custom list of statuses cannot override this rule.
+The SDK never retries POST or PATCH. A receipt's `retryable` field describes the failure. Check `receipt.replaySafe`
+for the write. The CLI batch command can resubmit a row after a verified refusal. It stops on an uncertain write.
+
+Supply `WriteOptions.readBack` to `runWrite` or call `resolveUncertainWrite` separately. Search for the original marker.
+Return `found` with the record, `absent` after a complete empty search or `unreadable` for a failed or incomplete
+search. The SDK repeats an empty search once. Even two empty searches never trigger another write.
+
+The default deadline covers headers and body for typed responses. It is 180 s for a read and 30 s for a write.
+The SDK limits decoded response bodies to 32 MiB and applies the smaller 64 KiB limit to 429 bodies.
+For raw streams use `boundedFetch` from `@apet97/clockify115-sdk/bounded-fetch` to bound headers and body
+with one deadline. It cancels an oversized response and raises `ResponseTooLargeError`. `parseRetryAfterMs`
+accepts a delay in seconds or a future HTTP date.
+
+## Lag after a write
+
+A successful write can take time to appear in a read. `createClockifyLag` from `@apet97/clockify115-sdk/lag`
+bounds the waits. Here `lag` is the object it returns. The default scale is 1. Use `scale: 0` in tests to skip delays and keep every read.
+An abort signal stops the sequence.
+
+**Seen elsewhere** during Harvest imports, the following observations informed the defaults.
+Clockify gives no guarantee of visibility at these times.
+
+| Read | Wait and limit | Observation or policy |
+| --- | --- | --- |
+| `lag.retryNotFound` | After a 404, wait 1, 2, 4 and 8 s. Make at most five reads. | On 2026-11-18, 17 of about 6,600 immediate entry reads returned 404 after a 201. |
+| `lag.readJustCreated` | Use the same waits for 404 or a 400 containing `doesn't belong to Workspace`. Use this only for a record just created. | Ten imports across six workspaces saw that 400 within 1 s of creating a client, from 2026-11-20 to 2026-12-08. |
+| `lag.readCreatedEntry` | Wait 1 s before reading by ID, then use `lag.retryNotFound`. | Two initial runs on 2026-11-19 read 2,008 entries without a 404. |
+| `lag.readAgainUnless` | If the first value differs from the expected value, wait 2 s and read again with 404 handling. | The 2026-11-18 probe found three entries with an earlier cost rate. |
+| `lag.confirmProjectMemberRates` | Wait 1 s before each read. Count failures toward the five-read limit. Return false if the rates never match. | The same probe found a lost hourly rate after a cost-rate write. Both writes returned 200. |
+| Uncertain create | Wait 5 s before the marker search. After an empty search, wait 30 s and search again. | The 2026-11-18 probe listed all 100 entries at 5, 30, 90 and 180 s. It did not test immediate visibility. |
+| Final check | Use `lag.pauseSince` with `FINAL_CHECK_SETTLE_MS` to allow 30 s after the last write. | Harvest allows writes to settle before checking the final list. |
+| Deleted entry | Allow 10 s between checks with `DELETED_CONFIRM_MS`. | A 2026-10-02 probe got 400 with code 501 for a deleted or nonexistent entry. |
+
+On 2026-11-19, six runs created 5,608 entries without a wrong rate or failed request. Those runs combined
+waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates` only reads and compares rates.
 
 ## Lists
 
@@ -132,6 +198,47 @@ These 5 operations are `unverified`. Their answers did not show if a scope is ne
 - A row can hold `null` where a value is expected: an expense's `category`, a time-off request's `status`, a member's
   `settings`.
 - `timeEntries.getMultipleTimeEntries` is a POST that only reads. It leaves unknown ids out without an error.
+
+## Page integrity
+
+`iterPages`, `iterAll` and `paginatedList` check pages before yielding their rows. A valid `Last-Page`
+header takes priority. With no valid marker, a full page triggers another request.
+
+An empty page with `Last-Page: false` or an invalid or conflicting page number stops the walk.
+The SDK checks each supplied page number, including the envelope's `page` field through `mapPage`.
+A JSON position must be a safe integer equal to the requested page. `X-Page` and `X-Page-Number` accept
+decimal digits. Empty headers, whitespace and `unknown` supply no position. Most lists return plain
+arrays. Without a position, `Last-Page` alone cannot reveal a missing nonempty page.
+
+The iterator keeps at most 5,000 fingerprints. Each holds the row count, hashes of the first and last
+row keys and a digest of the keys in order. The key is `id` or `approvalRequest.id`. A repeated fingerprint
+stops the walk, even on a short final page. Rows with no IDs cannot establish a repeat on their own.
+An explicit longer walk evicts the oldest fingerprints, so a repeat outside this window can go undetected.
+
+`IncompletePagesError.reason.kind` identifies `repeated-page`, `skipped-page` or `page-limit`.
+A repeat also matches the `RepeatedPageError` subclass. With `IterOptions.maxPages` omitted or set to `Infinity`,
+a walk that still needs another page after 5,000 requests fails without calling `IterOptions.onTruncated`.
+A finite `IterOptions.maxPages` permits intentional truncation and calls `IterOptions.onTruncated` if more pages remain.
+Publish a complete result only after the walk finishes successfully. Earlier pages may already have reached the caller.
+
+## Workspace profile
+
+`workspaceProfile(client, workspaceId, options?)` from `@apet97/clockify115-sdk/workspace-profile` reads
+the current user and the requested workspace. It rejects incomplete responses, a missing user ID, a different
+workspace ID or a missing `timeZone`, `dateFormat` or `timeFormat` preference. The current user depends on
+the credential. An installation token alone cannot establish another viewer's preferences.
+
+The user's week start takes priority over the workspace setting. The default is `MONDAY`.
+An invalid selected weekday is an error. The locale uses the user's language with the first underscore
+changed to a hyphen. It defaults to `en`.
+
+The display currency comes from the workspace's default currency, then its hourly rate, then its cost rate.
+If all three are absent, the currency is unknown. Use the currency on each monetary amount.
+The currency format defaults to `CURRENCY_SPACE_VALUE`. Use the locale when the number format is unknown.
+
+Settings with a fallback identify their source. The workspace name, features, access settings, default currency
+and number format report `kind: "known"` or `kind: "unknown"`. An empty feature list gives no evidence about
+available features. Access settings alone cannot establish permission.
 
 ## Updates that replace the record
 
@@ -348,6 +455,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 ## Webhooks
 
+- Use `decodeWebhookPayload` from `@apet97/clockify115-sdk/webhook-codecs` after verifying the delivery.
+  `WEBHOOK_PAYLOAD_EVIDENCE` labels the [fixtures](../wrapper/tests/fixtures/webhook-events/) for each event.
+  `NEW_TAG` has a recorded delivery. `NEW_PROJECT`, `NEW_TIME_ENTRY`, `TIMER_STOPPED` and
+  `APPROVAL_REQUEST_STATUS_UPDATED` have constructed examples. The other 46 shapes are unverified.
 - A delivery carries the webhook's secret in `Clockify-Signature`: a shared secret to compare, not a signature of the
   body. The event's name is in `Clockify-Webhook-Event-Type`, and the body is the record itself, without an envelope.
   Seen with a webhook made in the web app; add-on webhooks were not observed.

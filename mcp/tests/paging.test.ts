@@ -19,16 +19,18 @@ function pagedResponse<T>(items: readonly T[], lastPage?: boolean): PromiseLike<
 }
 
 describe("collectPagedList termination", () => {
-    it("stops on an empty page even when Last-Page: false claims more", async () => {
+    it("rejects an empty page when Last-Page: false claims more", async () => {
         let calls = 0;
-        const rows = await collectPagedList(
+        const rows = collectPagedList(
             () => {
                 calls += 1;
                 return pagedResponse([], false);
             },
             { maxPages: 5 },
         );
-        expect(rows).toEqual([]);
+        await expect(rows).rejects.toMatchObject({
+            name: "IncompletePagesError", reason: { kind: "skipped-page", page: 1 },
+        });
         expect(calls).toBe(1);
     });
 
