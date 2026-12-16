@@ -7,7 +7,7 @@ description: Check bounded TLA+ properties for Clockify SDK request retries, wri
 
 Use this skill when you change the generated request emitter, transport, error classification, write helpers, iterator, stream, composition, batch command, testkit lifecycle, fault controls or MCP request handlers. Check the [coverage record](references/coverage.md) and the [bounds and assumptions](references/bounds.md) before you change a model.
 
-Sync commit: `79901f7af8b87b2029226adebf753438b229f03c`
+Sync commit: `ec8ab534771d486e5791cfc650d61d9de39f5f20`
 
 ## Run the checks
 

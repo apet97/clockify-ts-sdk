@@ -30,7 +30,7 @@ TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "79901f7af8b87b2029226adebf753438b229f03c";
+const SYNC_COMMIT = "ec8ab534771d486e5791cfc650d61d9de39f5f20";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -370,13 +370,22 @@ const EMITTER = "scripts/sdk-codegen/emitter.mjs";
 const ANCHORS = [
     a("testkit/addon.mjs", "Dispatch and Timeout bound loopback and in-process delivery", [
         "if (!Number.isSafeInteger(dispatchTimeoutMs) || dispatchTimeoutMs < 1 || dispatchTimeoutMs > maxDispatchTimeoutMs) {",
-        "const signal = globalThis.AbortSignal.timeout(dispatchTimeoutMs);",
-        "if (!handler) return fetch(request, { signal });",
-        "const dispatchTimer = setTimeout(() => timeout.reject(signal.reason ?? new Error(\"Add-on dispatch timed out.\")), dispatchTimeoutMs);",
-        "const delivery = Promise.resolve(handler(new Request(request, { signal }))).then(result => {",
-        "if (signal.aborted) {",
+        "const controller = new AbortController();",
+        "const { signal } = controller;",
+        "const error = new globalThis.DOMException(\"Add-on dispatch timed out.\", \"TimeoutError\");",
+        "const timeout = handler ? Promise.withResolvers() : undefined;",
+        "const dispatchTimer = setTimeout(() => {",
+        "controller.abort(error);",
+        "timeout?.reject(error);",
+        "}, dispatchTimeoutMs);",
+        "if (!handler) return await fetch(request, { signal });",
+        "const deliveryRequest = new Request(request, { signal });",
+        "const delivery = Promise.resolve(handler(deliveryRequest)).then(result => {",
+        "if (deliveryRequest.signal.aborted) {",
         "releaseDelivery(result);",
+        "throw deliveryRequest.signal.reason;",
         "return await Promise.race([delivery, timeout.promise]);",
+        "} finally {",
         "clearTimeout(dispatchTimer);",
     ]),
     a("testkit/addon.mjs", "Finish applies a successful reply only to its original installation", [
