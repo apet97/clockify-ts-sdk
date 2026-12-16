@@ -1,4 +1,4 @@
-import { rosterAssignment } from "./emulator-controls.mjs";
+import { administers, rosterAssignment } from "./emulator-controls.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
@@ -16,8 +16,6 @@ function one(rows, id) {
     if (matches?.length === 1) return matches[0];
 }
 
-// Both the SDK and the loopback server send actual multipart bodies. Only
-// normalize the two scalars whose wire encodings the finance probes exercised.
 export async function expenseForm(bytes, contentType) {
     if (!/^multipart\/form-data\s*;/i.test(contentType)) return;
     const data = await new Response(bytes, { headers: { "content-type": contentType } }).formData();
@@ -38,8 +36,6 @@ function noUnitPrice(category, workspaceId) {
         [undefined, ""].includes(category.unit);
 }
 
-// Redacted request metadata can establish the category and quantity on a
-// successful earlier write. It cannot stand in for a form on the transport.
 export function expenseInput(verb, body, redacted = false) {
     const fields = ["amount", "billable", "categoryId", "userId", "date"];
     if (verb === "update") fields.push("changeFields");
@@ -56,15 +52,13 @@ function simpleTarget(item) {
         item.fileId === null && (item.notes === undefined || validNotes(item.notes));
 }
 
-// The recorded workflow used an active category without unit pricing,
-// an unlocked expense and a notes-only update with all other inputs intact.
 export function expenseFacts(verb, params, request, { seed, settings, role }, redacted = false) {
     const { query = {}, body = {} } = request;
     const active = id => rosterAssignment(seed.users ?? [], id, params.workspaceId);
     if (verb === "list") {
         if (request.body !== undefined) return;
         if ((only(query, ["page-size"]) && query["page-size"] === "5") ||
-            (role === "owner" && settings.expensesEnabled === true && only(query, ["page-size", "user-id"]) &&
+            (administers(role) && settings.expensesEnabled === true && only(query, ["page-size", "user-id"]) &&
                 query["page-size"] === "200" && active(query["user-id"]))) {
             return { facts: {} };
         }
@@ -95,8 +89,6 @@ export function expenseFacts(verb, params, request, { seed, settings, role }, re
     return { userId: target.userId, facts };
 }
 
-// Commit only after quota and permission checks. Successful reads return a
-// projection. No measured total, receipt bytes or list body is available.
 export function expense({ verb, params, body }, { state, workspaceId, nextId }) {
     const rows = state.expenses;
     if (verb === "create") return () => {

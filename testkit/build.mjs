@@ -9,15 +9,13 @@ rmSync(folder, { recursive: true, force: true });
 mkdirSync(folder);
 const sibling = /((?:from|import)\s+["']\.\/[\w-]+)\.mjs(["'])/g;
 
-// Use the SDK's matcher verbatim. Bundle redacted HTTP outcomes, default
-// visibility and timing controls, route templates and source digests.
 async function emulator() {
     const directory = fileURLToPath(new URL("./", import.meta.url));
     const { data } = loadEmulatorModel();
     const result = await build({
         absWorkingDir: directory, entryPoints: ["emulator.mjs"], platform: "node", target: "node22",
         bundle: true, format: "esm", write: false, charset: "utf8",
-        external: ["./scenarios.mjs", "./entry-shapes.mjs", "./fixtures.mjs"],
+        external: ["./scenarios.mjs", "./mock-clockify-server.mjs", "./entry-shapes.mjs", "./fixtures.mjs"],
         plugins: [{
             name: "standalone-emulator",
             setup(builder) {

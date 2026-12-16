@@ -7,6 +7,7 @@ import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { lockProfile } from "./fixtures.mjs";
+import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
 import { seedWorkspace } from "./scenarios.mjs";
 
 export { emulatorEvidence, emulatorSettings, predictClockifyRequest, predictClockifyResponse } from "./emulator-admission.mjs";
@@ -34,8 +35,6 @@ function queryObject(params) {
     }));
 }
 
-// Both transports share this dispatch path. Never follow a URL or forward HTTP
-// headers to another computer. The 1 MiB limit includes multipart framing.
 function listener(dispatch) {
     return async (req, res) => {
         let response;
@@ -61,17 +60,13 @@ function dataTables(mock, seed, scenarios) {
     state.tasks = tasks;
     state.memberProfiles = [];
     state.expenses = expenses;
-    // A single optional custom field changes the evidence shape. Do not turn
-    // the legacy placeholder into an implicit field in a clean workspace.
     if (!scenarios.includes("required-custom-fields")) {
         state.customFields = state.customFields.filter((f) => f.id !== fixtures.customField.id);
     }
-    // The seeder anchors its original entries to 'now' and appends custom
-    // rows separately. Apply the final workspace cutoff to both populations.
     const cutoff = Date.parse(mock.workspace.workspaceSettings.lockTimeEntries);
     for (const entry of state.entries) {
         if (Number.isFinite(cutoff) || scenarios.includes("locked")) {
-            entry.isLocked = Date.parse(entry.timeInterval.start) < cutoff;
+            entry.isLocked = entry.timeInterval.end !== null && Date.parse(entry.timeInterval.start) < cutoff;
         }
         if ([fixtures.entries.own.id, fixtures.entries.other.id].includes(entry.id)) {
             entry.taskId = null;
@@ -79,8 +74,6 @@ function dataTables(mock, seed, scenarios) {
         }
     }
     if (scenarios.includes("approved")) {
-        // capabilities-approved-entry exercised an unchanged replacement
-        // of a different user's approved, billable entry on a project task.
         const target = state.entries.find((entry) => entry.id === fixtures.entries.other.id);
         target.projectId = fixtures.projects.public.id;
         target.taskId = fixtures.tasks.public.id;
@@ -135,21 +128,24 @@ export function createClockifyEmulator(options = {}) {
     const { clients, tags, projects, tasks, entries, customFields, ...extra } = seed;
     const base = Object.fromEntries(Object.entries({ clients, tags, projects, tasks, entries, customFields })
         .filter(([, list]) => list !== undefined));
+    const combined = role === "team_manager+project_manager";
     const mock = seedWorkspace({
-        role, now, workspaceId: options.workspaceId, userId: options.userId, seed: base,
+        role: role === "admin" ? "owner" : combined ? "team_manager" : role, now, workspaceId: options.workspaceId, userId: options.userId, seed: base,
         scenarios, lockSchedule, customFieldType,
     }, listener(dispatch));
     const { workspaceId, userId, workspace, requests } = mock;
-    // The unscheduled mock has extra synthetic fields. Use the exact fixed
-    // lock receipt instead, just as the named schedule fixtures do.
+    const caller = mock.state.users.find(user => user.id === userId);
+    if (role === "admin") caller.roles = [{ role: "WORKSPACE_ADMIN" }];
+    if (combined) {
+        const { id, name } = MOCK_ROLE_FIXTURES.projects.joined;
+        caller.roles.push({ role: "PROJECT_MANAGER", entities: [{ id, name }] });
+    }
     const lock = scenarios.includes("locked") ? (lockSchedule ? workspace.workspaceSettings : lockProfile) : undefined;
     const { settings, recordedSettings } = emulatorProfile(options, lock);
     if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new TypeError("Expected workspace settings.");
     workspace.workspaceSettings = settings;
     workspace.featureSubscriptionType = plan;
     const state = dataTables(mock, extra, scenarios);
-    // The generic seeder defaults an absent description to "". Preserve a
-    // recorded null on an explicit input so an exact target check stays exact.
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
     for (const entry of state.entries) if (blank.has(entry.id)) entry.description = null;
     const entryReceipts = new Map();
@@ -190,8 +186,6 @@ export function createClockifyEmulator(options = {}) {
             isDeepStrictEqual(current.roles, actor.roles);
     }
 
-    // The caller comes from the local roster, never request headers. Bind
-    // the caller's settings separately and keep a single quota per user.
     function asUser(id, options) {
         const current = assignment(id);
         if (!current?.named || (current.role === "owner" && identity.role === "owner" && id !== identity.userId)) {
@@ -201,8 +195,6 @@ export function createClockifyEmulator(options = {}) {
         if (!options?.settings || typeof options.settings !== "object" || Array.isArray(options.settings)) {
             throw new TypeError("Supply the workspace settings visible to the local user.");
         }
-        // A caller's recording format belongs to that caller's settings.
-        // Never opt a partial workspace into the primary user's compact replay.
         const { settings, recordedSettings } = emulatorProfile(options);
         const scope = { kiosk: false, ...options.scope };
         const previous = users.get(id);
@@ -253,19 +245,16 @@ export function createClockifyEmulator(options = {}) {
             if (requests.length >= 10000) requests.shift();
             requests.push({ method, role, userId, path: request.path, status: reply.status, action: route.action,
                 at: clock.now(), kind: reply.headers.get(marker), ...(evidence?.source && { source: evidence.source }),
+                ...(evidence?.httpSource && { httpSource: evidence.httpSource }),
                 ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }) });
             return reply;
         };
         const quota = () => json(429, { code: 429, message: "Too many requests!" }, {}, "synthetic");
         if (self) {
-            // A local identity lets clients bind a caller before their first
-            // workspace read. It is not evidence of any workspace permission.
             const { id, name, email } = state.users.find(row => row.id === userId);
             return finish(budget.allow() ? json(200, { id, name, email }, {}, "synthetic") : quota());
         }
         const seed = { ...state };
-        // A delayed delete can still be visible. Use the last readable entity
-        // for access checks, or the current record for a not-yet-visible create.
         if (method === "GET") {
             for (const table of ["clients", "tags", "projects", "tasks", "entries"]) {
                 const visible = view.read(table);
@@ -282,8 +271,6 @@ export function createClockifyEmulator(options = {}) {
         const prediction = predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
         let result;
         const { http, status, reason, code } = prediction;
-        // Unsupported projections abstain even when the quota is exhausted.
-        // Only commit a prepared mutation after charging its modeled reply.
         const headers = {};
         const prepared = http !== null && status === "supported" ?
             prepareRequest(route, request, prediction, local, headers) : undefined;
@@ -299,7 +286,6 @@ export function createClockifyEmulator(options = {}) {
             else {
                 result = json(http, response, headers, "observed");
                 if (method !== "GET" && route.action.startsWith("timeEntries.")) {
-                    // One caller's edit can invalidate someone else's confirmed target.
                     const touched = changedEntries(route.action, route.params, request, response);
                     for (const other of users.values()) {
                         for (const id of touched) if (id) other.entryReceipts.delete(id);

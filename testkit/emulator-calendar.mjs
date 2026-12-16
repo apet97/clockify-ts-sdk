@@ -1,5 +1,5 @@
 import { isDeepStrictEqual as equal } from "node:util";
-import { rosterAssignment } from "./emulator-controls.mjs";
+import { administers, rosterAssignment } from "./emulator-controls.mjs";
 
 const datePeriod = { startDate: "2099-06-01", endDate: "2099-06-01" };
 const approve = { requiresApproval: false, teamManagers: false, specificMembers: false, userIds: [] };
@@ -28,8 +28,6 @@ function emptyGroup(seed, groupId, workspaceId) {
         Object.keys(group).every(k => ["id", "name", "workspaceId", "userIds", "teamManagers"].includes(k));
 }
 
-// The only observed audience was a new, empty group. No change to accrual,
-// existing balances, automatic entries or approval recipients is implied.
 function input(name, groupId, holiday, create) {
     const nobody = { contains: "CONTAINS", status: "ACTIVE", ids: [] };
     const common = { name, everyoneIncludingNew: false, users: nobody,
@@ -87,7 +85,7 @@ export function calendarRequest(action, params, request, ctx) {
     if (!c || c.none) return;
     const { rows, holiday, verb, groupId, current } = c;
     if (action === assignments) return [];
-    if (ctx.role !== "owner") return;
+    if (!administers(ctx.role)) return;
     if (action === balances) return { count: 0, balances: [] };
     if (verb === "get") return current;
     return () => {
@@ -98,8 +96,6 @@ export function calendarRequest(action, params, request, ctx) {
         }
         if (verb === "delete") {
             rows.splice(rows.indexOf(current), 1);
-            // DELETE replies represent the disabled switch as an object.
-            // The create, list and update controls used a boolean.
             return holiday ? { ...current, automaticTimeEntryCreation: { enabled: false }, users: null, userGroups: null } : null;
         }
         if (verb === "updateStatus") current.archived = true;

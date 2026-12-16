@@ -50,7 +50,6 @@ describe("history access for a single change tracker document type", () => {
                 const action = `entityChangesExperimental.${method}` as const;
                 expect(ws.can(action)).toMatchObject(unknown);
                 for (const type of selected) {
-                    // Use the recorded wire query, independently of the probe's entity annotation.
                     const row = probes.find((p) => p.operationId === id && p.request.query.type === type)!;
                     const { start, end, limit } = row.request.query as Record<string, string>;
                     const context = { entity: { changes: type } };
@@ -149,7 +148,6 @@ describe("access to a different workspace member", () => {
         const self = role === "owner" ? selfOwner : projects;
         const { onlyAdminsSeeAllTimeEntries, ...incomplete } = other.settings;
         expect(onlyAdminsSeeAllTimeEntries).toBe(false);
-        // Compare visibility with and without the separate billable switch.
         const altered = { ...other.settings, onlyAdminsSeeAllTimeEntries: true, onlyAdminsCanChangeBillableStatus: true };
         for (const [operationId, action] of Object.entries(reads)) {
             const matches = (row: Row) => row.role === role && row.case === "probe" && row.operationId === operationId;
@@ -179,11 +177,15 @@ describe("access to a different workspace member", () => {
             expect(ws.can(action, { entity })).toMatchObject(unknown);
             expect(bound.can(action, { entity: { ...entity, subject: "self" } })).toMatchObject(unknown);
             const partial = bound.can(action, { settings: incomplete, entity });
-            // Without the workspace flag, a manager could also need a separate role-editor choice.
+            const scoped = role === "owner" && ["timeEntries.listForUser", "timeEntries.get",
+                "timeEntries.getMultipleTimeEntries"].includes(action);
             if (!role.endsWith("_manager") && ["memberProfiles.get", "users.findUserTeamManagers", "holidays.listInPeriod",
                 "scheduling.getUserCapacity"].includes(action)) {
                 expect(partial).toMatchObject({ status: row.status === 200 ? "supported" : "restricted", evidence: "observed" });
                 expect(partial.match.ignoredSettings.onlyAdminsSeeAllTimeEntries).toContain("/irrelevant/onlyAdminsSeeAllTimeEntries");
+            } else if (scoped) {
+                expect(partial).toMatchObject({ status: "supported", evidence: "observed" });
+                expect(partial.match.ignoredSettings.onlyAdminsSeeAllTimeEntries).toContain("/scoped/owner/");
             } else {
                 expect(partial).toMatchObject(unknown);
                 expect(partial.match.blockedSettings).toEqual(["onlyAdminsSeeAllTimeEntries"]);
@@ -199,8 +201,6 @@ describe("access to a different workspace member", () => {
                     expect(combined).toMatchObject(unknown);
                     expect(combined.match.blockedSettings).toContain("onlyAdminsSeeAllTimeEntries");
                 } else {
-                    // The member still sees holidays. Entry reads now use the
-                    // measured refusal for another user's projectless time.
                     const allowed = role === "owner" || action === "holidays.listInPeriod";
                     expect(combined).toMatchObject({ status: allowed ? "supported" : "restricted", evidence: "observed" });
                 }

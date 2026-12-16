@@ -1,8 +1,15 @@
 import { isDeepStrictEqual } from "node:util";
 import { fieldInstant } from "./entry-shapes.mjs";
 
-// These are two specific request timestamps relative to the client's clock.
-// The experiment did not establish an acceptance window between them.
+const combinedManager = "team_manager+project_manager";
+
+export function holdsRole(actor, role) {
+    return typeof actor === "string" && actor.split("+").includes(role);
+}
+
+export const managesWork = actor => holdsRole(actor, "team_manager") || holdsRole(actor, "project_manager");
+export const administers = actor => actor === "owner" || actor === "admin";
+
 export function timerStartAt(body, facts, now) {
     const start = body?.start;
     if (!fieldInstant(start) || !fieldInstant(now) || facts?.mode !== "timer" || facts.subject !== "self" ||
@@ -13,8 +20,6 @@ export function timerStartAt(body, facts, now) {
         Object.keys(body).some(key => !["start", "description", "projectId", "taskId", "tagIds"].includes(key))) return;
     const second = Math.floor(Date.parse(now) / 1000) * 1000;
     const stamp = Date.parse(start);
-    // The timer controls sent whole UTC seconds. Date.parse would otherwise
-    // truncate sub-millisecond fractions or normalize invalid calendar dates.
     const iso = new Date(stamp).toISOString();
     if (start !== iso && start !== iso.replace(".000Z", "Z")) return;
     if (stamp === second) return "current";
@@ -26,9 +31,6 @@ export function assignedTask(task) {
         [task?.assigneeIds, task?.userGroupIds].some(ids => ids != null && (!Array.isArray(ids) || ids.length > 0));
 }
 
-// Neither a bare project create nor an unassigned task establishes access
-// to a nested task, an assignment change or an entry on an assigned task.
-// Check both sides of edits so removing the link cannot hide the old state.
 export function outsideTaskControls(action, params, { body, query }, { tasks = [], entries = [] }, unverified) {
     if (action === "projects.create" || action === "projects.update") return body?.tasks != null;
     const assigned = task => assignedTask(task) || unverified?.has(task.id);
@@ -53,11 +55,11 @@ export const activeRosterUser = user => user?.status === "ACTIVE" && Array.isArr
 function explicitRole(actor) {
     if (actor?.status !== "ACTIVE" || !Array.isArray(actor.roles)) return;
     const roles = actor.roles.map((binding) => binding?.role);
-    // The standalone seeder names its owner role OWNER. Roster recordings
-    // use WORKSPACE_OWN. Both explicitly include WORKSPACE_ADMIN.
     if (roles.length === 2 && roles.includes("WORKSPACE_ADMIN") &&
         (roles.includes("WORKSPACE_OWN") || roles.includes("OWNER"))) return "owner";
     if (!roles.length) return "member";
+    if (isDeepStrictEqual(roles, ["WORKSPACE_ADMIN"])) return "admin";
+    if (roles.length === 2 && roles.includes("PROJECT_MANAGER") && roles.includes("TEAM_MANAGER")) return combinedManager;
     if (isDeepStrictEqual(roles, ["PROJECT_MANAGER"])) return "project_manager";
     if (isDeepStrictEqual(roles, ["TEAM_MANAGER"])) return "team_manager";
 }
@@ -69,8 +71,6 @@ export function actorMatches(actor, role) {
 const claimsOwnership = user => user?.status === "ACTIVE" && Array.isArray(user.roles) &&
     user.roles.some(binding => ["OWNER", "WORKSPACE_OWN"].includes(binding?.role));
 
-// A primary caller can be identified by ID and role even when the recorder
-// omits a display name. Secondary bindings and report labels need a name too.
 export function rosterAssignment(users, id, workspaceId) {
     const found = users.filter(row => row?.id === id);
     if (!id || found.length !== 1) return;
@@ -79,8 +79,6 @@ export function rosterAssignment(users, id, workspaceId) {
     if (!role || (user.workspaceId !== undefined && user.workspaceId !== workspaceId) ||
         user.roles.some(binding => (binding.workspaceId !== undefined && binding.workspaceId !== workspaceId) ||
             (binding.userId !== undefined && binding.userId !== id))) return;
-    // Compact roster responses can omit membership records. A supplied
-    // workspace membership must agree with this caller and account.
     if (user.memberships != null) {
         if (!Array.isArray(user.memberships)) return;
         const memberships = user.memberships.filter(item => item?.membershipType === "WORKSPACE");
@@ -92,8 +90,6 @@ export function rosterAssignment(users, id, workspaceId) {
     return { role, roles: user.roles, named: activeRosterUser(user) };
 }
 
-// A request may have a separately established actor before any roster read.
-// A supplied roster, even a partial projection, must never contradict it.
 export function conflictingCaller(users, id, role, workspaceId) {
     if (!id || !users?.length) return false;
     if (!users.some(user => user.id === id)) return role === "owner" && users.some(claimsOwnership);

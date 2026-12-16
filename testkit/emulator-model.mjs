@@ -1,5 +1,3 @@
-// Source checkout only. The package build bundles the SDK matcher with these
-// status pairs. Consumers need neither a working tree nor a TypeScript loader.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -21,7 +19,7 @@ export function loadEmulatorModel() {
     const { require: load } = createRequire(import.meta.url)("tsx/cjs/api");
     const { canPerform } = load("../wrapper/capabilities.ts", import.meta.url);
     const sdk = load("../wrapper/internal/capability-data.ts", import.meta.url);
-    const { CAPABILITY_SOURCES: files, CAPABILITY_ROWS: cases, HISTORICAL_ROWS: historical } = sdk;
+    const { CAPABILITY_SOURCES: files, CAPABILITY_ROWS: single, COMBINED_ROWS: combined, HISTORICAL_ROWS: historical } = sdk;
     const ledger = JSON.parse(read("spec/evidence/live-probe-ledger.json"));
     const registered = new Map(ledger.elevation.runs.map((run) => [run.cassette, run]));
     const matrix = "spec/evidence/role-access-matrix.json";
@@ -30,22 +28,26 @@ export function loadEmulatorModel() {
     const actionFor = operationIndex(catalog.operations);
     const actions = Object.fromEntries(catalog.operations.map(({ sdk, operationId }) => [sdk.slice(7), operationId]));
     const routes = catalog.operations.map(({ method, path, sdk }) => [method, path, sdk.slice(7)]);
-    // The 0.11 SDK has one row per case. Larger sets group observations
-    // under a shared action, actor and entity. Keep this adapter build-only.
     const indices = files.map(() => []);
-    for (const row of cases) {
-        const [action, role] = row;
-        const observations = Array.isArray(row[3]) ? row[3] : [[row[2], row[4], row[5], row[6]]];
+    for (const [action, role, , observations] of [...single, ...combined]) {
         for (const [profile, verdict, file, offset] of observations) indices[file].push({ action, role, verdict, offset, profile });
     }
     const outcomes = files.map(() => []);
+    const { exceptions, recordedExceptions } = JSON.parse(read("spec/evidence/capability-roles.json")).admin;
+    const refusals = files.map(() => new Map());
+    for (const { action, recording, http } of [...exceptions, ...recordedExceptions]) {
+        if (!recording) continue;
+        const [file, offset] = recording.split("#rows/");
+        const index = files.indexOf(file);
+        if (index < 0) throw new Error("Unregistered admin exception " + recording);
+        refusals[index].set(Number(offset), { action, http });
+    }
     const profiles = {};
     const manualPosts = [];
     const projectBilling = {};
     const verifiedPosts = new Map();
     const verifiedDeletes = new Map();
     const verifiedFields = new Map();
-    // Keep at most one parsed recording in memory during a build.
     for (const [index, file] of files.entries()) {
         const run = registered.get(file);
         if (!run || partition(run) !== "training") {
@@ -70,8 +72,6 @@ export function loadEmulatorModel() {
                 const profile = profileOf(target.settings);
                 if (profile < 0) continue;
                 const key = profile + "/" + target.shape;
-                // A conflicting HTTP response or returned definition vetoes
-                // this control even if another recording corroborates it.
                 if (target.status === null) verifiedFields.set(key, null);
                 else if (!verifiedFields.has(key)) {
                     verifiedFields.set(key, [profile, target.shape, index, target.index, target.status]);
@@ -95,16 +95,12 @@ export function loadEmulatorModel() {
                 }
                 if (!sdk.ADDITIONAL_SETTINGS) continue;
                 const key = profile + "/" + target.shape;
-                // A different HTTP status vetoes this exact shape, even if
-                // the run also contains a successful request for it.
                 if (target.status !== 204) verifiedDeletes.set(key, null);
                 else if (!verifiedDeletes.has(key)) {
                     verifiedDeletes.set(key, [profile, target.shape, index, target.index, target.prior]);
                 }
             }
         }
-        // Only ship unlocked defaults verified against a training workspace
-        // receipt. Never fill additional fields from another settings run.
         const baseline = baselines.get(file);
         if (baseline) {
             const first = rows[0];
@@ -121,7 +117,7 @@ export function loadEmulatorModel() {
         }
         for (const { action, role, verdict, offset, profile } of indices[index]) {
             const row = rows[offset];
-            if (row.role !== role || row.operationId !== actions[action] || !Number.isInteger(row.status) ||
+            if (row.role.split("+").sort().join("+") !== role || row.operationId !== actions[action] || !Number.isInteger(row.status) ||
                 (verdict === "supported") !== (row.status >= 200 && row.status < 300) || row.status === 401) {
                 throw new Error("Inconsistent emulator observation " + file + "#rows/" + offset);
             }
@@ -134,16 +130,13 @@ export function loadEmulatorModel() {
                 row.request.body?.billable === undefined && typeof row.response?.billable === "boolean") {
                 const setting = settings[row.settings]?.defaultBillableProjects;
                 const variant = row.request.body?.isPublic ?? "omitted";
-                const key = [role, variant, setting ?? "compact"].join("/");
+                const key = [row.role, variant, setting ?? "compact"].join("/");
                 if (Object.hasOwn(projectBilling, key) && projectBilling[key] !== row.response.billable) {
                     throw new Error("Conflicting project billability " + file + "#rows/" + offset);
                 }
                 projectBilling[key] = row.response.billable;
             }
             if (action === "projects.create" && verdict === "supported" && row.request.body?.isPublic === undefined) {
-                // A permission match does not establish what an omitted
-                // visibility flag produced. Keep both booleans from the
-                // actual profile and the returned project on this receipt.
                 const setting = settings[row.settings]?.isProjectPublicByDefault;
                 if (typeof setting !== "boolean" || typeof row.response?.public !== "boolean") {
                     throw new Error("Unverified default visibility " + file + "#rows/" + offset);
@@ -151,6 +144,13 @@ export function loadEmulatorModel() {
                 receipt.push({ setting, public: row.response.public });
             }
             outcomes[index].push(receipt);
+        }
+        for (const [offset, { action, http }] of refusals[index]) {
+            const row = rows[offset];
+            if (row?.role !== "admin" || row.operationId !== actions[action] || row.status !== http.status || row.code !== http.code) {
+                throw new Error("Inconsistent admin exception " + file + "#rows/" + offset);
+            }
+            if (!outcomes[index].some(([known]) => known === offset)) outcomes[index].push([offset, row.status, row.code]);
         }
     }
     if (!profiles.compact || (sdk.ADDITIONAL_SETTINGS && !profiles.current)) {
@@ -166,10 +166,7 @@ export function loadEmulatorModel() {
     }
     const count = outcomes.reduce((total, group) => total + group.length, 0);
     const evidence = { sources, timing, totals, cases: count, historicalScenarios: historical.length };
-    // In the newer panel the PUT probes check a full seed followed by each
-    // possible omission. Its controls also distinguish tags on the timer.
-    const entryControls = cases.some(([action, , third, fourth]) =>
-        action === "timeEntries.update" && (Array.isArray(fourth) ? third : fourth).kiosk === false);
+    const entryControls = single.some(([action, , entity]) => action === "timeEntries.update" && entity.kiosk === false);
     for (const receipt of verifiedPosts.values()) if (receipt) manualPosts.push(receipt);
     const ownerDeletes = [...verifiedDeletes.values()].filter(Boolean);
     const fieldControls = [...verifiedFields.values()].filter(Boolean);

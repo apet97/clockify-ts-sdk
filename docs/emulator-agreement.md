@@ -7,48 +7,56 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
 | Historical role matrix | 1,211 | 1,125/1,211 (92.90%) | 1,125/1,125 (100.00%) | 1,125/1,125 (100.00%) | 365/365 (100.00%) |
-| Training pool | 100,065 | 90,754/100,065 (90.70%) | 90,747/90,754 (99.99%) | 90,404/90,404 (100.00%) | 18,539/18,539 (100.00%) |
-| Interrupted training runs | 27,931 | 24,766/27,931 (88.67%) | 24,748/24,766 (99.93%) | 24,773/24,773 (100.00%) | 5,551/5,551 (100.00%) |
-| Held-out recordings | 51,390 | 39,641/51,390 (77.14%) | 39,624/39,641 (99.96%) | 39,273/39,273 (100.00%) | 5,823/5,823 (100.00%) |
+| Training pool | 115,143 | 104,386/115,143 (90.66%) | 104,378/104,386 (99.99%) | 104,063/104,063 (100.00%) | 20,587/20,587 (100.00%) |
+| Interrupted training runs | 28,064 | 25,563/28,064 (91.09%) | 25,545/25,563 (99.93%) | 25,505/25,505 (100.00%) | 5,691/5,691 (100.00%) |
+| Held-out recordings | 61,764 | 51,221/61,764 (82.93%) | 51,201/51,221 (99.96%) | 50,453/50,453 (100.00%) | 6,672/6,672 (100.00%) |
 | Timing experiments | 783 | 780/783 (99.62%) | 778/780 (99.74%) | 778/778 (100.00%) | — |
-| Other recordings | 545 | 509/545 (93.39%) | 509/509 (100.00%) | 509/509 (100.00%) | — |
-| **All rows** | 181,925 | 157,575/181,925 (86.62%) | 157,531/157,575 (99.97%) | 156,862/156,862 (100.00%) | 30,278/30,278 (100.00%) |
+| Other recordings | 1,894 | 989/1,894 (52.22%) | 989/989 (100.00%) | 1,193/1,193 (100.00%) | — |
+| **All rows** | 208,859 | 184,064/208,859 (88.13%) | 184,016/184,064 (99.97%) | 183,117/183,117 (100.00%) | 33,315/33,315 (100.00%) |
 
-Across all rows, the model matched HTTP on **157,531/181,925 (86.59%)**. Support was comparable on 156,862/181,925 (86.22%).
+Across all rows, the model matched HTTP on **184,016/208,859 (88.11%)**. Support was comparable on 183,117/208,859 (87.67%).
 
-Of 181,891 recorded HTTP replies, 24,316 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
+Of 208,825 recorded HTTP replies, 24,761 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
 
 The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.
 
 | Missing evidence or response | Rows | Example |
 |---|---:|---|
-| Request or target outside the model | 9,144 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
-| No matching role, settings and target | 6,833 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
-| Owner deletion without a current owner read or edit of the entry | 6,675 | [Row 15](../spec/evidence/cassettes/elevation/capabilities-baseline-20261213022250935.json) |
-| No earlier workspace read | 801 | [Row 0](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
-| No established HTTP status | 784 | [Row 179](../spec/evidence/role-access-matrix.json) |
+| Request or target outside the model | 11,185 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
+| Owner deletion without a current owner read or edit of the entry | 6,989 | [Row 15](../spec/evidence/cassettes/elevation/capabilities-baseline-20261213022250935.json) |
+| No matching role, settings and target | 4,890 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
+| No earlier workspace read | 901 | [Row 0](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
+| No established HTTP status | 689 | [Row 179](../spec/evidence/role-access-matrix.json) |
 | Historical case without a measured outcome | 58 | [Row 18](../spec/evidence/role-access-matrix.json) |
 | Missing prerequisite | 27 | [Row 107](../spec/evidence/role-access-matrix.json) |
+| Unmeasured weekly report request | 20 | [Row 106](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216010821390.json) |
+| Missing or contradictory request facts | 17 | [Row 8](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216011029460.json) |
 | Weekly report without a verified caller | 12 | [Row 26](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json) |
-| Unmeasured weekly report request | 8 | [Row 87](../spec/evidence/cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json) |
 | No HTTP reply | 7 | [Row 28](../spec/evidence/cassettes/elevation/capabilities-hook-rotate-20261213063519676.json) |
-| Missing or contradictory request facts | 1 | [Row 8](../spec/evidence/cassettes/elevation/capabilities-sweep-timer-only-20261214062743891.json) |
 
-Disagreements affected 44 HTTP predictions, 0 support outcomes, 0 numeric codes, 42 in-memory fetches and 645 response projections. A row can differ in more than one comparison.
+Disagreements affected 48 HTTP predictions, 0 support outcomes, 0 numeric codes, 46 in-memory fetches and 660 response projections. A row can differ in more than one comparison.
+
+Of the 48 HTTP differences, 15 had a proven retry: the same caller sent the identical request again in the same recording, received a 2xx reply, and no other write reached the object in between. These rows still count as differences above.
+
+| HTTP difference | Rows | Example |
+|---|---:|---|
+| 400/501 or 404 on an object created earlier in the run | 14 | [Row 4](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
+| Server error, or 404 from a collection | 1 | [Row 90](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
+| No proven retry | 33 | [Row 748](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072344371.json) |
 
 Each line groups requests that differed in the same way. The example links to the recording and gives its zero-based row number.
 
 | Action | Rows | Live HTTP | Model HTTP | Fetch HTTP | Differences | Example |
 |---|---:|---:|---:|---:|---|---|
+| `projects.update` | 36 | 200 | — | — | `duration` | [Row 20](../spec/evidence/cassettes/elevation/capabilities-spot-check-sweep-checks-20261216082405326.json) |
+| `projects.get` | 559 | 200 | — | — | `duration` | [Row 83](../spec/evidence/cassettes/elevation/capabilities-sweep-combined-managed-manager-edit-20261216045216439.json) |
 | `tags.delete` | 2 | 404 | 200 | 200 | http, transport | [Row 748](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072344371.json) |
 | `expenses.get` | 1 | 400 | 200 | 200 | http, transport | [Row 1236](../spec/evidence/cassettes/elevation/capabilities-sweep-compact-duration-20261214072858001.json) |
-| `projects.update` | 27 | 200 | — | — | `duration` | [Row 20](../spec/evidence/cassettes/elevation/capabilities-sweep-decimal-duration-domains-20261214075912712.json) |
 | `templateDeprecated.getTemplate` | 1 | 500 | 200 | — | http | [Row 1642](../spec/evidence/cassettes/elevation/capabilities-sweep-full-task-billability-20261214012438751.json) |
 | `timeEntries.updateForUser` | 1 | 404 | 200 | — | http | [Row 701](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-core-20261214091329148.json) |
-| `scheduling.list` | 1 | 200 | — | — | `length` | [Row 640](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-domains-20261214091821609.json) |
-| `projects.get` | 7 | 400 | 200 | 200 | http, transport | [Row 4](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
+| `scheduling.list` | 2 | 200 | — | — | `length` | [Row 640](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-domains-20261214091821609.json) |
+| `projects.get` | 8 | 400 | 200 | 200 | http, transport | [Row 4](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
 | `webhooks.list` | 2 | 404 | 200 | 200 | http, transport | [Row 90](../spec/evidence/cassettes/elevation/capabilities-sweep-kiosk-on-hooks-20261214094156693.json) |
-| `projects.get` | 556 | 200 | — | — | `duration` | [Row 741](../spec/evidence/cassettes/elevation/capabilities-sweep-member-project-info-off-20261214041339747.json) |
 | `clients.delete` | 1 | 400 | 200 | 200 | http, transport | [Row 1321](../spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214025524981.json) |
 | `expenses.get` | 1 | 404 | 200 | 200 | http, transport | [Row 1246](../spec/evidence/cassettes/elevation/capabilities-sweep-member-rates-on-20261214044552030.json) |
 | `timeEntries.create` | 1 | 400 | 201 | 201 | http, transport | [Row 271](../spec/evidence/cassettes/elevation/capabilities-sweep-member-reports-off-20261214034751591.json) |
@@ -57,19 +65,22 @@ Each line groups requests that differed in the same way. The example links to th
 | `tasks.create` | 1 | 400 | 201 | 201 | http, transport | [Row 4](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-entries-20261214003500496.json) |
 | `projects.update` | 1 | 400 | 200 | 200 | http, transport | [Row 5](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-entries-20261214003500496.json) |
 | `timeEntries.create` | 24 | 201 | — | — | `customFieldValues` | [Row 125](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json) |
-| `timeEntries.createForUser` | 1 | 201 | — | — | `customFieldValues` | [Row 370](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json) |
+| `timeEntries.createForUser` | 2 | 201 | — | — | `customFieldValues` | [Row 370](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json) |
 | `timeEntries.delete` | 3 | 400 | 204 | 204 | http, transport | [Row 371](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json) |
 | `customFields.listForWorkspace` | 2 | 200 | — | — | `length` | [Row 375](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005442032.json) |
 | `timeEntries.get` | 6 | 400 | 200 | 200 | http, transport | [Row 11](../spec/evidence/cassettes/elevation/capabilities-sweep-round-six-minutes-domains-20261214082109225.json) |
 | `tags.get` | 1 | 500 | 200 | 200 | http, transport | [Row 263](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214082906271.json) |
 | `projects.updateMemberships` | 1 | 500 | 200 | 200 | http, transport | [Row 869](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084419020.json) |
-| `projects.get` | 2 | 404 | 200 | 200 | http, transport | [Row 901](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084858367.json) |
+| `projects.get` | 3 | 404 | 200 | 200 | http, transport | [Row 901](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084858367.json) |
 | `expenseCategories.archive` | 1 | 200 | — | — | `name` | [Row 1190](../spec/evidence/cassettes/elevation/capabilities-sweep-wide-members-dashboard-20261214065611929.json) |
+| `projects.setMembers` | 1 | 200 | — | — | `memberships` | [Row 469](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-admin-heldout-e-20261216001645965.json) |
 | `tasks.update` | 28 | 200 | — | — | `billable` | [Row 132](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entities-20261214101933105.json) |
 | `tasks.get` | 2 | 200 | — | — | `duration` | [Row 494](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102219905.json) |
 | `timeEntries.get` | 1 | 404 | 200 | 200 | http, transport | [Row 17](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214102927930.json) |
 | `tasks.get` | 2 | 400 | 200 | 200 | http, transport | [Row 297](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-entries-20261214103200666.json) |
 | `tags.update` | 1 | 400 | 200 | 200 | http, transport | [Row 472](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-entities-20261214114554526.json) |
+| `timeOffPolicies.get` | 1 | 404 | 200 | 200 | http, transport | [Row 165](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130050577.json) |
+| `timeEntries.update` | 1 | 400 | 200 | 200 | http, transport | [Row 444](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214133204774.json) |
 | `tasks.update` | 1 | 200 | — | — | `duration` | [Row 589](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-entries-20261214134131614.json) |
 | `clients.update` | 2 | 400 | 200 | 200 | http, transport | [Row 515](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entities-20261214154159073.json) |
 | `timeEntries.duplicate` | 1 | 201 | — | — | `description`, `tagIds` | [Row 483](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-entries-20261214155411108.json) |
@@ -78,37 +89,37 @@ Each line groups requests that differed in the same way. The example links to th
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 77,313/100,065 (77.26%) | 77,307/77,313 (99.99%) | 33,761/33,773 (99.96%) |
-| Interrupted training runs | 21,760/27,931 (77.91%) | 21,743/21,760 (99.92%) | 9,526/9,539 (99.86%) |
-| Held-out recordings | 34,566/51,390 (67.26%) | 34,549/34,566 (99.95%) | 11,276/11,896 (94.79%) |
+| Training pool | 87,751/115,143 (76.21%) | 87,744/87,751 (99.99%) | 36,798/36,817 (99.95%) |
+| Interrupted training runs | 22,386/28,064 (79.77%) | 22,369/22,386 (99.92%) | 9,828/9,841 (99.87%) |
+| Held-out recordings | 43,626/61,764 (70.63%) | 43,606/43,626 (99.95%) | 15,845/16,470 (96.21%) |
 | Timing experiments | 710/783 (90.68%) | 708/710 (99.72%) | 274/274 (100.00%) |
-| Other recordings | 383/545 (70.28%) | 383/383 (100.00%) | 80/80 (100.00%) |
-| **All rows** | 134,732/181,925 (74.06%) | 134,690/134,732 (99.97%) | 54,917/55,562 (98.84%) |
+| Other recordings | 810/1,894 (42.77%) | 810/810 (100.00%) | 251/254 (98.82%) |
+| **All rows** | 155,283/208,859 (74.35%) | 155,237/155,283 (99.97%) | 62,996/63,656 (98.96%) |
 
 The response comparisons above include these one-minute report checks.
 
 | Report response fields | Summary | Detailed | Weekly |
 |---|---:|---:|---:|
-| Training pool | 1,145/1,145 (100.00%) | 1,145/1,145 (100.00%) | 1,145/1,145 (100.00%) |
+| Training pool | 1,193/1,193 (100.00%) | 1,193/1,193 (100.00%) | 1,193/1,193 (100.00%) |
 | Interrupted training runs | 560/560 (100.00%) | 560/560 (100.00%) | 560/560 (100.00%) |
-| Held-out recordings | 188/188 (100.00%) | 188/188 (100.00%) | 188/188 (100.00%) |
+| Held-out recordings | 320/320 (100.00%) | 320/320 (100.00%) | 320/320 (100.00%) |
 
 | Validation profile | Files | Rows | HTTP coverage | Exact HTTP | Support or restriction |
 |---|---:|---:|---:|---:|---:|
-| holdout-a | 31 | 9825 | 8,399/9,825 (85.49%) | 8,392/8,399 (99.92%) | 8,229/8,229 (100.00%) |
-| holdout-b | 29 | 9212 | 7,558/9,212 (82.05%) | 7,556/7,558 (99.97%) | 7,374/7,374 (100.00%) |
-| holdout-c | 31 | 9698 | 6,948/9,698 (71.64%) | 6,944/6,948 (99.94%) | 6,986/6,986 (100.00%) |
-| holdout-d | 36 | 10585 | 7,586/10,585 (71.67%) | 7,582/7,586 (99.95%) | 7,612/7,612 (100.00%) |
-| holdout-e | 24 | 8609 | 7,038/8,609 (81.75%) | 7,038/7,038 (100.00%) | 6,964/6,964 (100.00%) |
+| holdout-a | 32 | 10057 | 8,623/10,057 (85.74%) | 8,616/8,623 (99.92%) | 8,425/8,425 (100.00%) |
+| holdout-b | 30 | 9443 | 7,979/9,443 (84.50%) | 7,977/7,979 (99.97%) | 7,758/7,758 (100.00%) |
+| holdout-c | 32 | 10001 | 8,417/10,001 (84.16%) | 8,411/8,417 (99.93%) | 8,351/8,351 (100.00%) |
+| holdout-d | 37 | 10889 | 9,252/10,889 (84.97%) | 9,248/9,252 (99.96%) | 9,099/9,099 (100.00%) |
+| holdout-e | 25 | 8842 | 7,490/8,842 (84.71%) | 7,490/7,490 (100.00%) | 7,335/7,335 (100.00%) |
 
 <details>
-<summary>Agreement by SDK operation (169 recorded)</summary>
+<summary>Agreement by SDK operation (170 recorded)</summary>
 
 Coverage counts predictions against every recorded attempt for that operation. Agreement counts matches among comparable results. A dash means there was no comparison.
 
 | Operation | Rows | HTTP coverage | Exact HTTP | Support or restriction | Fetch coverage | Exact fetch HTTP | Response fields |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `approvals.list` | 960 | 960/960 (100.00%) | 960/960 (100.00%) | 960/960 (100.00%) | 434/960 (45.21%) | 434/434 (100.00%) | — |
+| `approvals.list` | 1,183 | 1,182/1,183 (99.92%) | 1,182/1,182 (100.00%) | 1,183/1,183 (100.00%) | 440/1,183 (37.19%) | 440/440 (100.00%) | — |
 | `approvals.resubmit` | 12 | 8/12 (66.67%) | 8/8 (100.00%) | 8/8 (100.00%) | 0/12 (0.00%) | — | — |
 | `approvals.resubmitForUser` | 8 | 4/8 (50.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/8 (0.00%) | — | — |
 | `approvals.submit` | 7 | 7/7 (100.00%) | 7/7 (100.00%) | 7/7 (100.00%) | 0/7 (0.00%) | — | — |
@@ -117,166 +128,167 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `approvals.submitWithType` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
 | `approvals.updateStatus` | 26 | 24/26 (92.31%) | 24/24 (100.00%) | 24/24 (100.00%) | 0/26 (0.00%) | — | — |
 | `auditLogReport.search` | 25 | 0/25 (0.00%) | — | 20/20 (100.00%) | 0/25 (0.00%) | — | — |
-| `balanceAssignment.createBalanceAssignment` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `balanceAssignment.deleteBalanceAssignment` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` | 452 | 426/452 (94.25%) | 426/426 (100.00%) | 426/426 (100.00%) | 411/452 (90.93%) | 411/411 (100.00%) | 312/312 (100.00%) |
-| `balanceAssignment.updateBalanceAssignment` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `balances.getForUser` | 528 | 528/528 (100.00%) | 528/528 (100.00%) | 528/528 (100.00%) | 134/528 (25.38%) | 134/134 (100.00%) | — |
-| `balances.listForPolicy` | 226 | 213/226 (94.25%) | 213/213 (100.00%) | 213/213 (100.00%) | 202/226 (89.38%) | 202/202 (100.00%) | 48/48 (100.00%) |
-| `balances.update` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `clients.create` | 756 | 706/756 (93.39%) | 706/706 (100.00%) | 744/744 (100.00%) | 699/756 (92.46%) | 699/699 (100.00%) | 683/683 (100.00%) |
-| `clients.delete` | 995 | 995/995 (100.00%) | 994/995 (99.90%) | 984/984 (100.00%) | 983/995 (98.79%) | 982/983 (99.90%) | — |
-| `clients.get` | 724 | 718/724 (99.17%) | 718/718 (100.00%) | 718/718 (100.00%) | 691/724 (95.44%) | 691/691 (100.00%) | — |
-| `clients.list` | 635 | 635/635 (100.00%) | 635/635 (100.00%) | 635/635 (100.00%) | 574/635 (90.39%) | 574/574 (100.00%) | — |
-| `clients.update` | 1,072 | 1,072/1,072 (100.00%) | 1,070/1,072 (99.81%) | 1,070/1,070 (100.00%) | 1,059/1,072 (98.79%) | 1,057/1,059 (99.81%) | 808/808 (100.00%) |
-| `customFields.createForWorkspace` | 1,119 | 969/1,119 (86.60%) | 969/969 (100.00%) | 972/972 (100.00%) | 969/1,119 (86.60%) | 969/969 (100.00%) | 823/823 (100.00%) |
-| `customFields.deleteForWorkspace` | 1,119 | 960/1,119 (85.79%) | 960/960 (100.00%) | 963/963 (100.00%) | 956/1,119 (85.43%) | 956/956 (100.00%) | — |
-| `customFields.listForProject` | 2,467 | 1,651/2,467 (66.92%) | 1,651/1,651 (100.00%) | 1,647/1,647 (100.00%) | 1,508/2,467 (61.13%) | 1,508/1,508 (100.00%) | 948/949 (99.89%) |
-| `customFields.listForWorkspace` | 6,172 | 5,115/6,172 (82.87%) | 5,115/5,115 (100.00%) | 5,115/5,115 (100.00%) | 4,938/6,172 (80.01%) | 4,938/4,938 (100.00%) | 3,882/3,884 (99.95%) |
-| `customFields.removeFromProject` | 653 | 577/653 (88.36%) | 577/577 (100.00%) | 525/525 (100.00%) | 417/653 (63.86%) | 417/417 (100.00%) | 52/52 (100.00%) |
-| `customFields.updateForProject` | 971 | 892/971 (91.86%) | 892/892 (100.00%) | 891/891 (100.00%) | 788/971 (81.15%) | 788/788 (100.00%) | 584/584 (100.00%) |
-| `customFields.updateForWorkspace` | 309 | 205/309 (66.34%) | 205/205 (100.00%) | 208/208 (100.00%) | 205/309 (66.34%) | 205/205 (100.00%) | 59/59 (100.00%) |
-| `entityChangesExperimental.listCreated` | 869 | 869/869 (100.00%) | 869/869 (100.00%) | 869/869 (100.00%) | 543/869 (62.49%) | 543/543 (100.00%) | — |
-| `entityChangesExperimental.listDeleted` | 870 | 870/870 (100.00%) | 870/870 (100.00%) | 869/869 (100.00%) | 543/870 (62.41%) | 543/543 (100.00%) | — |
-| `entityChangesExperimental.listUpdated` | 873 | 873/873 (100.00%) | 873/873 (100.00%) | 873/873 (100.00%) | 543/873 (62.20%) | 543/543 (100.00%) | — |
-| `expenseCategories.archive` | 554 | 517/554 (93.32%) | 517/517 (100.00%) | 517/517 (100.00%) | 507/554 (91.52%) | 507/507 (100.00%) | 333/334 (99.70%) |
-| `expenseCategories.create` | 554 | 517/554 (93.32%) | 517/517 (100.00%) | 517/517 (100.00%) | 513/554 (92.60%) | 513/513 (100.00%) | 340/340 (100.00%) |
-| `expenseCategories.delete` | 556 | 519/556 (93.35%) | 517/519 (99.61%) | 517/517 (100.00%) | 504/556 (90.65%) | 502/504 (99.60%) | — |
-| `expenseCategories.list` | 341 | 341/341 (100.00%) | 341/341 (100.00%) | 341/341 (100.00%) | 312/341 (91.50%) | 312/312 (100.00%) | 20/20 (100.00%) |
-| `expenseCategories.update` | 239 | 228/239 (95.40%) | 228/228 (100.00%) | 228/228 (100.00%) | 224/239 (93.72%) | 224/224 (100.00%) | 51/51 (100.00%) |
-| `expenseReport.generateDetailedReportV1` | 256 | 256/256 (100.00%) | 256/256 (100.00%) | 256/256 (100.00%) | 0/256 (0.00%) | — | — |
-| `expenses.create` | 952 | 822/952 (86.34%) | 822/822 (100.00%) | 822/822 (100.00%) | 0/952 (0.00%) | — | — |
-| `expenses.delete` | 774 | 650/774 (83.98%) | 650/650 (100.00%) | 650/650 (100.00%) | 634/774 (81.91%) | 634/634 (100.00%) | — |
-| `expenses.downloadReceipt` | 224 | 215/224 (95.98%) | 215/215 (100.00%) | 211/211 (100.00%) | 113/224 (50.45%) | 113/113 (100.00%) | — |
-| `expenses.get` | 909 | 750/909 (82.51%) | 748/750 (99.73%) | 748/748 (100.00%) | 738/909 (81.19%) | 736/738 (99.73%) | 710/710 (100.00%) |
-| `expenses.list` | 595 | 564/595 (94.79%) | 564/564 (100.00%) | 564/564 (100.00%) | 12/595 (2.02%) | 12/12 (100.00%) | — |
-| `expenses.update` | 497 | 463/497 (93.16%) | 463/463 (100.00%) | 463/463 (100.00%) | 0/497 (0.00%) | — | — |
-| `holidays.create` | 596 | 508/596 (85.23%) | 508/508 (100.00%) | 520/520 (100.00%) | 508/596 (85.23%) | 508/508 (100.00%) | 193/193 (100.00%) |
-| `holidays.delete` | 372 | 344/372 (92.47%) | 344/344 (100.00%) | 350/350 (100.00%) | 344/372 (92.47%) | 344/344 (100.00%) | 192/192 (100.00%) |
-| `holidays.list` | 2,050 | 2,050/2,050 (100.00%) | 2,050/2,050 (100.00%) | 2,049/2,049 (100.00%) | 2,039/2,050 (99.46%) | 2,039/2,039 (100.00%) | — |
-| `holidays.listInPeriod` | 570 | 570/570 (100.00%) | 570/570 (100.00%) | 570/570 (100.00%) | 0/570 (0.00%) | — | — |
-| `holidays.update` | 212 | 200/212 (94.34%) | 200/200 (100.00%) | 206/206 (100.00%) | 200/212 (94.34%) | 200/200 (100.00%) | 48/48 (100.00%) |
-| `invoiceItems.create` | 399 | 218/399 (54.64%) | 218/218 (100.00%) | 224/224 (100.00%) | 0/399 (0.00%) | — | — |
-| `invoiceItems.delete` | 394 | 214/394 (54.31%) | 214/214 (100.00%) | 220/220 (100.00%) | 0/394 (0.00%) | — | — |
-| `invoiceItems.import` | 215 | 206/215 (95.81%) | 206/206 (100.00%) | 210/210 (100.00%) | 0/215 (0.00%) | — | — |
-| `invoicePayments.create` | 1 | 1/1 (100.00%) | 1/1 (100.00%) | 1/1 (100.00%) | 0/1 (0.00%) | — | — |
-| `invoicePayments.delete` | 1 | 1/1 (100.00%) | 1/1 (100.00%) | 1/1 (100.00%) | 0/1 (0.00%) | — | — |
-| `invoicePayments.list` | 946 | 581/946 (61.42%) | 581/581 (100.00%) | 587/587 (100.00%) | 367/946 (38.79%) | 367/367 (100.00%) | 359/359 (100.00%) |
-| `invoiceSettings.get` | 256 | 256/256 (100.00%) | 256/256 (100.00%) | 256/256 (100.00%) | 194/256 (75.78%) | 194/194 (100.00%) | — |
-| `invoices.create` | 641 | 219/641 (34.17%) | 219/219 (100.00%) | 225/225 (100.00%) | 0/641 (0.00%) | — | — |
-| `invoices.delete` | 691 | 445/691 (64.40%) | 445/445 (100.00%) | 451/451 (100.00%) | 235/691 (34.01%) | 235/235 (100.00%) | — |
-| `invoices.duplicate` | 226 | 215/226 (95.13%) | 215/215 (100.00%) | 221/221 (100.00%) | 0/226 (0.00%) | — | — |
-| `invoices.export` | 225 | 214/225 (95.11%) | 214/214 (100.00%) | 220/220 (100.00%) | 0/225 (0.00%) | — | — |
-| `invoices.filter` | 530 | 516/530 (97.36%) | 516/516 (100.00%) | 516/516 (100.00%) | 445/530 (83.96%) | 445/445 (100.00%) | 253/253 (100.00%) |
-| `invoices.get` | 2,041 | 583/2,041 (28.56%) | 583/583 (100.00%) | 589/589 (100.00%) | 367/2,041 (17.98%) | 367/367 (100.00%) | 359/359 (100.00%) |
-| `invoices.list` | 272 | 260/272 (95.59%) | 260/260 (100.00%) | 260/260 (100.00%) | 194/272 (71.32%) | 194/194 (100.00%) | — |
-| `invoices.update` | 226 | 215/226 (95.13%) | 215/215 (100.00%) | 221/221 (100.00%) | 0/226 (0.00%) | — | — |
-| `invoices.updateStatus` | 217 | 207/217 (95.39%) | 207/207 (100.00%) | 211/211 (100.00%) | 202/217 (93.09%) | 202/202 (100.00%) | — |
-| `memberProfiles.get` | 2,369 | 2,369/2,369 (100.00%) | 2,369/2,369 (100.00%) | 2,369/2,369 (100.00%) | 2,356/2,369 (99.45%) | 2,356/2,356 (100.00%) | 1,733/1,733 (100.00%) |
-| `memberProfiles.update` | 440 | 420/440 (95.45%) | 420/420 (100.00%) | 420/420 (100.00%) | 412/440 (93.64%) | 412/412 (100.00%) | 100/100 (100.00%) |
-| `projects.create` | 3,101 | 2,705/3,101 (87.23%) | 2,705/2,705 (100.00%) | 2,919/2,919 (100.00%) | 2,695/3,101 (86.91%) | 2,695/2,695 (100.00%) | 2,680/2,680 (100.00%) |
-| `projects.createFromTemplate` | 251 | 240/251 (95.62%) | 240/240 (100.00%) | 240/240 (100.00%) | 0/251 (0.00%) | — | — |
-| `projects.delete` | 3,616 | 3,488/3,616 (96.46%) | 3,484/3,488 (99.89%) | 3,464/3,464 (100.00%) | 2,549/3,616 (70.49%) | 2,545/2,549 (99.84%) | — |
-| `projects.get` | 8,409 | 8,366/8,409 (99.49%) | 8,357/8,366 (99.89%) | 8,357/8,357 (100.00%) | 8,140/8,409 (96.80%) | 8,131/8,140 (99.89%) | 7,227/7,783 (92.86%) |
-| `projects.list` | 1,797 | 1,797/1,797 (100.00%) | 1,797/1,797 (100.00%) | 1,797/1,797 (100.00%) | 1,464/1,797 (81.47%) | 1,464/1,464 (100.00%) | — |
-| `projects.setMembers` | 261 | 261/261 (100.00%) | 261/261 (100.00%) | 260/260 (100.00%) | 188/261 (72.03%) | 188/188 (100.00%) | 65/65 (100.00%) |
-| `projects.update` | 3,717 | 3,650/3,717 (98.20%) | 3,649/3,650 (99.97%) | 3,649/3,649 (100.00%) | 3,446/3,717 (92.71%) | 3,445/3,446 (99.97%) | 3,233/3,260 (99.17%) |
-| `projects.updateEstimate` | 383 | 383/383 (100.00%) | 383/383 (100.00%) | 383/383 (100.00%) | 179/383 (46.74%) | 179/179 (100.00%) | — |
-| `projects.updateMemberships` | 250 | 250/250 (100.00%) | 249/250 (99.60%) | 249/249 (100.00%) | 186/250 (74.40%) | 185/186 (99.46%) | 63/63 (100.00%) |
-| `projects.updateTemplate` | 568 | 539/568 (94.89%) | 539/539 (100.00%) | 539/539 (100.00%) | 463/568 (81.51%) | 463/463 (100.00%) | 457/457 (100.00%) |
-| `projects.updateUserCostRate` | 274 | 274/274 (100.00%) | 274/274 (100.00%) | 274/274 (100.00%) | 135/274 (49.27%) | 135/135 (100.00%) | — |
-| `projects.updateUserHourlyRate` | 274 | 274/274 (100.00%) | 274/274 (100.00%) | 274/274 (100.00%) | 134/274 (48.91%) | 134/134 (100.00%) | — |
-| `reports.attendance` | 296 | 296/296 (100.00%) | 296/296 (100.00%) | 296/296 (100.00%) | 3/296 (1.01%) | 3/3 (100.00%) | — |
-| `reports.detailed` | 5,066 | 4,826/5,066 (95.26%) | 4,826/4,826 (100.00%) | 4,762/4,762 (100.00%) | 4,511/5,066 (89.04%) | 4,511/4,511 (100.00%) | 1,893/1,893 (100.00%) |
-| `reports.summary` | 4,910 | 4,830/4,910 (98.37%) | 4,830/4,830 (100.00%) | 4,766/4,766 (100.00%) | 4,511/4,910 (91.87%) | 4,511/4,511 (100.00%) | 1,893/1,893 (100.00%) |
-| `reports.weekly` | 4,885 | 4,792/4,885 (98.10%) | 4,792/4,792 (100.00%) | 4,740/4,740 (100.00%) | 4,511/4,885 (92.34%) | 4,511/4,511 (100.00%) | 1,893/1,893 (100.00%) |
-| `scheduling.changeRecurringPeriod` | 192 | 185/192 (96.35%) | 185/185 (100.00%) | 185/185 (100.00%) | 0/192 (0.00%) | — | — |
-| `scheduling.copy` | 192 | 185/192 (96.35%) | 185/185 (100.00%) | 185/185 (100.00%) | 0/192 (0.00%) | — | — |
-| `scheduling.createRecurring` | 363 | 186/363 (51.24%) | 186/186 (100.00%) | 185/185 (100.00%) | 0/363 (0.00%) | — | — |
-| `scheduling.deleteRecurring` | 409 | 183/409 (44.74%) | 183/183 (100.00%) | 183/183 (100.00%) | 0/409 (0.00%) | — | — |
-| `scheduling.getUserCapacity` | 573 | 573/573 (100.00%) | 573/573 (100.00%) | 573/573 (100.00%) | 163/573 (28.45%) | 163/163 (100.00%) | — |
-| `scheduling.getUsersCapacityFiltered` | 268 | 268/268 (100.00%) | 268/268 (100.00%) | 268/268 (100.00%) | 8/268 (2.99%) | 8/8 (100.00%) | — |
-| `scheduling.list` | 2,246 | 2,246/2,246 (100.00%) | 2,246/2,246 (100.00%) | 2,246/2,246 (100.00%) | 2,038/2,246 (90.74%) | 2,038/2,038 (100.00%) | 1,900/1,901 (99.95%) |
-| `scheduling.listOnProject` | 791 | 763/791 (96.46%) | 763/763 (100.00%) | 763/763 (100.00%) | 384/791 (48.55%) | 384/384 (100.00%) | — |
-| `scheduling.listPerProject` | 268 | 268/268 (100.00%) | 268/268 (100.00%) | 268/268 (100.00%) | 136/268 (50.75%) | 136/136 (100.00%) | — |
-| `scheduling.publish` | 188 | 181/188 (96.28%) | 181/181 (100.00%) | 181/181 (100.00%) | 0/188 (0.00%) | — | — |
-| `scheduling.updateRecurring` | 192 | 183/192 (95.31%) | 183/183 (100.00%) | 183/183 (100.00%) | 0/192 (0.00%) | — | — |
-| `schedulingDeprecated.getProjectTotals` | 268 | 268/268 (100.00%) | 268/268 (100.00%) | 268/268 (100.00%) | 136/268 (50.75%) | 136/136 (100.00%) | — |
-| `sharedReports.create` | 371 | 348/371 (93.80%) | 348/348 (100.00%) | 347/347 (100.00%) | 344/371 (92.72%) | 344/344 (100.00%) | 197/197 (100.00%) |
-| `sharedReports.delete` | 371 | 344/371 (92.72%) | 344/344 (100.00%) | 344/344 (100.00%) | 343/371 (92.45%) | 343/343 (100.00%) | — |
-| `sharedReports.list` | 1,589 | 1,589/1,589 (100.00%) | 1,589/1,589 (100.00%) | 1,587/1,587 (100.00%) | 1,578/1,589 (99.31%) | 1,578/1,578 (100.00%) | — |
-| `sharedReports.update` | 216 | 206/216 (95.37%) | 206/206 (100.00%) | 206/206 (100.00%) | 202/216 (93.52%) | 202/202 (100.00%) | 55/55 (100.00%) |
+| `balanceAssignment.createBalanceAssignment` | 19 | 8/19 (42.11%) | 8/8 (100.00%) | 11/11 (100.00%) | 0/19 (0.00%) | — | — |
+| `balanceAssignment.deleteBalanceAssignment` | 17 | 8/17 (47.06%) | 8/8 (100.00%) | 14/14 (100.00%) | 0/17 (0.00%) | — | — |
+| `balanceAssignment.getBalanceAssignmentsForUserAndPolicy` | 543 | 520/543 (95.76%) | 520/520 (100.00%) | 522/522 (100.00%) | 505/543 (93.00%) | 505/505 (100.00%) | 391/391 (100.00%) |
+| `balanceAssignment.updateBalanceAssignment` | 11 | 8/11 (72.73%) | 8/8 (100.00%) | 11/11 (100.00%) | 0/11 (0.00%) | — | — |
+| `balances.getForUser` | 598 | 596/598 (99.67%) | 596/596 (100.00%) | 598/598 (100.00%) | 142/598 (23.75%) | 142/142 (100.00%) | — |
+| `balances.listForPolicy` | 269 | 260/269 (96.65%) | 260/260 (100.00%) | 260/260 (100.00%) | 249/269 (92.57%) | 249/249 (100.00%) | 74/74 (100.00%) |
+| `balances.update` | 9 | 8/9 (88.89%) | 8/8 (100.00%) | 8/8 (100.00%) | 0/9 (0.00%) | — | — |
+| `clients.create` | 831 | 772/831 (92.90%) | 772/772 (100.00%) | 816/816 (100.00%) | 765/831 (92.06%) | 765/765 (100.00%) | 749/749 (100.00%) |
+| `clients.delete` | 1,075 | 1,072/1,075 (99.72%) | 1,071/1,072 (99.91%) | 1,061/1,061 (100.00%) | 1,060/1,075 (98.60%) | 1,059/1,060 (99.91%) | — |
+| `clients.get` | 806 | 800/806 (99.26%) | 800/800 (100.00%) | 800/800 (100.00%) | 773/806 (95.91%) | 773/773 (100.00%) | — |
+| `clients.list` | 935 | 919/935 (98.29%) | 919/919 (100.00%) | 919/919 (100.00%) | 842/935 (90.05%) | 842/842 (100.00%) | — |
+| `clients.update` | 1,171 | 1,166/1,171 (99.57%) | 1,164/1,166 (99.83%) | 1,166/1,166 (100.00%) | 1,153/1,171 (98.46%) | 1,151/1,153 (99.83%) | 897/897 (100.00%) |
+| `customFields.createForWorkspace` | 1,303 | 1,180/1,303 (90.56%) | 1,180/1,180 (100.00%) | 1,179/1,179 (100.00%) | 1,180/1,303 (90.56%) | 1,180/1,180 (100.00%) | 1,016/1,016 (100.00%) |
+| `customFields.deleteForWorkspace` | 1,303 | 1,151/1,303 (88.33%) | 1,151/1,151 (100.00%) | 1,150/1,150 (100.00%) | 1,147/1,303 (88.03%) | 1,147/1,147 (100.00%) | — |
+| `customFields.listForProject` | 2,746 | 1,930/2,746 (70.28%) | 1,930/1,930 (100.00%) | 1,926/1,926 (100.00%) | 1,776/2,746 (64.68%) | 1,776/1,776 (100.00%) | 1,098/1,099 (99.91%) |
+| `customFields.listForWorkspace` | 6,784 | 6,775/6,784 (99.87%) | 6,775/6,775 (100.00%) | 6,775/6,775 (100.00%) | 6,566/6,784 (96.79%) | 6,566/6,566 (100.00%) | 5,101/5,103 (99.96%) |
+| `customFields.removeFromProject` | 769 | 683/769 (88.82%) | 683/683 (100.00%) | 615/615 (100.00%) | 513/769 (66.71%) | 513/513 (100.00%) | 79/79 (100.00%) |
+| `customFields.updateForProject` | 1,123 | 1,065/1,123 (94.84%) | 1,065/1,065 (100.00%) | 1,067/1,067 (100.00%) | 958/1,123 (85.31%) | 958/958 (100.00%) | 726/726 (100.00%) |
+| `customFields.updateForWorkspace` | 349 | 244/349 (69.91%) | 244/244 (100.00%) | 244/244 (100.00%) | 244/349 (69.91%) | 244/244 (100.00%) | 80/80 (100.00%) |
+| `entityChangesExperimental.listCreated` | 895 | 891/895 (99.55%) | 891/891 (100.00%) | 895/895 (100.00%) | 548/895 (61.23%) | 548/548 (100.00%) | — |
+| `entityChangesExperimental.listDeleted` | 900 | 892/900 (99.11%) | 892/892 (100.00%) | 899/899 (100.00%) | 548/900 (60.89%) | 548/548 (100.00%) | — |
+| `entityChangesExperimental.listUpdated` | 900 | 895/900 (99.44%) | 895/895 (100.00%) | 900/900 (100.00%) | 548/900 (60.89%) | 548/548 (100.00%) | — |
+| `expenseCategories.archive` | 637 | 633/637 (99.37%) | 633/633 (100.00%) | 633/633 (100.00%) | 623/637 (97.80%) | 623/623 (100.00%) | 429/430 (99.77%) |
+| `expenseCategories.create` | 637 | 633/637 (99.37%) | 633/633 (100.00%) | 633/633 (100.00%) | 629/637 (98.74%) | 629/629 (100.00%) | 436/436 (100.00%) |
+| `expenseCategories.delete` | 643 | 635/643 (98.76%) | 633/635 (99.69%) | 637/637 (100.00%) | 620/643 (96.42%) | 618/620 (99.68%) | — |
+| `expenseCategories.list` | 406 | 406/406 (100.00%) | 406/406 (100.00%) | 406/406 (100.00%) | 361/406 (88.92%) | 361/361 (100.00%) | 20/20 (100.00%) |
+| `expenseCategories.update` | 273 | 273/273 (100.00%) | 273/273 (100.00%) | 273/273 (100.00%) | 269/273 (98.53%) | 269/269 (100.00%) | 76/76 (100.00%) |
+| `expenseReport.generateDetailedReportV1` | 290 | 290/290 (100.00%) | 290/290 (100.00%) | 290/290 (100.00%) | 0/290 (0.00%) | — | — |
+| `expenses.create` | 1,083 | 1,000/1,083 (92.34%) | 1,000/1,000 (100.00%) | 1,004/1,004 (100.00%) | 0/1,083 (0.00%) | — | — |
+| `expenses.delete` | 884 | 792/884 (89.59%) | 792/792 (100.00%) | 792/792 (100.00%) | 774/884 (87.56%) | 774/774 (100.00%) | — |
+| `expenses.downloadReceipt` | 258 | 251/258 (97.29%) | 251/251 (100.00%) | 247/247 (100.00%) | 126/258 (48.84%) | 126/126 (100.00%) | — |
+| `expenses.get` | 1,085 | 983/1,085 (90.60%) | 981/983 (99.80%) | 981/981 (100.00%) | 971/1,085 (89.49%) | 969/971 (99.79%) | 943/943 (100.00%) |
+| `expenses.list` | 693 | 655/693 (94.52%) | 655/655 (100.00%) | 655/655 (100.00%) | 12/693 (1.73%) | 12/12 (100.00%) | — |
+| `expenses.update` | 575 | 565/575 (98.26%) | 565/565 (100.00%) | 567/567 (100.00%) | 0/575 (0.00%) | — | — |
+| `holidays.create` | 681 | 604/681 (88.69%) | 604/604 (100.00%) | 605/605 (100.00%) | 604/681 (88.69%) | 604/604 (100.00%) | 247/247 (100.00%) |
+| `holidays.delete` | 420 | 419/420 (99.76%) | 419/419 (100.00%) | 418/418 (100.00%) | 419/420 (99.76%) | 419/419 (100.00%) | 246/246 (100.00%) |
+| `holidays.list` | 2,338 | 2,338/2,338 (100.00%) | 2,338/2,338 (100.00%) | 2,337/2,337 (100.00%) | 2,319/2,338 (99.19%) | 2,319/2,319 (100.00%) | — |
+| `holidays.listInPeriod` | 638 | 638/638 (100.00%) | 638/638 (100.00%) | 638/638 (100.00%) | 0/638 (0.00%) | — | — |
+| `holidays.update` | 246 | 246/246 (100.00%) | 246/246 (100.00%) | 245/245 (100.00%) | 246/246 (100.00%) | 246/246 (100.00%) | 73/73 (100.00%) |
+| `invoiceItems.create` | 451 | 263/451 (58.31%) | 263/263 (100.00%) | 263/263 (100.00%) | 0/451 (0.00%) | — | — |
+| `invoiceItems.delete` | 445 | 259/445 (58.20%) | 259/259 (100.00%) | 262/262 (100.00%) | 0/445 (0.00%) | — | — |
+| `invoiceItems.import` | 249 | 249/249 (100.00%) | 249/249 (100.00%) | 248/248 (100.00%) | 0/249 (0.00%) | — | — |
+| `invoicePayments.create` | 9 | 5/9 (55.56%) | 5/5 (100.00%) | 6/6 (100.00%) | 0/9 (0.00%) | — | — |
+| `invoicePayments.delete` | 8 | 5/8 (62.50%) | 5/5 (100.00%) | 5/5 (100.00%) | 0/8 (0.00%) | — | — |
+| `invoicePayments.list` | 1,095 | 702/1,095 (64.11%) | 702/702 (100.00%) | 706/706 (100.00%) | 443/1,095 (40.46%) | 443/443 (100.00%) | 435/435 (100.00%) |
+| `invoiceSettings.get` | 295 | 292/295 (98.98%) | 292/292 (100.00%) | 295/295 (100.00%) | 208/295 (70.51%) | 208/208 (100.00%) | — |
+| `invoiceSettings.update` | 3 | 3/3 (100.00%) | 3/3 (100.00%) | 3/3 (100.00%) | 0/3 (0.00%) | — | — |
+| `invoices.create` | 727 | 264/727 (36.31%) | 264/264 (100.00%) | 264/264 (100.00%) | 0/727 (0.00%) | — | — |
+| `invoices.delete` | 798 | 540/798 (67.67%) | 540/540 (100.00%) | 541/541 (100.00%) | 285/798 (35.71%) | 285/285 (100.00%) | — |
+| `invoices.duplicate` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 0/260 (0.00%) | — | — |
+| `invoices.export` | 259 | 259/259 (100.00%) | 259/259 (100.00%) | 259/259 (100.00%) | 0/259 (0.00%) | — | — |
+| `invoices.filter` | 611 | 597/611 (97.71%) | 597/597 (100.00%) | 597/597 (100.00%) | 506/611 (82.82%) | 506/506 (100.00%) | 300/300 (100.00%) |
+| `invoices.get` | 2,362 | 704/2,362 (29.81%) | 704/704 (100.00%) | 706/706 (100.00%) | 443/2,362 (18.76%) | 443/443 (100.00%) | 435/435 (100.00%) |
+| `invoices.list` | 315 | 294/315 (93.33%) | 294/294 (100.00%) | 294/294 (100.00%) | 208/315 (66.03%) | 208/208 (100.00%) | — |
+| `invoices.update` | 260 | 260/260 (100.00%) | 260/260 (100.00%) | 260/260 (100.00%) | 0/260 (0.00%) | — | — |
+| `invoices.updateStatus` | 251 | 250/251 (99.60%) | 250/250 (100.00%) | 249/249 (100.00%) | 238/251 (94.82%) | 238/238 (100.00%) | — |
+| `memberProfiles.get` | 2,669 | 2,669/2,669 (100.00%) | 2,669/2,669 (100.00%) | 2,669/2,669 (100.00%) | 2,652/2,669 (99.36%) | 2,652/2,652 (100.00%) | 1,989/1,989 (100.00%) |
+| `memberProfiles.update` | 505 | 504/505 (99.80%) | 504/504 (100.00%) | 505/505 (100.00%) | 478/505 (94.65%) | 478/478 (100.00%) | 130/130 (100.00%) |
+| `projects.create` | 3,559 | 3,071/3,559 (86.29%) | 3,071/3,071 (100.00%) | 3,335/3,335 (100.00%) | 3,061/3,559 (86.01%) | 3,061/3,061 (100.00%) | 3,046/3,046 (100.00%) |
+| `projects.createFromTemplate` | 273 | 255/273 (93.41%) | 255/255 (100.00%) | 255/255 (100.00%) | 0/273 (0.00%) | — | — |
+| `projects.delete` | 4,103 | 3,943/4,103 (96.10%) | 3,939/3,943 (99.90%) | 3,922/3,922 (100.00%) | 2,849/4,103 (69.44%) | 2,845/2,849 (99.86%) | — |
+| `projects.get` | 9,438 | 9,364/9,438 (99.22%) | 9,353/9,364 (99.88%) | 9,355/9,355 (100.00%) | 9,140/9,438 (96.84%) | 9,129/9,140 (99.88%) | 8,200/8,759 (93.62%) |
+| `projects.list` | 2,243 | 2,227/2,243 (99.29%) | 2,227/2,227 (100.00%) | 2,227/2,227 (100.00%) | 1,875/2,243 (83.59%) | 1,875/1,875 (100.00%) | — |
+| `projects.setMembers` | 283 | 276/283 (97.53%) | 276/276 (100.00%) | 275/275 (100.00%) | 207/283 (73.14%) | 207/207 (100.00%) | 81/82 (98.78%) |
+| `projects.update` | 4,222 | 4,124/4,222 (97.68%) | 4,123/4,124 (99.98%) | 4,125/4,125 (100.00%) | 3,909/4,222 (92.59%) | 3,908/3,909 (99.97%) | 3,685/3,721 (99.03%) |
+| `projects.updateEstimate` | 407 | 400/407 (98.28%) | 400/400 (100.00%) | 400/400 (100.00%) | 181/407 (44.47%) | 181/181 (100.00%) | — |
+| `projects.updateMemberships` | 272 | 265/272 (97.43%) | 264/265 (99.62%) | 264/264 (100.00%) | 205/272 (75.37%) | 204/205 (99.51%) | 80/80 (100.00%) |
+| `projects.updateTemplate` | 612 | 574/612 (93.79%) | 574/574 (100.00%) | 574/574 (100.00%) | 502/612 (82.03%) | 502/502 (100.00%) | 496/496 (100.00%) |
+| `projects.updateUserCostRate` | 301 | 291/301 (96.68%) | 291/291 (100.00%) | 294/294 (100.00%) | 137/301 (45.51%) | 137/137 (100.00%) | — |
+| `projects.updateUserHourlyRate` | 299 | 291/299 (97.32%) | 291/291 (100.00%) | 292/292 (100.00%) | 136/299 (45.48%) | 136/136 (100.00%) | — |
+| `reports.attendance` | 318 | 318/318 (100.00%) | 318/318 (100.00%) | 318/318 (100.00%) | 3/318 (0.94%) | 3/3 (100.00%) | — |
+| `reports.detailed` | 5,425 | 5,178/5,425 (95.45%) | 5,178/5,178 (100.00%) | 5,121/5,121 (100.00%) | 4,751/5,425 (87.58%) | 4,751/4,751 (100.00%) | 2,073/2,073 (100.00%) |
+| `reports.summary` | 5,272 | 5,182/5,272 (98.29%) | 5,182/5,182 (100.00%) | 5,128/5,128 (100.00%) | 4,751/5,272 (90.12%) | 4,751/4,751 (100.00%) | 2,073/2,073 (100.00%) |
+| `reports.weekly` | 5,249 | 5,144/5,249 (98.00%) | 5,144/5,144 (100.00%) | 5,104/5,104 (100.00%) | 4,751/5,249 (90.51%) | 4,751/4,751 (100.00%) | 2,073/2,073 (100.00%) |
+| `scheduling.changeRecurringPeriod` | 229 | 223/229 (97.38%) | 223/223 (100.00%) | 222/222 (100.00%) | 0/229 (0.00%) | — | — |
+| `scheduling.copy` | 231 | 223/231 (96.54%) | 223/223 (100.00%) | 224/224 (100.00%) | 0/231 (0.00%) | — | — |
+| `scheduling.createRecurring` | 422 | 224/422 (53.08%) | 224/224 (100.00%) | 222/222 (100.00%) | 0/422 (0.00%) | — | — |
+| `scheduling.deleteRecurring` | 491 | 221/491 (45.01%) | 221/221 (100.00%) | 223/223 (100.00%) | 0/491 (0.00%) | — | — |
+| `scheduling.getUserCapacity` | 641 | 641/641 (100.00%) | 641/641 (100.00%) | 641/641 (100.00%) | 171/641 (26.68%) | 171/171 (100.00%) | — |
+| `scheduling.getUsersCapacityFiltered` | 302 | 302/302 (100.00%) | 302/302 (100.00%) | 302/302 (100.00%) | 8/302 (2.65%) | 8/8 (100.00%) | — |
+| `scheduling.list` | 2,656 | 2,653/2,656 (99.89%) | 2,653/2,653 (100.00%) | 2,655/2,655 (100.00%) | 2,412/2,656 (90.81%) | 2,412/2,412 (100.00%) | 2,265/2,267 (99.91%) |
+| `scheduling.listOnProject` | 939 | 907/939 (96.59%) | 907/907 (100.00%) | 911/911 (100.00%) | 432/939 (46.01%) | 432/432 (100.00%) | — |
+| `scheduling.listPerProject` | 303 | 302/303 (99.67%) | 302/302 (100.00%) | 303/303 (100.00%) | 144/303 (47.52%) | 144/144 (100.00%) | — |
+| `scheduling.publish` | 221 | 220/221 (99.55%) | 220/220 (100.00%) | 221/221 (100.00%) | 0/221 (0.00%) | — | — |
+| `scheduling.updateRecurring` | 230 | 221/230 (96.09%) | 221/221 (100.00%) | 221/221 (100.00%) | 0/230 (0.00%) | — | — |
+| `schedulingDeprecated.getProjectTotals` | 304 | 302/304 (99.34%) | 302/302 (100.00%) | 304/304 (100.00%) | 144/304 (47.37%) | 144/144 (100.00%) | — |
+| `sharedReports.create` | 421 | 419/421 (99.52%) | 419/419 (100.00%) | 418/418 (100.00%) | 415/421 (98.57%) | 415/415 (100.00%) | 248/248 (100.00%) |
+| `sharedReports.delete` | 420 | 414/420 (98.57%) | 414/414 (100.00%) | 414/414 (100.00%) | 413/420 (98.33%) | 413/413 (100.00%) | — |
+| `sharedReports.list` | 1,809 | 1,809/1,809 (100.00%) | 1,809/1,809 (100.00%) | 1,807/1,807 (100.00%) | 1,790/1,809 (98.95%) | 1,790/1,790 (100.00%) | — |
+| `sharedReports.update` | 251 | 250/251 (99.60%) | 250/250 (100.00%) | 251/251 (100.00%) | 246/251 (98.01%) | 246/246 (100.00%) | 79/79 (100.00%) |
 | `sharedReports.view` | 4 | 1/4 (25.00%) | 1/1 (100.00%) | 1/1 (100.00%) | 0/4 (0.00%) | — | — |
-| `tags.create` | 1,038 | 1,029/1,038 (99.13%) | 1,029/1,029 (100.00%) | 1,036/1,036 (100.00%) | 1,013/1,038 (97.59%) | 1,013/1,013 (100.00%) | 1,004/1,004 (100.00%) |
-| `tags.delete` | 1,271 | 1,271/1,271 (100.00%) | 1,269/1,271 (99.84%) | 1,269/1,269 (100.00%) | 1,253/1,271 (98.58%) | 1,251/1,253 (99.84%) | — |
-| `tags.get` | 502 | 496/502 (98.80%) | 495/496 (99.80%) | 495/495 (100.00%) | 484/502 (96.41%) | 483/484 (99.79%) | — |
-| `tags.list` | 507 | 507/507 (100.00%) | 507/507 (100.00%) | 507/507 (100.00%) | 446/507 (87.97%) | 446/446 (100.00%) | — |
-| `tags.update` | 369 | 369/369 (100.00%) | 368/369 (99.73%) | 368/368 (100.00%) | 365/369 (98.92%) | 364/365 (99.73%) | 119/119 (100.00%) |
-| `tasks.create` | 1,482 | 1,316/1,482 (88.80%) | 1,315/1,316 (99.92%) | 1,400/1,400 (100.00%) | 1,181/1,482 (79.69%) | 1,180/1,181 (99.92%) | 1,142/1,142 (100.00%) |
-| `tasks.delete` | 556 | 556/556 (100.00%) | 556/556 (100.00%) | 514/514 (100.00%) | 410/556 (73.74%) | 410/410 (100.00%) | — |
-| `tasks.get` | 827 | 812/827 (98.19%) | 810/812 (99.75%) | 810/810 (100.00%) | 660/827 (79.81%) | 658/660 (99.70%) | 593/595 (99.66%) |
-| `tasks.list` | 790 | 782/790 (98.99%) | 782/782 (100.00%) | 782/782 (100.00%) | 548/790 (69.37%) | 548/548 (100.00%) | — |
-| `tasks.update` | 779 | 756/779 (97.05%) | 756/756 (100.00%) | 756/756 (100.00%) | 629/779 (80.74%) | 629/629 (100.00%) | 541/570 (94.91%) |
-| `tasks.updateBillableRate` | 461 | 386/461 (83.73%) | 386/386 (100.00%) | 461/461 (100.00%) | 184/461 (39.91%) | 184/184 (100.00%) | — |
-| `tasks.updateCostRate` | 461 | 386/461 (83.73%) | 386/386 (100.00%) | 461/461 (100.00%) | 185/461 (40.13%) | 185/185 (100.00%) | — |
-| `templateDeprecated.createMany` | 207 | 195/207 (94.20%) | 195/195 (100.00%) | 189/189 (100.00%) | 0/207 (0.00%) | — | — |
-| `templateDeprecated.delete1` | 203 | 194/203 (95.57%) | 194/194 (100.00%) | 189/189 (100.00%) | 0/203 (0.00%) | — | — |
-| `templateDeprecated.getTemplate` | 205 | 195/205 (95.12%) | 194/195 (99.49%) | 189/189 (100.00%) | 0/205 (0.00%) | — | — |
-| `templateDeprecated.getTemplates` | 706 | 664/706 (94.05%) | 664/664 (100.00%) | 664/664 (100.00%) | 0/706 (0.00%) | — | — |
-| `templateDeprecated.update` | 202 | 194/202 (96.04%) | 194/194 (100.00%) | 189/189 (100.00%) | 0/202 (0.00%) | — | — |
-| `timeEntries.create` | 13,086 | 11,680/13,086 (89.26%) | 11,679/11,680 (99.99%) | 11,240/11,240 (100.00%) | 10,381/13,086 (79.33%) | 10,380/10,381 (99.99%) | 9,334/9,358 (99.74%) |
-| `timeEntries.createForUser` | 3,117 | 2,407/3,117 (77.22%) | 2,407/2,407 (100.00%) | 2,222/2,222 (100.00%) | 2,127/3,117 (68.24%) | 2,127/2,127 (100.00%) | 1,570/1,571 (99.94%) |
-| `timeEntries.delete` | 14,116 | 4,898/14,116 (34.70%) | 4,895/4,898 (99.94%) | 4,895/4,895 (100.00%) | 4,886/14,116 (34.61%) | 4,883/4,886 (99.94%) | — |
-| `timeEntries.deleteMany` | 387 | 381/387 (98.45%) | 381/381 (100.00%) | 381/381 (100.00%) | 373/387 (96.38%) | 373/373 (100.00%) | 342/342 (100.00%) |
-| `timeEntries.duplicate` | 627 | 597/627 (95.22%) | 597/597 (100.00%) | 545/545 (100.00%) | 578/627 (92.19%) | 578/578 (100.00%) | 519/520 (99.81%) |
-| `timeEntries.get` | 6,538 | 5,059/6,538 (77.38%) | 5,052/5,059 (99.86%) | 5,052/5,052 (100.00%) | 5,048/6,538 (77.21%) | 5,041/5,048 (99.86%) | — |
-| `timeEntries.getMultipleTimeEntries` | 1,172 | 1,160/1,172 (98.98%) | 1,160/1,160 (100.00%) | 1,160/1,160 (100.00%) | 1,155/1,172 (98.55%) | 1,155/1,155 (100.00%) | — |
-| `timeEntries.listForUser` | 15,841 | 14,957/15,841 (94.42%) | 14,957/14,957 (100.00%) | 14,956/14,956 (100.00%) | 14,930/15,841 (94.25%) | 14,930/14,930 (100.00%) | — |
-| `timeEntries.listInProgress` | 2,162 | 2,162/2,162 (100.00%) | 2,162/2,162 (100.00%) | 2,162/2,162 (100.00%) | 1,998/2,162 (92.41%) | 1,998/1,998 (100.00%) | — |
-| `timeEntries.markInvoiced` | 479 | 467/479 (97.49%) | 467/467 (100.00%) | 467/467 (100.00%) | 467/479 (97.49%) | 467/467 (100.00%) | — |
-| `timeEntries.startTimer` | 1,182 | 1,176/1,182 (99.49%) | 1,176/1,176 (100.00%) | 1,175/1,175 (100.00%) | 1,156/1,182 (97.80%) | 1,156/1,156 (100.00%) | 1,046/1,046 (100.00%) |
-| `timeEntries.update` | 2,170 | 1,972/2,170 (90.88%) | 1,972/1,972 (100.00%) | 1,992/1,992 (100.00%) | 1,909/2,170 (87.97%) | 1,909/1,909 (100.00%) | 1,547/1,547 (100.00%) |
-| `timeEntries.updateForUser` | 2,364 | 2,272/2,364 (96.11%) | 2,271/2,272 (99.96%) | 1,875/1,875 (100.00%) | 2,166/2,364 (91.62%) | 2,166/2,166 (100.00%) | 1,705/1,705 (100.00%) |
-| `timeOff.changeTimeOffRequestStatus` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `timeOff.list` | 268 | 268/268 (100.00%) | 268/268 (100.00%) | 268/268 (100.00%) | 4/268 (1.49%) | 4/4 (100.00%) | — |
-| `timeOff.submit` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `timeOff.submitForUser` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `timeOff.withdraw` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `timeOffPolicies.create` | 625 | 371/625 (59.36%) | 371/371 (100.00%) | 386/386 (100.00%) | 0/625 (0.00%) | — | — |
-| `timeOffPolicies.delete` | 404 | 374/404 (92.57%) | 374/374 (100.00%) | 381/381 (100.00%) | 363/404 (89.85%) | 363/363 (100.00%) | — |
-| `timeOffPolicies.get` | 473 | 425/473 (89.85%) | 425/425 (100.00%) | 425/425 (100.00%) | 414/473 (87.53%) | 414/414 (100.00%) | 261/261 (100.00%) |
-| `timeOffPolicies.list` | 283 | 283/283 (100.00%) | 283/283 (100.00%) | 283/283 (100.00%) | 272/283 (96.11%) | 272/272 (100.00%) | — |
-| `timeOffPolicies.update` | 226 | 213/226 (94.25%) | 213/213 (100.00%) | 220/220 (100.00%) | 0/226 (0.00%) | — | — |
-| `timeOffPolicies.updateStatus` | 404 | 374/404 (92.57%) | 374/374 (100.00%) | 381/381 (100.00%) | 363/404 (89.85%) | 363/363 (100.00%) | 210/210 (100.00%) |
-| `userGroups.addMembers` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `userGroups.create` | 579 | 523/579 (90.33%) | 523/523 (100.00%) | 529/529 (100.00%) | 519/579 (89.64%) | 519/519 (100.00%) | 359/359 (100.00%) |
-| `userGroups.delete` | 579 | 521/579 (89.98%) | 521/521 (100.00%) | 527/527 (100.00%) | 517/579 (89.29%) | 517/517 (100.00%) | — |
-| `userGroups.list` | 4,519 | 4,519/4,519 (100.00%) | 4,519/4,519 (100.00%) | 4,519/4,519 (100.00%) | 4,497/4,519 (99.51%) | 4,497/4,497 (100.00%) | — |
-| `userGroups.removeMember` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `userGroups.update` | 228 | 213/228 (93.42%) | 213/213 (100.00%) | 219/219 (100.00%) | 210/228 (92.11%) | 210/210 (100.00%) | 50/50 (100.00%) |
-| `users.filterWorkspaceUsers` | 296 | 296/296 (100.00%) | 296/296 (100.00%) | 296/296 (100.00%) | 3/296 (1.01%) | 3/3 (100.00%) | — |
-| `users.findUserTeamManagers` | 759 | 750/759 (98.81%) | 750/750 (100.00%) | 750/750 (100.00%) | 470/759 (61.92%) | 470/470 (100.00%) | — |
+| `tags.create` | 1,232 | 1,198/1,232 (97.24%) | 1,198/1,198 (100.00%) | 1,214/1,214 (100.00%) | 1,182/1,232 (95.94%) | 1,182/1,182 (100.00%) | 1,173/1,173 (100.00%) |
+| `tags.delete` | 1,470 | 1,454/1,470 (98.91%) | 1,452/1,454 (99.86%) | 1,452/1,452 (100.00%) | 1,435/1,470 (97.62%) | 1,433/1,435 (99.86%) | — |
+| `tags.get` | 549 | 543/549 (98.91%) | 542/543 (99.82%) | 542/542 (100.00%) | 531/549 (96.72%) | 530/531 (99.81%) | — |
+| `tags.list` | 767 | 751/767 (97.91%) | 751/751 (100.00%) | 751/751 (100.00%) | 674/767 (87.87%) | 674/674 (100.00%) | — |
+| `tags.update` | 392 | 391/392 (99.74%) | 390/391 (99.74%) | 391/391 (100.00%) | 387/392 (98.72%) | 386/387 (99.74%) | 136/136 (100.00%) |
+| `tasks.create` | 1,713 | 1,485/1,713 (86.69%) | 1,484/1,485 (99.93%) | 1,590/1,590 (100.00%) | 1,352/1,713 (78.93%) | 1,351/1,352 (99.93%) | 1,313/1,313 (100.00%) |
+| `tasks.delete` | 582 | 573/582 (98.45%) | 573/573 (100.00%) | 533/533 (100.00%) | 429/582 (73.71%) | 429/429 (100.00%) | — |
+| `tasks.get` | 902 | 857/902 (95.01%) | 855/857 (99.77%) | 858/858 (100.00%) | 707/902 (78.38%) | 705/707 (99.72%) | 640/642 (99.69%) |
+| `tasks.list` | 868 | 851/868 (98.04%) | 851/851 (100.00%) | 853/853 (100.00%) | 619/868 (71.31%) | 619/619 (100.00%) | — |
+| `tasks.update` | 855 | 810/855 (94.74%) | 810/810 (100.00%) | 813/813 (100.00%) | 685/855 (80.12%) | 685/685 (100.00%) | 597/626 (95.37%) |
+| `tasks.updateBillableRate` | 489 | 478/489 (97.75%) | 478/478 (100.00%) | 487/487 (100.00%) | 267/489 (54.60%) | 267/267 (100.00%) | — |
+| `tasks.updateCostRate` | 490 | 478/490 (97.55%) | 478/478 (100.00%) | 488/488 (100.00%) | 268/490 (54.69%) | 268/268 (100.00%) | — |
+| `templateDeprecated.createMany` | 241 | 237/241 (98.34%) | 237/237 (100.00%) | 230/230 (100.00%) | 0/241 (0.00%) | — | — |
+| `templateDeprecated.delete1` | 237 | 236/237 (99.58%) | 236/236 (100.00%) | 230/230 (100.00%) | 0/237 (0.00%) | — | — |
+| `templateDeprecated.getTemplate` | 239 | 237/239 (99.16%) | 236/237 (99.58%) | 230/230 (100.00%) | 0/239 (0.00%) | — | — |
+| `templateDeprecated.getTemplates` | 815 | 766/815 (93.99%) | 766/766 (100.00%) | 766/766 (100.00%) | 0/815 (0.00%) | — | — |
+| `templateDeprecated.update` | 236 | 236/236 (100.00%) | 236/236 (100.00%) | 230/230 (100.00%) | 0/236 (0.00%) | — | — |
+| `timeEntries.create` | 14,171 | 12,432/14,171 (87.73%) | 12,431/12,432 (99.99%) | 11,992/11,992 (100.00%) | 10,968/14,171 (77.40%) | 10,967/10,968 (99.99%) | 9,912/9,936 (99.76%) |
+| `timeEntries.createForUser` | 3,419 | 2,923/3,419 (85.49%) | 2,923/2,923 (100.00%) | 2,628/2,628 (100.00%) | 2,495/3,419 (72.97%) | 2,495/2,495 (100.00%) | 1,821/1,823 (99.89%) |
+| `timeEntries.delete` | 15,449 | 5,749/15,449 (37.21%) | 5,746/5,749 (99.95%) | 5,747/5,747 (100.00%) | 5,723/15,449 (37.04%) | 5,720/5,723 (99.95%) | — |
+| `timeEntries.deleteMany` | 435 | 427/435 (98.16%) | 427/427 (100.00%) | 429/429 (100.00%) | 407/435 (93.56%) | 407/407 (100.00%) | 376/376 (100.00%) |
+| `timeEntries.duplicate` | 676 | 643/676 (95.12%) | 643/643 (100.00%) | 594/594 (100.00%) | 612/676 (90.53%) | 612/612 (100.00%) | 553/554 (99.82%) |
+| `timeEntries.get` | 7,241 | 5,534/7,241 (76.43%) | 5,527/5,534 (99.87%) | 5,527/5,527 (100.00%) | 5,523/7,241 (76.27%) | 5,516/5,523 (99.87%) | — |
+| `timeEntries.getMultipleTimeEntries` | 1,260 | 1,248/1,260 (99.05%) | 1,248/1,248 (100.00%) | 1,248/1,248 (100.00%) | 1,243/1,260 (98.65%) | 1,243/1,243 (100.00%) | — |
+| `timeEntries.listForUser` | 17,052 | 15,800/17,052 (92.66%) | 15,800/15,800 (100.00%) | 15,799/15,799 (100.00%) | 15,773/17,052 (92.50%) | 15,773/15,773 (100.00%) | — |
+| `timeEntries.listInProgress` | 2,195 | 2,193/2,195 (99.91%) | 2,193/2,193 (100.00%) | 2,193/2,193 (100.00%) | 2,021/2,195 (92.07%) | 2,021/2,021 (100.00%) | — |
+| `timeEntries.markInvoiced` | 526 | 505/526 (96.01%) | 505/505 (100.00%) | 509/509 (100.00%) | 489/526 (92.97%) | 489/489 (100.00%) | — |
+| `timeEntries.startTimer` | 1,303 | 1,288/1,303 (98.85%) | 1,288/1,288 (100.00%) | 1,290/1,290 (100.00%) | 1,244/1,303 (95.47%) | 1,244/1,244 (100.00%) | 1,134/1,134 (100.00%) |
+| `timeEntries.update` | 2,355 | 2,220/2,355 (94.27%) | 2,219/2,220 (99.95%) | 2,238/2,238 (100.00%) | 2,121/2,355 (90.06%) | 2,120/2,121 (99.95%) | 1,750/1,750 (100.00%) |
+| `timeEntries.updateForUser` | 2,522 | 2,407/2,522 (95.44%) | 2,406/2,407 (99.96%) | 2,012/2,012 (100.00%) | 2,301/2,522 (91.24%) | 2,301/2,301 (100.00%) | 1,831/1,831 (100.00%) |
+| `timeOff.changeTimeOffRequestStatus` | 118 | 92/118 (77.97%) | 92/92 (100.00%) | 93/93 (100.00%) | 0/118 (0.00%) | — | — |
+| `timeOff.list` | 1,114 | 1,113/1,114 (99.91%) | 1,113/1,113 (100.00%) | 1,114/1,114 (100.00%) | 4/1,114 (0.36%) | 4/4 (100.00%) | — |
+| `timeOff.submit` | 89 | 88/89 (98.88%) | 88/88 (100.00%) | 88/88 (100.00%) | 0/89 (0.00%) | — | — |
+| `timeOff.submitForUser` | 308 | 88/308 (28.57%) | 88/88 (100.00%) | 88/88 (100.00%) | 0/308 (0.00%) | — | — |
+| `timeOff.withdraw` | 326 | 172/326 (52.76%) | 172/172 (100.00%) | 172/172 (100.00%) | 0/326 (0.00%) | — | — |
+| `timeOffPolicies.create` | 741 | 440/741 (59.38%) | 440/440 (100.00%) | 440/440 (100.00%) | 0/741 (0.00%) | — | — |
+| `timeOffPolicies.delete` | 485 | 453/485 (93.40%) | 453/453 (100.00%) | 453/453 (100.00%) | 442/485 (91.13%) | 442/442 (100.00%) | — |
+| `timeOffPolicies.get` | 543 | 529/543 (97.42%) | 528/529 (99.81%) | 530/530 (100.00%) | 518/543 (95.40%) | 517/518 (99.81%) | 343/343 (100.00%) |
+| `timeOffPolicies.list` | 483 | 475/483 (98.34%) | 475/475 (100.00%) | 475/475 (100.00%) | 452/483 (93.58%) | 452/452 (100.00%) | — |
+| `timeOffPolicies.update` | 262 | 260/262 (99.24%) | 260/260 (100.00%) | 262/262 (100.00%) | 0/262 (0.00%) | — | — |
+| `timeOffPolicies.updateStatus` | 485 | 453/485 (93.40%) | 453/453 (100.00%) | 453/453 (100.00%) | 442/485 (91.13%) | 442/442 (100.00%) | 268/268 (100.00%) |
+| `userGroups.addMembers` | 18 | 8/18 (44.44%) | 8/8 (100.00%) | 15/15 (100.00%) | 0/18 (0.00%) | — | — |
+| `userGroups.create` | 704 | 699/704 (99.29%) | 699/699 (100.00%) | 699/699 (100.00%) | 695/704 (98.72%) | 695/695 (100.00%) | 513/513 (100.00%) |
+| `userGroups.delete` | 705 | 696/705 (98.72%) | 696/696 (100.00%) | 697/697 (100.00%) | 692/705 (98.16%) | 692/692 (100.00%) | — |
+| `userGroups.list` | 5,364 | 5,353/5,364 (99.79%) | 5,353/5,353 (100.00%) | 5,353/5,353 (100.00%) | 5,317/5,364 (99.12%) | 5,317/5,317 (100.00%) | — |
+| `userGroups.removeMember` | 11 | 8/11 (72.73%) | 8/8 (100.00%) | 8/8 (100.00%) | 0/11 (0.00%) | — | — |
+| `userGroups.update` | 262 | 261/262 (99.62%) | 261/261 (100.00%) | 261/261 (100.00%) | 258/262 (98.47%) | 258/258 (100.00%) | 76/76 (100.00%) |
+| `users.filterWorkspaceUsers` | 318 | 318/318 (100.00%) | 318/318 (100.00%) | 318/318 (100.00%) | 3/318 (0.94%) | 3/3 (100.00%) | — |
+| `users.findUserTeamManagers` | 822 | 812/822 (98.78%) | 812/812 (100.00%) | 812/812 (100.00%) | 480/822 (58.39%) | 480/480 (100.00%) | — |
 | `users.getCurrentUser` | 16 | 16/16 (100.00%) | 16/16 (100.00%) | 16/16 (100.00%) | 0/16 (0.00%) | — | — |
-| `users.giveRole` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `users.list` | 1,678 | 1,670/1,678 (99.52%) | 1,670/1,670 (100.00%) | 1,670/1,670 (100.00%) | 826/1,678 (49.23%) | 826/826 (100.00%) | — |
-| `users.removeRole` | 4 | 4/4 (100.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/4 (0.00%) | — | — |
-| `users.updateUserCustomFieldValue` | 433 | 412/433 (95.15%) | 412/412 (100.00%) | 424/424 (100.00%) | 412/433 (95.15%) | 412/412 (100.00%) | 100/100 (100.00%) |
-| `webhooks.create` | 357 | 317/357 (88.80%) | 317/317 (100.00%) | 324/324 (100.00%) | 85/357 (23.81%) | 85/85 (100.00%) | — |
-| `webhooks.delete` | 357 | 314/357 (87.96%) | 314/314 (100.00%) | 321/321 (100.00%) | 310/357 (86.83%) | 310/310 (100.00%) | — |
-| `webhooks.get` | 521 | 460/521 (88.29%) | 460/460 (100.00%) | 467/467 (100.00%) | 453/521 (86.95%) | 453/453 (100.00%) | — |
-| `webhooks.getWebhookEventStatusesWithLatestLog` | 391 | 343/391 (87.72%) | 343/343 (100.00%) | 350/350 (100.00%) | 339/391 (86.70%) | 339/339 (100.00%) | — |
-| `webhooks.list` | 2,429 | 2,102/2,429 (86.54%) | 2,100/2,102 (99.90%) | 2,104/2,104 (100.00%) | 1,773/2,429 (72.99%) | 1,771/1,773 (99.89%) | — |
-| `webhooks.listForAddon` | 144 | 118/144 (81.94%) | 118/118 (100.00%) | 118/118 (100.00%) | 0/144 (0.00%) | — | — |
-| `webhooks.searchLogs` | 390 | 346/390 (88.72%) | 346/346 (100.00%) | 353/353 (100.00%) | 342/390 (87.69%) | 342/342 (100.00%) | — |
-| `webhooks.update` | 129 | 117/129 (90.70%) | 117/117 (100.00%) | 124/124 (100.00%) | 85/129 (65.89%) | 85/85 (100.00%) | — |
-| `webhooks.updateToken` | 129 | 118/129 (91.47%) | 118/118 (100.00%) | 123/123 (100.00%) | 112/129 (86.82%) | 112/112 (100.00%) | 29/29 (100.00%) |
-| `workspaces.get` | 2,651 | 1,841/2,651 (69.45%) | 1,841/1,841 (100.00%) | 1,841/1,841 (100.00%) | 1,367/2,651 (51.57%) | 1,367/1,367 (100.00%) | — |
+| `users.giveRole` | 17 | 8/17 (47.06%) | 8/8 (100.00%) | 8/8 (100.00%) | 0/17 (0.00%) | — | — |
+| `users.list` | 2,415 | 2,397/2,415 (99.25%) | 2,397/2,397 (100.00%) | 2,397/2,397 (100.00%) | 1,451/2,415 (60.08%) | 1,451/1,451 (100.00%) | — |
+| `users.removeRole` | 22 | 9/22 (40.91%) | 9/9 (100.00%) | 12/12 (100.00%) | 1/22 (4.55%) | 1/1 (100.00%) | — |
+| `users.updateUserCustomFieldValue` | 498 | 497/498 (99.80%) | 497/497 (100.00%) | 497/497 (100.00%) | 473/498 (94.98%) | 473/473 (100.00%) | 124/124 (100.00%) |
+| `webhooks.create` | 633 | 629/633 (99.37%) | 629/629 (100.00%) | 631/631 (100.00%) | 157/633 (24.80%) | 157/157 (100.00%) | — |
+| `webhooks.delete` | 631 | 626/631 (99.21%) | 626/626 (100.00%) | 626/626 (100.00%) | 622/631 (98.57%) | 622/622 (100.00%) | — |
+| `webhooks.get` | 933 | 931/933 (99.79%) | 931/931 (100.00%) | 932/932 (100.00%) | 924/933 (99.04%) | 924/924 (100.00%) | — |
+| `webhooks.getWebhookEventStatusesWithLatestLog` | 701 | 694/701 (99.00%) | 694/694 (100.00%) | 696/696 (100.00%) | 690/701 (98.43%) | 690/690 (100.00%) | — |
+| `webhooks.list` | 3,708 | 3,685/3,708 (99.38%) | 3,683/3,685 (99.95%) | 3,684/3,684 (100.00%) | 3,146/3,708 (84.84%) | 3,144/3,146 (99.94%) | — |
+| `webhooks.listForAddon` | 236 | 236/236 (100.00%) | 236/236 (100.00%) | 236/236 (100.00%) | 0/236 (0.00%) | — | — |
+| `webhooks.searchLogs` | 698 | 698/698 (100.00%) | 698/698 (100.00%) | 698/698 (100.00%) | 694/698 (99.43%) | 694/694 (100.00%) | — |
+| `webhooks.update` | 234 | 234/234 (100.00%) | 234/234 (100.00%) | 234/234 (100.00%) | 157/234 (67.09%) | 157/157 (100.00%) | — |
+| `webhooks.updateToken` | 231 | 225/231 (97.40%) | 225/225 (100.00%) | 222/222 (100.00%) | 219/231 (94.81%) | 219/219 (100.00%) | 67/67 (100.00%) |
+| `workspaces.get` | 3,422 | 2,469/3,422 (72.15%) | 2,469/2,469 (100.00%) | 2,469/2,469 (100.00%) | 1,964/3,422 (57.39%) | 1,964/1,964 (100.00%) | — |
 | `workspaces.list` | 16 | 16/16 (100.00%) | 16/16 (100.00%) | 16/16 (100.00%) | 0/16 (0.00%) | — | — |
-| `workspaces.updateBillableRate` | 5 | 4/5 (80.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/5 (0.00%) | — | — |
-| `workspaces.updateCostRate` | 5 | 4/5 (80.00%) | 4/4 (100.00%) | 4/4 (100.00%) | 0/5 (0.00%) | — | — |
-| `workspaces.updateUserCostRate` | 4 | 3/4 (75.00%) | 3/3 (100.00%) | 3/3 (100.00%) | 0/4 (0.00%) | — | — |
-| `workspaces.updateUserHourlyRate` | 8 | 6/8 (75.00%) | 6/6 (100.00%) | 6/6 (100.00%) | 0/8 (0.00%) | — | — |
-| `workspaces.updateUserStatus` | 4 | 3/4 (75.00%) | 3/3 (100.00%) | 3/3 (100.00%) | 0/4 (0.00%) | — | — |
+| `workspaces.updateBillableRate` | 114 | 90/114 (78.95%) | 90/90 (100.00%) | 90/90 (100.00%) | 0/114 (0.00%) | — | — |
+| `workspaces.updateCostRate` | 114 | 90/114 (78.95%) | 90/90 (100.00%) | 90/90 (100.00%) | 0/114 (0.00%) | — | — |
+| `workspaces.updateUserCostRate` | 113 | 89/113 (78.76%) | 89/89 (100.00%) | 89/89 (100.00%) | 0/113 (0.00%) | — | — |
+| `workspaces.updateUserHourlyRate` | 118 | 92/118 (77.97%) | 92/92 (100.00%) | 93/93 (100.00%) | 0/118 (0.00%) | — | — |
+| `workspaces.updateUserStatus` | 12 | 10/12 (83.33%) | 10/10 (100.00%) | 10/10 (100.00%) | 2/12 (16.67%) | 2/2 (100.00%) | — |
 
 </details>
 

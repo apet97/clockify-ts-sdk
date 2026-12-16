@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { entrySecond, fixtureFieldValue, fieldInstant as finiteInstant, utcInstant } from "./entry-shapes.mjs";
-import { assignedTask, conflictingCaller, outsideTaskControls, rosterAssignment, timerStartAt } from "./emulator-controls.mjs";
+import {
+    administers, assignedTask, conflictingCaller, holdsRole, managesWork, outsideTaskControls, rosterAssignment, timerStartAt,
+} from "./emulator-controls.mjs";
 import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
@@ -63,7 +65,7 @@ export function measuredProjectVisibility(source, setting) {
 
 export function measuredProjectBillable(role, visibility, setting, recording) {
     if (typeof setting !== "boolean" && !(setting === undefined && recording === "0.11")) return;
-    return model().projectBilling[[role, visibility ?? "omitted", setting ?? "compact"].join("/")];
+    return model().projectBilling[[role === "admin" ? "owner" : role, visibility ?? "omitted", setting ?? "compact"].join("/")];
 }
 
 export function measuredReport(source) {
@@ -74,8 +76,6 @@ export function measuredEntryBillable(source) {
     return model().manualPosts.get(source)?.billable;
 }
 
-// Only a built-in fixture knows its recording format. A caller's 30 keys
-// might be an incomplete modern workspace, even if their values all match.
 export function emulatorProfile({ settings, recordedSettings }, lock) {
     if (recordedSettings !== undefined && recordedSettings !== "0.11") throw new TypeError("Unknown settings recording format.");
     if (settings !== undefined) return { settings: structuredClone(settings), recordedSettings };
@@ -100,11 +100,22 @@ export function predictClockifyResponse(action, context) {
     if (context.recordedSettings !== undefined && context.recordedSettings !== "0.11") {
         return unknown("Unknown settings recording format.", action);
     }
+    const { role, ...facts } = context;
     const { canPerform, outcomes } = model();
-    const decision = canPerform(action, context);
-    const { source, evidence } = decision;
-    const [http, code] = evidence === "observed" && outcomes.has(source) ? outcomes.get(source) : [null, null];
-    return { action, ...decision, http, code };
+    const decision = canPerform(action, typeof role === "string" && role.includes("+") ? { ...facts, roles: role.split("+") } : context);
+    const httpSource = decision.evidence === "inferred" ? inferredReceipt(role, decision, outcomes) : undefined;
+    const [http, code] = outcomes.get(decision.evidence === "observed" ? decision.source : httpSource) ?? [null, null];
+    return { action, ...decision, http, code, ...(httpSource && { httpSource }) };
+}
+
+function inferredReceipt(role, { status, match }, outcomes) {
+    if (role === "admin" && !match.creationControls && outcomes.has(match.corroboratingCase)) return match.corroboratingCase;
+    if (!match.combinedEvidence) return;
+    const answers = Object.values(match.combinedEvidence);
+    if (answers.some(answer => answer.evidence !== "observed" || !outcomes.has(answer.source))) return;
+    const matching = answers.filter(answer => answer.status === status).map(answer => answer.source);
+    const replies = new Set(matching.map(receipt => outcomes.get(receipt).slice(0, 2).join("/")));
+    if (replies.size === 1) return matching[0];
 }
 
 function parsePath(path) {
@@ -112,7 +123,9 @@ function parsePath(path) {
     try {
         const parts = path.replace(/^\/api\/v1\//, "/").split("/").slice(1).map(decodeURIComponent);
         if (parts.every((p) => p && p !== "." && p !== ".." && !/[\/\\]/.test(p))) return parts;
-    } catch { /* Invalid escape in a caller-supplied path. */ }
+    } catch {
+        return;
+    }
 }
 
 export function matchRoute(request) {
@@ -147,11 +160,9 @@ function subject(actor, target) {
 function projectFacts(project, { userId, role, seed }, management = true) {
     if (typeof project?.public !== "boolean" || typeof project.archived !== "boolean") return;
     const facts = { visibility: project.public ? "public" : "private", archived: project.archived };
-    // The same project is shared across actors. Only this user's assignments
-    // and memberships can establish managed and projectMember for a request.
     if (management) {
-        if (role === "owner") facts.managed = true;
-        else if (role === "project_manager") {
+        if (administers(role)) facts.managed = true;
+        else if (holdsRole(role, "project_manager")) {
             const roles = byId(seed, "users", userId)?.roles;
             const manager = Array.isArray(roles) && roles.find((r) => r?.role === "PROJECT_MANAGER");
             if (!Array.isArray(manager?.entities) || !manager.entities.every(item => nonempty(item?.id) &&
@@ -182,8 +193,6 @@ function confirmedRelationship({ scope, seed, userId, workspaceId }, targetId) {
     if (seed.groups?.some(group => group.id === targetId) ||
         (seed.users?.some(user => user.id === targetId) && !rosterAssignment(seed.users, targetId, workspaceId))) return false;
     const manager = byId(seed, "users", userId)?.roles?.find(binding => binding.role === "TEAM_MANAGER");
-    // An explicit per-user fact can accompany a projection with no assignment
-    // list. If a list is present, reject contradictions and ambiguous groups.
     if (manager?.entities === undefined) return true;
     const direct = manager.entities;
     if (!Array.isArray(direct) || !direct.every(item => nonempty(item?.id) &&
@@ -193,12 +202,12 @@ function confirmedRelationship({ scope, seed, userId, workspaceId }, targetId) {
 }
 
 function managerFacts(facts, ctx, writeTarget) {
-    if (facts.subject !== "other" || !ctx.role?.endsWith("_manager")) return facts;
+    if (facts.subject !== "other" || !managesWork(ctx.role)) return facts;
     if (ctx.settings.onlyAdminsSeeAllTimeEntries || ctx.scope.managerEntryVisibility !== undefined) {
         if (!ctx.scope.managerEntryVisibility) return;
         facts.managerEntryVisibility = ctx.scope.managerEntryVisibility;
     }
-    if (writeTarget !== undefined && ctx.role === "team_manager" && ctx.scope.managedUser !== undefined) {
+    if (writeTarget !== undefined && holdsRole(ctx.role, "team_manager") && ctx.scope.managedUser !== undefined) {
         if (!confirmedRelationship(ctx, writeTarget)) return;
         facts.managedUser = ctx.scope.managedUser;
     }
@@ -238,8 +247,6 @@ function attachments(entry, seed, missingProjectControl = false) {
         const task = byId(seed, "tasks", entry.taskId);
         if (!task?.status) return;
         if (!entry.projectId && missingProjectControl) {
-            // Task-only omission probes selected an existing task without
-            // supplying its public project. They yielded a specific 400.
             const parent = byId(seed, "projects", task.projectId);
             if (task.status !== "ACTIVE" || !parent?.public || parent.archived !== false) return;
         } else if (!entry.projectId || task.projectId !== entry.projectId) return;
@@ -248,8 +255,6 @@ function attachments(entry, seed, missingProjectControl = false) {
     return facts;
 }
 
-// An omission in a PUT is a fact about the submitted replacement. The
-// original target in these controls was a fully populated, active entry.
 function controlledEntry(action, entry, body, ctx, base, links) {
     const { seed, settings, scope } = ctx;
     const update = action === "timeEntries.update" || action === "timeEntries.startTimer";
@@ -276,8 +281,6 @@ function controlledEntry(action, entry, body, ctx, base, links) {
     const complete = submitted.tag && submitted.task && description;
     if (base.mode === "manual" && (settings.timeTrackingMode === "STOPWATCH_ONLY" ||
         (scope.kiosk === undefined && settings.kioskEnabled === undefined))) {
-        // A complete POST has its own controls. A compact workspace may
-        // lack Kiosk, in which case the field-omission controls cannot apply.
         if (complete && project && submitted.taskStatus === "ACTIVE" && completeManualPost(body)) return facts;
         return;
     }
@@ -296,8 +299,6 @@ function controlledEntry(action, entry, body, ctx, base, links) {
 
 function entryFacts(action, entry, body, ctx) {
     const { seed, settings, userId, scope, role } = ctx;
-    // The assignment controls checked field visibility, not the effect of
-    // a project default on the values saved with a time entry.
     if (seed.customFields?.some(field => field.entityType === "TIMEENTRY" &&
         (field.status !== "VISIBLE" || (field.projectDefaultValues != null &&
             (!Array.isArray(field.projectDefaultValues) || field.projectDefaultValues.length))))) return;
@@ -310,8 +311,6 @@ function entryFacts(action, entry, body, ctx) {
     const interval = create || forUser ? entry : entry?.timeInterval;
     if (!entrySecond(interval?.start) || (interval.end != null && (!entrySecond(interval.end) ||
         Date.parse(interval.end) <= Date.parse(interval.start)))) return;
-    // The recorded normal intent stop snapped a fractional end down to
-    // the second. A collapsed interval has no positive-duration control.
     if (stop && (interval.end || !utcInstant(body.end) ||
         Math.floor(Date.parse(body.end) / 1000) * 1000 <= Date.parse(interval.start))) return;
     if ((update || bulk) && (!entrySecond(body.start) || !entrySecond(body.end) ||
@@ -368,8 +367,6 @@ function entryFacts(action, entry, body, ctx) {
     }
     if (entry.customFields || ((create || forUser) && entry.customFieldValues)) return;
     if (update && !entry.projectId && owner === "self" && settings.timeTrackingMode === "STOPWATCH_ONLY") {
-        // This PUT changed the description only. There is no billability
-        // experiment for Force timer and no evidence here for moving time.
         if (!links.task && !links.tag && entry.billable === false && body.billable === false &&
             nonempty(entry.description) && nonempty(body.description) && entry.description !== body.description &&
             Date.parse(body.start) === Date.parse(interval.start) && Date.parse(body.end) === Date.parse(interval.end) &&
@@ -387,7 +384,7 @@ function entryFacts(action, entry, body, ctx) {
         }
         if (entry.billable === true) {
             facts.billable = true;
-            if (settings.onlyAdminsCanChangeBillableStatus && role?.endsWith("_manager")) {
+            if (settings.onlyAdminsCanChangeBillableStatus && managesWork(role)) {
                 if (typeof scope.managerBillableEdit !== "boolean") return;
                 facts.managerBillableEdit = scope.managerBillableEdit;
             }
@@ -396,7 +393,7 @@ function entryFacts(action, entry, body, ctx) {
         if (typeof entry.billable !== "boolean") return;
         facts.billable = entry.billable;
         facts.changesBillable = body.billable !== entry.billable;
-        if (settings.onlyAdminsCanChangeBillableStatus && role?.endsWith("_manager")) {
+        if (settings.onlyAdminsCanChangeBillableStatus && managesWork(role)) {
             if (typeof scope.managerBillableEdit !== "boolean") return;
             facts.managerBillableEdit = scope.managerBillableEdit;
         }
@@ -409,21 +406,19 @@ function entryFacts(action, entry, body, ctx) {
 function timerFacts(body, facts, ctx) {
     const mode = ctx.settings.timeTrackingMode;
     const timerStart = timerStartAt(body, facts, ctx.now);
-    // Compact receipts exercised a timer without recording its age.
     const { current, compact } = model().profiles;
     const timed = current && (ctx.recordedSettings !== "0.11" ||
         Object.keys(current).some(key => !Object.hasOwn(compact, key) && Object.hasOwn(ctx.settings, key)));
     if (timed && timerStart && (mode === "DEFAULT" || mode === "STOPWATCH_ONLY")) {
         return { ...facts, timerStart };
     }
-    // Other modes have separate controls that did not vary the start time.
     if (mode !== "STOPWATCH_ONLY") return facts;
 }
 
 function timeFacts(action, params, query, body, ctx) {
     const { userId, seed } = ctx;
     if (action === "timeEntries.listInProgress") {
-        if (ctx.role.endsWith("_manager") &&
+        if (managesWork(ctx.role) &&
             (ctx.settings.onlyAdminsSeeAllTimeEntries || ctx.scope.managerEntryVisibility !== undefined)) {
             if (!ctx.scope.managerEntryVisibility) return;
             return { managerEntryVisibility: ctx.scope.managerEntryVisibility };
@@ -459,8 +454,6 @@ function timeFacts(action, params, query, body, ctx) {
         if (timers?.length !== 1 || Object.keys(body).some((k) => k !== "end")) return;
         return entryFacts(action, timers[0], body, ctx);
     }
-    // The catalog's startTimer is a bulk edit. Only one completed target
-    // was ever submitted. Its schema does not accept a replacement tag list.
     const bulk = action === "timeEntries.startTimer";
     const pair = action === "timeEntries.deleteMany" || action === "timeEntries.markInvoiced";
     if (bulk && (!Array.isArray(body) || body.length !== 1 || !plain(body[0]) || body[0].billable !== false ||
@@ -507,8 +500,6 @@ function groupFacts(verb, params, query, body, seed) {
     if (emptyGroup(byId(seed, "groups", params.groupId))) return { empty: true };
 }
 
-// The calendar controls created private summaries with no recipients.
-// Neither a missing audience nor a public link establishes that constraint.
 export function privateSummary(report) {
     return only(report, ["id", "name", "userId", "workspaceId", "isPublic", "type", "visibleToUsers", "visibleToUserGroups"]) &&
         report.type === "SUMMARY" && report.isPublic === false && nonempty(report.userId) &&
@@ -527,8 +518,6 @@ function summaryInput(body) {
         filter.summaryFilter.groups.length === 1 && filter.summaryFilter.groups[0] === "USER";
 }
 
-// Project only filters whose meaning is known on this route. Repeated
-// scalar filters, sorts and joins cannot borrow a plain list's HTTP result.
 const flag = value => value === "true" || value === "false";
 const positive = value => typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 const size = value => positive(value) && Number(value) <= 200;
@@ -537,8 +526,6 @@ const named = { ...page, name: nonempty };
 const searchable = { ...named, "strict-name-search": flag };
 const singleId = value => nonempty(value) && !value.includes(",");
 export const listInstant = utcInstant;
-// UserDtoV1.status is the account state. The status query selects
-// MembershipDtoV1.membershipStatus on the requested workspace instead.
 export const membershipStates = ["PENDING", "ACTIVE", "DECLINED", "INACTIVE"];
 export const defaultAccounts = ["ACTIVE", "PENDING_EMAIL_VERIFICATION", "NOT_REGISTERED"];
 export const accountStates = [...defaultAccounts, "LIMITED", "DELETED", "LIMITED_DELETED"];
@@ -600,6 +587,7 @@ function requestFacts({ action, params }, request, ctx) {
         return;
     }
     if (resource === "entityChangesExperimental") return query.type ? { changes: query.type } : undefined;
+    if (action === "users.removeRole" || action === "workspaces.updateUserStatus") return adminTarget(action, params, query, body, ctx);
     if (action === "approvals.list") return { approvalState: query.status };
     if (resource === "memberProfiles" || action === "users.updateUserCustomFieldValue") {
         const facts = profileFacts(action, params, request, ctx);
@@ -615,10 +603,8 @@ function requestFacts({ action, params }, request, ctx) {
             body.currencyId || body.tasks) return;
         const grant = creationGrant(action, settings, scope);
         if (action !== "projects.create") return grant;
-        if (body.billable !== undefined && (ctx.role !== "owner" || body.isPublic !== true ||
+        if (body.billable !== undefined && (!administers(ctx.role) || body.isPublic !== true ||
             typeof body.billable !== "boolean")) return;
-        // Omitting the flag, explicitly requesting a private project and
-        // explicitly requesting a public one are separate permission cases.
         if (body.isPublic === undefined) return { ...grant, usesProjectDefault: true };
         if (body.isPublic === false) return { ...grant, visibility: "private" };
         if (body.isPublic === true) return grant;
@@ -661,8 +647,6 @@ function requestFacts({ action, params }, request, ctx) {
         return facts;
     }
     if (resource === "reports") {
-        // The same permission facts gave 400s for a one-day weekly range.
-        // Only the full seven-day requests established admission here.
         if (verb === "weekly" && (!finiteInstant(body.dateRangeStart) || !finiteInstant(body.dateRangeEnd) ||
             Date.parse(body.dateRangeEnd) - Date.parse(body.dateRangeStart) !== 7 * 86400000 - 1)) return;
         if (body.users?.ids?.length !== 1 || (body.users.contains && body.users.contains !== "CONTAINS")) return;
@@ -697,6 +681,19 @@ function requestFacts({ action, params }, request, ctx) {
     }
 }
 
+function recordedReply(role, source, recordedBy = "owner") {
+    return role === recordedBy ? { source, evidence: "observed" } :
+        { source: "spec/evidence/capability-roles.json#/admin", evidence: "inferred", httpSource: source };
+}
+
+function adminTarget(action, params, query, body, { role, seed, workspaceId }) {
+    if (role !== "admin" || Object.keys(query).length) return;
+    const target = rosterAssignment(seed.users ?? [], params.userId, workspaceId)?.role;
+    if (action === "users.removeRole") {
+        if (target === "admin" && only(body, ["role"]) && body.role === "WORKSPACE_ADMIN") return { targetRole: target };
+    } else if (administers(target) && only(body, ["status"]) && body.status === "INACTIVE") return { targetRole: target };
+}
+
 /** Derive entity facts from an HTTP-shaped request and already-known local records. */
 export function predictClockifyRequest(request, options) {
     const route = matchRoute(request);
@@ -725,7 +722,7 @@ export function predictClockifyRequest(request, options) {
         const project = params.projectId && projectFacts(byId(seed, "projects", params.projectId), { userId, role, seed });
         const control = fieldRequest(action.split(".")[1], params, request, seed, project);
         if (!control) return unknown(missing, action);
-        if (action === "customFields.listForWorkspace" && role !== "owner" && seed.customFields?.length) {
+        if (action === "customFields.listForWorkspace" && !administers(role) && seed.customFields?.length) {
             return unknown("This roster role has no recorded workspace list with a field present.", action);
         }
         const { shape, entity } = control;
@@ -733,14 +730,14 @@ export function predictClockifyRequest(request, options) {
             const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
             return { ...decision, entity };
         }
-        if (role === "owner" && plan === "TRIAL" && tokenType === "apiKey" &&
+        if (administers(role) && plan === "TRIAL" && tokenType === "apiKey" &&
             (recordedSettings === undefined || recordedSettings === "0.11") &&
             (!control.needsKioskOff || (scope.kiosk === false && settings.kioskEnabled === false))) {
             const workspace = entrySettings(settings);
             for (const [profile, receipt] of model().fieldControls.get(shape) ?? []) {
                 if (Object.keys(profile).length === 30 && recordedSettings !== "0.11") continue;
                 if (isDeepStrictEqual(profile, workspace)) {
-                    return { action, entity, ...receipt, status: "supported", evidence: "observed", code: null };
+                    return { action, entity, ...recordedReply(role, receipt.source), http: receipt.http, status: "supported", code: null };
                 }
             }
         }
@@ -748,33 +745,30 @@ export function predictClockifyRequest(request, options) {
     }
     const entity = requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope, now: options.now });
     if (!entity) {
-        // An action-wide plan requirement is independent of the local
-        // fixture. This carries upgrade advice, never a made-up HTTP code.
         const gate = predictClockifyResponse(action, { plan });
         return gate.evidence === "documented" && gate.status === "restricted" ? gate : unknown(missing, action);
     }
     const linked = { "tasks.update": "onlyAdminsCreateTask", "clients.get": "onlyAdminsCreateProject",
         "projects.updateTemplate": "onlyAdminsCreateProject" }[action];
-    if (role === "team_manager" && linked && settings[linked] && typeof scope.teamManagerCreation === "boolean") {
+    if (holdsRole(role, "team_manager") && linked && settings[linked] && typeof scope.teamManagerCreation === "boolean") {
         entity.teamManagerCreation = scope.teamManagerCreation;
     }
-    if (role.endsWith("_manager") && action === "timeEntries.update" &&
+    if (managesWork(role) && action === "timeEntries.update" &&
         settings.onlyAdminsCanChangeBillableStatus && typeof scope.managerBillableEdit === "boolean") {
         entity.managerBillableEdit = scope.managerBillableEdit;
     }
     const decision = predictClockifyResponse(action, { role, plan, settings, recordedSettings, userId, region, tokenType, entity });
-    if (action === "timeEntries.create" && decision.evidence === "observed" && completeManualControl(entity)) {
+    if (action === "timeEntries.create" && decision.http !== null && completeManualControl(entity)) {
         const shape = manualPostShape(request, { seed, settings, workspaceId, userId });
         const { manualPosts } = model();
-        const direct = manualPosts.get(decision.source);
+        const direct = manualPosts.get(decision.httpSource ?? decision.source);
         const workspace = entrySettings(settings);
         if (!shape || direct?.shape !== shape || !isDeepStrictEqual(workspace, direct.settings)) {
-            // The permission entity predates the distinction between a
-            // false flag and no flag. Require a receipt for this request.
             for (const [source, candidate] of manualPosts) {
-                if (candidate.role === role && candidate.shape === shape && decision.http === 201 &&
+                if ((candidate.role === role || (role === "admin" && candidate.role === "owner")) && candidate.shape === shape && decision.http === 201 &&
                     typeof candidate.billable === "boolean" && isDeepStrictEqual(workspace, candidate.settings)) {
-                    return { action, entity, source, status: "supported", evidence: "observed", http: 201, code: null };
+                    return { action, entity, ...recordedReply(role, source, candidate.role),
+                        status: "supported", http: 201, code: null };
                 }
             }
             return unknown("No matching POST confirms this entry and its billing flags.", action);

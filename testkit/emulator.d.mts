@@ -2,11 +2,13 @@ import type { SeedRole, SeedWorkspaceOptions, SeededWorkspace, WorkspaceSeed } f
 import type { MockRequest } from "./mock-clockify-server.mjs";
 
 type EmulatorRow = Record<string, unknown>;
+/** The local server roles, plus the admin and combined manager accounts recorded with an API key. */
+export type EmulatorRole = SeedRole | "admin" | "team_manager+project_manager";
 type WorkspaceId = NonNullable<SeedWorkspaceOptions["workspaceId"]>;
 type UserId = NonNullable<SeedWorkspaceOptions["userId"]>;
 
 export interface EmulatorContext {
-    readonly role?: SeedRole;
+    readonly role?: EmulatorRole;
     readonly plan?: string;
     /** Opt in only for a 30-field SDK 0.11 recording. Leave unset for workspace responses. */
     readonly recordedSettings?: "0.11";
@@ -18,6 +20,16 @@ export interface EmulatorContext {
     readonly historical?: { readonly profile: string; readonly case: string };
 }
 
+type DerivedRule = "disabled-module" | "refused-role" | "required-field";
+type RoleEvidence = {
+    readonly status: "supported" | "restricted";
+    readonly evidence: "observed" | "derived" | "documented" | "inferred";
+    readonly source: string;
+    readonly corroboratingCase?: string;
+    readonly derivedRule?: DerivedRule;
+    readonly derivedFrom?: readonly string[];
+};
+
 export interface EmulatorPrediction {
     readonly action?: string;
     readonly entity?: Readonly<EmulatorRow>;
@@ -25,8 +37,12 @@ export interface EmulatorPrediction {
     /** Null when an observed HTTP result is unavailable. */
     readonly http: number | null;
     readonly code: number | null;
-    readonly evidence: "observed" | "documented" | "inferred" | "none";
+    readonly evidence: RoleEvidence["evidence"] | "none";
+    readonly rule?: DerivedRule;
+    readonly derivedFrom?: readonly string[];
     readonly source?: string;
+    /** Recording of the HTTP reply when the permission is inferred for an admin or a combined role. */
+    readonly httpSource?: string;
     /** Earlier read or update that confirmed the training target for an owner DELETE. */
     readonly entryReceiptSource?: string;
     readonly reason?: string;
@@ -44,6 +60,11 @@ export interface EmulatorPrediction {
             readonly inheritanceSource?: string;
         };
         readonly recordedCase?: string;
+        readonly combinedRoles?: Readonly<Record<string, string>>;
+        readonly combinedEvidence?: Readonly<Record<string, RoleEvidence>>;
+        readonly derivedRule?: DerivedRule;
+        readonly derivedFrom?: readonly string[];
+        readonly mediatedSettings?: Readonly<Record<string, string>>;
         readonly corroboratingCase?: string;
         readonly callerSettingsSource?: string;
         readonly ownerCreationPolicy?: string;
@@ -93,7 +114,7 @@ export interface EmulatorSeed extends WorkspaceSeed {
 }
 
 export interface EmulatorRequestContext extends Omit<EmulatorContext, "entity" | "historical"> {
-    readonly role: SeedRole;
+    readonly role: EmulatorRole;
     readonly settings: Readonly<EmulatorRow>;
     readonly workspaceId: WorkspaceId;
     /** Local dispatch instant with UTC offset. Needed to reproduce a measured Force timer start. */
@@ -201,7 +222,7 @@ export interface EmulatorEvent {
 }
 
 export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role" | "requests"> {
-    readonly role: SeedRole;
+    readonly role: EmulatorRole;
     readonly settings: EmulatorRow;
     /** Forward with settings when replaying a built-in lock fixture in a predictor. */
     readonly recordedSettings?: "0.11";
@@ -215,8 +236,8 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
         tasks: EmulatorRow[]; webhooks: EmulatorRow[]; expenses: EmulatorRow[]; expenseCategories: EmulatorRow[]; groups: EmulatorRow[]; sharedReports: EmulatorRow[];
     };
     readonly requests: Array<MockRequest & {
-        action: string; at: number; role: SeedRole; userId: UserId; kind: "observed" | "unknown" | "synthetic"; source?: string;
-        entryReceiptSource?: string;
+        action: string; at: number; role: EmulatorRole; userId: UserId; kind: "observed" | "unknown" | "synthetic"; source?: string;
+        httpSource?: string; entryReceiptSource?: string;
     }>;
     readonly events: readonly EmulatorEvent[];
     readonly rateLimit: EmulatorRateLimit | false;
@@ -226,7 +247,7 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     advance(ms: number): Promise<void>;
     /** Bind a local roster member using the settings visible to that caller. */
     asUser<U extends UserId>(userId: U, options: Pick<EmulatorRequestContext, "settings" | "scope" | "recordedSettings">): {
-        readonly role: SeedRole;
+        readonly role: EmulatorRole;
         readonly userId: U;
         readonly fetch: typeof globalThis.fetch;
     };
