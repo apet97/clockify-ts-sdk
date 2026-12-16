@@ -122,7 +122,7 @@ export function prepareRate({ action, params }, { body, query }, { role, state, 
     const project = state.projects.find(row => row.id === params.projectId);
     if (project?.archived !== false) return;
     const updated = { ...project };
-    const currency = workspace.currencies.find(row => row.isDefault)?.code;
+    const currency = workspace.currencies?.find(row => row.isDefault)?.code ?? "";
     const rate = ({ amount }) => ({ amount, currency });
     if (field) {
         const member = project.memberships?.find(row => row.userId === params.userId && row.membershipStatus === "ACTIVE");

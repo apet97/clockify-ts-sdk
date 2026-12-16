@@ -510,7 +510,7 @@ test("invalid or unbounded controls and non-loopback destinations fail before di
 test("workspaceProfile reads the seeded user preferences without requesting memberships", async () => {
     const { local } = capture();
     const client = createClockifyClient({ baseUrl: local.backendUrl, fetch: local.fetch, maxRetries: 0,
-        getAuthHeaders: () => auth(local.authToken) });
+        addonToken: local.authToken });
     const profile = await workspaceProfile(client, local.workspaceId);
     assert.equal(profile.timeZone, "UTC");
     assert.equal(profile.timeFormat, "HOUR24");
@@ -656,6 +656,16 @@ test("signed entry and timer deliveries preserve committed fields through deleti
     const [stopped] = await commit("/user/" + local.userId + "/time-entries", write({ end: minute.end }, "PATCH"), "TIMER_STOPPED");
     assert.equal(stopped.id, started.id);
     assert.equal(stopped.timeInterval.end, minute.end);
+});
+
+test("rate events use empty currency fields without a workspace default", async () => {
+    const { local, commit } = subscribed(["COST_RATE_UPDATED"], ["PROJECT_WRITE"]);
+    const path = "/projects/" + local.fixtures.projects.public.id + "/users/" + local.userId + "/cost-rate";
+    for (const currencies of [[{ id: "other", code: "EUR", isDefault: false }], undefined]) {
+        local.workspace.currencies = currencies;
+        const [changed] = await commit(path, write({ amount: 2400 }, "PUT"), "COST_RATE_UPDATED");
+        assert.deepEqual(changed.currency, { id: "", code: "" });
+    }
 });
 
 test("project and member rate events identify the modified rates and effective instant", async () => {

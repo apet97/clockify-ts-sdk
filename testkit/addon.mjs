@@ -182,7 +182,7 @@ const events = {
 
 function ratePayload(local, params, project, change) {
     const member = params.userId && project.memberships.find(row => row.userId === params.userId);
-    const { id, code } = local.workspace.currencies.find(currency => currency.isDefault);
+    const { id, code } = local.workspace.currencies?.find(currency => currency.isDefault) ?? { id: "", code: "" };
     const rates = member || project;
     return {
         workspaceId: local.workspaceId, rateChangeSource: member ? "PROJECT_MEMBER" : "PROJECT",

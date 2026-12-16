@@ -1,5 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
-
+import { bytes, readBounded, streamChunks, text, withoutReturn } from "./internal/webhook-body.js";
 import { readPage } from "./iter.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import type { ClockifyApi, ClockifyApiClient } from "./src/index.js";
@@ -224,7 +223,7 @@ export function createWebhookReceiver(options: WebhookReceiverOptions): WebhookR
         dispatch,
         receive: async ({ headers, payload }) => {
             if (!verified(headers)) return { status: 401 };
-            const fits = Buffer.byteLength(payload) <= maxBodyBytes;
+            const fits = bytes(payload).length <= maxBodyBytes;
             return parse(headers, fits ? text(payload) : undefined);
         },
         fetch: async (request) => {
@@ -347,56 +346,21 @@ function tokens(expected: WebhookToken): readonly string[] {
         .filter((token): token is string => typeof token === "string" && token !== "");
 }
 
-function text(payload: string | Uint8Array): string {
-    return typeof payload === "string" ? payload : Buffer.from(payload).toString();
-}
-
 function named(payload: unknown, event: string | undefined): unknown {
     if (event === undefined || typeof payload !== "object" || payload === null) return payload;
     return Array.isArray(payload) ? payload : { ...payload, event };
 }
 
-function withoutReturn(chunks: AsyncIterable<unknown>): AsyncIterable<unknown> {
-    const iterator = chunks[Symbol.asyncIterator]();
-    return { [Symbol.asyncIterator]: () => ({ next: () => iterator.next() }) };
-}
-
-async function readBounded(
-    chunks: AsyncIterable<unknown>,
-    limit: number,
-): Promise<string | undefined> {
-    const parts: Buffer[] = [];
-    let size = 0;
-    for await (const chunk of chunks) {
-        const part = Buffer.from(chunk as Uint8Array | string);
-        size += part.byteLength;
-        if (size > limit) return undefined;
-        parts.push(part);
-    }
-    return Buffer.concat(parts).toString();
-}
-
-async function* streamChunks(
-    stream: ReadableStream<Uint8Array> | null,
-): AsyncGenerator<Uint8Array, void, undefined> {
-    if (stream === null) return;
-    const reader = stream.getReader();
-    let done = false;
-    try {
-        while (!done) {
-            const next = await reader.read();
-            done = next.done;
-            if (!next.done) yield next.value;
-        }
-    } finally {
-        if (!done) void reader.cancel().catch(() => undefined);
-        reader.releaseLock();
-    }
-}
+type TokenComparator = (a: Uint8Array, b: Uint8Array) => boolean;
+declare const process: { getBuiltinModule?(name: string): { timingSafeEqual?: TokenComparator } | undefined } | undefined;
 
 function constantTimeStringEqual(a: string, b: string): boolean {
-    if (a.length === 0 || b.length === 0) return false;
-    const aBuf = Buffer.from(a);
-    const bBuf = Buffer.from(b);
-    return aBuf.length === bBuf.length && timingSafeEqual(aBuf, bBuf);
+    const left = bytes(a);
+    const right = bytes(b);
+    if (left.length !== right.length) return false;
+    const compare = typeof process !== "undefined" && process.getBuiltinModule?.("node:crypto")?.timingSafeEqual;
+    if (compare) return compare(left, right);
+    let difference = 0;
+    for (let i = 0; i < left.length; i++) difference |= left[i]! ^ right[i]!;
+    return difference === 0;
 }

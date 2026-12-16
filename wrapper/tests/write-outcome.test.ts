@@ -255,6 +255,11 @@ describe("response evidence for a write", () => {
         });
     });
 
+    it("uses a custom ID extractor on a typed create", async () => {
+        const client = createClockifyClient({ apiKey: "k", fetch: async () => Response.json({ name: "custom" }) });
+        expect((await runWrite(() => client.tags.create(request), { extractId: row => row.name })).status).toBe("created");
+    });
+
     it("uses the schema for typed creates and accepts ID-less updates", async () => {
         const client = createClockifyClient({ apiKey: "k", fetch: async () => Response.json({}) });
         await expect(runWrite(() => client.tags.create(request), { extractId: false }))

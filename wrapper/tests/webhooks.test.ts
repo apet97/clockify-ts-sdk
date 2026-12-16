@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
+import { build } from "esbuild";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
@@ -27,6 +28,14 @@ const OTHER = "b".repeat(32);
 const TAG = { id: "tag-123", name: "fixture-tag", workspaceId: "ws-1", archived: false };
 const PAYLOAD = JSON.stringify(TAG);
 const SIGNED = { "Clockify-Signature": TOKEN, "Clockify-Webhook-Event-Type": "NEW_TAG" };
+
+it.each(["browser", "neutral"] as const)("bundles the client and webhooks for %s without Node imports", async platform => {
+    const result = await build({
+        entryPoints: ["@apet97/clockify115-sdk/create-client", "@apet97/clockify115-sdk/webhooks"],
+        platform, bundle: true, format: "esm", write: false, outdir: "bundle", metafile: true,
+    });
+    expect(Object.values(result.metafile.outputs).flatMap(output => output.imports)).toEqual([]);
+});
 
 describe("wire header names", () => {
     it("are the ones observed on a live delivery on 2026-12-01", () => {

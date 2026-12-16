@@ -210,8 +210,9 @@ export async function runWrite<T>(
         if (data instanceof Response && !data.ok) {
             outcome = await rawFailure(data);
         } else {
-            const extractId = rawResponse?.expectsId === true ? entityId :
-                options.extractId ?? (rawResponse?.expectsId === false ? false : entityId);
+            const extractId = rawResponse?.expectsId === true
+                ? typeof options.extractId === "function" ? options.extractId : entityId
+                : options.extractId ?? (rawResponse?.expectsId === false ? false : entityId);
             outcome = checkAnswer(data, extractId, data instanceof Response ? data.status : rawResponse?.status);
         }
     } catch (error) {

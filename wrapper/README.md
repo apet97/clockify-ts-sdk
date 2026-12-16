@@ -94,10 +94,10 @@ CAKE.com or Clockify); the `-115` suffix is deliberate trademark distance.
 
 ### Runtime support
 
-Node.js >= 22.13 and Cloudflare Workers are tested runtimes. On Workers, enable the
-`nodejs_compat` compatibility flag: the SDK imports `node:crypto` (`timingSafeEqual`,
-`randomUUID`) and `node:os` (`platform`/`arch` for the default `User-Agent`), which
-that flag provides.
+Node.js >= 22.13 and Cloudflare Workers are tested runtimes. The
+`/create-client` and `/webhooks` entries bundle for browsers and Workers
+without `nodejs_compat`. Webhooks use Node's `timingSafeEqual` when available.
+Other runtimes compare all bytes of equal-length tokens with XOR.
 
 ## Quick start
 

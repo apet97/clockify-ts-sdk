@@ -128,6 +128,8 @@ dist/cjs/internal/wall-clock.d.ts
 dist/cjs/internal/wall-clock.js
 dist/cjs/internal/warn-once.d.ts
 dist/cjs/internal/warn-once.js
+dist/cjs/internal/webhook-body.d.ts
+dist/cjs/internal/webhook-body.js
 dist/cjs/internal/work-intents.d.ts
 dist/cjs/internal/work-intents.js
 dist/cjs/invoice-body.d.ts
@@ -1749,6 +1751,8 @@ dist/esm/internal/wall-clock.d.ts
 dist/esm/internal/wall-clock.js
 dist/esm/internal/warn-once.d.ts
 dist/esm/internal/warn-once.js
+dist/esm/internal/webhook-body.d.ts
+dist/esm/internal/webhook-body.js
 dist/esm/internal/work-intents.d.ts
 dist/esm/internal/work-intents.js
 dist/esm/invoice-body.d.ts
