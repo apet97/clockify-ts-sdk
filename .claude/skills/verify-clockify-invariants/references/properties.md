@@ -11,7 +11,7 @@
 | `AtMostOneApplication` | A logical write applies at most once, including when both loops can retry. |
 | `UncertainStopsWrites` | The dispatch count stays at its value when the first uncertain write result occurs. This includes all marker searches and their results. |
 | `ReadbackBound` | At most two marker searches start. |
-| `ReadbackOrder` | Only an uncertain typed write reaches readback. The second search requires a first absence. A terminal absence requires both searches. A found or unreadable result ends the search. |
+| `ReadbackOrder` | Only an uncertain typed or raw write reaches readback. The second search requires a first absence. A terminal absence requires both searches. A found or unreadable result ends the search. |
 | P2 · `AuthStaysOnTrustedOrigin` | Auth headers stay on an allowed Clockify, loopback or explicitly trusted origin, including when the server redirects. |
 | P3 · `NoDispatchAfterAbort` | A caller abort or attempt timeout prevents later sends for that attempt, including an abandoned composed loop. |
 | P3b · `AbortCancelsPassthroughBody` | A pending passthrough body read still follows caller cancellation after headers and timer cleanup, subject to A8. L1 checks reachability of the signal. |
@@ -20,10 +20,15 @@
 | P5 · `WriteOutcomeSound` | A definite failure implies zero applications and no earlier uncertain outcome. This covers raw, promoted and add-on errors. |
 | `RefusalEvidence` | Verified 429, complete ordinary 4xx, proven connect failure, a pre-dispatch block and a timeout marked `NOT_SENT` are definite. An earlier uncertainty mark overrides these cases. An unverified 429, returned redirect, server error, I/O failure, unmarked timeout, abort, cut, oversize, decode failure or missing ID remains uncertain. |
 | P5b · `ErrorBodyKeepsStatus` | A failed error-body read retains its HTTP class. The cause can be interruption or overflow. |
-| P5c · `StrictDecodeKeepsStatus` | Invalid JSON in a strict successful response rejects with its 2xx context. |
+| P5c · `StrictDecodeKeepsStatus` | Invalid UTF-8 or invalid strict JSON in a successful response rejects with its 2xx context. |
 | P5d · `BodyCutKeepsStatus` | A failed 2xx read retains its status and the distinction between a failed read and invalid JSON. |
 | P5e · `BodyCutEndsWrite` | Losing a 2xx answer in a hook or while reading the body ends all write sends. |
 | `AnsweredTimeoutKeepsStatus` | A timeout after a write was answered 2xx keeps that status. |
+| `ForeignErrorKeepsStatus` | A stream exception that claims a 429 cannot replace the outer 2xx status or turn an interrupted read into refusal evidence. |
+| `Empty404Uncertain` | An empty 404 on the limited-users POST leaves the write uncertain. |
+| `CreateIdChecked` | A missing required ID leaves the write uncertain. A usable custom ID succeeds. |
+| `RawErrorInspected` | Failed raw responses retain their status. An incomplete inspection leaves the outcome uncertain. |
+| `ComposedAttemptBounded` | A standalone attempt can time out during hooks, transport and response inspection. |
 | P6 · `BlockedRedirectIsTerminal` | No later dispatch follows a blocked redirect, even when a timeout wins during an async error hook. |
 
 `TypeOK` checks model types. The [bounds](bounds.md) define the input classes.
@@ -34,9 +39,9 @@
 | --- | --- |
 | `AcceptedPagesConsecutive` | The yielded sequence starts at the selected page and advances by one. |
 | `SkippedNeverYielded` | A wrong or malformed supplied page number, or an empty page with more to come, fails before yield. |
-| `RepeatedNeverAccepted` | No fingerprint repeats within the last bounded set of identified pages. Anonymous pages leave that set intact. |
+| `RepeatedNeverAccepted` | No two identified pages accepted in one walk have the same fingerprint. |
 | `FirstSeenAccurate` | A repeat fails before yield and reports the page that supplied the retained fingerprint. |
-| `SeenBounded`, `SeenIsFIFO` | The map never exceeds its cap. Its keys and first-seen page numbers equal the last retained identified entries reconstructed independently from the accepted sequence. |
+| `SeenBounded`, `SeenIsComplete` | The history never exceeds its cap. It contains every accepted fingerprint and its first page number. |
 | `SafeLimitNeverNotifiesTruncated` | A safety walk never calls `onTruncated`. |
 | `RequestsWithinLimit` | The number of requests cannot exceed the selected limit. Every checked page uses the next requested number. |
 | `EndIsTruthful` | A complete walk has reached the last page. Only an exhausted caller limit with more pages gives a truncation notice. Exhausting the safety limit gives an incomplete result. An integrity failure cannot become successful. |
@@ -79,11 +84,19 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | `AppliedAtMostOnce` | The write of a row applies at most once. |
 | `ResentOnlyAfter429` | A write can wait for a resend only after a verified Clockify 429. A read can wait after either 429 class. The stop signal and wait budget apply to both. |
 | `StopIsFinal` | After an interrupt, a result that could not be written, an unknown outcome, a 429 that was not waited out or, with `--on-error stop`, any outcome but `ok`, no row starts and no waiting row is sent again. |
-| `UnknownStopsBatch` | The worker sets the stop signal when it reports an unknown write, including a proxy 429. This also holds for the last row. |
+| `UnknownStopsBatch` | The worker sets the stop signal when it reports an unknown write, including a proxy 429 or a create with no required ID in its reply. This also holds for the last row. |
 | `SkippedWasNotSent` | A row reported as `skipped` was never sent. |
-| `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it did not. A lost, abandoned or proxy-429 write must be `unknown`. |
+| `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it did not. A lost or abandoned write, a proxy 429 or a create missing its required ID must be `unknown`. |
 | `EveryRowReportedOnce` | When the command ends, every row of a valid batch has exactly one result. |
 | `QuitEnds` | After the second interrupt, every unfinished state allows a worker to advance, even when nobody reads the output. |
+
+## Testkit
+
+| Property | Bounded promise |
+| --- | --- |
+| `StaleIgnored`, `SettingsPreserveStatus`, `OnlyInstallRevives` | Stale replies cannot change the current installation. Settings preserve status. Only a valid current install can restore a deleted add-on. |
+| `DispatchBounded` | Each outstanding delivery has a timeout transition. |
+| `TargetBound`, `MatchingReadsOnly`, `ConsumptionBound` | A waiting fault cannot serve reads. A written fault serves only its target. Stale rates require the owner. The last permitted read consumes the fault. |
 
 ## PostgreSQL confirmation
 

@@ -4,9 +4,9 @@ The five findings from `305c0fd7` are closed. Run `node formal/verify.mjs --list
 
 ## Write and pagination review
 
-The [per-run verification results](verification.md) record 15 passing default runs, 165 caught mutants, five passing layer controls and two passing deep runs.
+The [per-run verification results](verification.md) list the default runs, caught mutants, layer controls and deep runs.
 
-The reviewed runtime at `494b4d7dcc39e708917342c0fe0a1016d0cfbfcd` uses a shared attempt loop. The former generated and composed ambiguity latches no longer describe a reachable retry. The new controls check the send decision, the effect on the server and the reported outcome independently.
+The reviewed runtime at `79901f7af8b87b2029226adebf753438b229f03c` uses a shared attempt loop. The former generated and composed ambiguity latches no longer describe a reachable retry. The new controls check the send decision, the effect on the server and the reported outcome independently.
 
 | Case | Distinguishing control |
 | --- | --- |
@@ -16,9 +16,12 @@ The reviewed runtime at `494b4d7dcc39e708917342c0fe0a1016d0cfbfcd` uses a shared
 | Lost answer | Separate generated and composed mutants retry on proxy 429, 5xx or I/O failure. `mut-sdk-apply-twice` checks the resulting server effect. The timeout, cut, oversize, decode and missing-ID controls test the paths after a send. Even a proven connect failure cannot authorize an automatic write retry. |
 | Classification | `mut-sdk-proxy429-definite`, `mut-sdk-incomplete-definite` and `mut-sdk-missing-id-definite` claim a refusal without sufficient evidence. `mut-sdk-ignore-prior-mark` checks compatibility with previously marked errors. The old generated and composed latch-loss mutants are retired. |
 | Marker search | `mut-sdk-skip-confirm` reports absence too early. `mut-sdk-readback-third` starts an extra lookup. `mut-sdk-readback-resends` sends the write again after two absences. |
-| Batch | `mut-batch-resend-proxy429` waits to resend a write after an unverified 429. `mut-batch-reject-proxy429` reports it as rejected. `mut-batch-delay-stop` leaves the batch running after an unknown result. |
-| Pages | The `mut-iter-*` runs cover yield before skip rejection, missed non-adjacent repeats, a wrong first-seen page, unbounded history, newest-first eviction, a safety truncation notice and one extra request. |
-| Upload lifetime | The generated and composed loops both use `runAttempts`. The pending upload must be released before backoff. A preflight copy must survive a composed hook and be cancelled on early failure. The latest clone must remain reachable while a retry is possible. |
+| Body and write errors | The SDK controls substitute a stream error for the response, accept invalid UTF-8, treat an empty limited-user 404 as a refusal or accept a failed raw response. Two ID controls disable the required check or ignore a custom extractor. |
+| Standalone deadline | `mut-sdk-no-composed-deadline` removes the timeout while an eligible attempt inspects a 429. |
+| Testkit | The add-on controls accept a stale reply, restore status on settings or remove the timeout. The fault controls ignore the owner or target, or retain a consumed fault. |
+| Batch | `mut-batch-missing-create-id` reports a create without the required ID as successful. `mut-batch-resend-proxy429` waits to resend a write after an unverified 429. `mut-batch-reject-proxy429` reports it as rejected. `mut-batch-delay-stop` leaves the batch running after an unknown result. |
+| Pages | The `mut-iter-*` runs cover yield before skip rejection, missed non-adjacent repeats, a wrong first-seen page, an ignored history cap, truncation at the safety cap, a safety truncation notice and one extra request. |
+| Upload lifetime | The generated and composed loops both use `runAttempts`. The pending upload must be released before backoff. `links-early-response` drops the pending upload before cleanup on success. A preflight copy must survive a composed hook and be cancelled on early failure. The latest clone must remain reachable while a retry is possible. |
 
 ## Historical findings
 

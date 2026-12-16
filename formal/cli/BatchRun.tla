@@ -4,7 +4,7 @@ EXTENDS Naturals, FiniteSets
 CONSTANTS Rows, Workers, MaxWaits,
           ResendUnknown, ResendProxy429, ResendRefused, KeepGoingOnUnknown, KeepGoingOnLimit,
           IgnoreStop, WakeIgnoresStop, SkipSends, HideRefused, UnboundedWaits,
-          SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, ProxyIsRejected,
+          SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, ProxyIsRejected, AcceptMissingId,
           KeepGoingOnOutput, WaitForReader, GivenUp
 
 R == 1..Rows
@@ -49,13 +49,13 @@ Advance(w) ==
 Answer(w, answer, hit) ==
     LET r == row[w]
         isWrite == kind[r] = "write"
-        uncertain == isWrite /\ answer \in {"lost", "proxy429"}
+        uncertain == isWrite /\ answer \in {"lost", "proxy429", "postMissingId"}
         commits == isWrite /\ (answer = "ok" \/ (uncertain /\ hit))
         retryable == answer = "clockify429" \/ (answer = "proxy429" /\ (~isWrite \/ ResendProxy429))
         rateStop == retryable \/ answer = "busy"
         wait == retryable /\ ~stopped /\ (UnboundedWaits \/ waits[w] < MaxWaits)
         resend == wait \/ (ResendUnknown /\ isWrite /\ answer = "lost") \/ (ResendRefused /\ answer = "refused")
-        final == CASE answer = "ok" -> "ok"
+        final == CASE answer = "ok" \/ (AcceptMissingId /\ answer = "postMissingId") -> "ok"
                    [] uncertain -> IF (answer = "lost" /\ LostIsRejected) \/ (answer = "proxy429" /\ ProxyIsRejected)
                                    THEN "rejected" ELSE "unknown"
                    [] isWrite -> "rejected"
@@ -64,7 +64,7 @@ Answer(w, answer, hit) ==
                  \/ (rateStop /\ ~KeepGoingOnLimit)
                  \/ (mode = "stop" /\ final # "ok")
     IN
-    /\ phase[w] = "flight" /\ (hit => uncertain)
+    /\ phase[w] = "flight" /\ (hit => uncertain) /\ (answer = "postMissingId" => isWrite /\ hit)
     /\ applied' = IF commits THEN [applied EXCEPT ![r] = @ + 1] ELSE applied
     /\ maybe' = [maybe EXCEPT ![r] = @ \/ uncertain]
     /\ IF resend
@@ -130,7 +130,7 @@ Step(w) == Take(w) \/ Advance(w) \/ Wake(w) \/ GiveUp(w) \/ Write(w) \/ Finish(w
 
 Next ==
     \/ \E w \in Workers : Step(w)
-    \/ \E w \in Workers, a \in {"ok", "refused", "clockify429", "proxy429", "busy", "lost"},
+    \/ \E w \in Workers, a \in {"ok", "refused", "clockify429", "proxy429", "busy", "lost", "postMissingId"},
           hit \in BOOLEAN : Answer(w, a, hit)
     \/ Interrupt \/ LoseOutput
     \/ (Ended /\ UNCHANGED vars)

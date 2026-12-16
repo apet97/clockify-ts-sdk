@@ -3,7 +3,8 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS
     GenMaxRetries, ComposedMaxRetries, RmmChoices, PolicyChoices, MethodChoices,
-    PassthroughBodyRead,
+    PassthroughBodyRead, MUT_TrustStreamError, MUT_TrustEmpty404, MUT_AllowBadUtf8,
+    MUT_AcceptRawFailure, MUT_DisableCreateId, MUT_IgnoreExtractor, MUT_NoComposedDeadline,
     REVERT_F1, REVERT_F1_RESIDUAL, REVERT_ErrorBodyDropsStatus,
     MUT_StrictJsonReturnsText, REVERT_StrictReadDropsStatus, REVERT_StrictCutIsDecodeError,
     REVERT_LateResponseLeaks, REVERT_GenLateResponseLeaks,
@@ -24,9 +25,9 @@ ReadOnly == {"GET", "HEAD", "OPTIONS"}
 MutationOptIn == {"PUT", "DELETE"}
 Writes == MutationOptIn \cup {"POST", "PATCH"}
 GAttempts == 0..GenMaxRetries
-Statuses == {"2xx", "3xx", "4xx", "clockify429", "proxy429", "5xx"}
+Statuses == {"limited404", "2xx", "3xx", "4xx", "clockify429", "proxy429", "5xx"}
 RateLimits == {"clockify429", "proxy429"}
-Transport == {"io", "connect", "abort", "redirect", "blocked", "oversized", "typeError"}
+Transport == {"timeout", "io", "connect", "abort", "redirect", "blocked", "oversized", "typeError"}
 BodyFailures == {"bodyCut", "errorBodyCut", "oversized", "decodeError", "missingId"}
 ReadbackPhases == {"settle", "readback1", "confirmWait", "readback2"}
 ReadResults == {"found", "absent", "unreadable"}
@@ -79,6 +80,9 @@ GenMayRetry ==
            /\ (method \in MutationOptIn \/ MUT_OptInAllWrites)
        \/ MUT_IdemKeyRetriesPost /\ method = "POST" /\ idem
 
+Standalone == path = "composed"
+Typed == path \in {"request", "create", "limitedUsers"}
+ExpectsId == path = "create"
 RetryPath == policy # "none"
 ComposedRetryable ==
     CASE policy = "none" -> {}
@@ -124,12 +128,14 @@ Init ==
     /\ cMax \in (IF RetryPath THEN 0..ComposedMaxRetries ELSE {0})
     /\ allow429 \in (IF cMax > 0 /\ method \in ComposedRetryable THEN BOOLEAN ELSE {TRUE})
     /\ idem \in (IF method = "POST" THEN BOOLEAN ELSE {FALSE})
-    /\ path \in {"request", "passthrough"}
-    /\ redirectMode \in (IF path = "request"
+    /\ path \in {"request", "passthrough"} \cup
+        (IF method = "POST" THEN {"create", "limitedUsers"} ELSE {}) \cup
+        (IF ~rmm /\ ~idem /\ genMax = 0 THEN {"composed"} ELSE {})
+    /\ redirectMode \in (IF path # "passthrough"
                           THEN {IF MUT_FollowRedirects THEN "follow" ELSE "manual"}
                           ELSE {"manual", "error", "follow"})
     /\ body \in (IF path = "passthrough" THEN {"ok", "disturbed"} ELSE {"ok"})
-    /\ host \in {"trusted", "untrusted", "untrusted-optin"}
+    /\ host \in IF Standalone THEN {"trusted"} ELSE {"trusted", "untrusted", "untrusted-optin"}
     /\ gpc = "start" /\ gAttempt = 0 /\ gResp = "none" /\ bodyRead = "none"
     /\ reportedStatus = "none" /\ final = "pending"
     /\ winner = [g \in GAttempts |-> "none"]
@@ -155,7 +161,7 @@ RecordUncertainty(condition) ==
 
 GSettle(outcome, status, readState) ==
     /\ final' = outcome /\ reportedStatus' = status /\ bodyRead' = readState
-    /\ gpc' = IF method \in Writes /\ path = "request" THEN "classify" ELSE "done"
+    /\ gpc' = IF method \in Writes /\ ~Standalone THEN "classify" ELSE "done"
 
 GRetry ==
     /\ gpc' = "sleep"
@@ -236,11 +242,13 @@ GOnCResolved ==
     /\ UNCHANGED <<env, gAttempt, winner, cvars, userAborted, physical, history, marker, ghost>>
 
 Consuming == gpc = "consume" /\ ~CSigAborted(gAttempt)
-TypedSuccess == Consuming /\ path = "request" /\ gResp = "2xx"
+TypedSuccess == Consuming /\ Typed /\ gResp = "2xx"
 PassesBody == PassthroughBodyRead /\ path = "passthrough"
 
+RawFailure == path = "passthrough" /\ method \in Writes /\ gResp # "2xx"
+
 GConsumeDone ==
-    /\ Consuming
+    /\ Consuming /\ gResp # "limited404" /\ ~RawFailure
     /\ method \in Writes /\ gResp = "2xx" => cApplied[gAttempt]
     /\ method \in Writes /\ gResp = "4xx" => ~cApplied[gAttempt]
     /\ GSettle(IF gResp = "2xx" THEN "ok" ELSE gResp, gResp, IF PassesBody THEN "pending" ELSE "none")
@@ -248,18 +256,49 @@ GConsumeDone ==
 
 GStrictDecodeFailed ==
     /\ TypedSuccess
-    /\ IF MUT_RetryDecode /\ GenMayRetry /\ gAttempt < genMax
-         THEN GRetry
-         ELSE GSettle(IF MUT_StrictJsonReturnsText THEN "ok" ELSE "decodeError", gResp, "invalidStrictJson")
+    /\ \E error \in {"invalidStrictJson", "invalidUtf8"} :
+        IF MUT_RetryDecode /\ GenMayRetry /\ gAttempt < genMax
+        THEN GRetry
+        ELSE GSettle(IF MUT_StrictJsonReturnsText \/ (MUT_AllowBadUtf8 /\ error = "invalidUtf8")
+                     THEN "ok" ELSE "decodeError", gResp, error)
     /\ RecordUncertainty(TRUE)
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, physical, marker, ghost>>
 
+CreateExtractor(option) ==
+    IF option = "custom" /\ ~MUT_IgnoreExtractor THEN "custom"
+    ELSE IF option = "disabled" /\ MUT_DisableCreateId THEN "disabled"
+    ELSE "entityId"
+
 GMissingId ==
-    /\ TypedSuccess /\ method \in Writes
-    /\ IF MUT_RetryMissingId /\ method = "POST" /\ gAttempt < genMax
-         THEN GRetry
-         ELSE GSettle("missingId", gResp, "missingId")
+    /\ TypedSuccess /\ ExpectsId /\ cApplied[gAttempt]
+    /\ \E option \in {"custom", "disabled", "default"}, customId \in BOOLEAN :
+        LET valid == option = "custom" /\ customId
+            accepted == CASE CreateExtractor(option) = "custom" -> customId
+                          [] CreateExtractor(option) = "disabled" -> TRUE
+                          [] OTHER -> FALSE
+        IN /\ IF MUT_RetryMissingId /\ ~valid /\ gAttempt < genMax
+              THEN GRetry
+              ELSE GSettle(IF accepted THEN "ok" ELSE "missingId", gResp,
+                           IF valid THEN "customId" ELSE "missingId")
+           /\ RecordUncertainty(~valid)
+    /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, physical, marker, ghost>>
+
+GLimitedUser404 ==
+    /\ Consuming /\ gResp = "limited404"
+    /\ GSettle(IF MUT_TrustEmpty404 THEN "4xx" ELSE "limited404", "4xx", "empty404")
     /\ RecordUncertainty(TRUE)
+    /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, physical, marker, ghost>>
+
+GRawFailure ==
+    /\ Consuming /\ RawFailure
+    /\ \E inspected \in {"complete", "interrupted", "oversized", "timedOut"} :
+        LET verdict == CASE MUT_AcceptRawFailure -> "ok"
+                         [] inspected = "complete" -> gResp
+                         [] inspected = "oversized" -> "oversized"
+                         [] inspected = "timedOut" -> "timeout"
+                         [] OTHER -> "errorBodyCut"
+        IN /\ GSettle(verdict, gResp, IF inspected = "complete" THEN "rawError" ELSE "rawReadFailed")
+           /\ RecordUncertainty(inspected # "complete")
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, physical, marker, ghost>>
 
 \* A stream interrupted within the limit and a stream that exceeded it
@@ -268,13 +307,19 @@ ReadFault(limit, bytes, interrupted) == IF bytes > limit THEN "oversized" ELSE i
 ReadFaults(limit, interrupted) ==
     {ReadFault(limit, bytes, interrupted) : bytes \in {limit, limit + 1}}
 
+LocalBodyError(fault) == fault = "oversized" \/ (MUT_TrustStreamError /\ fault = "foreign429")
+BodyReadFailed(fault) == ~LocalBodyError(fault)
+
 GBodyReadFailed ==
     /\ TypedSuccess
-    /\ \E fault \in ReadFaults(ResponseLimit, "bodyCut") :
-       LET retry == IF fault = "oversized" THEN MUT_RetryOversized /\ GenMayRetry
+    /\ \E fault \in ReadFaults(ResponseLimit, "bodyCut") \cup {"foreign429"} :
+       LET retry == IF ~BodyReadFailed(fault) THEN fault = "oversized" /\ MUT_RetryOversized /\ GenMayRetry
                     ELSE (GenMayRetry /\ (method \in ReadOnly \/ MUT_BodyCutRetriesWrite))
                          \/ (MUT_BodyCutRetriesPost /\ method = "POST")
        IN IF retry /\ gAttempt < genMax THEN GRetry
+          ELSE IF fault = "foreign429" THEN
+              IF LocalBodyError(fault) THEN GSettle("clockify429", "clockify429", "foreignError")
+              ELSE GSettle("bodyCut", gResp, "foreignError")
           ELSE IF REVERT_StrictReadDropsStatus THEN GSettle("typeError", "none", "failedRead")
           ELSE IF REVERT_StrictCutIsDecodeError THEN GSettle("decodeError", gResp, "failedRead")
           ELSE GSettle(fault, gResp, "failedRead")
@@ -285,7 +330,7 @@ GBodyReadFailed ==
                    dispatchAfterBlocked, dispatchAfterCut, unsentTimeout>>
 
 GErrorBodyReadFailed ==
-    /\ Consuming /\ path = "request" /\ gResp \notin {"2xx", "clockify429"}
+    /\ Consuming /\ Typed /\ gResp \notin {"2xx", "clockify429", "limited404"}
     /\ \E fault \in ReadFaults(IF gResp = "proxy429" THEN RefusalLimit ELSE ResponseLimit, "errorBodyCut") :
          GSettle(fault, IF REVERT_ErrorBodyDropsStatus THEN "none" ELSE gResp, "failedHttpRead")
     /\ RecordUncertainty(TRUE)
@@ -347,7 +392,7 @@ CDispatch(g) ==
 \* 4xx with a cut body can also go either way. GConsumeDone constrains
 \* only a complete answer. A never-connected attempt cannot have applied.
 Responses(g) ==
-    Statuses \cup {"io", "oversized"}
+    (Statuses \ (IF path = "limitedUsers" THEN {} ELSE {"limited404"})) \cup {"io", "oversized"}
     \cup (IF ~cApplied[g] \/ MUT_SentFailureIsNeverSent THEN {"connect"} ELSE {})
     \cup (IF method \in ReadOnly THEN {"408"} ELSE {})
 
@@ -358,7 +403,7 @@ CRespond(g) ==
     /\ cpc[g] = "inflight" /\ ~CSigAborted(g)
     /\ \E s \in Responses(g) :
          /\ cApplied[g] => s # "clockify429"
-         /\ path = "passthrough" /\ method \in Writes /\ s \in {"2xx", "4xx"} =>
+         /\ ~Typed /\ method \in Writes /\ s \in {"2xx", "4xx"} =>
               cApplied[g] = (s = "2xx")
          /\ cpc' = [cpc EXCEPT ![g] = "post"]
          /\ IF s = "3xx" /\ redirectMode = "manual"
@@ -377,7 +422,7 @@ CRespond(g) ==
                    /\ UNCHANGED <<blockedSeen, authLeaked, cBlocked>>
             ELSE /\ cOut' = [cOut EXCEPT ![g] = s] /\ UNCHANGED <<blockedSeen, authLeaked, cBlocked>>
          /\ refusalFor' = IF method \in Writes /\ s = "clockify429" THEN dispatches ELSE refusalFor
-         /\ RecordUncertainty(s \in {"3xx", "5xx", "proxy429", "io", "oversized"})
+         /\ RecordUncertainty(s \in {"limited404", "3xx", "5xx", "proxy429", "io", "oversized"})
     /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cLate, userAborted, dispatches, applied,
                    consumedRefusals, marker, dispatchedAfterAbort, replayFailedAfterDispatch,
                    dispatchAfterBlocked, cutSeen, dispatchAfterCut, unsentTimeout>>
@@ -439,13 +484,23 @@ Abort ==
 \* The timer runs through consume. A queued attempt can prove NOT_SENT
 \* only when the pacer sees the original, writable attempt Request.
 TimerFires ==
-    /\ gpc \in {"wait", "consume"} /\ winner[gAttempt] = "none"
+    /\ ~Standalone /\ gpc \in {"wait", "consume"} /\ winner[gAttempt] = "none"
     /\ winner' = [winner EXCEPT ![gAttempt] = "timeout"]
     /\ unsentTimeout' \in (IF MUT_TimeoutIgnoresUnsentMark THEN {TRUE}
                            ELSE IF ~RetryPath /\ cpc[gAttempt] = "hook" THEN BOOLEAN ELSE {FALSE})
     /\ UNCHANGED <<env, gpc, gAttempt, gResp, result, cvars, userAborted, physical, history, marker,
                    dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
                    dispatchAfterBlocked, cutSeen, dispatchAfterCut>>
+
+ComposedDeadline ==
+    /\ Standalone /\ ~userAborted
+    /\ ~(MUT_NoComposedDeadline /\ cpc[gAttempt] = "post" /\ cOut[gAttempt] \in RateLimits
+         /\ method \in ComposedRetryable /\ cAttempt[gAttempt] < cMax /\ allow429)
+    /\ gpc = "wait" /\ cpc[gAttempt] \in {"hook", "inflight", "post"}
+    /\ CReject(gAttempt, "timeout")
+    /\ cLate' = [cLate EXCEPT ![gAttempt] = IF cpc[gAttempt] = "inflight" THEN "pending" ELSE @]
+    /\ RecordUncertainty(TRUE)
+    /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, userAborted, physical, marker, ghost>>
 
 BodyReadDone ==
     /\ bodyRead = "pending" /\ ~BodySigAborted
@@ -491,6 +546,7 @@ Quiescent ==
 
 Next ==
     \/ GStart \/ GAbandonOnSignal \/ GOnCRejected \/ GOnCResolved \/ GConsumeDone
+    \/ GLimitedUser404 \/ GRawFailure \/ ComposedDeadline
     \/ GStrictDecodeFailed \/ GMissingId \/ GBodyReadFailed \/ GErrorBodyReadFailed
     \/ GSleepAbort \/ GSleepDone
     \/ \E g \in GAttempts : CDispatch(g) \/ CBlockedBeforeSend(g) \/ CRespond(g) \/ CInflightAborted(g)
@@ -507,7 +563,8 @@ TypeOK ==
     /\ gAttempt \in 0..genMax
     /\ gResp \in Statuses \cup {"408", "none"} /\ reportedStatus \in Statuses \cup {"408", "none"}
     /\ final \in Statuses \cup Transport \cup BodyFailures \cup {"ok", "pending", "timeout", "408"}
-    /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead", "invalidStrictJson", "failedRead", "missingId"}
+    /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead", "invalidStrictJson", "failedRead", "missingId",
+                    "customId", "empty404", "invalidUtf8", "foreignError", "rawError", "rawReadFailed"}
     /\ \A g \in GAttempts :
          /\ cpc[g] \in {"idle", "hook", "inflight", "post", "sleep", "resolved", "rejected"}
          /\ cOut[g] \in Statuses \cup Transport \cup {"none", "408"}
@@ -547,7 +604,7 @@ ReadbackBound == readbackCount <= 2
 
 ReadbackOrder ==
     /\ (gpc \in ReadbackPhases \/ readbackResult # "none") =>
-         method \in Writes /\ path = "request" /\ uncertainSeen /\ WriteOutcome = "possibly-committed"
+         method \in Writes /\ ~Standalone /\ uncertainSeen /\ WriteOutcome = "possibly-committed"
     /\ gpc = "settle" => readbackCount = 0
     /\ gpc = "readback1" => readbackCount = 1
     /\ gpc = "confirmWait" => readbackCount = 1 /\ readbackResult = "absent"
@@ -576,7 +633,25 @@ RefusalEvidence ==
               ELSE Classify(mapping) = "possibly-committed"
 
 StrictDecodeKeepsStatus ==
-    bodyRead = "invalidStrictJson" => gResp = "2xx" /\ reportedStatus = gResp /\ final = "decodeError"
+    bodyRead \in {"invalidStrictJson", "invalidUtf8"} => gResp = "2xx" /\ reportedStatus = gResp /\ final = "decodeError"
+
+ComposedAttemptBounded ==
+    Standalone /\ ~userAborted /\ gpc = "wait" /\ cpc[gAttempt] \in {"hook", "inflight", "post"}
+        => ENABLED ComposedDeadline
+
+CreateIdChecked ==
+    /\ bodyRead = "missingId" => WriteOutcome = "possibly-committed" /\ reportedStatus = "2xx"
+    /\ bodyRead = "customId" => WriteOutcome = "created"
+
+RawErrorInspected ==
+    /\ bodyRead = "rawError" => final = gResp /\ reportedStatus = gResp /\ WriteOutcome # "created"
+    /\ bodyRead = "rawReadFailed" => WriteOutcome = "possibly-committed" /\ reportedStatus = gResp
+
+Empty404Uncertain ==
+    bodyRead = "empty404" => reportedStatus = "4xx" /\ WriteOutcome = "possibly-committed"
+
+ForeignErrorKeepsStatus ==
+    bodyRead = "foreignError" => final = "bodyCut" /\ reportedStatus = gResp /\ gResp = "2xx"
 
 BodyCutKeepsStatus ==
     bodyRead = "failedRead" => gResp = "2xx" /\ reportedStatus = gResp /\ final \in {"bodyCut", "oversized"}

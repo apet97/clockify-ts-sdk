@@ -3,7 +3,7 @@ EXTENDS Naturals, FiniteSets, Sequences
 
 CONSTANTS StartPages, CallerLimits, HistoryCap, Fingerprints,
           YieldSkipped, AdjacentOnly, NotifySafety, UnboundedSeen,
-          EvictNewest, WrongFirstSeen, ExtraRequest
+          TruncateAtCap, WrongFirstSeen, ExtraRequest
 
 VARIABLES phase, page, startPage, limit, limitKind, historyCap,
           seen, accepted, truncatedNotified, failure, requests, response
@@ -25,19 +25,22 @@ Init ==
     /\ startPage \in StartPages /\ page = startPage
     /\ historyCap = HistoryCap
     /\ limitKind \in {"safety", "caller"}
-    /\ limit \in IF limitKind = "caller" THEN CallerLimits ELSE {HistoryCap}
+    /\ limit \in IF limitKind = "caller" THEN CallerLimits ELSE {HistoryCap + 1}
     /\ phase = "ready" /\ requests = 0 /\ response = NoResponse
     /\ seen = [f \in {} |-> 0] /\ accepted = <<>>
     /\ truncatedNotified = FALSE /\ failure = NoFailure
 
+SafetyBound == limit > historyCap
+Budget == IF SafetyBound /\ ~UnboundedSeen THEN historyCap ELSE limit
+
 Read ==
-    /\ phase = "ready" /\ (page - startPage < limit \/ ExtraRequest)
+    /\ phase = "ready" /\ (page - startPage < Budget \/ ExtraRequest)
     /\ requests' = requests + 1 /\ response' \in Responses
     /\ phase' = "check"
     /\ UNCHANGED <<settings, page, seen, accepted, truncatedNotified, failure>>
 
 Skipped == response.issue # "valid"
-Identity == IF DOMAIN seen # {} \/ response.more THEN response.identity ELSE Anonymous
+Identity == IF page > startPage \/ response.more THEN response.identity ELSE Anonymous
 Repeated == Identity \in DOMAIN seen /\ (~AdjacentOnly \/ seen[Identity] = page - 1)
 
 Reject(reason) ==
@@ -53,17 +56,8 @@ Repeat ==
     /\ Reject([kind |-> "repeated-page", page |-> page,
                firstSeenAt |-> IF WrongFirstSeen THEN page - 1 ELSE seen[Identity]])
 
-\* Page numbers strictly increase. The oldest retained fingerprint has
-\* the least page number, even when anonymous pages intervene.
-Victim ==
-    CHOOSE f \in DOMAIN seen :
-        \A other \in DOMAIN seen :
-            IF EvictNewest THEN seen[f] >= seen[other] ELSE seen[f] <= seen[other]
-
 Remember ==
-    LET keys == IF ~UnboundedSeen /\ Cardinality(DOMAIN seen) >= historyCap
-                THEN DOMAIN seen \ {Victim} ELSE DOMAIN seen
-    IN [f \in keys \cup {Identity} |-> IF f = Identity THEN page ELSE seen[f]]
+    [f \in DOMAIN seen \cup {Identity} |-> IF f = Identity THEN page ELSE seen[f]]
 
 Accept ==
     /\ phase = "check" /\ (~Skipped \/ YieldSkipped) /\ ~Repeated
@@ -79,20 +73,20 @@ Complete ==
 
 Advance ==
     /\ phase = "yielded" /\ response.more
-    /\ (page - startPage + 1 < limit \/ (ExtraRequest /\ requests = limit))
+    /\ (page - startPage + 1 < Budget \/ (ExtraRequest /\ requests = Budget))
     /\ page' = page + 1 /\ phase' = "ready" /\ response' = NoResponse
     /\ UNCHANGED <<settings, seen, accepted, truncatedNotified, failure, requests>>
 
-Exhausted == phase = "yielded" /\ response.more /\ page - startPage + 1 = limit
+Exhausted == phase = "yielded" /\ response.more /\ page - startPage + 1 = Budget
 
 Truncate ==
-    /\ Exhausted /\ limitKind = "caller"
+    /\ Exhausted /\ (~SafetyBound \/ TruncateAtCap)
     /\ phase' = "truncated" /\ truncatedNotified' = TRUE
     /\ UNCHANGED <<settings, page, seen, accepted, failure, requests, response>>
 
 PageLimit ==
-    /\ Exhausted /\ limitKind = "safety"
-    /\ phase' = "incomplete" /\ failure' = [kind |-> "page-limit", limit |-> limit]
+    /\ Exhausted /\ SafetyBound /\ ~TruncateAtCap
+    /\ phase' = "incomplete" /\ failure' = [kind |-> "page-limit", limit |-> historyCap]
     /\ truncatedNotified' = NotifySafety
     /\ UNCHANGED <<settings, page, seen, accepted, requests, response>>
 
@@ -106,10 +100,7 @@ Next ==
     \/ (phase \in Terminal /\ UNCHANGED vars)
 Spec == Init /\ [][Next]_vars
 
-\* The accepted sequence is a trace for the invariants. Reconstruct the
-\* retained window from it independently of the implementation's map.
 Identified == SelectSeq(accepted, LAMBDA item : item.identity # Anonymous)
-Window == {i \in DOMAIN Identified : i + historyCap > Len(Identified)}
 
 TypeOK ==
     /\ phase \in Terminal \cup {"ready", "check", "yielded"}
@@ -128,31 +119,31 @@ SkippedNeverYielded ==
 
 RepeatedNeverAccepted ==
     \A i, j \in DOMAIN Identified :
-        i < j /\ j <= i + historyCap => Identified[i].identity # Identified[j].identity
+        i < j => Identified[i].identity # Identified[j].identity
 
 FirstSeenAccurate ==
     failure.kind = "repeated-page" =>
         /\ Len(accepted) + 1 = requests /\ failure.page = page
-        /\ \E i \in Window : Identified[i].identity = response.identity
+        /\ \E i \in DOMAIN Identified : Identified[i].identity = response.identity
                               /\ Identified[i].number = failure.firstSeenAt
 
-SafeLimitNeverNotifiesTruncated == limitKind = "safety" => ~truncatedNotified
+SafeLimitNeverNotifiesTruncated == SafetyBound => ~truncatedNotified
 
 EndIsTruthful ==
     /\ (phase = "incomplete") = (failure.kind # "none")
     /\ (phase = "truncated") = truncatedNotified
     /\ phase = "complete" => ~response.more /\ Len(accepted) = requests
-    /\ phase = "truncated" => limitKind = "caller" /\ response.more /\ requests = limit
+    /\ phase = "truncated" => ~SafetyBound /\ response.more /\ requests = limit
     /\ failure.kind = "page-limit" =>
-         limitKind = "safety" /\ response.more /\ requests = limit /\ failure.limit = limit
+         SafetyBound /\ response.more /\ requests = historyCap /\ failure.limit = historyCap
 
 RequestsWithinLimit ==
-    /\ Len(accepted) <= requests /\ requests <= limit
+    /\ Len(accepted) <= requests /\ requests <= limit /\ requests <= historyCap
     /\ phase = "check" => page = startPage + requests - 1
 
 SeenBounded == Cardinality(DOMAIN seen) <= historyCap
 
-SeenIsFIFO ==
-    /\ DOMAIN seen = {Identified[i].identity : i \in Window}
-    /\ \A i \in Window : seen[Identified[i].identity] = Identified[i].number
+SeenIsComplete ==
+    /\ DOMAIN seen = {Identified[i].identity : i \in DOMAIN Identified}
+    /\ \A i \in DOMAIN Identified : seen[Identified[i].identity] = Identified[i].number
 =============================================================================

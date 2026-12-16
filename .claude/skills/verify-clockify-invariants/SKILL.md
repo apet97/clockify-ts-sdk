@@ -1,13 +1,13 @@
 ---
 name: verify-clockify-invariants
-description: Check bounded TLA+ properties for Clockify SDK request retries, write outcomes, marker readback, page integrity, cancellation, bulk streams, rollback, CLI batch workers and MCP admission, confirmation, recovery or drain.
+description: Check bounded TLA+ properties for Clockify SDK request retries, write outcomes, marker readback, page integrity, cancellation, bulk streams, rollback, testkit installations and faults, CLI batch workers and MCP admission, confirmation, recovery or drain.
 ---
 
 # Verify Clockify invariants
 
-Use this skill when you change the generated request emitter, transport, error classification, write helpers, iterator, stream, composition, batch command or MCP request handlers. Check the [coverage record](references/coverage.md) and the [bounds and assumptions](references/bounds.md) before you change a model.
+Use this skill when you change the generated request emitter, transport, error classification, write helpers, iterator, stream, composition, batch command, testkit lifecycle, fault controls or MCP request handlers. Check the [coverage record](references/coverage.md) and the [bounds and assumptions](references/bounds.md) before you change a model.
 
-Sync commit: `494b4d7dcc39e708917342c0fe0a1016d0cfbfcd`
+Sync commit: `79901f7af8b87b2029226adebf753438b229f03c`
 
 ## Run the checks
 
@@ -30,6 +30,6 @@ The coverage command lists each source, symbol, model and operator. Run `--list`
 - **DRIFT** means a pin, a source file, an exact ordered code fragment, a coverage name or the generated runtime disagrees with the reviewed version. Review the full file, including code between anchors.
 - **UNEXPECTED** requires investigation. Use the [triage steps](references/triage.md) to distinguish a product defect from a model error.
 
-For write changes, check that only a fresh, verified Clockify refusal can authorize a later physical write. Check both retry layers, the batch worker and the bounded marker search. For page changes, check rejection before yield, the fingerprint window, caller truncation and the safety limit.
+For write changes, check that only a fresh, verified Clockify refusal can authorize a later physical write. Check both retry layers, the batch worker and the bounded marker search. For page changes, check rejection before yield, all accepted fingerprints, caller truncation and the safety limit. For testkit changes, check replies to earlier installations, delivery timeouts and the number of matching reads that consume each fault.
 
 Advance both pins together only after source review. Rerun the checks with matching pins and account for every result in the [findings record](references/findings.md).

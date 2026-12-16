@@ -136,16 +136,22 @@ BackoffDone ==
        ELSE Dispatch("G")
     /\ UNCHANGED <<env, userAborted, abortedAt, reached>>
 
-RespondFinal ==
+ReleaseOnReturn == IF Has("releases unused upload on success") THEN FreePending ELSE {}
+
+RespondFinal(early) ==
     /\ phase = "inflight" /\ ~userAborted
-    /\ uploads' = uploads \ (Attempts \cup (FreeTemplates \ When(Typed, {Template("G")})))
+    /\ LET consumed == IF early THEN {} ELSE Attempts
+           returning == Layers \ When(Typed, {"G"})
+           freed == (FreeTemplates \cup ReleaseOnReturn) \cap
+                    ({Template(l) : l \in returning} \cup {Sent(l) : l \in returning})
+       IN uploads' = uploads \ (consumed \cup freed)
     /\ phase' = IF Typed THEN "reading" ELSE "body"
     /\ UNCHANGED <<env, attempt, alive, intact, userAborted, abortedAt, reached, replayFailed>>
 
 ReadDone ==
     /\ phase = "reading" /\ ~userAborted
     /\ entry = "void" /\ ~Has("void cancel is not awaited") => ~hookClone
-    /\ uploads' = uploads \ FreeTemplates
+    /\ uploads' = uploads \ (FreeTemplates \cup ReleaseOnReturn)
     /\ phase' = "closed"
     /\ UNCHANGED <<env, attempt, alive, intact, userAborted, abortedAt, reached, replayFailed>>
 
@@ -183,7 +189,7 @@ Collect(o) ==
     /\ UNCHANGED <<env, phase, attempt, uploads, userAborted, abortedAt, reached, replayFailed>>
 
 Step ==
-    \/ Start \/ HookDone \/ RespondRetryable \/ CancelSettles \/ BackoffDone \/ RespondFinal
+    \/ Start \/ HookDone \/ RespondRetryable \/ CancelSettles \/ BackoffDone \/ (\E early \in BOOLEAN : RespondFinal(early))
     \/ ReadDone \/ CallRejects \/ ResponseCollected
 
 Done == phase = "closed" /\ UNCHANGED vars
