@@ -1,5 +1,3 @@
-// A supplement resumes one completed validation profile. No ledger writes,
-// compilation, fixture IDs or cached outcomes are needed to select it.
 import { readFileSync, readdirSync } from "node:fs";
 import { isDeepStrictEqual as equal } from "node:util";
 
@@ -20,8 +18,7 @@ import { confirmSettings, roleNames, runElevation } from "./elevation.mjs";
 const feature = "capabilities-validation";
 const all = ["approved", "reports", "entities", "entries", "duplicates", "field-txt", "field-number",
     "field-link", "field-single", "field-multiple", "field-checkbox"];
-// These sections require an independent UI change and must never run with
-// the ordinary supplements, or with one another.
+const core8 = ["core8", "core8-fields"];
 const publicProject = { archived: false, visibility: "public", managed: false };
 const teamSections = new Map([
     ["team-projects", {
@@ -40,11 +37,9 @@ const teamSections = new Map([
     }],
 ]);
 
-// A successful receipt must belong to a section the runner actually emits.
-// A suffix alone does not establish which settings or roles it exercised.
 export function isHoldoutSection(kind, section) {
     if (kind === "audit") return roleNames.some(role => section === role.replace("_", "-"));
-    return kind === "sweep" && (section === undefined || all.includes(section) || holdoutParts.includes(section) || teamSections.has(section) ||
+    return kind === "sweep" && (section === undefined || all.includes(section) || core8.includes(section) || holdoutParts.includes(section) || teamSections.has(section) ||
         section === "audit-identities" || /^manager-(all|public|own)$/.test(section));
 }
 
@@ -57,8 +52,6 @@ const cassettes = {
 const same = (a, b) => a && b && !differences(a, b).length;
 const workspaceRead = (row) => row?.role === "owner" && row.operationId === "getWorkspaceInfo" && row.status === 200;
 
-// The live recorder labels interrupted sweeps separately. A successful final
-// read alone must never hide drift in an intermediate workspace receipt.
 function checkRun(run, settings, actors) {
     const first = run.rows[0];
     if (run.schemaVersion !== 1 || run.workspaceIdSha256 !== pin || run.feature !== feature ||
@@ -73,8 +66,6 @@ function checkRun(run, settings, actors) {
     }
 }
 
-// Split parts carry the same preflight and identity controls as the primary.
-// Recheck the actual receipt both before accepting it and in offline scoring.
 export function checkHoldoutPart(run, settings, actors, managersSeeAll) {
     checkRun(run, settings, actors);
     const last = run.rows.at(-1);
@@ -96,8 +87,6 @@ function completedRuns(label, list, read, part) {
     for (const name of list()) {
         if (!name.startsWith(prefix) || !/^\d{17}\.json$/.test(name.slice(prefix.length))) continue;
         const run = read(name);
-        // The coverage report independently replays disagreements. Neither
-        // a disagreement nor an interrupted run can authorize a supplement.
         if (run.feature === feature + "-incomplete" || run.feature === feature + "-mismatch") continue;
         if (run.feature !== feature || !Number.isFinite(Date.parse(run.recordedAt)) ||
             name !== prefix + run.recordedAt?.replace(/\D/g, "") + ".json") {
@@ -112,8 +101,6 @@ export function assertNewPrimary(label, { list, read } = cassettes) {
     if (completedRuns(label, list, read).length) throw new Error("holdout_primary_exists_use_resume");
 }
 
-// Verify the public question *and* its wire receipt. In particular, neither
-// private nor name-only project creation is the public creation control.
 function creatorReceipt(row, workspace, project) {
     const { path, body } = row.request;
     const projectId = path.split("/")[4];
@@ -177,8 +164,6 @@ function primaryProfile(label, keys, training, list, read, lookup, team) {
     const actors = actorSettings(main);
     const managersSeeAll = confirmedManagerVisibility(main);
     if (actors.has("owner")) throw new Error("changed_actor_settings");
-    // Training can advance between the primary and a resumed section. Views
-    // matching the owner were checked above, but a caller can be closer.
     for (const view of actors.values()) {
         if (!Object.keys(baseline).every(key => Object.hasOwn(view, key)) ||
             training.some(p => settingsDistance(view, p.settings) < 3)) throw new Error("unconfirmed_actor_distance");
@@ -197,7 +182,6 @@ function primaryProfile(label, keys, training, list, read, lookup, team) {
             throw new Error("unconfirmed_holdout_creation_control");
         }
     }
-    // Keep only the public question, never a prior outcome or wire target.
     const measured = new Set();
     for (const [index, row] of main.rows.entries()) {
         if (row.case !== "probe") continue;
@@ -221,16 +205,12 @@ function primaryProfile(label, keys, training, list, read, lookup, team) {
         managersSeeAll, needed, checkStart };
 }
 
-// The manager section intentionally changes a role-editor grant. The owner
-// must still see the same full profile, even if the changed key list matches.
 export function managerPrimary(label, keys, training, { list, read } = cassettes) {
     const match = /^(holdout-[a-z0-9]+)-manager-(all|public|own)$/.exec(label);
     if (!match) throw new Error("confirm_manager_supplement");
     return primaryProfile(match[1], keys, training, list, read, canPerform).checkStart;
 }
 
-// Audit retries may run after registration or directly after the primary.
-// Exact receipts identify completed roles, never live subjects or keys.
 export function auditProfile(label, keys, training, { list, read } = cassettes) {
     const { settings, actors, checkStart } = primaryProfile(label, keys, training, list, read, canPerform);
     const prefix = feature + "-audit-" + label + "-";
@@ -265,13 +245,14 @@ async function measure(name, ctx, needed) {
             return (await import("./capability-entries.mjs")).probeEntries(ctx);
         case "duplicates":
             return (await import("./capability-required-duplicates.mjs")).validateDuplicates(ctx);
+        case "core8":
+        case "core8-fields":
+            return (await import("./capability-holdout-core8.mjs")).probeCore8(ctx, { fields: name === "core8-fields" });
         default:
             return (await import("./capability-entry-fields.mjs")).probeEntryFields(ctx, name.slice("field-".length));
     }
 }
 
-// Bind the source and transport together. Offline tests supply a complete
-// in-memory adapter. The CLI always uses the pinned recorder below.
 export function createHoldoutRunner({ list, read, record, lookup = canPerform, measurePart = measureHoldoutPart }) {
     return async function holdoutSections(label, keys, sections = all, training,
         { managersSeeAll = false, panel, quickRelay = false, twoUnmanaged = false } = {}) {
@@ -280,7 +261,7 @@ export function createHoldoutRunner({ list, read, record, lookup = canPerform, m
         if (typeof label !== "string" || !/^holdout-[a-z0-9]+$/.test(label) || !Array.isArray(keys) || !Array.isArray(training) ||
             !training.every((p) => p?.settings) || !Array.isArray(sections) || !sections.length ||
             (twoUnmanaged && (!split || !sections.includes("managed") || !managersSeeAll)) ||
-            (!split && (managersSeeAll || (!team && !sections.every((name) => all.includes(name))))) ||
+            (!split && (managersSeeAll || (!team && !sections.every((name) => all.includes(name) || core8.includes(name))))) ||
             new Set(sections).size !== sections.length) {
             throw new Error("invalid_holdout_sections");
         }
@@ -298,8 +279,6 @@ export function createHoldoutRunner({ list, read, record, lookup = canPerform, m
         }
         const required = settings.forceDescription || settings.forceTasks || settings.forceProjects || settings.forceTags;
         for (const name of sections) {
-            // These two fixtures require optional fields. Their original
-            // helpers also refuse to seed the missing-field cases otherwise.
             if ((name.startsWith("field-") && required) ||
                 (name === "duplicates" && (required || settings.lockTimeEntries || settings.automaticLock))) {
                 console.info("Incompatible holdout fixture", name);
@@ -336,8 +315,6 @@ export function createHoldoutRunner({ list, read, record, lookup = canPerform, m
                 mark("holdout-hook-inventory");
                 if (checkedHookInventory(await owner.webhooks.list(), workspaceId).length) throw new Error("nonempty_hook_inventory");
                 last().response = null;
-                // Approved entries, reports and custom fields each verify
-                // actor identity internally as part of their own fixture.
                 const identity = split || team || ["entities", "entries", "duplicates"].includes(name) ?
                     await identifyAll(ctx, owner) : {};
                 if (split && confirmedManagerVisibility(observations()) !== managersSeeAll) {
@@ -352,7 +329,6 @@ export function createHoldoutRunner({ list, read, record, lookup = canPerform, m
                     else if (team) {
                         const { probeCore } = await import("./capability-core.mjs");
                         await probeCore(batch, { linkedCreation: team.resource });
-                        // The owner's final read cannot detect a change to this grant.
                         await checkActor("team_manager");
                     } else await measure(name, batch, needed);
                 } finally {
@@ -374,11 +350,9 @@ export function createHoldoutRunner({ list, read, record, lookup = canPerform, m
                     }
                     return;
                 }
-                // Only the entity supplement selects individual questions
-                // by eligibility. The other panels exercise every actor.
                 if (name !== "entities" && !roleNames.every((role) =>
                     run.rows.some((row) => row.role === role && isMeasurement(row)))) throw new Error("missing_holdout_role");
-            }, { beforeRequest });
+            }, { beforeRequest, ...(core8.includes(name) && { allowNonTagWebhooks: true }) });
         }
     };
 }
