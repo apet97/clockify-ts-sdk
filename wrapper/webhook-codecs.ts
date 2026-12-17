@@ -7,15 +7,15 @@ export type PayloadEvidence = "recorded" | "documented" | "constructed" | "unver
 const fixtures: Partial<Record<WebhookEventName, PayloadEvidence>> = {
     NEW_TAG: "recorded",
     NEW_PROJECT: "constructed",
-    NEW_TIME_ENTRY: "constructed",
+    NEW_TIME_ENTRY: "recorded",
     TIMER_STOPPED: "constructed",
     APPROVAL_REQUEST_STATUS_UPDATED: "constructed",
 };
 
 /**
  * Evidence for each event's payload shape. The fixtures under tests/fixtures/webhook-events
- * include one redacted delivery (new-tag.json) and four examples (new-project.json,
- * new-time-entry.json, timer-stopped.json and approval-request-status-updated.json).
+ * include two redacted deliveries (new-tag.json and new-time-entry.json) and three examples
+ * (new-project.json, timer-stopped.json and approval-request-status-updated.json).
  */
 export const WEBHOOK_PAYLOAD_EVIDENCE = Object.freeze(
     Object.fromEntries(CLOCKIFY_WEBHOOK_EVENT_NAMES.map((event) => [event, fixtures[event] ?? "unverified"])) as Record<WebhookEventName, PayloadEvidence>,
@@ -77,9 +77,9 @@ const customFieldValues = list(shape({
     customFieldId: text, value: (value): value is unknown => value !== undefined, timeEntryId: maybeText, sourceType: maybeText,
 }));
 const entryFields = {
-    id: text, description: text, tagIds: strings, userId: text, billable: bool, taskId: nullableText,
+    id: text, description: nullableText, tagIds: optional(strings), userId: text, billable: bool, taskId: optionalNullableText,
     projectId: nullableText, workspaceId: text, timeInterval: shape({ start: text, end: nullableText, duration: nullableText }),
-    project: optional(shape(project)), task: optional(shape(task)), tags: optional(list(shape(tag))),
+    project: optional(nullable(shape(project))), task: optional(nullable(shape(task))), tags: optional(list(shape(tag))),
     user: optional(shape({ ...named, email: maybeText, profilePicture: maybeText })),
 };
 const timeEntry = shape<Payload<"TIME_ENTRY_UPDATED">>({

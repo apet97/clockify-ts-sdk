@@ -1,5 +1,5 @@
 {
-    "source": "constructed in the observed flat shape",
+    "source": "recorded from a live delivery on 2026-12-17, identifiers, names, times and token replaced",
     "expectedToken": "fixture-token-bbbbbbbbbbbbbbbbbb",
     "headers": {
         "Clockify-Signature": "fixture-token-bbbbbbbbbbbbbbbbbb",
@@ -7,20 +7,130 @@
         "Content-Type": "application/json"
     },
     "payload": {
-        "id": "65f7c3a4b8e8a31234567891",
-        "description": "Working on customer feature spec",
-        "userId": "65a3a1c8e8a31234567890ab",
+        "id": "65f7c3a4b8e8a31234567901",
+        "description": "",
+        "userId": "65f7c3a4b8e8a31234567902",
         "billable": true,
-        "projectId": "65f7c3a4b8e8a31234567890",
-        "taskId": null,
-        "tagIds": [
-            "65b382b606de527a7ee2b610"
-        ],
+        "projectId": "65f7c3a4b8e8a31234567903",
         "timeInterval": {
-            "start": "2026-05-24T10:00:00Z",
-            "end": "2026-05-24T11:00:00Z",
-            "duration": "PT1H"
+            "start": "2026-12-17T17:00:00Z",
+            "end": "2026-12-17T17:30:00Z",
+            "duration": "PT30M",
+            "timeZone": "UTC",
+            "offsetStart": 0,
+            "offsetEnd": 0,
+            "zonedStart": "2026-12-17T17:00:00Z",
+            "zonedEnd": "2026-12-17T17:30:00Z"
         },
-        "workspaceId": "0123456789abcdef01234567"
+        "workspaceId": "0123456789abcdef01234567",
+        "isLocked": false,
+        "hourlyRate": 1200,
+        "costRate": 0,
+        "customFieldValues": [
+            {
+                "customFieldId": "65f7c3a4b8e8a31234567904",
+                "timeEntryId": "65f7c3a4b8e8a31234567901",
+                "value": null,
+                "name": "Fixture field 1"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a31234567905",
+                "timeEntryId": "65f7c3a4b8e8a31234567901",
+                "value": null,
+                "name": "Fixture field 2"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a31234567906",
+                "timeEntryId": "65f7c3a4b8e8a31234567901",
+                "value": "fixture value",
+                "name": "Fixture field 3"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a31234567907",
+                "timeEntryId": "65f7c3a4b8e8a31234567901",
+                "value": null,
+                "name": "Fixture field 4"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a31234567908",
+                "timeEntryId": "65f7c3a4b8e8a31234567901",
+                "value": null,
+                "name": "Fixture field 5"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a31234567909",
+                "timeEntryId": "65f7c3a4b8e8a31234567901",
+                "value": "fixture value",
+                "name": "Fixture field 6"
+            },
+            {
+                "customFieldId": "65f7c3a4b8e8a31234567910",
+                "timeEntryId": "65f7c3a4b8e8a31234567901",
+                "value": null,
+                "name": "Fixture field 7"
+            }
+        ],
+        "type": "REGULAR",
+        "kioskId": null,
+        "approvalStatus": null,
+        "detailedApprovalStatus": null,
+        "projectCurrency": null,
+        "currentApprovalLevel": null,
+        "currentlyRunning": false,
+        "project": {
+            "name": "Fixture project",
+            "hourlyRate": {
+                "amount": 5000
+            },
+            "costRate": null,
+            "clientId": "65f7c3a4b8e8a31234567911",
+            "workspaceId": "0123456789abcdef01234567",
+            "billable": true,
+            "memberships": [
+                {
+                    "userId": "65f7c3a4b8e8a31234567902",
+                    "hourlyRate": null,
+                    "costRate": null,
+                    "workspaceNickname": null
+                }
+            ],
+            "estimate": {
+                "estimate": "PT0S",
+                "type": "AUTO"
+            },
+            "color": "#03A9F4",
+            "archived": false,
+            "clientName": "Fixture client",
+            "duration": "PT30M",
+            "note": "",
+            "activeEstimate": "NONE",
+            "timeEstimate": {
+                "includeNonBillable": true,
+                "estimate": 0,
+                "type": "AUTO",
+                "resetOption": null
+            },
+            "budgetEstimate": null,
+            "estimateReset": null,
+            "sourceType": null,
+            "auditMetadata": {
+                "updatedAt": 1765990800000
+            },
+            "accessOnPaidPlan": null,
+            "id": "65f7c3a4b8e8a31234567903",
+            "public": false,
+            "template": false
+        },
+        "task": null,
+        "user": {
+            "id": "65f7c3a4b8e8a31234567902",
+            "name": "Fixture User",
+            "status": "ACTIVE",
+            "hourlyRate": {
+                "amount": 5000
+            },
+            "costRate": null
+        },
+        "tags": []
     }
 }

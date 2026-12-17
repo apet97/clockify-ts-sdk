@@ -156,6 +156,15 @@ describe("webhook payload codecs", () => {
         },
     );
 
+    it.each(["NEW_TIME_ENTRY", "NEW_TIMER_STARTED", "TIME_ENTRY_UPDATED", "TIME_ENTRY_DELETED", "TIME_ENTRY_RESTORED", "TIME_ENTRY_SPLIT"] as const)(
+        "%s accepts an entry without a description, project, tags or task as Clockify sends it", event => {
+            const bare = {
+                ...fullEntry, description: null, projectId: null, project: null, tagIds: undefined, taskId: undefined, task: null, tags: [],
+            };
+            expect(decodeWebhookPayload(event, bare).ok).toBe(true);
+        },
+    );
+
     it("requires payload fields to come from the delivery itself", () => {
         const inherited: unknown = Object.create(named);
         expect(decodeWebhookPayload("NEW_TAG", inherited)).toMatchObject({ ok: false, reason: "invalid-payload" });

@@ -1501,8 +1501,8 @@ After verifying the delivery, use `decodeWebhookPayload(event, payload, { worksp
 from `@apet97/clockify115-sdk/webhook-codecs`. The optional workspace check requires a
 matching top-level `workspaceId`. On success the decoder returns the original payload
 and its evidence level. A failure reports `invalid-payload`, `event-mismatch` or
-`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. One shape
-has a recorded delivery, four have constructed examples and 46 remain unverified.
+`workspace-mismatch`. `WEBHOOK_PAYLOAD_EVIDENCE` covers all 51 events. Two shapes
+have recorded deliveries, three have constructed examples and 46 remain unverified.
 
 Clockify sends a webhook's 32-character signing secret in the
 `Clockify-Signature` header and the event name in

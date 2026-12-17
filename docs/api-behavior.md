@@ -323,6 +323,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `timeEntries.updateForUser` with an `end` stops the running timer. `findRunningEntry` and `stopRunningEntry` look only
   at one user, because the workspace-wide list answers 403 to members where only admins see all time entries.
 - `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
+- A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
+  "Description is required field". Entries saved before the requirement keep their empty description.
 
 ## Dates and time zones
 
@@ -469,8 +471,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - Use `decodeWebhookPayload` from `@apet97/clockify115-sdk/webhook-codecs` after verifying the delivery.
   `WEBHOOK_PAYLOAD_EVIDENCE` labels the [fixtures](../wrapper/tests/fixtures/webhook-events/) for each event.
-  `NEW_TAG` has a recorded delivery. `NEW_PROJECT`, `NEW_TIME_ENTRY`, `TIMER_STOPPED` and
+  `NEW_TAG` and `NEW_TIME_ENTRY` have recorded deliveries. `NEW_PROJECT`, `TIMER_STOPPED` and
   `APPROVAL_REQUEST_STATUS_UPDATED` have constructed examples. The other 46 shapes are unverified.
+- A time-entry delivery leaves out `tagIds` and `taskId` when the entry has none and sends `task: null`. An entry
+  without a project sends `project: null`, and one created through the API without a description sends
+  `description: null`. An add-on delivery in the developer environment had the same body as a workspace webhook.
 - A delivery carries the webhook's secret in `Clockify-Signature`: a shared secret to compare, not a signature of the
   body. The event's name is in `Clockify-Webhook-Event-Type`, and the body is the record itself, without an envelope.
   Seen with a webhook made in the web app; add-on webhooks were not observed.

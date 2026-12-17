@@ -78,11 +78,14 @@ export interface WebhookPayloadEmbeddedTag {
 
 export interface WebhookPayloadTimeEntry {
     id: string;
-    description: string;
-    tagIds: string[];
+    /** Null for an entry created through the API without a description. */
+    description: string | null;
+    /** Absent when the entry has no tags. */
+    tagIds?: string[] | undefined;
     userId: string;
     billable: boolean;
-    taskId: string | null;
+    /** Absent when the entry has no task. */
+    taskId?: string | null | undefined;
     projectId: string | null;
     timeInterval: ClockifyWebhookTimeInterval;
     workspaceId: string;
@@ -90,8 +93,8 @@ export interface WebhookPayloadTimeEntry {
     hourlyRate: number | null;
     costRate: number | null;
     customFieldValues: ClockifyWebhookCustomFieldValue[];
-    project?: WebhookPayloadEmbeddedProject | undefined;
-    task?: WebhookPayloadEmbeddedTask | undefined;
+    project?: WebhookPayloadEmbeddedProject | null | undefined;
+    task?: WebhookPayloadEmbeddedTask | null | undefined;
     user?: WebhookPayloadEmbeddedUser | undefined;
     tags?: WebhookPayloadEmbeddedTag[] | undefined;
 }

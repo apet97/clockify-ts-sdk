@@ -25,9 +25,9 @@ const fixtures = readdirSync(FIXTURES_DIR)
     }));
 
 describe("webhook fixtures", () => {
-    it("include a recorded delivery", () => {
+    it("include recorded deliveries", () => {
         expect(fixtures).toHaveLength(5);
-        expect(fixtures.filter(({ source }) => source.startsWith("recorded"))).toHaveLength(1);
+        expect(fixtures.filter(({ source }) => source.startsWith("recorded"))).toHaveLength(2);
     });
 
     it.each(fixtures)("$file decodes the original payload with its recorded provenance", (fixture) => {
