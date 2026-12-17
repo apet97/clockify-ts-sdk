@@ -55,7 +55,6 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                         .number()
                         .min(0)
                         .refine((value) => value > 0, "must be greater than 0")
-                        // Clockify keeps hundredths: below 0.005 the quantity would be sent and stored as 0.00.
                         .refine((value) => value <= 0 || value >= 0.005, "must be at least 0.005, which Clockify stores as 0.01"),
                 ).describe("Units or hours, greater than 0; decimals allowed (1.5)."),
                 unitPrice: zNumberLike(z.number().int()).describe(

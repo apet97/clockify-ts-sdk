@@ -14,7 +14,6 @@ afterEach(() => {
 
 describe("one calendar for reviews, approvals and follow-ups", () => {
     it("reviews the week the workspace starts on", () => {
-        // 2026-03-11 is a Wednesday; the workspace's week starts on Sunday 2026-03-08.
         const range = dateRange("clockify_review_week", { date: "2026-03-11" }, SUNDAY_BELGRADE);
         expect(range.start).toBe("2026-03-08T00:00:00.000Z");
         expect(range.end).toBe("2026-03-15T00:00:00.000Z");

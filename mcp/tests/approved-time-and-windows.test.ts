@@ -6,9 +6,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
 
-// Approved time and a user's own day, through the stdio transport against the role-aware mock, which answers as
-// Clockify did when measured on 2026-12-10 (the C2 round).
-
 const MCP_ENTRY = path.resolve(import.meta.dirname, "../src/index.ts");
 const MCP_ROOT = path.resolve(import.meta.dirname, "..");
 const MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
@@ -98,7 +95,6 @@ describe("an entry in an approved period", () => {
     });
 });
 
-// A user in Los Angeles reviews 2023-10-11. Their day runs from 07:00Z that day to 07:00Z the next.
 const LA_DAY = [
     ["evening before", "2023-10-11T03:00:00Z", false],
     ["midnight", "2023-10-11T07:00:00Z", true],
@@ -133,8 +129,6 @@ describe("a day reviewed in the user's own time zone", () => {
         expect(result.data?.totals?.entries).toBe(3);
     });
 
-    // Santiago moved its clocks from 00:00 to 01:00 on 2023-09-03 (that day starts at 04:00Z) and from 00:00 back to
-    // 23:00 of the day before on 2024-04-07 (2024-04-06 has two 23:30s and ends at 04:00Z).
     const SANTIAGO = [
         ["Saturday morning", "2023-09-02T13:00:00Z"],
         ["Saturday 23:30", "2023-09-03T03:30:00Z"],

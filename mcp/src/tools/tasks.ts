@@ -43,7 +43,6 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                 page,
                 pageSize,
             }).catch(async (err: unknown) => {
-                // "Access projects information" off closes this route to the role; the project read still carries the tasks.
                 const embedded = isForbidden(err) ? await tasksOfProject(ctx, args.projectId).catch(() => undefined) : undefined;
                 if (!embedded) throw err;
                 const wanted = args.name?.toLowerCase();

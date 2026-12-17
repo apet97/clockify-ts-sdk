@@ -4,10 +4,6 @@ import { MOCK_ROLE_FIXTURES as FX } from "../../scripts/mock-clockify-server.mjs
 
 import { stdioSessions } from "./stdio-session.js";
 
-// A script drives the server over stdio the way Code Mode does: it calls a tool, reads structuredContent,
-// branches on the error code and takes the route the recovery names. Clockify is the role-aware mock, which
-// answers as the live API answered each role in spec/evidence/role-access-matrix.json.
-
 const session = stdioSessions({ clientName: "role-code-mode-test" });
 
 const yesterdayAt = (hour: number) => {
@@ -42,7 +38,6 @@ describe("a script working as a member where task lists are closed and a task is
         expect(access.requiredFields).toContain("task");
         expect(access.limits.map((limit) => limit.setting)).toContain("Access projects information");
 
-        // The script leaves the task out, as a user who does not know the rule would.
         const entry = { project: FX.projects.joined.name, start: yesterdayAt(11), end: yesterdayAt(12) };
         const refused = await call("clockify_log_work", entry);
         expect(refused.ok).toBe(false);
@@ -50,7 +45,6 @@ describe("a script working as a member where task lists are closed and a task is
         expect(refused.recovery?.hint).toContain("Time entry required fields");
         expect(served().filter((line) => line.startsWith("POST"))).toEqual([]);
 
-        // It branches on the code and takes the route the recovery names: the same call with a task.
         const retried = refused.error?.code === "invalid_request" ? await call("clockify_log_work", { ...entry, task: FX.tasks.joined.name }) : refused;
         expect(retried.error).toBeUndefined();
         expect(retried.ok).toBe(true);

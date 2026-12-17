@@ -69,7 +69,6 @@ export function isForbidden(err: unknown): boolean {
 export function createWorkspaceAccessMemo(readWorkspace: () => Promise<unknown>): WorkspaceAccessMemo {
     let cached: Promise<WorkspaceAccess | undefined> | undefined;
     let lastGood: Promise<WorkspaceAccess | undefined> | undefined;
-    // Reads are numbered as they start, so an older read that ends late does not replace a newer one.
     let started = 0;
     let newestGood = 0;
     const memo = (options?: { fresh?: boolean }) => {
@@ -99,7 +98,8 @@ export function createWorkspaceAccessMemo(readWorkspace: () => Promise<unknown>)
 
 /**
  * The settings for a diagnostic, read again: an admin may just have changed them. When that read fails, the session's
- * earlier read is used and labelled "cached".
+ * earlier read is used and labelled "cached": only a read that already succeeded, since a new read here would not be
+ * "cached". A provider without lastGood keeps the settings of its last diagnostic.
  */
 export async function diagnosticAccess(memo: WorkspaceAccessMemo | undefined): Promise<{ access: WorkspaceAccess | undefined; settings?: "fresh" | "cached" }> {
     if (memo === undefined) return { access: undefined };
@@ -108,8 +108,6 @@ export async function diagnosticAccess(memo: WorkspaceAccessMemo | undefined): P
         if (access !== undefined) lastDiagnostic.set(memo, access);
         return { access, settings: "fresh" };
     } catch {
-        // Only a read that already succeeded is used: a new read here would not be "cached". A provider without
-        // lastGood keeps the settings of its last diagnostic.
         const access = (await memo.lastGood?.()?.catch(() => undefined)) ?? lastDiagnostic.get(memo);
         return access === undefined ? { access } : { access, settings: "cached" };
     }
@@ -179,10 +177,13 @@ export function userLookupRestricted(userName: string, cause: unknown): RoleRest
     );
 }
 
-// The display adapter defaults absent switches. Preserve the actual snapshot
-// privately so diagnostics never pass these defaults to the capability matcher.
 const originals = new WeakMap<WorkspaceAccess, object>();
 
+/**
+ * The plan and settings of the workspace read behind `access`, as Clockify sent them. The display adapter defaults
+ * absent switches; the snapshot kept privately here means a diagnostic never passes those defaults to the capability
+ * matcher.
+ */
 export function accessFacts(access: WorkspaceAccess | undefined, workspaceId: string) {
     const original = access && originals.get(access) as Record<string, unknown> | undefined;
     if (!original || original.id !== workspaceId) return {};

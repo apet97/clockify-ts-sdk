@@ -240,7 +240,6 @@ describe("clockify_stop_work with fields, when the stop's answer is lost", () =>
                 throw new ClockifyApiError({ statusCode: 503, body: { message: "unavailable" } });
             },
         });
-        // The repair is acknowledged with an empty body.
         (ctx.client.timeEntries as unknown as { update: () => Promise<unknown> }).update = async () => undefined;
 
         const failure = await stopWork(ctx, { description: "Repaired" }).then(

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Turns an agent-qualification receipt (make mcp-agent-qualification) into a short markdown summary on stdout.
-// Usage: node mcp/scripts/agent-qualification-summary.mjs <receipt.json>
 import { readFileSync } from "node:fs";
 
 const OUTCOMES = ["completed", "missing_info", "alternative", "permission_or_config", "partial", "uncertain", "rate_limited", "unclassified"];

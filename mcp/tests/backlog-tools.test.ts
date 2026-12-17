@@ -82,8 +82,6 @@ function envelope(result: unknown): Record<string, unknown> {
 }
 
 describe("invoice line items", () => {
-    // Measured 2026-12-10: the quantity is ×100 on the wire and the unit price is plain minor units, so
-    // {quantity: 100, unitPrice: 5000} prints 1.00 × 50.00 on the invoice.
     async function addItem(calls: Calls, quantity: number, unitPrice: number) {
         const client = await connect(context(calls));
         return callGuarded(client, {

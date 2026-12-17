@@ -15,8 +15,6 @@ const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "O
 const INVOICE_SORT_COLUMNS = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"] as const;
 const INVOICE_SORT_ORDERS = ["ASCENDING", "DESCENDING"] as const;
 
-// Measured 2026-12-10: a PUT with taxPercent above 0 turned an item's applyTaxes from NONE to TAX1. The preview says
-// what the save would do; the receipt of a save that went through says what it did.
 const ITEMS_WOULD_BE_TAXED: Warning = {
     code: "invoice_items_taxed",
     message:
@@ -28,7 +26,6 @@ const ITEMS_TAXED: Warning = {
         "Saving an invoice with a tax above 0 sets applyTaxes of every line item to TAX1, so every item of this invoice is now taxed. Check the items with clockify_invoices_items_list.",
 };
 
-// Measured 2026-12-10: PATCH status PAID answers 400 code 501 with this message.
 function invoiceStatusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
     const base = failureHint(err, code);
     if (code !== "invalid_request" || !clockifyErrorDetail(err).includes("Not explicitly possible to change to this status")) return base;

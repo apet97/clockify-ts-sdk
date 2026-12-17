@@ -20,8 +20,6 @@ function statusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
     return base;
 }
 
-/** Keep orientation small. Doctor includes all checks and setting explanations.
- * An undecided example is guidance only and has no permission source. */
 function statusAccess(report: AccessReport) {
     const { role, roles, admin, plan, settings, requiredFields } = report;
     const common = report.statements.filter(({ action, entity }) =>

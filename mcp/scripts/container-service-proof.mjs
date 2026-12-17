@@ -891,7 +891,6 @@ async function assertBuildContextAllowlist() {
         throw new Error("Docker build context included an unallowlisted root file");
     }
     const diagnostic = `${result.stdout}\n${result.stderr}`.replace(
-        // eslint-disable-next-line no-control-regex
         /\x1b\[[0-9;]*m/gu,
         "",
     );

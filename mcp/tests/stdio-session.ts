@@ -6,9 +6,6 @@ import { afterEach } from "vitest";
 
 import { createMockClockifyServer, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
 
-// One MCP server process over stdio, pointed at a fresh Clockify mock. A test drives it the way a client does:
-// it calls a tool, reads structuredContent, and checks what the mock served and holds afterwards.
-
 const MCP_ROOT = path.resolve(import.meta.dirname, "..");
 export const ROLE_MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
 const ENTRIES = {

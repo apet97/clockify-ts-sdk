@@ -6,9 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createContext } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
-// Clockify adds to a submitted period only when the body names the type of the request (400 "type is null but
-// nullable is false" without it, for every role). The exact tools take the body as the operation describes it.
-
 const workspaceId = randomBytes(12).toString("hex");
 const userId = randomBytes(12).toString("hex");
 const period = { period: "WEEKLY", periodStart: "2026-06-01T00:00:00Z" };

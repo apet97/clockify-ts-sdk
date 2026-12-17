@@ -10,7 +10,6 @@ import {
 import { AmbiguousNameError, defaultRecovery } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 
-// These codes name their own next step; the workflow's general hint would hide it.
 const CODES_WITH_THEIR_OWN_STEP: ReadonlySet<ClockifyErrorCode> = new Set([
     "entry_locked",
     "entry_approved",

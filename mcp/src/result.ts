@@ -338,7 +338,6 @@ export function errorResult(
     if (changed) envelope.changed = changed;
     if (partial?.plan) envelope.plan = partial.plan;
     if (!acknowledged && writeOutcome.getStore()?.needsVerification) {
-        // A read-back the tool named is that verification, so it stays; any other action could repeat the write.
         const { tool, args } = envelope.recovery ?? {};
         envelope.recovery = {
             retryable: false,
@@ -430,12 +429,10 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
     recordRegisteredTool(server, name, registered);
 }
 
-/** A rate-limited read offers itself again, to run after the wait in retryAfterSeconds. */
 function offerRepeatWhenRateLimited(result: CallToolResult, tool: string, args: JsonRecord): void {
     const envelope = result.structuredContent as ErrorEnvelope | undefined;
     if (!result.isError || !envelope) return;
     const code = envelope.error.code;
-    // A recovery that names another tool is a more specific step and stays; a bare repeat of this one gets its arguments.
     if (code !== "rate_limited" && code !== "rate_limited_retry_after") return;
     if (envelope.recovery?.tool !== undefined && envelope.recovery.tool !== tool) return;
     envelope.recovery = {
@@ -453,7 +450,6 @@ function routeDelegatedAction(action: NextAction): NextAction {
     const registered = registeredToolsFor(server);
     if (registered.get(action.tool)?.enabled) return action;
     const tool = riskForTool(action.tool) === "read" ? "clockify_tools_read" : "clockify_tools_write";
-    // A tool called directly routes its follow-ups only when this server has the dispatcher to take them.
     if (!delegatedInvocation.getStore() && !registered.get(tool)?.enabled) return action;
     return { ...action, tool, args: { tool: action.tool, arguments: action.args ?? {} } };
 }
@@ -677,14 +673,11 @@ async function explainForbidden(server: McpServer, name: string, result: CallToo
     if (!result.isError || envelope?.error.status !== 403) return;
     const { code } = envelope.error;
     if (code !== "auth_or_permission" && !(code === "feature_unavailable" && explainsSwitchedOffFeature(name))) return;
-    // On these two a 403 is about the key or the workspace pin, and they say so themselves.
     if (name === "clockify_status" || name === "clockify_doctor") return;
     const ctx = toolContexts.get(server);
     const access =
         ctx === undefined || ctx.setupError || !hasRecoveryHint(name) ? undefined : await ctx.workspaceAccess?.({ fresh: true }).catch(() => undefined);
     const explanation = permissionHint(name, access, ctx?.workspaceId) ?? FORBIDDEN_HINT;
-    // A recovery about something that was applied, an action to take, or a write that may have applied stays;
-    // the permission explanation goes before it. A generic hint is replaced.
     const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined || writeOutcome.getStore()?.needsVerification === true;
     envelope.recovery = specific
         ? { ...envelope.recovery, hint: [explanation, envelope.recovery?.hint].filter(Boolean).join(" "), retryable: false }
@@ -699,7 +692,6 @@ async function invokeTool(
     risk: ToolRisk,
     recovery: string | RecoveryHint | RecoveryResolver | undefined,
     handler: () => CallToolResult | Promise<CallToolResult>,
-    /** A read's arguments: a rate-limited result offers the same call again. */
     readArgs?: JsonRecord,
 ): Promise<CallToolResult> {
     const startedAt = performance.now();
@@ -720,9 +712,6 @@ async function invokeTool(
         }
         return result;
     };
-    // Every action a result offers is checked against the tools this server has enabled, whether the call came in
-    // directly or through an executor: a hidden tool is offered through the executor that runs it. A call that came in
-    // through an executor keeps the server the client talks to, not the private one that holds the target.
     const surface = delegatingSurface.getStore() ?? server;
     const call = () => delegatingSurface.run(surface, () => readOnlyCall.run(isReadOnly(server), run));
     return withRequestSignal(extra, () => withRateLimitBudget(() => risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call)));
@@ -840,7 +829,6 @@ function isJsonRecord(value: unknown): value is JsonRecord {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** dry_run:false next to a confirm_token means "confirm": the refusal offers exactly that call. */
 function confirmWithoutDryRun(tool: string, controls: Record<string, unknown>): RecoveryHint | undefined {
     if (controls.dry_run !== false || typeof controls.confirm_token !== "string") return undefined;
     return {

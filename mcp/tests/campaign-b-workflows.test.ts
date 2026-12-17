@@ -37,23 +37,18 @@ it("MCP-23 distinguishes hidden issues from a clean day", async () => {
         const receipt = await call("clockify_review_day", { date: day, max_rows: maxRows });
         expect(receipt).toMatchObject({ meta: { review: { totalIssues: total, returnedIssues: returned, rowLimit: maxRows } } });
         if (returned < total) expect(receipt.next).toMatchObject([{ tool: "clockify_review_day", args: { start, end, max_rows: 1 } }]);
-        // max_rows cut the list: the scan itself was complete.
         expect((receipt.meta as { review: { scan: string; limited?: true } }).review).toMatchObject({ scan: "complete" });
         expect((receipt.meta as { review: { limited?: true } }).review.limited).toBe(returned < total ? true : undefined);
     }
 });
 
-it("BFIX2 B-03 the offered review continuation reads every issue once and then stops, entries at one instant included", async () => {
+it("BFIX2 B-03 and BFIX3b B2R-08 the offered review continuation reads every issue once and then stops, entries at one instant and pages that end inside one entry's issues included", async () => {
     const at = (second: number) => `${day}T12:00:0${second}Z`;
     const entry = (start: string, description = "work") => ({ id: id(), description, timeInterval: { start, end: `${day}T13:00:00Z` } });
     const cases = [
-        // One second apart, one row a page.
         { entries: [entry(at(0)), entry(at(1))], maxRows: 1 },
-        // 101 entries that start at one instant, 100 rows a page.
         { entries: Array.from({ length: 101 }, () => entry(at(0))), maxRows: 100 },
-        // Ties across several pages, then an entry with two issues.
         { entries: [...Array.from({ length: 230 }, () => entry(at(0))), entry(at(1)), entry(at(1), "")], maxRows: 15 },
-        // BFIX3b B2R-08: a page that ends inside one entry's issues, on the first entry and on entries that share an instant.
         { entries: [entry(at(0), ""), entry(at(1), "")], maxRows: 1 },
         { entries: Array.from({ length: 150 }, () => entry(at(0), "")), maxRows: 15 },
         { entries: [entry(at(0), "")], maxRows: 0 },
@@ -99,7 +94,6 @@ it("MCP-44 identifies the effective account-wall-clock bounds and how they were 
     const call = await session({ timeEntries: { listForUser } });
     for (const [args, source] of [[{}, "utc_default"], [{ date: day }, "date"], [{ date: "today" }, "date"], [{ start, end }, "range"]] as const) {
         expect(await call("clockify_review_day", args)).toMatchObject({ meta: { review: { start, end, source } } });
-        // 14 hours wider on each side: Clockify may read the bounds as the user's wall-clock time.
         expect(listForUser).toHaveBeenLastCalledWith(expect.objectContaining({ start: "2026-01-04T10:00:00.000Z", end: "2026-01-06T14:00:00.000Z" }));
     }
     expect(await call("clockify_review_week", { week_start: day })).toMatchObject({ meta: { review: { source: "week_start" } } });

@@ -22,8 +22,6 @@ const roleInput = {
     sourceType: z.enum(["USER_GROUP"]).optional(),
 };
 
-// Clockify refuses a status that the member already has: 400 "Membership status already ACTIVE". Only that whole
-// message, for the status asked for, means unchanged; any other 400 stays a failure.
 function alreadyHasStatus(err: unknown, status: string): boolean {
     const { statusCode, body } = (err ?? {}) as { statusCode?: unknown; body?: unknown };
     const message = typeof body === "string" ? body : (body as { message?: unknown } | null)?.message;

@@ -52,7 +52,6 @@ it("does not repeat or drop a tool when it places the writer", () => {
 });
 
 it("BFIX2 B-09 keeps the 5bfec061 order of the searches the description changes had moved", () => {
-    // What clockify_tools_search ranks: every tool but the three discovery tools.
     const searched = new Map([...targets].filter(([name]) => !/^clockify_tools_(search|read|write)$/.test(name)));
     expect(rankTools(searched, "Create a project called New Site").slice(0, 3)).toEqual([
         "clockify_projects_create",

@@ -181,7 +181,6 @@ describe("clockify_time_off_balance_assignments_update", () => {
 });
 
 describe("clockify_time_off_balance_assignments_update wording", () => {
-    // Measured 2026-12-10: a grant of 1 changed by 2 reads 3 afterwards.
     it("says in the preview and in the receipt that the change adds to the balance", async () => {
         const calls = captured();
         const client = await connect(context(calls));

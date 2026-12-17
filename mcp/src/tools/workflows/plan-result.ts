@@ -20,7 +20,6 @@ function values(item: PlannedChange, before: boolean) {
     if (before && item.kind === "update") return previousPlanValues(item);
     const source = before ? item.before : item.request.body;
     if (!source) return;
-    // Show only the fields at issue. An entry GET nests the two instants.
     const keys = item.kind === "delete" ? ["name", "description", "start", "end", "projectId"] : item.changed;
     const interval = source.timeInterval;
     return Object.fromEntries(keys.flatMap(key => {
@@ -51,8 +50,10 @@ export function summarizePlan(plan: WorkspacePlan) {
 
 type Step = Pick<PlanProgress, "key" | "action" | "status" | "entityId">;
 
-// Only publish progress committed by the SDK. No raw responses, credential
-// data or arbitrary exceptions from a failed subrequest enter the receipt.
+/**
+ * Publishes only progress committed by the SDK. No raw responses, credential data or arbitrary exceptions from a
+ * failed subrequest enter the receipt.
+ */
 export async function executeReviewedPlan(ws: Workspace, plan: WorkspacePlan, budget: number) {
     const changed: ChangeSet = {};
     const results: Step[] = [];

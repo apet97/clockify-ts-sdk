@@ -67,7 +67,6 @@ it("MCP-18 distinguishes owner failures while concealing all unavailable cases",
     token = await issue();
     now += 50;
     const oldest = await issue();
-    // Pruned at expiry by the next preview, it still reads as expired to its owner: nothing was written.
     expect(await use(token)).toMatchObject({ error: { code: "invalid_request", confirmation: "expired" },
         recovery: { hint: expect.stringMatching(/preview/i) } });
     await issue();

@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 /// <reference lib="dom" />
 
 import { existsSync } from "node:fs";

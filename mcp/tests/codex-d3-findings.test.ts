@@ -51,14 +51,12 @@ describe("D3 review findings", () => {
         const review = envelope(await app.client.callTool({ name: "clockify_review_week", arguments: { week_start: "2026-03-11" } }));
         const offer = (review.next as Action[] | undefined)?.find((action) => action.tool === "clockify_approvals_submit");
         expect(offer?.args).toMatchObject({ date: "2026-03-08" });
-        // The preview the review offers, then the confirmation the preview returns.
         const preview = envelope(await app.client.callTool({ name: offer!.tool, arguments: offer!.args ?? {} }));
         const confirm = (preview.next as Action[] | undefined)?.find((action) => action.args !== undefined && "confirm_token" in action.args);
         const done = envelope(await app.client.callTool({ name: confirm!.tool, arguments: confirm!.args ?? {} }));
         expect(done.ok).toBe(true);
         expect(submitted).toHaveLength(1);
         expect((review.meta as { review: { start: string } }).review.start).toBe("2026-03-08T00:00:00.000Z");
-        // The list is asked for 14 hours more on each side: Clockify may read the bounds as the user's wall-clock time.
         expect(queried[0]?.start).toBe("2026-03-07T10:00:00.000Z");
         expect(queried[0]?.end).toBe("2026-03-15T14:00:00.000Z");
         expect(submitted[0]?.body.period).toBe("WEEKLY");

@@ -5,7 +5,6 @@ import { readWorkspaceAccess } from "../src/workspace-diagnostics.js";
 
 import { connectServer, envelope } from "./harness.js";
 
-// The reviewed week: Monday 2026-12-07 to Sunday 2026-12-13 in the account's zone, approved weekly from Monday.
 const WEEK = { first: "2026-12-07", last: "2026-12-13" };
 const REVIEWED_WEEK = "Submit the reviewed week's timesheet for approval.";
 const id = (n: number) => n.toString(16).padStart(24, "0");
@@ -24,7 +23,6 @@ function page<T>(data: T[]) {
 type Action = { tool: string; args?: Record<string, unknown>; reason?: string };
 type Page = { args: Record<string, unknown>; start: string; date: string; reason: string; periodStart: string; issues: string[] };
 
-/** Ten half-hour entries 30 minutes apart from the first start, each without a description or a project: 20 issues. */
 const entriesFrom = (firstUtc: string) =>
     Array.from({ length: 10 }, (_, n) => {
         const start = Date.parse(firstUtc) + n * 1_800_000;
@@ -39,7 +37,6 @@ const entriesFrom = (firstUtc: string) =>
 const issuesOf = (review: Record<string, unknown>) =>
     ((review.data as { issues?: Array<{ code: string; entry_id?: string }> }).issues ?? []).map((issue) => `${issue.entry_id}:${issue.code}`);
 
-/** Reviews the week, follows each offered continuation, and dry-runs the submission each page offers. */
 async function reviewPages(timeZone: string, firstUtc: string, first: Record<string, unknown> = {}, approvalPeriod = "WEEKLY"): Promise<Page[]> {
     const entries = entriesFrom(firstUtc);
     app = await connectServer({
@@ -79,14 +76,12 @@ async function reviewPages(timeZone: string, firstUtc: string, first: Record<str
     return pages;
 }
 
-/** The continuation reads every issue once: none lost, none repeated. */
 function expectEachIssueOnce(pages: Page[]) {
     const issues = pages.flatMap((offered) => offered.issues);
     expect(issues).toHaveLength(20);
     expect(new Set(issues).size).toBe(20);
 }
 
-/** Every page offers the reviewed week: its first day, a dry run of its period, and the reason for the whole week. */
 function expectReviewedWeek(pages: Page[]) {
     for (const [n, offered] of pages.entries()) {
         const at = `page ${n} (start ${offered.start})`;
@@ -99,7 +94,6 @@ function expectReviewedWeek(pages: Page[]) {
 
 describe("the submission a follow-up page of a weekly review offers", () => {
     it("Asia/Tokyo: a follow-up from the first local morning (the previous day in UTC) offers the reviewed week", async () => {
-        // Monday 2026-12-07 00:01 JST is 2026-12-06T15:01Z.
         const pages = await reviewPages("Asia/Tokyo", "2026-12-06T15:01:00Z");
         expect(pages).toHaveLength(2);
         expect(pages[1]!.start).toMatch(/^2026-12-06T\d{2}:\d{2}:\d{2}(\.\d+)?Z#/);
@@ -107,7 +101,6 @@ describe("the submission a follow-up page of a weekly review offers", () => {
     });
 
     it("America/Los_Angeles: a follow-up from the last local evening (the next day in UTC) offers the reviewed week", async () => {
-        // Sunday 2026-12-13 16:01 PST is 2026-12-14T00:01Z.
         const pages = await reviewPages("America/Los_Angeles", "2026-12-14T00:01:00Z");
         expect(pages).toHaveLength(2);
         expect(pages[1]!.start).toMatch(/^2026-12-14T\d{2}:\d{2}:\d{2}(\.\d+)?Z#/);
@@ -129,9 +122,7 @@ describe("the submission a follow-up page of a weekly review offers", () => {
 
 describe("a week that runs on into the next approval period", () => {
     it.each([
-        // Monday 2026-11-30 to Sunday 2026-12-06 in Tokyo. December starts at 2026-11-30T15:00Z, after the sixth entry.
         ["Asia/Tokyo", "MONTHLY", "2026-11-30", "2026-12-06", "2026-11-30T12:01:00Z", "2026-11-01", "2026-12-01"],
-        // Monday 2026-12-14 to Sunday 2026-12-20 in Los Angeles. The second half of December starts at 2026-12-16T08:00Z.
         ["America/Los_Angeles", "SEMI_MONTHLY", "2026-12-14", "2026-12-20", "2026-12-16T05:01:00Z", "2026-12-01", "2026-12-16"],
     ])("%s, %s: every page offers page 1's submission", async (timeZone, period, first, last, firstUtc, offered, later) => {
         const pages = await reviewPages(timeZone, firstUtc, { week_start: first }, period);
@@ -162,7 +153,6 @@ describe("a week that runs on into the next approval period", () => {
 
 describe("a carried review start the server did not write", () => {
     it("is refused after the instant the page reads from, in any form but the server's, and on a day review", async () => {
-        // Tokyo, max_rows 15: page 1 stops inside the eighth entry (2026-12-06T18:31Z); the review started at 15:00Z.
         const pages = await reviewPages("Asia/Tokyo", "2026-12-06T15:01:00Z");
         const [resume, carried] = String(pages[1]!.args.start).split("~");
         expect(carried).toBe("2026-12-06T15:00:00.000Z");
@@ -182,7 +172,6 @@ describe("a carried review start the server did not write", () => {
                 error: { code: "invalid_request", message: `invalid start ${JSON.stringify(start)}; use the start the review offered` },
             });
         }
-        // A carried start at the resume instant itself is one the server can write: it is read on as offered.
         const atResume = envelope(await call("clockify_review_week", `${resume}~${new Date(resumeAt).toISOString()}`));
         expect(issuesOf(atResume)).toEqual(pages[1]!.issues);
     });

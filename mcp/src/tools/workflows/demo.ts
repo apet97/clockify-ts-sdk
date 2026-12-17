@@ -43,7 +43,6 @@ class DemoSeedConflict extends Error {
     }
 }
 
-/** The archive body sends the name the project has, so the name is part of what a preview read. */
 const projectAsRead = (record: unknown, given?: Parameters<typeof projectUpdate.body>[1]) => projectUpdate.body(record, { ...given, name: (record as { name?: string } | null)?.name });
 
 function demoProjectUpdateRequest(value: AnyRecord, workspaceId: string): ClockifyApi.UpdateProjectsRequest {
@@ -176,7 +175,6 @@ async function findExistingDemoEntry(
             }),
         { pageSize: 200, maxPages: DEMO_ENTRY_MAX_PAGES },
     );
-    // The widened list also holds the next and the previous day; a demo entry there is neither reused nor a conflict.
     const owned = entries.filter((entry) => str(entry.description) === expected.description && startsIn(entry, bounds));
     if (owned.length === 0) return undefined;
     const exact = owned.filter((entry) => {
@@ -195,14 +193,12 @@ async function findExistingDemoEntry(
     return { entry, userId };
 }
 
-/** An entry's start: `timeInterval.start`, or a flat `start`. */
 function entryStartOf(entry: unknown): string {
     const wire = isRecord(entry) ? entry : undefined;
     const interval = isRecord(wire?.timeInterval) ? wire.timeInterval : undefined;
     return str(interval?.start) || str(wire?.start);
 }
 
-/** Whether an entry from a list read with `entryListBounds(window)` starts in `window`, as instants. */
 function startsIn(entry: unknown, window: { start: string; end: string }): boolean {
     return entryStartsIn({ timeInterval: { start: entryStartOf(entry) } }, window);
 }
@@ -363,7 +359,6 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
     if (Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end))) {
         throw new TypeError("invalid start or end: demo cleanup takes ISO 8601 instants");
     }
-    // The entries that start in the window, as a seed on one of its days finds them, however Clockify reads the bounds.
     const window = { start, end };
     const matchedEntries: AnyRecord[] = (
         await collectPagedList((page) =>
@@ -524,7 +519,6 @@ export async function executeDemoCleanup(
     const deleted: EntityRef[] = [];
     const warnings: Warning[] = [];
 
-    // The stored replacements would write back what the preview read; check every one before the first write.
     for (const plan of preview.execution.tasks) {
         await unchangedSincePreview("task", idOf(plan.value), plan.baseline, async () =>
             replacedFields(taskUpdate.body, await ctx.client.tasks.get(plan.deleteRequest), { status: "DONE" }),

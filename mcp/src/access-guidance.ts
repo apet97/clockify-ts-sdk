@@ -3,7 +3,6 @@ import type { WorkspaceAccess } from "@apet97/clockify115-sdk/workspace-access";
 
 import { accessFacts, ROLE_SETTINGS, switchOn } from "./workspace-diagnostics.js";
 
-/** Tool spellings for operations with a different SDK name. No permissions live here. */
 const aliases: Record<string, Action> = {
     audit_log_search: "auditLogReport.search",
     approvals_update_state: "approvals.updateStatus",
@@ -56,8 +55,6 @@ export function permissionHint(tool: string, access: WorkspaceAccess | undefined
     if (!hasRecoveryHint(tool)) return;
     const action = operations.get(tool);
     if (action && workspaceId) {
-        // A verified plan exclusion is independent of the caller. A 403 alone
-        // cannot establish the actor, the target or the value of a UI switch.
         const result = canPerform(action, accessFacts(access, workspaceId));
         if (result.evidence === "documented") return result.recovery + " " + STATUS;
     }

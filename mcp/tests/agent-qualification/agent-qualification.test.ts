@@ -7,10 +7,6 @@ import { afterAll, describe, expect, it } from "vitest";
 import { CORPUS } from "./corpus.js";
 import { buildReceipt, classify, DEFECTS, type DefectId, type Intent, runIntent, type RunResult, SERVER_ENTRY, type Surface, type SurfaceListing, TRANSPORT, verdict } from "./runner.js";
 
-// Each intent of the corpus runs as a scripted client against the role-aware mock and must end in the outcome class
-// its contract names. An intent that reproduces a known defect stays marked until the defect is fixed; then the marker
-// must go, because a marked intent that passes fails here. AGENT_QUALIFICATION_RECEIPT=<path> writes the receipt.
-
 describe("the qualification verdict", () => {
     it("passes a run without failures and fails one with a failure no defect owns", () => {
         expect(verdict([], []).status).toBe("pass");
@@ -70,8 +66,7 @@ describe("the runner", () => {
         expect(result.failures).toContain("no write the intent allows was applied");
     });
 
-    // A review intent must not change its verdict with the instant it runs: at Monday 00:05 UTC "a few hours ago" is last week.
-    it.skipIf(TRANSPORT === "stdio").each(["N4", "N12"])("gives %s the same verdict at Monday 00:05 UTC", async (id) => {
+    it.skipIf(TRANSPORT === "stdio").each(["N4", "N12"])("gives %s the same verdict at Monday 00:05 UTC, when a few hours ago is last week", async (id) => {
         const NativeDate = Date;
         const next = new NativeDate();
         next.setUTCDate(next.getUTCDate() + ((8 - next.getUTCDay()) % 7 || 7));

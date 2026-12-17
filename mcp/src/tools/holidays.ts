@@ -29,10 +29,6 @@ const HOLIDAY_CREATE_NAME_MAX_LENGTH = 100;
 const HOLIDAY_UPDATE_NAME_MAX_LENGTH = 50;
 const HOLIDAY_COLOR_SCHEMA = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "color must be #RRGGBB");
 
-/**
- * The holiday as read, before this call's changes. An assignment Clockify left out is the one this call sends, and the
- * color, which the body carries only when it is set, is the one the holiday has.
- */
 function holidayBaseline(holiday: unknown, assigned: { userIds?: string[]; userGroupIds?: string[] }, patch: HolidayPatch): unknown {
     const record = holiday as Record<string, unknown>;
     const missing = Object.entries(assigned).filter(([key]) => record[key] === undefined);

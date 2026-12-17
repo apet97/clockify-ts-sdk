@@ -130,7 +130,6 @@ describe("clockify_invoices_update — GET-then-PUT (no silent zeroing / field w
         expect(update.discountPercent).toBe(0);
     });
 
-    // Measured 2026-12-10: a PUT with taxPercent 10 turned an item's applyTaxes from NONE to TAX1.
     it("warns that every item is taxed when the update saves a tax above 0 on an invoice with items", async () => {
         const captured: Record<string, unknown> = {};
         const items = [{ applyTaxes: "NONE", quantity: 100, unitPrice: 5000 }];
@@ -448,7 +447,6 @@ describe("clockify_invoices_update_status — sends the invoiceStatus wire field
         expect("status" in sent.body).toBe(false);
     });
 
-    // Measured 2026-12-10: PATCH status PAID answers 400 code 501 with this message.
     it("answers a refused PAID with the add-a-payment recovery and keeps the error class", async () => {
         const context = invoicesContext({});
         (context.client as unknown as { invoices: Record<string, unknown> }).invoices.updateStatus = async () => {

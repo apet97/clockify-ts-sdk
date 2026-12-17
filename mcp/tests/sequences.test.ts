@@ -4,9 +4,6 @@ import { MOCK_ROLE_FIXTURES as FX, type MockClockifyServer } from "../../scripts
 
 import { type Envelope, type MockOptions, type MockRole, stdioSessions } from "./stdio-session.js";
 
-// Each scenario follows the action a tool returned, verbatim, through the stdio transport, and then checks the
-// state that Clockify (the role-aware mock) holds afterwards. A hint that exists is not enough: it must run.
-
 const named = FX as unknown as Record<"client" | "expenseCategory" | "policy", { name: string }>;
 
 const open = stdioSessions({ clientName: "sequence-test" });
@@ -36,8 +33,6 @@ describe("a timer repaired and stopped with an explicit end", () => {
         expect(entry.taskId).toBe(FX.tasks.joined.id);
         expect(Date.parse(String(entry.timeInterval.end))).toBe(Date.parse(end));
 
-        // One write completes the entry, the receipt's own next step runs, and no timer is left running.
-        // The repair is one PUT of the entry; the stop is one PATCH of the user's running timer.
         const writes = mock.requests.filter((request) => request.method !== "GET" && (request.path.includes(String(entryId)) || /\/user\/[^/]+\/time-entries$/.test(request.path)));
         expect(writes.map((request) => `${request.method} ${request.case}`)).toEqual(["PUT entry.update_own", "PATCH timer.stop_with_task"]);
         const next = stopped.next?.[0];
@@ -51,7 +46,6 @@ describe("a timer repaired and stopped with an explicit end", () => {
     });
 
     it("keeps the repair in the receipt when the stop is refused afterwards", async () => {
-        // Profile f needs a tag and a description: the description is set, the tag is still missing.
         const { call, mock } = await session("member", "f");
         const started = await call("clockify_start_work", { project: FX.projects.joined.name, task: FX.tasks.joined.name, start: hoursAgo(2) });
         expect(started.ok).toBe(true);
@@ -60,7 +54,7 @@ describe("a timer repaired and stopped with an explicit end", () => {
         const refused = await call("clockify_stop_work", { description: "Repaired", end: hoursAgo(1) });
 
         expect(refused.ok).toBe(false);
-        expect(refused.error?.message).toMatch(/tag/i);
+        expect(refused.error?.message, "profile f needs a tag and a description: the description is set, the tag is still missing").toMatch(/tag/i);
         expect(refused.changed?.updated?.map((ref) => ref.id)).toEqual([entryId]);
         const entry = entryIn(mock, entryId);
         expect(entry.description).toBe("Repaired");
@@ -230,7 +224,6 @@ describe("a workflow called directly in lean mode", () => {
         ];
         const offered: Array<{ from: string; action: Action }> = [];
         const failed: string[] = [];
-        // Suggestions that need input the caller adds. Each may fail only for that input; every other action succeeds.
         const needsInput: Record<string, RegExp> = {
             "clockify_status -> clockify_create_work_package": /project or project_id is required/,
             "clockify_review_day -> clockify_log_work": /start is required/,
@@ -239,9 +232,8 @@ describe("a workflow called directly in lean mode", () => {
             "clockify_stop_work -> clockify_fix_entry": /requires a project/,
             "clockify_review_week -> clockify_fix_entry": /requires a project/,
             "clockify_review_week -> clockify_stop_work": /requires a project/,
-            "clockify_invoice_client_work (confirmed) -> clockify_tools_write": /from: Invalid input/, // the import names its date range
+            "clockify_invoice_client_work (confirmed) -> clockify_tools_write": /from: Invalid input/,
         };
-        // Each action runs right after the call that offered it, in the state it was offered for.
         const follow = async (from: string, action: Action) => {
             const { envelope, text } = await raw(action.tool, action.args ?? {});
             const key = `${from} -> ${action.tool}`;
@@ -249,7 +241,6 @@ describe("a workflow called directly in lean mode", () => {
                 if (!needsInput[key]?.test(String(envelope?.error?.message))) failed.push(`${key} ${JSON.stringify(action.args)}: ${text.slice(0, 200)}`);
                 return envelope;
             }
-            // A follow-up that names a record returns that record.
             const named = Object.entries({ ...action.args, ...(action.args?.arguments as Record<string, unknown> | undefined) })
                 .filter(([field, value]) => /Id$/.test(field) && typeof value === "string")
                 .map(([, value]) => value);
@@ -263,7 +254,6 @@ describe("a workflow called directly in lean mode", () => {
             for (const action of actionsOf(envelope)) {
                 offered.push({ from: name, action });
                 const done = await follow(name, action);
-                // A preview's next step is its confirmation: collect and run what that offers in turn.
                 if (action.args && "confirm_token" in action.args) {
                     for (const then of actionsOf(done)) {
                         offered.push({ from: `${name} (confirmed)`, action: then });
@@ -279,8 +269,7 @@ describe("a workflow called directly in lean mode", () => {
         expect(offeredBy("clockify_invoice_client_work (confirmed)")).toContain("clockify_invoices_get");
         expect(offeredBy("clockify_record_expense (confirmed)")).toContain("clockify_expenses_get");
         expect(failed).toEqual([]);
-        // Hidden domain tools are offered through the executors that run them.
-        expect(offered.map(({ action }) => action.tool)).toContain("clockify_tools_read");
+        expect(offered.map(({ action }) => action.tool), "hidden domain tools are offered through the executors that run them").toContain("clockify_tools_read");
         expect(mock.requests.length).toBeGreaterThan(0);
     });
 });
@@ -318,7 +307,6 @@ describe("an entry moved to another project or cleared", () => {
         const refused = await callIn("clockify_fix_entry", { entry_id: ownEntry, clear_project: true });
 
         expect(refused.ok).toBe(false);
-        // The PUT went out without the project, and Clockify's refusal is named as the required-field rule.
         expect(served()).toContain("PUT 400 entry.update_own");
         expect(refused.error?.code).toBe("invalid_request");
         expect(refused.error?.message).toMatch(/project/i);
@@ -358,7 +346,6 @@ describe("an invoice draft filled from the receipt", () => {
         expect(step?.args).toEqual({ invoiceId: created.ids?.invoiceId });
         expect(step?.reason).toMatch(/\bfrom\b.*\bto\b/);
 
-        // The step runs once the date range it names is added.
         const args = { ...step!.args, from: "2026-11-01T00:00:00Z", to: "2026-11-30T23:59:59Z" };
         const importPreview = await call(step!.tool, { ...args, dry_run: true });
         expect(importPreview.error).toBeUndefined();
@@ -411,7 +398,6 @@ describe("a task searched across more projects than the search reads", () => {
 describe("workspace settings changed during a session", () => {
     it("shows the change in the next diagnostic, and says the settings are cached when they cannot be read again", async () => {
         let failSettings = false;
-        // Profile e closes the user list, so the member's roles, and with them some permissions, are unknown.
         const { call, mock } = await session("member", "e", "full", {
             failRequest: ({ method, path }) => (failSettings && method === "GET" && path === `/workspaces/${mock.workspaceId}` ? 503 : undefined),
         });
@@ -419,9 +405,9 @@ describe("workspace settings changed during a session", () => {
         const access = (envelope: Envelope) => (envelope.data as { access?: { requiredFields?: string[]; settings?: string; statements?: Array<{ state: string; text: string }> } }).access;
         expect(access(before)?.requiredFields).not.toContain("tag");
         const unknownBefore = access(before)?.statements?.filter((statement) => statement.state === "unknown").map((statement) => statement.text);
-        expect(unknownBefore).toContainEqual(expect.stringContaining("add another user's time"));
+        expect(unknownBefore, "profile e closes the user list, so the member's roles, and with them some permissions, are unknown").toContainEqual(expect.stringContaining("add another user's time"));
 
-        mock.workspace!.workspaceSettings.forceTags = true; // an admin makes Tag a required field
+        mock.workspace!.workspaceSettings.forceTags = true;
         const after = await call("clockify_status");
         expect(access(after)).toMatchObject({ settings: "fresh" });
         expect(access(after)?.requiredFields).toContain("tag");

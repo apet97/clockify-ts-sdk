@@ -6,9 +6,6 @@ import { createContext } from "../src/client.js";
 import { RATE_LIMIT_WAIT_BUDGET_MS, rateLimitBudgetFetch, rateLimitRefusal, withRateLimitBudget } from "../src/rate-limit-budget.js";
 import { errorResult } from "../src/result.js";
 
-// The fetch under the SDK's retries: it counts what each 429 on a read makes the SDK wait, and ends the tool call
-// with the SDK's RateLimitError once that would pass the call's budget.
-
 const limited = (headers: Record<string, string> = {}) => new Response(JSON.stringify({ message: "Too Many Requests" }), { status: 429, headers });
 const queue = (...responses: Response[]) => {
     const sent: string[] = [];
@@ -19,7 +16,6 @@ const queue = (...responses: Response[]) => {
     return { sent, fetch: rateLimitBudgetFetch(dispatch) };
 };
 const URL_A = "https://api.clockify.me/api/v1/user";
-/** What the SDK makes of a 429 the budget answered: its error, read as the call's refusal. */
 const refusalOf = (response: Response) => rateLimitRefusal(new ClockifyApiError({ statusCode: response.status, rawResponse: response }));
 
 afterEach(() => { vi.useRealTimers(); });
@@ -32,8 +28,7 @@ describe("the rate-limit wait budget of one tool call", () => {
             for (let index = 0; index < 4; index += 1) out.push((await fetch(index < 2 ? URL_A : `${URL_A}/b`)).status);
             return out;
         });
-        // 1.2 s + 2.4 s for each of two requests: 7.2 s, inside the budget.
-        expect(statuses).toEqual([429, 429, 429, 429]);
+        expect(statuses, "1.2 s + 2.4 s for each of two requests: 7.2 s, inside the budget").toEqual([429, 429, 429, 429]);
         expect(sent).toHaveLength(4);
     });
 
@@ -44,8 +39,7 @@ describe("the rate-limit wait budget of one tool call", () => {
             for (const path of ["a", "a", "b", "b", "c", "c", "d"]) out.push(await fetch(`${URL_A}/${path}`));
             return out;
         });
-        // a and b back off 1.2 s + 2.4 s each and c 1.2 s: 8.4 s. c's second backoff, 2.4 s more, passes the budget.
-        expect(sent).toHaveLength(6);
+        expect(sent, "a and b back off 1.2 s + 2.4 s each and c 1.2 s: 8.4 s. c's second backoff, 2.4 s more, passes the budget").toHaveLength(6);
         const [refused, unsent] = responses.slice(5).map(refusalOf);
         expect(refused).toBeInstanceOf(RateLimitError);
         expect(unsent).toBe(refused);
@@ -56,14 +50,12 @@ describe("the rate-limit wait budget of one tool call", () => {
         const { fetch, sent } = queue(limited({ "Retry-After": String(RATE_LIMIT_WAIT_BUDGET_MS / 1000 + 20) }));
         await withRateLimitBudget(async () => {
             const response = await fetch(URL_A);
-            // The SDK's retries of the request run at once and meet the refusal again, unsent.
             expect(response.status).toBe(429);
             expect(response.headers.get("Retry-After")).toBe("0");
             const refused = refusalOf(response);
             expect(refused).toBeInstanceOf(RateLimitError);
             expect((refused as RateLimitError).retryAfterMs).toBe(RATE_LIMIT_WAIT_BUDGET_MS + 20_000);
             expect(refusalOf(await fetch(`${URL_A}/other`))).toBe(refused);
-            // A write is not retried by the SDK: it fails with the refusal, unsent.
             await expect(fetch(URL_A, { method: "POST" })).rejects.toBe(refused);
         });
         expect(sent).toHaveLength(1);
@@ -73,7 +65,6 @@ describe("the rate-limit wait budget of one tool call", () => {
         let release = () => {};
         const held = new Promise<void>((resolve) => { release = resolve; });
         const sent: string[] = [];
-        // Two reads out at once: the first 429 to arrive asks for more than the budget; the later one asks for 1 s, which alone would fit.
         const budgeted = rateLimitBudgetFetch((async (input: Parameters<typeof fetch>[0]) => {
             sent.push(String(input));
             if (String(input) === URL_A) return limited({ "Retry-After": String(RATE_LIMIT_WAIT_BUDGET_MS / 1000 + 20) });
@@ -112,7 +103,6 @@ describe("the rate-limit wait budget of one tool call", () => {
             fetch: (async (input: Parameters<typeof fetch>[0]) => {
                 const { pathname } = new URL(input instanceof Request ? input.url : String(input));
                 sent.push(pathname);
-                // The user lookup is asked to wait 10 s, the parallel workspace lookup 30 s.
                 return limited({ "Retry-After": pathname.endsWith("/user") ? "10" : "30" });
             }) as typeof fetch,
         });
@@ -125,8 +115,7 @@ describe("the rate-limit wait budget of one tool call", () => {
         }).finally(() => { done = true; });
         for (let step = 0; !done && step < 400; step += 1) await vi.advanceTimersByTimeAsync(100);
         const errors = await call;
-        // The 10 s the user lookup was allowed, and no backoff after the refusal.
-        expect(Date.now() - startedAt).toBeLessThanOrEqual(RATE_LIMIT_WAIT_BUDGET_MS + 500);
+        expect(Date.now() - startedAt, "the 10 s the user lookup was allowed, and no backoff after the refusal").toBeLessThanOrEqual(RATE_LIMIT_WAIT_BUDGET_MS + 500);
         expect(sent).toHaveLength(2);
         for (const err of errors) {
             expect(errorResult("clockify_review_day", err).structuredContent).toMatchObject({

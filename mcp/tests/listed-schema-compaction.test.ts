@@ -17,7 +17,6 @@ const isSchema = (value: unknown): value is Schema =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 const isEmpty = (value: unknown) => isSchema(value) && Object.keys(value).length === 0;
 
-/** Keywords that say nothing a reader of the schema can use. */
 function noise(schema: unknown, path: string, found: string[] = []): string[] {
     if (!isSchema(schema)) return found;
     if ("$schema" in schema) found.push(path + ".$schema");
@@ -62,7 +61,6 @@ describe("a listed input schema and the server it describes", () => {
         new AjvJsonSchemaValidator().getValidator(
             (await client.listTools()).tools.find((tool) => tool.name === name)!.inputSchema as Parameters<AjvJsonSchemaValidator["getValidator"]>[0],
         );
-    /** The message of the server's input-validation refusal, or undefined when the arguments passed validation. */
     const refusal = async (client: Client, name: string, args: Record<string, unknown>) => {
         const result = await client.callTool({ name, arguments: args });
         const error = (result.structuredContent as { error?: { code: string; message: string } } | undefined)?.error;

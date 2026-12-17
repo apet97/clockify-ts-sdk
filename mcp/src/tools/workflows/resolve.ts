@@ -101,8 +101,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             if (upsert) {
                 const found = await findReusable(ctx, { kind: "project", name: projectName, ...(clientId && { clientId }) });
                 if (found) {
-                    // A best-effort client create can fail. Never substitute a project
-                    // selected without the requested client for a dependent write.
                     if (!clientId && str(args.client)) {
                         throw new GuidedError("invalid_request", "Could not verify the requested client for this project name.", {
                             hint: "Check the client and project IDs before continuing.", retryable: false,
@@ -218,7 +216,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             classifyFailure: tagWrite.classify,
             required: false,
             run: async () => {
-                // Another step can have just created a tag repeated in the same package.
                 const found = existing ?? (upsert && tags.find((tag) => matchByName([{ name: str((tag as AnyRecord).name) }], name).kind === "one"));
                 if (found) {
                     tagIds.push(idOf(found));
@@ -249,7 +246,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     const outcome = await runComposition(steps);
     if (outcome.status.kind === "failed") {
-        // Preserve the candidate picker only when there are no writes or uncertain outcomes to report.
         const error = outcome.status.error;
         if (error instanceof AmbiguousNameError && error.field === "task"
             && !outcome.created.length && !outcome.status.rollbackWarnings.length && !outcome.warnings.length) throw error;
@@ -442,13 +438,6 @@ export async function findEntryForFix(
 
 const startMs = (entry: ClockifyApi.TimeEntry) => Date.parse(entry.timeInterval.start ?? "");
 
-/**
- * Where a review that reads on from `entry` starts: the entry's start, which the window holds (entryStartsIn). When the
- * entry before it starts at the same instant, the start also names the entry, as "<instant>#<entry id>", and the
- * review skips the entries of that instant that come before it. When the page before ended inside the entry's issues,
- * the start also names the first issue left out, as "<instant>#<entry id>#<issue code>", and the review skips the
- * entry's issues before it (see {@link reviewCursor}).
- */
 function resumeStart(entry: ClockifyApi.TimeEntry, before: ClockifyApi.TimeEntry | undefined, issue?: string): string | undefined {
     const ms = startMs(entry);
     if (Number.isNaN(ms)) return undefined;
@@ -457,13 +446,14 @@ function resumeStart(entry: ClockifyApi.TimeEntry, before: ClockifyApi.TimeEntry
     return before && startMs(before) === ms ? `${instant}#${idOf(entry)}` : instant;
 }
 
-/** The issues a review finds on an entry, in the order it lists them. */
 const ISSUE_CODES = ["missing_description", "missing_project", "missing_task", "missing_tag", "running_entry"] as const;
 
 /**
  * A review start as a window start and, for one that names an entry ("<instant>#<entry id>"), a test for the entries
- * of that instant that come before the entry in review order, which the review leaves out. A start that also names an
- * issue ("<instant>#<entry id>#<issue code>") leaves out the entry's issues before that one too.
+ * of that instant that come before the entry in review order, which the review leaves out. Review order is by start,
+ * then by id, so the entries of one instant keep one order from page to page. A start that also names an issue
+ * ("<instant>#<entry id>#<issue code>") leaves out the entry's issues before that one too; an issue code the review
+ * does not know leaves out none of them.
  */
 export function reviewCursor(start: unknown): {
     start: unknown;
@@ -474,7 +464,6 @@ export function reviewCursor(start: unknown): {
     if (!named) return { start, skips: () => false, skipsIssue: () => false };
     const [, instant, entryId, issue] = named as unknown as [string, string, string, string | undefined];
     const at = Date.parse(instant);
-    // An issue code the review does not know leaves out none of the entry's issues.
     const first = Math.max(0, ISSUE_CODES.indexOf(issue as (typeof ISSUE_CODES)[number]));
     return {
         start: instant,
@@ -498,7 +487,6 @@ export function summarizeEntries(
     required: readonly RequiredField[] = [],
     skipsIssue: (entryId: string, code: string) => boolean = () => false,
 ) {
-    // Review order: by start, then by id, so the entries of one instant keep one order from page to page.
     const sorted = [...entries].sort((a, b) => startMs(a) - startMs(b) || (idOf(a) < idOf(b) ? -1 : idOf(a) > idOf(b) ? 1 : 0));
     const issues: Array<{ code: string; entry_id?: string }> = [];
     let totalSeconds = 0;
@@ -522,7 +510,6 @@ export function summarizeEntries(
     const suggestedActions = returnedIssues.map((issue) => {
         const running = issue.code === "running_entry";
         const entry = running ? sorted.find((item) => idOf(item) === issue.entry_id) : undefined;
-        // What the caller must add: the field the issue names, or, to stop a timer, the required fields it lacks.
         const needs = running ? required.filter((field) => entry && !hasField(entry, field)) : [FIX_INPUT[issue.code]!];
         return {
             tool: running ? "clockify_stop_work" : "clockify_fix_entry",
@@ -533,8 +520,6 @@ export function summarizeEntries(
                 : `Resolve ${issue.code}.`,
         };
     });
-    // The issues left out start at the first one; a review from its entry reads them next, from that issue when the
-    // page ended inside the entry's issues.
     const resumeAt = returnedIssues.length;
     const resume = resumeAt > 0 ? issues[resumeAt] : undefined;
     const resumeIndex = resume ? sorted.findIndex((item) => idOf(item) === resume.entry_id) : -1;
@@ -761,7 +746,6 @@ export async function tasksOfProject(ctx: Context, projectId: string, tried: str
     return tasks;
 }
 
-/** History can suggest an explicit task ID, but cannot establish a unique current match. */
 async function tasksOfOwnEntries(ctx: Context, projectId: string, tried: string[]): Promise<Array<{ id: string; name: string }>> {
     const tasks = new Map<string, { id: string; name: string }>();
     try {

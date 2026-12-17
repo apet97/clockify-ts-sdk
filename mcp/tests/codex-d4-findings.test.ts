@@ -47,7 +47,6 @@ describe("D4 review findings", () => {
         close = app.close;
         const review = envelope(await app.client.callTool({ name: "clockify_review_week", arguments: { week_start: "2026-03-11" } }));
         expect(review.meta).toMatchObject({ review: { start: "2026-03-08T00:00:00.000Z", end: "2026-03-15T00:00:00.000Z" } });
-        // The list is asked for 14 hours more on each side: Clockify may read the bounds as the user's wall-clock time.
         expect(queried[0]).toMatchObject({ start: "2026-03-07T10:00:00.000Z", end: "2026-03-15T14:00:00.000Z" });
         const offer = (review.next as Array<{ tool: string; args?: Record<string, unknown>; reason?: string }> | undefined)?.find((action) => action.tool === "clockify_approvals_submit");
         expect(offer?.args).toMatchObject({ date: "2026-03-08" });
@@ -70,9 +69,8 @@ describe("D4 review findings", () => {
         const member = accessReport([], partial);
         expect(member.can.join(" | ")).not.toMatch(/submit your own timesheet/);
         expect(member.statements.find((statement) => /submit your own timesheet/.test(statement.text))?.state).toBe("conditional");
-        // Explicit UI switches without a plan and full context are still insufficient.
         const open = accessReport(["PROJECT_MANAGER"], weekly({ onlyAdminsCreateTask: false }));
-        expect(open.can).toEqual([]);
+        expect(open.can, "explicit UI switches without a plan and full context are still insufficient").toEqual([]);
         expect(open.statements.filter(statement => ["tasks.create", "approvals.submit"].includes(statement.action)))
             .toMatchObject([{ state: "conditional", evidence: "none" }, { state: "conditional", evidence: "none" }]);
     });

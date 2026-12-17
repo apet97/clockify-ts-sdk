@@ -4,10 +4,6 @@ import type { MockClockifyServer } from "../../scripts/mock-clockify-server.mjs"
 
 import { stdioSessions } from "./stdio-session.js";
 
-// clockify_demo_seed and clockify_demo_cleanup read a demo day as the instants from its UTC midnight to the next,
-// whether Clockify reads the bounds of the user's entry list as wall-clock time in the user's zone (measured) or as
-// instants. A seed lists 14 hours more on each side and drops the entries that start outside the day.
-
 const open = stdioSessions({ clientName: "demo-seed-days-test" });
 const session = (userTimeZone: string, entryListWindow: "instant" | "user_wall_clock") =>
     open("owner", "a", { userTimeZone, entryListWindow });
@@ -49,7 +45,6 @@ describe("the cleanup that a demo seed conflict offers, followed as offered", ()
     ] as const)("in %s, list bounds read as %s: removes that day's conflicting entry only, and the seed then succeeds", async (zone, mode) => {
         const { call, mock } = await session(zone, mode);
         expect((await call("clockify_demo_seed", { prefix: "DEMO-days", date: "2026-12-10" })).error).toBeUndefined();
-        // An entry on the next day with the demo description that the seed did not write: it ends at 09:30, not 09:15.
         const seededEntry = entriesOf(mock).find((entry) => entry.description === "DEMO-days-entry")!;
         mock.state.entries.push({
             ...structuredClone(seededEntry),
@@ -58,7 +53,7 @@ describe("the cleanup that a demo seed conflict offers, followed as offered", ()
         });
 
         const refused = await call("clockify_demo_seed", { prefix: "DEMO-days", date: "2026-12-11" });
-        expect(refused.error?.code).toBe("conflict");
+        expect(refused.error?.code, "the next day holds an entry with the demo description that the seed did not write: it ends at 09:30, not 09:15").toBe("conflict");
         expect(refused.recovery?.tool).toBe("clockify_demo_cleanup");
         const preview = await call(refused.recovery!.tool!, refused.recovery!.args);
         expect(preview.error, JSON.stringify(preview.error)).toBeUndefined();

@@ -4,7 +4,6 @@ import { resolveTaskAcrossProjects } from "../src/tools/workflows/resolve.js";
 import type { WorkflowContext as Context } from "../src/tools/workflows/types.js";
 import { GuidedError } from "../src/workspace-diagnostics.js";
 
-// The search reads at most five pages of 200 hydrated projects. A fifth page that is full may not be the last one.
 function workspace(holdersOn: (page: number) => boolean, pages: number) {
     const calls: number[] = [];
     const list = async ({ page = 1, "page-size": size = 50 }: { page?: number; "page-size"?: number }) => {
@@ -38,7 +37,6 @@ describe("a task searched across projects", () => {
     });
 
     it("names how many projects the stopped search read", async () => {
-        // Pages of ten that Clockify marks as not the last one: five of them are fifty projects, not a thousand.
         const list = ({ page = 1 }: { page?: number }) => {
             const items = Array.from({ length: 10 }, (_, index) => ({ id: `p${page}-${index}`, name: `P${page}-${index}`, tasks: [] }));
             return Object.assign(Promise.resolve(items), {
@@ -47,7 +45,7 @@ describe("a task searched across projects", () => {
         };
         const ctx = { workspaceId: "ws", client: { projects: { list } } } as unknown as Context;
         const err = await resolveTaskAcrossProjects(ctx, "Design").catch((error: unknown) => error);
-        expect((err as GuidedError).message).toMatch(/after 50 projects/);
+        expect((err as GuidedError).message, "five pages of ten that Clockify marks as not the last one are fifty projects, not a thousand").toMatch(/after 50 projects/);
     });
 
     it("still finds a unique task when every project was read", async () => {

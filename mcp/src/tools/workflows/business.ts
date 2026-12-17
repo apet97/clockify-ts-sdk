@@ -42,7 +42,6 @@ function optionalBoolean(value: unknown, name: string): boolean | undefined {
     return value;
 }
 
-/** A YYYY-MM-DD day as the datetime the assignment list takes; a datetime stays as it is. */
 const dayBound = (value: string, time: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}${time}` : value);
 
 function webhookEvent(value: string): ClockifyApi.WebhookEventType {
@@ -301,7 +300,6 @@ export async function executeScheduleWork(
             next: [
                 {
                     tool: "clockify_scheduling_assignments_list",
-                    // No route reads one assignment: list the scheduled days only.
                     args: { start: dayBound(preview.start, "T00:00:00Z"), end: dayBound(preview.end, "T23:59:59Z") },
                     reason: "Verify the scheduled assignment.",
                 },

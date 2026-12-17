@@ -76,7 +76,6 @@ export class ConfirmationTokenStore implements ConfirmationStore {
     private readonly bindingEntries: number;
     private readonly bindingBytes: number;
     private readonly holders = new Map<string, { tokens: Set<string>; bytes: number }>();
-    /** Tokens pruned unused at expiry, so that a late confirmation reads as expired rather than as used. Keys only. */
     private readonly expiredKeys = new Set<string>();
     private totalBytes = 0;
 

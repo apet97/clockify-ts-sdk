@@ -68,16 +68,13 @@ async function requiredFieldsMissing(ctx: Context, entry: CreateTimeEntryRequest
     return missingRequiredFields(access, entry);
 }
 
-/** A finished entry that lacks a required field is refused before the write. The settings are read again first, so a rule that was lifted does not block. */
 async function refuseMissingRequiredFields(ctx: Context, entry: CreateTimeEntryRequest): Promise<void> {
     if ((await requiredFieldsMissing(ctx, entry)).length === 0) return;
     const missing = await requiredFieldsMissing(ctx, entry, true);
     if (missing.length > 0) throw missingRequiredFieldsError(missing);
 }
 
-/** Clockify's refusal of an entry that lacks a required field, in the words of the setting. */
 function requiredFieldsRefusal(err: unknown, entry: { projectId?: string | undefined; taskId?: string | undefined }): RequiredField[] {
-    // Clockify gives the same answer for an archived project and a finished task; those were supplied, so they are not missing.
     return refusedEntryFields(err).filter(
         (field) => !(field === "project" && entry.projectId) && !(field === "task" && entry.taskId),
     );
@@ -139,7 +136,6 @@ function prepareTimer(ctx: Context, args: AnyRecord) {
 async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, startWasDefaulted: boolean) {
     const entry = await createEntry(ctx, body);
     const ids = entryIds(ctx, entry, { ...body });
-    // Clockify starts a timer without the required fields and refuses to stop it until they are set.
     const missing = await requiredFieldsMissing(ctx, body);
     return successResult(
         "clockify_start_work",
@@ -198,12 +194,9 @@ export async function stopWork(ctx: Context, args: AnyRecord) {
     let repaired: EntityRef | undefined;
     try {
         if (STOP_FIELDS.some((field) => str(args[field]))) {
-            // The fields go on the running entry first: Clockify refuses to stop a timer that lacks a required one.
-            // The end stays out of that update, so the stop below is the one write that ends the entry.
             const running = await findRunningEntry(ctx, userId);
             if (running) {
                 const { updated, body, entryId } = await updateEntry(ctx, running, { ...args, end: undefined });
-                // An acknowledged update can come back with an empty body; the ID sent is the one changed.
                 repaired = { ...ref("entry", updated, body.description ?? ""), id: entryId };
             }
             outcome = await stopObservedTimer(ctx, userId, end, running);
@@ -217,10 +210,6 @@ export async function stopWork(ctx: Context, args: AnyRecord) {
     return stopReceipt(ctx, userId, outcome);
 }
 
-/**
- * The fields were set on the running entry before the stop failed; the error keeps that change in `changed`. The entry
- * is said to be running only when Clockify refused the stop; a lost answer may have stopped it.
- */
 function keepRepair(err: unknown, repaired: EntityRef): PartialWorkflowError {
     const refused = err instanceof GuidedError || classifyWriteOutcome(err) === "definitely-failed";
     const updated = [refused ? { ...repaired, state: "running" } : repaired];
@@ -232,7 +221,6 @@ function keepRepair(err: unknown, repaired: EntityRef): PartialWorkflowError {
     );
 }
 
-/** A timer that lacks a required field cannot be stopped; say which field, and how to set it. */
 async function refusedStop(ctx: Context, userId: string, err: unknown): Promise<GuidedError | undefined> {
     const cause = err instanceof PartialWorkflowError ? err.cause : err;
     const fields = requiredFieldsRefusal(cause, {});
@@ -293,7 +281,6 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
         const envelope = stopReceipt(ctx, userId, outcome).structuredContent;
         stopPhase = { kind: outcome.running ? "timer_stopped" : "no_timer_running", envelope };
     } catch (err) {
-        // A timer that cannot be stopped stays the running one; starting another would hide it.
         const refused = await refusedStop(ctx, userId, err);
         if (refused) throw refused;
         if (err instanceof PartialWorkflowError) throw err;
@@ -414,8 +401,6 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
         taskId: taskId || undefined,
         tagIds: tagsSupplied ? tagIds : undefined,
     });
-    // The PUT replaces the entry: a project or task left out of it is removed. A task belongs to one project, so a
-    // new project without a task removes the old one, which Clockify would refuse.
     const taskRemoved = !clearTask && !taskId && Boolean(projectId) && projectId !== str(entry.projectId) && Boolean(body.taskId);
     if (clearProject) delete body.projectId;
     if (clearTask || taskRemoved) delete body.taskId;
@@ -445,7 +430,6 @@ async function prepareEntryBody(
         const endMs = Date.parse(end || new Date().toISOString());
         if (Number.isNaN(endMs)) throw new Error("invalid end: not a valid ISO 8601 timestamp");
         start = new Date(endMs - durationSeconds * 1000).toISOString();
-        // A duration alone means work that has just ended.
         if (requireEnd && !end) end = new Date(endMs).toISOString();
     }
     if (!start)

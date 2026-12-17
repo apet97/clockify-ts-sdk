@@ -312,7 +312,6 @@ function reportWindow({ dateRangeStart, dateRangeEnd, dateRangeType, extra }: Re
 function canRenderReportsApp(server: McpServer, extra: ServerContext): boolean {
     if (delegatedInvocation.getStore()) return false;
     const envelope: Record<string, unknown> | undefined = extra.mcpReq.envelope;
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- 2025 clients negotiate capabilities once in initialize.
     const caps = envelope?.["io.modelcontextprotocol/clientCapabilities"] ?? server.server.getClientCapabilities();
     if (!caps || typeof caps !== "object" || !("extensions" in caps)) return false;
     const extensions = caps.extensions;
@@ -349,19 +348,10 @@ const AMOUNTS_HIDDEN: NonNullable<SuccessOptions["warnings"]> = [
     },
 ];
 
-/**
- * What a report run without amounts covers, in the terms of the review workflow's receipt. No `scan`: Clockify computes
- * the totals over every permitted entry, and the rows are the page that was asked for.
- */
 const AMOUNTS_HIDDEN_COVERAGE = { hidden: ["amounts"], visibility: "permitted" } as const;
 
-/**
- * Clients whose role Clockify refused amounts in this session. The settings do not say which roles may see amounts (a
- * per-role switch), so the first report finds out; later ones leave amounts out from the start instead of being refused.
- */
 const amountsRefused = new WeakSet();
 
-/** A time report, run again without amounts when the role may not see them (`runTimeReport` of the SDK). */
 async function timeReport<Request extends { amountShown?: unknown }, Data>(
     ctx: Context,
     request: Request,

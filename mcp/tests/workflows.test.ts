@@ -13,6 +13,10 @@ import { entryRecord } from "./records.js";
 
 const fakeUser = { id: "user-1", email: "alice@example.com", name: "Alice Example" };
 
+function throwValue(value: unknown): never {
+    throw value;
+}
+
 type FakeState = {
     clients: Array<{
         id: string;
@@ -1518,7 +1522,6 @@ describe("workflow tools", () => {
         const client = await connect(ctx);
         const res = await client.callTool({name: "clockify_demo_cleanup", arguments: {prefix: "DEMO-window", dry_run: true}});
         expect(res.isError).toBeFalsy();
-        // The bounds sent are 14 hours wider on each side: Clockify may read them as the user's wall-clock time.
         expect(ctx.state.timeEntryListRequests[0]).toMatchObject({
             start: new Date(first - 14 * 3_600_000).toISOString(),
             end: new Date(tomorrow + 14 * 3_600_000).toISOString(),
@@ -1798,7 +1801,6 @@ describe("P0 correctness — pagination + validation", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // The bounds sent are 14 hours wider on each side: Clockify may read them as the user's wall-clock time.
         expect(ctx.state.timeEntryListRequests).toEqual([
             {
                 workspaceId: "ws-1",
@@ -2358,10 +2360,7 @@ describe("P0 correctness — pagination + validation", () => {
 
     it("switch_work still reports the stop note when the start rejects with a non-Error", async () => {
         const ctx = fakeContext({ projects: [{ id: "p9", name: "Launch" }] });
-        (ctx.client.timeEntries as { create: unknown }).create = async () => {
-            // eslint-disable-next-line @typescript-eslint/only-throw-error -- the non-Error rejection IS the case under test
-            throw "boom";
-        };
+        (ctx.client.timeEntries as { create: unknown }).create = async () => throwValue("boom");
         const client = await connect(ctx);
         const res = await client.callTool({
             name: "clockify_switch_work",

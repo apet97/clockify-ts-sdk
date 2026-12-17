@@ -38,10 +38,8 @@ const PROJECT_MEMBERSHIP_GROUPS_SCHEMA = z
     })
     .strict();
 
-/** The archive body sends the name the project has, so the name is part of what a preview read. */
 const projectAsRead = (record: unknown, given?: Parameters<typeof projectUpdate.body>[1]) => projectUpdate.body(record, { ...given, name: (record as { name?: string } | null)?.name });
 
-/** The project's members in a stable order, to compare the project at the preview with the project now. */
 function membersOf(project: unknown): unknown[] {
     const memberships = (project as { memberships?: unknown } | null)?.memberships;
     if (!Array.isArray(memberships)) return [];
@@ -52,7 +50,6 @@ function membersOf(project: unknown): unknown[] {
     return [...(memberships as unknown[])].sort((a, b) => key(a).localeCompare(key(b)));
 }
 
-/** The settings of the estimates a call replaces, as the project holds them. */
 function estimatesOf(project: unknown, body: { budgetEstimate?: unknown; timeEstimate?: unknown }): Record<string, unknown> {
     const held = (project ?? {}) as { budgetEstimate?: unknown; timeEstimate?: unknown };
     return {
@@ -284,7 +281,6 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 return { action: "update_memberships", entity: "project", request, baseline: membersOf(current) };
             },
             execute: async (preview) => {
-                // The list replaces every member: one added after the preview would lose access.
                 await unchangedSincePreview("project", preview.request.projectId, preview.baseline, async () =>
                     membersOf(await ctx.client.projects.get({ workspaceId: preview.request.workspaceId, projectId: preview.request.projectId })),
                 );
@@ -621,7 +617,6 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                // Each estimate sent replaces that estimate's settings; one changed after the preview would be undone.
                 await unchangedSincePreview("project", preview.id, preview.baseline, async () =>
                     estimatesOf(await ctx.client.projects.get({ workspaceId: preview.request.workspaceId, projectId: preview.id }), preview.request.body),
                 );

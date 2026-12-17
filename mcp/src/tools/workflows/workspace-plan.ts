@@ -35,8 +35,6 @@ async function workspace(server: McpServer, ctx: Context) {
     return ctx.client.workspace(ctx.workspaceId).withContext(context);
 }
 
-// The first tool in each row is the write. A structured read only needs the
-// other tools. Reauthorize all changes together before preview and commit.
 async function prepare(server: McpServer, ctx: Context, value: unknown, apply: boolean) {
     const changes = parseInput(() => parseWorkspaceChanges(value));
     const tools = new Set<ToolName>();
