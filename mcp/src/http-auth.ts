@@ -114,6 +114,7 @@ const MAX_VERDICT_CACHE_ENTRIES = 65_536;
 const HMAC_SECRET_BYTES = 32;
 const TOKEN_PRUNE_INTERVAL_MS = 60_000;
 const MAX_KEY_CHARS = 512;
+const FINGERPRINT_HEX_CHARS = 32;
 
 type Verdict = { status: 200 | 401 } | { status: 429 | 503; retryAfter: string };
 
@@ -262,7 +263,7 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
                 );
             }
             if (pin !== undefined && pin !== workspaceId) return invalid(403, "workspace_forbidden");
-            const fingerprint = createHmac("sha256", hmacSecret).update(key).digest("hex").slice(0, 32);
+            const fingerprint = createHmac("sha256", hmacSecret).update(key).digest("hex").slice(0, FINGERPRINT_HEX_CHARS);
             const binding = fingerprint + ":" + workspaceId;
             const boundStore = () => tokens.forBinding(binding, json => {
                 if (json.includes(key)) throw new Error("a confirmation preview cannot contain a Clockify credential");
