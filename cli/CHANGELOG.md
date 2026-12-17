@@ -12,6 +12,7 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 - Batch writes retry a 429 only when Clockify's response confirms refusal. An empty or unfamiliar 429 stops the batch with `unknown`. Read the record back before continuing.
 - Source comments are removed. Their reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - Limits, page sizes, timeouts and retry counts are named constants. Help text and error messages show the same values.
+- `status` reads the in-progress lookup only as a list, which is the form that the API returns. An object response is reported as unrecognized.
 
 ### Fixed
 

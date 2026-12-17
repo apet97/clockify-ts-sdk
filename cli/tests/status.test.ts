@@ -79,27 +79,25 @@ describe("status command", () => {
         expect(String(out.hint)).toMatch(/CLOCKIFY_WORKSPACE_ID/);
     });
 
-    it("shows the caller's own running entry from a timeEntries envelope", async () => {
+    it("shows the caller's own running entry from the list", async () => {
         const client = {
             users: { getCurrentUser: async () => ({ id: "u-1", email: "me@x.io", name: "Me" }) },
             workspaces: { list: async () => [] },
             timeEntries: {
                 listInProgress,
-                listForUser: async () => ({
-                    timeEntries: [
-                        { userId: "u-other", description: "theirs" },
-                        {
-                            id: "te-1",
-                            userId: "u-1",
-                            description: "mine",
-                            projectId: "p-1",
-                            timeInterval: {
-                                start: "2026-06-18T09:00:00Z",
-                                duration: "PT1H30M",
-                            },
+                listForUser: async () => [
+                    { userId: "u-other", description: "theirs" },
+                    {
+                        id: "te-1",
+                        userId: "u-1",
+                        description: "mine",
+                        projectId: "p-1",
+                        timeInterval: {
+                            start: "2026-06-18T09:00:00Z",
+                            duration: "PT1H30M",
                         },
-                    ],
-                }),
+                    },
+                ],
             },
         };
         await makeProgram(client as unknown as ClockifyClient, {
@@ -128,7 +126,7 @@ describe("status command", () => {
         expect(lastJson().runningEntry).toBe("(no timer running)");
     });
 
-    it("normalizes a data envelope and computes elapsed from start when duration is absent", async () => {
+    it("computes elapsed from start when duration is absent", async () => {
         const startIso = "2026-06-18T10:00:00Z";
         const nowMs = Date.parse(startIso) + 90 * 60 * 1000;
         const nowSpy = vi.spyOn(Date, "now").mockReturnValue(nowMs);
@@ -138,16 +136,14 @@ describe("status command", () => {
                 workspaces: { list: async () => [] },
                 timeEntries: {
                     listInProgress,
-                listForUser: async () => ({
-                        data: [
-                            {
-                                id: "te-2",
-                                userId: "u-1",
-                                description: "open",
-                                timeInterval: { start: startIso },
-                            },
-                        ],
-                    }),
+                    listForUser: async () => [
+                        {
+                            id: "te-2",
+                            userId: "u-1",
+                            description: "open",
+                            timeInterval: { start: startIso },
+                        },
+                    ],
                 },
             };
             await makeProgram(client as unknown as ClockifyClient, {
@@ -169,16 +165,14 @@ describe("status command", () => {
             workspaces: { list: async () => [] },
             timeEntries: {
                 listInProgress,
-                listForUser: async () => ({
-                    data: [
-                        {
-                            id: "te-3",
-                            userId: "u-1",
-                            description: "open",
-                            timeInterval: {},
-                        },
-                    ],
-                }),
+                listForUser: async () => [
+                    {
+                        id: "te-3",
+                        userId: "u-1",
+                        description: "open",
+                        timeInterval: {},
+                    },
+                ],
             },
         };
         await makeProgram(client as unknown as ClockifyClient, {

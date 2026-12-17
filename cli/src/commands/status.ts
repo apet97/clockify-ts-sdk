@@ -79,14 +79,13 @@ export const registerStatusCommand: Registrar = (program, services) => {
                 const workspaceId = config.workspaceId;
                 const userId = entityId(user);
                 if (userId?.trim()) {
-                    const entries = normaliseEntries(
-                        await client.timeEntries.listForUser({
-                            workspaceId,
-                            userId,
-                            "in-progress": true,
-                            "page-size": 1,
-                        }),
-                    );
+                    const response: unknown = await client.timeEntries.listForUser({
+                        workspaceId,
+                        userId,
+                        "in-progress": true,
+                        "page-size": 1,
+                    });
+                    const entries = Array.isArray(response) ? response : undefined;
                     const entry = entries && runningEntryOf(entries as Array<Partial<ClockifyApi.TimeEntry>>, userId);
                     if (entries === undefined) {
                         statusState = { kind: "unavailable", workspaceId, reason: "response_unrecognized" };
@@ -140,15 +139,6 @@ export const registerStatusCommand: Registrar = (program, services) => {
             );
         });
 };
-
-function normaliseEntries(resp: unknown): unknown[] | undefined {
-    if (Array.isArray(resp)) return resp;
-    if (resp && typeof resp === "object") {
-        const candidate = (resp as { timeEntries?: unknown; data?: unknown }).timeEntries ?? (resp as { data?: unknown }).data;
-        if (Array.isArray(candidate)) return candidate;
-    }
-    return undefined;
-}
 
 function extractStart(entry: unknown): string {
     const interval = (entry as { timeInterval?: { start?: string } }).timeInterval;

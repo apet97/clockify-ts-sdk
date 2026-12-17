@@ -572,7 +572,8 @@ describe("CLI-26 status timer lookup", () => {
         ["no body", undefined],
         ["null", null],
         ["an empty object", {}],
-        ["an envelope whose list is not a list", { data: "none" }],
+        ["a data envelope", { data: [] }],
+        ["a timeEntries envelope", { timeEntries: [] }],
     ])("cannot confirm an idle timer from %s", async (_label, response) => {
         expect(await status(response)).toMatchObject({
             timerState: "unavailable",
@@ -581,12 +582,8 @@ describe("CLI-26 status timer lookup", () => {
         });
     });
 
-    it.each([
-        ["an empty list", []],
-        ["an empty data envelope", { data: [] }],
-        ["an empty timeEntries envelope", { timeEntries: [] }],
-    ])("reports idle for %s", async (_label, response) => {
-        const report = await status(response);
+    it("reports idle for an empty list", async () => {
+        const report = await status([]);
         expect(report).toMatchObject({ timerState: "idle", runningEntry: "(no timer running)" });
         expect(report).not.toHaveProperty("timerStateReason");
     });
