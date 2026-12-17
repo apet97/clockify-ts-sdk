@@ -47,6 +47,7 @@ Each row gives a reason that the code alone does not show. Package rows are in `
 | `scripts/role-gap-sweep.mjs` `partWorkflows` | The sweep owns the mock: `clearTimers` ends a timer that a refused stop left running, so the next workflow starts clean. |
 | `scripts/role-gap-sweep.mjs` `partWrites` | The writes measured last (what the manager of a project or of people can do, and what stays with admins) run after the other part 4 writes. The deletions come at the end, so each call before them finds its record. The final group is the routes of the last measurement round that a tool reaches. Only a project manager runs the calls on the public project (a project of others). The other roles are measured there by the calls on the joined project, which they do not manage. |
 | `scripts/role-requests-run.mjs` `OUTCOME_PROMPT`, `cleanEnv` | `OUTCOME_PROMPT` is the one line that the run adds to what the person typed (through `--append-system-prompt`). It asks for a machine-readable last line. The spawned `claude`, and the MCP server that it starts, must not see the `CLOCKIFY_` variables of the caller, so `cleanEnv` removes them. |
+| `scripts/sdk-codegen/model.mjs` `x-clockify-empty-not-found-is-ambiguous` | An operation with this spec flag reports an empty 404 as a possibly committed write. Only `POST /workspaces/{workspaceId}/limited-users` has the flag: on 2026-10-26, a production probe got an empty 404 after Clockify had added the member. The cause is in Clockify. |
 | `scripts/sdk-codegen/schema.mjs` `schemaToDeclaration` | `AuditLogAction`, `ChangeTrackerDocumentType` and `CustomFieldType` are emitted as named constants (`AUDIT_LOG_ACTIONS`, `CHANGE_TRACKER_DOCUMENT_TYPES`, `CUSTOM_FIELD_TYPES`), so runtime validators use these literals without the full operation catalog. |
 | `scripts/sync-postgres.test.mjs` `proveStorage` | The test races the first INSERT (revision 0) and a later conditional UPDATE (revision 2) through two adapters, each on its own pooled connection. |
 
@@ -149,13 +150,3 @@ These rules apply to every probe. The rows after them give only what a probe add
 | --- | --- |
 | Named | A limit, timeout, poll or settle delay, size cap, page size, count cap or retry cap is a named constant. A literal on an option or property whose name states the bound (`maxEntries`, `requestTimeout`, `idleTimeoutMillis`, `"page-size"`) is already named. |
 | Literal | These values stay literal: 0 and 1, array indexes, unit conversions, values that the OpenAPI spec or a format sets (a 24-character ID, a TCP port, calendar fields, at most 3 summary groups, the 10 characters of an ISO date), HTTP statuses, exit codes, JSON indents, the suffix lengths of the stemmer in `mcp/src/agent-docs/search.ts`, the length of a hash or message excerpt in a log line, fixture data, workload shapes, expected counts in tests and JSON-RPC IDs. |
-
-## Deferred changes to governed inputs
-
-The live-evidence campaign fingerprints the files in `governedInputs` of `spec/evidence/live-evidence-currentness-contract.json`. A change to one of these files needs a new campaign, so these changes wait for the next campaign.
-
-| Part | Decision and evidence |
-| --- | --- |
-| `spec/corrected/clockify.corrected.openapi.yaml` `TimeEntry.description`, `DateTimeInterval.start` | The spec gives `description` as a string that is never null, and it makes `start` optional. The recordings show the opposite: on 2026-12-17, 1,717 recorded time entries under `spec/evidence` had a null `description`, and each recorded `timeInterval` had a `start`. The fix changes public SDK types, so it also waits for a major version. Until then, callers guard `start` with `?? ""`. |
-| `scripts/sdk-codegen/emitter.mjs` limited-users 404 | The generated request marks an empty 404 from `POST /workspaces/{workspaceId}/limited-users` as an ambiguous write. On 2026-10-26, a production probe got this response after Clockify had added the member. The cause is in Clockify. `docs/api-behavior.md` tells the caller to read back the membership. |
-| `scripts/live/orchestrator.mjs` `runSurfaceCommand` | The runner keeps its phase in `settled`, `terminationReason` and two timers. The next campaign can replace them with one tagged phase (running, terminating, killed, settled). |

@@ -56,6 +56,7 @@ export function buildModel(doc) {
                 requestType,
                 response,
                 expectsId,
+                emptyNotFoundIsAmbiguous: operation["x-clockify-empty-not-found-is-ambiguous"] === true,
                 baseUrl,
                 service,
             });

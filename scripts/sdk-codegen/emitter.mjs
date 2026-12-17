@@ -190,6 +190,7 @@ export interface OperationSpec {
     contentType?: string;
     multipart?: boolean;
     expectsId?: true;
+    emptyNotFoundIsAmbiguous?: true;
     responseType?: "json" | "binary" | "mixed" | "void";
 }
 
@@ -280,8 +281,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                         Object.defineProperty(error, "cause", { value: cause, writable: true, configurable: true });
                         throw error;
                     }
-                    if (response.status === 404 && body === undefined && operation.method === "POST" &&
-                        operation.path === "/workspaces/{workspaceId}/limited-users") {
+                    if (response.status === 404 && body === undefined && operation.emptyNotFoundIsAmbiguous === true) {
                         latch(rawResponse, Symbol.for("@apet97/clockify115-sdk.ambiguousWrite"), true);
                     }
                     throw errorForResponse(response.status, body, rawResponse);
@@ -1177,6 +1177,7 @@ function operationSpecSource(operation, requestVar) {
         if (operation.requestBody.multipart) lines.push("    multipart: true,");
     }
     if (operation.expectsId) lines.push("    expectsId: true,");
+    if (operation.emptyNotFoundIsAmbiguous) lines.push("    emptyNotFoundIsAmbiguous: true,");
     lines.push(`    responseType: "${operation.response.type}",`);
     lines.push("}");
     return lines.join("\n");
