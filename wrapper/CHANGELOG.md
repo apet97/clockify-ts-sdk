@@ -9,6 +9,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 - Source comments are removed. Their reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - Limits, page sizes, timeouts and retry counts are named constants. The values are the same.
+- The detailed report walk and the plan tally keep their state in explicit unions. The behavior is the same.
 
 ### Fixed
 

@@ -50,8 +50,7 @@ export async function* reportPages<T extends { data: DetailedReportResponse }>(
     let checkpoint: string | undefined;
     let nextCheckpoint = 2;
     let received = 0;
-    let expected: number | undefined;
-    let multipleTotals = false;
+    let expected: number | "untracked" | undefined;
 
     for (let page = 1; page <= maxPages; page++) {
         signal?.throwIfAborted();
@@ -61,17 +60,14 @@ export async function* reportPages<T extends { data: DetailedReportResponse }>(
         const totals = reportTotals(result.data);
         if (!Array.isArray(entries) || !Array.isArray(totals)) throw new TypeError("Invalid detailed report page.");
 
-        if (totals.length > 1) {
-            multipleTotals = true;
-            expected = undefined;
-        }
+        if (totals.length > 1) expected = "untracked";
         const count = totals[0]?.entriesCount;
-        if (!multipleTotals && typeof count === "number" && Number.isSafeInteger(count) && count >= 0) {
+        if (expected !== "untracked" && typeof count === "number" && Number.isSafeInteger(count) && count >= 0) {
             if (expected !== undefined && expected !== count) throw new Error("Detailed report entriesCount changed during pagination.");
             expected = count;
         }
         if (!entries.length) {
-            if (expected !== undefined && received < expected) throw new Error("Detailed report ended before entriesCount was reached.");
+            if (typeof expected === "number" && received < expected) throw new Error("Detailed report ended before entriesCount was reached.");
             return;
         }
 
@@ -88,7 +84,7 @@ export async function* reportPages<T extends { data: DetailedReportResponse }>(
         }
         previous = current;
         received += entries.length;
-        if (expected !== undefined && received > expected) throw new Error("Detailed report returned more rows than entriesCount.");
+        if (typeof expected === "number" && received > expected) throw new Error("Detailed report returned more rows than entriesCount.");
         yield result;
         if (received === expected) return;
     }

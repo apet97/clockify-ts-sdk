@@ -7,6 +7,7 @@ import {
 import type { Workspace } from "../scoped-client.js";
 import type { ClockifyApiClient } from "../src/index.js";
 
+import { assertNever } from "./assert-never.js";
 import { entryContext, type WorkspaceContext } from "./intent-guard.js";
 import { isRecord } from "./is-record.js";
 import { changeDiff, validateChange, type ChangeDiff } from "./plan-diff.js";
@@ -190,10 +191,23 @@ export async function applyPlan(
             total: plan.items.length, journalKey: item.journalKey,
         });
         results.push(result);
-        if (result.status === "applied") applied++;
-        else if (result.status === "skipped") skipped++;
-        else if (result.status === "unchanged") unchanged++;
-        else complete = false;
+        switch (result.status) {
+            case "applied":
+                applied++;
+                break;
+            case "skipped":
+                skipped++;
+                break;
+            case "unchanged":
+                unchanged++;
+                break;
+            case "failed":
+            case "reconcile":
+                complete = false;
+                break;
+            default:
+                assertNever(result.status);
+        }
         await onProgress?.(result);
         if (!complete) break;
     }
