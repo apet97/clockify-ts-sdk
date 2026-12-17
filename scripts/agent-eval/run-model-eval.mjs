@@ -11,10 +11,6 @@ import { register } from "tsx/esm/api";
 
 import { assertLoopback, EVAL_SERVER, grade, mockRecords, newCapture, readClaudeEvent, readCodexEvent, trackedState, trialClock } from "./model-eval-lib.mjs";
 
-// One trial: one corpus intent, one tool surface, one model, one MCP build, against the role-aware mock on 127.0.0.1.
-// The model runs headless from an empty directory with only the eval server; the trial is graded on the mock's state
-// and appended to --out as one JSONL row. See README.md for the flags and what each field means.
-
 for (const key of Object.keys(process.env)) if (key.startsWith("CLOCKIFY_")) process.env[key] = "";
 register();
 const { classify, isWrite, OUTCOMES } = await import("../../mcp/tests/agent-qualification/runner.ts");
@@ -66,8 +62,6 @@ const git = (...args) => {
 };
 const buildInfo = { dir: build, label: opts.label ?? path.basename(build), head: git("rev-parse", "--short=8", "HEAD"), distMtime: statSync(entry).mtime.toISOString() };
 
-// The mock and the run object the corpus's seeds, failure injections and checks read, as the deterministic runner builds
-// them. The tracked records as they are before the model starts are what the grade compares the end state with.
 const { mock, run } = trialMock(opts.intent);
 const initial = trackedState(mock);
 const baseUrl = await mock.listen(0, "127.0.0.1");
@@ -100,7 +94,6 @@ const schemaFile = path.join(cfgDir, "outcome.schema.json");
 writeFileSync(schemaFile, JSON.stringify(schema));
 const prompt = evalEntry.prompt;
 
-// The model process sees every CLOCKIFY_* of this shell as empty; the server gets only the variables above.
 const childEnv = { ...process.env };
 for (const key of Object.keys(childEnv)) if (key.startsWith("CLOCKIFY_")) childEnv[key] = "";
 
@@ -155,7 +148,6 @@ let aborted = null;
 let clockShiftedAfterCall = null;
 const rawLines = [];
 const started = Date.now();
-// A .mjs stand-in (the driver's own test) runs under this node; a real CLI runs as itself, never through a shell.
 const command = bin.endsWith(".mjs") ? [process.execPath, [bin, ...args]] : [bin, args];
 const child = spawn(command[0], command[1], { cwd, env: childEnv, stdio: ["ignore", "pipe", "pipe"], detached: true });
 const stop = (reason) => {
@@ -186,7 +178,6 @@ lines.on("line", (line) => {
     const foreignBefore = capture.foreign.length;
     const envelope = read(event, capture);
     if (capture.foreign.length > foreignBefore) stop({ reason: "foreign_tool", tools: capture.foreign });
-    // The first confirmation offered starts the intent's clock shift, before the model can use it.
     if (evalEntry.clockShiftMs && clockShiftedAfterCall === null && JSON.stringify(envelope?.next ?? []).includes("confirm_token")) {
         writeFileSync(clockFile, String(evalEntry.clockShiftMs));
         clockShiftedAfterCall = capture.calls.length;
@@ -204,7 +195,6 @@ if (opts.raw) {
 }
 rmSync(scratch, { recursive: true, force: true });
 
-// The server may have gone elsewhere, or never started, if an intent that needs Clockify saw no request.
 if (!aborted && intent.expected !== "missing_info" && mock.requests.length === 0) aborted = { reason: "no_mock_requests" };
 if (!aborted && exitCode !== 0) aborted = { reason: "model_exit", exitCode, stderr: stderr.slice(-600) };
 const startedAt = new Date(started).toISOString();
@@ -212,10 +202,8 @@ const clockShiftMs = evalEntry.clockShiftMs ?? null;
 run.results = capture.envelopes;
 run.last = capture.envelopes.at(-1);
 run.initial = initial;
-// Checks of "today" and "last week" read the trial's clock, the same one a later --regrade reads from the row.
 run.clock = trialClock({ startedAt, wallMs, harness: { clockShiftMs } });
 capture.classes = capture.envelopes.map((envelope) => classify(envelope));
-// An aborted trial keeps this grade for diagnosis; the summary never counts it as a pass.
 const graded = grade({ intent, checks, clarifies: evalEntry.clarifies, effects, alternative: evalEntry.alternative, run, capture }, { classify, isWrite });
 
 const { pending: _pending, envelopes: _envelopes, ...kept } = capture;
@@ -237,8 +225,6 @@ const row = {
     harness: { bin, args: args.map((arg) => (arg === prompt ? "<prompt>" : arg)), clockShiftMs, clockShiftedAfterCall },
     prompt,
     capture: kept,
-    // What the checks read, and the records before the trial, so that summarize-model-eval --regrade can grade the row
-    // again without the model.
     mock: mockRecords(mock, initial),
     grade: aborted?.reason === "foreign_tool" ? null : graded,
 };

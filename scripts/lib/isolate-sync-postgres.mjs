@@ -1,5 +1,3 @@
-// Local-only scratch database. Use a cached image, an ephemeral loopback port, RAM-backed data
-// and a new password per run. Never accepts an external connection string.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -11,8 +9,11 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const image = "postgres:18.6@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722";
 
+/**
+ * Local-only scratch database. Use a cached image, an ephemeral loopback port, RAM-backed data and a new password per
+ * run. Never accepts an external connection string.
+ */
 export async function withIsolatedPostgres(execute) {
-    // Reuse the repository's MCP dev environment. Neither the SDK nor its declarations import pg.
     const { Pool } = createRequire(new URL("../../mcp/package.json", import.meta.url))("pg");
     const home = mkdtempSync(join(tmpdir(), "clockify-pg-"));
     const password = randomBytes(32).toString("hex");

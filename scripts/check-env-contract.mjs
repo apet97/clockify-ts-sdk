@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Every variable of scripts/contracts/env-contract.json is named in the files that the contract gives as evidence, a variable that
-// can send credentials elsewhere has its warnings there, and the CLI knows exactly the rc file keys of the contract.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

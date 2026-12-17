@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// A change to a package needs a change to that package's changelog.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

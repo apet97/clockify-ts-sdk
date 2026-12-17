@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// No surface covers fewer operations than scripts/contracts/operation-coverage-contract.json says. An exact value changes only
-// together with the contract, a floor may be exceeded.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

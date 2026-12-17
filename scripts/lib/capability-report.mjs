@@ -1,9 +1,10 @@
 import { isDeepStrictEqual as equal } from "node:util";
 
-// Keep the target, date range, filters, subject and role fixed. The local
-// controls also have to contain time. An empty report could hide the target.
-// Compilation additionally needs the same cost request to succeed with the
-// workspace cost switch on, under otherwise identical settings.
+/**
+ * The controls keep the target, date range, filters, subject and role fixed. The local controls also have to contain
+ * time. An empty report could hide the target. Compilation additionally needs the same cost request to succeed with the
+ * workspace cost switch on, under otherwise identical settings.
+ */
 export function costReportControls(run, index, action) {
     const row = run.rows[index];
     if (!["reports.summary", "reports.detailed", "reports.weekly"].includes(action) ||

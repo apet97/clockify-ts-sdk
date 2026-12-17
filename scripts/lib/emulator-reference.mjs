@@ -15,8 +15,10 @@ function verify(result) {
     }
 }
 
-// No API requests or replay payloads belong in the public site. Link to the
-// reviewed recording at the same revision as the generated results.
+/**
+ * No API requests or replay payloads belong in the public site. Link to the reviewed recording at the same revision as
+ * the generated results.
+ */
 export function emulatorReference(report, base, recording) {
     assert.equal(report.schemaVersion, 1);
     assert.deepEqual(report.columns, columns);

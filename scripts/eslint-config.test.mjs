@@ -12,7 +12,6 @@ for (const [packageName, file] of [["cli", "src/failure.ts"], ["mcp", "src/clien
         const lint = spawnSync(
             process.execPath,
             [path.join(root, "node_modules/eslint/bin/eslint.js"), "--stdin", "--stdin-filename", file, "--format", "json"],
-            // The input replaces the file on disk, so the parser must not reuse a program built from the disk.
             {
                 cwd: path.join(root, packageName),
                 input: 'import "./index.js";\n',

@@ -1,5 +1,3 @@
-// Exercise real emulator POST/GET pairs with virtual time. The default and
-// calibrated experiments are separate from the stateless HTTP benchmark.
 import { projectDuration } from "../testkit/entry-shapes.mjs";
 import { createClock, replica } from "../testkit/emulator-time.mjs";
 import { parseTotalVisibility } from "../testkit/emulator-totals.mjs";
@@ -32,13 +30,9 @@ function simulation(model, options, measured, actorMode) {
         async create(row) {
             await advance(row.observed.receivedMs);
             target = undefined;
-            // IDs in this recording are revealed by the POST response. Use
-            // only the writer label and our own preassigned roster instead.
             const userId = localId(row.role);
             const writer = row.role === "owner" ? api : api.asUser?.(userId, { settings: options.settings });
             if (!writer) return;
-            // A task can be linked to a project from a preceding trial. Map
-            // projected foreign keys to this emulator's local generated IDs.
             const path = row.request.path.split("/").map(replace).join("/");
             const body = { ...row.request.body };
             for (const key of ["projectId", "taskId", "clientId"]) if (body[key]) body[key] = replace(body[key]);
@@ -67,9 +61,13 @@ function simulation(model, options, measured, actorMode) {
     };
 }
 
-// The server's actual lookup lies somewhere inside the GET interval. Query
-// both ends even if the live request missed. Never choose the emulator clock
-// based on the response under test.
+/**
+ * Exercises real emulator POST/GET pairs with virtual time. The default and calibrated experiments are separate from the
+ * stateless HTTP benchmark. The server's actual lookup lies somewhere inside the GET interval, so each read is queried at
+ * both ends even if the live request missed. The emulator clock is never chosen based on the response under test. In
+ * actor mode, all actor bindings, successful readbacks and owner cleanups are verified after the simulation; none of
+ * those outcomes select a local writer.
+ */
 export async function visibilityTrial(model, run, actionFor) {
     const details = new Map();
     const workspace = run.rows[0];
@@ -124,8 +122,6 @@ export async function visibilityTrial(model, run, actionFor) {
         if (visible) post = undefined;
     }
     valid(details.size && !post);
-    // Verify all actor bindings, successful readbacks and owner cleanups
-    // after the simulation. None of those outcomes select a local writer.
     if (actorMode) parseReadAfterWrite(run);
     return details;
 }
@@ -135,7 +131,6 @@ export function recordVisibility(report, details) {
         const key = trial.writer ? trial.resource + "/" + trial.writer : trial.resource;
         const group = report[key] ??= summary();
         group.reads++;
-        // Completed captures have exactly one successful GET per creation.
         if (trial.visible) {
             group.creates++;
             group.firstReceiptMinMs = Math.min(group.firstReceiptMinMs ?? Infinity, trial.receiptMs);
@@ -153,9 +148,11 @@ export function recordVisibility(report, details) {
     }
 }
 
-// This experiment isolates the two read projections. Use the recorded, accepted
-// entry writes as input, independently of HTTP admission or response simulation.
-// A stale reply must match the actual duration, not merely differ from the target.
+/**
+ * This experiment isolates the two read projections. It uses the recorded, accepted entry writes as input,
+ * independently of HTTP admission or response simulation. A stale reply must match the actual duration, not merely
+ * differ from the target.
+ */
 export async function totalVisibilityTrial(run, calibration) {
     const reads = new Map();
     for (const sample of parseTotalVisibility(run)) {

@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-// tsx runs the sources, so the gates need no CLI build.
 const SOURCE = `
     import { collectClassifiedLeaves } from "./cli/src/commands/leaf-command.ts";
     import { buildProgram } from "./cli/src/index.ts";
@@ -22,6 +21,7 @@ const SOURCE = `
 
 export const withoutCredentials = { ...process.env, CLOCKIFY_API_KEY: "", CLOCKIFY_WORKSPACE_ID: "" };
 
+/** Reads the global flags and the classified leaves of the CLI program. tsx runs the sources, so the gates need no CLI build. */
 export function inspectCli() {
     const { status, stdout, stderr } = spawnSync(
         process.execPath,

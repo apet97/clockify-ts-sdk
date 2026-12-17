@@ -1,11 +1,8 @@
 #!/usr/bin/env node
-// The error codes are public. Their names and fields are complete, the SDK has a copy of each, and every code that a
-// response can have is asserted by a test and, when no HTTP status maps to it, returned by a classifier.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The test that asserts the code. No response has the codes without a test.
 const TESTS = {
     invalid_request: "wrapper/tests/error-code-wiring.test.ts",
     auth_or_permission: "wrapper/tests/error-code-wiring.test.ts",
@@ -40,10 +37,13 @@ const FIELDS = {
     recovery: isText,
     reachable: (value) => typeof value === "boolean",
 };
-// A mention in a comment or in the title of a test is not enough.
 const producesOrAsserts = (code, text) =>
     new RegExp(`(?:return\\s*|code\\s*=\\s*|code:\\s*|(?:toBe|toEqual)\\(\\s*)"${code}"`).test(text);
 
+/**
+ * The error codes are public. Their names and fields are complete, the SDK has a copy of each, and every code that a
+ * response can have is asserted by a test and, when no HTTP status maps to it, returned by a classifier.
+ */
 export function checkErrorRegistry(codes, read) {
     const failures = [];
     const classifiers = CLASSIFIERS.map(read).join("\n");

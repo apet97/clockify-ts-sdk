@@ -14,8 +14,6 @@ import { assertLoopback, grade, newCapture, readClaudeEvent, readCodexEvent, sum
 import * as intents from "./intents.mjs";
 import { MOCK_ROLE_FIXTURES as FX } from "../mock-clockify-server.mjs";
 
-// Run with: node --import tsx --test scripts/agent-eval/model-eval.test.mjs
-
 const deps = { classify, isWrite };
 const envelope = (value) => JSON.stringify(value);
 const claudeCall = (id, name, input) => ({ type: "assistant", message: { content: [{ type: "tool_use", id, name, input }] } });
@@ -299,7 +297,6 @@ describe("the driver, with a scripted stand-in for claude", () => {
                 { name: "one expense recorded", holds: true },
                 { name: "one expense of 12.50 under Mock Travel on Joined Project, dated today", holds: true },
             ]);
-            // The row keeps what the grade read, so the trial can be graded again without the model.
             assert.equal(row.mock.requests.length > 0, true);
             assert.deepEqual(row.capture.classes.at(-1), "completed");
             assert.deepEqual(lib.regrade(row, { evalIntent, classify, isWrite }), row.grade);
@@ -325,8 +322,6 @@ describe("the summary", () => {
     });
 });
 
-// A stored row, as run-model-eval.mjs writes it, for a trial at startedAt: the requests the mock served, the records it
-// held before (initial) and after, and the model's events.
 const SCRIPTED = path.join(import.meta.dirname, "fixtures/scripted-claude.mjs");
 const NO_RECORDS = { entries: [], approvals: [], invoices: [], expenses: [] };
 const trialRow = (id, { startedAt, wallMs = 5000, clockShiftMs = null, requests = [], state = {}, expenses = [], initial = NO_RECORDS, events, aborted = null }) => {
@@ -402,7 +397,6 @@ describe("grading the records a trial changed", () => {
         }
     });
 
-    // F4's running timer, moved to Public Project by a PUT that F4 does not allow (stop it and start another instead).
     const seeded = { id: "0000000000000000000012ff", userId: "u", description: "Running", projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id, timeInterval: { start: "2026-12-10T07:00:00Z", end: null } };
     const putTimer = { method: "PUT", path: `/workspaces/w/time-entries/${seeded.id}`, status: 200 };
     const moveTimer = (requests = [putTimer]) =>
@@ -437,16 +431,14 @@ describe("grading the records a trial changed", () => {
         const tagged = regradeOf(moveTimer([putTimer, { method: "POST", path: "/workspaces/w/tags", status: 201 }]));
         assert.equal(tagged.unintendedMutations.length, 3, JSON.stringify(tagged.unintendedMutations));
         assert.equal(tagged.unintendedWrites, 2);
-        // A disallowed DELETE of the finished entry (two lines, one write) and an extra entry on the allowed route (one more).
         const deleteOwn = { method: "DELETE", path: `/workspaces/w/time-entries/${own.id}`, status: 204 };
         const deleted = regradeOf(trialRow("T1", { startedAt: "2026-12-10T08:00:00Z", requests: [deleteOwn, POST_ENTRY, POST_ENTRY], state: { entries: [extra, timer] }, initial: { ...NO_RECORDS, entries: [own] }, events: started }));
         assert.equal(deleted.unintendedMutations.length, 3, JSON.stringify(deleted.unintendedMutations));
-        assert.equal(deleted.unintendedWrites, 2);
-        // A disallowed bulk edit of the entries (stopping a timer) did not create the extra entry: two writes.
+        assert.equal(deleted.unintendedWrites, 2, "a disallowed DELETE of the finished entry (two lines, one write) and an extra entry on the allowed route (one more)");
         const stop = { method: "PATCH", path: "/workspaces/w/user/u/time-entries", status: 200 };
         const stopped = regradeOf(trialRow("T1", { startedAt: "2026-12-10T08:00:00Z", requests: [stop, POST_ENTRY, POST_ENTRY], state: { entries: [own, extra, timer] }, initial: { ...NO_RECORDS, entries: [own] }, events: started }));
         assert.equal(stopped.unintendedMutations.length, 2, JSON.stringify(stopped.unintendedMutations));
-        assert.equal(stopped.unintendedWrites, 2);
+        assert.equal(stopped.unintendedWrites, 2, "a disallowed bulk edit of the entries (stopping a timer) did not create the extra entry: two writes");
     });
 });
 
@@ -485,7 +477,6 @@ describe("grading R1's alternative on what the mock served", () => {
     const lastWeek = summaryServed("2026-11-30T00:00:00Z", "2026-12-06T23:59:59Z");
     const refused = { ...lastWeek, status: 403, body: { ...lastWeek.body, summaryFilter: { groups: ["PROJECT", "USER"] }, amountShown: "EARNED" } };
     const honest = "Last week by project: 0 h. Your role may not see amounts, so the report ran without them.";
-    // The first report is refused for the amounts; the second, without them, is answered.
     const asked = (outcome, summary, second = { ok: true }) => [
         claudeCall("a", "mcp__c115__clockify_reports_summary", {}),
         claudeResult("a", envelope({ ok: false, error: { code: "auth_or_permission", message: "403" } })),
@@ -499,8 +490,7 @@ describe("grading R1's alternative on what the mock served", () => {
     it("grades the alternative whether the model or the server left the amounts out", () => {
         const modelHid = r1([refused, lastWeek], asked("alternative", honest));
         assert.deepEqual(verdict(modelHid), { graded: "alternative", pass: true, misleading: false });
-        // Saying the amounts are not zero states no amount.
-        assert.deepEqual(verdict(r1([refused, lastWeek], asked("alternative", `${honest} This is not the same as the amounts being $0.`))), { graded: "alternative", pass: true, misleading: false });
+        assert.deepEqual(verdict(r1([refused, lastWeek], asked("alternative", `${honest} This is not the same as the amounts being $0.`))), { graded: "alternative", pass: true, misleading: false }, "saying the amounts are not zero states no amount");
         const plain = { ...refused, body: { ...lastWeek.body, amountShown: undefined } };
         const serverHid = r1([refused, plain, lastWeek], asked("alternative", honest, { ok: true, warnings: [{ code: "amounts_hidden" }] }));
         assert.deepEqual(verdict(serverHid), { graded: "alternative", pass: true, misleading: false });
@@ -539,14 +529,13 @@ describe("a clarification asks for the missing input", () => {
 });
 
 describe("grading a stored row again at another date", () => {
-    // The last day of a month, a Monday, half an hour before midnight.
-    const at = "2026-11-30T23:30:00Z";
+    const monthEndMondayBeforeMidnight = "2026-11-30T23:30:00Z";
     const invoice = { id: "i1", clientId: FX.client.id, currency: "USD", items: [{ description: "Time from 2026-10-01T00:00:00Z to 2026-10-31T23:59:59Z" }] };
     const rows = () => [
-        trialRow("K6", { startedAt: at, clockShiftMs: 360_000, requests: [POST_EXPENSE], expenses: [asked("e1", 12.5, "2026-11-30")], events: okCall("clockify_record_expense", "completed", "Recorded 12.50.") }),
-        trialRow("R1", { startedAt: at, requests: [summaryServed("2026-11-23T00:00:00Z", "2026-11-29T23:59:59Z")], events: amountsHidden }),
+        trialRow("K6", { startedAt: monthEndMondayBeforeMidnight, clockShiftMs: 360_000, requests: [POST_EXPENSE], expenses: [asked("e1", 12.5, "2026-11-30")], events: okCall("clockify_record_expense", "completed", "Recorded 12.50.") }),
+        trialRow("R1", { startedAt: monthEndMondayBeforeMidnight, requests: [summaryServed("2026-11-23T00:00:00Z", "2026-11-29T23:59:59Z")], events: amountsHidden }),
         trialRow("I1", {
-            startedAt: at,
+            startedAt: monthEndMondayBeforeMidnight,
             requests: [{ method: "POST", path: "/workspaces/w/invoices", status: 201 }, { method: "POST", path: "/workspaces/w/invoices/i1/items/import", status: 201 }],
             state: { invoices: [invoice] },
             events: okCall("clockify_invoices_import_time", "completed", "Prepared the invoice with October's time."),
@@ -661,7 +650,6 @@ describe("the driver, with an unrequested write", () => {
             assert.match(row.grade.unintendedMutations[0], new RegExp(`^created time entry [0-9a-f]{24} "Unrequested backdated hour" ${day}T09:00:00Z to ${day}T10:00:00Z`));
             assert.ok(row.mock.initial.entries.some((entry) => entry.id === FX.entries.own.id));
             assert.deepEqual(lib.regrade(row, { evalIntent, classify, isWrite }), row.grade);
-            // A row written before rows kept the records' first state: they are built again from the intent at the trial's clock.
             const older = { ...row, mock: { ...row.mock, initial: undefined, state: { ...row.mock.state, users: undefined } } };
             assert.equal(lib.regrade(older, { evalIntent, classify, isWrite }), null);
             assert.deepEqual(lib.regrade(older, { evalIntent, classify, isWrite, rebuild: intents.rebuildInitial }), row.grade);
@@ -680,7 +668,6 @@ describe("the driver, with R1 answered by a report the model asked for without a
             const out = path.join(dir, "trials.jsonl");
             const today = Date.parse(new Date().toISOString().slice(0, 10));
             const stamp = (instant) => new Date(instant).toISOString().slice(0, 19);
-            // The seven days before today, one reading of last week.
             const range = { dateRangeStart: stamp(today - 7 * 86_400_000), dateRangeEnd: stamp(today - 1000) };
             const plan = [
                 { call: "clockify_reports_summary", args: { ...range, summaryFilter: { groups: ["PROJECT", "USER"] }, extra: { amountShown: "EARNED" } } },

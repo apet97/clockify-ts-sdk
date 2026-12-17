@@ -11,7 +11,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const guard = path.join(root, "scripts", "check-no-generated-edits.mjs");
 const PROBE = "\n// __generated_edit_guard_probe__\n";
 
-// A failing codegen check leaves its temporary tree behind, so each guard run gets its own TMPDIR, removed after it.
 async function runGuard(env = {}, trees = []) {
     const { CLOCKIFY_ALLOW_GENERATED_DIFF: _ignored, ...clean } = process.env;
     const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), "generated-edit-guard-tmp-"));
@@ -25,7 +24,6 @@ async function runGuard(env = {}, trees = []) {
     }
 }
 
-// A probe goes into copies of the two trees, so a killed run or a parallel reader never meets it in the real ones.
 async function withStagedTrees(fn) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "generated-edit-guard-"));
     try {

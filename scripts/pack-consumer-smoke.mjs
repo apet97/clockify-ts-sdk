@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Packs the packages, installs the tarballs in empty projects and uses them as a consumer does: the SDK imports (ESM and
-// CJS), the CLI binary and its skills, the MCP imports, binaries and stdio server. `--package=` runs one of the three
-// consumers, which prepublishOnly of each package does. KEEP_CLOCKIFY_PACK_SMOKE_TEMP=1 keeps the projects.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

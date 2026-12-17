@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Every tool of the generated manifest has a risk and the confirmation and annotations that the risk requires, and only
-// the helpers of mcp/src/result.ts register tools.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +6,6 @@ import { isDeepStrictEqual } from "node:util";
 
 const GUARDED_RISKS = ["business_write", "external_side_effect", "privileged", "destructive"];
 const RISKS = ["read", "routine_write", ...GUARDED_RISKS];
-// The executors take their confirmation from the tool that they call.
 const EXECUTORS = {
     clockify_tools_read: { risk: "read", openWorldHint: false, idempotentHint: true },
     clockify_tools_write: { risk: "destructive", openWorldHint: true, idempotentHint: false },

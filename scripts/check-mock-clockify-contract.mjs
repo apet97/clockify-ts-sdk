@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// The mock server answers the routes and sends the headers that the mock-backed tests rely on, and every surface
-// has such a test.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

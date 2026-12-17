@@ -3,12 +3,6 @@ import { readFileSync } from "node:fs";
 
 import { regradeRows, summarize } from "./model-eval-lib.mjs";
 
-// Prints the model-eval summary for one or more JSONL files written by run-model-eval.mjs.
-// Usage: node scripts/agent-eval/summarize-model-eval.mjs <trials.jsonl>... [--json] [--regrade]
-// --regrade grades every row that kept its mock records again under the current rules, at the trial's own clock. A row
-// written before rows kept the records' first state gets them built again from the intent's seed ("regraded_rebuilt");
-// a row without mock records keeps its stored grade ("stored"). The "grades" column says which is which.
-
 const flags = new Set(["--json", "--regrade"]);
 const files = process.argv.slice(2).filter((arg) => !flags.has(arg));
 if (files.length === 0) {

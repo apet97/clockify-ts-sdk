@@ -2,7 +2,7 @@ const make = (...args) => ({ command: "make", args });
 const npm = (...args) => ({ command: "npm", args });
 const node = (...args) => ({ command: "node", args });
 
-// The only command list of `make perfect-fast` and `make perfect-full`. The performance budgets run last.
+/** The only command list of `make perfect-fast` and `make perfect-full`. The performance budgets run last. */
 export function commandsForPhase(phase) {
     if (phase !== "fast" && phase !== "full") throw new Error(`unsupported verify phase: ${phase}`);
     const full = [

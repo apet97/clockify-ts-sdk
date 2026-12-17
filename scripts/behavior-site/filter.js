@@ -1,4 +1,3 @@
-// Every page and recording remains usable without JavaScript.
 (() => {
     const form = document.querySelector("form[data-unit]");
     if (!form) return;

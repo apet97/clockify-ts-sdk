@@ -7,7 +7,6 @@ import { checkBudget } from "./check-mcp-context-budget.mjs";
 const load = (file) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url)));
 const limits = load("scripts/contracts/mcp-context-budget.json");
 
-/** A measurement that is exactly at every limit. */
 function atLimits() {
     const rows = ["2025-11-25", "2026-07-28"].flatMap((era) =>
         ["stdio", "http"].flatMap((transport) =>

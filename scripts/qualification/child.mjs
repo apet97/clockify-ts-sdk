@@ -1,5 +1,3 @@
-// Child process for one workload case. It imports the SDK under test, runs the case
-// against the fault server URL it was given, and sends its own resource counters to run.mjs.
 import { AsyncLocalStorage } from "node:async_hooks";
 import path from "node:path";
 import { monitorEventLoopDelay } from "node:perf_hooks";
@@ -27,8 +25,6 @@ const errors = {};
 let logicalOk = 0;
 let logicalFailed = 0;
 
-// Each SDK operation counts its own attempts, so a retry (a further attempt of one operation) and
-// a call that settled without reaching fetch (an abort before dispatch) are counted apart.
 const operation = new AsyncLocalStorage();
 let sdkCalls = 0;
 let retries = 0;
@@ -36,7 +32,6 @@ let notDispatched = 0;
 let unattributedDispatches = 0;
 let refusedRequests = 0;
 
-// Every request the SDK makes goes through here; a destination off 127.0.0.1 is refused unsent.
 const countingFetch = loopbackFetch((input, init) => {
     dispatchTimes.push(performance.now());
     const attempts = operation.getStore();
@@ -60,12 +55,9 @@ const ctx = {
     sdk,
     idFor,
     dispatchTimes,
-    // The counting fetch, for a case that wraps it (W4 puts a request pacer around it).
     fetch: countingFetch,
     client: (options = {}) => sdk.createClockifyClient({ apiKey: "loopback", environment: spec.url, fetch: countingFetch, ...options }),
-    // One SDK operation that is not timed on its own (W1's warm-up page, each step of a W8 workflow).
     op,
-    // Times one logical call. sdkOps 1: fn is one SDK operation; 0: fn runs ctx.op for each one it makes.
     async timed(fn, sdkOps = 1) {
         const start = performance.now();
         try {
@@ -81,7 +73,6 @@ const ctx = {
             latencies.push(performance.now() - start);
         }
     },
-    // Heap after a full collection, so retained data is measured rather than garbage.
     settledHeap() {
         globalThis.gc?.();
         globalThis.gc?.();

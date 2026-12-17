@@ -6,7 +6,6 @@ import { checkResultBudget, largestResults } from "./check-mcp-result-budget.mjs
 
 const limits = JSON.parse(readFileSync(new URL("contracts/mcp-result-budget.json", import.meta.url)));
 
-/** A receipt whose largest result per tool is exactly at its ceiling. */
 function atLimits() {
     const calls = Object.entries(limits.tools).map(([tool, max]) => ({ tool, kind: "call", textBytes: max }));
     return { runs: [{ id: "A", surface: "lean", metrics: { calls } }, { id: "B", surface: "full", metrics: { calls: calls.map((call) => ({ ...call, textBytes: 1 })) } }] };

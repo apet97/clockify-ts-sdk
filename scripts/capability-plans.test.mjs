@@ -9,8 +9,6 @@ import { compilePlans } from "./lib/capability-plans.mjs";
 const { canPerform, capabilitySnapshot, capabilityActions } = await tsImport("../wrapper/capabilities.ts", import.meta.url);
 const table = JSON.parse(readFileSync(new URL("../spec/evidence/capability-plans.json", import.meta.url)));
 
-// Exercise the documented boundary on both sides. Even the highest tier
-// cannot establish support in the absence of role and settings evidence.
 const excluded = {
     FREE: [],
     BASIC: ["FREE"],

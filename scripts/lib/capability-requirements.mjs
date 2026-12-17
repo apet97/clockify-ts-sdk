@@ -12,8 +12,10 @@ const record = (value) => value !== null && typeof value === "object" && !Array.
 const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 const instant = (value) => typeof value === "string" && Number.isFinite(Date.parse(value));
 
-// Record the age of the requested start on the local clock at dispatch.
-// A missing end or a formatted date alone cannot distinguish the two controls.
+/**
+ * Confirms a timer start from the age of the requested start, recorded on the local clock at dispatch. A missing end or
+ * a formatted date alone cannot distinguish the two controls.
+ */
 export function timerStartConfirmed(action, row, recordedAt) {
     const { startOffsetMs } = row.observed ?? {};
     const variant = row.entity?.timerStart;
@@ -21,15 +23,14 @@ export function timerStartConfirmed(action, row, recordedAt) {
     const body = row.request?.body;
     if (action !== "timeEntries.create" || row.method !== "POST" || row.entity?.mode !== "timer" ||
         !instant(body?.start) || body.end != null || !Number.isSafeInteger(startOffsetMs) || !instant(recordedAt)) return false;
-    // The recorder stamps the run before its first request. The timer input
-    // can predate the run, but the local wire guard that measured its age cannot.
     if (Date.parse(body.start) + startOffsetMs < Date.parse(recordedAt)) return false;
     return variant === "current" ? startOffsetMs >= 0 && startOffsetMs < 2000 :
         variant === "backdated" && startOffsetMs >= 65000 && startOffsetMs < 67000;
 }
 
-// A related creation right can affect more than POST. The owner settings
-// don't contain the team manager's own checkbox.
+/**
+ * A related creation right can affect more than POST. The owner settings don't contain the team manager's own checkbox.
+ */
 export const linkedCreation = {
     "clients.get": "onlyAdminsCreateProject",
     "projects.updateTemplate": "onlyAdminsCreateProject",
@@ -68,19 +69,18 @@ function managerFacts(run, row, action, settings, result) {
 function present(field, value) {
     if (value == null) return false;
     if (field === "description") {
-        // "Example" is the recorder's placeholder, including for empty strings.
         if (typeof value === "string" && value !== "Example") return value.trim() !== "";
     } else if (field === "tag") {
         if (Array.isArray(value) && value.every(id)) return value.length > 0;
     } else if (id(value)) return true;
 }
 
-// A PATCH has only an end timestamp. Require the immediately preceding
-// successful timer POST and a single in-progress read by the target user.
-// The caller stopping someone else's timer can have a different role.
-// A changed end is evidence about the saved duration only. Reuse the
-// identity and running-entry checks without approving a different end
-// as a successful exact write in the permission table.
+/**
+ * A PATCH has only an end timestamp. Require the immediately preceding successful timer POST and a single in-progress
+ * read by the target user. The caller stopping someone else's timer can have a different role. A changed end is
+ * evidence about the saved duration only. Reuse the identity and running-entry checks without approving a different end
+ * as a successful exact write in the permission table.
+ */
 export function timerInterval(rows, index) {
     const stop = rows[index];
     const end = stop.response?.timeInterval?.end;
@@ -93,8 +93,10 @@ export function timerInterval(rows, index) {
     if (requested > 0 && saved > 0) return { requested, saved };
 }
 
-// The final in-progress read must be adjacent to the stop. At most two
-// complete, empty responses to that exact same request may precede it.
+/**
+ * The final in-progress read must be adjacent to the stop. At most two complete, empty responses to that exact same
+ * request may precede it.
+ */
 export function timerSeed(rows, index) {
     const check = rows[index - 1];
     let prior = index - 2;
@@ -131,8 +133,6 @@ function timerInput(rows, index, entity, active, observedEnd) {
         const value = input[key] ?? null;
         if (!equal(entry[key], value) ||
             (seed.entity && Object.hasOwn(seed.entity, field) && seed.entity[field] !== present(field, value))) return;
-        // An omitted description is null on the POST receipt, and can become
-        // a redacted empty string on GET. Never infer presence from that GET.
         const consistent = (item) => equal(item[key], value) ||
             (field === "description" && value === null && item[key] === "Example");
         if (!consistent(current) || (stop.status === 200 && !consistent(stop.response))) return;
@@ -140,8 +140,10 @@ function timerInput(rows, index, entity, active, observedEnd) {
     return input;
 }
 
-// Reports can be seeded with a timer if manual POSTs are disabled. Never
-// use a later unrelated stop, or count the in-progress receipt as time.
+/**
+ * Reports can be seeded with a timer if manual POSTs are disabled. Never use a later unrelated stop, or count the
+ * in-progress receipt as time.
+ */
 export function stoppedReportSeed(run, start, before) {
     let current = start + 1;
     while (current < before && run.rows[current]?.case === "core-timer-pending") current++;
@@ -155,8 +157,6 @@ export function stoppedReportSeed(run, start, before) {
     return stop.response;
 }
 
-// Duplicating an entry has no body. Read the missing fields from the original
-// POST, not the redacted GET description. Both the actor and target must agree.
 function duplicateFacts(run, index, entity) {
     const { rows } = run;
     const row = rows[index], check = rows[index - 1];
@@ -187,9 +187,10 @@ function duplicateFacts(run, index, entity) {
     return facts;
 }
 
-// An opaque error is usable only when the identical source could be copied
-// before the one switch changed. Verify both inventories, the successful
-// copy's removal, and the restored profile. Never infer a reason from 501.
+/**
+ * An opaque error is usable only when the identical source could be copied before the one switch changed. Verify both
+ * inventories, the successful copy's removal, and the restored profile. Never infer a reason from 501.
+ */
 export function duplicateControl(run, index) {
     const { rows, settings } = run;
     const row = rows[index];
@@ -226,8 +227,10 @@ export function duplicateControl(run, index) {
     return base;
 }
 
-// Complete only fields required in this profile. An older label may omit a
-// field, but a contradictory label must never become a second observation.
+/**
+ * Complete only fields required in this profile. An older label may omit a field, but a contradictory label must never
+ * become a second observation.
+ */
 export function completeRequiredFacts(run, index, action, entity) {
     if (!record(entity)) return;
     if (action === "timeEntries.duplicate") return duplicateFacts(run, index, entity);
@@ -235,9 +238,6 @@ export function completeRequiredFacts(run, index, action, entity) {
     const row = run?.rows?.[index], settings = run?.settings?.[row?.settings];
     if (!writes.has(action)) return row && settings ? managerFacts(run, row, action, settings, result) : result;
     if (!row || !record(settings)) return;
-    // The manager's billable checkbox covers creation and edits. The
-    // original POST control recorded the checkbox on the companion PUT.
-    // Use only the same manager, same run and same workspace snapshot.
     if (action === "timeEntries.create" && entity.billable === true && row.role?.endsWith("_manager") &&
         settings.onlyAdminsCanChangeBillableStatus === true) {
         const choices = new Set(run.rows.filter((r) => r.role === row.role && r.settings === row.settings &&
@@ -254,9 +254,6 @@ export function completeRequiredFacts(run, index, action, entity) {
         !timerInput(run.rows, index, entity, requirements)) return;
     if (!active.length) return result;
 
-    // In early sweeps the completed entry used to seed reports omitted
-    // the Kiosk annotation. The workspace read records its UI control.
-    // Preserve that condition just as for the dedicated missing-field POSTs.
     if (action === "timeEntries.create" && entity.mode === "manual" &&
         (settings.forceTags || settings.forceDescription) && settings.kioskEnabled === undefined &&
         run.rows[0]?.observed === "ui-kiosk-off") {
@@ -268,13 +265,9 @@ export function completeRequiredFacts(run, index, action, entity) {
     if (action === "timeEntries.updateForUser") {
         input = timerInput(run.rows, index, entity, active);
     } else if (action === "timeEntries.startTimer") {
-        // This catalog name is the bulk PUT. A single entity cannot explain
-        // multiple replacements, even if all of them have the same fields.
         if (!Array.isArray(input) || input.length !== 1 || !id(input[0]?.id)) return;
         input = input[0];
     } else if (!row.request && row.status === 400 && active.length === 1) {
-        // A named refusal can corroborate an explicit absence on an older
-        // row without a body. It cannot supply a missing fact.
         const [, field, , reason] = active[0];
         return row.observed === reason && entity[field] === false ? result : undefined;
     }
@@ -288,8 +281,10 @@ export function completeRequiredFacts(run, index, action, entity) {
     return result;
 }
 
-// Require the paired nonbillable POST, both owner readbacks, disposal
-// and a second empty search after the named billable refusal.
+/**
+ * Require the paired nonbillable POST, both owner readbacks, disposal and a second empty search after the named
+ * billable refusal.
+ */
 export function refusedBillableStart(row, rows) {
     if (row.case !== "probe" || row.status !== 400 || row.code !== 501 || !equal(row.response, { code: 501 }) ||
         row.operationId !== "postWorkspacesWorkspaceIdTimeEntries" || row.observed !== "billable-create-refused" || row.entity?.billable !== true ||

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// scripts/contracts/cli-write-safety-contract.json is the reviewed risk class of every command. The suites prove what the classes
-// promise. mutation-leaves.test.ts has a case for every command that writes.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";

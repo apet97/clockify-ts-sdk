@@ -1,4 +1,3 @@
-// The workflow rules whose breakage stopped or endangered a release before.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";

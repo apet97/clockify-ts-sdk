@@ -1,7 +1,6 @@
 import { identifier, literal, refToName } from "./naming.mjs";
 
 export function schemaToDeclaration(name, schema, model) {
-    // Runtime validators use these compact literals without importing the full operation catalog.
     const constant = new Map([
         ["AuditLogAction", "AUDIT_LOG_ACTIONS"],
         ["ChangeTrackerDocumentType", "CHANGE_TRACKER_DOCUMENT_TYPES"],

@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// One compact summary of the release evidence, generated from three files that answer different questions:
-//   spec/surface/openapi-operations.json      which operations exist (the inventory);
-//   spec/evidence/live-evidence-manifest.json how each operation was proven against the pinned sandbox (admin key);
-//   spec/evidence/role-access-matrix.json     how Clockify answered each role under each settings profile.
-// Usage: node scripts/evidence-summary.mjs [--check]   (--check exits 1 when the committed summary is stale)
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -32,18 +27,15 @@ export function summarize({ inventory, manifest, matrix }) {
         if (proof?.status === "documented") counts.documented += 1;
         if (proof?.status === "probe-documented") counts.probe += 1;
         if (rows.length > 0) counts.roleMeasured += 1;
-        // The manifest's own label: "probe-documented" does not mean a request was sent.
         const evidence = proof ? proof.status + (proof.proofKind ? ` (${proof.proofKind})` : "") : "not in the manifest";
         const roles = Object.entries(ROLE_SHORT)
             .map(([role, short]) => {
-                // A null status is a case that was not run for that role under that profile.
                 const statuses = [...new Set(rows.filter((row) => row.role === role && row.status !== null).map((row) => row.status))].sort();
                 return statuses.length ? `${short} ${statuses.join("/")}` : "";
             })
             .filter(Boolean)
             .join(", ");
         const profiles = [...new Set(rows.map((row) => row.profile))].sort().join("");
-        // A row with a null status is a case that was skipped for that role and profile; its reason is in observed.
         const skipped = Object.entries(ROLE_SHORT)
             .map(([role, short]) => {
                 const own = rows.filter((row) => row.role === role);

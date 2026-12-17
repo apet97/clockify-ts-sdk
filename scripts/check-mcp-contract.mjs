@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// The generated tool files agree on the counts, the two lean executors are advertised with target confirmation,
-// and the source, the server test and the README name every resource and prompt.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

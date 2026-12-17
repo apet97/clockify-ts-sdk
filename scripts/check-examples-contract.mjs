@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// The SDK examples are catalogued, import the package by its name and hold no secret. The CLI examples are valid
-// shell and call commands that exist.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -14,7 +12,6 @@ const failures = [];
 const fail = (message) => failures.push(message);
 
 const FORBIDDEN = [
-    // The package was renamed to @apet97/clockify115-sdk.
     /clockify-sdk-ts(?:["']|\/README)/,
     /sk-[A-Za-z0-9_-]{20,}/,
     /xox[baprs]-[A-Za-z0-9-]{20,}/,
@@ -39,7 +36,6 @@ for (const name of examples) {
     if (!/from\s+["']@apet97\/clockify115-sdk(?:\/[^"']*)?["']/.test(text)) fail(`${file} does not import @apet97/clockify115-sdk`);
     if (/from\s+["'](?:\.\.?\/|\/Users\/)/.test(text)) fail(`${file} imports a local file`);
 }
-// Clockify replaces a client, so the body that archives it must repeat its current fields.
 const adapter = read("wrapper/examples/archive-then-delete-client-adapter.ts");
 for (const marker of ["body: clientArchiveReplacementBody(current)", "client.clients.delete"]) {
     if (!adapter.includes(marker)) fail(`archive-then-delete-client-adapter.ts does not contain ${marker}`);

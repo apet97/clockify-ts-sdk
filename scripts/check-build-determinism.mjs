@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Two builds of the SDK from the same sources must give the same bytes.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// After the SDK build, run `node scripts/sync-postgres.test.mjs --docker` with the image from the isolation helper cached.
-// The test owns one disposable database. It accepts no database URL and never pulls an image.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
@@ -25,7 +23,6 @@ async function proveStorage(pool) {
     assert.equal(await b.commit(right, 5, batch([tag])), false);
     assert.deepEqual(await a.load(right), blank);
 
-    // Race both the initial INSERT and later conditional UPDATE using separate pooled connections.
     const contenders = [project("first"), project("second")];
     const first = await Promise.all([a, b].map((adapter, i) => adapter.commit(left, 0, batch([contenders[i], tag]))));
     assert.equal(first.filter(Boolean).length, 1);
@@ -34,7 +31,6 @@ async function proveStorage(pool) {
     const other = project("unrelated", right);
     assert.equal(await b.commit(right, 0, batch([other, tag])), true);
 
-    // Publish a new version after the reader sees its revision and before it reads the records.
     let interleaved = false;
     const replacement = project("updated");
     const reader = createPostgresAdapter({
@@ -62,7 +58,6 @@ async function proveStorage(pool) {
     const expected = { revision: 3, records: [winner] };
     assert.deepEqual(await b.load(left), expected);
 
-    // Force a real constraint error after claiming the revision and removing the previous record.
     await pool.query("ALTER TABLE clockify_sync_records ADD CONSTRAINT reject_bad_id CHECK (id <> 'rejected')");
     const invalid = { kind: "tags", id: "rejected", data: { id: "rejected" } };
     await assert.rejects(a.commit(left, 3, batch([invalid], [winner])), { code: "23514" });

@@ -11,9 +11,6 @@ function settingsSnapshot(settings) {
     return copy;
 }
 
-// A training batch can seed duplicates, turn on the task requirement,
-// measure new entries and then restore the project-only policy. Only use
-// that inner panel when its own owner reads and both transitions agree.
 function taskPanel(run, row, settings) {
     const { rows } = run;
     const original = rows[0];
@@ -47,9 +44,10 @@ function taskPanel(run, row, settings) {
     return rows.slice(owner, end + 1);
 }
 
-// elevation-required.mjs measures all four combinations of projectId and
-// taskId. The task-only 400 has no named cause. Link it to the successful
-// control for the compiler's conflict check without attributing a cause.
+/**
+ * elevation-required.mjs measures all four combinations of projectId and taskId. The task-only 400 has no named cause.
+ * Link it to the successful control for the compiler's conflict check without attributing a cause.
+ */
 export function requiredControl(row, entity, run) {
     if (run?.feature !== "capabilities" || !Array.isArray(run.rows) || row?.case !== "settings-probe" ||
         !Object.hasOwn(roles, row.role) || row.plan !== "TRIAL" || row.tokenType !== "apiKey" || row.region !== "global" ||
@@ -92,8 +90,6 @@ export function requiredControl(row, entity, run) {
     if (settings.forceTags && (!id(tagId) || tag.response.workspaceId !== workspaceId ||
         !equal(tag.request, { path: root + "/tags", query: {}, body: { name } }) ||
         tag.response.name !== name || tag.response.archived !== false)) return;
-    // Exclude intervening changes to the fixture. The setup phase is followed
-    // only by the measured attempts and cleanup of their successful entries.
     const probes = rows.filter((r) => r.case === "settings-probe");
     if (rows.slice(rows.indexOf(probes[0]), rows.indexOf(last)).some((r) => r.case !== "settings-probe" &&
         !(r.case === "cleanup" && r.method === "DELETE" && r.operationId === "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId"))) return;
@@ -111,8 +107,6 @@ export function requiredControl(row, entity, run) {
         if (matches.length !== 1 || r.operationId !== "postWorkspacesWorkspaceIdTimeEntries" || r.method !== "POST" ||
             r.settings !== row.settings || r.plan !== row.plan || r.tokenType !== row.tokenType || r.region !== row.region ||
             r.observed !== observed || rows.indexOf(r) >= rows.indexOf(last)) return;
-        // The synthetic description ends in a per-attempt counter. All other
-        // body fields outside the two links must be identical.
         const body = {
             start, end, description: name + "-" + probes.indexOf(r),
             ...(hasProject && { projectId }), ...(hasTask && { taskId }), ...(settings.forceTags && { tagIds: [tagId] }),

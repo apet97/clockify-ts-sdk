@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// What may depend on what: the runtime dependencies of each package and its lockfile entry, the generators that this
-// repository does not use, and the generated code that only the wrapper package may reach.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,14 +23,11 @@ const PACKAGES = {
         ],
     },
 };
-// The root declares the tools that every package uses, once. typescript stays per package: the packages build with
-// TypeScript 7, and typescript-eslint at the root needs TypeScript 5.
 const SHARED_DEVELOPMENT = ["@types/node", "@vitest/coverage-v8", "eslint", "eslint-plugin-import-x", "tsx", "typescript-eslint", "vitest"];
 const HOSTED_GENERATOR = /^(?:fern-api|@fern-api\/(?:cli|core|cloud)|stainless|@stainless-api\/sdk|speakeasy|@speakeasy-api\/sdk)$/;
 const GENERATED_CODE = ["output/ts-sdk", "wrapper/src"];
 const SOURCE_ROOTS = ["cli/src", "cli/tests", "mcp/src", "mcp/tests", "wrapper", "testkit"];
 const IGNORED_DIRECTORIES = [".stryker-tmp", "coverage", "dist", "node_modules", "reports", "src"];
-// wrapper/scripts/sync-sdk.mjs is the only script that changes generated files.
 const SCRIPT_ROOTS = ["scripts", "wrapper/scripts", "cli/scripts", "mcp/scripts"];
 const GENERATED_CODE_EDITOR = /postgen|post-generation|(?:fix|patch|manual)-generated/i;
 

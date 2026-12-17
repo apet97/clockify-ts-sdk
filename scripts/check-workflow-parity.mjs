@@ -1,5 +1,3 @@
-// Run after npm run build. Both child processes use only the local emulator
-// and an empty configuration home. The SDK reads the same records in memory.
 import { strict as assert } from "node:assert";
 import { execFile } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -64,8 +62,6 @@ try {
         assert.deepEqual(tool, sdk);
     }
 
-    // A file formatter can reorder fields. The SDK must accept the same
-    // confirmation the terminal and the server show for that proposal.
     const project = { key: "public", action: "projects.create", body: { name: "Roadmap", isPublic: true } };
     const reordered = { ...project, body: { isPublic: true, name: "Roadmap" } };
     const direct = await ws.plan([project]);
@@ -75,7 +71,6 @@ try {
     assert.equal(proposal.data.plan_id, direct.id);
     assert.deepEqual(await ws.plan([reordered]), direct);
 
-    // The MCP confirmation is the first operation permitted to write.
     const changes = [{ key: "review", action: "tags.create", body: { name: "Review" } }];
     await writeFile(join(work, "changes.json"), JSON.stringify(changes));
     const planned = await ws.plan(changes);
@@ -93,7 +88,6 @@ try {
     assert.equal(result.data.plan_id, planned.id);
     assert.equal(local.state.tags.filter(t => t.name === "Review").length, 1);
 
-    // A separate SDK plan is applied by the CLI in two different processes.
     const followup = await ws.plan([{ key: "archive", action: "tags.create", body: { name: "Archive" } }]);
     await writeFile(join(work, "reviewed.json"), JSON.stringify(followup));
     const apply = () => cli("apply", "@reviewed.json", "--budget", "1", "--journal", "review.sqlite");

@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-// Offline gap search for the non-admin roles of the MCP server.
-//
-// For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..i) this
-// starts scripts/mock-clockify-server.mjs in role mode on an ephemeral port, spawns the MCP server over stdio with the
-// full toolset, and records what each tool does:
-//   1-tools      every read tool, and the dry_run of every write tool whose confirmation is a preview token
-//   2-lookups    every name the tools accept (project, client, task, tag, user, group, policy, expense category)
-//   3-workflows  every workflow tool end to end, by name; dry_run then confirm_token where the tool is guarded
-//   4-writes     the plain writes that the role access matrix measured (not in the default lean workflows)
-// It never calls Clockify: the only HTTP peer is the mock, and the key it hands the server is a fake.
-//
-//   node scripts/role-gap-sweep.mjs --server mcp/dist/index.js --out sweep.json [--md sweep.md]
-//        [--roles member,team_manager] [--profiles a,b] [--parts 1,2,3,4] [--matrix <file>] [--concurrency 4]
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,8 +13,21 @@ const CONFIRMATION_META = "io.github.apet97.clockify115/confirmation";
 const RISK_META = "io.github.apet97.clockify115/risk";
 const HELP = "https://clockify.me/help";
 const FAKE_API_KEY = "mock-key-not-a-clockify-key";
+const USAGE = `Offline gap search for the non-admin roles of the MCP server.
 
-// The environment of a server that can only reach the mock. Nothing of the caller's Clockify environment is passed on.
+For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..i) this
+starts scripts/mock-clockify-server.mjs in role mode on an ephemeral port, spawns the MCP server over stdio with the
+full toolset, and records what each tool does:
+  1-tools      every read tool, and the dry_run of every write tool whose confirmation is a preview token
+  2-lookups    every name the tools accept (project, client, task, tag, user, group, policy, expense category)
+  3-workflows  every workflow tool end to end, by name; dry_run then confirm_token where the tool is guarded
+  4-writes     the plain writes that the role access matrix measured (not in the default lean workflows)
+It never calls Clockify: the only HTTP peer is the mock, and the key it hands the server is a fake.
+
+Usage: node scripts/role-gap-sweep.mjs --server mcp/dist/index.js --out sweep.json [--md sweep.md]
+       [--roles member,team_manager] [--profiles a,b] [--parts 1,2,3,4] [--matrix <file>] [--concurrency 4]`;
+
+/** The environment of a server that can only reach the mock. Nothing of the caller's Clockify environment is passed on. */
 export function mockServerEnv(baseUrl, workspaceId) {
     return {
         PATH: process.env.PATH ?? "",
@@ -39,7 +39,7 @@ export function mockServerEnv(baseUrl, workspaceId) {
     };
 }
 
-// A minimal MCP client: newline-delimited JSON-RPC over the child's stdio.
+/** A minimal MCP client: newline-delimited JSON-RPC over the child's stdio. */
 export class McpStdioClient {
     constructor(serverPath, env) {
         this.child = spawn(process.execPath, [serverPath], { env, stdio: ["pipe", "pipe", "pipe"] });
@@ -128,7 +128,7 @@ export class McpStdioClient {
     }
 }
 
-// One mock in role mode plus one MCP server that talks to it.
+/** One mock in role mode plus one MCP server that talks to it. */
 export async function startRoleSession({ server = DEFAULT_SERVER, matrix = DEFAULT_MATRIX, role, profile }) {
     const mock = createMockClockifyServer({ roleProfile: { matrix, role, profile } });
     const baseUrl = await mock.listen(0);
@@ -141,7 +141,6 @@ export async function startRoleSession({ server = DEFAULT_SERVER, matrix = DEFAU
         role,
         profile,
         fx: mock.fixtures,
-        // The mock requests since the last take().
         take() {
             const taken = mock.requests.slice(mark);
             mark = mock.requests.length;
@@ -173,11 +172,11 @@ export function routeTemplate(requestPath, fx) {
         .replace(/\d{4}-\d{2}-\d{2}T[0-9:.%A]+Z/g, "{time}");
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// What the web app lets a role do for the action behind a matrix case. allowed: true, false, or null when the help
-// center does not settle it. Source: the Clockify help center pages listed in the phase-0 notes.
-// ---------------------------------------------------------------------------------------------------------------------
 const verdict = (allowed, why, source) => ({ allowed, why, source: source ? HELP + source : null });
+/**
+ * What the web app lets a role do for the action behind a matrix case. allowed: true, false, or null when the help
+ * center does not settle it. Source: the Clockify help center pages listed in the phase-0 notes.
+ */
 export function webAppVerdict(caseId, role, profile) {
     const pm = role === "project_manager";
     const tm = role === "team_manager";
@@ -469,7 +468,6 @@ export function webAppVerdict(caseId, role, profile) {
     }
 }
 
-// A measured route that would have given the same information, where the matrix knows one.
 const ALTERNATIVE_ROUTE = Object.freeze({
     "tasks.list_joined": "GET /workspaces/{workspaceId}/projects?hydrated=true embeds the tasks (200 in every profile)",
     "tasks.list_public": "GET /workspaces/{workspaceId}/projects?hydrated=true embeds the tasks (200 in every profile)",
@@ -478,9 +476,6 @@ const ALTERNATIVE_ROUTE = Object.freeze({
     "scheduling.assignments_list": "GET /scheduling/assignments/users/{userId}/totals answers 200 for the user's own schedule",
 });
 
-// Does the refusal say why and what to do? It has to name a setting or a role, or give a next step of its own. The
-// hints that the server attaches to every failure of an error code or of a tool family do not count: they are the same
-// whatever was refused ("check the key, the workspace id and the role or plan").
 const GENERIC_HINTS = [
     "Check entry, project, task, tag, and time fields; use returned IDs or exact names.",
     "List clients, projects, tasks, or tags, then retry with returned IDs or exact names.",
@@ -491,6 +486,11 @@ const GENERIC_HINTS = [
     "List the resource again, use returned IDs instead of names, and confirm the workspace ID.",
     "Fix the request fields, IDs, dates, pagination values, or enum values, then retry.",
 ];
+/**
+ * Does the refusal say why and what to do? It has to name a setting or a role, or give a next step of its own. The
+ * hints that the server attaches to every failure of an error code or of a tool family do not count: they are the same
+ * whatever was refused ("check the key, the workspace id and the role or plan").
+ */
 export function messageClarity(error, recovery) {
     const hint = recovery?.hint ?? "";
     const generic = hint === "" || GENERIC_HINTS.some((known) => hint.startsWith(known));
@@ -518,7 +518,6 @@ function envelopeOf(answer) {
     return { envelope, isError: result.isError === true };
 }
 
-// Runs one tool call and returns its record, without the classification.
 async function runCall(session, part, tool, args, extra = {}) {
     session.take();
     const answer = await session.mcp.callTool(tool, args);
@@ -545,7 +544,7 @@ async function runCall(session, part, tool, args, extra = {}) {
     return { record, envelope };
 }
 
-// Puts a record into one of: works, gap, refused-by-both, our-bug, unclassified.
+/** Puts a record into one of: works, gap, refused-by-both, our-bug, unclassified. */
 export function classify(record) {
     const refused = record.routes.filter((route) => route.status >= 400 && route.case !== null);
     const unmeasured = record.routes.filter((route) => route.case === null);
@@ -586,9 +585,6 @@ export function classify(record) {
     return out("unclassified", "the tool failed although every route answered 2xx: " + (record.error?.message ?? ""));
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Arguments
-// ---------------------------------------------------------------------------------------------------------------------
 const NOWHERE_ID = "0000000000000000000000ff";
 function clock() {
     const now = new Date();
@@ -599,7 +595,6 @@ function clock() {
     return { iso, day, monday: (weeks) => day(-weekday + weeks * 7) };
 }
 
-// A plausible value for one property of a tool's input schema, from the mock fixtures.
 function valueFor(key, schema, fx, time) {
     const byKey = {
         projectId: fx.projects.joined.id,
@@ -678,7 +673,6 @@ function valueFor(key, schema, fx, time) {
     return "sweep";
 }
 
-// Arguments for the calls where the generic value is not the plausible one.
 function overrides(fx, time) {
     return {
         clockify_tools_read: { tool: "clockify_projects_list", arguments: {} },
@@ -742,9 +736,6 @@ function argsFor(tool, fx, time) {
 const isRead = (tool) => tool._meta?.[RISK_META] === "read";
 const isPreviewed = (tool) => tool._meta?.[CONFIRMATION_META] === "preview_token";
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Part 1: every tool
-// ---------------------------------------------------------------------------------------------------------------------
 async function partTools(session, tools, time, results) {
     const fx = session.fx;
     for (const tool of tools) {
@@ -757,7 +748,6 @@ async function partTools(session, tools, time, results) {
         const { record } = await runCall(session, "1-tools", tool.name, args, isPreviewed(tool) ? { mode: "dry_run" } : { mode: "read" });
         results.push(classify(record));
     }
-    // The same reads on the fixtures that the first pass did not target.
     const variants = [
         ["clockify_projects_get", "hidden project", { projectId: fx.projects.hidden.id }, "project.get_hidden"],
         ["clockify_projects_get", "public project", { projectId: fx.projects.public.id }],
@@ -777,9 +767,6 @@ async function partTools(session, tools, time, results) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Part 2: every name the tools accept
-// ---------------------------------------------------------------------------------------------------------------------
 function lookups(fx, time) {
     const logged = (extra) => ({ start: time.iso(-2, 9), end: time.iso(-2, 10), description: "Sweep lookup", ...extra });
     return [
@@ -820,9 +807,6 @@ async function partLookups(session, time, results, statusOf) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Part 3: the workflow tools, by name, end to end
-// ---------------------------------------------------------------------------------------------------------------------
 async function guarded(session, part, tool, args, extra, check) {
     const preview = await runCall(session, part, tool, { ...args, dry_run: true }, { ...extra, mode: "dry_run" });
     const records = [preview.record];
@@ -852,7 +836,6 @@ async function partWorkflows(session, time, results) {
     const { fx, mock } = session;
     const entries = () => mock.state.entries;
     const running = () => entries().filter((entry) => entry.userId === fx.userId && !entry.timeInterval.end);
-    // The sweep owns the mock: it clears a timer that a refused stop left running, so that the next workflow starts clean.
     const clearTimers = () => {
         for (const entry of running()) entry.timeInterval.end = entry.timeInterval.start;
     };
@@ -912,9 +895,6 @@ async function partWorkflows(session, time, results) {
     many(await guarded(session, "3-workflows", "clockify_setup_webhook", { name: "Sweep hook", url: "https://example.com/clockify-hook", event: "NEW_TIME_ENTRY" }, { workflow: "set up a webhook", expectRefusal: "webhooks.list" }));
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Part 4: the plain writes that the matrix measured
-// ---------------------------------------------------------------------------------------------------------------------
 async function partWrites(session, time, results) {
     const { fx, mock } = session;
     const check = (ok, detail) => ({ ok, detail });
@@ -953,8 +933,6 @@ async function partWrites(session, time, results) {
     const ownEntry = mock.state.entries.find((entry) => entry.userId === fx.userId && entry.description === "Sweep entry by ids");
     if (ownEntry) many(await guarded(session, "4-writes", "clockify_entries_delete", { timeEntryId: ownEntry.id }, { action: "delete an own entry" }, () => check(!mock.state.entries.includes(ownEntry), "the entry is gone")));
 
-    // The writes measured last: what the manager of a project or of people may do, and what stays with admins. The
-    // deletions come at the end, so that every call before them finds its record.
     const act = async (action, tool, args) => many(await guarded(session, "4-writes", tool, args, { action }));
     const week = { period: "WEEKLY", periodStart: time.monday(-1) + "T00:00:00Z" };
     const joined = fx.projects.joined.id;
@@ -985,7 +963,6 @@ async function partWrites(session, time, results) {
     await act("archive an expense category", "clockify_expenses_categories_archive", { categoryId: fx.expenseCategory.id, archived: true });
     await act("delete an expense category", "clockify_expenses_categories_delete", { categoryId: fx.expenseCategory.id });
     await act("archive a time off policy", "clockify_time_off_policies_archive", { policyId: fx.policy.id, archived: true });
-    // A project manager on a project of others. The other roles are measured there by the calls on the joined project.
     if (session.role === "project_manager") {
         const others = { projectId: fx.projects.public.id };
         const task = { ...others, taskId: fx.tasks.public.id };
@@ -997,7 +974,6 @@ async function partWrites(session, time, results) {
         await one("rename a task of the public project", "clockify_tasks_update", { ...task, name: "Sweep task, renamed" });
         await act("delete a task of the public project", "clockify_tasks_delete", task);
     }
-    // The routes of the last round that a tool reaches.
     await act("take the other user out of a group", "clockify_groups_remove_member", { groupId: fx.group.id, userId: fx.otherUserId });
     await act("submit the expenses of the other user", "clockify_approvals_submit_for_user_with_type", { ...week, userId: fx.otherUserId, type: "EXPENSE" });
     await one("edit the own member profile", "clockify_member_profile_update", { userId: fx.userId, workCapacity: "PT8H" });
@@ -1014,9 +990,6 @@ async function partWrites(session, time, results) {
     await act("delete the joined project", "clockify_projects_delete", { projectId: joined });
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Running and reporting
-// ---------------------------------------------------------------------------------------------------------------------
 export async function sweepOne({ server, matrix, matrixData, role, profile, parts }) {
     const session = await startRoleSession({ server, matrix: matrixData ?? matrix, role, profile });
     const results = [];
@@ -1051,7 +1024,7 @@ export function summarize(results) {
     return { total: count(results), byRoleProfile: Object.fromEntries(Object.entries(by).map(([key, rows]) => [key, count(rows)])) };
 }
 
-// One line per root cause: the same class, refused case (or error text) and tool-side message, over all roles and profiles.
+/** One line per root cause: the same class, refused case (or error text) and tool-side message, over all roles and profiles. */
 export function rootCauses(results) {
     const groups = new Map();
     for (const row of results) {
@@ -1092,6 +1065,10 @@ function option(args, name) {
 
 async function main() {
     const args = process.argv.slice(2);
+    if (args.includes("--help")) {
+        console.log(USAGE);
+        return;
+    }
     const server = path.resolve(option(args, "server") ?? DEFAULT_SERVER);
     const matrix = path.resolve(option(args, "matrix") ?? DEFAULT_MATRIX);
     const roles = (option(args, "roles") ?? MOCK_ROLES.join(",")).split(",");

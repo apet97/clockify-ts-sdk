@@ -40,7 +40,6 @@ function workspace(baseUrl, crash) {
             const request = new Request(input, init);
             assert.ok(request.url === scope || request.url.startsWith(`${scope}/`));
             const response = await fetch(request, { redirect: "error" });
-            // The server has accepted the POST, but the SDK has not seen its response yet.
             if (crash === "pending" && request.method === "POST" && response.ok && ++accepted === stopAt) {
                 process.exit(exitCode.pending);
             }
@@ -102,7 +101,6 @@ async function recover(t, crash) {
         assert.equal(item.journalKey, interrupted.journalKey);
         assert.equal(posts(), stopAt);
 
-        // The worker is gone. Check the unique entry against the saved change before recording a decision.
         const { description, projectId, start, end } = interrupted.change.body;
         const rows = await ws.timeEntries.listForUser({ userId, description, "page-size": 100 });
         const matches = rows.filter((row) => row.description === description && row.projectId === projectId &&

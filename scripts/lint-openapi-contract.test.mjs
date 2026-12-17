@@ -14,7 +14,6 @@ function lint(file, edit) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openapi-lint-"));
     try {
         for (const copied of [COVERAGE, INVENTORY, SCRIPT]) fs.cpSync(path.join(root, copied), path.join(dir, copied));
-        // Link the rest of the repository the script reads, next to the copies it edits.
         const linkMissing = (rel) => {
             for (const entry of fs.readdirSync(path.join(root, rel))) {
                 const target = path.join(rel, entry);

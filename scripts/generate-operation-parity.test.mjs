@@ -15,7 +15,6 @@ import {
 } from "./lib/operation-parity-aliases.mjs";
 import { cliLeafByClientPath, scanCliLeafCallSites } from "./lib/operation-parity-cli.mjs";
 
-// tags.create is named by the spec, files.upload only by its classification.
 const naming = () => ({
     inventory: {
         operationCount: 2,

@@ -1,5 +1,3 @@
-// Run with Node 22.13 or later after building the SDK. Both backends are
-// local. Compare the writes with a separate consumer that only sees the log.
 import { strict as assert } from "node:assert";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,7 +18,6 @@ function delivery(event, id) {
     };
 }
 
-// A deterministic workload makes a failed round reproducible on both transports.
 function choices() {
     let seed = 2801;
     return size => {
@@ -79,8 +76,6 @@ async function exercise(ws, paging, file) {
             const edits = 3 + pick(5);
             for (let i = 0; i < edits; i++) await edit();
 
-            // Drop all hints every fourth round. Otherwise mix old deliveries
-            // with newer ones, and send two of them twice.
             if (round % 4 !== 0) {
                 const batch = Array.from({ length: 5 }, () => hints[pick(hints.length)]);
                 batch.push(batch[1], batch[0]);
@@ -96,8 +91,6 @@ async function exercise(ws, paging, file) {
                 restarts++;
             }
 
-            // Start beyond the initial snapshot. Only track the tags we wrote,
-            // and rebuild their state without reading the producer's mirror.
             for await (const row of ws.changes({ storage, mode: "replay", after: cursor })) {
                 assert.equal(row.kind, "tags");
                 assert.equal(row.cursor.sequence, cursor.sequence + 1);

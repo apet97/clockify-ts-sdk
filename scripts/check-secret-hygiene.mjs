@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// No file holds text that looks like a secret, and the documents that tell people how to handle secrets still do.
-// scripts/contracts/secret-hygiene.json has the patterns, which the cassette and replay fixture checks read too.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

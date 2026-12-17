@@ -70,7 +70,6 @@ test("member in profile b: Task required refuses a finished entry and the stop o
         assert.equal(timer.status, 201);
         const stop = await call("PATCH", workspace + "/user/" + mock.userId + "/time-entries", { end: new Date().toISOString() });
         assert.deepEqual([stop.status, stop.body], [400, TASK_REQUIRED]);
-        // Adding the task makes the same timer stoppable.
         assert.equal((await call("PUT", workspace + "/time-entries/" + timer.body.id, { start: timer.body.timeInterval.start, projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id })).status, 200);
         assert.equal((await call("PATCH", workspace + "/user/" + mock.userId + "/time-entries", { end: new Date().toISOString() })).status, 200);
 
@@ -132,7 +131,6 @@ test("member in profile c: creating a task, a tag, a client and a project is ref
         const task = await call("POST", workspace + "/projects/" + FX.projects.joined.id + "/tasks", { name: "New task" });
         assert.deepEqual([task.status, task.body], [403, DENIED]);
         for (const route of ["/tags", "/clients", "/projects"]) assert.equal((await call("POST", workspace + route, { name: "New" })).status, 403);
-        // Reading stays open.
         assert.equal((await call("GET", workspace + "/projects/" + FX.projects.joined.id + "/tasks")).status, 200);
     });
     await withMock({ role: "member", profile: "a" }, async ({ workspace, call }) => {
@@ -164,7 +162,6 @@ test("visibility: the owner sees three projects, the other roles two; a profile 
         assert.equal((await call("GET", workspace + "/projects/" + FX.projects.hidden.id)).status, 200);
     });
     for (const role of ["member", "project_manager", "team_manager"]) {
-        // Profile d did not measure the project routes, so it answers like profile a.
         await withMock({ role, profile: "d" }, async ({ mock, workspace, call }) => {
             assert.deepEqual((await call("GET", workspace + "/projects")).body.map((project) => project.name), [FX.projects.joined.name, FX.projects.public.name]);
             assert.deepEqual((await call("GET", workspace + "/projects?users=" + mock.userId + "&contains-user=true")).body.map((project) => project.name), [FX.projects.joined.name]);
@@ -344,7 +341,6 @@ test("default mode is unchanged", async () => {
         ]);
         assert.deepEqual((await call("GET", workspace + "/projects")).body, [{ id: "000000000000000000000301", name: "Website", archived: false, clientId: "000000000000000000000201" }]);
         assert.deepEqual((await call("GET", workspace + "/projects/000000000000000000000301/tasks")).body, []);
-        // No role, no refusal: the default mock lets everybody create a task and has no approvals route.
         assert.equal((await call("POST", workspace + "/projects/000000000000000000000301/tasks", { name: "Any" })).status, 201);
         const missing = await call("GET", workspace + "/approval-requests");
         assert.deepEqual([missing.status, missing.body], [404, { code: "not_found", message: "Mock route not found" }]);
@@ -372,7 +368,6 @@ test("the routes behind the remaining web app actions answer as each role was me
                 if (status >= 400) assert.deepEqual(response.body, errorBody, role + " " + caseId);
                 return response;
             };
-            // Tags, clients and expense categories: every role may add a tag or a client, none may change or remove one.
             await check("PUT", workspace + "/tags/" + FX.tag.id, { name: "Edited" }, 403, "tag.update");
             await check("DELETE", workspace + "/tags/" + FX.tag.id, undefined, 403, "tag.delete");
             await check("PUT", workspace + "/clients/" + FX.client.id, { name: "Edited", archived: true }, 403, "client.update");
@@ -380,7 +375,6 @@ test("the routes behind the remaining web app actions answer as each role was me
             await check("POST", workspace + "/expenses/categories", { name: "Meals" }, 403, "expense_category.create");
             assert.deepEqual([mock.state.tags.length, mock.state.clients.length], [1, 1], role);
 
-            // A project: only its manager deletes a task, replaces the members or deletes it; rates need their switch.
             const task = await call("POST", joined + "/tasks", { name: "To delete" });
             assert.equal(task.status, 201, role);
             await check("DELETE", joined + "/tasks/" + task.body.id, undefined, manager ? 200 : 403, "task.delete");
@@ -393,7 +387,6 @@ test("the routes behind the remaining web app actions answer as each role was me
             await check("PATCH", joined + "/memberships", { memberships: [{ userId: mock.userId }] }, manager ? 200 : 403, "project.memberships_replace");
             await check("DELETE", workspace + "/projects/" + FX.projects.public.id, undefined, 403, "project.delete_not_managed");
 
-            // Adding to a submission needs the type of the request.
             const submitted = await call("POST", workspace + "/approval-requests", period);
             assert.equal(submitted.status, 201, role);
             await check("POST", workspace + "/approval-requests/resubmit-entries-for-approval", period, 400, "approval.resubmit_own_without_type", TYPE_MISSING);
@@ -402,7 +395,6 @@ test("the routes behind the remaining web app actions answer as each role was me
             const expenses = await check("POST", workspace + "/approval-requests/EXPENSE", period, 201, "approval.submit_own_expense");
             assert.equal(expenses.body.type, "EXPENSE", role);
 
-            // For a team member or the team: a team manager submits a week and requests time off, and nothing else.
             await check("POST", workspace + "/approval-requests/users/" + FX.otherUserId, period, team ? 201 : 403, "approval.submit_for_other");
             const expense = await expenseFor(workspace, FX.otherUserId);
             assert.deepEqual([expense.status, mock.requests.at(-1).case], [403, "expense.create_for_other"], role);
@@ -416,7 +408,6 @@ test("the routes behind the remaining web app actions answer as each role was me
             await check("DELETE", workspace + "/user-groups/" + FX.group.id, undefined, 403, "group.delete");
             await check("PUT", workspace + "/users/5f5f5f5f5f5f5f5f5f5f5f5f/hourly-rate", { amount: 100 }, 403, "user.rate_set_unknown");
 
-            // The manager of a project deletes it; the others have no project to delete.
             if (manager) await check("DELETE", joined, undefined, 200, "project.delete_managed");
             assert.equal(mock.state.projects.some((item) => item.id === FX.projects.joined.id), !manager, role);
         });
@@ -480,17 +471,14 @@ test("a project of others, the rate of a project and another user's submitted we
     for (const role of ["member", "team_manager", "project_manager"]) {
         await withMock({ role, profile: "a" }, async ({ mock, workspace, call }) => {
             const joined = workspace + "/projects/" + FX.projects.joined.id;
-            // No role below admin changes a project that it does not manage.
             const others = await call("PUT", workspace + "/projects/" + FX.projects.public.id, { name: FX.projects.public.name, isPublic: true, note: "Edited" });
             assert.deepEqual([others.status, others.body, mock.requests.at(-1).case], [403, DENIED, "project.update_not_managed"], role);
-            // A project update that changes the rate: the manager of the project is refused in words of its own.
             const rated = await call("PUT", joined, { name: FX.projects.joined.name, isPublic: false, hourlyRate: { amount: 4321 } });
             assert.deepEqual([rated.status, rated.body, mock.requests.at(-1).case], [403, role === "project_manager" ? NO_PERMISSION : DENIED, "project.rate_set"], role);
             if (role === "project_manager") {
                 const plain = await call("PUT", joined, { name: FX.projects.joined.name, isPublic: false, note: "Edited" });
                 assert.deepEqual([plain.status, mock.requests.at(-1).case], [200, "project.update_joined"]);
             }
-            // The type is checked before the role; with it, only the user's team manager adds to the week.
             const week = workspace + "/approval-requests/users/" + FX.otherUserId + "/resubmit-entries-for-approval";
             const untyped = await call("POST", week, period);
             assert.deepEqual([untyped.status, untyped.body, mock.requests.at(-1).case], [400, TYPE_MISSING, "approval.resubmit_for_other_without_type"], role);
@@ -550,7 +538,6 @@ test("a category, a policy, a balance grant and the rate of a user are the owner
             const before = [mock.state.expenseCategories.length, mock.state.policies.length];
             for (const [method, url, body, caseId] of [...adminWrites(workspace), ["PUT", workspace + "/users/" + FX.otherUserId + "/hourly-rate", { amount: 100 }, "user.rate_set"]]) {
                 const response = await call(method, url, body);
-                // A team manager reads the grants of a user it manages; it is refused every write, like the other two.
                 const reads = role === "team_manager" && caseId === "time_off.balance_assignments_list";
                 assert.deepEqual([response.status, mock.requests.at(-1).case], [reads ? 200 : 403, caseId], role + " " + caseId);
                 if (!reads) assert.deepEqual(response.body, DENIED, role + " " + caseId);
@@ -644,7 +631,6 @@ test("the routes of the last round answer as measured: entries deleted at once, 
         ["DELETE", workspace + "/users/" + FX.otherUserId + "/roles", grant, "user.role_revoke"],
         ["POST", workspace + "/projects/from-template", { name: "From a template", templateProjectId: FX.projects.public.id, isPublic: false }, "project.create_from_template"],
     ];
-    // What each role may do; everything else is refused. A project manager is refused the manager rights on its own project too.
     const allowed = {
         member: ["project.create_from_template"],
         project_manager: ["scheduling.project_totals_all", "scheduling.project_totals_search", "assignment.copy", "assignment.series_change", "assignments.publish", "project.create_from_template"],
@@ -653,7 +639,6 @@ test("the routes of the last round answer as measured: entries deleted at once, 
     for (const [role, passes] of Object.entries(allowed)) {
         await withMock({ role, profile: "a" }, async ({ mock, workspace, call }) => {
             seed(mock);
-            // Its own entries go in one request.
             const made = await call("POST", workspace + "/time-entries", { start: "2024-01-07T09:00:00Z", end: "2024-01-07T10:00:00Z", projectId: FX.projects.joined.id, description: "to delete" });
             assert.equal(made.status, 201, role);
             const gone = await call("DELETE", workspace + "/user/" + made.body.userId + "/time-entries?time-entry-ids=" + made.body.id);
@@ -670,7 +655,6 @@ test("the routes of the last round answer as measured: entries deleted at once, 
             assert.equal(mock.state.assignments.length, role === "project_manager" ? 2 : 1, role);
         });
     }
-    // The owner: the measured answers, and the records change.
     await withMock({ role: "owner", profile: "a" }, async ({ mock, workspace, call }) => {
         seed(mock);
         const expected = {
@@ -700,7 +684,6 @@ test("the routes of the last round answer as measured: entries deleted at once, 
     });
 });
 
-// Measured 2026-12-10 in the role-test workspace (write_semantics rows and the C2 follow-up).
 test("invoice items, a taxed update and a manual PAID answer as measured", async () => {
     await withMock(null, async ({ workspace, call }) => {
         const invoice = workspace + "/invoices/000000000000000000000401";
@@ -727,8 +710,6 @@ test("invoice items, a taxed update and a manual PAID answer as measured", async
     });
 });
 
-// Measured 2026-12-10 (C2): an entry in an APPROVED period is refused to the member and to the owner with 403 code 4005,
-// its GET still says isLocked false, and a new entry in that period is created.
 const APPROVED_ENTRY = { message: "Can't edit approved time entry.", code: 4005 };
 
 test("an entry in an approved period: every role is refused its edit and its delete, and a new entry in the period is created", async () => {
@@ -784,13 +765,11 @@ test("a balance grant change adds to the grant, and only the owner changes or re
 });
 
 test("entryListWindow user_wall_clock: the entry list reads start and end as wall-clock time in the user's zone", async () => {
-    // The seven windows measured on 2026-12-10 for a user in America/Los_Angeles (C2-followup-window.json, C2 step 4).
     const windows = [
         ["2023-10-11T00:00:00Z", "2023-10-11T23:59:59Z", ["late"]],
         ["2023-10-11T00:00:00Z", "2023-10-12T00:00:00Z", ["late"]],
         ["2023-10-11T10:30:00Z", "2023-10-12T00:00:00Z", []],
         ["2023-10-11T00:00:00Z", "2023-10-11T11:30:00Z", ["late"]],
-        // Measured with the early entry only; the rule also lists the late one (10:00Z is 03:00 in Los Angeles).
         ["2023-10-10T00:00:00Z", "2023-10-11T05:00:00Z", ["early", "late"]],
     ];
     const run = async (options, expected) => {
@@ -814,6 +793,5 @@ test("entryListWindow user_wall_clock: the entry list reads start and end as wal
         }
     };
     await run({ userTimeZone: "America/Los_Angeles", entryListWindow: "user_wall_clock" }, windows.map(([, , listed]) => listed));
-    // Without the option the mock honours the Z, as before.
     await run({ userTimeZone: "America/Los_Angeles" }, [["early", "late"], ["early", "late"], [], ["early", "late"], ["early"]]);
 });

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Each package version is the newest heading of its changelog, the secondary manifests carry the
-// same version, and the SDK peer ranges are the ones spec/surface/version-policy.json names.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -1,10 +1,3 @@
-// Loopback fault server for the operational qualification harness.
-// It speaks just enough of Clockify's client routes to drive the SDK:
-//   GET  .../user                          a small JSON object
-//   GET  .../workspaces/:ws/clients        paginated list (page, page-size, Last-Page header)
-//   POST .../workspaces/:ws/clients        create; the new id is readable after an optional lag
-//   GET  .../workspaces/:ws/clients/:id    by-id read
-// Every fault is a field of the scenario; see README.md for the table.
 import { createServer } from "node:http";
 
 const ROUTE_FIELDS = [
@@ -14,7 +7,6 @@ const ROUTE_FIELDS = [
     "readAfterCreateLagMs", "lagResponse",
 ];
 
-// Clockify's own refusal at the Trial limit, observed with no Retry-After or X-RateLimit-* header.
 const RATE_LIMIT_BODY = (rps) => JSON.stringify({
     message: "Too many requests!",
     code: 429,
@@ -164,7 +156,6 @@ export async function startFaultServer(scenario = {}) {
             response.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(cut), ...extraHeaders });
             return response.end(cut);
         }
-        // reset, stall and dribble promise the whole body in content-length, then misbehave.
         response.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(body) + (mode === "reset" ? 1000 : 0), ...extraHeaders });
         if (mode === "reset") {
             response.write(body.slice(0, 7));
@@ -210,7 +201,7 @@ function safeName(text) {
     }
 }
 
-// A loopback URL whose port was just released, so connecting to it is refused.
+/** A loopback URL whose port was just released, so connecting to it is refused. */
 export async function closedPortUrl() {
     const server = createServer();
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

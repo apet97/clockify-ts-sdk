@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// output/ts-sdk is the generator's output and wrapper/src is its copy. Git ignores both, so a hand edit
-// shows only as a difference from a fresh generator run, or between the copy and its source.
-// --generated and --synced name other trees to check. The tests pass copies, so they never write to the real ones.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -16,7 +13,6 @@ const generated = option("--generated", path.join(root, "output/ts-sdk"));
 const synced = option("--synced", path.join(root, "wrapper/src"));
 const BYPASS = "CLOCKIFY_ALLOW_GENERATED_DIFF";
 
-// wrapper/scripts/sync-sdk.mjs leaves these files out of the copy.
 const SYNC_EXCLUDES = new Set([
     "package.json",
     "package-lock.json",

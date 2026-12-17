@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// spec/surface/cli-commands.json is the reviewed list of global flags and commands, and the README table is generated from it.
-// It must name every command with all of its flags, and every command must show examples in its help.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +21,6 @@ for (const flag of documented.globalFlags) {
     if (!longFlags.includes(flag)) problems.push(`spec/surface/cli-commands.json: the CLI has no global flag ${flag}`);
 }
 
-// Commander adds these two itself.
 const BUILT_IN = ["clk115 --version", "clk115 help [command]"];
 const rows = documented.commands.map(({ command }) => command).filter((command) => !BUILT_IN.includes(command));
 const pathOf = (row) => /^clk115((?: [a-z][a-z0-9-]*(?= |$))+)/i.exec(row)?.[1].slice(1);

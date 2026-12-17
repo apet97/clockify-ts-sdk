@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// The manifests of the published packages have the identity, files, bins, entry points and release script that
-// scripts/contracts/package-contract.json lists, and the metadata that all of them share.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,7 +35,6 @@ for (const id of ["wrapper", "cli", "mcp", "testkit"]) {
     for (const [field, expected] of Object.entries(metadata)) check(field, manifest[field], expected);
     for (const [name, command] of Object.entries(contract.requiredScripts)) check(`scripts.${name}`, manifest.scripts?.[name], command);
     check("bin", Object.keys(manifest.bin ?? {}).sort(), [...contract.binKeys].sort());
-    // The SDK has no exportKeys: make sdk-public-api checks its entry points against spec/surface/sdk-public-api.json.
     if (!isRoot) check("exports", Object.keys(manifest.exports ?? {}).sort(), [...contract.exportKeys].sort());
     if (!contract.requiredScripts.prepublishOnly) failures.push(`${id}: the contract has no prepublishOnly script`);
     if (manifest.private === true) failures.push(`${id}: the package is private`);

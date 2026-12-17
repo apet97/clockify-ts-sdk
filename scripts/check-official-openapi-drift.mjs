@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// No CLI or MCP source calls an SDK method whose route the live API does not serve.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

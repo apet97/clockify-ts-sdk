@@ -171,7 +171,6 @@ function readRatchetHistory() {
     return entries;
 }
 
-// History may hold the zero floors of the CLI's first calibration (July 2026), so only the current contract needs 1.
 function floorValue(value, label, min = 0) {
     if (!Number.isInteger(value) || value < min || value > 100) {
         fail(label, `must be an integer in [${min},100]`);

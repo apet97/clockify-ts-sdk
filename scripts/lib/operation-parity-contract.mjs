@@ -1,12 +1,13 @@
-// What the OpenAPI inventory, the codegen receipt and the reviewed records must agree on. The records are the names of
-// the operations that the spec does not name.
-
 const duplicates = (values) => [...new Set(values.filter((value, index) => values.indexOf(value) !== index))];
 
 export const explicitlyNamed = ({ sdkGroup, sdkMethod }) => Boolean(sdkGroup && sdkMethod);
 export const clientPath = ({ resource, methodName }) => `client.${resource}.${methodName}`;
 
-// Every operation is generated once, under the name that the spec or else the reviewed classification gives it.
+/**
+ * What the OpenAPI inventory, the codegen receipt and the reviewed records must agree on. The records are the names of
+ * the operations that the spec does not name. Every operation is generated once, under the name that the spec or else
+ * the reviewed classification gives it.
+ */
 export function namingProblems({ classifications, inventory, receipt }) {
     const problems = [];
     const rowsById = (label, rows) => {

@@ -1,6 +1,3 @@
-// Workload definitions shared by run.mjs (server scenario per case) and child.mjs (the run).
-// server(size) returns the fault-server scenario; run(ctx, params) drives the SDK in the child
-// and returns the workload-specific "extra" counters. size is "tiny" (smoke, tests) or "full".
 const pick = (size, tiny, full) => (size === "full" ? full : tiny);
 const ws = "ws";
 const latency = { latencyMs: 50, jitterMs: 20 };
@@ -22,30 +19,23 @@ function describeError(sdk, error) {
         errorClass: error?.constructor?.name ?? typeof error,
         errorName: error?.name,
         statusCode: error?.statusCode ?? null,
-        // The class classifyClockifyError reads, after promoteApiError (an SDK without it reports null).
         promotedClass: sdk.promoteApiError?.(error)?.constructor?.name ?? null,
         code: sdk.classifyClockifyError(error)?.code,
         writeOutcome: sdk.classifyWriteOutcome(error),
     };
 }
 
-// W1: walk a large list with iterAll, streamed (count and drop) or collected (Array.fromAsync).
 function walkCase(mode) {
     return {
-        // Tiny rows are 4 KiB so the collected payload (20 MiB) dwarfs the ~1 MiB of code and
-        // fetch internals a first walk leaves on the heap; full rows are 1 KiB (50 MiB collected).
         params: (size) => ({ total: pick(size, 5_000, 50_000), pageSize: 200, itemBytes: pick(size, 4096, 1024) }),
         server: (p) => ({ total: p.total, itemBytes: p.itemBytes }),
         async run(ctx, p) {
             const client = ctx.client();
-            // The request starts inside ctx.timed, so its attempts count against that page.
             const fetcher = (request) => ({
                 then: (resolve, reject) => ctx.timed(() => client.clients.list(request)).then(resolve, reject),
                 withRawResponse: () => ctx.timed(() => client.clients.list(request).withRawResponse()),
             });
             const walk = () => ctx.sdk.iterAll(fetcher, { workspaceId: ws }, { pageSize: p.pageSize });
-            // One untimed page first, so the heap baseline already holds fetch's lazily loaded
-            // internals and the walk's compiled code; retained then means rows still referenced.
             await ctx.op(async () => {
                 for await (const _ of ctx.sdk.iterAll((request) => client.clients.list(request), { workspaceId: ws }, { pageSize: p.pageSize, maxPages: 1 }));
             });
@@ -64,7 +54,6 @@ function walkCase(mode) {
     };
 }
 
-// W2: bulk creates through mapBounded at a fixed concurrency.
 function bulkCreateCase(concurrency, server = latency) {
     return {
         params: (size) => ({ count: pick(size, 32, 400), concurrency }),
@@ -78,8 +67,6 @@ function bulkCreateCase(concurrency, server = latency) {
     };
 }
 
-// W3, W4: reads (by-id GET of seeded clients) or creates through mapBounded under a server fault.
-// pace: requests per second of a createRequestPacer around the counting fetch (none by default).
 function faultedCase(kind, concurrency, server, counts, pace) {
     return {
         params: (size) => ({ count: pick(size, ...counts), concurrency, kind, pace }),
@@ -103,7 +90,6 @@ function faultedCase(kind, concurrency, server, counts, pace) {
     };
 }
 
-// W5: one by-id read against a slow server, bounded by timeoutInSeconds.
 function slowCase(server, timeouts, clientOptions = {}) {
     return {
         params: (size) => ({ timeoutInSeconds: pick(size, ...timeouts) }),
@@ -116,10 +102,6 @@ function slowCase(server, timeouts, clientOptions = {}) {
     };
 }
 
-// W6: abort a mapBounded of creates part-way through.
-//   fail-fast  continueOnError:false, each call gets the signal (the stop the current API offers)
-//   continue   the default continueOnError:true, each call gets the signal
-//   no-signal  control: the caller aborts but never passes the signal on
 function abortCase(mode) {
     return {
         params: (size) => ({ count: pick(size, 60, 400), concurrency: 8, abortAfterMs: pick(size, 300, 1000) }),
@@ -170,9 +152,6 @@ function abortCase(mode) {
     };
 }
 
-// W6 retry-and-cancel: one read that a 503 makes the SDK send twice (maxRetries 1), then one create
-// whose signal is aborted before the call, so it never reaches fetch. It checks the counters: one retry
-// and one call not dispatched, where dispatches minus calls would say zero retries.
 const retryAndCancelCase = {
     params: () => ({}),
     server: () => ({ routes: { get: { errorRate: 1 } } }),
@@ -184,7 +163,6 @@ const retryAndCancelCase = {
     },
 };
 
-// W7: one call that meets a broken transport; records how the SDK classifies it.
 function brokenCase(method, server, refused = false) {
     return {
         refused,
@@ -202,7 +180,6 @@ function brokenCase(method, server, refused = false) {
     };
 }
 
-// W8: create a client, then read it straight back, while the server lags new ids.
 function lagCase(lagMs, lagResponse) {
     return {
         params: (size) => ({ count: pick(size, 12, 200), concurrency: 4, lagMs, lagResponse }),

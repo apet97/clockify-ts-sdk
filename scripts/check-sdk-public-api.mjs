@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// spec/surface/sdk-public-api.json lists the entry points of wrapper/package.json, each is built from the source of its own
-// name, and nothing uses the old name of the package. wrapper/scripts/verify-dual-build.mjs compares
-// the names that the built entry points export.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,7 +35,6 @@ for (const [label, names] of nameLists) {
     }
 }
 
-// Each entry point is built from the top-level source of its own name, so the tsconfig.json wildcard resolves it.
 for (const [subpath, entry] of Object.entries(entryPoints)) {
     const base = subpath === "." ? "index" : subpath.slice(2);
     const built = (dir) => ({ types: `./dist/${dir}/${base}.d.ts`, default: `./dist/${dir}/${base}.js` });

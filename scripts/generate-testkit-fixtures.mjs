@@ -2,8 +2,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-// Keep the portable mock independent of local files and credential material.
-// Include only the role case fields used in createRoleMode and a recorded settings snapshot.
 const dir = "spec/evidence/";
 const json = (file) => JSON.parse(readFileSync(dir + file, "utf8"));
 const { plan, rows } = json("role-access-matrix.json");
@@ -16,7 +14,6 @@ const lines = [
     'export const roleMatrix = { plan: ' + JSON.stringify(plan) + ', rows: [',
     ...rows.map(({ role, profile, case: scenario, status, code, observed }) => {
         const row = { role, profile, case: scenario, status, code };
-        // Success alone does not establish whose rows a role can see.
         if (scenario === "report.detailed_everyone") {
             if (!["own_rows_only", "rows_of_others"].includes(observed)) throw new Error("Unknown report visibility");
             row.observed = observed;

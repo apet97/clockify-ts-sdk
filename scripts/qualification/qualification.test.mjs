@@ -7,18 +7,9 @@ import { test } from "node:test";
 import { loopbackFetch } from "./loopback-fetch.mjs";
 import { runCase, summarize } from "./run.mjs";
 
-// Loopback only. Each case starts the fault server, runs the workload in a child
-// process against wrapper/dist, and returns the merged child and server counters.
-// Timing is never asserted here; only counts and classifications are.
-// QUALIFICATION_SDK=<dist dir> runs the checks against another build, for example one without a
-// fix, to see the check that guards the fix fail.
 const sdk = process.env.QUALIFICATION_SDK ? { sdk: path.resolve(process.env.QUALIFICATION_SDK) } : {};
 const run = (workload, caseName, options = {}) => runCase({ workload, caseName, size: "tiny", ...sdk, ...options });
 
-// W7: a 2xx whose body is cut mid-way is a ClockifyApiError that keeps the status, promotes to
-// ClockifyConnectionError (connection_error), and may have been applied. A GET is sent again like
-// any connection failure (default maxRetries 2: three requests); a POST is sent once. A refused
-// connection never reaches the server, so the write definitely failed.
 const W7_EXPECTED = {
     "reset-get": {
         errorClass: "ClockifyApiError", statusCode: 200, promotedClass: "ClockifyConnectionError",

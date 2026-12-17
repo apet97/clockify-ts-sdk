@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-// Runs the requests of scripts/role-requests.json that are marked run:true the way a person would: claude -p with the
-// MCP server as its only tool source, against the role-mode mock. Nothing here reaches Clockify: each run gets its own
-// mock on an ephemeral port and a fake key.
-//
-//   node scripts/role-requests-run.mjs --server mcp/dist/index.js --config-dir <dir> --out requests.json [--md requests.md]
-//        [--roles member,team_manager] [--only m01,m02] [--all] [--profile member=a] [--toolset lean|full]
-//        [--timeout 180] [--concurrency 3] [--requests <file>] [--matrix <file>]
-//
-// Per request the result is one of
-//   finished                     what the request asked for is visible in the mock (or in the answer, for a question)
-//   failed-with-clear-next-step  not done, and the answer tells the person what is in the way and what to do
-//   stuck                        anything else: no answer, a timeout, a claim of success the mock does not bear out
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +10,18 @@ import { DEFAULT_MATRIX, DEFAULT_SERVER, mockServerEnv, routeTemplate } from "./
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SERVER_NAME = "clockify";
 const BUILT_IN_TOOLS = ["Bash", "Edit", "Write", "Read", "Glob", "Grep", "NotebookEdit", "WebFetch", "WebSearch", "Task", "Agent"];
-// The one line the run adds to what the person typed: a machine-readable last line.
+const USAGE = `Runs the requests of scripts/role-requests.json that are marked run:true the way a person would: claude -p with the
+MCP server as its only tool source, against the role-mode mock. Nothing here reaches Clockify: each run gets its own
+mock on an ephemeral port and a fake key.
+
+Usage: node scripts/role-requests-run.mjs --server mcp/dist/index.js --config-dir <dir> --out requests.json [--md requests.md]
+       [--roles member,team_manager] [--only m01,m02] [--all] [--profile member=a] [--toolset lean|full]
+       [--timeout 180] [--concurrency 3] [--requests <file>] [--matrix <file>]
+
+Per request the result is one of
+  finished                     what the request asked for is visible in the mock (or in the answer, for a question)
+  failed-with-clear-next-step  not done, and the answer tells the person what is in the way and what to do
+  stuck                        anything else: no answer, a timeout, a claim of success the mock does not bear out`;
 const OUTCOME_PROMPT =
     "Finish your reply with one last line, exactly one of: 'OUTCOME: done', 'OUTCOME: blocked - <what is in the way and what the user should do next>', 'OUTCOME: stuck'. " +
     "Use 'done' only when the request was carried out or the question answered. Do not ask the user anything; nobody can answer.";
@@ -32,7 +31,6 @@ function option(args, name) {
     return index === -1 ? undefined : args[index + 1];
 }
 
-// The spawned claude, and so the MCP server it starts, must not see the caller's Clockify variables.
 function cleanEnv() {
     return Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("CLOCKIFY_")));
 }
@@ -86,8 +84,10 @@ function runClaude({ prompt, configFile, cwd, timeoutMs }) {
     });
 }
 
-// The final text, the tool calls and the tool errors from claude's JSON output (one result object, or with --verbose
-// the list of all messages).
+/**
+ * The final text, the tool calls and the tool errors from claude's JSON output (one result object, or with --verbose
+ * the list of all messages).
+ */
 export function readClaudeOutput(stdout) {
     let parsed;
     try {
@@ -140,7 +140,6 @@ export function outcomeLine(answer) {
     return { said: match[1].toLowerCase(), nextStep: match[2].trim() || null };
 }
 
-// finished, failed-with-clear-next-step or stuck.
 export function judge({ request, run, output, requests }) {
     if (run.timedOut) return { status: "stuck", reason: "no answer within the time limit" };
     if (run.exitCode !== 0 || output.parseError || output.answer === null) return { status: "stuck", reason: "claude gave no usable answer (exit " + run.exitCode + ")" };
@@ -151,7 +150,6 @@ export function judge({ request, run, output, requests }) {
         const pattern = new RegExp(wanted.path);
         met = requests.some((entry) => entry.method === wanted.method && entry.status === wanted.status && pattern.test(entry.path.split("?")[0]));
     } else if (request.expect?.answerIncludes) {
-        // A question counts as answered only when the answer does not itself end with blocked.
         met = said !== "blocked" && output.answer.toLowerCase().includes(request.expect.answerIncludes.toLowerCase());
     }
     if (met === true) return { status: "finished", reason: said === "done" ? "the mock or the answer shows it" : "the mock or the answer shows it, although the answer ends with " + (said ?? "no outcome line") };
@@ -216,6 +214,10 @@ function markdown(report) {
 
 async function main() {
     const args = process.argv.slice(2);
+    if (args.includes("--help")) {
+        console.log(USAGE);
+        return;
+    }
     const server = path.resolve(option(args, "server") ?? DEFAULT_SERVER);
     const matrix = path.resolve(option(args, "matrix") ?? DEFAULT_MATRIX);
     const requestsFile = path.resolve(option(args, "requests") ?? path.join(root, "scripts/role-requests.json"));

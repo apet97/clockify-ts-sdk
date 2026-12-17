@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 const file = "spec/evidence/capability-plans.json";
 const read = () => JSON.parse(readFileSync(new URL("../../" + file, import.meta.url)));
 
-// Only conditions the public CapabilityEntity can express may change a minimum.
 const fields = new Map([
     ["subject", ["self", "other"]],
     ["visibility", ["public", "private"]],

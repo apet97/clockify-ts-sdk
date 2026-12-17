@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// The generated client has the operations of the inventory, the READMEs call methods that exist, and model
-// problems that were fixed in the corrected spec stay fixed.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +34,6 @@ if (methodCount !== operationCount) {
     fail(`the inventory has ${operationCount} operations, the generated client has ${methodCount} methods`);
 }
 
-// These belong to the client itself, not to a resource group.
 const CLIENT_MEMBERS = new Set(["fetch", "health", "workspace", "bind"]);
 for (const file of ["README.md", "wrapper/README.md", "mcp/README.md", "mcp/src/tools/agent-docs.ts"]) {
     for (const [, group, member] of read(file).matchAll(/(?:clockify|client)\.([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)) {

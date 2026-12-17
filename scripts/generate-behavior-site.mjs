@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// TypeDoc cleans docs/api first. Build the behavior pages in that same Pages artifact.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Operational qualification runner: local loopback measurements of the SDK under faults and load.
-// Each case runs in its own child process against a fault server on 127.0.0.1. See README.md.
 import { execFileSync, fork, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -71,8 +69,6 @@ export async function runCase({ workload, caseName, size = "tiny", variant = "de
         resultAt = performance.now();
         serverAtResult = server.stats();
     });
-    // The deadline holds whether or not the child reported: a child that never sends a result is
-    // killed and reaped like one that does not exit after it.
     const exit = await new Promise((resolve) => {
         const timer = setTimeout(() => {
             killedAtDeadline = resultAt === undefined;
@@ -92,8 +88,6 @@ export async function runCase({ workload, caseName, size = "tiny", variant = "de
         const error = killedAtDeadline ? `no result within ${deadlineMs} ms; the child was killed` : "child exited without a result";
         return { ...base, error, output };
     }
-    // A child that reported and then had to be killed, or exited abnormally, is a failed run. What it reported is
-    // kept for diagnosis.
     const exitError = exit.code === 0 && exit.signal === null ? undefined
         : killed ? `the child sent its result but did not exit; it was killed (${exit.signal})`
         : `the child sent its result, then exited with ${exit.signal ?? `code ${exit.code}`}`;
@@ -229,8 +223,6 @@ async function main() {
     const runs = Number.parseInt(values.runs, 10);
     const results = [];
     const log = (line) => { if (!values.json) console.error(line); };
-    // Interleave: every case runs each SDK back to back, and the SDK order flips each round,
-    // so drift and machine noise land on both sides.
     for (let round = 0; round < runs; round += 1) {
         for (const { workload, caseName } of cases) {
             for (const variant of variants) {

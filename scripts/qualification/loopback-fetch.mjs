@@ -1,5 +1,3 @@
-// The child's only way to the network. A request leaves only for the loopback fault server: the
-// destination is checked before the delegate runs, and the delegate never follows a redirect.
 export const LOOPBACK_HOST = "127.0.0.1";
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
