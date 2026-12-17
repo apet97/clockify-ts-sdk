@@ -1,6 +1,8 @@
 import { assertNever } from "./emulator-faults.mjs";
 
-const retention = 7 * 86400000;
+const retentionMs = 7 * 86_400_000;
+const minNameLength = 2;
+const maxNameLength = 30;
 const maxRetries = 100;
 const maxEvents = 10_000;
 const maxActiveDeliveries = 100;
@@ -38,7 +40,7 @@ export function modeledWebhookInput(verb, { query = {}, body }) {
     if (Object.keys(query).length) return false;
     if (verb !== "create" && verb !== "update") return body === undefined;
     return body !== undefined && keysOnly(body, ["name", "url", "triggerSourceType", "triggerSource", "webhookEvent"]) &&
-        typeof body.name === "string" && body.name.trim().length >= 2 && body.name.length <= 30 &&
+        typeof body.name === "string" && body.name.trim().length >= minNameLength && body.name.length <= maxNameLength &&
         body.webhookEvent === "NEW_TAG" && body.triggerSourceType === "WORKSPACE_ID" &&
         (body.triggerSource === undefined || (Array.isArray(body.triggerSource) && !body.triggerSource.length)) &&
         (body.url === undefined || (typeof body.url === "string" && URL.canParse(body.url) && new URL(body.url).protocol === "https:"));
@@ -148,7 +150,7 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         const status = logs ? body.status : query.statuses;
         const from = body.from ? Date.parse(body.from) : -Infinity;
         const to = body.to ? Date.parse(body.to) : Infinity;
-        const cutoff = clock.now() - retention;
+        const cutoff = clock.now() - retentionMs;
         const items = [];
         for (const event of events) {
             if (event.webhookId !== id || event.status === "CANCELLED") continue;

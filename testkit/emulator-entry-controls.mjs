@@ -2,6 +2,8 @@ import { isDeepStrictEqual } from "node:util";
 import { entrySecond } from "./entry-shapes.mjs";
 import { assignedTask } from "./emulator-controls.mjs";
 
+export const compactSettingsKeys = 30;
+
 /**
  * A confirmed mutation invalidates the old snapshot for every caller, even
  * if its response omits the changed field or returns the previous values.

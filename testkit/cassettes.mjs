@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
+const maxItemOrder = 2_147_483_647;
+const minRedactedSecretLength = 6;
+
 const placeholder = "000000000000000000000001";
 const identifier = /^[a-f0-9]{24}$/i;
 const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -171,7 +174,7 @@ function checkedPath(path, workspaceId, method) {
         if (tail.length !== 4 || !identifier.test(tail[1])) outside();
         const order = tail[3];
         if (order === "import" && (!method || method === "POST")) return tail;
-        if ((method && method !== "DELETE") || !/^[1-9]\d{0,9}$/.test(order) || Number(order) > 2147483647) outside();
+        if ((method && method !== "DELETE") || !/^[1-9]\d{0,9}$/.test(order) || Number(order) > maxItemOrder) outside();
         return tail;
     }
     if (tail.some((part) => !segments.has(part) && !identifier.test(part))) outside();
@@ -295,7 +298,7 @@ function scrub(value, hidden) {
     if (object(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrub(v, hidden)]));
     if (typeof value === "string") {
         for (const secret of hidden) {
-            if (secret === value || (secret.length >= 6 && value.includes(secret))) return "redacted";
+            if (secret === value || (secret.length >= minRedactedSecretLength && value.includes(secret))) return "redacted";
         }
     }
     return value;

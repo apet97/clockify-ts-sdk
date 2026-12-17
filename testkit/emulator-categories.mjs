@@ -1,3 +1,5 @@
+
+const defaultPageSize = 50;
 const name = value => typeof value === "string" && value.trim() !== "";
 const only = (value, fields) => Object.keys(value).every(key => fields.includes(key));
 
@@ -36,7 +38,7 @@ export function expenseCategory({ verb, params, query, body, page }, { state, wo
         if (visible.some(row => !row.name.startsWith(filter) &&
             row.name.toLowerCase().includes(filter.toLowerCase()))) return;
         const items = visible.filter(row => row.name.startsWith(filter));
-        if (items.length > Number(query["page-size"] ?? 50)) return;
+        if (items.length > Number(query["page-size"] ?? defaultPageSize)) return;
         return { count: items.length, categories: page(items) };
     }
     const index = rows.findIndex(item => item.id === params.categoryId);

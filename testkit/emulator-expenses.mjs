@@ -2,7 +2,8 @@ import { administers, rosterAssignment } from "./emulator-controls.mjs";
 
 const nonempty = value => typeof value === "string" && value.trim() !== "";
 const only = (record, keys) => Object.keys(record).every(key => keys.includes(key));
-const validNotes = value => nonempty(value) && value.length <= 3000;
+const maxNotesLength = 3000;
+const validNotes = value => nonempty(value) && value.length <= maxNotesLength;
 
 function date(value) {
     if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)) return false;

@@ -1,3 +1,7 @@
+
+const defaultFaultStatus = 503;
+const minServerStatus = 500;
+const maxServerStatus = 599;
 const maxFaults = 100;
 const maxOccurrences = 10_000;
 const maxRetrySeconds = 86_400;
@@ -37,7 +41,7 @@ function control({ kind, remaining, operation, status, resource, retryAfter, pag
             return { ...count, operation };
         case "before-write":
         case "after-write":
-            return { ...count, operation, status: bounded(status ?? 503, 500, 599, "status") };
+            return { ...count, operation, status: bounded(status ?? defaultFaultStatus, minServerStatus, maxServerStatus, "status") };
         case "repeat-page":
         case "skip-page":
             if (page !== undefined) bounded(page, kind === "repeat-page" ? 2 : 1, maxPage, "page");

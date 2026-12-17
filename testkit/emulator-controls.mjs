@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { fieldInstant } from "./entry-shapes.mjs";
 
+const backdatedOffsetMs = 65_000;
+
 const combinedManager = "team_manager+project_manager";
 export const emulatorRoles = Object.freeze(["owner", "team_manager", "project_manager", "member", "admin", combinedManager]);
 
@@ -24,7 +26,7 @@ export function timerStartAt(body, facts, now) {
     const iso = new Date(stamp).toISOString();
     if (start !== iso && start !== iso.replace(".000Z", "Z")) return;
     if (stamp === second) return "current";
-    if (stamp === second - 65000) return "backdated";
+    if (stamp === second - backdatedOffsetMs) return "backdated";
 }
 
 export function assignedTask(task) {

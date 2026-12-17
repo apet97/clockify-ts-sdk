@@ -1,3 +1,7 @@
+
+const addonOrEnterpriseLimit = { limit: 50, windowMs: 1000 };
+const freeApiKeyLimit = { limit: 30, windowMs: 3_600_000 };
+const apiKeyLimit = { limit: 20, windowMs: 1000 };
 const isDelay = (value) => Number.isSafeInteger(value) && value >= 0;
 
 /** A retry scheduled during an advance also runs in that advance if it is already due. */
@@ -30,8 +34,8 @@ export function createClock(initial) {
 }
 
 export function limiter(clock, plan, tokenType, option) {
-    const defaults = tokenType === "addonToken" || plan === "ENTERPRISE" ? { limit: 50, windowMs: 1000 } :
-        plan === "FREE" ? { limit: 30, windowMs: 3600000 } : { limit: 20, windowMs: 1000 };
+    const defaults = tokenType === "addonToken" || plan === "ENTERPRISE" ? addonOrEnterpriseLimit :
+        plan === "FREE" ? freeApiKeyLimit : apiKeyLimit;
     if (option === false) return { policy: false, allow: () => true };
     const policy = option === undefined || option === true ? defaults : option;
     if (!policy || !isDelay(policy.limit) || !policy.limit || !isDelay(policy.windowMs) || !policy.windowMs) {

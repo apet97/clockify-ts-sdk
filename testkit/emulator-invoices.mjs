@@ -1,5 +1,8 @@
 import { administers, rosterAssignment } from "./emulator-controls.mjs";
 
+const recordedDueOffsetMs = 7 * 86_400_000 + 10 * 60_000;
+const recordedPageSize = 5;
+
 const header = ["clientId", "currency", "number", "issuedDate", "dueDate"];
 const fields = [...header, "id", "userId", "workspaceId", "status", "amount", "paid", "items", "note",
     "containsImportedTimes", "containsImportedExpenses"];
@@ -20,7 +23,7 @@ function utcSecond(value) {
 
 function validHeader(body) {
     return id(body.clientId) && body.currency === "USD" && text(body.number) &&
-        utcSecond(body.dueDate) - utcSecond(body.issuedDate) === 7 * 86400000 + 10 * 60000;
+        utcSecond(body.dueDate) - utcSecond(body.issuedDate) === recordedDueOffsetMs;
 }
 
 function activeClient(seed, clientId, workspaceId) {
@@ -52,7 +55,7 @@ export function invoiceFacts(action, { workspaceId, invoiceId }, { body, query =
     if (action === "invoices.list" || action === "invoiceSettings.get") return body === undefined ? {} : undefined;
     if (action === "invoices.filter") {
         if (!only(body, ["page", "pageSize", "clients"]) || body.page !== 1) return;
-        if (body.pageSize === 5 && !("clients" in body)) return {};
+        if (body.pageSize === recordedPageSize && !("clients" in body)) return {};
         const { clients } = body;
         if (administers(role) && body.pageSize === 1 && only(clients, ["contains", "ids", "status"]) &&
             clients.contains === "CONTAINS" && clients.status === "ACTIVE" &&

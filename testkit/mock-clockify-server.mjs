@@ -5,6 +5,11 @@ import { isDeepStrictEqual } from "node:util";
 
 import { isoDuration, fieldInstant, fixtureFieldValue } from "./entry-shapes.mjs";
 
+const maxLoggedRequests = 10_000;
+const defaultReportPageSize = 50;
+const maxReportPage = 2_147_483_647;
+const maxReportPageSize = 1000;
+
 export function createMockClockifyServer(options = {}, listener) {
     const workspaceId = options.workspaceId ?? process.env.CLOCKIFY_MOCK_WORKSPACE_ID ?? "000000000000000000000001";
     const userId = options.userId ?? process.env.CLOCKIFY_MOCK_USER_ID ?? "000000000000000000000002";
@@ -127,7 +132,7 @@ export function createMockClockifyServer(options = {}, listener) {
                     if (res.mockDerived) entry.derived = res.mockDerived;
                     if (res.mockBody) entry.body = res.mockBody;
                 }
-                if (requests.length >= 10000) requests.shift();
+                if (requests.length >= maxLoggedRequests) requests.shift();
                 requests.push(entry);
                 options.onRequest?.(entry);
             });
@@ -266,7 +271,7 @@ export function createMockClockifyServer(options = {}, listener) {
                     return json(res, 200, { id, userIds: members.get(id) });
                 }
                 if (resource === "reports" && id === "detailed" && req.method === "POST") {
-                    const { page: number = 1, pageSize = 50 } = (await readBody(req)).detailedFilter ?? {};
+                    const { page: number = 1, pageSize = defaultReportPageSize } = (await readBody(req)).detailedFilter ?? {};
                     const timeentries = state.entries.slice((number - 1) * pageSize, number * pageSize);
                     return json(res, 200, { totals: [], timeentries });
                 }
@@ -656,8 +661,8 @@ function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
         typeof rounding !== "boolean" || !(from < through) || workspace.currencies.length !== 1 || workspace.currencies[0].code !== "USD") return;
     if (kind === "weekly" && (from % 86400000 || through - from !== 7 * 86400000 - 1)) return;
     const { page, pageSize } = body.detailedFilter ?? {};
-    if (kind === "detailed" && (!Number.isInteger(page) || page < 1 || page > 2147483647 ||
-        !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000)) return;
+    if (kind === "detailed" && (!Number.isInteger(page) || page < 1 || page > maxReportPage ||
+        !Number.isInteger(pageSize) || pageSize < 1 || pageSize > maxReportPageSize)) return;
     const filters = {
         summary: { groups: ["PROJECT"] }, detailed: { page, pageSize }, weekly: { group: "USER", subgroup: "TIME" },
     };

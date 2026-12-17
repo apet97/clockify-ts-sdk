@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { actorMatches, activeRosterUser, administers } from "./emulator-controls.mjs";
 
+const recordedPageSize = 5;
+
 const day = 86_400_000;
 const tuesday = Date.parse("2026-12-01T00:00:00Z");
 const minuteStart = "2026-12-01T10:00:00Z";
@@ -25,7 +27,7 @@ function controlInput(verb, body, settings, role) {
     if (!utc(dateRangeStart, iso) || dateRangeEnd !== new Date(end).toISOString()) return;
     const filters = {
         summary: { groups: ["PROJECT", projectId ? "USER" : "TASK"] },
-        detailed: { page: 1, pageSize: 5 },
+        detailed: { page: 1, pageSize: recordedPageSize },
         weekly: { group: "USER", subgroup: "TIME" },
     };
     if (!isDeepStrictEqual(body, {

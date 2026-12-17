@@ -1,5 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 
+const visibilityRunEntries = 80;
+const maxReadAttempts = 6;
+
 const resources = {
     projects: "projects",
     tags: "tags",
@@ -47,7 +50,7 @@ function checkActorRun({ rows, settings }) {
     const actors = new Map();
     const ids = new Set([workspaceId]);
     let prefix;
-    for (let index = 0; index < 80; index++) {
+    for (let index = 0; index < visibilityRunEntries; index++) {
         const role = writers[index % writers.length];
         const post = take("visibility-create", "POST", "/time-entries", "/time-entries", role);
         const body = post.request.body;
@@ -80,7 +83,7 @@ function checkActorRun({ rows, settings }) {
                 confirm(read.response);
                 break;
             }
-            if (attempt >= 6 || read.response?.id !== undefined || (read.status !== 404 &&
+            if (attempt >= maxReadAttempts || read.response?.id !== undefined || (read.status !== 404 &&
                 (read.status !== 400 || read.code !== 501))) invalid(cursor - 1);
         }
         const cleanup = take("visibility-cleanup", "DELETE", entryRoute, path);

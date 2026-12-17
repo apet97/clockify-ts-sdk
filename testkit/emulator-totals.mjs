@@ -1,5 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 
+const zeroReadsBeforeStop = 12;
+const minimumSpanMs = 100_000;
+
 const id = value => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 const fail = index => { throw new TypeError("Invalid total visibility recording at row " + index); };
 const duration = minutes => minutes ? "PT" + minutes + "M" : "PT0S";
@@ -86,9 +89,9 @@ export function parseTotalExperiment(recording) {
                 if (label !== "totals-created" || saved.length !== 1 || writeRow !== firstWrite) fail(index);
                 for (const resource of pending) {
                     const misses = missed[resource];
-                    if (misses.length !== 12 || misses.some(i => rows[i].response.duration !== "PT0S")) fail(index);
+                    if (misses.length !== zeroReadsBeforeStop || misses.some(i => rows[i].response.duration !== "PT0S")) fail(index);
                     const lowerBoundMs = rows[misses.at(-1)].observed.sentMs - rows[writeRow].observed.receivedMs;
-                    if (lowerBoundMs < 100000) fail(index);
+                    if (lowerBoundMs < minimumSpanMs) fail(index);
                     unfinished.push({ resource, operation: "create", linked: true, writeRow, misses, lowerBoundMs });
                 }
                 break;

@@ -3,7 +3,7 @@ import { entrySecond, fixtureFieldValue, fieldInstant as finiteInstant, utcInsta
 import {
     administers, assignedTask, conflictingCaller, emulatorRoles, holdsRole, managesWork, outsideTaskControls, rosterAssignment, timerStartAt,
 } from "./emulator-controls.mjs";
-import { completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
+import { compactSettingsKeys, completeManualControl, completeManualPost, entrySettings, isApproved, manualPostShape, ownerDeleteShape } from "./emulator-entry-controls.mjs";
 import { calendarAction, calendarFacts } from "./emulator-calendar.mjs";
 import { projectControlFacts } from "./emulator-project-controls.mjs";
 import { profileFacts } from "./emulator-member-profiles.mjs";
@@ -738,7 +738,7 @@ export function predictClockifyRequest(request, options) {
             (!control.needsKioskOff || (scope.kiosk === false && settings.kioskEnabled === false))) {
             const workspace = entrySettings(settings);
             for (const [profile, receipt] of model().fieldControls.get(shape) ?? []) {
-                if (Object.keys(profile).length === 30 && recordedSettings !== "0.11") continue;
+                if (Object.keys(profile).length === compactSettingsKeys && recordedSettings !== "0.11") continue;
                 if (isDeepStrictEqual(profile, workspace)) {
                     return { action, entity, ...recordedReply(role, receipt.source), http: receipt.http, status: "supported", code: null };
                 }
@@ -784,7 +784,7 @@ export function predictClockifyRequest(request, options) {
         if (shape) {
             const workspace = entrySettings(settings);
             for (const [profile, controls] of model().ownerDeletes) {
-                if (Object.keys(profile).length === 30 && recordedSettings !== "0.11") continue;
+                if (Object.keys(profile).length === compactSettingsKeys && recordedSettings !== "0.11") continue;
                 const receipt = controls.get(shape);
                 if (receipt && isDeepStrictEqual(profile, workspace)) {
                     return { action, entity, ...receipt, status: "supported", evidence: "observed", http: 204, code: null };

@@ -4,9 +4,11 @@ import { createRequire } from "node:module";
 import { isDeepStrictEqual } from "node:util";
 import { reportControl } from "./emulator-reports.mjs";
 import { entryReceipts, fieldReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
-import { entrySettings } from "./emulator-entry-controls.mjs";
+import { compactSettingsKeys, entrySettings } from "./emulator-entry-controls.mjs";
 import { parseReadAfterWrite } from "./emulator-timing.mjs";
 import { parseTotalExperiment } from "./emulator-totals.mjs";
+
+const currentSettingsKeys = 64;
 
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url));
 const digest = (file) => createHash("sha256").update(file).digest("hex");
@@ -110,7 +112,7 @@ export function loadEmulatorModel() {
                 first.path !== "/workspaces/{workspaceId}" || first.plan !== "TRIAL" ||
                 !isDeepStrictEqual(first.response?.workspaceSettings, snapshot) ||
                 !profile || snapshot.lockTimeEntries !== null || snapshot.automaticLock !== null ||
-                Object.keys(snapshot).length !== (baseline === "compact" ? 30 : 64)) {
+                Object.keys(snapshot).length !== (baseline === "compact" ? compactSettingsKeys : currentSettingsKeys)) {
                 throw new Error("Unverified emulator settings " + file);
             }
             profiles[baseline] = snapshot;
