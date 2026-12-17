@@ -89,20 +89,20 @@ Each line groups requests that differed in the same way. The example links to th
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 87,776/115,143 (76.23%) | 87,769/87,776 (99.99%) | 36,823/36,842 (99.95%) |
+| Training pool | 87,801/115,143 (76.25%) | 87,794/87,801 (99.99%) | 36,848/36,867 (99.95%) |
 | Interrupted training runs | 22,386/28,064 (79.77%) | 22,369/22,386 (99.92%) | 9,828/9,841 (99.87%) |
-| Held-out recordings | 44,109/61,829 (71.34%) | 44,089/44,109 (99.95%) | 16,328/16,953 (96.31%) |
+| Held-out recordings | 44,198/61,829 (71.48%) | 44,178/44,198 (99.95%) | 16,417/17,042 (96.33%) |
 | Timing experiments | 710/783 (90.68%) | 708/710 (99.72%) | 274/274 (100.00%) |
 | Other recordings | 810/2,040 (39.71%) | 810/810 (100.00%) | 251/254 (98.82%) |
-| **All rows** | 155,791/209,070 (74.52%) | 155,745/155,791 (99.97%) | 63,504/64,164 (98.97%) |
+| **All rows** | 155,905/209,070 (74.57%) | 155,859/155,905 (99.97%) | 63,618/64,278 (98.97%) |
 
-The response comparisons above include these report checks. Summary and weekly reports come from the one-minute controls. Detailed reports also include reports computed from local entries.
+The response comparisons above include these report checks. Weekly reports come from the one-minute controls. Summary and detailed reports also include reports computed from local entries.
 
 | Report response fields | Summary | Detailed | Weekly |
 |---|---:|---:|---:|
-| Training pool | 1,193/1,193 (100.00%) | 1,218/1,218 (100.00%) | 1,193/1,193 (100.00%) |
+| Training pool | 1,218/1,218 (100.00%) | 1,218/1,218 (100.00%) | 1,193/1,193 (100.00%) |
 | Interrupted training runs | 560/560 (100.00%) | 560/560 (100.00%) | 560/560 (100.00%) |
-| Held-out recordings | 432/432 (100.00%) | 579/579 (100.00%) | 432/432 (100.00%) |
+| Held-out recordings | 521/521 (100.00%) | 579/579 (100.00%) | 432/432 (100.00%) |
 
 | Validation profile | Files | Rows | HTTP coverage | Exact HTTP | Support or restriction |
 |---|---:|---:|---:|---:|---:|
@@ -200,7 +200,7 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `projects.updateUserHourlyRate` | 299 | 291/299 (97.32%) | 291/291 (100.00%) | 292/292 (100.00%) | 136/299 (45.48%) | 136/136 (100.00%) | — |
 | `reports.attendance` | 318 | 318/318 (100.00%) | 318/318 (100.00%) | 318/318 (100.00%) | 3/318 (0.94%) | 3/3 (100.00%) | — |
 | `reports.detailed` | 5,425 | 5,347/5,425 (98.56%) | 5,347/5,347 (100.00%) | 5,290/5,290 (100.00%) | 5,035/5,425 (92.81%) | 5,035/5,035 (100.00%) | 2,357/2,357 (100.00%) |
-| `reports.summary` | 5,272 | 5,191/5,272 (98.46%) | 5,191/5,191 (100.00%) | 5,137/5,137 (100.00%) | 4,863/5,272 (92.24%) | 4,863/4,863 (100.00%) | 2,185/2,185 (100.00%) |
+| `reports.summary` | 5,272 | 5,191/5,272 (98.46%) | 5,191/5,191 (100.00%) | 5,137/5,137 (100.00%) | 4,977/5,272 (94.40%) | 4,977/4,977 (100.00%) | 2,299/2,299 (100.00%) |
 | `reports.weekly` | 5,249 | 5,144/5,249 (98.00%) | 5,144/5,144 (100.00%) | 5,104/5,104 (100.00%) | 4,863/5,249 (92.65%) | 4,863/4,863 (100.00%) | 2,185/2,185 (100.00%) |
 | `scheduling.changeRecurringPeriod` | 229 | 223/229 (97.38%) | 223/223 (100.00%) | 222/222 (100.00%) | 0/229 (0.00%) | — | — |
 | `scheduling.copy` | 231 | 223/231 (96.54%) | 223/223 (100.00%) | 224/224 (100.00%) | 0/231 (0.00%) | — | — |
@@ -340,7 +340,7 @@ Workspace settings come from an earlier owner read. When the same caller previou
 - Project membership and template edits use the [verified fresh-project shape](./testkit.md#empty-groups-and-private-reports). A masked client ID never establishes a missing client. Only a preceding client-free create in the same recording can supply that fact. A [membership PATCH](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084419020.json) returned 500 where the emulator expected 200. That counts as an HTTP and transport miss. A 500 cannot identify the role decision.
 - For [calendar controls](./testkit.md#empty-groups-and-private-reports), compare the retained group, enabled flags, dates, archive status, assignments and balance count where present. The policy request recorder omitted the color sent by the live probe. Those creates and updates can still have permission results but cannot be sent through the transport from the recording alone.
 - For [custom fields](./testkit.md#custom-field-workflows), the comparison includes the saved type, entity, name, requirement, edit restriction and status. It checks existing IDs on updates and project removals. Nonempty lists must contain the same IDs and retained definitions. A different list length counts as a disagreement. Two empty lists contribute no field comparison.
-- Where the model includes [one-minute report controls](./testkit.md#one-minute-time-reports) or [computed detailed reports](../testkit/README.md#detailed-reports), the response metric also checks the complete retained totals, details, nested groups, daily values and visibility of monetary fields. It checks `Last-Page` when recorded. Only earlier workspace and roster reads can establish the single USD currency, active users and role assignments. A report without a users filter needs only an established, active caller. Each comparable report counts once, regardless of its number of fields.
+- Where the model includes [one-minute report controls](./testkit.md#one-minute-time-reports) or [computed detailed](../testkit/README.md#detailed-reports) and [summary reports](../testkit/README.md#summary-reports), the response metric also checks the complete retained totals, details, nested groups, daily values and visibility of monetary fields. It checks `Last-Page` when recorded. Only earlier workspace and roster reads can establish the single USD currency, active users and role assignments. A report without a users filter needs only an established, active caller. Each comparable report counts once, regardless of its number of fields.
 
 ## Evidence limits
 
@@ -356,7 +356,7 @@ The [completed entry controls](./testkit.md#completed-entries) use only register
 
 For the [Force timer comparison](./testkit.md#force-timer), the client recorded `observed.startOffsetMs` just before sending the POST. Adding it to the requested start reconstructs the local dispatch instant. The benchmark checks it against the run start, the request fields and the control label. Only the current UTC second and exactly 65 seconds earlier qualify. A missing or conflicting measurement leaves the comparison unanswered. The emulator receives the reconstructed clock, with no response timestamp or raw observation. This tests the two recorded starts and cannot establish Clockify's server clock or its tolerance for other offsets.
 
-Computed detailed reports follow the training captures of owner reports: [reports-measures](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json), [reports-measures-rounded](../spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json), the four rounding captures such as [nearest 15](../spec/evidence/cassettes/elevation/reports-rounding-nearest-15-20261213044720622.json), and [reports-verify](../spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json) for the wall-clock range. Those captures filter one user and one or two projects, use the `UTC` and `America/Los_Angeles` zones and page sizes 2, 5 and 50, and hold at most one tag per row. Other zones, sizes and filter lengths use the same rules without a recording of their own. No training capture omits the users filter on a detailed report. The [held-out owner reports](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173229407.json) without one matched the computed rows of up to four users. Recorded `clients` filters appear only in summary reports. The recorder keeps a fixed set of row fields and redacts the totals `_id` and the `clientId` of a client-free project, so the emulator omits them and cannot supply names. No recorded row has an empty or null description; a computed row repeats the entry's description. A computed row has no `timeZone` when its entry has none, as with entries the emulator creates. Requests beyond these facts, listed in the [testkit README](../testkit/README.md#detailed-reports), return `emulator_unknown`.
+Computed detailed reports follow the training captures of owner reports: [reports-measures](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json), [reports-measures-rounded](../spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json), the four rounding captures such as [nearest 15](../spec/evidence/cassettes/elevation/reports-rounding-nearest-15-20261213044720622.json), and [reports-verify](../spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json) for the wall-clock range. Those captures filter one user and one or two projects, use the `UTC` and `America/Los_Angeles` zones and page sizes 2, 5 and 50, and hold at most one tag per row. Other zones, sizes and filter lengths use the same rules without a recording of their own. No training capture omits the users filter on a detailed report. The [held-out owner reports](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173229407.json) without one matched the computed rows of up to four users. Recorded `clients` filters appear only in summary reports. The recorder keeps a fixed set of row fields and redacts the totals `_id` and the `clientId` of a client-free project, so the emulator omits them and cannot supply names. No recorded row has an empty or null description; a computed row repeats the entry's description. A computed row has no `timeZone` when its entry has none, as with entries the emulator creates. Computed summary reports use the same rows and the group shapes of reports-measures and reports-verify. Every recording with several groups at one level comes from a two-currency workspace, where name descending, ID ascending and amount descending give the same order, so a computed summary answers one group per level. Every capture chose its measure with `amountShown`, and `totalBillableTime` was zero for `COST` and `PROFIT` only in those requests. No capture sends the `amounts` request field, so it returns `emulator_unknown`. Requests beyond these facts, listed in the [testkit README](../testkit/README.md#detailed-reports), return `emulator_unknown`.
 
 These examples show why a matching HTTP response can still have a field disagreement. Row numbers start at zero.
 

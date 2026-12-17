@@ -171,10 +171,11 @@ function seeded(options = {}, entries = [paid, unpaid]) {
 }
 
 async function report(local, changes = {}, status = 200, kind = status === 501 ? "unknown" : "observed") {
-    const response = await local.fetch("/workspaces/" + local.workspaceId + "/reports/detailed", {
+    const verb = changes.summaryFilter ? "summary" : "detailed";
+    const response = await local.fetch("/workspaces/" + local.workspaceId + "/reports/" + verb, {
         method: "POST", body: JSON.stringify({
             dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
-            amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 }, ...changes,
+            amountShown: "HIDE_AMOUNT", ...(verb === "detailed" && { detailedFilter: { page: 1, pageSize: 50 } }), ...changes,
         }),
     });
     assert.equal(response.status, status);
@@ -247,6 +248,31 @@ test("measures, rounding and the requested time zone follow the recorded report 
     assert.deepEqual((await report(local, { ...day, timeZone: "Pacific/Pago_Pago" })).body.timeentries, [rows.unpaid]);
 });
 
+test("an owner's summary groups one project, or one project and user, with the detailed totals", { skip: !measured }, async () => {
+    const shared = { ...unpaid, projectId: project, id: "a".repeat(24) };
+    const local = seeded({}, [paid, shared]);
+    const owner = local.state.users.find((user) => user.id === rows.paid.userId);
+    const groups = (...names) => ({ summaryFilter: { groups: names } });
+    const billing = { currency: "USD", _id: project, name: "Billing" };
+    assert.deepEqual((await report(local, groups("PROJECT"))).body,
+        { totals: [hidden], groupOne: [{ ...billing, duration: 3150, amounts: [] }] });
+    const earned = { amounts: [{ type: "EARNED", value: 2698, amountByCurrency: [{ currency: "USD", amount: 2698 }] }], amount: 2698 };
+    const own = { users: { ids: [owner.id], contains: "CONTAINS" }, amountShown: "EARNED" };
+    const { totals: [total], groupOne } = (await report(local, { ...groups("PROJECT", "USER"), ...own })).body;
+    assert.deepEqual(groupOne, [{ ...billing, duration: 1349, ...earned, children: [{ duration: 1349, ...earned, _id: owner.id, name: owner.name }] }]);
+    assert.deepEqual([total.totalTime, total.totalBillableTime, total.totalAmount], [1349, 1349, 2698]);
+    assert.deepEqual((await report(local, { ...groups("PROJECT"), dateRangeEnd: "2026-11-30T23:59:59.999Z" })).body,
+        { totals: [], groupOne: [] });
+    assert.match((await report(local, groups("PROJECT", "USER"), 501)).body.message, /order of several/);
+    assert.match((await report(seeded(), groups("PROJECT"), 501)).body.message, /order of several/);
+    const loose = seeded({}, [{ ...paid, projectId: null, tagIds: null }]);
+    assert.match((await report(loose, groups("PROJECT"), 501)).body.message, /without a project/);
+    assert.match((await report(local, { ...groups("PROJECT"), amountShown: "EARNED", amounts: ["EARNED"] }, 501)).body.message, /amounts/);
+    for (const filter of [{ groups: ["USER"] }, { groups: ["PROJECT"], sortColumn: "GROUP" }]) {
+        assert.match((await report(local, { summaryFilter: filter }, 501)).body.message, /summaryFilter/);
+    }
+});
+
 test("a report reads entries through the time entry visibility delay", { skip: !measured }, async () => {
     const local = seeded({ visibilityDelayMs: { timeEntries: 2000 } }, []);
     const created = await local.fetch("/workspaces/" + local.workspaceId + "/time-entries", { method: "POST", body: JSON.stringify({
@@ -267,6 +293,8 @@ test("roles without rate access are refused amounts and see only their own rows"
     const { timeentries } = (await report(local, { users: own })).body;
     assert.deepEqual(timeentries.map((row) => row.userId), [local.userId]);
     assert.match((await report(local, {}, 501)).body.message, /other users/);
+    const summary = (await report(local, { users: own, summaryFilter: { groups: ["PROJECT"] } })).body;
+    assert.deepEqual(summary.groupOne.map((group) => [group._id, group.duration, group.amount]), [[internal, 1801, undefined]]);
 });
 
 test("report requests and entries outside the recordings stay unknown and name the missing fact", { skip: !measured }, async () => {
@@ -279,6 +307,7 @@ test("report requests and entries outside the recordings stay unknown and name t
         [{ dateRangeStart: "2026-12-06T00:00:00Z" }, [], /dateRange/],
         [{ amountShown: "EARNED", dateRangeEnd: "2026-11-30T23:59:59.999Z" }, [], /empty/],
         [{ projects: { ids: [project], contains: "DOES_NOT_CONTAIN" } }, [], /projects/],
+        [{ amountShown: "EARNED", amounts: ["EARNED"] }, [], /amounts/],
         [{}, [{ ...paid, id: "a".repeat(24), timeInterval: { ...paid.timeInterval, end: null } }], /running/],
         [{}, [{ ...paid, id: "a".repeat(24), timeInterval: { start: "2026-11-28T23:00:00Z", end: "2026-11-29T01:00:00Z" } }], /range/],
         [{}, [{ ...paid, id: "a".repeat(24), timeInterval: { ...unpaid.timeInterval } }], /same instant/],

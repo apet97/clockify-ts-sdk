@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Compute `POST /reports/summary` from local entries for `groups: ["PROJECT"]` and `["PROJECT", "USER"]`, with the request rules, totals and permissions of detailed reports. Several groups at one level, entries without a project and other groupings return `emulator_unknown`, because no single-currency recording shows their order or shape.
 - Send the headers of real add-on calls, recorded in the developer environment. Webhook deliveries add `action-url`, `traceparent` and `user-agent` and no longer send `clockify-webhook-signature`. Lifecycle calls send only `content-type`, `traceparent`, `user-agent` and `x-addon-lifecycle-token`, so an add-on that checks a lifecycle call's `clockify-signature` fails here as it does live.
 - Compute `POST /reports/detailed` from local entries, also for add-on tokens with `REPORTS_READ`. Filter by users, projects and clients, read the range as wall-clock time in the request `timeZone`, apply the recorded rounding rules, price all four measures with unrounded totals, and page with `Last-Page`. Each request outside the recorded rules returns `emulator_unknown` with a message that names the missing fact. The mock's owner report fixture uses the same pricing and totals. The emulator agreement now compares these reports, including reports without a users filter.
 - Set `serviceOrigin` on `emulateAddon` to sign service URLs on a bare loopback HTTP origin without opening a port. One local server can then serve the add-on, its pages and the emulator.

@@ -298,12 +298,12 @@
       "matched": 33315
     },
     "transport": {
-      "compared": 155791,
-      "matched": 155745
+      "compared": 155905,
+      "matched": 155859
     },
     "fields": {
-      "compared": 64164,
-      "matched": 63504
+      "compared": 64278,
+      "matched": 63618
     }
   },
   "cohorts": {
@@ -347,12 +347,12 @@
         "matched": 20587
       },
       "transport": {
-        "compared": 87776,
-        "matched": 87769
+        "compared": 87801,
+        "matched": 87794
       },
       "fields": {
-        "compared": 36842,
-        "matched": 36823
+        "compared": 36867,
+        "matched": 36848
       }
     },
     "interrupted": {
@@ -395,12 +395,12 @@
         "matched": 6672
       },
       "transport": {
-        "compared": 44109,
-        "matched": 44089
+        "compared": 44198,
+        "matched": 44178
       },
       "fields": {
-        "compared": 16953,
-        "matched": 16328
+        "compared": 17042,
+        "matched": 16417
       }
     },
     "timing": {
@@ -469,12 +469,12 @@
         "matched": 1165
       },
       "transport": {
-        "compared": 7694,
-        "matched": 7687
+        "compared": 7702,
+        "matched": 7695
       },
       "fields": {
-        "compared": 2701,
-        "matched": 2680
+        "compared": 2709,
+        "matched": 2688
       },
       "files": 32,
       "incomplete": 9,
@@ -496,12 +496,12 @@
         "matched": 1189
       },
       "transport": {
-        "compared": 7016,
-        "matched": 7014
+        "compared": 7024,
+        "matched": 7022
       },
       "fields": {
-        "compared": 2625,
-        "matched": 2593
+        "compared": 2633,
+        "matched": 2601
       },
       "files": 30,
       "incomplete": 7,
@@ -523,12 +523,12 @@
         "matched": 1301
       },
       "transport": {
-        "compared": 7460,
-        "matched": 7454
+        "compared": 7476,
+        "matched": 7470
       },
       "fields": {
-        "compared": 2625,
-        "matched": 2505
+        "compared": 2641,
+        "matched": 2521
       },
       "files": 32,
       "incomplete": 8,
@@ -550,12 +550,12 @@
         "matched": 1457
       },
       "transport": {
-        "compared": 8209,
-        "matched": 8205
+        "compared": 8236,
+        "matched": 8232
       },
       "fields": {
-        "compared": 2960,
-        "matched": 2697
+        "compared": 2987,
+        "matched": 2724
       },
       "files": 37,
       "incomplete": 13,
@@ -577,12 +577,12 @@
         "matched": 1068
       },
       "transport": {
-        "compared": 6706,
-        "matched": 6706
+        "compared": 6728,
+        "matched": 6728
       },
       "fields": {
-        "compared": 2377,
-        "matched": 2191
+        "compared": 2399,
+        "matched": 2213
       },
       "files": 25,
       "incomplete": 2,
@@ -1182,12 +1182,12 @@
         "matched": 2692
       },
       "transport": {
-        "compared": 4863,
-        "matched": 4863
+        "compared": 4977,
+        "matched": 4977
       },
       "fields": {
-        "compared": 2185,
-        "matched": 2185
+        "compared": 2299,
+        "matched": 2299
       }
     },
     "approvals.list": {
@@ -4712,12 +4712,12 @@
         "matched": 1
       },
       "transport": {
-        "compared": 94127,
-        "matched": 94087
+        "compared": 94136,
+        "matched": 94096
       },
       "fields": {
-        "compared": 39501,
-        "matched": 38888
+        "compared": 39510,
+        "matched": 38897
       }
     },
     "entity": {
@@ -4736,12 +4736,12 @@
         "matched": 32949
       },
       "transport": {
-        "compared": 61664,
-        "matched": 61658
+        "compared": 61769,
+        "matched": 61763
       },
       "fields": {
-        "compared": 24663,
-        "matched": 24616
+        "compared": 24768,
+        "matched": 24721
       }
     }
   },
@@ -4762,12 +4762,12 @@
         "matched": 773
       },
       "transport": {
-        "compared": 100397,
-        "matched": 100354
+        "compared": 100475,
+        "matched": 100432
       },
       "fields": {
-        "compared": 46771,
-        "matched": 46134
+        "compared": 46849,
+        "matched": 46212
       }
     },
     "member": {
@@ -4786,12 +4786,12 @@
         "matched": 11165
       },
       "transport": {
-        "compared": 18999,
-        "matched": 18996
+        "compared": 19011,
+        "matched": 19008
       },
       "fields": {
-        "compared": 5799,
-        "matched": 5791
+        "compared": 5811,
+        "matched": 5803
       }
     },
     "project_manager": {
@@ -4810,12 +4810,12 @@
         "matched": 10413
       },
       "transport": {
-        "compared": 16269,
-        "matched": 16269
+        "compared": 16281,
+        "matched": 16281
       },
       "fields": {
-        "compared": 4959,
-        "matched": 4956
+        "compared": 4971,
+        "matched": 4968
       }
     },
     "team_manager": {
@@ -4834,12 +4834,12 @@
         "matched": 10693
       },
       "transport": {
-        "compared": 18505,
-        "matched": 18505
+        "compared": 18517,
+        "matched": 18517
       },
       "fields": {
-        "compared": 5679,
-        "matched": 5668
+        "compared": 5691,
+        "matched": 5680
       }
     },
     "admin": {
@@ -5008,7 +5008,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
       },
       "transport-abstained": {
-        "count": 43038,
+        "count": 42924,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/4"
       },
       "expense-form-redacted": {
@@ -5046,7 +5046,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/3"
       },
       "transport-abstained": {
-        "count": 43038,
+        "count": 42924,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/4"
       },
       "expense-form-redacted": {
@@ -6505,8 +6505,8 @@
   "reportFields": {
     "training": {
       "reports.summary": {
-        "compared": 1193,
-        "matched": 1193
+        "compared": 1218,
+        "matched": 1218
       },
       "reports.detailed": {
         "compared": 1218,
@@ -6533,8 +6533,8 @@
     },
     "heldOut": {
       "reports.summary": {
-        "compared": 432,
-        "matched": 432
+        "compared": 521,
+        "matched": 521
       },
       "reports.detailed": {
         "compared": 579,
@@ -6874,7 +6874,7 @@
     ["spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-single-20261214005050537.json","training",506,506,438,438,422,422,24,24,422,422,143,143],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-txt-20261214003755291.json","training",502,502,437,437,421,421,24,24,421,421,142,142],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-reference-managed-20261214020604807.json","training",214,214,213,213,213,213,24,24,157,157,41,41],
-    ["spec/evidence/cassettes/elevation/capabilities-sweep-reference-reports-20261214002911512.json","training",130,130,120,120,120,120,54,54,83,83,11,11],
+    ["spec/evidence/cassettes/elevation/capabilities-sweep-reference-reports-20261214002911512.json","training",130,130,120,120,120,120,54,54,91,91,19,19],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-reference-start-20261214001644316.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-reference-unmanaged-20261214021942758.json","training",103,103,102,102,102,102,8,8,72,72,20,19],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-reference-variants-20261214002806843.json","training",312,312,311,311,311,311,174,174,251,251,59,59],
@@ -7286,7 +7286,7 @@
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-finance-20261214095837874.json","heldOut",281,281,220,220,220,220,71,71,138,138,62,62],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-hooks-20261214100409116.json","heldOut",135,135,127,127,127,127,21,21,112,112,6,6],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-managed-20261214101755779.json","heldOut",263,263,247,247,247,247,32,32,174,174,42,42],
-    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-reports-20261214101905129.json","heldOut",133,133,123,123,123,123,54,54,83,83,11,11],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-a-reports-20261214101905129.json","heldOut",133,133,123,123,123,123,54,54,91,91,19,19],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-20261214111559352.json","heldOut",814,814,782,782,782,782,295,295,669,669,246,245],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-administration-20261214112619501.json","heldOut",474,474,454,454,454,454,89,89,343,343,115,115],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-approved-20261214114150500.json","heldOut",43,43,35,35,36,36,2,2,15,15,1,1],
@@ -7312,7 +7312,7 @@
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-finance-20261214112452836.json","heldOut",279,279,216,216,216,216,68,68,136,136,62,62],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-hooks-20261214113318831.json","heldOut",135,135,127,127,127,127,21,21,112,112,6,6],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-managed-20261214114009354.json","heldOut",264,264,247,247,247,247,26,26,175,175,44,44],
-    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-reports-20261214114205810.json","heldOut",133,133,123,123,123,123,54,54,83,83,11,10],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-b-reports-20261214114205810.json","heldOut",133,133,123,123,123,123,54,54,91,91,19,18],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-20261214124419811.json","heldOut",417,417,386,385,397,397,120,120,339,338,124,124],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-20261214124834877.json","heldOut",801,801,738,738,755,755,302,302,639,639,215,215],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-administration-20261214130050577.json","heldOut",171,171,159,158,159,159,29,29,107,106,21,21],
@@ -7338,8 +7338,8 @@
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-finance-20261214125920150.json","heldOut",278,278,213,213,216,216,68,68,133,133,59,59],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-hooks-20261214130856198.json","heldOut",135,135,126,126,127,127,21,21,111,111,5,4],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-managed-20261214131834847.json","heldOut",259,259,240,240,242,242,26,26,169,169,42,41],
-    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-reports-20261214132048580.json","heldOut",127,127,117,117,75,75,54,54,77,77,10,9],
-    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-reports-20261214132343910.json","heldOut",133,133,123,123,123,123,54,54,83,83,11,11],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-reports-20261214132048580.json","heldOut",127,127,117,117,75,75,54,54,85,85,18,17],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-reports-20261214132343910.json","heldOut",133,133,123,123,123,123,54,54,91,91,19,19],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-c-team-projects-20261214143509436.json","heldOut",65,65,52,52,56,56,9,9,45,45,15,15],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-20261214143718439.json","heldOut",411,411,392,392,397,397,120,120,343,343,130,130],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-20261214144137548.json","heldOut",814,814,784,784,789,789,300,300,675,675,245,245],
@@ -7369,10 +7369,10 @@
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-hooks-20261214151506369.json","heldOut",135,135,126,126,127,127,21,21,111,111,5,5],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-managed-20261214152246697.json","heldOut",34,34,25,25,26,26,0,0,12,12,4,3],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-managed-20261214163958970.json","heldOut",269,269,250,250,252,252,26,26,170,170,42,42],
-    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214152506735.json","heldOut",127,127,117,117,75,75,54,54,77,77,10,9],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214152506735.json","heldOut",127,127,117,117,75,75,54,54,85,85,18,17],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214152822228.json","heldOut",59,59,49,49,49,49,0,0,43,43,30,5],
-    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214153146046.json","heldOut",191,191,181,181,139,139,54,54,141,141,73,16],
-    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214165827872.json","heldOut",209,209,199,199,199,199,54,54,162,162,58,30],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214153146046.json","heldOut",191,191,181,181,139,139,54,54,149,149,81,24],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214165827872.json","heldOut",209,209,199,199,199,199,54,54,173,173,69,41],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-team-tasks-20261214170120063.json","heldOut",49,49,39,39,41,41,10,10,32,32,11,11],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-20261214170320320.json","heldOut",814,814,782,782,782,782,298,298,672,672,246,246],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-administration-20261214171627543.json","heldOut",474,474,454,454,454,454,89,89,343,343,115,115],
@@ -7393,8 +7393,8 @@
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-finance-20261214171457635.json","heldOut",278,278,216,216,216,216,68,68,136,136,62,62],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-hooks-20261214172128651.json","heldOut",135,135,127,127,127,127,21,21,112,112,6,6],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-managed-20261214173047546.json","heldOut",270,270,253,253,253,253,26,26,172,172,44,44],
-    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173229407.json","heldOut",207,207,197,197,155,155,54,54,160,160,58,30],
-    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173549837.json","heldOut",209,209,199,199,199,199,54,54,162,162,58,30],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173229407.json","heldOut",207,207,197,197,155,155,54,54,171,171,69,41],
+    ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173549837.json","heldOut",209,209,199,199,199,199,54,54,173,173,69,41],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-hourly-project-view-20261214050350865.json","heldOut",4,4,3,3,3,3,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-hourly-team-view-20261214050201869.json","heldOut",4,4,3,3,3,3,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-validation-sweep-locks-heldout-20261216072151550.json","heldOut",324,324,87,87,90,90,24,24,47,47,29,29],
@@ -7421,10 +7421,10 @@
     ["spec/evidence/cassettes/elevation/reports-before-20261213035127036.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json","training",60,60,42,42,54,54,18,18,3,3,2,2],
     ["spec/evidence/cassettes/elevation/reports-measures-comparison-20261213071255723.json","training",16,16,11,11,11,11,0,0,8,8,3,3],
-    ["spec/evidence/cassettes/elevation/reports-measures-comparison-20261213080752382.json","training",43,43,38,38,38,38,0,0,25,25,8,8],
-    ["spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json","training",43,43,38,38,38,38,0,0,15,15,7,7],
-    ["spec/evidence/cassettes/elevation/reports-measures-subjects-20261213062624362.json","training",92,92,82,82,82,82,27,27,55,55,11,11],
-    ["spec/evidence/cassettes/elevation/reports-measures-subjects-verify-20261213090156438.json","heldOut",92,92,82,82,82,82,27,27,55,55,11,11],
+    ["spec/evidence/cassettes/elevation/reports-measures-comparison-20261213080752382.json","training",43,43,38,38,38,38,0,0,30,30,13,13],
+    ["spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json","training",43,43,38,38,38,38,0,0,19,19,11,11],
+    ["spec/evidence/cassettes/elevation/reports-measures-subjects-20261213062624362.json","training",92,92,82,82,82,82,27,27,63,63,19,19],
+    ["spec/evidence/cassettes/elevation/reports-measures-subjects-verify-20261213090156438.json","heldOut",92,92,82,82,82,82,27,27,63,63,19,19],
     ["spec/evidence/cassettes/elevation/reports-rates-20261213035604129.json","training",35,35,19,19,19,19,0,0,8,8,4,4],
     ["spec/evidence/cassettes/elevation/reports-rounding-down-15-20261213044849077.json","training",30,30,13,13,13,13,0,0,2,2,1,1],
     ["spec/evidence/cassettes/elevation/reports-rounding-nearest-10-20261213045513391.json","training",30,30,13,13,13,13,0,0,2,2,1,1],
