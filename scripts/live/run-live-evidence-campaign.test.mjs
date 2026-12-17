@@ -14,6 +14,13 @@ import {
     validateTrackedBaseline,
     writeByteSnapshot,
 } from "./run-live-evidence-campaign.mjs";
+import { terminateProcessTree } from "./orchestrator.mjs";
+
+async function whenReady(marker, run) {
+    let settled = false;
+    run.then(() => (settled = true), () => (settled = true));
+    while (!settled && !fs.existsSync(marker)) await new Promise((resolve) => setImmediate(resolve));
+}
 
 test("byte snapshots contain only the supplied immutable bytes", () => {
     const destination = fs.mkdtempSync(path.join(os.tmpdir(), "live-campaign-snapshot-"));
@@ -79,58 +86,91 @@ test("SDK build rejects campaign inputs that change during the build", () => {
     }
 });
 
-test("worker timeout requests graceful cleanup before exit", async () => {
+test("worker timeout requests graceful cleanup before exit", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
     const destination = fs.mkdtempSync(path.join(os.tmpdir(), "live-campaign-worker-"));
+    const ready = path.join(destination, "ready");
     const cleanupMarker = path.join(destination, "cleanup-ran");
-    try {
-        const result = await runChildWithGracefulTermination(
-            process.execPath,
-            [
-                "-e",
-                `const fs = require("node:fs");
+    const run = runChildWithGracefulTermination(
+        process.execPath,
+        [
+            "-e",
+            `const fs = require("node:fs");
 process.on("SIGTERM", () => {
-  fs.writeFileSync(process.argv[1], "cleanup");
+  fs.writeFileSync(process.argv[2], "cleanup");
   setTimeout(() => process.exit(17), 20);
 });
+fs.writeFileSync(process.argv[1], "ready");
 setInterval(() => {}, 1_000);`,
-                cleanupMarker,
-            ],
-            {
-                timeoutMs: 200,
-                cleanupGraceMs: 1_000,
-                maxBufferBytes: 1_024,
-                forwardSignals: false,
-            },
-        );
+            ready,
+            cleanupMarker,
+        ],
+        {
+            timeoutMs: 200,
+            cleanupGraceMs: 1_000,
+            maxBufferBytes: 1_024,
+            forwardSignals: false,
+        },
+    );
+    try {
+        await whenReady(ready, run);
+        t.mock.timers.tick(200);
+        const result = await run;
 
         assert.equal(result.timedOut, true);
         assert.equal(result.forced, false);
         assert.equal(result.status, 17);
         assert.equal(fs.readFileSync(cleanupMarker, "utf8"), "cleanup");
     } finally {
+        t.mock.timers.tick(1_200);
+        await run;
         fs.rmSync(destination, { recursive: true, force: true });
     }
 });
 
-test("worker receives a bounded hard kill only after ignoring the cleanup grace window", async () => {
-    const result = await runChildWithGracefulTermination(
+test("worker receives a bounded hard kill only after ignoring the cleanup grace window", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const destination = fs.mkdtempSync(path.join(os.tmpdir(), "live-campaign-worker-"));
+    const ready = path.join(destination, "ready");
+    const signals = [];
+    const run = runChildWithGracefulTermination(
         process.execPath,
         [
             "-e",
             `process.on("SIGTERM", () => {});
+require("node:fs").writeFileSync(process.argv[1], "ready");
 setInterval(() => {}, 1_000);`,
+            ready,
         ],
         {
             timeoutMs: 200,
             cleanupGraceMs: 100,
             maxBufferBytes: 1_024,
             forwardSignals: false,
+            terminate: (child, signal) => {
+                signals.push(signal);
+                return terminateProcessTree(child, signal);
+            },
         },
     );
+    try {
+        await whenReady(ready, run);
+        t.mock.timers.tick(200);
+        assert.deepEqual(signals, ["SIGTERM"]);
+        t.mock.timers.tick(99);
+        assert.deepEqual(signals, ["SIGTERM"]);
+        t.mock.timers.tick(1);
+        assert.deepEqual(signals, ["SIGTERM", "SIGKILL"]);
+        const result = await run;
 
-    assert.equal(result.timedOut, true);
-    assert.equal(result.forced, true);
-    assert.equal(result.signal, "SIGKILL");
+        assert.equal(result.timedOut, true);
+        assert.equal(result.forced, true);
+        assert.equal(result.signal, "SIGKILL");
+    } finally {
+        t.mock.timers.tick(300);
+        await run;
+        fs.rmSync(destination, { recursive: true, force: true });
+    }
 });
 
 test("worker termination sends graceful and hard signals through the shared terminator", async () => {
