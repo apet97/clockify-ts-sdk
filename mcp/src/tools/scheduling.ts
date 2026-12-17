@@ -4,7 +4,7 @@ import { resolveEntityRef, resolveUserRef } from "@apet97/clockify115-sdk/resolv
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
     dispatchedWrite,
@@ -21,6 +21,7 @@ import { collectPagedList } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { userRefHelpers } from "./user-refs.js";
 
+const PUBLICATION_SCAN_PAGES = 5;
 const PUBLISH_NOTICE = "Publishing this window includes all other drafts for the same user.";
 
 function assignmentPublishScope(request: { start: string; end: string; userFilter: { ids: string[] } }) {
@@ -73,9 +74,9 @@ async function readPublication(
                 start: request.start,
                 end: request.end,
                 page,
-                "page-size": 200,
+                "page-size": MAX_PAGE_SIZE,
             }),
-            { maxPages: 5 },
+            { maxPages: PUBLICATION_SCAN_PAGES },
         );
         const observed = new Map(rows.map((row) => [row.id, "published" in row ? row.published : undefined]));
         if (ids.every((id) => observed.get(id) === true)) return true;
@@ -124,7 +125,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         "Range end, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required — the endpoint 400s without it.",
                     ),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 name: z.string().optional(),
             },
             idempotent: true,
@@ -135,7 +136,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 start: args.start,
                 end: args.end,
                 page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             };
             if (args.name) req.name = args.name;
             const items = await ctx.client.scheduling.list(req);
@@ -171,7 +172,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         "Range end, ISO-8601 datetime (yyyy-MM-ddThh:mm:ssZ). Required for both the single-project GET and the all-projects search.",
                     ),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
             },
             idempotent: true,
         },
@@ -193,7 +194,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 start: args.start,
                 end: args.end,
                 page: args.page ?? 1,
-                pageSize: args.pageSize ?? 50,
+                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
             };
             const items = await ctx.client.scheduling.listPerProject(req);
             return successResult("clockify_scheduling_assignments_list_per_project", items, {
@@ -609,7 +610,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 end: z.string().min(1),
                 search: z.string().optional(),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 extra: schedulingCapacityExtraSchema
                     .optional()
                     .describe(
@@ -619,7 +620,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const { extra, page = 1, pageSize = 50, ...fields } = args;
+            const { extra, page = 1, pageSize = DEFAULT_PAGE_SIZE, ...fields } = args;
             const request = defined({
                 ...extra,
                 ...fields,
@@ -635,7 +636,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     workspaceId: ctx.workspaceId,
                     count: items.length,
                     page: page ?? 1,
-                    pageSize: pageSize ?? 50,
+                    pageSize: pageSize ?? DEFAULT_PAGE_SIZE,
                 },
                 { entity: "scheduling" },
             );

@@ -3,7 +3,7 @@ import { resolveUserFilter, resolveUserRefs } from "@apet97/clockify115-sdk/reso
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zStringList } from "../../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult } from "../../result.js";
 import { clarifyResult } from "../resolve-clarify.js";
@@ -43,7 +43,7 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
             inputSchema: {
                 userId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
             },
             idempotent: true,
         },
@@ -65,7 +65,7 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
                 workspaceId: ctx.workspaceId,
                 userId,
                 page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             });
             return successResult("clockify_time_off_balance_for_user", balance, {
                 workspaceId: ctx.workspaceId,

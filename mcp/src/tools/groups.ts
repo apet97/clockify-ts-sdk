@@ -4,7 +4,7 @@ import { resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
     dispatchedWrite,
@@ -29,7 +29,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             description: "List user groups in the workspace, optionally scoped to one project.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 projectId: z.string().optional(),
             },
             idempotent: true,
@@ -38,7 +38,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             const req: ClockifyApi.ListUserGroupsRequest & { "project-id"?: string } = {
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             };
             if (args.projectId) req["project-id"] = args.projectId;
             const items = await ctx.client.userGroups.list(req);

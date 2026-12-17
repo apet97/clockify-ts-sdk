@@ -59,6 +59,8 @@ interface ConfirmationRotationRow extends Record<string, unknown> {
 }
 
 const MAX_CONFIRMATION_BATCH_ROWS = 2;
+export const DEFAULT_ROTATION_BATCH_SIZE = 100;
+export const MAX_ROTATION_BATCH_SIZE = 1_000;
 const KEY_COVERAGE_SQL = `WITH configured AS MATERIALIZED (
         SELECT key_id FROM unnest($1::text[]) AS configured_key(key_id)
     ),
@@ -218,7 +220,7 @@ export class PostgresEncryptionService {
         }
     }
 
-    async rotateBatch(batchSize = 100): Promise<number> {
+    async rotateBatch(batchSize = DEFAULT_ROTATION_BATCH_SIZE): Promise<number> {
         requireBatchSize(batchSize);
         return await withTransaction(this.pool, async (connection) => {
             let changed = await rotateCredentials(
@@ -237,7 +239,7 @@ export class PostgresEncryptionService {
         });
     }
 
-    async rotateAll(batchSize = 100): Promise<EncryptionStatus> {
+    async rotateAll(batchSize = DEFAULT_ROTATION_BATCH_SIZE): Promise<EncryptionStatus> {
         requireBatchSize(batchSize);
         const coordinator = await this.pool.connect();
         let locked = false;
@@ -497,7 +499,7 @@ function requireDate(value: Date): Date {
 }
 
 function requireBatchSize(value: number): void {
-    if (!Number.isSafeInteger(value) || value < 1 || value > 1_000) {
-        throw new Error("rotation batch size must be between 1 and 1000");
+    if (!Number.isSafeInteger(value) || value < 1 || value > MAX_ROTATION_BATCH_SIZE) {
+        throw new Error(`rotation batch size must be between 1 and ${MAX_ROTATION_BATCH_SIZE}`);
     }
 }

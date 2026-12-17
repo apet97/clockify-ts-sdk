@@ -24,6 +24,9 @@ const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
 const MAX_ACTIVE_PREVIEWS = 256;
 const MAX_ACTIVE_PREVIEW_BYTES = 4 * 1024 * 1024;
 const REQUEST_CLEANUP_BATCH = 256;
+const DEFAULT_CLEANUP_BATCH = 1_000;
+const MAX_CLEANUP_BATCH = 10_000;
+const CONFIRM_TOKEN_BYTES = 32;
 
 interface ConfirmationBinding {
     principalId: string;
@@ -86,7 +89,7 @@ export class PostgresConfirmationStore implements ConfirmationStore {
         }
 
         await pruneExpiredConfirmations(this.pool, REQUEST_CLEANUP_BATCH);
-        const confirmToken = randomBytes(32).toString("base64url");
+        const confirmToken = randomBytes(CONFIRM_TOKEN_BYTES).toString("base64url");
         const tokenHash = sha256(confirmToken);
         const previewHash = sha256(previewJson);
         const businessArgsHash = hashCanonical(scope.businessArgs);
@@ -277,10 +280,10 @@ export class PostgresConfirmationStore implements ConfirmationStore {
 
 export async function pruneExpiredConfirmations(
     database: SqlQueryable,
-    batchSize = 1_000,
+    batchSize = DEFAULT_CLEANUP_BATCH,
 ): Promise<number> {
-    if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 10_000) {
-        throw new Error("confirmation cleanup batch size must be between 1 and 10000");
+    if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > MAX_CLEANUP_BATCH) {
+        throw new Error(`confirmation cleanup batch size must be between 1 and ${MAX_CLEANUP_BATCH}`);
     }
     const result = await database.query(
         `WITH expired AS (

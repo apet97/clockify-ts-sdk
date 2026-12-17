@@ -14,7 +14,7 @@ import { normalizeSummaryReport } from "../apps/report-app/normalize-summary.js"
 import { normalizeWeeklyReport } from "../apps/report-app/normalize-weekly.js";
 import { canonicalReportsAppPaging } from "../apps/report-app/paging.js";
 import { withReportsAppModel } from "../apps/report-app/registration.js";
-import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
 import { defineTool, InvalidToolArguments, successResult, type SuccessOptions } from "../result.js";
@@ -410,7 +410,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 [
                     {
                         tool: "clockify_reports_detailed",
-                        args: { ...window, detailedFilter: { page: 1, pageSize: 50 } },
+                        args: { ...window, detailedFilter: { page: 1, pageSize: DEFAULT_PAGE_SIZE } },
                         reason: "Drill into the time entries behind these totals.",
                     },
                 ],

@@ -19,6 +19,7 @@ import {
     type ReportsMessageIntent,
 } from "./renderer.js";
 
+const WIDGET_PAGE_SIZE = 50;
 const app = new App(
     { name: "ClockifyReportsLedger", version: "1.0.0" },
     { availableDisplayModes: ["inline", "fullscreen"] },
@@ -108,14 +109,14 @@ async function changePage(delta: -1 | 1): Promise<void> {
     const args = structuredClone(widgetState.toolInput);
     switch (widgetState.model.kind) {
         case "detailed":
-            args.detailedFilter = { ...asRecord(args.detailedFilter), page, pageSize: 50 };
+            args.detailedFilter = { ...asRecord(args.detailedFilter), page, pageSize: WIDGET_PAGE_SIZE };
             break;
         case "attendance":
-            args.attendanceFilter = { ...asRecord(args.attendanceFilter), page, pageSize: 50 };
+            args.attendanceFilter = { ...asRecord(args.attendanceFilter), page, pageSize: WIDGET_PAGE_SIZE };
             break;
         case "expense":
             args.page = page;
-            args.pageSize = 50;
+            args.pageSize = WIDGET_PAGE_SIZE;
             break;
         default:
             return;

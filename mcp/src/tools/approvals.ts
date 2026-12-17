@@ -2,7 +2,7 @@ import { defined, typedApprovalRequest, type ClockifyApi } from "@apet97/clockif
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import { dayIn } from "../calendar.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
@@ -54,7 +54,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 status: z.enum(APPROVAL_LIST_STATES).optional(),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
             },
             idempotent: true,
         },
@@ -62,11 +62,11 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
             const req: ClockifyApi.ListApprovalsRequest = {
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             };
             if (args.status) req.status = args.status;
             const { items, meta } = await pageWithMeta(ctx.client.approvals.list(req), {
-                workspaceId: ctx.workspaceId, page: args.page ?? 1, pageSize: args.pageSize ?? 50,
+                workspaceId: ctx.workspaceId, page: args.page ?? 1, pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
             });
             return successResult("clockify_approvals_list", items, { ...meta });
         },

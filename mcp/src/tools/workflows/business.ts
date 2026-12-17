@@ -42,6 +42,8 @@ function optionalBoolean(value: unknown, name: string): boolean | undefined {
     return value;
 }
 
+const INVOICE_DUE_DAYS = 14;
+const INVOICE_NUMBER_CLIENT_CHARS = 6;
 const dayBound = (value: string, time: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}${time}` : value);
 
 function webhookEvent(value: string): ClockifyApi.WebhookEventType {
@@ -58,7 +60,7 @@ export async function invoiceClientWork(ctx: Context, args: AnyRecord) {
     const today = new Date();
     const todayDate = today.toISOString().slice(0, 10);
     const due = new Date(
-        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 14),
+        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + INVOICE_DUE_DAYS),
     );
     const dueDate = due.toISOString().slice(0, 10);
     return {
@@ -66,7 +68,7 @@ export async function invoiceClientWork(ctx: Context, args: AnyRecord) {
         clientId,
         number:
             str(args.number) ||
-            `MCP-${today.toISOString().slice(0, 10).replaceAll("-", "")}-${clientId.slice(-6)}`,
+            `MCP-${today.toISOString().slice(0, 10).replaceAll("-", "")}-${clientId.slice(-INVOICE_NUMBER_CLIENT_CHARS)}`,
         currency: str(args.currency),
         issuedDate: normalizeDate(str(args.issued_date) || todayDate),
         dueDate: normalizeDate(str(args.due_date) || dueDate),

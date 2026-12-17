@@ -366,6 +366,9 @@ function packageNext(projectId: string, taskId: string, tagIds: string[]): NextA
 }
 
 const LATEST_STARTED_ENTRY_OFFSET_MS = (14 * 60 * 60 + 1) * 1000;
+const MAX_FIX_ENTRIES = 10_000;
+const DEFAULT_ISSUE_ROWS = 15;
+const LISTED_CANDIDATES = 5;
 
 export async function findEntryForFix(
     ctx: Context,
@@ -391,7 +394,6 @@ export async function findEntryForFix(
         if (contains && !description.includes(contains)) return false;
         return true;
     };
-    const MAX_FIX_ENTRIES = 10_000;
     const window = {
         start: str(args.start_after) || "1970-01-01T00:00:00.000Z",
         end: str(args.start_before) || new Date(Date.now() + LATEST_STARTED_ENTRY_OFFSET_MS).toISOString(),
@@ -505,7 +507,7 @@ export function summarizeEntries(
         };
         for (const code of ISSUE_CODES) if (lacks[code] && !skipsIssue(idOf(entry), code)) issues.push({ code, entry_id: idOf(entry) });
     }
-    const maxRows = typeof args.max_rows === "number" && args.max_rows >= 0 ? args.max_rows : 15;
+    const maxRows = typeof args.max_rows === "number" && args.max_rows >= 0 ? args.max_rows : DEFAULT_ISSUE_ROWS;
     const returnedIssues = issues.slice(0, maxRows);
     const suggestedActions = returnedIssues.map((issue) => {
         const running = issue.code === "running_entry";
@@ -729,7 +731,7 @@ export async function resolveTaskAcrossProjects(ctx: Context, taskName: string):
                 retryable: false,
             });
         }
-        const projects = error.candidates.slice(0, 5).map((item) => JSON.stringify(item.projectName)).join(", ");
+        const projects = error.candidates.slice(0, LISTED_CANDIDATES).map((item) => JSON.stringify(item.projectName)).join(", ");
         throw new GuidedError("invalid_request", `multiple open tasks named ${name} on these projects: ${projects}`, {
             hint: "Pass project or project_id to say which one, or use task_id.", retryable: false,
         });

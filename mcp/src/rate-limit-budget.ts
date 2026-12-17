@@ -10,6 +10,7 @@ import { RateLimitError } from "@apet97/clockify115-sdk/errors";
  * ends with rate_limited_retry_after and the wait.
  */
 export const RATE_LIMIT_WAIT_BUDGET_MS = 10_000;
+const FIRST_RATE_LIMIT_WAIT_MS = 1_200;
 
 const RETRIED_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -75,7 +76,7 @@ export function rateLimitBudgetFetch(dispatch: typeof fetch): typeof fetch {
             type: response.type,
             url: response.url,
         };
-        const wait = new RateLimitError({ statusCode: 429, rawResponse }).retryAfterMs ?? 1200 * 2 ** attempt;
+        const wait = new RateLimitError({ statusCode: 429, rawResponse }).retryAfterMs ?? FIRST_RATE_LIMIT_WAIT_MS * 2 ** attempt;
         if (budget.waitedMs + wait <= RATE_LIMIT_WAIT_BUDGET_MS) {
             budget.waitedMs += wait;
             return response;

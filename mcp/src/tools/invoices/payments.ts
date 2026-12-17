@@ -3,7 +3,7 @@ import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike } from "../../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 import { collectPagedList, pageMeta } from "../paging.js";
@@ -43,12 +43,12 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
             inputSchema: {
                 invoiceId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
             },
         },
         async (args) => {
             const page = args.page ?? 1;
-            const pageSize = args.pageSize ?? 50;
+            const pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
             const { data, lastPageHeader } = await readPage(ctx.client.invoicePayments.list({
                 workspaceId: ctx.workspaceId, invoiceId: args.invoiceId, page, "page-size": pageSize,
             }));

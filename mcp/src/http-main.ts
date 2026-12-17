@@ -3,6 +3,16 @@ import { createServer, type Server } from "node:http";
 import { parseArgs } from "node:util";
 
 import { isParseArgsError, resolvesToModule } from "./direct-invocation.js";
+import {
+    DEFAULT_CLOCKIFY_TIMEOUT_SECONDS,
+    DEFAULT_CONCURRENCY_PER_CALLER,
+    DEFAULT_MAX_CONCURRENT_MCP_REQUESTS,
+    DEFAULT_VERIFICATION_TTL_SECONDS,
+    MAX_CLOCKIFY_TIMEOUT_SECONDS,
+    MAX_CONCURRENCY_PER_CALLER,
+    MAX_CONCURRENT_MCP_REQUESTS,
+    MAX_VERIFICATION_TTL_SECONDS,
+} from "./http-limits.js";
 import { requireExactHttpsUrl } from "./http-url.js";
 import {
     createClockifyMcpHttpHandler,
@@ -29,6 +39,8 @@ CLOCKIFY_MCP_READ_ONLY=true offers no tool that changes data.
 
 const SHUTDOWN_DEADLINE_MS = 25_000;
 const EXPIRED_CONFIRMATION_CLEANUP_MS = 60_000;
+const EXPIRED_CONFIRMATION_CLEANUP_BATCH = 10_000;
+const DEFAULT_PORT = 3000;
 
 interface LifecycleLog {
     event: "service_lifecycle";
@@ -557,9 +569,9 @@ function requireServiceConfig(env: NodeJS.ProcessEnv) {
     const apiKeyOptions = {
         ...(env.CLOCKIFY_MCP_WORKSPACE_ID === undefined ? {} : { workspaceId: env.CLOCKIFY_MCP_WORKSPACE_ID }),
         verificationTtlSeconds: parseBoundedInteger(env.CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS,
-            "CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS", 60, 1, 300),
+            "CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS", DEFAULT_VERIFICATION_TTL_SECONDS, 1, MAX_VERIFICATION_TTL_SECONDS),
         maxConcurrentPerCaller: parseBoundedInteger(env.CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER,
-            "CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER", 8, 1, 10_000),
+            "CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER", DEFAULT_CONCURRENCY_PER_CALLER, 1, MAX_CONCURRENCY_PER_CALLER),
     };
     const host = config.bindHost === "::1" ? "[::1]" : config.bindHost;
     return { ...config, mode, apiKeyOptions, hostAllowlist: env.CLOCKIFY_MCP_HOST_ALLOWLIST
@@ -629,16 +641,16 @@ function commonConfig(env: NodeJS.ProcessEnv) {
         clockifyTimeoutSeconds: parseBoundedInteger(
             env.CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS,
             "CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS",
-            180,
+            DEFAULT_CLOCKIFY_TIMEOUT_SECONDS,
             1,
-            600,
+            MAX_CLOCKIFY_TIMEOUT_SECONDS,
         ),
         maxConcurrentMcpRequests: parseBoundedInteger(
             env.CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS,
             "CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS",
-            64,
+            DEFAULT_MAX_CONCURRENT_MCP_REQUESTS,
             1,
-            10_000,
+            MAX_CONCURRENT_MCP_REQUESTS,
         ),
         defaultToolCategories,
         readOnly,
@@ -671,7 +683,7 @@ function commaList(value: string): readonly string[] {
 }
 
 function parsePort(value: string | undefined): number {
-    if (!value?.trim()) return 3000;
+    if (!value?.trim()) return DEFAULT_PORT;
     const port = Number(value);
     if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
         throw new TypeError("CLOCKIFY_MCP_PORT must be between 1 and 65535");
@@ -789,7 +801,7 @@ function startConfirmationCleanup(
     pruneExpiredConfirmations: typeof PruneConfirmations,
 ): ReturnType<typeof setInterval> {
     const timer = setInterval(() => {
-        void pruneExpiredConfirmations(pool, 10_000).then(
+        void pruneExpiredConfirmations(pool, EXPIRED_CONFIRMATION_CLEANUP_BATCH).then(
             (rows) => {
                 if (rows > 0) {
                     writeOperational({

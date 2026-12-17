@@ -1,7 +1,7 @@
 import type { McpServer, RegisteredTool } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { MAX_SEARCH_QUERY_LENGTH, rankDocuments, type RankableDocument } from "../agent-docs/search.js";
+import { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH, rankDocuments, type RankableDocument } from "../agent-docs/search.js";
 import { exactOperations } from "../exact/catalog.js";
 import { exactLinks, includeExactMatches, type SearchIntent } from "../exact/search.js";
 import { defineDelegatingTool, defineTool, successResult } from "../result.js";
@@ -86,11 +86,11 @@ export function toolTaxonomyFor(name: string): { group: string; category: string
 }
 
 export function parseToolCategories(raw: string): ToolCategorySelection | undefined {
-    if (raw.length > 256) return undefined;
+    if (raw.length > MAX_CATEGORY_INPUT_CHARS) return undefined;
     const trimmed = raw.trim().toLowerCase();
     if (trimmed.length === 0) return undefined;
     const parts = trimmed.split(",");
-    if (parts.length > 24) return undefined;
+    if (parts.length > MAX_CATEGORY_PARTS) return undefined;
     const selected = new Set<string>();
     let selectAll = false;
     for (const part of parts) {
@@ -204,6 +204,9 @@ function updateCapabilities(name: string, handle: RegisteredTool): string {
 }
 
 const DEFAULT_SEARCH_LIMIT = 3;
+const MAX_SEARCH_RESULT_BYTES = 10_000;
+const MAX_CATEGORY_INPUT_CHARS = 256;
+const MAX_CATEGORY_PARTS = 24;
 
 const MUTATION_VERBS = "add|approve|archive|assign|change|correct|create|deactivate|delete|edit|erase|grant|invite|copy|draft|import|mark|modify|pay|publish|purge|record|reject|remove|rename|restore|resubmit|revoke|rotate|set|start|stop|submit|switch|unarchive|update";
 const MUTATION_VERB = new RegExp(String.raw`\b(?:${MUTATION_VERBS})\b|(?<!audit )\blog\b`);
@@ -276,8 +279,8 @@ function rankCurated(targets: ReadonlyMap<string, RegisteredTool>, query: string
     const exact: string[] = [];
     for (const [name, handle] of targets) {
         const title = (handle.title ?? "").toLowerCase();
-        if (normalized === title || words(name.slice(9)) === queryWords) exact.push(name);
-        const entityName = singularWords(name.slice(9));
+        if (normalized === title || words(name.slice("clockify_".length)) === queryWords) exact.push(name);
+        const entityName = singularWords(name.slice("clockify_".length));
         const namedEntities = entities.filter((term) => entityName.includes(" " + term + " "));
         const entityHits = namedEntities.length;
         const actionHit = action && (name.endsWith("_" + action) ||
@@ -460,13 +463,13 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
             description:
                 "Search by task, or describe one exact tool name. Call the returned entryPoint with its input schema.",
             inputSchema: {
-                query: z.string().min(2).max(MAX_SEARCH_QUERY_LENGTH),
+                query: z.string().min(MIN_SEARCH_QUERY_LENGTH).max(MAX_SEARCH_QUERY_LENGTH),
                 limit: z.number().int().min(1).max(MAX_TOOLS_PER_SEARCH).optional(),
             },
         },
         ({ query, limit }) => {
             const names = rankTools(targets, query).filter(offered).slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
-            let remainingBytes = 10_000;
+            let remainingBytes = MAX_SEARCH_RESULT_BYTES;
             const matches = names.map((tool) => {
                 const operation = tool.startsWith("clockify_api_") ? exactOperations().get(tool) : undefined;
                 const handle = targets.get(tool);

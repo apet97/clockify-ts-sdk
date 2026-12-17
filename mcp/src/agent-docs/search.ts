@@ -15,6 +15,8 @@ interface AgentDocSearchResult {
 }
 
 export const MAX_SEARCH_QUERY_LENGTH = 500;
+export const MIN_SEARCH_QUERY_LENGTH = 2;
+const DEFAULT_MAX_RESULTS = 5;
 
 const DIRECT_WEIGHT = 2;
 const SYNONYM_WEIGHT = 1;
@@ -173,7 +175,7 @@ export function rankDocuments(
     return ranked;
 }
 
-export function searchAgentDocs(query: string, maxResults = 5): AgentDocSearchResult[] {
+export function searchAgentDocs(query: string, maxResults = DEFAULT_MAX_RESULTS): AgentDocSearchResult[] {
     const chunksById = new Map<string, AgentDocChunk>();
     const documents: RankableDocument[] = [];
     for (const chunk of AGENT_DOC_CHUNKS.filter(({ text }) => isOfferedText(text))) {

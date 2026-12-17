@@ -13,6 +13,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 - Require SDK 0.15. List tools report an incomplete walk when an empty page claims that another page follows. Repeated page errors identify both page numbers.
 - Source comments are removed. Their reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
+- Limits, page sizes, timeouts and retry counts are named constants. Tool input schemas and error messages are the same.
 
 ### Fixed
 

@@ -2,6 +2,13 @@ const MAX_BODY_BYTES = 1024 * 1024;
 
 export const DEFAULT_BODY_LIMIT = MAX_BODY_BYTES;
 export const DEFAULT_MAX_CONCURRENT_MCP_REQUESTS = 64;
+export const MAX_CONCURRENT_MCP_REQUESTS = 10_000;
+export const DEFAULT_CONCURRENCY_PER_CALLER = 8;
+export const MAX_CONCURRENCY_PER_CALLER = 10_000;
+export const DEFAULT_VERIFICATION_TTL_SECONDS = 60;
+export const MAX_VERIFICATION_TTL_SECONDS = 300;
+export const DEFAULT_CLOCKIFY_TIMEOUT_SECONDS = 180;
+export const MAX_CLOCKIFY_TIMEOUT_SECONDS = 600;
 
 export function requireBodyLimit(value: number | undefined): number {
     const limit = value ?? DEFAULT_BODY_LIMIT;
@@ -15,8 +22,8 @@ export function requireMaxConcurrentMcpRequests(
     value: number | undefined,
 ): number {
     const limit = value ?? DEFAULT_MAX_CONCURRENT_MCP_REQUESTS;
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10_000) {
-        throw new Error("maximum concurrent MCP requests must be between 1 and 10000");
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_CONCURRENT_MCP_REQUESTS) {
+        throw new Error(`maximum concurrent MCP requests must be between 1 and ${MAX_CONCURRENT_MCP_REQUESTS}`);
     }
     return limit;
 }

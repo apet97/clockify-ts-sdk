@@ -9,6 +9,7 @@ import { defineTool, InvalidToolArguments, successResult } from "../result.js";
 const AUTHORS_MODE = ["CONTAINS", "DOES_NOT_CONTAIN"] as const;
 
 const MAX_AUDIT_WINDOW_MS = 31 * 86_400_000;
+const AUDIT_LOG_MAX_PAGE_SIZE = 50;
 
 function assertAuditWindow(start: string, end: string): void {
     const startMs = new Date(start).getTime();
@@ -46,7 +47,7 @@ export function registerAuditTools(server: McpServer, ctx: Context): void {
                     .describe("Author IDs; pass SYSTEM to include system events."),
                 authorsMode: z.enum(AUTHORS_MODE).optional().default("CONTAINS"),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(50).default(50)).optional(),
+                pageSize: zNumberLike(z.number().int().min(1).max(AUDIT_LOG_MAX_PAGE_SIZE).default(AUDIT_LOG_MAX_PAGE_SIZE)).optional(),
             },
             idempotent: true,
         },
@@ -62,7 +63,7 @@ export function registerAuditTools(server: McpServer, ctx: Context): void {
                     contains: args.authorsMode ?? "CONTAINS",
                 },
                 page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? AUDIT_LOG_MAX_PAGE_SIZE,
             };
             const result = await ctx.client.auditLogReport.search(req);
             return successResult("clockify_audit_log_search", result, {

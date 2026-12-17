@@ -56,7 +56,8 @@ vi.mock("../src/remote/credentials.js", () => ({
     },
 }));
 
-vi.mock("../src/remote/encryption.js", () => ({
+vi.mock("../src/remote/encryption.js", async (importOriginal) => ({
+    ...(await importOriginal<typeof Encryption>()),
     PostgresEncryptionService: class {
         constructor(...args: readonly unknown[]) {
             mocks.encryptionServiceConstructor(...args);
@@ -69,6 +70,7 @@ vi.mock("../src/remote/encryption.js", () => ({
 }));
 
 import { main } from "../src/admin.js";
+import type * as Encryption from "../src/remote/encryption.js";
 
 const BASE_ENV: NodeJS.ProcessEnv = {
     CLOCKIFY_MCP_OAUTH_ISSUER: "https://issuer.example/",

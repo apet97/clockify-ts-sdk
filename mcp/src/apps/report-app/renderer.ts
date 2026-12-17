@@ -35,6 +35,8 @@ interface BarDatum {
     secondary?: number;
 }
 
+const SHOWN_UNLABELED_AMOUNTS = 3;
+const MAX_INDENT_DEPTH = 3;
 const TITLES: Record<ReportsAppModelV1["kind"], string> = {
     summary: "Summary ledger",
     detailed: "Detailed time ledger",
@@ -241,7 +243,7 @@ export class ReportsLedgerView {
         if (model.totals.entriesCount !== null) {
             items.push(["Entries", number(model.totals.entriesCount)]);
         }
-        for (const amount of model.totals.amounts.filter((amount, index) => amount.currency || index < 3)) {
+        for (const amount of model.totals.amounts.filter((amount, index) => amount.currency || index < SHOWN_UNLABELED_AMOUNTS)) {
             items.push([amount.type, formatAmount(amount.value, amount.currency ?? model.currency)]);
         }
         if (model.kind === "attendance") {
@@ -335,7 +337,7 @@ export class ReportsLedgerView {
                 this.#document,
                 ["Group", "Client", "Time", "Amount"],
                 rows.map((row) => [
-                    { text: `${"  ".repeat(Math.min(row.depth, 3))}${row.label}` },
+                    { text: `${"  ".repeat(Math.min(row.depth, MAX_INDENT_DEPTH))}${row.label}` },
                     { text: row.clientName ?? "—" },
                     numericCell(nullableDuration(row.durationSeconds)),
                     numericCell(row.amount === null ? "—" : formatAmount(row.amount, model.currency)),

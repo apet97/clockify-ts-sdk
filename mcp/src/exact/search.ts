@@ -18,6 +18,8 @@ function entityIntent(value: string) {
         .sort()
         .join(" ");
 }
+const MAX_FIELD_TERM_MATCHES = 3;
+const SHOWN_CURATED_TOOLS = 8;
 const indexed: RankableDocument[] = [];
 const fields = new Map<string, Set<string>>();
 const twins = new Map<string, ExactOperation[]>();
@@ -94,7 +96,7 @@ export function includeExactMatches(query: string, curated: string[], searchInte
     const tokens = query.match(/[A-Za-z0-9_-]+/g) ?? [];
     for (const term of tokens.filter((token) => /[a-z][A-Z]|[-_]|^[A-Z]{2,}$/.test(token))) {
         const matches = fields.get(term.toLowerCase());
-        if (matches && matches.size <= 3) for (const name of matches) fieldMatches.add(name);
+        if (matches && matches.size <= MAX_FIELD_TERM_MATCHES) for (const name of matches) fieldMatches.add(name);
     }
     const preferred = curated[0];
     if (!raw && preferred && twins.get(preferred)?.some((op) => fieldMatches.has(op.name))) {
@@ -107,7 +109,7 @@ export function includeExactMatches(query: string, curated: string[], searchInte
         const entityMatch =
             entityIntent(sdkWords) === intent ||
             (op.risk === "read" && entityIntent(sdkWords.replace(/\b(get|list|search)\b/g, "")) === intent);
-        const twinShown = Boolean(op.curatedTool && curated.slice(0, 8).includes(op.curatedTool));
+        const twinShown = Boolean(op.curatedTool && curated.slice(0, SHOWN_CURATED_TOOLS).includes(op.curatedTool));
         if (
             fieldMatches.has(name) ||
             ((raw || !twinShown) &&

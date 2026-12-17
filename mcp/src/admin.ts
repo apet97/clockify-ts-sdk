@@ -7,7 +7,7 @@ import { isParseArgsError, resolvesToModule } from "./direct-invocation.js";
 import { requireIssuerUrl } from "./http-url.js";
 import { PostgresCredentialStore } from "./remote/credentials.js";
 import { loadKeyringFile } from "./remote/crypto.js";
-import { PostgresEncryptionService } from "./remote/encryption.js";
+import { DEFAULT_ROTATION_BATCH_SIZE, MAX_ROTATION_BATCH_SIZE, PostgresEncryptionService } from "./remote/encryption.js";
 import { migrateDatabase } from "./remote/migrations.js";
 import { PostgresPool } from "./remote/postgres.js";
 import {
@@ -34,6 +34,7 @@ credential set reads the Clockify API key from stdin. It never accepts a key
 through argv or environment.
 `;
 const ADMIN_CLOCKIFY_TIMEOUT_SECONDS = 30;
+const MAX_STDIN_SECRET_BYTES = 8 * 1024;
 
 interface AdminOptions {
     subject?: string;
@@ -269,7 +270,7 @@ async function readApiKeyFromStdin(stdin: SecretInput): Promise<string> {
     for await (const chunk of stdin) {
         const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         total += bytes.byteLength;
-        if (total > 8 * 1024 + 2) throw new Error("stdin secret exceeds 8 KiB");
+        if (total > MAX_STDIN_SECRET_BYTES + "\r\n".length) throw new Error("stdin secret exceeds 8 KiB");
         chunks.push(bytes);
     }
     const value = Buffer.concat(chunks, total).toString("utf8").replace(/\r?\n$/u, "");
@@ -300,11 +301,11 @@ function isRegion(value: string): value is NonNullable<ClockifyCredentialInput["
 }
 
 function requireBatchSize(value: string | undefined): number {
-    if (value === undefined) return 100;
+    if (value === undefined) return DEFAULT_ROTATION_BATCH_SIZE;
     if (!/^\d+$/u.test(value)) throw new AdminUsageError("invalid --batch-size");
     const size = Number(value);
-    if (!Number.isSafeInteger(size) || size < 1 || size > 1_000) {
-        throw new AdminUsageError("--batch-size must be between 1 and 1000");
+    if (!Number.isSafeInteger(size) || size < 1 || size > MAX_ROTATION_BATCH_SIZE) {
+        throw new AdminUsageError(`--batch-size must be between 1 and ${MAX_ROTATION_BATCH_SIZE}`);
     }
     return size;
 }

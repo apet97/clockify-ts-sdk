@@ -33,6 +33,9 @@ import {
 } from "./time-tracking.js";
 import { registerPlanTools } from "./workspace-plan.js";
 
+const MAX_RUN_ID_CHARS = 48;
+const MAX_DEMO_PREFIX_CHARS = 64;
+
 export function registerWorkflowTools(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -449,8 +452,8 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
             description:
                 "Create or reuse deterministic demo client/project/task/tag/time-entry objects.",
             inputSchema: {
-                run_id: z.string().min(1).max(48).regex(/^[A-Za-z0-9._-]+$/).optional(),
-                prefix: z.string().min(5).max(64).regex(/^(DEMO-|sdk-demo-)/).optional(),
+                run_id: z.string().min(1).max(MAX_RUN_ID_CHARS).regex(/^[A-Za-z0-9._-]+$/).optional(),
+                prefix: z.string().min("DEMO-".length).max(MAX_DEMO_PREFIX_CHARS).regex(/^(DEMO-|sdk-demo-)/).optional(),
                 date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
                 upsert: z
                     .boolean()

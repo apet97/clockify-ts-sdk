@@ -3,7 +3,7 @@ import { timeOffPolicyUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zStringList } from "../../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../../result.js";
 import { resolveAssignees } from "../user-refs.js";
@@ -21,7 +21,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
             description: "List time-off policies in the workspace with bounded pagination.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
             },
             idempotent: true,
         },
@@ -29,7 +29,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
             const req: ClockifyApi.ListTimeOffPoliciesRequest = {
                 workspaceId: ctx.workspaceId,
                 page: String(args.page ?? 1),
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             };
             const items = await ctx.client.timeOffPolicies.list(req);
             return successResult("clockify_time_off_policies_list", items, {

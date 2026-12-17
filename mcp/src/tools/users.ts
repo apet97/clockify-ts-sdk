@@ -4,7 +4,7 @@ import { resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../result.js";
 
@@ -39,7 +39,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             description: "List users.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 includeRoles: z.boolean().default(false).optional(),
             },
             idempotent: true,
@@ -48,14 +48,14 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             const users: unknown[] = await ctx.client.users.list({
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
                 "include-roles": args.includeRoles ?? false,
             });
             return successResult("clockify_users_list", users, {
                 workspaceId: ctx.workspaceId,
                 count: users.length,
                 page: args.page ?? 1,
-                pageSize: args.pageSize ?? 50,
+                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
             });
         },
     );

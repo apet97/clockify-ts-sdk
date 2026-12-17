@@ -4,7 +4,7 @@ import { taskUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zStringList } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { isForbidden } from "../workspace-diagnostics.js";
@@ -23,14 +23,14 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 projectId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 name: z.string().optional(),
             },
             idempotent: true,
         },
         async (args) => {
             const page = args.page ?? 1;
-            const pageSize = args.pageSize ?? 50;
+            const pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
             const req: ClockifyApi.ListTasksRequest = {
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,

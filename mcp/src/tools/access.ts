@@ -5,6 +5,8 @@ import { accessReport, type AccessReport } from "../capability-report.js";
 import type { Context } from "../client.js";
 import { accessFacts, diagnosticAccess, isForbidden } from "../workspace-diagnostics.js";
 
+const CALLER_PAGE_SIZE = 50;
+
 /** A diagnostic may show cached UI settings. Only a fresh read supports decisions. */
 export async function readAccessReport(ctx: Context, user: { id: string; email?: string }): Promise<AccessReport | undefined> {
     const { access, settings } = await diagnosticAccess(ctx.workspaceAccess);
@@ -12,9 +14,9 @@ export async function readAccessReport(ctx: Context, user: { id: string; email?:
     try {
         const { data: users, partial, lastPageHeader } = await readPage(ctx.client.users.list({
             workspaceId: ctx.workspaceId, ...(user.email && { email: user.email }),
-            "include-roles": true, "page-size": 50,
+            "include-roles": true, "page-size": CALLER_PAGE_SIZE,
         }));
-        if (!partial && lastPageHeader !== false && users.length <= 50) roles = readWorkspaceRoles(users, ctx.workspaceId, user.id);
+        if (!partial && lastPageHeader !== false && users.length <= CALLER_PAGE_SIZE) roles = readWorkspaceRoles(users, ctx.workspaceId, user.id);
     } catch (err) {
         if (isForbidden(err)) roles = "hidden";
     }

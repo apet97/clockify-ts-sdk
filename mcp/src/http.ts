@@ -31,6 +31,7 @@ export {
 
 const DEFAULT_READINESS_CACHE_MS = 1_000;
 const READINESS_TIMEOUT_MS = 5_000;
+const MAX_READINESS_CACHE_MS = 60_000;
 const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
 type AuthOutcome = "not_applicable" | McpPostAuthOutcome;
 
@@ -560,8 +561,8 @@ function cachedReadiness(
     check: (() => boolean | Promise<boolean>) | undefined,
     cacheMs: number,
 ): () => Promise<boolean> {
-    if (!Number.isSafeInteger(cacheMs) || cacheMs < 0 || cacheMs > 60_000) {
-        throw new Error("readiness cache must be between 0 and 60000 milliseconds");
+    if (!Number.isSafeInteger(cacheMs) || cacheMs < 0 || cacheMs > MAX_READINESS_CACHE_MS) {
+        throw new Error(`readiness cache must be between 0 and ${MAX_READINESS_CACHE_MS} milliseconds`);
     }
     if (check === undefined) return async () => true;
     let state: ReadinessCacheState = { kind: "cold" };

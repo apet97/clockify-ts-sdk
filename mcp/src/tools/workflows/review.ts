@@ -3,7 +3,7 @@ import { iterAll } from "@apet97/clockify115-sdk/iter";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { z } from "zod";
 
-import { zNumberLike } from "../../arg-shapes.js";
+import { MAX_PAGE_SIZE, zNumberLike } from "../../arg-shapes.js";
 import { dayIn } from "../../calendar.js";
 import { offeredActions } from "../../read-only.js";
 import { successResult, type NextAction } from "../../result.js";
@@ -15,6 +15,7 @@ import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
 const MAX_ISSUE_ROWS = 100;
+const REVIEW_MAX_PAGES = 1_000;
 
 const DAY_DESCRIPTION =
     'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: today in the account\'s time zone. Weeks start on the workspace\'s week start.';
@@ -73,7 +74,7 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     >(
         (pageRequest) => ctx.client.timeEntries.listForUser(pageRequest),
         request,
-        { pageSize: 200, maxPages: 1000, onTruncated: () => { coverage.scan = "page_limit"; } },
+        { pageSize: MAX_PAGE_SIZE, maxPages: REVIEW_MAX_PAGES, onTruncated: () => { coverage.scan = "page_limit"; } },
     )) {
         if (entryStartsIn(entry, window) && !cursor.skips(entry)) entries.push(entry);
     }

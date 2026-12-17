@@ -6,13 +6,19 @@ import { expenseCategoryUpdate, expenseChangeFields } from "@apet97/clockify115-
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
 import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolve.js";
+
+const MAX_EXPENSE_PAGE = 1_000_000;
+const DEFAULT_EXPENSE_LIMIT = 50;
+const MAX_EXPENSE_LIMIT = 10_000;
+const DEFAULT_EXPENSE_PAGES = 100;
+const MAX_EXPENSE_PAGES = 1_000;
 
 type ExpenseUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateExpensesRequest>;
 
@@ -42,11 +48,11 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             title: "List expenses",
             description: "List workspace expenses with optional date range and pagination.",
             inputSchema: {
-                page: zNumberLike(z.number().int().min(1).max(1_000_000).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
-                offset: zNumberLike(z.number().int().min(0).max(199).default(0)).optional(),
-                limit: zNumberLike(z.number().int().min(1).max(10_000).default(50)).optional(),
-                maxPages: zNumberLike(z.number().int().min(1).max(1_000).default(100)).optional(),
+                page: zNumberLike(z.number().int().min(1).max(MAX_EXPENSE_PAGE).default(1)).optional(),
+                pageSize: zPageSize,
+                offset: zNumberLike(z.number().int().min(0).max(MAX_PAGE_SIZE - 1).default(0)).optional(),
+                limit: zNumberLike(z.number().int().min(1).max(MAX_EXPENSE_LIMIT).default(DEFAULT_EXPENSE_LIMIT)).optional(),
+                maxPages: zNumberLike(z.number().int().min(1).max(MAX_EXPENSE_PAGES).default(DEFAULT_EXPENSE_PAGES)).optional(),
                 start: z.string().trim().min(1).optional(),
                 end: z.string().trim().min(1).optional(),
             },
@@ -57,10 +63,10 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 { workspaceId: ctx.workspaceId },
                 {
                     page: args.page ?? 1,
-                    pageSize: args.pageSize ?? 50,
+                    pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
                     offset: args.offset ?? 0,
-                    limit: args.limit ?? 50,
-                    maxPages: args.maxPages ?? 100,
+                    limit: args.limit ?? DEFAULT_EXPENSE_LIMIT,
+                    maxPages: args.maxPages ?? DEFAULT_EXPENSE_PAGES,
                     ...(args.start !== undefined ? { start: args.start } : {}),
                     ...(args.end !== undefined ? { end: args.end } : {}),
                 },
@@ -277,12 +283,12 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             description: "List workspace expense categories with bounded pagination controls.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
             },
         },
         async (args) => {
             const page = args.page ?? 1;
-            const pageSize = args.pageSize ?? 50;
+            const pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
             const { items, meta } = await pageWithMeta(
                 mapPage(
                     ctx.client.expenseCategories.list({

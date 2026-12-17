@@ -14,6 +14,7 @@ const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const MAX_KEYRING_BYTES = 64 * 1024;
+const MAX_SECRET_FILE_BYTES = 8 * 1024;
 const KEY_ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
 
 export interface SealedValue {
@@ -147,7 +148,7 @@ export async function readMode600File(
 export async function readMode600Secret(
     path: string,
     label: string,
-    maxBytes = 8 * 1024,
+    maxBytes = MAX_SECRET_FILE_BYTES,
 ): Promise<string> {
     const file = await readMode600File(path, label, maxBytes);
     const value = file.toString("utf8").replace(/\r?\n$/u, "");

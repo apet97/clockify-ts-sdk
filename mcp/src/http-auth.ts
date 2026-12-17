@@ -10,6 +10,13 @@ import {
 import { cancelStreamWithoutWaiting } from "./bounded-stream.js";
 import { createContext } from "./client.js";
 import { ingressRequestIdFromAuth, type AuthenticatedContextResolver, type HttpCredentialSource } from "./http-context.js";
+import {
+    DEFAULT_CLOCKIFY_TIMEOUT_SECONDS,
+    DEFAULT_CONCURRENCY_PER_CALLER,
+    DEFAULT_VERIFICATION_TTL_SECONDS,
+    MAX_CONCURRENCY_PER_CALLER,
+    MAX_VERIFICATION_TTL_SECONDS,
+} from "./http-limits.js";
 import type { McpPostAuthOutcome, McpPostFailure } from "./http-mcp-post.js";
 import { ConfirmationTokenStore } from "./orchestration/confirmation.js";
 
@@ -101,13 +108,19 @@ const DEFAULT_VERDICT_CACHE_ENTRIES = 4096;
 const MAX_VERIFICATIONS = 4;
 const NEGATIVE_TTL_MS = 30_000;
 const VERIFICATION_GRACE_MS = 60_000;
+const MAX_RETRY_AFTER_SECONDS = 60;
+const KEY_PROBE_TIMEOUT_MS = 5_000;
+const MAX_VERDICT_CACHE_ENTRIES = 65_536;
+const HMAC_SECRET_BYTES = 32;
+const TOKEN_PRUNE_INTERVAL_MS = 60_000;
+const MAX_KEY_CHARS = 512;
 
 type Verdict = { status: 200 | 401 } | { status: 429 | 503; retryAfter: string };
 
 function boundedRetryAfter(value: string | null): string {
     if (!value) return "1";
     const seconds = /^\d+$/u.test(value) ? Number(value) : (Date.parse(value) - Date.now()) / 1000;
-    return String(Math.min(60, Math.max(1, Math.ceil(seconds) || 1)));
+    return String(Math.min(MAX_RETRY_AFTER_SECONDS, Math.max(1, Math.ceil(seconds) || 1)));
 }
 
 async function probeKey(key: string): Promise<Verdict> {
@@ -116,7 +129,7 @@ async function probeKey(key: string): Promise<Verdict> {
         const response = await fetch(url, {
             headers: { "x-api-key": key, "cache-control": "no-store" },
             redirect: "error",
-            signal: AbortSignal.timeout(5_000),
+            signal: AbortSignal.timeout(KEY_PROBE_TIMEOUT_MS),
         });
         if (response.body) cancelStreamWithoutWaiting(response.body);
         switch (response.status) {
@@ -141,11 +154,11 @@ function remember(cache: Map<string, number>, fingerprint: string, until: number
 }
 
 function keyVerifier(ttlSeconds: number, maxVerdicts: number) {
-    if (!Number.isSafeInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > 300) {
-        throw new TypeError("verification TTL must be between 1 and 300 seconds");
+    if (!Number.isSafeInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > MAX_VERIFICATION_TTL_SECONDS) {
+        throw new TypeError(`verification TTL must be between 1 and ${MAX_VERIFICATION_TTL_SECONDS} seconds`);
     }
-    if (!Number.isSafeInteger(maxVerdicts) || maxVerdicts < 1 || maxVerdicts > 65_536) {
-        throw new TypeError("verdict cache size must be between 1 and 65536 entries");
+    if (!Number.isSafeInteger(maxVerdicts) || maxVerdicts < 1 || maxVerdicts > MAX_VERDICT_CACHE_ENTRIES) {
+        throw new TypeError(`verdict cache size must be between 1 and ${MAX_VERDICT_CACHE_ENTRIES} entries`);
     }
     const verifiedUntil = new Map<string, number>();
     const rejectedUntil = new Map<string, number>();
@@ -182,15 +195,15 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
     if (pin !== undefined && !WORKSPACE.test(pin)) {
         throw new TypeError("invalid deployment workspace id");
     }
-    const concurrency = options.maxConcurrentPerCaller ?? 8;
-    if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > 10_000) {
+    const concurrency = options.maxConcurrentPerCaller ?? DEFAULT_CONCURRENCY_PER_CALLER;
+    if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > MAX_CONCURRENCY_PER_CALLER) {
         throw new TypeError("invalid per-caller concurrency limit");
     }
     const verifyKey = keyVerifier(
-        options.verificationTtlSeconds ?? 60,
+        options.verificationTtlSeconds ?? DEFAULT_VERIFICATION_TTL_SECONDS,
         options.verdictCacheEntries ?? DEFAULT_VERDICT_CACHE_ENTRIES,
     );
-    const hmacSecret = randomBytes(32);
+    const hmacSecret = randomBytes(HMAC_SECRET_BYTES);
     const active = new Map<string, number>();
     const tokens = new ConfirmationTokenStore({
         maxEntries: 1024,
@@ -205,7 +218,7 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
             if (ready && !timer) {
                 timer = setInterval(() => {
                     tokens.pruneExpired();
-                }, 60_000);
+                }, TOKEN_PRUNE_INTERVAL_MS);
                 timer.unref();
             } else if (!ready) {
                 clearInterval(timer);
@@ -219,10 +232,10 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
             const key = bearer ?? direct;
             if (
                 !key ||
-                key.length > 512 ||
+                key.length > MAX_KEY_CHARS ||
                 !KEY.test(key) ||
                 (authorization !== null && bearer === undefined) ||
-                (direct !== null && (direct.length > 512 || !KEY.test(direct)))
+                (direct !== null && (direct.length > MAX_KEY_CHARS || !KEY.test(direct)))
             ) {
                 const missing = authorization === null && direct === null;
                 return {
@@ -295,7 +308,7 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
                                     }
                                     return globalThis.fetch(input, init);
                                 },
-                                timeoutInSeconds: options.timeoutInSeconds ?? 180,
+                                timeoutInSeconds: options.timeoutInSeconds ?? DEFAULT_CLOCKIFY_TIMEOUT_SECONDS,
                                 confirmationStore: {
                                     issue: (scope, preview) => boundStore().issue(scope, preview),
                                     consume: (token, scope) => boundStore().consume(token, scope),

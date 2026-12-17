@@ -23,6 +23,7 @@ import type { WorkflowContext as Context } from "./types.js";
 
 const DEMO_ENTRY_MAX_PAGES = 50;
 const DAY_MS = 86_400_000;
+const DEMO_WINDOW_DAYS = 30;
 
 interface DemoPackageIds extends Record<string, string> {
     workspaceId: string;
@@ -353,9 +354,9 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
 
     const today = new Date().toISOString().slice(0, 10);
     const end = str(args.end) || (str(args.start)
-        ? new Date(Date.parse(str(args.start)) + 30 * DAY_MS).toISOString()
+        ? new Date(Date.parse(str(args.start)) + DEMO_WINDOW_DAYS * DAY_MS).toISOString()
         : demoDayBounds(today).end);
-    const start = str(args.start) || new Date(Date.parse(end) - 30 * DAY_MS).toISOString();
+    const start = str(args.start) || new Date(Date.parse(end) - DEMO_WINDOW_DAYS * DAY_MS).toISOString();
     if (Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end))) {
         throw new TypeError("invalid start or end: demo cleanup takes ISO 8601 instants");
     }

@@ -34,6 +34,7 @@ import {
 const JWT_SHAPE = /^[^.]*\.[^.]*\.[^.]*$/;
 const MAX_JWKS_BYTES = 256 * 1024;
 const MAX_INTROSPECTION_BYTES = 64 * 1024;
+const DEFAULT_INTROSPECTION_TIMEOUT_MS = 5_000;
 const CLOCKIFY_SCOPES = new Set<string>(REMOTE_SCOPES);
 const SUPPORTED_ASYMMETRIC_ALGORITHMS = new Set([
     "RS256",
@@ -136,7 +137,7 @@ export class HybridClockifyTokenVerifier implements OAuthTokenVerifier {
     }
 
     private async verifyOpaque(token: string): Promise<RemoteAuthInfo> {
-        const timeoutMs = positiveIntegerOr(this.opaque.timeoutMs, 5_000);
+        const timeoutMs = positiveIntegerOr(this.opaque.timeoutMs, DEFAULT_INTROSPECTION_TIMEOUT_MS);
         const controller = new AbortController();
         const timeout = setTimeout(() => { controller.abort(); }, timeoutMs);
         let body: unknown;

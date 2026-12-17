@@ -4,7 +4,7 @@ import { resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zStringList } from "../../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import {
     dispatchedWrite,
@@ -32,7 +32,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
             description: "List time-off requests in the workspace with filters and pagination.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 start: z.string().optional(),
                 end: z.string().optional(),
                 statuses: zStringList(z.array(z.enum(REQUEST_SEARCH_STATUSES))).optional(),
@@ -61,7 +61,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
             const req: ClockifyApi.ListTimeOffRequest = {
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
-                pageSize: args.pageSize ?? 50,
+                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
             };
             if (args.start) req.start = args.start;
             if (args.end) req.end = args.end;

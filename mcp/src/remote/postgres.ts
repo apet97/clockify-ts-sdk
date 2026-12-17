@@ -24,6 +24,9 @@ const ALLOWED_PG_ENVIRONMENT = new Set([
 const SERVICE_OWNED_PG_ENVIRONMENT = ["PGOPTIONS", "PGREPLICATION"] as const;
 const POOL_PRESSURE_DEDUPE_MS = 30_000;
 const MAX_REPORTED_POOL_COUNT = 10_000;
+const MAX_CA_FILE_BYTES = 256 * 1024;
+const MAX_URL_FILE_BYTES = 16 * 1024;
+const MAX_PASSFILE_BYTES = 64 * 1024;
 
 type ServiceOwnedPoolConfig = PoolConfig & { replication: string };
 
@@ -182,7 +185,7 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
             throw new Error("CLOCKIFY_MCP_DATABASE_CA_FILE must name a mode-0600 CA file");
         }
         const ca = caFile
-            ? (await readMode600File(caFile, "PostgreSQL CA", 256 * 1024)).toString(
+            ? (await readMode600File(caFile, "PostgreSQL CA", MAX_CA_FILE_BYTES)).toString(
                   "utf8",
               )
             : undefined;
@@ -207,7 +210,7 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
             const connectionString = await readMode600Secret(
                 urlFile,
                 "PostgreSQL connection URL",
-                16 * 1024,
+                MAX_URL_FILE_BYTES,
             );
             return PostgresPool.fromConfig(
                 postgresUrlConfig(connectionString, ca),
@@ -389,7 +392,7 @@ async function passwordFromPgPass(
     if (!target.user || !target.database) {
         throw new Error("PGPASSFILE requires PGUSER and PGDATABASE (or USER defaults)");
     }
-    const contents = await readMode600File(path, "PostgreSQL password", 64 * 1024);
+    const contents = await readMode600File(path, "PostgreSQL password", MAX_PASSFILE_BYTES);
     const text = contents.toString("utf8");
     if (text.includes("\0")) throw new Error("PGPASSFILE contains invalid data");
     for (const line of text.split(/\r?\n/u)) {

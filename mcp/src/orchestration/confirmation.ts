@@ -59,6 +59,8 @@ export class ConfirmationError extends Error {
 
 const DEFAULT_MAX_ENTRIES = 256;
 const DEFAULT_MAX_TOTAL_BYTES = 4 * 1024 * 1024;
+const DEFAULT_TTL_MS = 5 * 60 * 1000;
+const CONFIRM_TOKEN_BYTES = 32;
 
 export interface ConfirmationScope {
     toolName: string;
@@ -93,7 +95,7 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         this.ttlMs =
             typeof suppliedTtl === "number" && Number.isFinite(suppliedTtl) && suppliedTtl > 0
                 ? suppliedTtl
-                : 5 * 60 * 1000;
+                : DEFAULT_TTL_MS;
         this.maxEntries = positiveIntegerOr(options.maxEntries, DEFAULT_MAX_ENTRIES);
         this.maxTotalBytes = positiveIntegerOr(
             options.maxTotalBytes,
@@ -129,7 +131,7 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         if (previewBytes > this.maxTotalBytes) {
             throw new Error("confirmation preview exceeds the storage limit");
         }
-        const confirmToken = randomBytes(32).toString("base64url");
+        const confirmToken = randomBytes(CONFIRM_TOKEN_BYTES).toString("base64url");
         const expiresAtMs = this.now() + this.ttlMs;
         const storedPreview = canonicalClone(previewJson);
         const stored: StoredConfirmation = {

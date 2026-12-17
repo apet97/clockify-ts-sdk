@@ -7,6 +7,8 @@ import { isOfferedText, offeredTools } from "../read-only.js";
 import { defineTool, errorResult, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
 
+const MAX_DOC_RESULTS = 10;
+const SUGGESTED_DOC_RESULTS = 3;
 const SNIPPETS = {
     status: {
         sdk: "const clockify = createClockifyClient(); const health = await clockify.health();",
@@ -48,12 +50,12 @@ export function registerAgentDocsTools(server: McpServer): void {
                 "Search compact Clockify SDK, CLI, and MCP guidance for agents. Read-only; returns ranked guidance chunks.",
             inputSchema: {
                 query: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH),
-                max_results: zNumberLike(z.number().int().min(1).max(10)).optional(),
+                max_results: zNumberLike(z.number().int().min(1).max(MAX_DOC_RESULTS)).optional(),
             },
             idempotent: true,
         },
         async (args) => {
-            const results = searchAgentDocs(args.query, args.max_results ?? 5).map((result) => ({
+            const results = searchAgentDocs(args.query, args.max_results).map((result) => ({
                 id: result.chunk.id,
                 title: result.chunk.title,
                 surface: result.chunk.surface,
@@ -102,7 +104,7 @@ export function registerAgentDocsTools(server: McpServer): void {
                     "Pass at least one of task, operation, or tool.",
                 );
             }
-            const matches = searchAgentDocs(query, 3).map((result) => ({
+            const matches = searchAgentDocs(query, SUGGESTED_DOC_RESULTS).map((result) => ({
                 id: result.chunk.id,
                 title: result.chunk.title,
                 surface: result.chunk.surface,

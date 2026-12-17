@@ -5,7 +5,7 @@ import { invoiceUpdate, type InvoiceUpdateBody } from "@apet97/clockify115-sdk/u
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zStringList } from "../../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { failureHint } from "../../diagnose.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, replacedFields, successResult, unchangedSincePreview, writeReceipt, type RecoveryHint, type Warning } from "../../result.js";
@@ -71,7 +71,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 "Requires invoice management access. List, sort and filter invoices by status.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 status: z.enum(INVOICE_STATUSES).optional(),
                 statuses: zStringList(z.array(z.enum(INVOICE_STATUSES))).optional(),
                 sortColumn: z
@@ -92,7 +92,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             const req: ClockifyApi.ListInvoicesRequest = {
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             };
             if (statuses.length > 0) req.statuses = statuses;
             if (args.sortColumn) req["sort-column"] = args.sortColumn;
@@ -107,7 +107,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 count: invoices.length,
                 total,
                 page: args.page ?? 1,
-                pageSize: args.pageSize ?? 50,
+                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
             });
         },
     );
@@ -434,7 +434,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 "Requires invoice management access. Search invoice info by status or invoice number, with sorting and pagination.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 statuses: zStringList(z.array(z.enum(INVOICE_STATUSES))).optional(),
                 invoiceNumber: z
                     .string()
@@ -458,7 +458,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             const response: { invoices?: unknown[]; total?: number } | unknown[] = await ctx.client.invoices.filter({
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
-                pageSize: args.pageSize ?? 50,
+                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
                 ...(args.statuses && args.statuses.length > 0 ? { statuses: args.statuses } : {}),
                 ...(args.invoiceNumber ? { invoiceNumber: args.invoiceNumber } : {}),
                 ...(args.strictSearch !== undefined ? { strictSearch: args.strictSearch } : {}),
@@ -474,7 +474,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 count: invoices.length,
                 total,
                 page: args.page ?? 1,
-                pageSize: args.pageSize ?? 50,
+                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
             });
         },
     );

@@ -2,7 +2,7 @@ import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/r
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zStringList, zTimeViewMode } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
     dispatchedWrite,
@@ -26,7 +26,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 "List the current user's time entries: what they worked on today or between any start and end, optionally filtered by description.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 start: z.string().optional().describe("ISO 8601 lower bound (inclusive)."),
                 end: z.string().optional().describe("ISO 8601 upper bound (exclusive)."),
                 description: z.string().optional(),
@@ -45,7 +45,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 );
             }
             const page = args.page ?? 1;
-            const pageSize = args.pageSize ?? 50;
+            const pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
             const req: ClockifyApi.ListForUserTimeEntriesRequest = {
                 workspaceId: ctx.workspaceId,
                 userId,

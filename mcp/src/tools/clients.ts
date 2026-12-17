@@ -3,7 +3,7 @@ import { clientUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
     dispatchedWrite,
@@ -28,7 +28,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
             description: "List clients.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
                 name: z.string().optional(),
                 archived: z.boolean().optional(),
             },
@@ -36,7 +36,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
         },
         async (args) => {
             const page = args.page ?? 1;
-            const pageSize = args.pageSize ?? 50;
+            const pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
             const req: ClockifyApi.ListClientsRequest = {
                 workspaceId: ctx.workspaceId,
                 page,

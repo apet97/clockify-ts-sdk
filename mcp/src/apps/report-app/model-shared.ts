@@ -23,6 +23,7 @@ export const DESCRIPTION_BYTE_LIMIT = 512;
 
 const AMOUNT_TOTAL_LIMIT = 20;
 const LABEL_BYTE_LIMIT = 256;
+const LISTED_CURRENCIES = 5;
 
 export function reportQuery(
     input: ReportsAppPagedInput,
@@ -166,8 +167,8 @@ export function appMoney(
     const { currency, mixed, codes, breakdown, omitted, totalAmount } = reportMoney(source, rows);
     const warnings: string[] = [];
     if (mixed) {
-        const labels = [...codes].slice(0, 5).join(", ");
-        warnings.push(`Totals mix currencies${labels ? ` (${labels}${codes.size > 5 ? ", …" : ""})` : ""}.`);
+        const labels = [...codes].slice(0, LISTED_CURRENCIES).join(", ");
+        warnings.push(`Totals mix currencies${labels ? ` (${labels}${codes.size > LISTED_CURRENCIES ? ", …" : ""})` : ""}.`);
         totals.amounts = breakdown;
         if (omitted) noteReportsAppBudget(budget, BUDGET_WARNINGS.totals);
     } else if (!totals.amounts.length && typeof totalAmount === "number" && Number.isFinite(totalAmount)) {

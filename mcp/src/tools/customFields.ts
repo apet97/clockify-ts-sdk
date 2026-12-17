@@ -4,7 +4,7 @@ import { customFieldUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zStringList } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
@@ -27,7 +27,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             description: "List custom field definitions in the workspace.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
             },
             idempotent: true,
         },
@@ -35,7 +35,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             const items: unknown[] = await ctx.client.customFields.listForWorkspace({
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             });
             return successResult("clockify_custom_fields_list", items, {
                 workspaceId: ctx.workspaceId,
@@ -182,7 +182,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             inputSchema: {
                 projectId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
-                pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
+                pageSize: zPageSize,
             },
             idempotent: true,
         },
@@ -191,7 +191,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,
                 page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
+                "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             });
             return successResult("clockify_project_custom_fields_list", items, {
                 workspaceId: ctx.workspaceId,

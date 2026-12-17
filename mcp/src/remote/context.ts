@@ -3,6 +3,7 @@ import {
     ingressRequestIdFromAuth,
     type AuthenticatedContextResolver,
 } from "../http-context.js";
+import { DEFAULT_CLOCKIFY_TIMEOUT_SECONDS, MAX_CLOCKIFY_TIMEOUT_SECONDS } from "../http-limits.js";
 import { ToolAuthorizationError } from "../tool-authorization.js";
 
 import { remotePrincipalFromAuth } from "./auth.js";
@@ -12,7 +13,6 @@ import type { AesGcmKeyring } from "./crypto.js";
 import { effectiveScopes, requiredScopeForRisk } from "./scopes.js";
 import type { SqlPool } from "./types.js";
 
-const DEFAULT_CLOCKIFY_TIMEOUT_SECONDS = 180;
 interface PostgresContextResolverOptions {
     pool: SqlPool;
     keyring: AesGcmKeyring;
@@ -73,8 +73,8 @@ export function createPostgresContextResolver(
 }
 
 function requireClockifyTimeout(value: number): number {
-    if (!Number.isFinite(value) || value <= 0 || value > 600) {
-        throw new Error("Clockify request timeout must be greater than 0 and at most 600 seconds");
+    if (!Number.isFinite(value) || value <= 0 || value > MAX_CLOCKIFY_TIMEOUT_SECONDS) {
+        throw new Error(`Clockify request timeout must be greater than 0 and at most ${MAX_CLOCKIFY_TIMEOUT_SECONDS} seconds`);
     }
     return value;
 }
