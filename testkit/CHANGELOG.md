@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Use `emulateAddon` from `/addon` to exercise installation, component, webhook and deletion requests with a local signing key. Test scope refusals, delayed reads, rate limits, write failures and page faults without a Clockify account.
+- Send a component's action POST or view GET with `sendFromComponent`, including the add-on origin, same-origin metadata and a fresh viewer token in `x-addon-token`. Set `role` on either send method to change one viewer token's `workspaceRole` claim.
 - Replay an admin or a combined team and project manager. An inferred HTTP reply identifies its recording in `httpSource`. Derived refusals retain the rule and anchors and leave HTTP status and code unset.
 - Admin reports can use the owner’s recorded rate visibility. Stale-rate faults and synthetic rate edits remain owner-only.
 - Return `unknown` for malformed or conflicting emulator roles. Count only SDK observations in `emulatorEvidence().cases`, excluding supplementary HTTP replies.

@@ -161,6 +161,51 @@ test("admin and combined viewer roles cannot bypass add-on scopes or consume fau
     }
 });
 
+test("component actions and views send the add-on origin, same-origin metadata and a fresh header token", async () => {
+    const { local, requests } = capture({ role: "admin" });
+    const origin = new URL(manifest.baseUrl).origin;
+    const body = { page: 2, items: ["one"] };
+    const preferences = { theme: "DARK", language: "DE", timezone: "Europe/Belgrade" };
+    const defaults = { theme: "DEFAULT", language: "EN", timezone: "UTC", workspaceRole: "ADMIN" };
+    await local.sendFromComponent("/actions/save", { method: "POST", body, role: "member", ...preferences });
+    await local.sendFromComponent("actions/save", { method: "POST" });
+    await local.sendFromComponent("/views/current");
+    assert.deepEqual(requests.map(request => request.method), ["POST", "POST", "GET"]);
+    assert.deepEqual(await requests[0].json(), body);
+    assert.equal(await requests[1].text(), "{}");
+    assert.equal(requests[2].body, null);
+    const expected = [{ ...preferences, workspaceRole: "MEMBER" }, defaults, defaults];
+    const tokens = new Set();
+    for (const [index, request] of requests.entries()) {
+        assert.equal(request.url, manifest.baseUrl + (index < 2 ? "actions/save" : "views/current"));
+        assert.equal(request.redirect, "error");
+        assert.equal(request.headers.get("origin"), origin);
+        assert.equal(request.headers.get("sec-fetch-site"), "same-origin");
+        assert.equal(request.headers.get("content-type"), index < 2 ? "application/json" : null);
+        const token = request.headers.get("x-addon-token");
+        const viewer = checkCredential(local, token);
+        for (const [name, value] of Object.entries(expected[index])) assert.equal(viewer[name], value);
+        assert.equal((await call(local, "/tags", { headers: auth(token) })).status, 200);
+        tokens.add(token);
+    }
+    assert.equal(tokens.size, 3);
+});
+
+test("a viewer role applies to one token and invalid component requests fail before dispatch", async () => {
+    const { local, requests } = capture();
+    const roles = ["owner", "admin", "team_manager", "project_manager", "member", "team_manager+project_manager"];
+    for (const role of [...roles, undefined]) await local.sendComponent(undefined, { role });
+    const claimed = requests.map(request => checkCredential(local, new URL(request.url).searchParams.get("auth_token")));
+    assert.deepEqual(claimed.map(viewer => viewer.workspaceRole), [
+        "OWNER", "ADMIN", "TEAM_MANAGER", "PROJECT_MANAGER", "MEMBER", "TEAM_MANAGER+PROJECT_MANAGER", "OWNER",
+    ]);
+    const refused = [{ body: {} }, { method: "GET", body: null }, { method: "PUT" }, { method: "post" }, { role: "ADMIN" }];
+    for (const options of refused) assert.throws(() => local.sendFromComponent("/actions/save", options), TypeError);
+    assert.throws(() => local.sendFromComponent(), /add-on path/);
+    assert.throws(() => local.sendComponent(undefined, { role: "viewer" }), /Unknown emulator role/);
+    assert.equal(requests.length, roles.length + 1);
+});
+
 test("global, regional and developer credentials select the documented service paths", async () => {
     const cases = [[{}, "api", "https://reports.api.clockify.me/v1"], [{ region: "eu" }, "euc1"],
         [{ region: "use2" }, "use2"], [{ developer: true }, "developer"]];
@@ -516,6 +561,12 @@ test("the loopback listener shares authentication, commits, delivery and a real 
     assert.ok(verify("RSA-SHA256", Buffer.from(header + "." + payload), publicKey, Buffer.from(signature, "base64url")));
     assert.ok(decodeWebhookPayload("NEW_TAG", calls[1].body).ok);
     assert.equal((await (await call(local, "/tags")).json()).at(-1).name, "Saved");
+    await local.sendFromComponent("/action", { method: "POST", body: { save: true } });
+    const action = calls.at(-1);
+    assert.deepEqual([action.path, action.body], ["/local/action", { save: true }]);
+    assert.equal(action.headers.origin, new URL(addonUrl).origin);
+    assert.equal(action.headers["sec-fetch-site"], "same-origin");
+    checkCredential(local, action.headers["x-addon-token"]);
     await assert.rejects(local.sendWebhook("NEW_TAG", {}, { path: "/redirect" }), /manifest webhook/);
     const redirect = emulateAddon({ addonUrl, manifest: { key, lifecycle: [{ type: "INSTALLED", path: "/redirect" }] } });
     await assert.rejects(redirect.sendLifecycle("INSTALLED"), TypeError);

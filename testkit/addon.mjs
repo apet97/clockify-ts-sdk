@@ -2,6 +2,7 @@ import { generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto"
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
+import { emulatorRoles } from "./emulator-controls.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
 import { assertNever } from "./emulator-faults.mjs";
 
@@ -362,12 +363,28 @@ export function emulateAddon(options) {
         return result;
     }
 
-    function sendComponent(path = component, { theme = "DEFAULT", language = "EN", timezone = "UTC" } = {}) {
+    function viewerToken({ theme = "DEFAULT", language = "EN", timezone = "UTC", role = local.role } = {}) {
+        if (!emulatorRoles.includes(role)) throw new TypeError("Unknown emulator role.");
+        return tokens.jwt("viewer", { ...urls, user: userId, workspaceRole: role.toUpperCase(), theme, language, timezone });
+    }
+
+    function sendComponent(path = component, options) {
         const url = receiverApi.url(path);
-        url.searchParams.set("auth_token", tokens.jwt("viewer", {
-            ...urls, user: userId, workspaceRole: local.role.toUpperCase(), theme, language, timezone,
-        }));
+        url.searchParams.set("auth_token", viewerToken(options));
         return receiverApi.dispatch(new Request(url, { redirect: "error" }));
+    }
+
+    function sendFromComponent(path, { method = "GET", body, ...options } = {}) {
+        if (method !== "GET" && method !== "POST") throw new TypeError("Use GET or POST.");
+        if (method === "GET" && body !== undefined) throw new TypeError("Send a body only with POST.");
+        const url = receiverApi.url(path);
+        const post = method === "POST";
+        return receiverApi.dispatch(new Request(url, {
+            method, redirect: "error", body: post ? JSON.stringify(body ?? {}) : undefined, headers: {
+                origin: url.origin, "sec-fetch-site": "same-origin", "x-addon-token": viewerToken(options),
+                ...(post && { "content-type": "application/json" }),
+            },
+        }));
     }
 
     function send(hook, body, id) {
@@ -383,7 +400,7 @@ export function emulateAddon(options) {
     }
 
     return {
-        ...local, addonId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendWebhook,
+        ...local, addonId, publicKeyPem: tokens.publicKeyPem, sendLifecycle, sendComponent, sendFromComponent, sendWebhook,
         get jwksUrl() { return new URL(jwksPath, urls.backendUrl).href; },
         get authToken() { return installation.authToken; },
         get url() { return urls.backendUrl; },

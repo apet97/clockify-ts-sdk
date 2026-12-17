@@ -28,9 +28,15 @@ const jwks: string = local.jwksUrl;
 const calls: Promise<Response>[] = [
     local.sendLifecycle("INSTALLED"), local.sendLifecycle("STATUS_CHANGED", { status: "INACTIVE" }),
     local.sendLifecycle("SETTINGS_UPDATED", { settings: [{ id: "feature", name: "Flag", value: false }] }),
-    local.sendComponent("/sidebar", { timezone: "Europe/Belgrade" }),
+    local.sendComponent("/sidebar", { timezone: "Europe/Belgrade", role: "member" }),
+    local.sendFromComponent("/actions/save", { method: "POST", body: { page: 2 }, role: "admin" }),
+    local.sendFromComponent("/views/current"),
     local.sendWebhook("NEW_TAG", { name: "Billing" }, { idempotencyKey: "same" }), local.sendLifecycle("DELETED"),
 ];
+// @ts-expect-error A viewer token uses one of the emulator roles.
+void local.sendComponent("/sidebar", { role: "viewer" });
+// @ts-expect-error A component sends only view GETs and action POSTs.
+void local.sendFromComponent("/actions/save", { method: "PUT" });
 const viewer: EmulatorRole = local.role;
 const admin = createClockifyEmulator({ role: "admin", faults });
 admin.inject({ kind: "before-write", remaining: 1 });

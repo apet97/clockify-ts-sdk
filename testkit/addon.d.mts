@@ -1,4 +1,4 @@
-import type { ClockifyEmulator, ClockifyEmulatorOptions } from "./emulator.mjs";
+import type { ClockifyEmulator, ClockifyEmulatorOptions, EmulatorRole } from "./emulator.mjs";
 
 type LifecycleType = "INSTALLED" | "DELETED" | "STATUS_CHANGED" | "SETTINGS_UPDATED";
 
@@ -39,6 +39,15 @@ export interface ComponentOptions {
     readonly theme?: string;
     readonly language?: string;
     readonly timezone?: string;
+    /** Defaults to the emulator's role. The claim is upper case, so the combined role sends TEAM_MANAGER+PROJECT_MANAGER. */
+    readonly role?: EmulatorRole;
+}
+
+export interface ComponentRequestOptions extends ComponentOptions {
+    /** Defaults to GET. */
+    readonly method?: "GET" | "POST";
+    /** POST only. The emulator sends it as JSON, or sends {} if it is omitted. */
+    readonly body?: unknown;
 }
 
 export interface WebhookOptions {
@@ -64,6 +73,8 @@ export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     sendLifecycle(type: "STATUS_CHANGED", data: { readonly status: "ACTIVE" | "INACTIVE" }): Promise<Response>;
     sendLifecycle(type: "SETTINGS_UPDATED", data: { readonly settings: readonly AddonSetting[] }): Promise<Response>;
     sendComponent(path?: string, options?: ComponentOptions): Promise<Response>;
+    /** Send a view GET or action POST as the component's script does: same-origin headers and a fresh x-addon-token. */
+    sendFromComponent(path: string, options?: ComponentRequestOptions): Promise<Response>;
     sendWebhook(event: string, payload: unknown, options?: WebhookOptions): Promise<Response>;
 }
 
