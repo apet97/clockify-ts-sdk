@@ -61,6 +61,12 @@ function serviceOrigin(region, developer) {
 }
 
 const localHttp = url => url.protocol === "http:" && loopback.has(url.hostname);
+function localServices({ serviceOrigin: origin, region, developer }) {
+    const url = URL.canParse(origin) ? new URL(origin) : undefined;
+    if (!url || !localHttp(url) || url.origin !== origin) throw new TypeError("Use a bare loopback HTTP serviceOrigin.");
+    if (region !== undefined || developer !== undefined) throw new TypeError("Choose serviceOrigin or a region.");
+    return origin;
+}
 function operationPath(url) {
     if (!serviceOrigins.has(url.origin) && !localHttp(url)) {
         throw new TypeError("Expected a Clockify HTTPS or loopback HTTP URL.");
@@ -274,7 +280,7 @@ export function emulateAddon(options) {
         if (!CLOCKIFY_WEBHOOK_EVENT_NAMES.includes(event)) throw new TypeError("Unknown webhook event.");
         return { event, path };
     });
-    let urls = services(serviceOrigin(region, developer));
+    let urls = services(options.serviceOrigin === undefined ? serviceOrigin(region, developer) : localServices(options));
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
         operationPath, refusal, send,
         notifications: (...args) => notifications(local, ...args),
@@ -408,6 +414,7 @@ export function emulateAddon(options) {
         get reportsUrl() { return urls.reportsUrl; },
         get ptoUrl() { return urls.ptoUrl; },
         async listen(port = 0) {
+            if (options.serviceOrigin !== undefined) throw new TypeError("Credentials already use serviceOrigin.");
             if (!Number.isInteger(port) || port < 0 || port > maxPort) throw new RangeError("Specify a valid loopback port.");
             const url = await local.listen(port);
             urls = services(new URL(url).origin);

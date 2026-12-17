@@ -219,6 +219,25 @@ test("global, regional and developer credentials select the documented service p
     }
 });
 
+test("a loopback service origin signs local service URLs that fetch serves without a socket", async () => {
+    const origin = "http://127.0.0.1:4173";
+    const { local, requests } = capture({ serviceOrigin: origin });
+    for (const token of [local.authToken, (await local.sendComponent(), new URL(requests[0].url).searchParams.get("auth_token"))]) {
+        const credential = checkCredential(local, token);
+        assert.deepEqual([credential.backendUrl, credential.reportsUrl, credential.ptoUrl],
+            [origin + "/api/v1", origin + "/report/v1", origin + "/pto"]);
+    }
+    assert.equal(local.jwksUrl, origin + "/.well-known/jwks.json");
+    assert.equal((await call(local, "")).status, 200);
+    await assert.rejects(local.listen(), /serviceOrigin/);
+    for (const serviceOrigin of ["https://127.0.0.1:4173", "http://example.com", origin + "/", origin + "/api", "local"]) {
+        assert.throws(() => emulateAddon({ manifest, serviceOrigin }), /loopback/);
+    }
+    for (const extra of [{ region: "eu" }, { developer: true }]) {
+        assert.throws(() => emulateAddon({ manifest, serviceOrigin: origin, ...extra }), /serviceOrigin or a region/);
+    }
+});
+
 test("the reports service honors read access and the installation-specific create refusal", async () => {
     const local = emulateAddon({ manifest: { key, scopes: ["REPORTS_READ", "REPORTS_WRITE"] }, region: "au" });
     const reports = local.reportsUrl + root(local) + "/shared-reports";

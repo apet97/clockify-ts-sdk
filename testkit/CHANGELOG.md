@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Set `serviceOrigin` on `emulateAddon` to sign service URLs on a bare loopback HTTP origin without opening a port. One local server can then serve the add-on, its pages and the emulator.
 - Use `emulateAddon` from `/addon` to exercise installation, component, webhook and deletion requests with a local signing key. Test scope refusals, delayed reads, rate limits, write failures and page faults without a Clockify account.
 - Send a component's action POST or view GET with `sendFromComponent`, with same-origin metadata, a fresh viewer token in `x-addon-token` and the add-on origin on POST only, as a browser sends them. Set `role` on either send method to change one viewer token's `workspaceRole` claim.
 - Replay an admin or a combined team and project manager. An inferred HTTP reply identifies its recording in `httpSource`. Derived refusals retain the rule and anchors and leave HTTP status and code unset.

@@ -24,6 +24,9 @@ export interface EmulateAddonOptions<M extends AddonManifest = AddonManifest> ex
     readonly addonId?: string;
     readonly region?: AddonRegion;
     readonly developer?: boolean;
+    /** Sign service URLs on this bare loopback HTTP origin without opening a port, and route their requests to fetch.
+     * Use it to serve the add-on, its pages and the emulator from one local origin. Not with region, developer or listen(). */
+    readonly serviceOrigin?: string;
     readonly issuer?: string;
     /** Defaults to one hour. Zero creates expired tokens. */
     readonly tokenTtlSeconds?: number;
