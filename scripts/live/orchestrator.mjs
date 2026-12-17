@@ -518,10 +518,7 @@ export async function runSurfaceCommand({
     }
     return await new Promise((resolve) => {
         let output = "";
-        let settled = false;
-        let terminationReason;
-        let forceTimer;
-        let forceFallbackTimer;
+        let phase = { kind: "running" };
         const child = spawn(command, args, {
             cwd,
             env,
@@ -537,19 +534,20 @@ export async function runSurfaceCommand({
             output = appendOutput(output, chunk);
         });
 
+        const forceKill = (reason) => {
+            terminateProcessTree(child, "SIGKILL");
+            phase = {
+                kind: "killing",
+                reason,
+                timer: setTimeout(() => finish(null, null, "runner_force_kill_unconfirmed"), terminationGraceMs),
+            };
+            phase.timer.unref();
+        };
         const beginTermination = (reason) => {
-            if (settled || terminationReason !== undefined) return;
-            terminationReason = reason;
+            if (phase.kind !== "running") return;
             terminateProcessTree(child, "SIGTERM");
-            forceTimer = setTimeout(() => {
-                terminateProcessTree(child, "SIGKILL");
-                forceFallbackTimer = setTimeout(
-                    () => finish(null, reason, "runner_force_kill_unconfirmed"),
-                    terminationGraceMs,
-                );
-                forceFallbackTimer.unref();
-            }, terminationGraceMs);
-            forceTimer.unref();
+            phase = { kind: "terminating", reason, timer: setTimeout(() => forceKill(reason), terminationGraceMs) };
+            phase.timer.unref();
         };
 
         const timer = setTimeout(() => beginTermination("TIMEOUT"), timeoutMs);
@@ -559,15 +557,15 @@ export async function runSurfaceCommand({
         if (signal?.aborted) beginTermination("ABORTED");
 
         const finish = (exitCode, closeSignal, extra = "") => {
-            if (settled) return;
-            settled = true;
+            if (phase.kind === "settled") return;
+            const reason = phase.kind === "running" ? undefined : phase.reason;
+            clearTimeout(phase.timer);
+            phase = { kind: "settled" };
             clearTimeout(timer);
-            clearTimeout(forceTimer);
-            clearTimeout(forceFallbackTimer);
             signal?.removeEventListener?.("abort", abortHandler);
             resolve({
-                exitCode: terminationReason === undefined ? exitCode : null,
-                signal: terminationReason ?? closeSignal,
+                exitCode: reason === undefined ? exitCode : null,
+                signal: reason ?? closeSignal,
                 durationMs: Date.now() - startedAt,
                 output: appendOutput(output, extra),
             });

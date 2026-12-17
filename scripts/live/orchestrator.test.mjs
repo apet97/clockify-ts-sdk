@@ -18,6 +18,7 @@ import {
     liveRunId,
     releaseLiveLock,
     runLiveProof,
+    runSurfaceCommand,
     terminateProcessTree,
     validateLiveEnvironment,
 } from "./orchestrator.mjs";
@@ -565,6 +566,68 @@ test("an already-aborted proof dispatches no surface and still cleans up", async
         assert.equal(receipt.cleanup.status, "passed");
         assert.equal(receipt.lock.released, true);
     } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+const surfaceEnv = { PATH: process.env.PATH ?? "" };
+
+test("a surface command returns its exit code and output", async () => {
+    const result = await runSurfaceCommand({
+        command: process.execPath,
+        args: ["-e", "process.stdout.write('out'); process.exit(3)"],
+        cwd: tmpdir(),
+        env: surfaceEnv,
+    });
+    assert.equal(result.exitCode, 3);
+    assert.equal(result.signal, null);
+    assert.equal(result.output, "out");
+});
+
+test("a surface command past its timeout ends with TIMEOUT and no exit code", async () => {
+    const result = await runSurfaceCommand({
+        command: process.execPath,
+        args: ["-e", "setInterval(() => {}, 1000)"],
+        cwd: tmpdir(),
+        env: surfaceEnv,
+        timeoutMs: 200,
+        terminationGraceMs: 10_000,
+    });
+    assert.equal(result.exitCode, null);
+    assert.equal(result.signal, "TIMEOUT");
+    assert.equal(result.output, "");
+});
+
+test("an aborted surface command that ignores SIGTERM ends after SIGKILL", { timeout: 60_000 }, async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "surface-command-"));
+    const ready = path.join(dir, "ready");
+    const graceMs = 2_000;
+    let alivePid;
+    try {
+        const controller = new AbortController();
+        const running = runSurfaceCommand({
+            command: process.execPath,
+            args: ["-e", `process.on("SIGTERM", () => {}); require("node:fs").writeFileSync(${JSON.stringify(ready)}, String(process.pid)); setInterval(() => {}, 1000);`],
+            cwd: dir,
+            env: surfaceEnv,
+            terminationGraceMs: graceMs,
+            signal: controller.signal,
+        });
+        while (!existsSync(ready) || !readFileSync(ready, "utf8")) await new Promise((resolve) => setTimeout(resolve, 10));
+        alivePid = Number(readFileSync(ready, "utf8"));
+        const abortedAt = Date.now();
+        controller.abort();
+        const result = await running;
+        if (!result.output.includes("runner_force_kill_unconfirmed")) alivePid = undefined;
+        assert.equal(result.exitCode, null);
+        assert.equal(result.signal, "ABORTED");
+        assert.equal(result.output, "");
+        assert.ok(Date.now() - abortedAt >= graceMs * 0.75, "the command ended before the SIGKILL");
+    } finally {
+        try {
+            if (alivePid) process.kill(alivePid, "SIGKILL");
+        } catch {
+        }
         rmSync(dir, { recursive: true, force: true });
     }
 });
