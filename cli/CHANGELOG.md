@@ -13,6 +13,10 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 - Source comments are removed. Their reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - Limits, page sizes, timeouts and retry counts are named constants. Help text and error messages show the same values.
 
+### Fixed
+
+- `changes apply` closes the plan journal also when the plan stops while the journal is still opening. A journal read after close fails with "The journal is closed."
+
 ## [0.3.0] — 2026-12-14
 
 ### Added

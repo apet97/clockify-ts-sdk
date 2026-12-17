@@ -72,12 +72,11 @@ function statements(db: DatabaseSync) {
 export function planJournal(filename: string): PlanJournal & { hasPending(): boolean; close(): void } {
     const path = resolve(filename);
     const pending = new Set<string>();
-    let db: ReturnType<typeof statements> | undefined;
-    let opening: ReturnType<typeof openJournal> | undefined;
+    let opened: ReturnType<typeof openJournal> | "closed" | undefined;
     async function ready() {
-        opening ??= openJournal(path);
-        db = await opening;
-        return db;
+        if (opened === "closed") throw new JournalFileError("The journal is closed.");
+        opened ??= openJournal(path);
+        return await opened;
     }
     return {
         async read(key) { return (await ready()).read(key); },
@@ -88,6 +87,9 @@ export function planJournal(filename: string): PlanJournal & { hasPending(): boo
             return saved;
         },
         hasPending() { return pending.size > 0; },
-        close() { db?.close(); },
+        close() {
+            if (opened instanceof Promise) void opened.then((db) => { db.close(); }, () => undefined);
+            opened = "closed";
+        },
     };
 }

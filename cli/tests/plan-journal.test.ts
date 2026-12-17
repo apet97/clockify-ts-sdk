@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { JournalFileError, planJournal } from "../src/plan-journal.js";
 
@@ -36,6 +36,22 @@ describe("durable CLI journal", () => {
     it("does not touch the filesystem until the SDK inspects the first key", () => {
         planJournal(filename).close();
         expect(existsSync(filename)).toBe(false);
+    });
+
+    it("closes a journal that is still opening, and refuses a read after close", async () => {
+        const closed = vi.spyOn(DatabaseSync.prototype, "close");
+        try {
+            const journal = planJournal(filename);
+            const inFlight = journal.read("item").catch((error: unknown) => error);
+            journal.close();
+            await inFlight;
+            expect(closed).toHaveBeenCalledTimes(1);
+            const refused = await journal.read("item").catch((error: unknown) => error);
+            expect(refused).toBeInstanceOf(JournalFileError);
+            expect((refused as Error).message).toBe("The journal is closed.");
+        } finally {
+            closed.mockRestore();
+        }
     });
 
     it("durably elects one sender across competing processes and preserves its claim after an abrupt exit", async () => {
