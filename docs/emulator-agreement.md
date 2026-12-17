@@ -308,7 +308,9 @@ The visibility trial compares each simulated read at dispatch and receipt using 
 
 The last missed GET's dispatch gives a lower bound of elapsed time since POST receipt. A first-attempt success has a zero lower bound. The upper bounds include client pacing and network time. Each recording starts a fresh emulator at the first delay in each calibration series. Its synthetic misses do not estimate how often the live service will miss.
 
-The separate [NEW_TAG delivery](../wrapper/tests/fixtures/webhook-events/new-tag.json) matched **1/1** recorded deliveries. The local receiver checks the header names, event, content type, action URL, token relationship, presence of an idempotency key and the new tag’s fields. It excludes the four constructed examples and does not add deliveries to the HTTP denominator.
+The separate [NEW_TAG delivery](../wrapper/tests/fixtures/webhook-events/new-tag.json) matched **1/1** recorded deliveries. The local receiver checks the header names, event, content type, action URL, token relationship, presence of an idempotency key and the new tag’s fields. It excludes the constructed examples and does not add deliveries to the HTTP denominator.
+
+The [NEW_TIME_ENTRY delivery](../wrapper/tests/fixtures/webhook-events/new-time-entry.json) matched **0/1** recorded deliveries. An add-on receiver checks the header names, event, content type, top-level fields and the new entry’s identity. Extra headers: clockify-webhook-signature, idempotency-key. Extra fields: tagIds, taskId. Missing fields: approvalStatus, currentApprovalLevel, currentlyRunning, detailedApprovalStatus, kioskId, project, projectCurrency, tags, task, user.
 
 The older manifest lists 134 successful operations. Its campaign receipt summarizes the same work and counts 2 deferred probe failures. The differential receipt lists 18 checked and 26 skipped operations. The repository also contains 5 golden fixtures and 3 replay examples.
 

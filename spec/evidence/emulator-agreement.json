@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "inputSha256": "d608a936245d54c9bbef899c278a866d97360abd350ed2cf99334082cbbab23f",
+  "inputSha256": "d20c2977db1ecc2d5298ac06dcb9bc47ca98ef2b4aa756f9b05489b802ab403f",
   "modelSources": 290,
   "supplemental": {
     "manifest": {
@@ -229,6 +229,45 @@
       "identity": true
     },
     "matched": true
+  },
+  "timeEntryDelivery": {
+    "file": "wrapper/tests/fixtures/webhook-events/new-time-entry.json",
+    "checks": {
+      "once": true,
+      "headerNames": false,
+      "contentType": true,
+      "event": true,
+      "payloadKeys": false,
+      "identity": true
+    },
+    "differences": {
+      "headers": {
+        "missing": [],
+        "extra": [
+          "clockify-webhook-signature",
+          "idempotency-key"
+        ]
+      },
+      "payload": {
+        "missing": [
+          "approvalStatus",
+          "currentApprovalLevel",
+          "currentlyRunning",
+          "detailedApprovalStatus",
+          "kioskId",
+          "project",
+          "projectCurrency",
+          "tags",
+          "task",
+          "user"
+        ],
+        "extra": [
+          "tagIds",
+          "taskId"
+        ]
+      }
+    },
+    "matched": false
   },
   "visibilitySources": [
     "spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214045524081.json",

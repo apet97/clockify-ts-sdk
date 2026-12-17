@@ -103,20 +103,25 @@ export function checkProvenance(records, evidence, policyFiles = [], settingSour
 
 const webhookFixtures = "wrapper/tests/fixtures/webhook-events/";
 const tagDelivery = webhookFixtures + "new-tag.json";
-function recordedDelivery(index) {
-    let recorded;
+const timeEntryDelivery = webhookFixtures + "new-time-entry.json";
+function recordedDeliveries(index) {
+    const recorded = {};
     for (const name of list(webhookFixtures)) {
         requireThat(fileName.test(name), "unexpected delivery fixture");
         const path = webhookFixtures + name;
         const item = index(path);
         if (item.source?.startsWith("constructed ")) continue;
-        requireThat(path === tagDelivery && item.source?.startsWith("recorded from a live delivery"),
+        requireThat([tagDelivery, timeEntryDelivery].includes(path) && item.source?.startsWith("recorded from a live delivery"),
             "new webhook delivery needs an agreement comparison");
-        recorded = item;
+        recorded[path] = item;
     }
-    requireThat(recorded, "missing recorded tag delivery");
+    requireThat(recorded[tagDelivery] && recorded[timeEntryDelivery], "missing recorded delivery");
     return recorded;
 }
+const sameKeys = (a, b) => a.length === b.length && a.every((key, i) => b[i] === key);
+const difference = (recorded, actual) => ({
+    missing: recorded.filter(key => !actual.includes(key)), extra: actual.filter(key => !recorded.includes(key)),
+});
 
 export async function compareTagDelivery({ createClockifyEmulator }, fixture) {
     const events = [];
@@ -139,7 +144,6 @@ export async function compareTagDelivery({ createClockifyEmulator }, fixture) {
         const recorded = new Headers(fixture.headers);
         const payloadKeys = Object.keys(fixture.payload).sort();
         const actualKeys = Object.keys(payload ?? {}).sort();
-        const sameKeys = (a, b) => a.length === b.length && a.every((key, i) => b[i] === key);
         const checks = {
             once: events.length === 1,
             headerNames: sameKeys([...recorded.keys()], [...(headers?.keys() ?? [])]),
@@ -154,6 +158,42 @@ export async function compareTagDelivery({ createClockifyEmulator }, fixture) {
                 payload.name === tag.name && payload.archived === fixture.payload.archived),
         };
         return { file: tagDelivery, checks, matched: Object.values(checks).every(Boolean) };
+    } finally {
+        await local.close();
+    }
+}
+
+export async function compareTimeEntryDelivery({ emulateAddon }, fixture) {
+    const events = [];
+    const local = emulateAddon({ rateLimit: false, manifest: { key: "agreement.delivery", scopes: ["TIME_ENTRY_WRITE"],
+        webhooks: [{ event: "NEW_TIME_ENTRY", path: "/entries" }] }, handler: async request => {
+        events.push({ headers: request.headers, payload: await request.json() });
+        return new Response(null, { status: 200 });
+    } });
+    try {
+        const { start, end } = fixture.payload.timeInterval;
+        const res = await local.fetch(local.backendUrl + "/workspaces/" + local.workspaceId + "/time-entries", {
+            method: "POST", headers: { "X-Addon-Token": local.authToken },
+            body: JSON.stringify({ start, end, description: fixture.payload.description, projectId: local.fixtures.projects.public.id }),
+        });
+        requireThat(res.status === 201, "local delivery fixture was not created");
+        const entry = await res.json();
+        const { headers, payload } = events[0] ?? {};
+        const recorded = new Headers(fixture.headers);
+        const differences = {
+            headers: difference([...recorded.keys()], [...(headers?.keys() ?? [])]),
+            payload: difference(Object.keys(fixture.payload).sort(), Object.keys(payload ?? {}).sort()),
+        };
+        const checks = {
+            once: events.length === 1,
+            headerNames: !differences.headers.missing.length && !differences.headers.extra.length,
+            contentType: headers?.get("Content-Type") === recorded.get("Content-Type"),
+            event: headers?.get("Clockify-Webhook-Event-Type") === recorded.get("Clockify-Webhook-Event-Type"),
+            payloadKeys: !differences.payload.missing.length && !differences.payload.extra.length,
+            identity: Boolean(payload && payload.id === entry.id && payload.workspaceId === local.workspaceId &&
+                payload.projectId === entry.projectId && payload.description === fixture.payload.description),
+        };
+        return { file: timeEntryDelivery, checks, differences, matched: Object.values(checks).every(Boolean) };
     } finally {
         await local.close();
     }
@@ -210,7 +250,7 @@ function inventory() {
     const settings = base + "capability-settings.json";
     const settingSources = existsSync(new URL(settings, root)) ? index(settings).sources : [];
     return { records, legacy, policyFiles, settingSources, actionFor: operationIndex(catalog.operations),
-        delivery: recordedDelivery(index), supplemental: auxiliary(index, registry.rows), inputSha256: inputs.digest("hex") };
+        deliveries: recordedDeliveries(index), supplemental: auxiliary(index, registry.rows), inputSha256: inputs.digest("hex") };
 }
 
 function load(record, legacy) {
@@ -323,7 +363,7 @@ export function scorecard() {
 }
 
 async function benchmark(model, selected) {
-    const { records, legacy, policyFiles, settingSources, actionFor, delivery, supplemental, inputSha256 } = inventory();
+    const { records, legacy, policyFiles, settingSources, actionFor, deliveries, supplemental, inputSha256 } = inventory();
     const evidence = model.emulatorEvidence();
     const validate = checkProvenance(records, evidence, policyFiles, settingSources);
     const card = scorecard();
@@ -353,7 +393,8 @@ async function benchmark(model, selected) {
     }
     const visibilitySources = evidence.timing.map(({ file }) => file);
     return { schemaVersion: 1, inputSha256, modelSources: evidence.sources.length, supplemental, visibility,
-        tagDelivery: await compareTagDelivery(model, delivery),
+        tagDelivery: await compareTagDelivery(model, deliveries[tagDelivery]),
+        timeEntryDelivery: await compareTimeEntryDelivery(await import("../testkit/addon.mjs"), deliveries[timeEntryDelivery]),
         ...(visibilitySources.length && { visibilitySources }),
         ...(incompleteTotals.length && { incompleteTotals }),
         ...(totalSamples.length && { totalVisibility, totalSources: evidence.totals.map(({ file }) => file) }), ...card.result };
@@ -387,7 +428,7 @@ const transientKinds = {
 };
 
 export function updateDocumentation(text, { totals, cohorts, supplemental, holdoutProfiles, byAction = {}, omitted, visibility = {},
-    visibilitySources = [], totalVisibility = {}, totalSources = [], incompleteTotals = [], disagreements = [], transient, reportFields, tagDelivery }) {
+    visibilitySources = [], totalVisibility = {}, totalSources = [], incompleteTotals = [], disagreements = [], transient, reportFields, tagDelivery, timeEntryDelivery }) {
     const start = text.indexOf(first), end = text.indexOf(last);
     requireThat(start >= 0 && end > start && start === text.lastIndexOf(first) && end === text.lastIndexOf(last),
         "missing agreement table markers");
@@ -542,8 +583,17 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
         table.push("", "The separate [NEW_TAG delivery](../" + tagDelivery.file + ") matched **" +
             (tagDelivery.matched ? "1/1" : "0/1") + "** recorded deliveries. The local receiver checks the header names, " +
             "event, content type, action URL, token relationship, presence of an idempotency key and the new tag’s fields. " +
-            "It excludes the four constructed examples and does not add deliveries to the HTTP denominator." +
+            "It excludes the constructed examples and does not add deliveries to the HTTP denominator." +
             (differences.length ? " Differences were found in " + differences.join(", ") + "." : ""));
+    }
+    if (timeEntryDelivery) {
+        const { headers, payload } = timeEntryDelivery.differences;
+        const listed = (label, keys) => keys.length ? " " + label + ": " + keys.join(", ") + "." : "";
+        table.push("", "The [NEW_TIME_ENTRY delivery](../" + timeEntryDelivery.file + ") matched **" +
+            (timeEntryDelivery.matched ? "1/1" : "0/1") + "** recorded deliveries. An add-on receiver checks the header names, " +
+            "event, content type, top-level fields and the new entry’s identity." +
+            listed("Extra headers", headers.extra) + listed("Missing headers", headers.missing) +
+            listed("Extra fields", payload.extra) + listed("Missing fields", payload.missing));
     }
     table.push("", "The older manifest lists " + supplemental.manifest.records["live-success"] +
         " successful operations. Its campaign receipt summarizes the same work and counts " +

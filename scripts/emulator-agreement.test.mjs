@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { checkFiles, checkProvenance, compareTagDelivery, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
+import { checkFiles, checkProvenance, compareTagDelivery, compareTimeEntryDelivery, partition, renderJson, scorecard, updateDocumentation } from "./emulator-agreement.mjs";
 import { compareRecording, entryReceipts, fieldReceipts, observedSupport, operationIndex, transientReply } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, visibilityTrial } from "./emulator-agreement-timing.mjs";
 import { actorTiming } from "../testkit/test/actor-timing-fixture.mjs";
@@ -1445,6 +1445,21 @@ test("the live delivery comparison detects missing headers or fields without pub
     assert.equal(comparison.checks.actionUrl, false);
     assert.equal(comparison.checks.payloadKeys, false);
     assert.equal(comparison.checks.signed, true);
+});
+
+test("the time-entry delivery comparison names differing headers and fields without publishing values", async () => {
+    const model = await import("../testkit/addon.mjs");
+    const fixture = JSON.parse(readFileSync(new URL("../wrapper/tests/fixtures/webhook-events/new-time-entry.json", import.meta.url)));
+    const result = await compareTimeEntryDelivery(model, fixture);
+    assert.deepEqual([result.checks.once, result.checks.contentType, result.checks.event, result.checks.identity], [true, true, true, true]);
+    assert.ok(!JSON.stringify(result).includes(fixture.expectedToken) && !JSON.stringify(result).includes("Fixture"));
+    const altered = structuredClone(fixture);
+    altered.headers["X-Unexpected"] = "1";
+    altered.payload.unexpected = true;
+    const comparison = await compareTimeEntryDelivery(model, altered);
+    assert.equal(comparison.matched, false);
+    assert.ok(comparison.differences.headers.missing.includes("x-unexpected"));
+    assert.ok(comparison.differences.payload.missing.includes("unexpected"));
 });
 
 const tagPath = "/workspaces/" + workspaceId + "/tags", tagId = "9".padStart(24, "0");
