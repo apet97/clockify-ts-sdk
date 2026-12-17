@@ -536,15 +536,27 @@ test("approvals stop before the first submission unless withdrawn history is acc
     assert.ok(rows.every((row) => operations().get(row.name).effect === "read"));
     clean();
     const listener = sandbox();
-    await assert.rejects(probeApprovals(listener.ctx, listener.writer, { roles: four, withdrawnHistory: true, approvalWebhook: false }), /existing_listener_would_fire/);
+    await assert.rejects(probeApprovals(listener.ctx, listener.writer, { roles: four, withdrawnHistory: true }), /existing_listener_would_fire/);
     assert.ok(listener.rows.every((row) => operations().get(row.name).effect === "read"));
 });
 
+test("a foreign approval listener stops approval writes before the first write, whatever the flags", async () => {
+    for (const flags of [{}, { approvalWebhook: true }]) {
+        const { ctx, writer, rows } = sandbox();
+        await assert.rejects(probeApprovals(ctx, writer, { roles: four, withdrawnHistory: true, ...flags }), /existing_listener_would_fire/);
+        assert.ok(rows.every((row) => operations().get(row.name).effect === "read"));
+    }
+    assert.throws(() => approvalsTimeOffArguments(["--approvals", "--allow-withdrawn-history", "--allow-approval-webhook"]),
+        /invalid_probe_arguments/);
+});
+
 test("accepted approvals are withdrawn first, only for test users, and existing requests stay as they were", async () => {
-    const { ctx, writer, store, people, probes, rows, clean } = sandbox({ refuse: ({ role, name }) => role === "member" && name !== "approvals.submit" });
+    const { ctx, writer, store, people, probes, rows, clean } = sandbox({
+        hooks: [], refuse: ({ role, name }) => role === "member" && name !== "approvals.submit",
+    });
     const old = { id: "8".repeat(24), existing: true, owner: { userId: people.get("member") }, status: { state: "PENDING", updatedAt: "x" }, dateRange: { start: "2026-12-01T00:00:00Z" } };
     store.approvals.set(old.id, structuredClone(old));
-    const result = await probeApprovals(ctx, writer, { roles: four, withdrawnHistory: true, approvalWebhook: true });
+    const result = await probeApprovals(ctx, writer, { roles: four, withdrawnHistory: true });
     assert.deepEqual(result.skipped, []);
     assert.equal(result.withdrawnHistory, 10);
     assert.deepEqual(store.approvals.get(old.id), old);

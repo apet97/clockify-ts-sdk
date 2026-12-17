@@ -17,16 +17,16 @@ const approvalHistoryReason = "Clockify has no route that deletes an approval re
 
 export function approvalsTimeOffArguments(args) {
     const flags = parseFlags(args, { values: ["roles", "decision"],
-        flags: ["time-off", "approvals", "probe-restorability", "allow-withdrawn-history", "allow-approval-webhook"] });
+        flags: ["time-off", "approvals", "probe-restorability", "allow-withdrawn-history"] });
     const section = flags["time-off"] ? "time-off" : "approvals";
     const decision = flags.decision ?? "approved";
     if (Boolean(flags["time-off"]) === Boolean(flags.approvals) || !["approved", "rejected", "both"].includes(decision) ||
-        (section === "time-off" ? flags["allow-withdrawn-history"] || flags["allow-approval-webhook"]
+        (section === "time-off" ? flags["allow-withdrawn-history"]
             : flags["probe-restorability"] || flags.decision)) throw new Error("invalid_probe_arguments");
     return {
         section, roles: parseRoles(flags.roles), restorabilityOnly: flags["probe-restorability"] === true,
         decisions: decision === "both" ? ["APPROVED", "REJECTED"] : [decision.toUpperCase()],
-        withdrawnHistory: flags["allow-withdrawn-history"] === true, approvalWebhook: flags["allow-approval-webhook"] === true,
+        withdrawnHistory: flags["allow-withdrawn-history"] === true,
     };
 }
 
@@ -231,11 +231,11 @@ export function* approvalPeriods({ approvalSettings, weekStart }, from = Date.pa
     }
 }
 
-export async function probeApprovals(ctx, writer, { roles, withdrawnHistory, approvalWebhook }) {
+export async function probeApprovals(ctx, writer, { roles, withdrawnHistory }) {
     const { clients, workspaceId, workspace, prefix, mark, last } = ctx;
     const settings = workspace.workspaceSettings;
     const owner = clients.owner.workspace(workspaceId);
-    await checkListeners(ctx, withdrawnHistory && !approvalWebhook ? /./ : fixtureEvents);
+    await checkListeners(ctx, withdrawnHistory ? /./ : fixtureEvents);
     if (settings.timeApprovalEnabled !== true || settings.approvalSettings?.approvalEnabled !== true ||
         settings.lockTimeEntries || settings.automaticLock) throw new Error("unexpected_approval_profile");
     const existing = await takeInventory(ctx);
