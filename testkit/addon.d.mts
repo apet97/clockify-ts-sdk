@@ -73,7 +73,7 @@ export interface AddonEmulator extends Omit<ClockifyEmulator, "listen"> {
     sendLifecycle(type: "STATUS_CHANGED", data: { readonly status: "ACTIVE" | "INACTIVE" }): Promise<Response>;
     sendLifecycle(type: "SETTINGS_UPDATED", data: { readonly settings: readonly AddonSetting[] }): Promise<Response>;
     sendComponent(path?: string, options?: ComponentOptions): Promise<Response>;
-    /** Send a view GET or action POST as the component's script does: same-origin headers and a fresh x-addon-token. */
+    /** Send a view GET or action POST as the component's script does: same-origin metadata, a fresh x-addon-token, and Origin on POST only. */
     sendFromComponent(path: string, options?: ComponentRequestOptions): Promise<Response>;
     sendWebhook(event: string, payload: unknown, options?: WebhookOptions): Promise<Response>;
 }

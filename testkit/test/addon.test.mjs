@@ -161,7 +161,7 @@ test("admin and combined viewer roles cannot bypass add-on scopes or consume fau
     }
 });
 
-test("component actions and views send the add-on origin, same-origin metadata and a fresh header token", async () => {
+test("component actions send the add-on origin, views omit it as a browser does, and each request has a fresh header token", async () => {
     const { local, requests } = capture({ role: "admin" });
     const origin = new URL(manifest.baseUrl).origin;
     const body = { page: 2, items: ["one"] };
@@ -179,7 +179,7 @@ test("component actions and views send the add-on origin, same-origin metadata a
     for (const [index, request] of requests.entries()) {
         assert.equal(request.url, manifest.baseUrl + (index < 2 ? "actions/save" : "views/current"));
         assert.equal(request.redirect, "error");
-        assert.equal(request.headers.get("origin"), origin);
+        assert.equal(request.headers.get("origin"), index < 2 ? origin : null);
         assert.equal(request.headers.get("sec-fetch-site"), "same-origin");
         assert.equal(request.headers.get("content-type"), index < 2 ? "application/json" : null);
         const token = request.headers.get("x-addon-token");

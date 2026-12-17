@@ -381,8 +381,8 @@ export function emulateAddon(options) {
         const post = method === "POST";
         return receiverApi.dispatch(new Request(url, {
             method, redirect: "error", body: post ? JSON.stringify(body ?? {}) : undefined, headers: {
-                origin: url.origin, "sec-fetch-site": "same-origin", "x-addon-token": viewerToken(options),
-                ...(post && { "content-type": "application/json" }),
+                "sec-fetch-site": "same-origin", "x-addon-token": viewerToken(options),
+                ...(post && { origin: url.origin, "content-type": "application/json" }),
             },
         }));
     }
