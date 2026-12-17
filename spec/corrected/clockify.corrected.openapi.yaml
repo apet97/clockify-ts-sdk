@@ -4507,6 +4507,7 @@ paths:
           - ApiKeyAuth
       x-clockify-source-files:
       - clockify-api-probe-lab/openapi-fragments/surface-add-2026-06-23.yaml
+      x-clockify-empty-not-found-is-ambiguous: true
   "/workspaces/{workspaceId}/member-profile/{userId}":
     get:
       tags:
@@ -16960,6 +16961,8 @@ components:
         zonedStart:
           nullable: true
           type: string
+      required:
+      - start
       type: object
     DayOfWeek:
       enum:
@@ -21730,6 +21733,7 @@ components:
             "$ref": "#/components/schemas/TimeEntriesCustomFieldValueDto"
           type: array
         description:
+          nullable: true
           type: string
         id:
           type: string
@@ -21791,6 +21795,7 @@ components:
             type: object
           type: array
         description:
+          nullable: true
           type: string
         hourlyRate:
           "$ref": "#/components/schemas/OpenapiRateDto"

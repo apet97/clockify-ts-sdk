@@ -79,15 +79,10 @@ export const registerLogCommand: Registrar = (program, services) => {
 
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId, body };
             const created = await dispatchedWrite(this, client.timeEntries.create(req));
-            const entry: {
-                id?: string;
-                description?: string;
-                timeInterval?: { duration?: string };
-            } = created;
             const data = {
-                id: entry.id ?? "",
-                description: entry.description ?? "",
-                duration: entry.timeInterval?.duration ?? "",
+                id: created.id ?? "",
+                description: created.description ?? "",
+                duration: created.timeInterval?.duration ?? "",
                 start: startIso,
                 end: endIso,
             };

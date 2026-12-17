@@ -1840,6 +1840,19 @@ describe("P0 correctness — pagination + validation", () => {
         expect(ctx.state.entries[230]!.description).toBe("fixed-past-200");
     });
 
+    it("fix_entry passes over an entry without a description", async () => {
+        const ctx = fakeContext({
+            entries: bulkEntries(2, (i) => ({ description: i === 0 ? null : "FINDME-after-null" })),
+        });
+        const client = await connect(ctx);
+        const res = await client.callTool({
+            name: "clockify_fix_entry",
+            arguments: { description_contains: "FINDME", new_description: "fixed-after-null" },
+        });
+        expect(parse(res)).toMatchObject({ ok: true });
+        expect(ctx.state.entries.map((entry) => entry.description)).toEqual([null, "fixed-after-null"]);
+    });
+
     it("fix_entry refuses an ambiguous exact_description and never updates", async () => {
         const ctx = fakeContext({
             entries: bulkEntries(2, () => ({ description: "DUP" })),

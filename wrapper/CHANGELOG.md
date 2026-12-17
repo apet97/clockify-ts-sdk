@@ -5,6 +5,11 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `TimeEntry.description` and `TimeEntriesTimeEntry.description` are `string | null`. Clockify returns `null` for an entry without a description, as 1,717 recorded write responses show. Handle `null` before you call a string method.
+- `DateTimeInterval.start` is required, because each of the 41,645 recorded time entries has a start. A test double of a `TimeEntry` must set `timeInterval.start`.
+
 ### Changed
 
 - Source comments are removed. Their reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.

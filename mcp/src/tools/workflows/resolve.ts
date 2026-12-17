@@ -389,7 +389,7 @@ export async function findEntryForFix(
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
     const matchesEntry = (entry: ClockifyApi.TimeEntry): boolean => {
-        const description = entry.description.trim();
+        const description = entry.description?.trim() ?? "";
         if (exact && description !== exact) return false;
         if (contains && !description.includes(contains)) return false;
         return true;
@@ -438,7 +438,7 @@ export async function findEntryForFix(
     return matches[0]!;
 }
 
-const startMs = (entry: ClockifyApi.TimeEntry) => Date.parse(entry.timeInterval.start ?? "");
+const startMs = (entry: ClockifyApi.TimeEntry) => Date.parse(entry.timeInterval.start);
 
 function resumeStart(entry: ClockifyApi.TimeEntry, before: ClockifyApi.TimeEntry | undefined, issue?: string): string | undefined {
     const ms = startMs(entry);
@@ -493,7 +493,7 @@ export function summarizeEntries(
     const issues: Array<{ code: string; entry_id?: string }> = [];
     let totalSeconds = 0;
     for (const entry of sorted) {
-        const startMs = Date.parse(entry.timeInterval.start ?? "");
+        const startMs = Date.parse(entry.timeInterval.start);
         const endValue = entry.timeInterval.end ?? "";
         const endMs = endValue ? Date.parse(endValue) : Date.now();
         if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs)

@@ -51,3 +51,12 @@ test("the list-window rule is labelled inferred in the spec, the provenance and 
     assert.match(section, /numeric offset[^.]*not measured/);
     assert.doesNotMatch(section, /ignores `Z` or an offset|one day more|back to the member's local midnight/);
 });
+
+test("a time entry description can be null, and each time interval has a start", () => {
+    for (const name of ["TimeEntry", "TimeEntriesTimeEntry"]) assert.equal(schemas[name].properties.description.nullable, true, name);
+    assert.deepEqual(schemas.DateTimeInterval.required, ["start"]);
+});
+
+test("an empty 404 from the limited-users POST marks the write as ambiguous", () => {
+    assert.equal(spec.paths["/workspaces/{workspaceId}/limited-users"].post["x-clockify-empty-not-found-is-ambiguous"], true);
+});

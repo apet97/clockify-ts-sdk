@@ -108,12 +108,11 @@ export const registerStopCommand: Registrar = (program, services) => {
             const stopped = await dispatchedWrite(this, client.timeEntries.updateForUser({ workspaceId, userId, end })).catch(async (err: unknown) => {
                 throw (await refusedStop(err, entry, required, output)) ?? err;
             });
-            const done: { id?: string; description?: string; timeInterval?: { duration?: string } } = stopped;
             const data = {
-                ...done,
-                id: done.id ?? running.id,
-                description: done.description ?? "",
-                duration: done.timeInterval?.duration ?? "",
+                ...stopped,
+                id: stopped.id ?? running.id,
+                description: stopped.description ?? "",
+                duration: stopped.timeInterval?.duration ?? "",
             };
             printReceipt(
                 {

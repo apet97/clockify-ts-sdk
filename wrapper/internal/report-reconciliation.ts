@@ -59,7 +59,7 @@ function duration({ timeInterval: interval }: ClockifyApi.TimeEntry): number | u
         try { return parseDuration(interval.duration); }
         catch { return; }
     }
-    const seconds = (Date.parse(interval.end) - Date.parse(interval.start ?? "")) / 1000;
+    const seconds = (Date.parse(interval.end) - Date.parse(interval.start)) / 1000;
     return Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : undefined;
 }
 

@@ -94,7 +94,7 @@ can be run again after any failure. Rows with the same start, end and descriptio
 const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
 const present = new Set<string>();
 for await (const { timeInterval, description } of iterAll(listEntries, { workspaceId, userId, ...range })) {
-    present.add(key(timeInterval?.start, timeInterval?.end, description));
+    present.add(key(timeInterval.start, timeInterval.end, description));
 }
 ```
 
