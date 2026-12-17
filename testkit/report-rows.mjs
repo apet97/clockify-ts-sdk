@@ -1,0 +1,85 @@
+import { isDeepStrictEqual } from "node:util";
+
+import { assertNever } from "./entry-shapes.mjs";
+
+/** Highest detailed report page that the SDK and the local servers accept. */
+export const maxReportPage = 2_147_483_647;
+/** Largest detailed report page size that the SDK and the local servers accept. */
+export const maxReportPageSize = 1000;
+/** Detailed report page size when a request gives none. */
+export const defaultReportPageSize = 50;
+
+/** Workspace rounding rules whose report rounding was recorded, by profile name. */
+export const roundingProfiles = new Map([
+    ["nearest-10", { round: "Round to nearest", minutes: "10" }],
+    ["nearest-15", { round: "Round to nearest", minutes: "15" }],
+    ["up-15", { round: "Round up to", minutes: "15" }],
+    ["down-15", { round: "Round down to", minutes: "15" }],
+]);
+const roundModes = new Map([["Round to nearest", Math.round], ["Round up to", Math.ceil], ["Round down to", Math.floor]]);
+
+/** Round each report duration by a recorded workspace rule. Any other rule returns undefined. */
+export function reportRounder(round) {
+    if (![...roundingProfiles.values()].some((profile) => isDeepStrictEqual(profile, round))) return;
+    const step = Number(round.minutes) * 60, mode = roundModes.get(round.round);
+    return (seconds) => mode(seconds / step) * step;
+}
+
+/** Read a report range bound as wall-clock time in the request time zone. Clockify ignores its trailing Z. */
+export function wallClockInstant(text, timeZone) {
+    const wall = Date.parse(String(text).replace(/(?:Z|[+-]\d{2}:?\d{2})$/i, "") + "Z");
+    let instant = wall;
+    for (let pass = 0; pass < 2; pass += 1) instant = wall - zoneOffsetMs(instant, timeZone);
+    return instant;
+}
+
+function zoneOffsetMs(instant, timeZone) {
+    const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+    const part = Object.fromEntries(format.formatToParts(new Date(instant)).map(({ type, value }) => [type, Number(value)]));
+    return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) - Math.floor(instant / 1000) * 1000;
+}
+
+/**
+ * Price one finished row as recorded reports do: hours times each USD rate, unrounded cost and
+ * profit, and a whole display amount. HIDE_AMOUNT keeps the earned value for weekly day totals.
+ */
+export function reportAmounts(seconds, billable, hourlyRate, costRate, measure) {
+    const hours = seconds / 3600;
+    const income = billable ? hours * hourlyRate : 0, costAmount = hours * costRate, profitAmount = income - costAmount;
+    const shown = (value, rate) => ({
+        value, fields: { amount: Math.round(value), ...(rate !== undefined && { rate }), costRate, costAmount, profitAmount },
+    });
+    switch (measure) {
+        case "HIDE_AMOUNT": return { value: income, fields: {} };
+        case "EARNED": return shown(income, hourlyRate);
+        case "COST": return shown(costAmount, costRate);
+        case "PROFIT": return shown(profitAmount);
+        default: return assertNever(measure);
+    }
+}
+
+const sum = (rows, part) => rows.reduce((total, row) => total + part(row), 0);
+const usd = (amount) => [{ currency: "USD", amount }];
+
+/** Total priced rows the way a one-currency USD workspace reports them, or null when no row matches. */
+export function reportTotals(rows, measure) {
+    if (!rows.length) return null;
+    const hidden = measure === "HIDE_AMOUNT", value = sum(rows, (row) => row.value);
+    return {
+        totalTime: sum(rows, (row) => row.seconds),
+        totalBillableTime: measure === "EARNED" ? sum(rows, (row) => (row.billable ? row.seconds : 0)) : 0,
+        entriesCount: rows.length,
+        amounts: hidden ? [] : [{ type: measure, value, amountByCurrency: usd(Math.round(value)) }],
+        numOfCurrencies: 1, totalAmount: hidden ? 0 : value, totalAmountByCurrency: hidden ? {} : usd(value),
+    };
+}
+
+/** Total priced rows for one report group: whole display amounts beside the unrounded amount. */
+export function reportGroup(rows, measure) {
+    const value = sum(rows, (row) => row.value), shown = Math.round(value);
+    return {
+        duration: sum(rows, (row) => row.seconds),
+        ...(measure === "HIDE_AMOUNT" ? { amounts: [] } :
+            { amounts: [{ type: measure, value: shown, amountByCurrency: usd(shown) }], amount: value }),
+    };
+}

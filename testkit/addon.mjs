@@ -4,7 +4,7 @@ import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
 import { emulatorRoles } from "./emulator-controls.mjs";
 import { releaseDelivery } from "./emulator-webhooks.mjs";
-import { assertNever } from "./emulator-faults.mjs";
+import { assertNever } from "./entry-shapes.mjs";
 
 const permissions = new Map(scopeMap.operations.map(({ operation, addonScope }) => [operation, addonScope]));
 const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", "apse2"]]);

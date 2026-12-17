@@ -1,4 +1,4 @@
-import { assertNever } from "./emulator-faults.mjs";
+import { assertNever } from "./entry-shapes.mjs";
 
 const retentionMs = 7 * 86_400_000;
 const minNameLength = 2;

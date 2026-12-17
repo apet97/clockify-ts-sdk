@@ -1,5 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 
+export function assertNever(value) {
+    throw new TypeError("Unexpected variant: " + String(value));
+}
+
 export function isoDuration(startIso, endIso) {
     const seconds = Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 1000));
     return formatDuration(seconds);

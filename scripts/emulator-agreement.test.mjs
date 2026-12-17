@@ -57,6 +57,7 @@ const routes = [
     ["timeEntries.deleteMany", "DELETE", "/user/{userId}/time-entries"],
     ["timeEntries.markInvoiced", "PATCH", "/time-entries/invoiced"],
     ["reports.weekly", "POST", "/reports/weekly"],
+    ["reports.detailed", "POST", "/reports/detailed"],
     ["auditLogReport.search", "POST", "/audit-log"],
     ["tasks.create", "POST", "/projects/{projectId}/tasks"],
     ["tasks.list", "GET", "/projects/{projectId}/tasks"],
@@ -1010,6 +1011,24 @@ test("report field checks catch leaked amounts and daily drift despite matching 
         fixtures: [], replayExamples: [],
     } });
     assert.match(rendered, /Training pool \| — \| — \| 1\/2 \(50\.00%\)/);
+});
+
+test("a report without a users filter reaches the transport when the caller is an active roster user", async () => {
+    const workspace = structuredClone(snapshot);
+    workspace.response.currencies = [{ code: "USD", isDefault: true }];
+    const everyone = call("reports.detailed", { response: { totals: [null], timeentries: [] } });
+    everyone.request.body = { amountShown: "HIDE_AMOUNT" };
+    const stranger = structuredClone(everyone);
+    stranger.request.body.users = { ids: ["4".padStart(24, "0")], contains: "CONTAINS" };
+    const rows = await collect([workspace, roster, everyone, stranger], { model: {
+        predictClockifyRequest: () => reply("supported", 200),
+        createClockifyEmulator: () => ({
+            requests: [{ action: "reports.detailed", source }],
+            fetch: async () => Response.json({ totals: [null], timeentries: [] }, { headers: { "X-Clockify-Emulator": "observed" } }),
+        }),
+    } });
+    assert.equal(rows[2].results.fields, true);
+    assert.equal(rows[3].results.transport, "transport-abstained");
 });
 
 test("an unconfirmed success and an unexplained 400 or 401 give no permission verdict", () => {

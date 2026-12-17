@@ -251,6 +251,19 @@ test("the reports service honors read access and the installation-specific creat
     assert.equal((await refused.json()).message, "You don't have a permission for that action");
 });
 
+test("an add-on token with REPORTS_READ reads a detailed report computed from the local entries", async () => {
+    const local = emulateAddon({ manifest: { key, scopes: ["REPORTS_READ"] }, rateLimit: false });
+    const body = { dateRangeStart: "2026-12-15T00:00:00Z", dateRangeEnd: "2026-12-15T23:59:59.999Z", timeZone: "UTC",
+        amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 } };
+    const result = await local.fetch(local.reportsUrl + root(local) + "/reports/detailed", { headers: auth(local.authToken), ...write(body) });
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get("Last-Page"), "true");
+    const { totals: [total], timeentries } = await result.json();
+    const { own, other } = local.fixtures.entries;
+    assert.deepEqual(timeentries.map((row) => [row._id, row.timeInterval.duration, row.tagIds]), [[other.id, 3600, null], [own.id, 3600, null]]);
+    assert.deepEqual([total.totalTime, total.entriesCount, total.amounts], [7200, 2, []]);
+});
+
 test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {
     const local = emulateAddon({ manifest: { key }, rateLimit: false });
     const before = structuredClone(local.state);

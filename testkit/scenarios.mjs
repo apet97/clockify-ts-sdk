@@ -1,5 +1,6 @@
 import { roleMatrix, lockProfile } from "./fixtures.mjs";
 import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, MOCK_ROLES } from "./mock-clockify-server.mjs";
+import { roundingProfiles } from "./report-rows.mjs";
 
 export const SCENARIO_NAMES = Object.freeze([
     ...MOCK_ROLES, "dst", "approved", "locked", "multiple-currencies", "archived", "required-custom-fields",
@@ -7,13 +8,6 @@ export const SCENARIO_NAMES = Object.freeze([
 
 const id = (suffix) => suffix.padStart(24, "0");
 const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
-
-const roundingProfiles = new Map([
-    ["nearest-10", { round: "Round to nearest", minutes: "10" }],
-    ["nearest-15", { round: "Round to nearest", minutes: "15" }],
-    ["up-15", { round: "Round up to", minutes: "15" }],
-    ["down-15", { round: "Round down to", minutes: "15" }],
-]);
 
 const fieldChoices = ["Alpha", "Beta"];
 const fieldExamples = new Map([

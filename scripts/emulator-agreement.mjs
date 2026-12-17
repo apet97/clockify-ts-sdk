@@ -512,7 +512,8 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
             .join(" | ") + " |");
     }
     if (reportFields) {
-        table.push("", "The response comparisons above include these one-minute report checks.", "",
+        table.push("", "The response comparisons above include these report checks. Summary and weekly reports come from " +
+            "the one-minute controls. Detailed reports also include reports computed from local entries.", "",
             "| Report response fields | Summary | Detailed | Weekly |", "|---|---:|---:|---:|");
         for (const [key, label] of Object.entries(partitions)) {
             const group = reportFields[key];

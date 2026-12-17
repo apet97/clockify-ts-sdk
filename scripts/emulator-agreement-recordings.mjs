@@ -951,7 +951,7 @@ export async function* compareRecording({ run, historical = false, actionFor, mo
                 }
             }
             if (reports.has(action) && userId && prediction.status !== "restricted" && (!workspace.singleUsd ||
-                ![userId, body?.users?.ids?.[0]].every(target => seed.users.some(user =>
+                ![userId, ...(body?.users?.ids ?? [])].every(target => seed.users.some(user =>
                     user.id === target && user.status === "ACTIVE" && Array.isArray(user.roles))))) {
                 trial = { reason: "transport-abstained" };
             } else trial = await transport(model, action, request, wire, workspace, params);

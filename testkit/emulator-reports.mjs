@@ -1,5 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { actorMatches, activeRosterUser, administers } from "./emulator-controls.mjs";
+import { assertNever } from "./entry-shapes.mjs";
+import { maxReportPage, maxReportPageSize, reportAmounts, reportRounder, reportTotals, wallClockInstant } from "./report-rows.mjs";
 
 const recordedPageSize = 5;
 
@@ -115,13 +117,145 @@ function weeklyDays(start, includeTime, visible, all = false) {
     });
 }
 
+const filters = ["users", "projects", "clients"];
+const generalFields = ["dateRangeStart", "dateRangeEnd", "timeZone", "amountShown", "rounding", "exportType", ...filters];
+const recordedInstant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
+const usdRate = (rate) => rate?.currency === "USD" && Number.isSafeInteger(rate.amount) && rate.amount >= 0;
+const stamp = (instant) => new Date(instant).toISOString().replace(".000Z", "Z");
+
+function knownZone(timeZone) {
+    try {
+        return typeof timeZone === "string" && Boolean(new Intl.DateTimeFormat("en-US", { timeZone }));
+    } catch {
+        return false;
+    }
+}
+
+function idFilter(name, filter) {
+    const keys = name === "users" ? ["ids", "contains", "status"] : ["ids", "contains"];
+    return filter === undefined || (Array.isArray(filter?.ids) && filter.ids.length > 0 && filter.ids.every(text) &&
+        filter.contains === "CONTAINS" && (filter.status === undefined || filter.status === "ALL") &&
+        Object.keys(filter).every((key) => keys.includes(key)));
+}
+
+function generalRequest(verb, body, { workspace, userId, role }) {
+    const extra = Object.keys(body).find((key) => !generalFields.includes(key) && key !== verb + "Filter");
+    if (extra) return "No recording covers the report field " + extra + " outside the one-minute control.";
+    const { dateRangeStart, dateRangeEnd, timeZone, rounding = false, exportType = "JSON" } = body;
+    const settings = workspace.workspaceSettings, measure = body.amountShown ?? "EARNED";
+    if (exportType !== "JSON") return "Recorded reports use exportType JSON.";
+    if (!knownZone(timeZone)) return "A report needs an IANA timeZone; no recording shows the default zone.";
+    if (![dateRangeStart, dateRangeEnd].every((value) => recordedInstant.test(value))) {
+        return "dateRangeStart and dateRangeEnd need instants such as 2026-12-01T00:00:00Z.";
+    }
+    const from = wallClockInstant(dateRangeStart, timeZone), to = wallClockInstant(dateRangeEnd, timeZone);
+    if (!(from <= to)) return "dateRangeStart must not follow dateRangeEnd.";
+    const round = rounding === true ? reportRounder(settings.round) : undefined;
+    if (typeof rounding !== "boolean" || (rounding && (!round || settings.timeRoundingInReports !== false))) {
+        return "rounding is recorded only with timeRoundingInReports false and the round rules nearest 10, nearest 15, up 15 and down 15 minutes.";
+    }
+    const invalid = filters.find((name) => !idFilter(name, body[name]));
+    if (invalid) return invalid + " needs nonempty ids with contains CONTAINS" + (invalid === "users" ? " and an optional status ALL." : ".");
+    const [currency, ...others] = workspace.currencies ?? [];
+    if (others.length || currency?.code !== "USD" || currency.isDefault !== true) {
+        return "General reports are recorded only for a workspace with one default USD currency.";
+    }
+    const own = body.users?.ids.length === 1 && body.users.ids[0] === userId;
+    if (!administers(role) && (!own || measure !== "HIDE_AMOUNT" || body.clients)) {
+        return "A non-admin role has recorded general reports only for its own rows with HIDE_AMOUNT and no clients filter; " +
+            "the rows it sees for other users are unrecorded.";
+    }
+    return { from, to, round, measure };
+}
+
+function reportRows(body, { from, to, round, measure }, { view, state, workspace, workspaceId }) {
+    const [users, projects, clients] = filters.map((name) => body[name]?.ids);
+    const known = new Map(view.read("projects").map((project) => [project.id, project]));
+    const tags = view.read("tags"), costs = workspace.workspaceSettings.isCostRateActive === true;
+    const rows = [];
+    for (const entry of view.read("entries")) {
+        const project = known.get(entry.projectId);
+        if (entry.workspaceId !== workspaceId || (users && !users.includes(entry.userId)) ||
+            (projects && !projects.includes(entry.projectId)) || (clients && !clients.includes(project?.clientId))) continue;
+        const start = Date.parse(entry.timeInterval?.start);
+        const end = entry.timeInterval?.end == null ? null : Date.parse(entry.timeInterval.end);
+        if (start > to || (end !== null && end <= from)) continue;
+        const id = "Entry " + entry.id, elapsed = (end - start) / 1000;
+        if (end === null) return id + " is running; no recorded report contains a running entry.";
+        if (start < from || end > to) return id + " crosses the report range; no recording shows how such an entry counts.";
+        if (!Number.isSafeInteger(elapsed) || elapsed < 0 || start % 1000) return id + " needs whole-second start and end instants.";
+        if (entry.type !== "REGULAR" || entry.isLocked !== false || typeof entry.billable !== "boolean" ||
+            !(typeof entry.description === "string" || entry.description === null) || entry.approved || entry.invoiced ||
+            entry.approvalRequestId || entry.approvalStatus || entry.customFieldValues?.length) {
+            return id + " has type " + entry.type + "; recorded report rows are REGULAR, unlocked, unapproved and uninvoiced " +
+                "entries with a boolean billable and no custom field values.";
+        }
+        if (!state.users.some((user) => user.id === entry.userId && user.status === "ACTIVE")) {
+            return id + " belongs to no active workspace user.";
+        }
+        if (entry.projectId != null && (project?.workspaceId !== workspaceId || project.archived !== false)) {
+            return id + " has a missing or archived project; no recording shows its row.";
+        }
+        const tagIds = entry.tagIds ?? [];
+        const tag = Array.isArray(tagIds) && tagIds.length === 1 && tags.find((row) => row.id === tagIds[0]);
+        if (!Array.isArray(tagIds) || tagIds.length > 1 || (tagIds.length && !text(tag?.name))) {
+            return id + " needs at most one known tag; no recording shows the order of several tags.";
+        }
+        if (measure !== "HIDE_AMOUNT" && (!usdRate(entry.hourlyRate) || !usdRate(entry.costRate) ||
+            (!entry.billable && entry.hourlyRate.amount !== 0) || (!costs && entry.costRate.amount !== 0))) {
+            return id + " needs integer USD hourlyRate and costRate for amounts, with hourlyRate 0 when it is not billable " +
+                "and costRate 0 when cost rates are off.";
+        }
+        const seconds = round ? round(elapsed) : elapsed;
+        const { value, fields } = reportAmounts(seconds, entry.billable, entry.hourlyRate?.amount, entry.costRate?.amount, measure);
+        rows.push({ start, seconds, value, billable: entry.billable, detail: {
+            _id: entry.id, description: entry.description, userId: entry.userId,
+            timeInterval: { start: stamp(start), end: stamp(start + seconds * 1000), duration: seconds,
+                ...(entry.timeInterval.timeZone && { timeZone: entry.timeInterval.timeZone }) },
+            billable: entry.billable, projectId: entry.projectId ?? null, taskId: entry.taskId ?? null,
+            ...(tag ? { tags: [{ _id: tag.id, name: tag.name }] } : { tagIds: null }),
+            approvalRequestId: null, type: "REGULAR", isLocked: false, currency: "USD",
+            ...(text(project?.clientId) && { clientId: project.clientId }), ...fields,
+        } });
+    }
+    return rows.sort((a, b) => b.start - a.start);
+}
+
+function detailedReport(body, page, ctx) {
+    const request = generalRequest("detailed", body, ctx);
+    if (typeof request === "string") return request;
+    const filter = body.detailedFilter ?? {}, { page: number, pageSize } = filter;
+    if (Object.keys(filter).length !== 2 || !Number.isSafeInteger(number) || number < 1 || number > maxReportPage ||
+        !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > maxReportPageSize) {
+        return "detailedFilter needs only page and pageSize, with pageSize from 1 to " + maxReportPageSize + ".";
+    }
+    const rows = reportRows(body, request, ctx);
+    if (typeof rows === "string") return rows;
+    if (rows.some((row, index) => index > 0 && row.start === rows[index - 1].start)) {
+        return "Two entries start at the same instant; recorded reports show no order for them.";
+    }
+    const totals = reportTotals(rows, request.measure);
+    if (!totals && request.measure !== "HIDE_AMOUNT") return "An empty report is recorded only with HIDE_AMOUNT.";
+    if (rows.length ? (number - 1) * pageSize >= rows.length : number !== 1) return "No recording shows a page past the last entry.";
+    return { totals: [totals], timeentries: page(rows.map((row) => row.detail), false, filter, maxReportPageSize) };
+}
+
+/** Answer a recorded one-minute control, or compute a general report from local state. A string names the missing fact. */
 export function report({ verb, query, body, page }, ctx, control) {
-    if (!control || Object.keys(query).length) return;
+    if (Object.keys(query).length) return "Recorded reports send no query parameters.";
     const input = controlInput(verb, body, ctx.workspace.workspaceSettings, ctx.role);
-    if (!input || control !== (input.visible ? "visible" : "masked")) return;
-    const records = fixture(input, ctx);
-    if (!records) return;
-    const { entry, user, tag, project } = records;
+    const records = control && input && control === (input.visible ? "visible" : "masked") && fixture(input, ctx);
+    if (records) return minuteReport(verb, input, records, page);
+    switch (verb) {
+        case "detailed": return detailedReport(body, page, ctx);
+        case "summary": return "Summary reports are answered only for the recorded one-minute control.";
+        case "weekly": return "Weekly reports are answered only for the recorded one-minute control.";
+        case "attendance": return "Attendance reports have no modeled answer.";
+        default: return assertNever(verb);
+    }
+}
+
+function minuteReport(verb, input, { entry, user, tag, project }, page) {
     const { visible, hidden, start, amountShown } = input;
     const total = totals(input);
     const base = { duration: 60, amounts: total.amounts, ...(!hidden && { amount: 0 }) };

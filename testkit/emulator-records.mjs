@@ -332,9 +332,9 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     const { state, hooks, workspace } = ctx;
     if (verb === "get" && ["projects", "tasks", "timeEntries", "clients", "tags"].includes(table) &&
         Object.keys(query).length) return;
-    function page(rows, zeroBased = false) {
-        const offset = Number(query.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
-        const size = Math.min(maxPageSize, Number(query["page-size"] ?? query.pageSize ?? query.size ?? defaultPageSize));
+    function page(rows, zeroBased = false, at = query, limit = maxPageSize) {
+        const offset = Number(at.page ?? (zeroBased ? 0 : 1)) - (zeroBased ? 0 : 1);
+        const size = Math.min(limit, Number(at["page-size"] ?? at.pageSize ?? at.size ?? defaultPageSize));
         if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) || size < 1) return;
         if (pageFault === "skip-page") return [];
         const start = (pageFault === "repeat-page" ? offset - 1 : offset) * size;

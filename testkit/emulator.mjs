@@ -2,7 +2,8 @@ import { isDeepStrictEqual } from "node:util";
 import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile } from "./emulator-admission.mjs";
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
-import { assertNever, faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
+import { assertNever } from "./entry-shapes.mjs";
+import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, replica } from "./emulator-time.mjs";
@@ -299,10 +300,11 @@ export function createClockifyEmulator(options = {}, addon) {
         } else if (status === "supported") {
             prepared = rate?.commit ?? prepareRequest(route, request, prediction, local, headers);
             if (prepared === undefined) return finish(unknown("No modeled response body or state transition for this request."), prediction);
+            if (typeof prepared === "string") return finish(unknown(prepared), prediction);
         }
         if (!budget.allow()) return finish(quota(), prediction);
         if (status === "restricted") return finish(json(http, { code, message: reason }, {}, "observed"), prediction);
-        const page = headers["Last-Page"] ? Number(request.query.page ?? 1) : 0;
+        const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? 1) : 0;
         const fault = faults.take(route.action, prepared, page, role);
         const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, {}, "synthetic");
         const invisible = () => json(400, { code: 501, message: (fault.resource === "clients" ? "Client" : "Record") +

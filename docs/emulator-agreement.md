@@ -7,22 +7,22 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
 | Historical role matrix | 1,211 | 1,125/1,211 (92.90%) | 1,125/1,125 (100.00%) | 1,125/1,125 (100.00%) | 365/365 (100.00%) |
-| Training pool | 115,143 | 104,386/115,143 (90.66%) | 104,378/104,386 (99.99%) | 104,063/104,063 (100.00%) | 20,587/20,587 (100.00%) |
+| Training pool | 115,143 | 104,402/115,143 (90.67%) | 104,394/104,402 (99.99%) | 104,079/104,079 (100.00%) | 20,587/20,587 (100.00%) |
 | Interrupted training runs | 28,064 | 25,563/28,064 (91.09%) | 25,545/25,563 (99.93%) | 25,505/25,505 (100.00%) | 5,691/5,691 (100.00%) |
-| Held-out recordings | 61,829 | 51,241/61,829 (82.88%) | 51,221/51,241 (99.96%) | 50,473/50,473 (100.00%) | 6,672/6,672 (100.00%) |
+| Held-out recordings | 61,829 | 51,403/61,829 (83.14%) | 51,383/51,403 (99.96%) | 50,635/50,635 (100.00%) | 6,672/6,672 (100.00%) |
 | Timing experiments | 783 | 780/783 (99.62%) | 778/780 (99.74%) | 778/778 (100.00%) | — |
 | Other recordings | 2,040 | 989/2,040 (48.48%) | 989/989 (100.00%) | 1,194/1,194 (100.00%) | — |
-| **All rows** | 209,070 | 184,084/209,070 (88.05%) | 184,036/184,084 (99.97%) | 183,138/183,138 (100.00%) | 33,315/33,315 (100.00%) |
+| **All rows** | 209,070 | 184,262/209,070 (88.13%) | 184,214/184,262 (99.97%) | 183,316/183,316 (100.00%) | 33,315/33,315 (100.00%) |
 
-Across all rows, the model matched HTTP on **184,036/209,070 (88.03%)**. Support was comparable on 183,138/209,070 (87.60%).
+Across all rows, the model matched HTTP on **184,214/209,070 (88.11%)**. Support was comparable on 183,316/209,070 (87.68%).
 
-Of 209,036 recorded HTTP replies, 24,952 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
+Of 209,036 recorded HTTP replies, 24,774 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
 
 The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.
 
 | Missing evidence or response | Rows | Example |
 |---|---:|---|
-| Request or target outside the model | 11,253 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
+| Request or target outside the model | 11,075 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
 | Owner deletion without a current owner read or edit of the entry | 6,993 | [Row 15](../spec/evidence/cassettes/elevation/capabilities-baseline-20261213022250935.json) |
 | No matching role, settings and target | 5,003 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
 | No earlier workspace read | 905 | [Row 0](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
@@ -89,28 +89,28 @@ Each line groups requests that differed in the same way. The example links to th
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 87,751/115,143 (76.21%) | 87,744/87,751 (99.99%) | 36,798/36,817 (99.95%) |
+| Training pool | 87,776/115,143 (76.23%) | 87,769/87,776 (99.99%) | 36,823/36,842 (99.95%) |
 | Interrupted training runs | 22,386/28,064 (79.77%) | 22,369/22,386 (99.92%) | 9,828/9,841 (99.87%) |
-| Held-out recordings | 43,962/61,829 (71.10%) | 43,942/43,962 (99.95%) | 16,181/16,806 (96.28%) |
+| Held-out recordings | 44,109/61,829 (71.34%) | 44,089/44,109 (99.95%) | 16,328/16,953 (96.31%) |
 | Timing experiments | 710/783 (90.68%) | 708/710 (99.72%) | 274/274 (100.00%) |
 | Other recordings | 810/2,040 (39.71%) | 810/810 (100.00%) | 251/254 (98.82%) |
-| **All rows** | 155,619/209,070 (74.43%) | 155,573/155,619 (99.97%) | 63,332/63,992 (98.97%) |
+| **All rows** | 155,791/209,070 (74.52%) | 155,745/155,791 (99.97%) | 63,504/64,164 (98.97%) |
 
-The response comparisons above include these one-minute report checks.
+The response comparisons above include these report checks. Summary and weekly reports come from the one-minute controls. Detailed reports also include reports computed from local entries.
 
 | Report response fields | Summary | Detailed | Weekly |
 |---|---:|---:|---:|
-| Training pool | 1,193/1,193 (100.00%) | 1,193/1,193 (100.00%) | 1,193/1,193 (100.00%) |
+| Training pool | 1,193/1,193 (100.00%) | 1,218/1,218 (100.00%) | 1,193/1,193 (100.00%) |
 | Interrupted training runs | 560/560 (100.00%) | 560/560 (100.00%) | 560/560 (100.00%) |
-| Held-out recordings | 432/432 (100.00%) | 432/432 (100.00%) | 432/432 (100.00%) |
+| Held-out recordings | 432/432 (100.00%) | 579/579 (100.00%) | 432/432 (100.00%) |
 
 | Validation profile | Files | Rows | HTTP coverage | Exact HTTP | Support or restriction |
 |---|---:|---:|---:|---:|---:|
 | holdout-a | 32 | 10057 | 8,623/10,057 (85.74%) | 8,616/8,623 (99.92%) | 8,425/8,425 (100.00%) |
 | holdout-b | 30 | 9443 | 7,979/9,443 (84.50%) | 7,977/7,979 (99.97%) | 7,758/7,758 (100.00%) |
 | holdout-c | 32 | 10001 | 8,417/10,001 (84.16%) | 8,411/8,417 (99.93%) | 8,351/8,351 (100.00%) |
-| holdout-d | 37 | 10889 | 9,252/10,889 (84.97%) | 9,248/9,252 (99.96%) | 9,099/9,099 (100.00%) |
-| holdout-e | 25 | 8842 | 7,490/8,842 (84.71%) | 7,490/7,490 (100.00%) | 7,335/7,335 (100.00%) |
+| holdout-d | 37 | 10889 | 9,326/10,889 (85.65%) | 9,322/9,326 (99.96%) | 9,173/9,173 (100.00%) |
+| holdout-e | 25 | 8842 | 7,578/8,842 (85.70%) | 7,578/7,578 (100.00%) | 7,423/7,423 (100.00%) |
 
 <details>
 <summary>Agreement by SDK operation (170 recorded)</summary>
@@ -199,8 +199,8 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `projects.updateUserCostRate` | 301 | 291/301 (96.68%) | 291/291 (100.00%) | 294/294 (100.00%) | 137/301 (45.51%) | 137/137 (100.00%) | — |
 | `projects.updateUserHourlyRate` | 299 | 291/299 (97.32%) | 291/291 (100.00%) | 292/292 (100.00%) | 136/299 (45.48%) | 136/136 (100.00%) | — |
 | `reports.attendance` | 318 | 318/318 (100.00%) | 318/318 (100.00%) | 318/318 (100.00%) | 3/318 (0.94%) | 3/3 (100.00%) | — |
-| `reports.detailed` | 5,425 | 5,178/5,425 (95.45%) | 5,178/5,178 (100.00%) | 5,121/5,121 (100.00%) | 4,863/5,425 (89.64%) | 4,863/4,863 (100.00%) | 2,185/2,185 (100.00%) |
-| `reports.summary` | 5,272 | 5,182/5,272 (98.29%) | 5,182/5,182 (100.00%) | 5,128/5,128 (100.00%) | 4,863/5,272 (92.24%) | 4,863/4,863 (100.00%) | 2,185/2,185 (100.00%) |
+| `reports.detailed` | 5,425 | 5,347/5,425 (98.56%) | 5,347/5,347 (100.00%) | 5,290/5,290 (100.00%) | 5,035/5,425 (92.81%) | 5,035/5,035 (100.00%) | 2,357/2,357 (100.00%) |
+| `reports.summary` | 5,272 | 5,191/5,272 (98.46%) | 5,191/5,191 (100.00%) | 5,137/5,137 (100.00%) | 4,863/5,272 (92.24%) | 4,863/4,863 (100.00%) | 2,185/2,185 (100.00%) |
 | `reports.weekly` | 5,249 | 5,144/5,249 (98.00%) | 5,144/5,144 (100.00%) | 5,104/5,104 (100.00%) | 4,863/5,249 (92.65%) | 4,863/4,863 (100.00%) | 2,185/2,185 (100.00%) |
 | `scheduling.changeRecurringPeriod` | 229 | 223/229 (97.38%) | 223/223 (100.00%) | 222/222 (100.00%) | 0/229 (0.00%) | — | — |
 | `scheduling.copy` | 231 | 223/231 (96.54%) | 223/223 (100.00%) | 224/224 (100.00%) | 0/231 (0.00%) | — | — |
@@ -340,7 +340,7 @@ Workspace settings come from an earlier owner read. When the same caller previou
 - Project membership and template edits use the [verified fresh-project shape](./testkit.md#empty-groups-and-private-reports). A masked client ID never establishes a missing client. Only a preceding client-free create in the same recording can supply that fact. A [membership PATCH](../spec/evidence/cassettes/elevation/capabilities-sweep-round-up-core-20261214084419020.json) returned 500 where the emulator expected 200. That counts as an HTTP and transport miss. A 500 cannot identify the role decision.
 - For [calendar controls](./testkit.md#empty-groups-and-private-reports), compare the retained group, enabled flags, dates, archive status, assignments and balance count where present. The policy request recorder omitted the color sent by the live probe. Those creates and updates can still have permission results but cannot be sent through the transport from the recording alone.
 - For [custom fields](./testkit.md#custom-field-workflows), the comparison includes the saved type, entity, name, requirement, edit restriction and status. It checks existing IDs on updates and project removals. Nonempty lists must contain the same IDs and retained definitions. A different list length counts as a disagreement. Two empty lists contribute no field comparison.
-- Where the model includes [one-minute report controls](./testkit.md#one-minute-time-reports), the response metric also checks the complete retained totals, details, nested groups, daily values and visibility of monetary fields. It checks `Last-Page` when recorded. Only earlier workspace and roster reads can establish the single USD currency, active users and role assignments. Each comparable report counts once, regardless of its number of fields.
+- Where the model includes [one-minute report controls](./testkit.md#one-minute-time-reports) or [computed detailed reports](../testkit/README.md#detailed-reports), the response metric also checks the complete retained totals, details, nested groups, daily values and visibility of monetary fields. It checks `Last-Page` when recorded. Only earlier workspace and roster reads can establish the single USD currency, active users and role assignments. A report without a users filter needs only an established, active caller. Each comparable report counts once, regardless of its number of fields.
 
 ## Evidence limits
 
@@ -355,6 +355,8 @@ The recorder omits dropdown choices and project defaults. The emulator uses the 
 The [completed entry controls](./testkit.md#completed-entries) use only registered training recordings that supply SDK evidence. For a manual POST the build checks the saved user against the preceding roster, verifies the earlier project, task and tag, and retains separate controls for the submitted and stored billing flags. The request predictor can answer a self POST before the caller's ID is known. Fetch still requires an established identity. For an extra owner DELETE the model requires a matching snapshot from that owner's successful earlier read or edit. Another caller's read cannot supply it. A successful edit by any user invalidates the previous snapshot. The benchmark validates both training references and their order. A conflicting outcome disqualifies that extra control. Interrupted and held-out recordings remain comparison inputs only.
 
 For the [Force timer comparison](./testkit.md#force-timer), the client recorded `observed.startOffsetMs` just before sending the POST. Adding it to the requested start reconstructs the local dispatch instant. The benchmark checks it against the run start, the request fields and the control label. Only the current UTC second and exactly 65 seconds earlier qualify. A missing or conflicting measurement leaves the comparison unanswered. The emulator receives the reconstructed clock, with no response timestamp or raw observation. This tests the two recorded starts and cannot establish Clockify's server clock or its tolerance for other offsets.
+
+Computed detailed reports follow the training captures of owner reports: [reports-measures](../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json), [reports-measures-rounded](../spec/evidence/cassettes/elevation/reports-measures-rounded-20261213091208931.json), the four rounding captures such as [nearest 15](../spec/evidence/cassettes/elevation/reports-rounding-nearest-15-20261213044720622.json), and [reports-verify](../spec/evidence/cassettes/elevation/reports-verify-20261213035909229.json) for the wall-clock range. Those captures filter one user and one or two projects, use the `UTC` and `America/Los_Angeles` zones and page sizes 2, 5 and 50, and hold at most one tag per row. Other zones, sizes and filter lengths use the same rules without a recording of their own. No training capture omits the users filter on a detailed report. The [held-out owner reports](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-e-reports-20261214173229407.json) without one matched the computed rows of up to four users. Recorded `clients` filters appear only in summary reports. The recorder keeps a fixed set of row fields and redacts the totals `_id` and the `clientId` of a client-free project, so the emulator omits them and cannot supply names. No recorded row has an empty or null description; a computed row repeats the entry's description. A computed row has no `timeZone` when its entry has none, as with entries the emulator creates. Requests beyond these facts, listed in the [testkit README](../testkit/README.md#detailed-reports), return `emulator_unknown`.
 
 These examples show why a matching HTTP response can still have a field disagreement. Row numbers start at zero.
 

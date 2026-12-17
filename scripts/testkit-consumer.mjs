@@ -14,7 +14,7 @@ const entryPoints = {
 };
 const files = [
     "package.json", "LICENSE", "README.md", "CHANGELOG.md", "dist/fixtures.mjs", "dist/fixtures.cjs",
-    "dist/entry-shapes.mjs", "dist/entry-shapes.cjs",
+    "dist/entry-shapes.mjs", "dist/entry-shapes.cjs", "dist/report-rows.mjs", "dist/report-rows.cjs",
     ...[...new Set(Object.values(entryPoints))].flatMap((base) => ["mjs", "cjs", "d.mts", "d.cts"].map((ext) => `dist/${base}.${ext}`)),
 ].sort();
 const temp = realpathSync(tmpdir());

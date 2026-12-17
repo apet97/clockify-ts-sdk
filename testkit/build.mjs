@@ -16,7 +16,7 @@ async function bundle(module) {
         bundle: true, format: "esm", write: false, charset: "utf8",
         alias: { "@apet97/clockify115-sdk/webhook-events": "../wrapper/webhook-events.ts" },
         external: module === "index" ? ["./emulator.mjs", "./mock-clockify-server.mjs", "./scenarios.mjs", "./cassettes.mjs"] :
-            ["./scenarios.mjs", "./mock-clockify-server.mjs", "./entry-shapes.mjs", "./fixtures.mjs"],
+            ["./scenarios.mjs", "./mock-clockify-server.mjs", "./entry-shapes.mjs", "./report-rows.mjs", "./fixtures.mjs"],
         plugins: [{
             name: "standalone-emulator",
             setup(builder) {
@@ -44,14 +44,14 @@ async function bundle(module) {
 }
 
 const read = file => readFileSync(new URL(file, import.meta.url), "utf8");
-for (const module of ["fixtures", "entry-shapes", "index", "mock-clockify-server", "scenarios", "cassettes", "emulator"]) {
+for (const module of ["fixtures", "entry-shapes", "report-rows", "index", "mock-clockify-server", "scenarios", "cassettes", "emulator"]) {
     const source = module === "emulator" || module === "index" ? await bundle(module) : read(module + ".mjs");
     writeFileSync(folder + module + ".mjs", source);
     const { code } = transformSync(source.replace(sibling, "$1.cjs$2"), {
         target: "node22", format: "cjs", platform: "node", charset: "utf8",
     });
     writeFileSync(folder + module + ".cjs", code);
-    if (module === "fixtures" || module === "entry-shapes") continue;
+    if (["fixtures", "entry-shapes", "report-rows"].includes(module)) continue;
     const types = read(module + ".d.mts").replace('export * from "./addon.mjs";', () => read("addon.d.mts"));
     writeFileSync(folder + module + ".d.mts", types);
     writeFileSync(folder + module + ".d.cts", types.replace(sibling, "$1.cjs$2"));

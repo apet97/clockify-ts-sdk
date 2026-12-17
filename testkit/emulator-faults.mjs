@@ -1,3 +1,4 @@
+import { assertNever } from "./entry-shapes.mjs";
 
 const defaultFaultStatus = 503;
 const minServerStatus = 500;
@@ -8,10 +9,6 @@ const maxRetrySeconds = 86_400;
 const maxPage = 2_147_483_647;
 const resources = ["clients", "projects", "tags", "tasks", "timeEntries"];
 const none = { kind: "none" };
-
-export function assertNever(value) {
-    throw new TypeError("Unexpected variant: " + String(value));
-}
 
 function bounded(value, min, max, name) {
     if (!Number.isSafeInteger(value) || value < min || value > max) {

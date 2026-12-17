@@ -652,11 +652,15 @@ function requestFacts({ action, params }, request, ctx) {
     if (resource === "reports") {
         if (verb === "weekly" && (!finiteInstant(body.dateRangeStart) || !finiteInstant(body.dateRangeEnd) ||
             Date.parse(body.dateRangeEnd) - Date.parse(body.dateRangeStart) !== 7 * 86400000 - 1)) return;
-        if (body.users?.ids?.length !== 1 || (body.users.contains && body.users.contains !== "CONTAINS")) return;
-        const target = subject(userId, body.users.ids[0]);
-        if (!target || !body.amountShown) return;
-        const facts = { subject: target, measure: body.amountShown };
-        if (body.projects) {
+        const general = ["detailed", "summary"].includes(verb) && body.description === undefined;
+        const ids = body.users?.ids ?? (general ? [] : undefined);
+        if (!Array.isArray(ids) || (!general && ids.length !== 1) || (body.users && !ids.length) ||
+            (body.users?.contains && body.users.contains !== "CONTAINS")) return;
+        const targets = ids.map((id) => subject(userId, id));
+        const measure = body.amountShown ?? (general ? "EARNED" : undefined);
+        if (targets.includes(undefined) || !measure) return;
+        const facts = { subject: targets.length === 1 ? targets[0] : "other", measure };
+        if (body.projects && !(general && administers(ctx.role))) {
             if (body.projects?.ids?.length !== 1 || body.projects.contains !== "CONTAINS") return;
             const project = projectFacts(byId(seed, "projects", body.projects.ids[0]), ctx, false);
             if (!project) return;

@@ -4,11 +4,12 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
 import { isoDuration, fieldInstant, fixtureFieldValue } from "./entry-shapes.mjs";
+import {
+    defaultReportPageSize, maxReportPage, maxReportPageSize, reportAmounts, reportGroup, reportRounder, reportTotals,
+    roundingProfiles, wallClockInstant,
+} from "./report-rows.mjs";
 
 const maxLoggedRequests = 10_000;
-const defaultReportPageSize = 50;
-const maxReportPage = 2_147_483_647;
-const maxReportPageSize = 1000;
 
 export function createMockClockifyServer(options = {}, listener) {
     const workspaceId = options.workspaceId ?? process.env.CLOCKIFY_MOCK_WORKSPACE_ID ?? "000000000000000000000001";
@@ -529,19 +530,6 @@ const ROLE_ERRORS = Object.freeze({
     approvedEntry: { message: "Can't edit approved time entry.", code: 4005 },
 });
 
-function wallClockInstant(text, timeZone) {
-    const wall = Date.parse(String(text).replace(/(?:Z|[+-]\d{2}:?\d{2})$/i, "") + "Z");
-    let instant = wall;
-    for (let pass = 0; pass < 2; pass += 1) instant = wall - zoneOffsetMs(instant, timeZone);
-    return instant;
-}
-
-function zoneOffsetMs(instant, timeZone) {
-    const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
-    const part = Object.fromEntries(format.formatToParts(new Date(instant)).map(({ type, value }) => [type, Number(value)]));
-    return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) - Math.floor(instant / 1000) * 1000;
-}
-
 export function mockWorkspaceSettings(profile) {
     const settings = {
         timeRoundingInReports: false,
@@ -687,55 +675,36 @@ function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
     const dayOf = (row) => new Date(row.timeInterval.start).toISOString().slice(0, 10);
     if (dayOf(entries[0]) === dayOf(entries[1])) return;
 
-    const hidden = amountShown === "HIDE_AMOUNT", earned = amountShown === "EARNED";
-    const round = rounding ? reportRounder(state.reportRounding) : undefined;
-    let aggregate = 0;
-    const rows = entries.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start)).map((entry) => {
+    const earned = amountShown === "EARNED";
+    const round = rounding ? reportRounder(roundingProfiles.get(state.reportRounding)) : undefined;
+    const priced = entries.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start)).map((entry) => {
         const row = reportRow(entry, false, round);
         row.currency = "USD";
         row.tagIds = entry.tagIds ?? null;
         row.timeInterval.timeZone = entry.timeInterval.timeZone;
-        const income = entry.hourlyRate.amount * row.timeInterval.duration / 3600;
-        const cost = entry.costRate.amount * row.timeInterval.duration / 3600;
-        const raw = amountShown === "COST" ? cost : amountShown === "PROFIT" ? income - cost : income;
-        aggregate += raw;
-        if (!hidden || kind === "weekly") row.amount = Math.round(raw);
-        if (!hidden) {
-            row.costRate = entry.costRate.amount;
-            if (amountShown !== "PROFIT") row.rate = earned ? entry.hourlyRate.amount : row.costRate;
-        }
-        return row;
+        const seconds = row.timeInterval.duration;
+        const { value, fields } = reportAmounts(seconds, entry.billable, entry.hourlyRate.amount, entry.costRate.amount, amountShown);
+        Object.assign(row, kind === "weekly" ? { amount: Math.round(value) } : fields);
+        return { row, value, seconds, billable: entry.billable };
     });
-    const totalTime = rows.reduce((sum, row) => sum + row.timeInterval.duration, 0);
-    const totalBillableTime = earned ? rows.find((row) => row.billable).timeInterval.duration : 0;
-    const usdAmount = (amount) => [{ currency: "USD", amount }];
-    const amounts = (value) => hidden ? [] : [{ type: amountShown, value, amountByCurrency: usdAmount(Math.round(aggregate)) }];
-    const totals = [{
-        _id: "", totalTime, totalBillableTime, entriesCount: rows.length, amounts: amounts(aggregate), numOfCurrencies: 1,
-        totalAmount: hidden ? 0 : aggregate, totalAmountByCurrency: hidden ? {} : usdAmount(aggregate),
-    }];
+    const rows = priced.map((item) => item.row);
+    const totals = [{ _id: "", ...reportTotals(priced, amountShown) }];
     if (kind === "detailed") return { totals, timeentries: rows.slice((page - 1) * pageSize, page * pageSize) };
-    const group = { duration: totalTime, amounts: amounts(Math.round(aggregate)) };
+    const group = reportGroup(priced, amountShown);
     const projectGroup = { ...group, _id: projectId, name: project.name };
-    if (kind === "summary") return { totals, groupOne: [{ ...projectGroup, currency: "USD", ...(!hidden && { amount: aggregate }) }] };
+    if (kind === "summary") return { totals, groupOne: [{ ...projectGroup, currency: "USD" }] };
+    const aggregate = priced.reduce((sum, item) => sum + item.value, 0);
 
     const days = (user) => Array.from({ length: 7 }, (_, index) => {
         const date = new Date(from + index * 86400000).toISOString().slice(0, 10);
         const row = rows.find((item) => dayOf(item) === date && (!user || !earned || item.billable));
-        return row ? { date, duration: row.timeInterval.duration, amount: row.amount, amountByCurrency: usdAmount(row.amount) }
+        return row ? { date, duration: row.timeInterval.duration, amount: row.amount, amountByCurrency: [{ currency: "USD", amount: row.amount }] }
             : { date, duration: 0, amount: 0 };
     });
     return { totals, groupOne: [{
         ...group, _id: userId, name: rows[0].userName, amount: aggregate, days: days(true),
         children: [{ ...projectGroup, amount: aggregate, days: days(false) }],
     }] };
-}
-
-function reportRounder(profile) {
-    const [mode, minutes] = profile.split("-");
-    const step = Number(minutes) * 60;
-    const round = { nearest: Math.round, up: Math.ceil, down: Math.floor }[mode];
-    return (seconds) => round(seconds / step) * step;
 }
 
 function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = false, userTimeZone = "UTC", entryListWindow = "instant" }) {
@@ -1629,7 +1598,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             if (id === "weekly") return answer(caseId, () => ({ totals: [], groupOne: [] }));
             return answer(caseId, () => {
                 const priced = configured || state.scenarios?.includes("multiple-currencies");
-                const round = configured && body.rounding === true ? reportRounder(state.reportRounding) : undefined;
+                const round = configured && body.rounding === true ? reportRounder(roundingProfiles.get(state.reportRounding)) : undefined;
                 let rows = state.entries.filter((item) => item.userId === userId || seesOthers);
                 if (ids.length) rows = rows.filter((item) => ids.includes(item.userId) === (body.users?.contains !== "DOES_NOT_CONTAIN"));
                 if (body.dateRangeStart) rows = rows.filter((item) => Date.parse(item.timeInterval.start) >= Date.parse(body.dateRangeStart));
