@@ -122,14 +122,20 @@ describe("iterAll", () => {
         const fetcher = vi.fn(async () => [] as number[]);
         await expect(
             collect(iterAll(fetcher, {}, { maxPages: Number.MAX_SAFE_INTEGER + 1 })),
-        ).rejects.toThrow(/maxPages.*Number\.MAX_SAFE_INTEGER/);
+        ).rejects.toThrow(`maxPages must be a positive integer <= ${Number.MAX_SAFE_INTEGER}`);
         await expect(
             collect(iterAll(fetcher, {}, { startPage: Number.MAX_SAFE_INTEGER + 1 })),
-        ).rejects.toThrow(/startPage.*Number\.MAX_SAFE_INTEGER/);
+        ).rejects.toThrow(`startPage must be a positive integer <= ${Number.MAX_SAFE_INTEGER}`);
         await expect(
             collect(iterAll(fetcher, {}, { startPage: Number.MAX_SAFE_INTEGER, maxPages: 2 })),
-        ).rejects.toThrow(/final page.*Number\.MAX_SAFE_INTEGER/);
+        ).rejects.toThrow(`final page must be a positive integer <= ${Number.MAX_SAFE_INTEGER}`);
         expect(fetcher).not.toHaveBeenCalled();
+    });
+
+    it("accepts the largest safe maxPages and keeps the walk within its request budget", async () => {
+        const fetcher = vi.fn(async ({ page = 1 }: PaginatedRequest) => (page === 1 ? [1] : []));
+        await expect(collect(iterAll(fetcher, {}, { pageSize: 1, maxPages: Number.MAX_SAFE_INTEGER }))).resolves.toEqual([1]);
+        expect(fetcher).toHaveBeenCalledTimes(2);
     });
 
     it("rejects a pageSize above the documented API maximum of 200 (SDK-3)", async () => {
@@ -306,7 +312,7 @@ describe("iterAll", () => {
                     },
                 ),
             ),
-        ).rejects.toThrow(/next page.*Number\.MAX_SAFE_INTEGER/);
+        ).rejects.toThrow(`next page must be a positive integer <= ${Number.MAX_SAFE_INTEGER}`);
         expect(fetcher).toHaveBeenCalledOnce();
     });
 
@@ -450,7 +456,7 @@ describe("iterPages — Last-Page header consumption", () => {
             return fakeHttpResponsePromise([] as number[], "false");
         };
         const walk = collect(iterPages(fetcher, {}, { pageSize: 2, onPartialPage: (info) => partial.push(info) }));
-        await expect(walk).rejects.toMatchObject({ reason: { kind: "skipped-page", page: 1 } });
+        await expect(walk).rejects.toHaveProperty("reason", { kind: "skipped-page", page: 1 });
         expect(partial).toEqual([{ page: 1, count: 0 }]);
         expect(seen).toEqual([1]);
     });
@@ -679,10 +685,17 @@ describe("iterAll over a body-paginated operation (auditLogReport.search)", () =
     });
 });
 
-it("recognises a RepeatedPageError that another copy of the package threw", () => {
-    const brand = Symbol.for("@apet97/clockify115-sdk.errors.RepeatedPageError");
-    expect(Object.assign(new Error("foreign"), { [brand]: true })).toBeInstanceOf(RepeatedPageError);
-    expect(new Error("unbranded")).not.toBeInstanceOf(RepeatedPageError);
+it("recognises page errors from another copy of the package and nothing else", async () => {
+    vi.resetModules();
+    const other = await import("../iter.js");
+    expect(other.IncompletePagesError).not.toBe(IncompletePagesError);
+    const repeated = new other.RepeatedPageError(2, 1);
+    const incomplete = new other.IncompletePagesError({ kind: "page-limit", limit: 1 });
+    expect([repeated instanceof RepeatedPageError, repeated instanceof IncompletePagesError]).toEqual([true, true]);
+    expect([incomplete instanceof RepeatedPageError, incomplete instanceof IncompletePagesError]).toEqual([false, true]);
+    for (const value of [new Error("unbranded"), {}, null, undefined] as unknown[]) {
+        expect([value instanceof IncompletePagesError, value instanceof RepeatedPageError]).toEqual([false, false]);
+    }
 });
 
 it("preserves the legacy repeated-page constructor and the identity of subclasses", () => {
@@ -1000,8 +1013,3 @@ describe("page integrity", () => {
     });
 });
 
-it("recognises an IncompletePagesError that another copy of the package threw", () => {
-    const brand = Symbol.for("@apet97/clockify115-sdk.errors.IncompletePagesError");
-    expect(Object.assign(new Error("foreign"), { [brand]: true })).toBeInstanceOf(IncompletePagesError);
-    expect(Object.assign(new Error("foreign"), { [brand]: true })).not.toBeInstanceOf(RepeatedPageError);
-});

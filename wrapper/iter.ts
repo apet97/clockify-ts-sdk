@@ -141,9 +141,9 @@ export class RepeatedPageError extends IncompletePagesError {
     }
 }
 
-function positive(name: string, value: number, max?: number) {
-    if (!Number.isSafeInteger(value) || value < 1 || (max != null && value > max)) {
-        throw new RangeError(`${name} must be a positive integer <= ${max ?? "Number.MAX_SAFE_INTEGER"}`);
+function positive(name: string, value: number, max = Number.MAX_SAFE_INTEGER) {
+    if (!Number.isSafeInteger(value) || value < 1 || value > max) {
+        throw new RangeError(`${name} must be a positive integer <= ${max}`);
     }
 }
 
@@ -154,7 +154,7 @@ export async function* iterPages<TRequest, TItem>(
     options: IterOptions = {},
 ): AsyncGenerator<PageEnvelope<TItem>, void, void> {
     const { pageSize = DEFAULT_PAGE_SIZE, startPage = 1, maxPages = Infinity } = options;
-    const limit = maxPages > MAX_WALK_PAGES ? MAX_WALK_PAGES : maxPages;
+    const limit = Math.min(maxPages, MAX_WALK_PAGES);
     positive("pageSize", pageSize, MAX_PAGE_SIZE);
     positive("startPage", startPage);
     if (maxPages !== Infinity) {
@@ -184,8 +184,9 @@ export async function* iterPages<TRequest, TItem>(
         const identity = (page > startPage || hasNextPage) && pageWords(items);
         if (identity) {
             let offset = 0;
+            const same = (word: number, j: number) => word === seen[offset + j];
             for (let first = startPage; first < page; first++, offset += PAGE_WORDS) {
-                if (identity[0] === seen[offset] && identity.every((word, j) => word === seen[offset + j])) {
+                if (identity.every(same)) {
                     throw new RepeatedPageError(page, count, undefined, first);
                 }
             }
