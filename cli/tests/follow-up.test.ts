@@ -11,9 +11,6 @@ import type { CredentialStore } from "../src/credentials.js";
 import { main } from "../src/index.js";
 import { followUpSelectors } from "../src/receipt.js";
 
-// A follow-up command a receipt prints must address the same workspace, profile and host when it is run later, in a
-// shell whose defaults point somewhere else.
-
 const store: CredentialStore = {
     name: "a test store",
     get: async () => "made-up-key-for-follow-up-tests",
@@ -55,7 +52,6 @@ afterEach(async () => {
     await Promise.all([mine.close(), other.close()]);
 });
 
-/** Splits a printed command the way a POSIX shell would for the quoting the CLI emits. */
 function argvOf(command: string): string[] {
     return [...command.matchAll(/'((?:[^']|'"'"')*)'|(\S+)/g)].map((match) => (match[1] !== undefined ? match[1].replaceAll("'\"'\"'", "'") : match[2]!));
 }
@@ -73,7 +69,6 @@ describe("a follow-up command printed by a receipt", () => {
         expect(command).toMatch(/^clk115 /);
         expect(command).not.toContain("made-up-key");
 
-        // Another shell: the default profile and an exported workspace point at the other workspace.
         vi.stubEnv("CLOCKIFY_WORKSPACE_ID", other.workspaceId);
         const stopped = await run(argvOf(command));
 
@@ -85,7 +80,6 @@ describe("a follow-up command printed by a receipt", () => {
     });
 
     it("keeps an explicit --workspace over the profile's own workspace", async () => {
-        // A profile on the same host whose own workspace is another one; the command names this workspace.
         const rc = path.join(home, ".clockifyrc.json");
         const config = JSON.parse(readFileSync(rc, "utf8")) as { profiles: Record<string, { workspaceId: string; baseUrl: string }> };
         const profileWorkspace = "cccccccccccccccccccccccc";
@@ -97,7 +91,6 @@ describe("a follow-up command printed by a receipt", () => {
         const command = started.receipt.next?.[0]?.command ?? "";
         expect(argvOf(command)).toEqual(expect.arrayContaining(["--profile", "split", "--workspace", override]));
 
-        // Another shell: the exported workspace is the profile's own.
         vi.stubEnv("CLOCKIFY_WORKSPACE_ID", profileWorkspace);
         const before = mine.requests.length;
         const stopped = await run(argvOf(command));
@@ -150,7 +143,6 @@ describe("the host a follow-up addresses", () => {
     });
 
     it("is refused, not replaced, when an ambient setting names another one", async () => {
-        // The pinned host and a base URL exported later conflict; the CLI stops before any request rather than pick one.
         const config = loadConfig({ region: "global" }, { CLOCKIFY_API_KEY: "k", CLOCKIFY_BASE_URL: "http://127.0.0.1:1/api/v1", CLOCKIFY_HOME: home });
         await expect(buildRoutingOptions(config.region, config.subdomain, config.baseUrl)).rejects.toThrow(/provide only one of them/);
     });

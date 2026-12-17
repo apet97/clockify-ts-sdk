@@ -266,7 +266,6 @@ test("a partial hook cannot send an unsigned delivery and removing a pending hoo
     let delivered = 0;
     const e = createClockifyEmulator({ onWebhook() { delivered++; return new Response(); } });
     const hook = await sample(e, "/webhooks", "POST", hookInput);
-    // A projected seed can include the event and its switches without a token.
     const projection = { ...hook, id: "projection" };
     delete projection.authToken;
     e.state.webhooks.push(projection);

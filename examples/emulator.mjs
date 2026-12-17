@@ -1,4 +1,3 @@
-// Build the SDK and testkit first. Everything below runs in the current process.
 import assert from "node:assert/strict";
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 import { createWebhookReceiver } from "@apet97/clockify115-sdk/webhooks";
@@ -39,8 +38,6 @@ const { timing } = emulatorEvidence();
 const source = "https://github.com/apet97/clockify-ts-sdk/blob/main/";
 const firstTag = timing.flatMap((capture) => capture.samples).find((sample) => sample.resource === "tags");
 if (firstTag) {
-    // This is a conservative POST-to-GET receipt bound, including pacing
-    // and network time. The captured first GET already found the new tag.
     const timed = createClockifyEmulator({ readAfterWrite: "upper-bound" });
     const tags = createClockifyClient({ apiKey: "offline", fetch: timed.fetch, retryPolicy: false })
         .workspace(timed.workspaceId).tags;

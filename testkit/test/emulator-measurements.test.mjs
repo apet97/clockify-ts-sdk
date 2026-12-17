@@ -165,8 +165,6 @@ test("the package exposes registered timing receipts separately from permissions
         id: String(401 + i).padStart(24, "0"), name: role, status: "ACTIVE",
         roles: role === "member" ? [] : [{ role: role.toUpperCase() }],
     }));
-    // In contrast to the fresh-engine benchmark, keep a single cycle per
-    // mode to prove every registered delay is used, even across recordings.
     const engines = new Map();
     for (const capture of measures) {
         const { rows } = JSON.parse(readFileSync(new URL("../../" + capture.file, import.meta.url)));
@@ -227,10 +225,9 @@ test("project and task totals may trail an already readable entry by different i
     await clock.advance(85);
     assert.deepEqual(visible(), [0, 0, 0]);
 
-    // A faster deletion cannot be undone by a pending POST becoming visible.
     view.write("entries", "quick", { ...entry, id: "quick" }, "owner", "create");
     await clock.advance(10);
     view.write("entries", "quick", null, "owner", "delete");
     await clock.advance(1000);
-    assert.deepEqual(visible(), [0, 0, 0]);
+    assert.deepEqual(visible(), [0, 0, 0], "a faster deletion cannot be undone by a pending POST becoming visible");
 });

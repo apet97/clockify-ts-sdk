@@ -3,7 +3,6 @@ import { test } from "node:test";
 
 import { createRecorder, createReplay } from "../cassettes.mjs";
 
-// Every response is synthetic and supplied in memory. Nothing listens on this URL.
 const workspaceId = "a".repeat(24);
 const alias = "b".repeat(24);
 const projectId = "c".repeat(24);
@@ -61,7 +60,6 @@ test("summary replay preserves fractional subtotals by currency and the exact pr
 });
 
 test("detailed recording removes header echoes, personal fields and unknown keys, retaining only report data", async () => {
-    // These look like allowed test labels, so only credential scrubbing can suppress their echoes.
     const key = "zz-sdk-test-credential";
     const token = "zz-sdk-test-addon";
     const bearer = "zz-sdk-test-bearer";

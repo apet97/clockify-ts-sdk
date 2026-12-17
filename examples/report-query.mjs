@@ -1,4 +1,3 @@
-// Run from a built checkout. The replay transport contains no keys and makes no network calls.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
@@ -11,7 +10,7 @@ const recorded = JSON.parse(readFileSync(tape, "utf8"));
 const rows = recorded.rows.filter((row) => row.case === "stream" || row.case.startsWith("reconcile-"));
 const replay = createReplay({ ...recorded, rows });
 const client = createClockifyClient({ apiKey: "offline", fetch: replay.fetch, retryPolicy: false });
-const id = (n) => String(n).padStart(24, "0"); // Synthetic cassette IDs
+const id = (n) => String(n).padStart(24, "0");
 const query = reportQuery(client.workspace(id(1)), {
     from: "2026-11-29", through: "2026-12-05", timeZone: "UTC",
 }).where({ users: [id(10)], projects: [id(5), id(7)] }).groupBy("PROJECT", "USER").amounts("EARNED");
@@ -19,7 +18,6 @@ const query = reportQuery(client.workspace(id(1)), {
 let pages = 0, count = 0, seconds = 0;
 for await (const page of query.pages({ pageSize: 2 })) {
     pages++;
-    // The global totals repeat on each page. Only accumulate individual rows.
     for (const row of detailedEntries(page.data)) {
         count++;
         seconds += row.timeInterval.duration;

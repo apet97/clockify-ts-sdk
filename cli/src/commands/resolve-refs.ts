@@ -32,7 +32,6 @@ async function resolveName(
 
         const location = projectId === undefined ? "" : ` ${scope}`;
         const ids = error.candidates.slice(0, MAX_CANDIDATES).map((row) => row.id);
-        // If only the project read worked, recommending the list command would repeat a refused read.
         const lookup = error.source === "project" ? undefined
             : `clk115 ${noun}s list ${projectId === undefined ? "" : `${shellWord(projectId)} `}--name ${shellWord(ref)} --json`;
         throw new LookupError("ambiguous", `multiple ${noun}s named ${name}${location}; provide the 24-character id instead`, { ids, ...(lookup && { lookup }) });

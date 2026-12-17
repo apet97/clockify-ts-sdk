@@ -1,4 +1,3 @@
-// npm run build -w testkit && node examples/testkit.mjs
 import assert from "node:assert/strict";
 import { createRecorder, createReplay, seedWorkspace } from "@apet97/clockify115-testkit";
 

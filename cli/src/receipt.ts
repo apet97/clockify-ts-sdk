@@ -45,7 +45,6 @@ export function followUpSelectors(config: CliConfig): string[] {
         if (config.region !== undefined) words.push("--region", config.region);
         if (config.subdomain !== undefined) words.push("--subdomain", config.subdomain);
     } else {
-        // The default host is named too, so that a host set later in the shell does not take the command elsewhere.
         words.push("--region", "global");
     }
     return words;

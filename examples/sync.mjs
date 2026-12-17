@@ -1,4 +1,3 @@
-// npm run build -w wrapper && npm run build -w testkit && node examples/sync.mjs
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
@@ -24,7 +23,7 @@ try {
     assert.equal((await deliver()).status, 200);
     const duplicateWrites = (await sync.snapshot()).revision - beforeDuplicate.revision;
     assert.equal(duplicateWrites, 0);
-    await ws.tags.delete({ tagId: tag.id }); // Simulate a missing delivery.
+    await ws.tags.delete({ tagId: tag.id });
     const repaired = await sync.reconcile();
     assert.deepEqual(repaired.removed, [{ kind: "tags", id: tag.id }]);
     console.log(JSON.stringify({

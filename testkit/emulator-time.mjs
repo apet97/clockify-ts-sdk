@@ -1,5 +1,6 @@
 const isDelay = (value) => Number.isSafeInteger(value) && value >= 0;
 
+/** A retry scheduled during an advance also runs in that advance if it is already due. */
 export function createClock(initial) {
     let current = Date.parse(initial);
     const queue = [];
@@ -15,7 +16,6 @@ export function createClock(initial) {
         const target = current + ms;
         advancing = true;
         try {
-            // A retry scheduled during this advance also runs if it is already due.
             while (queue[0]?.due <= target) {
                 const { due, job } = queue.shift();
                 current = due;
@@ -29,8 +29,6 @@ export function createClock(initial) {
     return { now: () => current, advance, schedule };
 }
 
-// Documented request counts. The rolling window, charging point and synthetic
-// 429 body are local choices. There is no 429 in the sandbox recordings.
 export function limiter(clock, plan, tokenType, option) {
     const defaults = tokenType === "addonToken" || plan === "ENTERPRISE" ? { limit: 50, windowMs: 1000 } :
         plan === "FREE" ? { limit: 30, windowMs: 3600000 } : { limit: 20, windowMs: 1000 };
@@ -53,9 +51,6 @@ export function limiter(clock, plan, tokenType, option) {
     };
 }
 
-// Entry visibility and totals are separate reads. Keep the two total
-// projections independent and never publish a delayed write after a later
-// edit or deletion of the same entry.
 function totalProjection(clock, entries, resource, samples, apply) {
     const rows = structuredClone(entries);
     const series = new Map();
@@ -85,8 +80,10 @@ function totalProjection(clock, entries, resource, samples, apply) {
     return { rows, write };
 }
 
-// Writes update primary state immediately. Keep a separate view for delayed
-// reads so two writes to the same ID become visible in commit order.
+/**
+ * Writes update primary state immediately. Keep a separate view for delayed
+ * reads so two writes to the same ID become visible in commit order.
+ */
 export function replica(clock, state, visibilityDelayMs = {}, samples = [], totals = []) {
     const delayed = new Map();
     const measured = new Map();
@@ -129,8 +126,6 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
         }
     }
     function write(table, id, next, writer, totalOperation) {
-        // Only creation was timed. Subsequent changes to a pending record
-        // cannot make it visible early or bring a deleted row back to life.
         const trace = measured.get(table);
         const sample = trace?.series.get(writer) ?? trace?.series.get(undefined);
         if (sample && next && !state[table].some((row) => row.id === id)) {

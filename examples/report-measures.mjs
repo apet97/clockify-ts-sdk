@@ -1,5 +1,3 @@
-// Offline. From a built checkout run node examples/report-measures.mjs.
-// In a separate project pass the checkout's spec/evidence/cassettes/elevation directory as argument 1.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,7 +8,7 @@ import { createReplay } from "@apet97/clockify115-testkit";
 
 const directory = process.argv[2] ?? fileURLToPath(new URL("../spec/evidence/cassettes/elevation/", import.meta.url));
 const capture = (name) => JSON.parse(readFileSync(join(directory, "reports-" + name + ".json"), "utf8")).rows;
-const id = (n) => String(n).padStart(24, "0"); // Synthetic IDs in these recordings
+const id = (n) => String(n).padStart(24, "0");
 const week = { from: "2026-11-29", through: "2026-12-05", timeZone: "UTC" };
 const filters = { users: [id(5)], projects: [id(3)] };
 
@@ -23,7 +21,6 @@ async function reconcile(rows, query, measure, options) {
 }
 
 function show(sample, measure, result) {
-    // Compare each named measure within its currency. The raw totalAmount can span several currencies.
     const minorUnits = result.amounts.byCurrency.map(({ currency, amounts }) => ({
         currency, reported: amounts[measure],
         computed: result.computed[measure.toLowerCase()]?.find((row) => row.currency === currency)?.amount,
@@ -34,7 +31,6 @@ function show(sample, measure, result) {
     }));
 }
 
-// Reuse the same two recorded entries for three comparisons, including one nonbillable hour.
 const measurements = capture("measures-comparison-20261213080752382");
 const projectFilters = { users: [id(2)], projects: [id(11)] };
 for (const measure of ["EARNED", "COST", "PROFIT"]) {
@@ -42,7 +38,6 @@ for (const measure of ["EARNED", "COST", "PROFIT"]) {
     const compareEarned = measure !== "EARNED";
     const result = await reconcile(rows, (ws) => reportQuery(ws, week).where(projectFilters), measure, { compareEarned });
     assert.equal(result.money, "matched");
-    // The original discrepancy remains visible even though EARNED agrees with the entries.
     assert.equal(result.time, compareEarned ? "different" : "matched");
     if (compareEarned) {
         const billable = result.differences.find((item) => item.field === "billableSeconds");
@@ -60,7 +55,6 @@ assert.equal(mixed.money, "matched");
 assert.equal(mixed.computed.earned.length, 2);
 show("two currencies", "EARNED", mixed);
 
-// Reconciliation reads an unrounded control when a rounded report differs from the entries.
 const nextWeek = { from: "2026-12-06", through: "2026-12-12", timeZone: "UTC" };
 const roundingRuns = {
     "nearest-15": "20261213044720622", "up-15": "20261213044801916",

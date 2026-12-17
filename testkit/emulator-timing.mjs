@@ -1,6 +1,3 @@
-// The transport stamped both the dispatch and the completed response, relative
-// to the start of one serial run. Poll intervals and scheduled sleeps alone
-// cannot establish when a resource became readable.
 import { isDeepStrictEqual } from "node:util";
 
 const resources = {
@@ -17,9 +14,6 @@ const writers = ["owner", "team_manager", "project_manager", "member"];
 const root = "/workspaces/{workspaceId}";
 const entryRoute = "/time-entries/{timeEntryId}";
 
-// This control is intentionally separate from the earlier owner-only run.
-// The sandbox checked the roster in memory and discarded the names and IDs.
-// The redacted entry receipts must still prove four consistent, distinct writers.
 function checkActorRun({ rows, settings }) {
     const first = rows[0];
     const workspaceId = first?.response?.id;
@@ -151,8 +145,6 @@ export function parseReadAfterWrite(recording) {
                 continue;
             }
             if (current.status !== 200 || !sameRecord(pending.resource, post, current)) invalid(row);
-            // The last missed GET could only check after its dispatch. The
-            // successful GET confirmed visibility by the time it returned.
             samples.push({ ...pending, readRow: row, lowerBoundMs: pending.misses.at(-1)?.lowerBoundMs ?? 0,
                 upperBoundMs: receivedMs - start });
             pending = undefined;

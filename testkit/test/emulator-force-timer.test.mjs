@@ -88,9 +88,8 @@ test("a virtual second is neither a grace period nor an estimate of the allowed 
     await e.advance(411);
     assert.equal((await post(e, body)).status, 501);
     assert.deepEqual(e.state.entries, before);
-    // The same input becomes the other control only at the measured offset.
     await e.advance(64000);
-    assert.equal((await post(e, body)).status, measured ? 403 : 501);
+    assert.equal((await post(e, body)).status, measured ? 403 : 501, "the same input becomes the other control only at the measured offset");
     assert.deepEqual(e.state.entries, before);
 });
 

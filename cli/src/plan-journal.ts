@@ -4,12 +4,10 @@ import type { DatabaseSync } from "node:sqlite";
 
 import type { JournalRecord, PlanJournal } from "@apet97/clockify115-sdk/plan";
 
-// Same schema as examples/plan-journal.mjs so resolveMutation can reconcile a CLI reservation.
 const TABLE = "journal (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, record TEXT NOT NULL)";
 
 export class JournalFileError extends Error {}
 
-/** Do not chmod another file or let SQLite create a broadly readable database. */
 function privateFile(path: string): boolean {
     try {
         closeSync(openSync(path, "wx", 0o600));
@@ -32,7 +30,6 @@ async function openJournal(path: string) {
     const db = new DatabaseSync(path);
     try {
         db.exec("PRAGMA busy_timeout = 5000; PRAGMA trusted_schema = OFF; PRAGMA synchronous = FULL");
-        // Serialize a pair of first opens, and never add a table to an unrelated database.
         db.exec("BEGIN IMMEDIATE");
         const schema = db.prepare("SELECT sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'").all();
         if (schema.length === 0 && empty) db.exec("CREATE TABLE " + TABLE);

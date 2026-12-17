@@ -6,7 +6,6 @@ import test from "node:test";
 
 import { MOCK_ROLE_FIXTURES as FX, MOCK_ROLES, seedWorkspace } from "../index.mjs";
 
-// Exercise the mock server's actual HTTP handler with no credentials or network.
 async function request(mock, path, body, method = body ? "POST" : "GET") {
     const req = Object.assign(Readable.from(body ? [JSON.stringify(body)] : []), {
         method, url: "/api/v1/workspaces/" + mock.workspaceId + path, headers: {},
@@ -52,8 +51,6 @@ const fieldOf = (mock) => mock.state.customFields.find((field) => field.id === F
 const capture = (name, customFieldType) => {
     const path = "../../spec/evidence/cassettes/elevation/capabilities-entry-field-measure-" + name + ".json";
     const { rows } = JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-    // The TXT controls omit fieldType from the probe entity. Every tape
-    // records the visible field itself on the workspace inventory read.
     const inventory = rows.find((row) => row.case === "entry-field-inventory").response;
     assert.equal(inventory.length, 1);
     const [recorded] = inventory;
@@ -72,15 +69,12 @@ for (const [customFieldType, names] of Object.entries(captures)) for (const name
             const field = fieldOf(mock);
             assert.equal(field.type, customFieldType);
             assert.equal(field.required, true);
-            // Toggle only this test fixture to replay the measured optional control.
             field.required = recorded.required;
             const controls = rows.filter((row) => row.role === role && row.entity);
             assert.equal(controls.length, name.includes("unchecked") ? 1 : field.required ? 4 : 2);
             for (const row of controls) {
                 const body = structuredClone(row.request.body);
                 if (body.projectId) body.projectId = FX.projects.public.id;
-                // Cassettes retain only the field reference. Use synthetic values,
-                // keeping the same position within the dropdown choices.
                 const sample = customFieldType === "CHECKBOX" ? row.entity.customFieldChecked : samples[customFieldType];
                 if (customFieldType === "CHECKBOX") {
                     assert.equal(field.workspaceDefaultValue, row.entity.checkboxDefault);

@@ -2,9 +2,11 @@ import { isDeepStrictEqual } from "node:util";
 import { entrySecond } from "./entry-shapes.mjs";
 import { assignedTask } from "./emulator-controls.mjs";
 
-// A confirmed mutation invalidates the old snapshot for every caller, even
-// if its response omits the changed field or returns the previous values.
-// A POST that merely reads several entries never invalidates a confirmation.
+/**
+ * A confirmed mutation invalidates the old snapshot for every caller, even
+ * if its response omits the changed field or returns the previous values.
+ * A POST that merely reads several entries never invalidates a confirmation.
+ */
 export function changedEntries(action, params, { body, query }, response) {
     if (action === "timeEntries.delete" || action === "timeEntries.update") return [params.timeEntryId];
     if (action === "timeEntries.updateForUser") return [response?.id];
@@ -14,8 +16,10 @@ export function changedEntries(action, params, { body, query }, response) {
     return [];
 }
 
-// A POST confirms creation, not visibility. Keep a snapshot rather than
-// just an ID so an old list or a subsequent edit cannot vouch for a delete.
+/**
+ * A POST confirms creation, not visibility. Keep a snapshot rather than
+ * just an ID so an old list or a subsequent edit cannot vouch for a delete.
+ */
 export function rememberEntryReceipt(receipts, action, method, status, response, params, index) {
     if (status !== 200 || !action.startsWith("timeEntries.") || !["GET", "PUT", "PATCH"].includes(method) ||
         (!params.timeEntryId && !params.userId)) return;
@@ -35,7 +39,7 @@ export function isApproved(entry, seed) {
 }
 
 const text = value => typeof value === "string" && value.trim().length > 0;
-// Match the workspace collector's ordering for this unordered list only.
+/** Match the workspace collector's ordering for this unordered list only. */
 export function entrySettings(settings) {
     const approval = settings?.approvalSettings;
     if (!Array.isArray(approval?.approvalRoles) || !approval.approvalRoles.every(text)) return settings;
@@ -48,8 +52,6 @@ function target(rows, id) {
     if (list?.length === 1) return list[0];
 }
 
-// Capture the presence of billable separately: the wire controls sent
-// either no flag or an explicit false. Both kept one task and one tag.
 const completeManualEntry = {
     subject: "self", mode: "manual", approved: false, locked: false, project: true,
     visibility: "public", archived: false, task: true, taskStatus: "ACTIVE", tag: true,
@@ -71,8 +73,10 @@ export function completeManualPost(body) {
     if (body.billable === false) return "nonbillable";
 }
 
-// Verify all of the request's foreign keys from earlier responses. A self
-// POST needs no actor ID on the wire. An existing approval needs one.
+/**
+ * Verify all of the request's foreign keys from earlier responses. A self
+ * POST needs no actor ID on the wire. An existing approval needs one.
+ */
 export function manualPostShape(request, context) {
     const { seed, settings, userId, workspaceId } = context;
     const { body } = request;
@@ -92,8 +96,10 @@ export function manualPostShape(request, context) {
     return [variant, project.billable, task.billable].join("/");
 }
 
-// Scope the extra DELETE controls to the previously verified entry, not
-// to every operation an owner might be able to perform on the workspace.
+/**
+ * Scope the extra DELETE controls to the previously verified entry, not
+ * to every operation an owner might be able to perform on the workspace.
+ */
 export function ownerDeleteShape(id, request, context) {
     const { workspaceId, role, userId, settings, seed, entryReceipt } = context;
     if (role !== "owner" || !text(userId) || request.method !== "DELETE" || request.body !== undefined ||

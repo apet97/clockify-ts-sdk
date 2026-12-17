@@ -17,7 +17,6 @@ export class LookupError extends Error {
     constructor(
         readonly lookupState: "not_found" | "ambiguous" | "capped" | "incomplete",
         message: string,
-        /** For an ambiguous name: the IDs that match it (at most a few), and a command that lists them. */
         readonly candidates?: { ids: readonly string[]; lookup?: string },
     ) {
         super(message);
@@ -130,10 +129,8 @@ export async function reportFailure(
     const guided = err instanceof GuidedFailure ? err : undefined;
     if (guided) err = guided.cause;
     const message = guided?.message ?? clockifyErrorDetail(err);
-    // The commands a failure names address the profile, workspace and host this run used.
     const selectors = rememberedFollowUp(rootOf(failedCommand));
     const followUp = selectors === undefined ? {} : { followUp: selectors };
-    // Clockify's own status and code stay in a guided failure; only the guidance is the CLI's.
     const classified = guided
         ? { ...classifyClockifyError(err), code: "invalid_request", recovery: followUpText(guided.recovery, followUp), retryable: false }
         : err instanceof LookupError
@@ -144,7 +141,6 @@ export async function reportFailure(
             }
           : classifyClockifyError(err);
     const statusCode = failureStatus(err);
-    // A guided failure keeps its own step; the write that went out before it is named after it.
     const writeRecovery = guided && write?.recovery !== undefined ? { recovery: `${guided.recovery} ${GUIDED_AFTER_WRITE}` } : {};
     const details = { ...write, ...writeRecovery, ...(err instanceof LookupError && { lookupState: err.lookupState }) };
     if (details.recovery !== undefined) details.recovery = followUpText(details.recovery, followUp);

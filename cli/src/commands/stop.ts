@@ -24,10 +24,6 @@ function fieldList(fields: readonly RequiredEntryField[]): string {
     return named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named.at(-1)}` : (named[0] ?? "");
 }
 
-/**
- * A stop refused for a missing required field, with the command that sets every required field the entry lacks and
- * stops the timer. Clockify names one field at a time; the workspace settings name the rest.
- */
 async function refusedStop(
     err: unknown,
     entry: Parameters<typeof entryLacks>[1] & { id: string },
@@ -94,8 +90,6 @@ export const registerStopCommand: Registrar = (program, services) => {
 
             let entry: Parameters<typeof entryLacks>[1] & { id: string } = running;
             if ([opts.project, opts.task, opts.tag, opts.description].some((value) => value !== undefined)) {
-                // Clockify refuses to stop a timer that lacks a required field, so the fields go on the entry first; the
-                // end stays out of that update, and the stop below is the one write that ends the entry.
                 const projectId = opts.project === undefined ? undefined : await resolveProjectId(client, workspaceId, opts.project);
                 const taskProject = projectId ?? running.projectId;
                 if (opts.task !== undefined && !taskProject) {
@@ -104,7 +98,6 @@ export const registerStopCommand: Registrar = (program, services) => {
                 const taskId = opts.task === undefined || !taskProject ? undefined : await resolveTaskId(client, workspaceId, taskProject, opts.task);
                 const tagIds = opts.tag === undefined ? undefined : await resolveTagIds(client, workspaceId, opts.tag);
                 const body = timeEntryUpdate.body(running, { projectId, taskId, tagIds, description: opts.description });
-                // A task belongs to one project: a new project without a task leaves the old one out, which removes it.
                 if (projectId !== undefined && projectId !== running.projectId && taskId === undefined) delete body.taskId;
                 const repaired = await dispatchedWrite(this, client.timeEntries.update({ workspaceId, timeEntryId: running.id, body }));
                 entry = { ...body, ...repaired, id: running.id };

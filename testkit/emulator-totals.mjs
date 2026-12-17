@@ -1,6 +1,3 @@
-// Measure visibility of completed entry minutes independently of entry GETs.
-// One project, one task, two rounds. The third minute of each round belongs
-// to the project alone and must leave the task at two minutes.
 import { isDeepStrictEqual } from "node:util";
 
 const id = value => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
@@ -86,8 +83,6 @@ export function parseTotalExperiment(recording) {
         while (pending.size) {
             const index = cursor;
             if (rows[index]?.case === "totals-window-tasks") {
-                // Only the first write has a known zero baseline for this
-                // early stop. The 12 remaining reads span over 100 seconds.
                 if (label !== "totals-created" || saved.length !== 1 || writeRow !== firstWrite) fail(index);
                 for (const resource of pending) {
                     const misses = missed[resource];
@@ -109,9 +104,6 @@ export function parseTotalExperiment(recording) {
                 continue;
             }
             pending.delete(resource);
-            // Reading the unchanged task verifies isolation but cannot time propagation.
-            // Seeing zero after deletion cannot time propagation if this
-            // resource never showed the saved minute in the first place.
             if (writeRow === undefined || (isTask && !linked) || unfinished.some(s => s.resource === resource)) continue;
             const start = rows[writeRow].observed.receivedMs;
             const misses = missed[resource];

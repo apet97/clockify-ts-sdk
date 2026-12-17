@@ -47,7 +47,6 @@ function file(value: unknown, name = "input.json") {
     return "@" + path;
 }
 
-// Exercise the public SDK against an in-process transport. Every invocation builds a fresh client.
 function session() {
     const reads: string[] = [];
     const writes: Array<{ method: string; path: string; body: unknown }> = [];

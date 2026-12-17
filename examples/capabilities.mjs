@@ -1,4 +1,3 @@
-// Run from the checkout after npm run build. Uses a redacted workspace and sends no requests.
 import { readFileSync } from "node:fs";
 
 import { createClockifyClient } from "@apet97/clockify115-sdk";
@@ -18,7 +17,6 @@ for (const role of ["owner", "member"]) {
     console.log(role, known, "of", snapshot.length, "actions covered without entity state, invoices", ws.can("invoices.list").status);
 }
 
-// A plain lookup accepts the data center returned by the workspace.
 const settings = { ...workspace.workspaceSettings, forceDescription: true, expensesEnabled: false };
 const context = { role: "member", plan: "PRO", tokenType: "apiKey", region: "euc1", settings };
 const project = canPerform("projects.create", context);
@@ -32,6 +30,5 @@ console.log(missing.status, missing.match.blockedSettings);
 const invoice = canPerform("invoices.create", { plan: "BASIC" });
 console.log(invoice.evidence, invoice.reason, invoice.requiredPlan, invoice.recovery);
 
-// A single known role can establish a restriction even without a settings read.
 const webhook = canPerform("webhooks.create", { role: "member", tokenType: "apiKey", plan: "PRO" });
 console.log(webhook.status, webhook.evidence, webhook.source, webhook.match.corroboratingCase);

@@ -1,6 +1,5 @@
 import { createRecorder, createReplay, type MockClockifyServer, seedWorkspace, type SeededWorkspace, type SeedWorkspaceOptions } from "../index.mjs";
 
-// Compiled by the standalone testkit type check, with no SDK imports.
 type Id<K extends string> = string & { readonly "@apet97/clockify115/id": K };
 declare const workspaceId: Id<"workspace">;
 declare const userId: Id<"user">;

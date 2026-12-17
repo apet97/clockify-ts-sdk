@@ -1,5 +1,3 @@
-// A field's status belongs to the workspace. A project assignment does not
-// change it, even when that assignment makes an inactive field visible.
 import { isDeepStrictEqual } from "node:util";
 
 const entryTypes = new Set(["TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX"]);
@@ -37,17 +35,11 @@ const fieldFacts = field => ({ fieldTarget: field.entityType, fieldType: field.t
 const original = field => field.entityType === "TIMEENTRY" && field.type === "TXT" &&
     !field.required && field.status === visible;
 
-// The SDK has direct permission cases for the optional visible TXT operations.
-// Other shapes require their own full-profile owner receipts. Shape keys contain
-// no text, choices, field values, workspace IDs or project IDs.
 function extra(verb, entity, field, mode) {
     return { entity, shape: [verb, field.entityType, field.type, field.status,
         field.required, Boolean(field.onlyAdminCanEdit), mode].join("/") };
 }
 
-// The entry-field transport guard verifies exactly two distinct choices and
-// reads them back. Recordings omit that array. Only the build adapter may use
-// the redacted projection. Actual dropdown POSTs and PUTs must supply choices.
 function configured(body, field, recording) {
     if (body.onlyAdminCanEdit !== false || body.status !== visible || !entryTypes.has(body.type)) return false;
     if (!dropdown(body.type)) return body.allowedValues === undefined;
@@ -106,8 +98,10 @@ function listing(verb, query, field, project, linked) {
     return { ...extra(verb, entity, field, linked ? "assigned" : "workspace"), list };
 }
 
-// Uses only the submitted wire input and earlier state. The caller resolves
-// project membership separately from this shared workspace definition.
+/**
+ * Uses only the submitted wire input and earlier state. The caller resolves
+ * project membership separately from this shared workspace definition.
+ */
 export function fieldRequest(verb, params, { query = {}, body }, seed, project, recording = false) {
     const fields = seed.customFields ?? [];
     const [field] = fields;
@@ -120,8 +114,6 @@ export function fieldRequest(verb, params, { query = {}, body }, seed, project, 
     if (verb.startsWith("list")) return body === undefined ? listing(verb, query, field, project, Boolean(link)) : undefined;
     if (!only(query, [])) return;
     if (verb === "createForWorkspace" ? fields.length !== 0 : !field || params.customFieldId !== field.id) return;
-    // Neither the effect on existing values nor edits while a timer runs
-    // were established by the disposable field probes.
     if (seed.entries?.some(entry => entry.timeInterval?.end === null ||
         (field && entry.customFieldValues != null && (!Array.isArray(entry.customFieldValues) ||
             entry.customFieldValues.some(item => item?.customFieldId === field.id))))) return;
@@ -149,8 +141,10 @@ export function fieldRequest(verb, params, { query = {}, body }, seed, project, 
     if (entity.fieldOverride) return extra(verb, entity, field, "assign");
 }
 
-// The recorder strips defaults. Retain a known earlier assignment across
-// narrow projections, and apply only the successful patch's supplied value.
+/**
+ * The recorder strips defaults. Retain a known earlier assignment across
+ * narrow projections, and apply only the successful patch's supplied value.
+ */
 export function fieldDefaults(verb, params, body, field, prior) {
     if (verb === "removeFromProject") return { projectDefaultValues: [] };
     if (verb === "updateForProject" && body?.status === visible && text(body.defaultValue)) {
@@ -171,8 +165,10 @@ export function fieldDefaults(verb, params, body, field, prior) {
     return {};
 }
 
-// Keep mutations inside the closure returned to the caller. A quota refusal
-// must leave both the workspace and its next synthetic ID untouched.
+/**
+ * Keep mutations inside the closure returned to the caller. A quota refusal
+ * must leave both the workspace and its next synthetic ID untouched.
+ */
 export function prepareField(verb, params, request, ctx, entity) {
     if (verb.startsWith("list")) return fieldRequest(verb, params, request, ctx.state, entity)?.list;
     const { body } = request;
@@ -185,8 +181,6 @@ export function prepareField(verb, params, request, ctx, entity) {
         return null;
     };
     if (verb === "createForWorkspace") return () => {
-        // Even POSTs requesting a mandatory field initially saved it as
-        // optional. A separate, verified workspace PUT enabled it.
         const field = { ...body, id: ctx.nextId(), workspaceId: ctx.workspaceId,
             description: null, onlyAdminCanEdit: body.onlyAdminCanEdit ?? false, required: false };
         Object.assign(field, fieldDefaults(verb, params, body, field));

@@ -22,7 +22,6 @@ function readSkill(name: string): string {
     return readFileSync(path.join(SKILLS, name, "SKILL.md"), "utf8");
 }
 
-/** The files of a skill, relative to its directory: SKILL.md and the references it links to. */
 function skillFiles(name: string): string[] {
     const root = path.join(SKILLS, name);
     return readdirSync(root, { recursive: true, withFileTypes: true })

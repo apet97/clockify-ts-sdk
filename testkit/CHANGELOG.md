@@ -8,6 +8,7 @@
 - Admin reports can use the owner’s recorded rate visibility. Stale-rate faults and synthetic rate edits remain owner-only.
 - Return `unknown` for malformed or conflicting emulator roles. Count only SDK observations in `emulatorEvidence().cases`, excluding supplementary HTTP replies.
 - Keep a running timer unlocked when it starts before the cutoff. Apply the lock on a successful stop.
+- Source comments are removed. Their reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 
 ## [0.5.0] — 2026-12-14
 

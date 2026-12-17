@@ -1,5 +1,7 @@
-// Synthetic offline recording. The second writer misses twice before
-// becoming visible. No time, account ID or response comes from Clockify.
+/**
+ * Synthetic offline recording. The second writer misses twice before
+ * becoming visible. No time, account ID or response comes from Clockify.
+ */
 export function actorTiming() {
     const rows = [];
     const id = n => String(n).padStart(24, "0");

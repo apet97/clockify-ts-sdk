@@ -1,4 +1,3 @@
-// npm run build -w wrapper && npm run build -w testkit && node examples/changes.mjs
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,8 +14,6 @@ const mock = seedWorkspace();
 const scope = "example-owner";
 const applied = [];
 
-// One atomic statement advances the tag count and this consumer's checkpoint together.
-// Every event advances the checkpoint, including events for other collections.
 function apply(db, change) {
     const delta = change.kind !== "tags" ? 0 : Number(change.after !== null) - Number(change.before !== null);
     const { stream, sequence } = change.cursor;
@@ -44,19 +41,19 @@ try {
         assert.equal((await receiver.receive({ headers, payload: body })).status, 200);
     }
     await deliver();
-    await deliver(); // Retry for an unchanged tag.
+    await deliver();
     await ws.tags.update({ tagId: tag.id, name: "Operations", archived: false });
-    await deliver(); // A late copy of the create hint. The API now returns the new name.
+    await deliver();
     await producer.close();
 
     for await (const change of ws.changes({ storage, mode: "replay", after: initial.cursor })) {
         apply(db, change);
-        break; // Stop after the create, leaving the rename in the log.
+        break;
     }
     db.close();
     db = undefined;
 
-    await ws.tags.delete({ tagId: tag.id }); // No webhook while offline.
+    await ws.tags.delete({ tagId: tag.id });
     db = new DatabaseSync(path);
     const reopened = createSQLiteChangeStore(db, scope);
     const after = db.prepare("SELECT stream, sequence FROM tag_count").get();

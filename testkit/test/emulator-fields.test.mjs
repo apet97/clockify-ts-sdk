@@ -175,8 +175,6 @@ test("extra controls need exact settings, supported wire inputs, target identity
         const result = predictClockifyRequest(request, { ...base, plan: "BASIC" });
         assert.equal(result.requiredPlan, "PRO");
         assert.equal(result.http, null);
-        // The project list was empty immediately after a successful assignment
-        // in one training profile. Its other successes cannot erase that miss.
         const name = "capabilities-sweep-default-billability-off-fields-20261214091130893.json";
         const file = new URL("../../spec/evidence/cassettes/elevation/" + name, import.meta.url);
         const settings = JSON.parse(readFileSync(file)).rows[0].response.workspaceSettings;

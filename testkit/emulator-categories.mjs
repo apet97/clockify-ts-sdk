@@ -1,6 +1,3 @@
-// Category CRUD is independent of an expense. Only the no-unit-price
-// controls in elevation-finance.mjs support writes. A missing fixture and
-// an untested restoration are both abstentions.
 const name = value => typeof value === "string" && value.trim() !== "";
 const only = (value, fields) => Object.keys(value).every(key => fields.includes(key));
 
@@ -26,12 +23,14 @@ export function categoryFacts(verb, categoryId, query, body, seed) {
     return { archived: current.archived };
 }
 
+/**
+ * Only the returned callback may allocate an ID or change state. The caller
+ * can still reject this operation because it would exceed its quota.
+ */
 export function expenseCategory({ verb, params, query, body, page }, { state, workspaceId, nextId }) {
     const rows = state.expenseCategories;
     if (verb === "list") {
         const filter = query.name ?? "";
-        // The captured filters are prefixes and the count always fits on
-        // the first page. Case folding, infix matches and overflow are untested.
         if (rows.some(row => typeof row.archived !== "boolean" || !name(row.name))) return;
         const visible = rows.filter(row => row.archived === (query.archived === "true"));
         if (visible.some(row => !row.name.startsWith(filter) &&
@@ -44,8 +43,6 @@ export function expenseCategory({ verb, params, query, body, page }, { state, wo
     if (verb !== "create" && index < 0) return;
     if (verb === "delete") return () => rows.splice(index, 1)[0];
     if (verb !== "archive" && rows.some(row => row.name?.toLowerCase() === body.name.toLowerCase())) return;
-    // Only the callback may allocate an ID or change state. The caller
-    // can still reject this operation because it would exceed its quota.
     return () => {
         if (verb === "create") {
             const item = { workspaceId, id: nextId(), name: body.name, archived: false };

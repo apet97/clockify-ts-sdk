@@ -1,4 +1,3 @@
-// Offline. Run node examples/entry-fields.mjs after building the SDK and Testkit.
 import assert from "node:assert/strict";
 import { createClockifyClient } from "@apet97/clockify115-sdk";
 import { userId, workspaceId } from "@apet97/clockify115-sdk/domain";

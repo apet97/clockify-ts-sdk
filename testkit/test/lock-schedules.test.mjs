@@ -6,7 +6,6 @@ import test from "node:test";
 
 import { MOCK_ROLE_FIXTURES as FX, MOCK_ROLES, seedWorkspace } from "../index.mjs";
 
-// Invoke the same mock request handler without opening a socket or using an API key.
 async function request(mock, path, body) {
     const req = Object.assign(Readable.from(body ? [JSON.stringify(body)] : []), {
         method: body ? "POST" : "GET", url: "/api/v1/workspaces/" + mock.workspaceId + path, headers: {},

@@ -34,7 +34,6 @@ async function readJson(source: string, label: string): Promise<unknown> {
     try {
         return JSON.parse(text ?? "");
     } catch {
-        // JSON.parse diagnostics can contain parts of the original record.
         throw new UsageError(`${label} is not valid JSON.`);
     }
 }
@@ -95,8 +94,6 @@ function showPlan(plan: WorkspacePlan, output: OutputOptions): void {
 
 async function showResult(planId: string, result: ApplyResult, output: OutputOptions): Promise<void> {
     const { getStableErrorCode } = await import("@apet97/clockify115-sdk/errors");
-    // Keep the SDK's revision and fingerprint for reconciliation. Errors can carry
-    // a request or response body, so only expose the stable code and HTTP status.
     const { results, ...counts } = result;
     const rows = results.map(({ error, ...row }) => ({
         ...row, ...(error !== undefined && { error: { code: getStableErrorCode(error) ?? "error", status: failureStatus(error) } }),
@@ -134,8 +131,6 @@ async function apply(
             budget: options.budget, journal, onProgress(row) { progress.push(row); },
         });
     } catch (error) {
-        // The SDK can also throw between items, for example if a later record
-        // changed. Never lose progress or describe a partial run as a fresh one.
         const applied = progress.filter((row) => row.status === "applied").length;
         const skipped = progress.filter((row) => row.status === "skipped").length;
         const prior = applied + skipped > 0;
@@ -216,7 +211,6 @@ export const registerChangesCommands: Registrar = (program, services) => {
             const input = await readJson(source, "plan");
             if (!input || typeof input !== "object" || Array.isArray(input)) throw new UsageError("Expected a reviewed SDK plan object.");
             const ws = await workspace(this, services, output);
-            // ws.apply validates the serialized snapshot, its digest, scope and every change before dispatch.
             await apply(ws, input as WorkspacePlan, opts, output);
         });
 };

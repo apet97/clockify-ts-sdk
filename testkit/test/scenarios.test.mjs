@@ -206,8 +206,8 @@ test("removed fixtures cannot masquerade as successful project, task or time-ent
     assert.equal((await send(entry, "DELETE")).status, 204);
     assert.equal((await send(project, "DELETE")).status, 200);
     for (const path of [entry, project, project + "/tasks", project + "/tasks/" + FX.tasks.joined.id, project + "/custom-fields"]) {
-        // This is the mock's unknown-route signal, not evidence for a Clockify status after deletion.
-        assert.equal((await send(path)).body.code, "not_found");
+        assert.equal((await send(path)).body.code, "not_found",
+            "the mock's unknown-route signal, not evidence for a Clockify status after deletion");
         assert.equal(mock.requests.at(-1).case, null);
     }
 });

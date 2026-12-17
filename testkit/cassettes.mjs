@@ -10,8 +10,6 @@ function checkWorkspace(workspaceId) {
     if (typeof workspaceId !== "string" || !identifier.test(workspaceId)) throw new TypeError("Expected a workspace ID.");
 }
 
-// Keep the projection used by scripts/live/elevation.mjs independent of any SDK build.
-// Never serialize a generic body, header map, error, URL or free-form label.
 const fields = words(
     "from to importExpenses projectFilter roundTimeEntryDuration timeEntryGroupType timeEntryPrimaryGroupBy " +
     "timeEntrySecondaryGroupBy invoiceStatus containsImportedTimes containsImportedExpenses paid " +
@@ -90,8 +88,6 @@ export function projectEvidence(workspaceId, { reports = false } = {}) {
     id(workspaceId);
     function clean(value, key = "") {
         if (key === "customFields" || key === "customFieldValues") {
-            // Only preserve the reference and source of an entry's field. Its value
-            // can include personal text, nested records or other private data.
             if (!Array.isArray(value)) return null;
             return value.map((field) => {
                 if (!object(field)) return null;
@@ -108,8 +104,6 @@ export function projectEvidence(workspaceId, { reports = false } = {}) {
         if (object(value)) {
             return Object.fromEntries(Object.entries(value)
                 .filter(([k, v]) => fields.has(k) ||
-                    // Retain the unassigned holiday and time-off filter without
-                    // opening the default projector to arbitrary user lists.
                     (k === "users" && value.everyoneIncludingNew === false &&
                         (v === null || isDeepStrictEqual(v, { contains: "CONTAINS", ids: [], status: "ACTIVE" }))) ||
                     (k === "value" && ["whoCanCreateTasks", "whoCanCreateTags", "whoCanCreateProjectsAndClients"].includes(key) &&
@@ -146,8 +140,6 @@ function queryObject(params, clean) {
     return Object.fromEntries(pairs);
 }
 
-// Only literal workspace route segments from the operation catalog, or entity IDs.
-// Reject unrecognized components rather than recording arbitrary path text.
 const segments = words(
     "addons webhooks approval-requests resubmit-entries-for-approval users clients cost-rate custom-fields " +
     "entities created deleted updated expenses categories status files holidays in-period hourly-rate invoices " +
@@ -175,7 +167,6 @@ function checkedPath(path, workspaceId, method) {
             !(identifier.test(tail[3]) || (tail[3].length === 39 && /^(?:[a-z0-9_-]+\.)+[a-z0-9_-]+$/i.test(tail[3])))) outside();
         return tail;
     }
-    // Only the invoice line DELETE ends in a 1-based int32 instead of an entity ID.
     if (tail[0] === "invoices" && tail[2] === "items" && tail.length >= 4) {
         if (tail.length !== 4 || !identifier.test(tail[1])) outside();
         const order = tail[3];
@@ -214,8 +205,6 @@ function checkScope(workspaceId, value, key = "", response = false) {
     }
 }
 
-// Mirror the no-file expense forms in the live finance lane. Do not record arbitrary
-// multipart bodies, raw boundaries, files, free-form notes or unexpected fields.
 async function expenseForm(request, tail, query) {
     const update = request.method === "PUT" && tail.length === 2 && identifier.test(tail[1]);
     if (tail[0] !== "expenses" || query.size || !(update || (request.method === "POST" && tail.length === 1))) outside();
@@ -278,7 +267,6 @@ function projectBody(call, clean) {
     return body;
 }
 
-// Also remove copied credential values if a server echoes them into otherwise allowed fields.
 function hiddenValues(headers) {
     const hidden = new Set();
     for (const [name, value] of headers) {
@@ -392,7 +380,6 @@ function invalid() {
     throw new TypeError("Invalid or unsupported Clockify cassette.");
 }
 
-// The three original single-operation fixtures predate the catalog's current operation IDs.
 function legacyRow(cassette) {
     if (!object(cassette.request)) invalid();
     const { workspaceId, ...input } = cassette.request;
@@ -447,8 +434,6 @@ function readRows(cassette) {
     return { rows: structuredClone(rows), recordedWorkspace };
 }
 
-// Older elevation captures intentionally omitted notes and the two static invoice line labels.
-// Match every recorded field and accept only those precise omissions on those operations.
 function replayBody(call, row) {
     if (call.notes !== undefined) {
         const op = call.request.method === "POST" ? "createExpense" : "updateExpense";

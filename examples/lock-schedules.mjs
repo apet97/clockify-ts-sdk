@@ -1,4 +1,3 @@
-// Run from a built checkout or with the SDK and testkit installed. No account needed.
 import assert from "node:assert/strict";
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 import { IntentRefusedError } from "@apet97/clockify115-sdk/intents";

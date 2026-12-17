@@ -148,8 +148,6 @@ test("a member read cannot confirm an owner delete", async () => {
     const reader = { id: "reader", name: "Reader", status: "ACTIVE", roles: [] };
     const { e, entry, request, remove } = linkedTarget({ seed: { users: [reader] } });
     const member = e.asUser(entry.userId, { settings: e.settings });
-    // The compact model measured only another user's linked GET. The
-    // expanded model also covers the entry owner's self GET.
     assert.equal((await member.fetch(request.path)).status, modern ? 200 : 501);
     const other = e.asUser(reader.id, { settings: e.settings });
     assert.equal((await other.fetch(request.path)).status, 200);

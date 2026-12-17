@@ -8,7 +8,6 @@ export const SCENARIO_NAMES = Object.freeze([
 const id = (suffix) => suffix.padStart(24, "0");
 const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 
-// Only combinations observed by scripts/live/elevation-rounding.mjs.
 const roundingProfiles = new Map([
     ["nearest-10", { round: "Round to nearest", minutes: "10" }],
     ["nearest-15", { round: "Round to nearest", minutes: "15" }],
@@ -16,7 +15,6 @@ const roundingProfiles = new Map([
     ["down-15", { round: "Round down to", minutes: "15" }],
 ]);
 
-// Synthetic samples only. LINK values are strings and are never fetched.
 const fieldChoices = ["Alpha", "Beta"];
 const fieldExamples = new Map([
     ["TXT", "Sample"],
@@ -27,9 +25,6 @@ const fieldExamples = new Map([
     ["CHECKBOX", true],
 ]);
 
-// Snapshots from capabilities-fields-{locked,automatic}. The exact cassettes
-// and all role outcomes are checked in test/lock-schedules.test.mjs. Never
-// roll a cutoff forward from the seed clock or assume a fixed UTC offset.
 const lockSchedules = new Map([
     ["fixed", { lockTimeEntries: "2026-12-12T08:00:00Z" }],
     ["weekly", { lockTimeEntries: "2026-12-07T08:00:00Z", type: "WEEKLY", period: "MONTHS", adminFirst: true }],
@@ -56,8 +51,6 @@ function lockSnapshot(name, selected, profile, rounding) {
     return settings;
 }
 
-// The existing role mock checks approval ranges by owner and instant. Reuse that behavior.
-// The fixture is synthetic. Profile a measured code 4005 on member and owner updates and a member delete.
 function approveOwnWeek(mock, own) {
     const firstDay = mock.workspace.workspaceSettings.weekStart;
     const day = new Date(own.timeInterval.start);
@@ -71,7 +64,6 @@ function approveOwnWeek(mock, own) {
     });
 }
 
-// Synthetic billable hours, in minor units per OpenapiRateDto. No exchange rate or report amount is assumed.
 function addCurrencies(mock, own) {
     const { clients, projects, entries } = mock.state;
     const [usd] = mock.workspace.currencies;
@@ -95,7 +87,6 @@ function addCurrencies(mock, own) {
     }
 }
 
-// Append independent wire-shaped fixtures. Generated IDs use a namespace separate from role-mode writes.
 function appendSeed(mock, seed) {
     const { projects, clients, tags, entries, customFields } = mock.state;
     const tables = { projects, clients, tags, entries, tasks: mock.tasks, customFields };
@@ -158,20 +149,13 @@ export function seedWorkspace({
     if (customFieldType !== undefined && (!fieldControl || !fieldExamples.has(customFieldType))) {
         throw new TypeError("Use a measured customFieldType with only the required-custom-fields scenario and a role.");
     }
-    // Only the standalone scenario models the four-role entry-field captures.
-    // Preserve the historical behavior of composed fixtures.
     const entryField = fieldControl ? {
         type: customFieldType ?? "TXT", settings: { ...structuredClone(lockProfile), lockTimeEntries: null },
         allowedValues: customFieldType?.startsWith("DROPDOWN_") ? fieldChoices : [],
     } : undefined;
-    // Unlike historical profile a, both December 13 elevation settings probes allowed a completed own entry
-    // without a project. Keep the replacement local to these scenarios and to this role and profile.
     const matrix = !snapshot && (locked || archived) ? { ...roleMatrix, rows: [
         ...roleMatrix.rows, { role, profile, case: "entry.create_past_without_project", status: 201, code: null },
     ] } : roleMatrix;
-    // Replay the exact recorded projection. Merging a lock or archive
-    // control into historical role defaults would introduce unrelated
-    // settings that were never recorded in this experiment.
     const scenarioSettings = !snapshot && (locked || archived || required)
         ? { ...lockProfile, ...(!locked && { lockTimeEntries: null }) } : undefined;
     const mock = createMockClockifyServer({
@@ -183,7 +167,6 @@ export function seedWorkspace({
     state.scenarios = Object.freeze([...selected]);
     const own = state.entries.find((row) => row.id === FX.entries.own.id);
     if (dst) {
-        // Both elapsed intervals were checked across four roles in intent-dst-20261213080659368.
         state.entries.push(
             { ...structuredClone(own), id: id("1203"), description: "DST spring forward",
                 timeInterval: { start: "2026-03-08T09:30:00Z", end: "2026-03-08T11:30:00Z", duration: "PT2H" } },
@@ -193,8 +176,6 @@ export function seedWorkspace({
     }
     if (selected.has("approved")) approveOwnWeek(mock, own);
     if (snapshot) {
-        // One-minute controls exactly two minutes before, at, and two minutes
-        // after the recorded cutoff. All use the active public project.
         const cutoff = Date.parse(snapshot.lockTimeEntries);
         for (const [suffix, label, offset] of [["1205", "Before", -2], ["1209", "At", 0], ["1206", "After", 2]]) {
             const start = cutoff + offset * 60000;
@@ -220,7 +201,6 @@ export function seedWorkspace({
     }
     if (selected.has("multiple-currencies")) addCurrencies(mock, own);
     if (required) {
-        // Synthetic sample values. The raw values of live entries are never recorded.
         const field = state.customFields.find((row) => row.id === FX.customField.id);
         field.required = true;
         field.type = entryField?.type ?? "TXT";

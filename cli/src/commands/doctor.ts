@@ -224,7 +224,6 @@ async function buildDoctorReceipt(
     };
 }
 
-/** The steps for the checks that failed; `status` only once nothing failed. */
 function nextSteps(input: {
     nodeOk: boolean;
     apiKey: DoctorCheck;

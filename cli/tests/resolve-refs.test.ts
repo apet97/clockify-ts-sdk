@@ -49,6 +49,10 @@ function pagedRows(rows: unknown[], calls: ListCall[]): (req: ListCall) => Promi
     };
 }
 
+function throwValue(value: unknown): never {
+    throw value;
+}
+
 describe("resolve-refs direct entry points", () => {
     it("resolveClientId passes a 24-hex id through untouched", async () => {
         await expect(resolveClientId(clientWith({}), "ws-1", ID)).resolves.toBe(ID);
@@ -329,8 +333,7 @@ describe("resolve-refs direct entry points", () => {
         const client = {
             tasks: {
                 list: async () => {
-                    // eslint-disable-next-line @typescript-eslint/only-throw-error -- the non-Error failure is the case under test
-                    throw null;
+                    throwValue(null);
                 },
             },
         } as unknown as ClockifyClient;

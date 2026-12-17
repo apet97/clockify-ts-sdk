@@ -1,4 +1,3 @@
-// From a built checkout. Use checked IDs and elapsed seconds in a local workspace.
 import assert from "node:assert/strict";
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 import {
@@ -22,7 +21,6 @@ try {
     });
     const logged = parseDuration(receipt.returned.timeInterval.duration);
     assert.equal(logged, rounded);
-    // An illustrative USD quote at 12.34 per hour. Choose explicitly when to round.
     const hourly = majorToMinor(parseMajorUnits("12.34"));
     const prorated = reportedMinorUnits(hourly * logged / 3600);
     const quotedUSD = minorToMajor(roundMinorUnits(prorated));

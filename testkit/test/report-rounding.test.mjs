@@ -6,7 +6,6 @@ import test from "node:test";
 
 import { seedWorkspace } from "../scenarios.mjs";
 
-// Use the server's normal HTTP handler without opening a socket.
 async function report(mock, kind, body, status = 200) {
     const req = Object.assign(Readable.from([JSON.stringify(body)]), {
         method: "POST", headers: {}, url: "/api/v1/workspaces/" + mock.workspaceId + "/reports/" + kind,
@@ -55,8 +54,7 @@ for (const [reportRounding, stamp, rule] of captures) {
                 const { request, response } = rows.find((row) => row.case === control + "-" + kind);
                 const actual = await report(mock, kind, request.body);
                 const [expected] = response.totals;
-                // The evidence projector redacts the synthetic empty group ID.
-                assert.deepEqual(actual.totals, [{ ...expected, _id: "" }]);
+                assert.deepEqual(actual.totals, [{ ...expected, _id: "" }], "the evidence projector redacts the synthetic empty group ID");
                 if (kind === "detailed") assert.deepEqual(detail(actual), detail(response));
                 else assert.deepEqual(groups(actual), groups(response));
             }
@@ -104,8 +102,8 @@ for (const [label, rows, rounding] of [
                 assert.deepEqual(result.totals, [{ ...response.totals[0], _id: "" }]);
                 if (kind === "summary") assert.deepEqual(result.groupOne, response.groupOne);
                 else if (kind === "weekly") {
-                    // Account display names are masked by the evidence projector.
-                    assert.deepEqual(result.groupOne.map((group) => ({ ...group, name: "Example" })), response.groupOne);
+                    assert.deepEqual(result.groupOne.map((group) => ({ ...group, name: "Example" })), response.groupOne,
+                        "the evidence projector masks account display names");
                 } else {
                     assert.deepEqual(prices(result), prices(response));
                     for (const page of [1, 2, 3]) {
@@ -143,7 +141,6 @@ test("cost and profit leave unmeasured rates, periods, user scopes and rounding 
         Object.assign(nonbillable, original);
         mock.state.projects.find((row) => row.id === original.projectId).archived = true;
         assert.equal((await report(mock, "summary", body, 404)).code, "not_found");
-        // A measured permission denial has priority over the local fixture guard.
         await report(measureFixture({ role: "member", profile: "d" }), "summary", body, 403);
     }
 });

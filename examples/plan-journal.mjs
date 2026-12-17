@@ -1,7 +1,9 @@
 import { DatabaseSync } from "node:sqlite";
 
-// One writer can claim each revision. The database contains fingerprints and IDs only.
-// Put the plan itself in private storage because it contains the original business records.
+/**
+ * One writer can claim each revision. The database contains fingerprints and IDs only.
+ * Put the plan itself in private storage because it contains the original business records.
+ */
 export function openJournal(filename) {
     const db = new DatabaseSync(filename);
     db.exec("PRAGMA busy_timeout = 5000; PRAGMA synchronous = FULL");

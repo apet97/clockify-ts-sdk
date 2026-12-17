@@ -13,7 +13,6 @@ import { buildProgram, main } from "../src/index.js";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
 const json = (file: string): unknown => JSON.parse(read(file));
-/** The listed input properties of an MCP tool, from the committed listing. */
 const listedProperties = (tool: string) =>
     (json("spec/surface/mcp-tool-schemas.json") as { tools: Array<{ name: string; inputSchema: { properties: Record<string, { description?: string }> } }> }).tools.find(({ name }) => name === tool)!.inputSchema.properties;
 
@@ -181,13 +180,11 @@ describe("the skills", () => {
         const [, price = "", quantity = "", unitPrice = ""] = /at (\d+\.\d\d) is `quantity: (\d+(?:\.\d+)?), unitPrice: (\d+)`/.exec(reference) ?? [];
         expect(unitPrice, "an example: at <price> is `quantity: <units>, unitPrice: <minor units>`").not.toBe("");
         expect(Number(unitPrice)).toBe(Math.round(Number(price) * 100));
-        // The tool takes the quantity in units and the price in minor units, and sends invoiceItemToWire of them.
         const listed = listedProperties("clockify_invoices_items_add");
         expect(listed.quantity!.description).toMatch(/^Units or hours/);
         expect(listed.unitPrice!.description).toMatch(/minor units/);
         const { wire } = json("spec/evidence/fixtures/invoice-item.unitprice.json") as { wire: { quantity: number; unitPrice: number; amount: number } };
         expect(invoiceItemToWire({ quantity: Number(quantity), unitPrice: Number(unitPrice) })).toEqual({ quantity: wire.quantity, unitPrice: wire.unitPrice });
-        // The amount rule given for an item read back holds for the measured item.
         expect(reference).toContain("`amount` = `quantity` × `unitPrice` / 100");
         expect((wire.quantity * wire.unitPrice) / 100).toBe(wire.amount);
     });
@@ -199,7 +196,6 @@ describe("the skills", () => {
         const admin = read("cli/plugin/skills/clockify-mcp/references/admin.md").split("\n");
         const line = admin.find((text) => text.includes("take major units")) ?? "";
         expect([...line.slice(0, line.indexOf("take major units")).matchAll(/`(clockify_\w+)`/g)].map(([, name]) => name).sort()).toEqual(major.sort());
-        // A membership list carries its rates in minor units, as rates read back do.
         const membership = listedProperties("clockify_projects_memberships_update").memberships as { items: { properties: { hourlyRate: { properties: { amount: { description: string } } } } } };
         expect(membership.items.properties.hourlyRate.properties.amount.description).toMatch(/minor-unit/);
         expect(line).toMatch(/`clockify_projects_memberships_update` and rates read back are integer minor units/);
@@ -213,7 +209,6 @@ describe("the skills", () => {
         expect(name, "the refusal's status, Clockify code and error code").not.toBe("");
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: Number(status), body: { code: Number(code), message: "Can't edit approved time entry." } }))).toBe(name);
         expect(line).toMatch(/^- Editing or deleting an entry in an approved period is refused/);
-        // New time in the period is accepted (measured), and the approver gets it with a resubmit.
         expect(read("docs/api-behavior.md")).toContain("add a new entry to an approved period (201, measured)");
         expect(line).toMatch(/New time in that period is accepted \(201\)/);
         expect(line).toContain("`clockify_approvals_resubmit`");

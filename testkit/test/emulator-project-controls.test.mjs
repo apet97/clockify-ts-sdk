@@ -98,7 +98,6 @@ test("a caller's own setting controls the rate and project duration independentl
         const actor = local.asUser(local.fixtures.otherUserId, {
             settings: { ...local.settings, ...patch }, recordedSettings: local.recordedSettings,
         });
-        // The compact controls measured neither of these two switches.
         const expected = local.recordedSettings ? 501 : 200;
         const read = await send(local, expected, "GET", path, undefined, actor);
         const reply = await send(local, expected, "PATCH", path + "/template", { isTemplate: true }, actor);

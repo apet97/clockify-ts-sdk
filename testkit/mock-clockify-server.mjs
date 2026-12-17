@@ -8,11 +8,6 @@ import { isoDuration, fieldInstant, fixtureFieldValue } from "./entry-shapes.mjs
 export function createMockClockifyServer(options = {}, listener) {
     const workspaceId = options.workspaceId ?? process.env.CLOCKIFY_MOCK_WORKSPACE_ID ?? "000000000000000000000001";
     const userId = options.userId ?? process.env.CLOCKIFY_MOCK_USER_ID ?? "000000000000000000000002";
-    // exactLastPage: role-mode lists say Last-Page false while more items follow (default: every page is the last).
-    // failRequest({method, path}): a status to answer one request with, for tests of a failure in the middle of a flow.
-    // userTimeZone: the time zone in the current user's settings (role mode; default UTC).
-    // entryListWindow "user_wall_clock": the user's entry list reads start and end as wall-clock time in that user's
-    // zone and ignores the Z or offset, as measured on 2026-12-10; "instant" (default) honours them.
     const roleMode = options.roleProfile
         ? createRoleMode({
               roleProfile: options.roleProfile,
@@ -87,8 +82,6 @@ export function createMockClockifyServer(options = {}, listener) {
         json(res, 404, { code: "not_found", message: "Mock route not found" });
     }
 
-    // A body is read once and kept: a role-mode route that turns out unmeasured hands the request on to the default
-    // route, which reads the body again.
     function readBody(req) {
         return (req.mockBody ??= new Promise((resolve, reject) => {
             let data = "";
@@ -123,7 +116,6 @@ export function createMockClockifyServer(options = {}, listener) {
         return raw;
     }
 
-    // An emulator listener replaces all legacy routes, including the permissive fallback.
     const server = http.createServer(listener ?? (async (req, res) => {
         try {
             const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
@@ -365,8 +357,6 @@ export function createMockClockifyServer(options = {}, listener) {
                     json(res, 200, invoice);
                     return;
                 }
-                // Measured 2026-12-10: an item's quantity is ×100 on the wire and its unitPrice is plain minor units, so
-                // amount = quantity × unitPrice / 100; the answer is the invoice. Taxes are not totalled here.
                 if (req.method === "POST" && resource === "invoices" && rest[2] === "items" && rest.length === 3) {
                     const body = await readBody(req);
                     const invoice = state.invoices.find((inv) => inv.id === id);
@@ -389,7 +379,6 @@ export function createMockClockifyServer(options = {}, listener) {
                     json(res, 200, invoice);
                     return;
                 }
-                // Measured 2026-12-10: PAID follows payments and a manual PAID is refused; SENT answers 200 with no body.
                 if (req.method === "PATCH" && resource === "invoices" && rest[2] === "status" && rest.length === 3) {
                     const body = await readBody(req);
                     const invoice = state.invoices.find((inv) => inv.id === id);
@@ -419,8 +408,6 @@ export function createMockClockifyServer(options = {}, listener) {
                     const body = await readBody(req);
                     state.lastInvoicePut = body;
                     const invoice = state.invoices.find((inv) => inv.id === id);
-                    // Measured 2026-12-10: the percents are stored and read back ×100 under their read names, and a
-                    // taxPercent above 0 sets applyTaxes of every item to TAX1.
                     const { taxPercent, tax2Percent, discountPercent, ...fields } = body;
                     const percents = Object.fromEntries(
                         [["tax", taxPercent], ["tax2", tax2Percent], ["discount", discountPercent]]
@@ -490,42 +477,6 @@ export function createMockClockifyServer(options = {}, listener) {
     };
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Role mode. createMockClockifyServer({ roleProfile: { matrix, role, profile } }) answers every request with the status
-// that Clockify gave that role under that settings profile in spec/evidence/role-access-matrix.json. A profile that did
-// not measure a case inherits the role's profile-a row. A request that no case covers keeps the default behaviour above
-// for the owner and is a 404 for the other roles; the request log marks it with case: null.
-//
-// A few answers are derived from a measured case rather than measured themselves; the log marks them with "derived":
-//   hidden_project   any by-id call on the hidden project or its task answers 403 when GET of that project is 403;
-//                    putting an entry on it answers like entry.create_on_hidden_project
-//   public_as_joined GET of the task on the public project answers like the task on the joined one
-//   owner_any_target the owner's call on the hidden or public fixture answers like the same call on the joined one
-//   created_project  a project created at run time reads like the joined one
-//   no_project       a timer without a project starts like one without a task and cannot be stopped
-//   other_entry      GET and DELETE of somebody else's entry answer like listing and updating it
-// Profile f (Tag and Description required) holds the entry cases alone; every other request answers as in profile a.
-// Profile g (View everyone's assignments and Edit time and expenses for others on) holds the cases that answer the
-// assignment list, an entry for another user and an expense for another user; every other request answers as in profile a.
-// Profile h (View hourly rates and amounts on for the Project manager) holds the rates of a project: of a member and of
-// a task, billable and cost; the workspace settings were not read in that state and answer as in profile a.
-// Profile i (Approve timesheets on for the Project manager and off for the Team manager) holds the approval cases: the
-// project manager lists and decides, the team manager and the member are refused.
-// A shared report is made, read and deleted by the owner; the other roles are refused when they make one.
-//   assignment_write a role that was refused the creation of an assignment is refused its change and deletion
-//   refused_first    a role that is refused a single invoice or webhook is refused before the ID is looked up
-//   not_managed      a member or a team manager answers on any project as on the public one it was measured on
-//   timesheet_type   a submission that names the TIMESHEET type answers like one that names no type
-//   new_name         a role that was told that a group's own name exists renames the group to a name that no group has
-//   refused_like_approval  a role that is refused an approval under profile i is refused the withdrawal of one
-// A project manager was measured on a project it manages and on a public project of the owner: there the template mark
-// and the edit of a task pass, and every other write is refused.
-// The writes on an expense category, on a time off policy and on the grants of a balance, and the rate of a user that
-// exists, are refused to the three roles; a team manager reads the grants of a user it manages.
-// The owner was measured on the writes of a manager or an admin in the starting state: every one succeeds, except a
-// rename of a group to its own name and the rate of a user that does not exist (400 each).
-// ---------------------------------------------------------------------------------------------------------------------
-
 export const MOCK_ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
 export const MOCK_PROFILES = Object.freeze(["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
 
@@ -573,7 +524,6 @@ const ROLE_ERRORS = Object.freeze({
     approvedEntry: { message: "Can't edit approved time entry.", code: 4005 },
 });
 
-// The instant that a wall-clock time names in a time zone: the Z or offset of the text is dropped.
 function wallClockInstant(text, timeZone) {
     const wall = Date.parse(String(text).replace(/(?:Z|[+-]\d{2}:?\d{2})$/i, "") + "Z");
     let instant = wall;
@@ -623,7 +573,6 @@ export function mockWorkspaceSettings(profile) {
             whoCanCreateTasks: "EVERYONE",
         },
         weekStart: "MONDAY",
-        // As read in the role workspace: timesheets and expenses are approved weekly by team managers and admins.
         approvalSettings: { approvalEnabled: true, approvalPeriod: "WEEKLY", approvalRoles: ["TEAM_MANAGER", "ADMIN"] },
         expenseApprovalSettings: { approvalRoles: ["TEAM_MANAGER", "ADMIN"] },
     };
@@ -660,8 +609,6 @@ export function mockWorkspaceSettings(profile) {
 const fieldTimestamp = (value) => new Date(value).toISOString().replace(".000Z", "Z");
 const fieldStopTypes = new Set(["CHECKBOX", "TXT", "NUMBER", "LINK", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE"]);
 
-// The entry-field controls use synthetic times, descriptions and field values.
-// Only an explicit WORKSPACE value on the per-user route was measured.
 function entryFieldInput(body, field, perUser) {
     if (!body || !fieldInstant(body.start) || typeof body.description !== "string" || !body.description.trim() ||
         Object.keys(body).some((key) => !["start", "end", "description", "projectId", "customFields"].includes(key))) return;
@@ -678,9 +625,6 @@ function entryFieldInput(body, field, perUser) {
     return { timer, supplied, value };
 }
 
-// Synthetic earned amounts for the pricing fixtures. The wire shapes come from
-// reports-shape-20261213035458398 and reports-rates-20261213035604129. Never combine
-// amounts across currencies or substitute a project's current rate for an unknown entry rate.
 function fixtureEarnings(rows, total, displayWhole) {
     const pricedSeconds = new Map();
     for (const row of rows) {
@@ -695,8 +639,6 @@ function fixtureEarnings(rows, total, displayWhole) {
     if (!pricedSeconds.size) return {};
     const amountByCurrency = Array.from(pricedSeconds, ([currency, units]) => ({ currency, amount: units / 3600 }));
     const one = amountByCurrency.length === 1 ? amountByCurrency[0] : undefined;
-    // reports-rounding-nearest-15-20261213044720622 retains a fractional global total and
-    // rounds EARNED by currency. Sum the original rate-seconds before rounding a measure.
     const displayed = displayWhole
         ? amountByCurrency.map(({ currency, amount }) => ({ currency, amount: Math.round(amount) }))
         : amountByCurrency;
@@ -706,9 +648,6 @@ function fixtureEarnings(rows, total, displayWhole) {
         : { amounts, currency: one?.currency, amount: one?.amount };
 }
 
-// reports-measures-20261213050121455 and reports-measures-rounded-20261213091208931.
-// Only EARNED returned positive billable seconds. Keep the observations local
-// to the two measured owner fixtures with separate days and one USD project.
 function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
     const { amountShown, dateRangeStart, dateRangeEnd, rounding } = body;
     const projectId = body.projects?.ids?.[0];
@@ -751,8 +690,6 @@ function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
         row.currency = "USD";
         row.tagIds = entry.tagIds ?? null;
         row.timeInterval.timeZone = entry.timeInterval.timeZone;
-        // Preserve the observed scalar, including the fractional residue on
-        // unrounded PROFIT. The itemized amount and each detail row are whole.
         const income = entry.hourlyRate.amount * row.timeInterval.duration / 3600;
         const cost = entry.costRate.amount * row.timeInterval.duration / 3600;
         const raw = amountShown === "COST" ? cost : amountShown === "PROFIT" ? income - cost : income;
@@ -760,7 +697,6 @@ function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
         if (!hidden || kind === "weekly") row.amount = Math.round(raw);
         if (!hidden) {
             row.costRate = entry.costRate.amount;
-            // PROFIT carries a cost rate but no rate field.
             if (amountShown !== "PROFIT") row.rate = earned ? entry.hourlyRate.amount : row.costRate;
         }
         return row;
@@ -778,9 +714,6 @@ function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
     const projectGroup = { ...group, _id: projectId, name: project.name };
     if (kind === "summary") return { totals, groupOne: [{ ...projectGroup, currency: "USD", ...(!hidden && { amount: aggregate }) }] };
 
-    // In both owner-only weekly captures, HIDE_AMOUNT cleared the totals but
-    // retained day and group amounts. The EARNED user days excluded nonbillable
-    // entries, while their project children and total durations included them.
     const days = (user) => Array.from({ length: 7 }, (_, index) => {
         const date = new Date(from + index * 86400000).toISOString().slice(0, 10);
         const row = rows.find((item) => dayOf(item) === date && (!user || !earned || item.billable));
@@ -793,8 +726,6 @@ function fixtureMeasure(body, kind, workspace, userId, state, reportRow) {
     }] };
 }
 
-// Round each finished row before grouping or paging, including rows that round to zero.
-// The seeder validates the profile. The workspace's enabled flag was false in the captures.
 function reportRounder(profile) {
     const [mode, minutes] = profile.split("-");
     const step = Number(minutes) * 60;
@@ -1070,7 +1001,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
 
     async function handle({ req, res, url, parts, json, readBody, page }) {
         const method = req.method;
-        // Answers a measured case: the error body for a refusal, the outcome of produce() for a success.
         const unmeasured = () => (owner ? "unmeasured" : "not_found");
         const answer = async (caseId, produce, context = {}) => {
             const row = cases.get(caseId);
@@ -1105,7 +1035,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             json(res, status, body);
             return "handled";
         };
-        // The case of a call on a project fixture, with the derived fallbacks named in the header comment.
         const onProject = (base, projectId, { readLike = false } = {}) => {
             const kind = kindOf(projectId);
             if (kind === null) return { caseId: null };
@@ -1128,7 +1057,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         if (method === "GET" && parts.length === 1 && parts[0] === "workspaces") {
             return answer("workspaces.list", () => ({ body: [workspace], headers: { "Last-Page": "true" } }));
         }
-        // A shared report is read without the workspace in the path.
         if (method === "GET" && parts.length === 2 && parts[0] === "shared-reports" && state.sharedReports.some((item) => item.id === parts[1])) {
             return answer("shared_report.view_own", () => ({ totals: [], donutChart: [], groupTotals: {}, groupOne: [], filters: state.sharedReports.find((item) => item.id === parts[1]) }));
         }
@@ -1137,13 +1065,11 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         const [resource, id, sub, subId] = rest;
         if (rest.length === 0) return method === "GET" ? answer("workspace.get", () => workspace) : unmeasured();
 
-        // Removed fixtures cannot answer a measured read or fall through to a generic list route.
         if (state.scenarios && method === "GET" && id) {
             if (resource === "projects" && !state.projects.some((row) => row.id === id)) return "not_found";
             if (resource === "time-entries" && rest.length === 2 && !state.entries.some((row) => row.id === id)) return "not_found";
         }
 
-        // Read routes that each role was measured on once, in the starting state.
         const measureFixture = state.reportRounding !== undefined && !state.scenarios?.includes("multiple-currencies");
         if (method === "POST" && resource === "reports" && rest.length === 2 && id === "weekly" && !(measureFixture && owner)) {
             return answer("report.weekly_own", () => ({ totals: [], groupOne: [] }));
@@ -1182,8 +1108,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         }
 
         const switched = (base) => (measured(base + "_switch_on") ? base + "_switch_on" : base);
-        // Writes on one project, measured once per role: for the project manager on a project it manages, for a member
-        // and a team manager on a public project, for the owner on either.
         const onRecord = resource === "projects" ? state.projects.find((item) => item.id === id) : undefined;
         if (onRecord && !(kindOf(id) === "hidden" && deniedHidden())) {
             const manages = role === "project_manager" && mine(onRecord);
@@ -1227,7 +1151,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                     }, context);
                 }
             } else {
-                // A project manager on a project of others, measured on a public project of the owner.
                 const record = sub === "tasks" && rest.length >= 4 ? tasksOf(id).find((item) => item.id === subId) : undefined;
                 const rate = rest.length === 5 && method === "PUT" && (rest[4] === "hourly-rate" || rest[4] === "cost-rate") ? rest[4] : null;
                 let caseId = null;
@@ -1251,8 +1174,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 if (caseId && measured(caseId)) return answer(caseId, produce);
             }
         }
-        // The routes of the last round, each answered as its case was measured: entries deleted in one request, the rates
-        // of the workspace, an invoice and a project from a template here; the others next to their own resource.
         const ifMeasured = (caseId, produce, context) => (measured(caseId) ? answer(caseId, produce, context) : unmeasured());
         if (resource === "user" && rest.length === 3 && sub === "time-entries" && method === "DELETE") {
             const ids = (url.searchParams.get("time-entry-ids") ?? "").split(",");
@@ -1265,7 +1186,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         if ((resource === "hourly-rate" || resource === "cost-rate") && rest.length === 1 && method === "PUT") {
             return ifMeasured(resource === "hourly-rate" ? "workspace.rate_set_same" : "workspace.cost_rate_set_same", () => ({}));
         }
-        // The owner's invoice is left to the default route, which keeps it.
         if (resource === "invoices" && rest.length === 1 && method === "POST" && !owner) return ifMeasured("invoice.create", () => ({}));
         if (resource === "invoices" && rest.length === 3 && sub === "items" && method === "POST" && !owner) return ifMeasured("invoice.item_add", () => ({}));
         if (resource === "projects" && id === "from-template" && rest.length === 2 && method === "POST" && measured("project.create_from_template")) {
@@ -1307,7 +1227,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             if (rest.length === 2 && method === "GET") {
                 const { caseId, derived } = onProject("project.get", id, { readLike: true });
                 if (!caseId) return unmeasured();
-                // A hydrated read carries the project's tasks, also for a role the task list is closed to.
                 return answer(caseId, () => (url.searchParams.get("hydrated") === "true" ? { ...target, tasks: tasksOf(id) } : target), { derived });
             }
             if (rest.length === 5 && sub === "users" && rest[4] === "hourly-rate" && method === "PUT") {
@@ -1323,7 +1242,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             if (rest.length === 2 && method === "PUT") {
                 const body = await readBody(req);
                 if (!owner && kindOf(id) === "public" && measured("project.update_not_managed")) return answer("project.update_not_managed", () => target);
-                // An update that keeps the rate is judged as any update; one that changes it has an answer of its own.
                 const rateCase = switched("project.rate_set");
                 if (body.hourlyRate && body.hourlyRate.amount !== target.hourlyRate?.amount && measured(rateCase)) {
                     return answer(rateCase, () => Object.assign(target, { hourlyRate: { amount: body.hourlyRate.amount, currency: "USD" } }), cases.get(rateCase).code === 403 ? { errorBody: ROLE_ERRORS.noPermission } : {});
@@ -1437,9 +1355,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             }
         }
 
-        // capabilities-entry-field-measure[-project][-optional] in
-        // spec/evidence/cassettes/elevation. Keep unmeasured controls out of
-        // the generic owner mock, including changed or seeded running entries.
         const unmeasuredField = () => {
             res.mockDerived = "unmeasured_custom_field";
             return "not_found";
@@ -1480,9 +1395,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 return "handled";
             }
             if (lockSnapshot) {
-                // The controls cover only described one-minute own entries on an
-                // active public project. Unmeasured requests must not fall through
-                // to the permissive owner mock or to the historical role matrix.
                 const project = state.projects.find((row) => row.id === body?.projectId);
                 const task = tasks.find((row) => row.id === body?.taskId);
                 const cutoff = Date.parse(lockSnapshot.lockTimeEntries);
@@ -1517,8 +1429,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             const kind = body.projectId ? kindOf(body.projectId) : null;
             if (body.projectId && kind === null) return refuse(400, { message: "Project doesn't belong to Workspace", code: 501 }, null);
             const complete = body.end != null;
-            // Opt-in elevation scenarios only. See capabilities-locked-20261213022453367 and
-            // capabilities-entities-public-entries-20261213055206598. Limit these rules to finished, unassigned own entries.
             const finishedOwn = ownerId === userId && complete && !body.taskId;
             const target = state.scenarios && body.projectId ? state.projects.find((row) => row.id === body.projectId) : null;
             const locked = state.scenarios?.includes("locked") && finishedOwn &&
@@ -1526,7 +1436,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             const archived = state.scenarios?.includes("archived") && finishedOwn && target?.public && target.archived;
             if (locked && !owner) return refuse(403, { code: 1003 }, "entry.create_locked", "fixed_lock");
             if (archived && !owner) return refuse(400, { code: 501 }, "entry.create_archived", "archived_project");
-            // testkit-custom-fields-20261213032246937 measured only omission on a completed own entry.
             if (state.scenarios?.includes("required-custom-fields") && finishedOwn && !locked && !archived &&
                 (!body.projectId || (target?.public && !target.archived)) && body.customFields === undefined &&
                 body.customFieldValues === undefined && state.customFields.some((item) => item.id === FX.customField.id && item.required)) {
@@ -1537,7 +1446,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             if (ownerId !== userId) caseId = cases.has("entry.create_for_other_switch_on") ? "entry.create_for_other_switch_on" : "entry.create_for_other";
             else if (kind === "hidden") caseId = "entry.create_on_hidden_project";
             else if (profile === "f" && body.projectId && cases.has("entry.create_past_without_tag")) {
-                // Clockify names the description first when both are missing.
                 const lacks = !body.description ? "description" : (body.tagIds ?? []).length === 0 ? "tag" : null;
                 if (!complete) caseId = lacks ? "timer.start_without_tag_or_description" : "timer.start_with_task";
                 else caseId = lacks ? "entry.create_past_without_" + lacks : "entry.create_past_with_tag_and_description";
@@ -1612,8 +1520,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 const record = state.entries.find((item) => item.id === id);
                 if (!record) return unmeasured();
                 const own = record.userId === userId;
-                // Measured for the member and the owner: an entry in an APPROVED period is refused 4005 on edit and delete,
-                // while its GET still says isLocked false. The other roles get the same answer (derived).
                 if ((method === "PUT" || method === "DELETE") && inApprovedPeriod(record)) {
                     const caseId = method === "PUT" ? "entry.update_in_approved_week" : "entry.delete_in_approved_week";
                     return refuse(403, ROLE_ERRORS.approvedEntry, caseId, measured(caseId) ? undefined : "approved_entry");
@@ -1628,8 +1534,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                     if (own && body.projectId && kindOf(body.projectId) === "hidden" && deniedHidden()) {
                         return refuse(400, ROLE_ERRORS.hiddenProject, "entry.create_on_hidden_project", "hidden_project");
                     }
-                    // Measured: the PUT replaces the entry. A task left out, blank or null is removed; no project is
-                    // refused while the workspace requires one; a task of another project is refused.
                     if (!body.projectId && settings.forceProjects) return refuse(400, ROLE_ERRORS.projectRequired, "entry.update_own", "no_project");
                     const task = body.taskId ? tasks.find((row) => row.id === body.taskId) : undefined;
                     if (task && task.projectId !== body.projectId) return refuse(400, ROLE_ERRORS.taskOfOtherProject, "entry.update_own", "task_of_other_project");
@@ -1699,7 +1603,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
 
         if (resource === "reports" && rest.length === 2 && method === "POST" && ["detailed", "summary", "weekly"].includes(id)) {
             const body = await readBody(req);
-            // Kept on the served request, so that a check can read the period and grouping that were asked for.
             res.mockBody = body;
             const ids = body.users?.ids ?? [];
             const ownOnly = ids.length > 0 && ids.every((value) => value === userId) && body.users?.contains !== "DOES_NOT_CONTAIN";
@@ -1852,7 +1755,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 if (own && body.state !== "WITHDRAWN_SUBMISSION") return unmeasured();
                 const expense = record.type === "EXPENSE" && measured("approval.approve_other_expense");
                 const decision = expense ? "approval.approve_other_expense" : switched("approval.approve_other");
-                // A role that the switch leaves without approvals is refused the withdrawal of one as well.
                 const noApprover = !expense && decision.endsWith("_switch_on") && cases.get(decision).status >= 400;
                 const withdrawal = body.state === "WITHDRAWN_APPROVAL" && !noApprover && measured("approval.withdraw_approval_other");
                 return answer(
@@ -1868,7 +1770,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         }
 
         if (resource === "time-off") {
-            // The writes on one policy and the grants of a balance, measured on a policy that the owner made.
             if (id === "policies" && rest.length === 3 && method !== "GET") {
                 const record = state.policies.find((item) => item.id === sub);
                 if (!record) return unmeasured();
@@ -1891,7 +1792,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                     return rows;
                 });
             }
-            // Measured 2026-12-10: a change adds to the grant (1, then +2, reads 3); only the owner changes or removes one.
             if (id === "balance" && sub === "assignment" && rest.length === 8 && rest[4] === "user" && rest[6] === "policy" && (method === "PUT" || method === "DELETE")) {
                 const record = (state.balanceAssignments ?? []).find((item) => item.id === subId && item.userId === rest[5] && item.policyId === rest[7]);
                 if (!record) return unmeasured();
@@ -2003,7 +1903,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 }, forOther ? { derived: "owner_any_target" } : {});
             }
             if (rest.length === 2 && method === "GET") {
-                // Measured on an expense of the member: the member read its own, the two manager roles read the member's.
                 const record = expenses.find((item) => item.id === id);
                 if (!record || (role === "member" && record.userId !== userId)) return unmeasured();
                 return answer("expense.get_of_member", () => record);
@@ -2036,7 +1935,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 return unmeasured();
             }
             if (rest.length === 2 && method === "PUT") {
-                // Measured for a team manager with "Edit time and expenses for others" on, on an expense of a team member.
                 const record = expenses.find((item) => item.id === id);
                 if (!record || record.userId === userId || !measured("expense.update_other_switch_on")) return unmeasured();
                 const form = Object.fromEntries(await new Response(req, { headers: { "content-type": req.headers["content-type"] } }).formData());
@@ -2138,16 +2036,13 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             }
             if (rest.length === 3 && sub === "managers" && id === userId) return answer("users.managers_own", () => list([]));
         }
-        // Manager rights. The owner's grant is answered as measured on a project that the user can see.
         if (resource === "users" && rest.length === 3 && sub === "roles" && (method === "POST" || method === "DELETE")) {
             return ifMeasured(method === "POST" ? "user.role_grant" : "user.role_revoke", () => (method === "POST" ? [{ userId: id, role: "PROJECT_MANAGER" }] : {}));
         }
         if (resource === "users" && rest.length === 3 && sub === "cost-rate" && method === "PUT") return ifMeasured("user.cost_rate_set", () => ({}));
-        // The owner was measured with the status that the user already has; its change of a status is left to the default route.
         if (resource === "users" && rest.length === 2 && method === "PUT" && !owner) return ifMeasured("user.status_set", () => ({}));
         if (resource === "users" && method === "PUT" && rest.length === 3 && sub === "hourly-rate") {
             const known = state.users.some((item) => item.id === id);
-            // The owner was measured with an ID that names no user; its rate for a user that exists is left to the default route.
             if (owner) return known || !measured("user.rate_set_unknown") ? unmeasured() : refuse(400, ROLE_ERRORS.unknownUser, "user.rate_set_unknown");
             if (known) return answer("user.rate_set", () => ({}));
             return answer("user.rate_set_unknown", () => ({}));
@@ -2164,7 +2059,6 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
             const record = state.groups.find((item) => item.id === id);
             if (!record) return unmeasured();
             if (rest.length === 2 && method === "PUT") {
-                // Measured with the group's own name: a role that may rename groups is told that the name exists (400).
                 if (cases.get("group.update")?.status === 400) {
                     if (state.groups.some((item) => item.name === body.name)) return refuse(400, { message: "User group with name '" + body.name + "' already exists", code: 501 }, "group.update");
                     res.mockCase = "group.update";

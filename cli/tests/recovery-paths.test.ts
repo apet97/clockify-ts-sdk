@@ -5,8 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
 import { main } from "../src/index.js";
 
-// Each path ends in a step the user can take as printed, and the test takes it.
-
 const MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
 
 let mock: MockClockifyServer | undefined;
@@ -45,7 +43,6 @@ async function clk(...argv: string[]) {
     return { code, out: out.join("\n"), err: err.join("\n") };
 }
 
-/** Splits a printed command the way a POSIX shell would for the quoting the CLI emits. */
 function argvOf(command: string): string[] {
     return [...command.matchAll(/'((?:[^']|'"'"')*)'|(\S+)/g)].map((match) => (match[1] !== undefined ? match[1].replaceAll("'\"'\"'", "'") : match[2]!));
 }
@@ -58,8 +55,6 @@ describe("a report for a role that may not see amounts", () => {
         const report = await clk("--json", "reports", "summary", "--period", "this_month", "--groups", "USER,PROJECT");
 
         expect(report.code).toBe(0);
-        // The mock answers a report that asks for amounts with the refusal measured for this role, and one with
-        // amountShown HIDE_AMOUNT with the rows.
         expect(served().filter((line) => line.startsWith("POST"))).toEqual(["POST 403 report.summary_amounts", "POST 200 report.summary_own"]);
         expect(report.err).toMatch(/run without them/);
         expect(report.err).not.toMatch(/complete/i);

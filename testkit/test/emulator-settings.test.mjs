@@ -46,8 +46,6 @@ test("the compact replay marker travels separately through both predictors and t
     const raw = { ...actor, settings: structuredClone(compact) };
     const unmarked = createClockifyEmulator(raw);
     assert.equal(unmarked.recordedSettings, undefined);
-    // In a 0.11-only checkout the compact recording is the native DTO.
-    // A current matcher must never silently replay the same partial input.
     assert.equal(predictClockifyResponse("tags.list", raw).status, current ? "unknown" : "supported");
     assert.equal(predictClockifyRequest(request, raw).http, current ? null : 200);
     assert.equal((await unmarked.fetch(request.path)).status, current ? 501 : 200);
@@ -135,7 +133,6 @@ test("a missing member display setting cannot invent duration or default visibil
         assert.equal((await post(e, "/projects", { name: "Missing display setting" })).status, 501);
         assert.deepEqual(e.state.projects, before);
     }
-    // The current controls prove expenses do not affect this operation.
     const settings = emulatorSettings();
     delete settings.expensesEnabled;
     const e = createClockifyEmulator({ ...actor, settings });

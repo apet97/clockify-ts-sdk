@@ -148,7 +148,6 @@ export async function storeVerified(store: CredentialStore, account: string, key
         try {
             if ((await store.get(account)) === previous) return undefined;
         } catch {
-            // Reading it back failed: the outcome is not known.
         }
         return "it could not be confirmed";
     };
@@ -168,7 +167,6 @@ export async function storeVerified(store: CredentialStore, account: string, key
                 ? "The new key was removed again."
                 : "The key stored before it is back."
             : `Putting back the key stored before it failed (${undoFailure}), so ${store.name} may still hold the new key.`;
-    // The store's own message stays in `cause`: a helper's output can carry a key.
     const reason = readError === undefined ? "" : " (reading it failed)";
     throw new Error(
         `Could not read the API key back from ${store.name}${reason}. ${outcome} Set CLOCKIFY_API_KEY instead.`,
