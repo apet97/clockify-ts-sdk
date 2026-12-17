@@ -12,6 +12,8 @@ import { createProbe, differences, identifyAll } from "./capability-sweep.mjs";
 import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
 
+const MIN_TIMER_RUN_MS = 1_000;
+
 const id = (value) => typeof value === "string" && /^[0-9a-f]{24}$/.test(value);
 const full = { subject: "self", approved: false, locked: false, project: true, visibility: "public",
     archived: false, task: true, taskStatus: "ACTIVE", tag: true };
@@ -284,7 +286,7 @@ async function timerStarts(ctx, store, links, baseline) {
                 continue;
             }
             const item = store.keep(value, body, userId);
-            if (start + 1000 > Date.now()) await wait(start + 1000 - Date.now());
+            if (start + MIN_TIMER_RUN_MS > Date.now()) await wait(start + MIN_TIMER_RUN_MS - Date.now());
             if (!store.matches(await active(), item)) throw new Error("changed_running_timer");
             const end = new Date(Math.floor(Date.now() / 1000) * 1000).toISOString();
             const stopped = await ctx.probe(role, "timeEntries.updateForUser", { userId, end }, { ...full, running: true });

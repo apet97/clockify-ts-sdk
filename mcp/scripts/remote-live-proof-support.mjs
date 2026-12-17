@@ -5,6 +5,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { modernToolRequest } from "./remote-proof-auth.mjs";
 import { safeFailureDetail } from "./remote-proof-process.mjs";
 
+const POSTGRES_READY_ATTEMPTS = 60;
+const POSTGRES_READY_POLL_MS = 250;
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ID_PATTERN = /^[0-9a-fA-F]{24}$/u;
 const TOOL_CALL_TIMEOUT_MS = 45_000;
@@ -266,7 +269,7 @@ export async function dockerPlatform(run) {
 }
 
 export async function waitForPostgres(run, container, user, database) {
-    for (let attempt = 0; attempt < 60; attempt += 1) {
+    for (let attempt = 0; attempt < POSTGRES_READY_ATTEMPTS; attempt += 1) {
         const primary = await run("docker", ["exec", container, "cat", "/proc/1/comm"], true);
         if (primary?.trim() === "postgres") {
             const ready = await run(
@@ -276,7 +279,7 @@ export async function waitForPostgres(run, container, user, database) {
             );
             if (ready !== undefined) return;
         }
-        await new Promise((resolveDelay) => setTimeout(resolveDelay, 250));
+        await new Promise((resolveDelay) => setTimeout(resolveDelay, POSTGRES_READY_POLL_MS));
     }
     throw new Error("PostgreSQL did not become ready");
 }

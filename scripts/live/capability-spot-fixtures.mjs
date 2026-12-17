@@ -5,6 +5,9 @@ import { invoiceItemToWire } from "@apet97/clockify115-sdk/money";
 import { matchesEntryFacts, matchesSavedEntry } from "../lib/capability-spot-evidence.mjs";
 import { createClaims, eventually, isId, seconds, slug } from "./capability-probe.mjs";
 
+const ARCHIVE_SETTLE_MS = 1_000;
+const ENTRY_SETTLE_MS = 3_000;
+
 const minute = 60_000, day = 86_400_000;
 const week = { start: "2026-11-08T00:00:00Z", end: "2026-11-14T23:59:59.999Z" };
 const page = { page: 1, pageSize: 5 };
@@ -169,7 +172,7 @@ export function createFixtures(ctx, writer, { ids, users, receive }) {
         const close = async () => {
             closed = (await send("expenseCategories.archive", { categoryId, archived: true }))?.archived === true;
             if (!closed) throw new Error("category_not_archived");
-            await wait(1000);
+            await wait(ARCHIVE_SETTLE_MS);
         };
         cleanups.push(async () => {
             if (!closed) await close();
@@ -495,7 +498,7 @@ export function createFixtures(ctx, writer, { ids, users, receive }) {
             const supplied = rule === "required-field" || entity.project ? await links() : {};
             const created = await send("timeEntries.create", { start: seconds(start), description, ...supplied }, undefined, role);
             const id = keep(created, userId, description);
-            await wait(3000);
+            await wait(ENTRY_SETTLE_MS);
             const end = seconds(Date.now());
             await send("timeEntries.updateForUser", { userId, end }, undefined, role);
             const full = { id, start: seconds(start), end, description: description + "-edit", billable: false, ...supplied };

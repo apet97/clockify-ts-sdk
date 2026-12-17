@@ -13,6 +13,9 @@ import { referenceSection } from "./capability-reference.mjs";
 import { period } from "./elevation-report-data.mjs";
 import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
 
+const SUBJECT_SETTLE_MS = 1_500;
+const SUPPLEMENT_CLEANUP_SETTLE_MS = 2_000;
+
 const measures = ["HIDE_AMOUNT", "EARNED", "COST", "PROFIT"];
 const kinds = ["summary", "detailed", "weekly"];
 const hourly = minorUnits(7200);
@@ -553,7 +556,7 @@ async function subjects(ctx, send, verify, supplement) {
                 const remaining = entries.slice(-expected);
                 if (remaining.length !== expected) throw new Error("missing_measure_sources");
                 await confirmSubjects(remaining);
-                await wait(1500);
+                await wait(SUBJECT_SETTLE_MS);
                 await confirmSubjects(remaining);
                 delayed = duration;
                 return;
@@ -624,7 +627,7 @@ async function subjects(ctx, send, verify, supplement) {
             throw new Error("subject_project_cleanup_failed");
         }
         await owner("projects.delete", { path });
-        if (supplement) await wait(2000);
+        if (supplement) await wait(SUPPLEMENT_CLEANUP_SETTLE_MS);
         await absent();
     }
     mark("measure-settings-confirmed");

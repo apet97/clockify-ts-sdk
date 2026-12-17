@@ -10,6 +10,11 @@ import { confirmSettings, roleNames } from "./elevation.mjs";
 import { withEmptyGroup } from "./elevation-empty-group.mjs";
 import { probeRequired } from "./elevation-required.mjs";
 
+const NOT_FOUND_RETRY_MS = 1_000;
+const ARCHIVE_SETTLE_MS = 1_000;
+const CREATE_SETTLE_MS = 850;
+const TEMPLATE_SETTLE_MS = 1_000;
+
 const id = (v) => typeof v === "string" && /^[0-9a-f]{24}$/.test(v);
 const ok = (row) => row.status >= 200 && row.status < 300;
 const own = { subject: "self", locked: false, approved: false };
@@ -165,7 +170,7 @@ async function namedCreation(ctx, role, resource) {
             current = await owner.tags.get(ref);
         } catch (error) {
             if (error.statusCode !== 404 || ctx.last().status !== 404) throw error;
-            await wait(1000);
+            await wait(NOT_FOUND_RETRY_MS);
             current = await owner.tags.get(ref);
         }
         check(current, { id: key, workspaceId, name, archived: false });
@@ -256,7 +261,7 @@ async function projectFixture(ctx, name, execute, { created, actor = "owner", gr
         check(await owner.projects.update({ ...ref, name, archived: true, isPublic }), {
             id: projectId, workspaceId, archived: true, public: isPublic,
         });
-        if (!isPublic || name.endsWith("-default")) await wait(1000);
+        if (!isPublic || name.endsWith("-default")) await wait(ARCHIVE_SETTLE_MS);
         if (removeAs) await probe(removeAs, "projects.delete", ref, { ...projectState(removeAs), archived: true });
         if (!removeAs || !ok(last())) {
             mark("core-cleanup");
@@ -277,7 +282,7 @@ async function projectVisibility(ctx) {
                 continue;
             }
             if (typeof created.public !== "boolean") throw new Error("missing_created_visibility");
-            await wait(850);
+            await wait(CREATE_SETTLE_MS);
             await projectFixture(ctx, name, undefined, { created, actor, isPublic: created.public });
             if (!useDefault && created.public) throw new Error("unexpected_private_creation");
         }
@@ -351,7 +356,7 @@ async function templateAndMembership(ctx, role, group) {
                 check(cleared, { id: ref.projectId, workspaceId: ctx.workspaceId, template: false });
                 let current = await read();
                 if (current.template === true) {
-                    await wait(1000);
+                    await wait(TEMPLATE_SETTLE_MS);
                     current = await read();
                 }
                 check(current, { template: false });

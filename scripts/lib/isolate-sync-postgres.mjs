@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
+const CONNECT_RETRY_MS = 200;
+
 const image = "postgres:18.6@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722";
 
 /**
@@ -51,7 +53,7 @@ export async function withIsolatedPostgres(execute) {
                 break;
             } catch (error) {
                 if (Date.now() >= deadline) throw error;
-                await delay(200);
+                await delay(CONNECT_RETRY_MS);
             }
         }
         return await execute(pool);

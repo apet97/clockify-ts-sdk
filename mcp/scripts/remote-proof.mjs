@@ -17,6 +17,11 @@ import {
 import { proveRuntimeRole } from "./remote-proof-runtime-role.mjs";
 import { proveStorageAndEncryption } from "./remote-proof-storage.mjs";
 
+const POSTGRES_READY_ATTEMPTS = 60;
+const POSTGRES_READY_POLL_MS = 250;
+const CLEANUP_CHECKS = 5;
+const CLEANUP_POLL_MS = 200;
+
 const POSTGRES_IMAGE =
     "postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994";
 const ISSUER = "https://issuer.proof.invalid/";
@@ -304,7 +309,7 @@ async function dockerPlatform() {
 
 async function waitForPostgres() {
     let lastPrimary = "unavailable";
-    for (let attempt = 0; attempt < 60; attempt += 1) {
+    for (let attempt = 0; attempt < POSTGRES_READY_ATTEMPTS; attempt += 1) {
         assertNotInterrupted();
         const processes = await run(
             "docker",
@@ -314,7 +319,7 @@ async function waitForPostgres() {
         const primary = processes?.trim();
         lastPrimary = primary ?? "unavailable";
         if (primary !== "postgres") {
-            await new Promise((resolve) => setTimeout(resolve, 250));
+            await new Promise((resolve) => setTimeout(resolve, POSTGRES_READY_POLL_MS));
             continue;
         }
         const result = await run(
@@ -323,7 +328,7 @@ async function waitForPostgres() {
             true,
         );
         if (result !== undefined) return;
-        await new Promise((resolve) => setTimeout(resolve, 250));
+        await new Promise((resolve) => setTimeout(resolve, POSTGRES_READY_POLL_MS));
     }
     throw new Error(`PostgreSQL did not become ready (${lastPrimary})`);
 }
@@ -352,17 +357,17 @@ async function cleanup() {
     }
     if (containerAttempted) {
         try {
-            for (let attempt = 0; attempt < 5; attempt += 1) {
+            for (let attempt = 0; attempt < CLEANUP_CHECKS; attempt += 1) {
                 await run("docker", ["rm", "--force", "--volumes", containerName], true);
                 const remaining = await containerNames();
                 if (!remaining.trim()) {
-                    await new Promise((resolve) => setTimeout(resolve, 200));
+                    await new Promise((resolve) => setTimeout(resolve, CLEANUP_POLL_MS));
                     if (!(await containerNames()).trim()) break;
                 }
                 if (attempt === 4) {
                     throw new Error("proof PostgreSQL container remains after cleanup");
                 }
-                await new Promise((resolve) => setTimeout(resolve, 200));
+                await new Promise((resolve) => setTimeout(resolve, CLEANUP_POLL_MS));
             }
         } catch (error) {
             failure ??= error;

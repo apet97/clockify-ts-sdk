@@ -1,3 +1,8 @@
+const TOTALS_SETTLE_MS = 15_000;
+const ENTRY_SETTLE_MS = 1_700;
+const ROUNDS = 2;
+const RESTORE_SETTLE_MS = 1_000;
+
 /**
  * Measures the two independent totals immediately after writing one minute.
  * Every check uses the synthetic project and task created for this run.
@@ -34,7 +39,7 @@ export async function measureTotals({ send, pause, ids, roster, last, check, che
                 if (!Array.isArray(items) || items.length !== 1 || last().lastPage === false ||
                     last().status !== 200) throw new Error("unexpected_totals_task_list");
                 check("tasks", items[0], { projectId, name, status: "ACTIVE" }, taskId);
-                await pause(15000);
+                await pause(TOTALS_SETTLE_MS);
                 return;
             }
         }
@@ -75,7 +80,7 @@ export async function measureTotals({ send, pause, ids, roster, last, check, che
     async function remove() {
         const item = saved.at(-1);
         const ref = { timeEntryId: item.key };
-        await pause(1700);
+        await pause(ENTRY_SETTLE_MS);
         const read = await send("totals-verify", "timeEntries.get", ref);
         if (last().status !== 200) throw new Error("unexpected_totals_verification");
         verify(read, item);
@@ -92,7 +97,7 @@ export async function measureTotals({ send, pause, ids, roster, last, check, che
     }
     await totals("initial", true);
     await empty();
-    for (let round = 0; round < 2; round++) {
+    for (let round = 0; round < ROUNDS; round++) {
         try {
             await add(true);
             if (!shortWindow) {
@@ -102,7 +107,7 @@ export async function measureTotals({ send, pause, ids, roster, last, check, che
         } finally {
             while (saved.length) await remove();
         }
-        await pause(1000);
+        await pause(RESTORE_SETTLE_MS);
         await totals("restored", false);
         await empty();
         if (shortWindow) break;

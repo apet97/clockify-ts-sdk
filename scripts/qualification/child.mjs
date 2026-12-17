@@ -7,6 +7,8 @@ import { idFor } from "./fault-server.mjs";
 import { loopbackFetch, loopbackUrl } from "./loopback-fetch.mjs";
 import { WORKLOADS } from "./workloads.mjs";
 
+const HEAP_SAMPLE_MS = 10;
+
 const spec = JSON.parse(process.argv[2]);
 loopbackUrl(spec.url);
 
@@ -81,7 +83,7 @@ const ctx = {
 };
 
 let heapPeak = process.memoryUsage().heapUsed;
-const sampler = setInterval(() => { heapPeak = Math.max(heapPeak, process.memoryUsage().heapUsed); }, 10);
+const sampler = setInterval(() => { heapPeak = Math.max(heapPeak, process.memoryUsage().heapUsed); }, HEAP_SAMPLE_MS);
 const loopDelay = monitorEventLoopDelay({ resolution: 10 });
 loopDelay.enable();
 const cpuStart = process.cpuUsage();

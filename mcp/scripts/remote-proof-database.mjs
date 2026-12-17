@@ -5,6 +5,11 @@ import { pathToFileURL } from "node:url";
 
 import { assertRejects } from "./proof-support.mjs";
 
+const MIN_LOCK_WAIT_MS = 4_500;
+const MAX_LOCK_WAIT_MS = 8_000;
+const MIGRATION_SLEEP_POLLS = 50;
+const MIGRATION_SLEEP_POLL_MS = 10;
+
 export async function proveMigrations({
     database,
     directory,
@@ -166,7 +171,7 @@ export async function proveMigrations({
             "SELECT pg_advisory_unlock(hashtext('clockify115-mcp-migrations'))",
         );
         blocked = false;
-        assert(elapsed >= 4_500 && elapsed < 8_000, "migration lock wait bound drifted");
+        assert(elapsed >= MIN_LOCK_WAIT_MS && elapsed < MAX_LOCK_WAIT_MS, "migration lock wait bound drifted");
         assert((await migrateDatabase(database)).length === 0, "migration lock leaked");
     } finally {
         if (blocked) {
@@ -295,7 +300,7 @@ export async function proveBackupRestore({
 }
 
 async function waitForMigrationSleep(database, assertNotInterrupted) {
-    for (let attempt = 0; attempt < 50; attempt += 1) {
+    for (let attempt = 0; attempt < MIGRATION_SLEEP_POLLS; attempt += 1) {
         assertNotInterrupted();
         const active = await database.query(
             `SELECT count(*)::text AS count
@@ -305,7 +310,7 @@ async function waitForMigrationSleep(database, assertNotInterrupted) {
                 AND query LIKE '%pg_sleep(0.5)%'`,
         );
         if (active.rows[0]?.count !== "0") return;
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        await new Promise((resolve) => setTimeout(resolve, MIGRATION_SLEEP_POLL_MS));
     }
     throw new Error("newer migration did not acquire the advisory lock");
 }

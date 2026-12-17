@@ -15,6 +15,9 @@ import { differences } from "./capability-sweep.mjs";
 import { openReceiver } from "./elevation-receiver.mjs";
 import { confirmSettings, failRun, runElevation, standardRoles } from "./elevation.mjs";
 
+const SETTINGS_POLLS = 90;
+const SETTINGS_POLL_MS = 10_000;
+
 const root = new URL("../../", import.meta.url);
 const cassettes = new URL("spec/evidence/cassettes/elevation/", root);
 export function spotCheckArguments(args) {
@@ -92,11 +95,11 @@ const recordedRuns = () => readdirSync(cassettes).filter((name) => /^capabilitie
 
 async function awaitSettings(ctx, matches, message) {
     console.info(message);
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < SETTINGS_POLLS; i++) {
         ctx.mark("spot-settings-read");
         const workspace = await ctx.clients.owner.workspace(ctx.workspaceId).workspaces.get();
         if (matches(workspace)) return workspace;
-        await wait(10_000);
+        await wait(SETTINGS_POLL_MS);
     }
     throw new Error("settings_wait_timeout");
 }

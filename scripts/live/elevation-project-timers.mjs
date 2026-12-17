@@ -9,6 +9,9 @@ import { referenceSection } from "./capability-reference.mjs";
 import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
 import { identify } from "./elevation-entities.mjs";
 
+const MINUTE_CONFIRM_SETTLE_MS = 500;
+const SUPPLEMENT_SETTLE_MS = 2_000;
+
 const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 const empty = (values) => Array.isArray(values) && values.length === 0;
 const manual = { start: "2026-12-03T10:00:00Z", end: "2026-12-03T10:01:00Z" };
@@ -138,7 +141,7 @@ async function probe(ctx, send, verify, supplement) {
         }
         if (confirmMinute && project.duration === "PT1M") {
             await noEntries();
-            await wait(500);
+            await wait(MINUTE_CONFIRM_SETTLE_MS);
             return checkLinks();
         }
         if (project.duration !== "PT0S") throw new Error("unexpected_timer_project");
@@ -287,7 +290,7 @@ async function probe(ctx, send, verify, supplement) {
                 if (!await sample(role, task, tag, true)) break;
                 if (tag && !supplement && !await sample(role, task, tag, false)) break;
             }
-            if (supplement) await wait(2000);
+            if (supplement) await wait(SUPPLEMENT_SETTLE_MS);
         }
     } finally {
         await noListeners();

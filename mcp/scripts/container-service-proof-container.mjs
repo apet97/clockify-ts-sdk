@@ -3,6 +3,9 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { chmod, chown, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:https";
 
+const FORCE_CLOSE_AFTER_MS = 2_000;
+const LOCK_QUEUE_POLL_MS = 25;
+
 const PROOF_DIRECTORY = "/run/clockify-mcp-proof";
 const MAX_STDIN_BYTES = 1024 * 1024;
 const MAX_REQUEST_BYTES = 8 * 1024;
@@ -115,7 +118,7 @@ async function serveOAuth() {
             closing = true;
             server.close(() => resolve());
             server.closeIdleConnections();
-            setTimeout(() => server.closeAllConnections(), 2_000).unref();
+            setTimeout(() => server.closeAllConnections(), FORCE_CLOSE_AFTER_MS).unref();
         };
         process.once("SIGINT", close);
         process.once("SIGTERM", close);
@@ -271,7 +274,7 @@ async function waitForCredentialQuery() {
                 );
                 return;
             }
-            await delay(25);
+            await delay(LOCK_QUEUE_POLL_MS);
         }
         throw new Error("credential query did not enter the PostgreSQL lock wait queue");
     } finally {

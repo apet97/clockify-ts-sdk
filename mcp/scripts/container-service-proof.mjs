@@ -27,6 +27,11 @@ import {
     waitForServiceReady,
 } from "./container-service-proof-runtime.mjs";
 
+const POSTGRES_READY_TIMEOUT_MS = 60_000;
+const POSTGRES_READY_POLL_MS = 500;
+const READINESS_POLL_MS = 300;
+const STARTUP_POLL_MS = 20;
+
 const POSTGRES_IMAGE = requireDigestImageReference(
     process.env.CLOCKIFY_MCP_POSTGRES_IMAGE ??
         "postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994",
@@ -584,7 +589,7 @@ function serviceContainerArguments(containerName, platform, databaseSettings, pu
 }
 
 async function waitForPostgres() {
-    const deadline = Date.now() + 60_000;
+    const deadline = Date.now() + POSTGRES_READY_TIMEOUT_MS;
     while (Date.now() < deadline) {
         const result = await run(
             "docker",
@@ -592,7 +597,7 @@ async function waitForPostgres() {
             { allowFailure: true, timeoutMs: 5_000 },
         );
         if (result.code === 0) return;
-        await delay(500);
+        await delay(POSTGRES_READY_POLL_MS);
     }
     throw new Error("PostgreSQL readiness deadline exceeded");
 }
@@ -641,7 +646,7 @@ async function waitForOAuth(platform) {
         if (!(await containerRunning(names.oauth))) {
             throw new Error("OAuth fixture exited before readiness");
         }
-        await delay(300);
+        await delay(READINESS_POLL_MS);
     }
     throw new Error("OAuth fixture readiness deadline exceeded");
 }
@@ -837,7 +842,7 @@ async function proveDefaultComposeEnvironment() {
                 const failure = logs.match(/"failure":"([a-z_]+)"/u)?.[1] ?? "no ready event";
                 throw new Error(`Compose startup failed (${failure}, exit ${child.exitCode ?? child.signalCode ?? "pending"})`);
             }
-            await delay(20);
+            await delay(STARTUP_POLL_MS);
         }
         const ready = await requestHttp(port, "/readyz", {
             method: "GET", headers: { host: env.CLOCKIFY_MCP_HOST_ALLOWLIST },

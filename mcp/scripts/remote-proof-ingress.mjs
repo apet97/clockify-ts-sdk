@@ -6,6 +6,11 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import { toClockifyMcpNodeHandler } from "../dist/http.js";
 
+const ABORT_AFTER_MS = 20;
+const ABORT_SETTLE_MS = 100;
+const PARTIAL_BODY_SETTLE_MS = 50;
+const SOCKET_CLOSE_TIMEOUT_MS = 5_000;
+
 const BODY_LIMIT = 1024 * 1024;
 
 if (process.argv.includes("--server")) await serve();
@@ -127,7 +132,7 @@ async function prove() {
     try {
         const { port } = JSON.parse(await firstLine(child.stdout));
         await abortPartialRequest(port);
-        await delay(100);
+        await delay(ABORT_SETTLE_MS);
         assert(child.exitCode === null, "partial abort crashed the Node service");
         assert((await fetch(`http://127.0.0.1:${port}/healthz`)).status === 200, "service died after abort");
         const abortMetrics = await (await fetch(`http://127.0.0.1:${port}/metrics`)).json();
@@ -204,7 +209,7 @@ async function openHeldRequest(port) {
             });
         });
     });
-    await delay(50);
+    await delay(PARTIAL_BODY_SETTLE_MS);
     return { close: () => request.destroy(), closed };
 }
 
@@ -231,7 +236,7 @@ async function abortPartialRequest(port) {
                 setTimeout(() => {
                     request.destroy();
                     resolve();
-                }, 20);
+                }, ABORT_AFTER_MS);
             });
         });
     });
@@ -252,7 +257,7 @@ async function sendOversizedRequest(port) {
             let closed = false;
             const timeout = setTimeout(
                 () => reject(new Error("oversized request socket did not close")),
-                5_000,
+                SOCKET_CLOSE_TIMEOUT_MS,
             );
             const finish = () => {
                 if (ended && closed) {

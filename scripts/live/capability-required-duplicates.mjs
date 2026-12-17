@@ -9,6 +9,9 @@ import { referenceSection } from "./capability-reference.mjs";
 import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 import { confirmSettings, roleNames } from "./elevation.mjs";
 
+const REPORT_SETTLE_MS = 1_500;
+const PROJECT_RECHECK_MS = 15_000;
+
 const id = (v) => typeof v === "string" && /^[a-f0-9]{24}$/.test(v);
 const switches = ["forceProjects", "forceTasks", "forceTags", "forceDescription"];
 const legacy = { subject: "self", approved: false, locked: false, project: false };
@@ -182,7 +185,7 @@ async function runPanel(ctx, key, change) {
             if (count > 0 && delay >= 4000 && /^PT(?:0S|[1-8]M)$/.test(duration)) {
                 const linkedFixtures = fixtures.filter(f => f.body.projectId === projectId);
                 await confirmReport(linkedFixtures, count);
-                await pause(1500);
+                await pause(REPORT_SETTLE_MS);
                 await confirmReport(linkedFixtures, count);
                 return;
             }
@@ -337,7 +340,7 @@ async function runPanel(ctx, key, change) {
             projectId = claim(project);
             await checkProject();
             if (!change) {
-                await pause(15000);
+                await pause(PROJECT_RECHECK_MS);
                 await checkProject();
             }
         }

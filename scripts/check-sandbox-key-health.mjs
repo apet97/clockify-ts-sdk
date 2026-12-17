@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+const REQUEST_TIMEOUT_MS = 10_000;
+
 const API_KEY = (process.env.CLOCKIFY_API_KEY ?? "").trim();
 const WORKSPACE_ID = (process.env.CLOCKIFY_WORKSPACE_ID ?? "").trim();
 const ENDPOINT = "https://api.clockify.me/api/v1/user";
@@ -41,7 +43,7 @@ if (!API_KEY) {
 try {
     const res = await fetch(ENDPOINT, {
         headers: { "X-Api-Key": API_KEY },
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (res.status === 200) {

@@ -1,6 +1,9 @@
 import { spawn } from "node:child_process";
 import { basename } from "node:path";
 
+const KILL_GRACE_MS = 2_000;
+const SETTLEMENT_DEADLINE_MS = 4_000;
+
 export function createProofProcessRunner(options) {
     const activeChildren = new Map();
     const terminationTimers = new Map();
@@ -116,8 +119,8 @@ export function createProofProcessRunner(options) {
         child.kill("SIGTERM");
         const killTimer = setTimeout(() => {
             child.kill("SIGKILL");
-        }, 2_000);
-        const settlementTimer = setTimeout(() => state.forceReject(), 4_000);
+        }, KILL_GRACE_MS);
+        const settlementTimer = setTimeout(() => state.forceReject(), SETTLEMENT_DEADLINE_MS);
         terminationTimers.set(child, { killTimer, settlementTimer });
     }
 

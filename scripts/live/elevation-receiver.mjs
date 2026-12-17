@@ -10,6 +10,12 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import { getClockifyWebhookEvent, verifyClockifyWebhook } from "@apet97/clockify115-sdk/webhooks";
 
+const CLOUDFLARED_START_TIMEOUT_MS = 35_000;
+const NGROK_START_TIMEOUT_MS = 20_000;
+const KILL_GRACE_MS = 2_000;
+const READY_PING_TIMEOUT_MS = 7_000;
+const CALLBACK_WAIT_MS = 45_000;
+
 const maxBodyBytes = 16384;
 const empty = { verified: false, matched: false, applied: false };
 
@@ -24,7 +30,7 @@ async function quickRelay(local) {
     const failure = () => ready.reject(new Error("relay_unavailable"));
     const exited = new Promise((resolve) => child.once("close", resolve));
     const kill = () => { if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL"); };
-    const timeout = setTimeout(failure, 35000);
+    const timeout = setTimeout(failure, CLOUDFLARED_START_TIMEOUT_MS);
     process.once("exit", kill);
     child.on("error", failure);
     child.once("close", failure);
@@ -38,7 +44,7 @@ async function quickRelay(local) {
     });
     async function close() {
         child.kill("SIGTERM");
-        const grace = setTimeout(kill, 2000);
+        const grace = setTimeout(kill, KILL_GRACE_MS);
         try { await exited; }
         finally {
             clearTimeout(grace);
@@ -66,7 +72,7 @@ async function ngrokRelay(local) {
     const failure = () => ready.reject(new Error("relay_unavailable"));
     const exited = new Promise((resolve) => child.once("close", resolve));
     const kill = () => { if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL"); };
-    const timeout = setTimeout(failure, 20000);
+    const timeout = setTimeout(failure, NGROK_START_TIMEOUT_MS);
     process.once("exit", kill);
     child.on("error", failure);
     child.once("close", failure);
@@ -78,7 +84,7 @@ async function ngrokRelay(local) {
     });
     async function close() {
         child.kill("SIGTERM");
-        const grace = setTimeout(kill, 2000);
+        const grace = setTimeout(kill, KILL_GRACE_MS);
         try { await exited; }
         finally {
             clearTimeout(grace);
@@ -175,7 +181,7 @@ export async function openReceiver(workspaceId, relay = defaultRelay) {
         for (const wait of transport.readyDelays ?? [0]) {
             if (wait) await delay(wait);
             try {
-                const ping = await fetch(url + "/ready", { headers, redirect: "error", signal: AbortSignal.timeout(7000) });
+                const ping = await fetch(url + "/ready", { headers, redirect: "error", signal: AbortSignal.timeout(READY_PING_TIMEOUT_MS) });
                 ready = ping.status === 204 && ping.headers.get("X-Sync-Ready") === readiness;
                 await ping.body?.cancel();
                 if (ready) break;
@@ -192,7 +198,7 @@ export async function openReceiver(workspaceId, relay = defaultRelay) {
                     throw new Error("invalid_callback_target");
                 }
                 context.resolve({ hook, tag, engine });
-                const deadline = setTimeout(() => received.resolve(empty), 45000);
+                const deadline = setTimeout(() => received.resolve(empty), CALLBACK_WAIT_MS);
                 try { return await received.promise; }
                 finally { accepting = false; clearTimeout(deadline); }
             },

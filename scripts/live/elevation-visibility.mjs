@@ -9,6 +9,12 @@ import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 import { measureTotals } from "./elevation-totals.mjs";
 import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.mjs";
 
+const SETTLE_MS = 850;
+const CONFIRMED_SETTLE_MS = 2_500;
+const FIXTURE_SETTLE_MS = 1_000;
+const ROUNDS = 12;
+const ACTOR_ROUNDS = 20;
+
 const id = value => typeof value === "string" && /^[0-9a-f]{24}$/.test(value);
 const fields = { projects: "projectId", clients: "clientId", tasks: "taskId", tags: "tagId", timeEntries: "timeEntryId" };
 const recheck = [0, 100, 300, 750, 1500, 3000];
@@ -165,13 +171,13 @@ export function visibilityExperiment(pause = wait, args = []) {
                 }
             } finally {
                 if (resource !== "tasks" && settled && (!identity || confirmed)) {
-                    await pause(taskControl && identity ? 2500 : 850);
+                    await pause(taskControl && identity ? CONFIRMED_SETTLE_MS : SETTLE_MS);
                     if (resource === "projects" || resource === "clients") {
                         const archived = await send("visibility-archive", resource + ".update", {
                             ...ref, name, archived: true, ...(resource === "projects" && { isPublic: true }),
                         });
                         check(resource, archived, { name, archived: true }, key);
-                        await pause(850);
+                        await pause(SETTLE_MS);
                     }
                     const removed = await send("visibility-cleanup", resource + ".delete", ref);
                     if (resource === "timeEntries") {
@@ -223,7 +229,7 @@ export function visibilityExperiment(pause = wait, args = []) {
                                 throw new Error("invalid_task_omission");
                             }
                             const after = { ...renamed, duration: "PT0S", billable: saved.billable };
-                            await pause(2500);
+                            await pause(CONFIRMED_SETTLE_MS);
                             const read = await send("task-omission-read", "tasks.get", { projectId, taskId });
                             check("tasks", read, after, taskId);
                             tasks.set(taskId, after);
@@ -248,16 +254,16 @@ export function visibilityExperiment(pause = wait, args = []) {
             await inventory("projects", name);
             await fixture("projects", name, { name, isPublic: true }, { name, public: true, archived: false },
                 async projectId => {
-                    await pause(1000);
+                    await pause(FIXTURE_SETTLE_MS);
                     await fixture("tasks", name, { name, projectId }, { name, projectId, status: "ACTIVE" },
                         async taskId => {
-                            await pause(1000);
+                            await pause(FIXTURE_SETTLE_MS);
                             await measureTotals({ send, pause, ids, roster, last, check, checkEntry }, projectId, taskId, name);
                             settled = true;
                         });
                 });
         }
-        for (let round = 0; !totals && !taskControl && round < (actorEntries ? 20 : 12); round++) {
+        for (let round = 0; !totals && !taskControl && round < (actorEntries ? ACTOR_ROUNDS : ROUNDS); round++) {
             if (actorEntries) {
                 await actorRound(round);
                 continue;
@@ -268,7 +274,7 @@ export function visibilityExperiment(pause = wait, args = []) {
             }
             await fixture("projects", name, { name, isPublic: true }, { name, public: true, archived: false },
                 async (projectId) => {
-                    await pause(850);
+                    await pause(SETTLE_MS);
                     await fixture("tasks", name, { name, projectId }, { name, projectId, status: "ACTIVE" });
                 });
             const minute = String(round).padStart(2, "0");

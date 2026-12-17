@@ -8,6 +8,8 @@ import { looksLikeClockifyId } from "@apet97/clockify115-sdk/resolve";
 
 import { failRun, roleNames, runElevation } from "./elevation.mjs";
 
+const ARCHIVE_SETTLE_MS = 1_000;
+
 const roleCode = { owner: "WORKSPACE_OWN", project_manager: "PROJECT_MANAGER", team_manager: "TEAM_MANAGER" };
 const unsent = { invoiceStatus: "UNSENT" };
 const validId = (id) => typeof id === "string" && id.length === 24 && looksLikeClockifyId(id);
@@ -90,7 +92,7 @@ async function category({ workspaceId, mark }, owner, probe, name, canSeed) {
         const record = result.ok ? result.data : await owner.expenseCategories.archive({ categoryId, archived: true });
         archived = record?.id === categoryId && record.archived === true;
         if (!archived) throw new Error("category_archive_unconfirmed");
-        await wait(1000);
+        await wait(ARCHIVE_SETTLE_MS);
         deleted = (await probe("expenseCategories.delete", { archived }, { categoryId })).ok;
     } finally {
         if (!deleted) {
@@ -374,7 +376,7 @@ async function measureExpenses(ctx, owner, probes, ids) {
     } finally {
         mark("cleanup-expense-category");
         await owner.expenseCategories.archive({ categoryId, archived: true });
-        await wait(1000);
+        await wait(ARCHIVE_SETTLE_MS);
         await owner.expenseCategories.delete({ categoryId });
     }
     return self;

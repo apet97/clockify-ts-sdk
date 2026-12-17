@@ -61,7 +61,8 @@ describe("remote live proof harness", () => {
         expect(source).toContain("requireWarningFreeCleanup(cleaned)");
         expect(source).toContain("requireZeroCleanupPreview(rescan)");
         expect(source).toContain("confirmationCount(database)");
-        expect(reportsSource).toContain("await delay(1_500)");
+        expect(reportsSource).toContain("const MARKER_REPORT_RETRY_MS = 1_500;");
+        expect(reportsSource).toContain("await delay(MARKER_REPORT_RETRY_MS)");
     });
 
     it("uses an inclusive end-of-day only for the attendance acceptance request", async () => {

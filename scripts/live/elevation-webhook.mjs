@@ -7,6 +7,9 @@ import { validateWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 
 import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 
+const NO_RESPONSE_RETRY_MS = 2_000;
+const PERSISTED_SETTLE_MS = 1_800;
+
 const noReceiver = "https://example.invalid/clockify115-live-evidence-probe";
 const event = "NEW_TAG";
 const deliveryStates = new Set(["SUCCEEDED", "FAILED", "RETRYING"]);
@@ -128,7 +131,7 @@ async function history(ws, webhookId, tag, { workspaceId, mark, last }, required
         catch (error) {
             if (last()?.status !== null) throw error;
             last().observed = "no-http-response";
-            await pause(2000);
+            await pause(NO_RESPONSE_RETRY_MS);
             return await request();
         }
     }
@@ -239,7 +242,7 @@ export async function probe(ctx, { storage, openReceiver, pause = delay }) {
         last().observed = listener
             ? "new-tag-verified-" + verified + "-matched-" + matched + "-applied-" + applied + "-persisted-" + persisted
             : "new-tag-created-no-receiver";
-        if (persisted) await pause(1800);
+        if (persisted) await pause(PERSISTED_SETTLE_MS);
         const server = await history(ws, webhookId, tag, ctx, !!listener, pause);
         if (listener && !(verified && matched && applied && persisted)) throw new Error("unverified_callback");
         if (!listener && !server.matchedStatus && !server.matchedLog) throw new Error("no_correlated_dispatch");

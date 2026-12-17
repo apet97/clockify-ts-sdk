@@ -11,6 +11,8 @@ import { failRun, roleNames, runElevation } from "./elevation.mjs";
 import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 import { openReceiver } from "./elevation-receiver.mjs";
 
+const NOT_FOUND_RETRY_MS = 500;
+
 const event = { webhookEvent: "NEW_TAG" };
 const validId = (id) => typeof id === "string" && id.length === 24 && looksLikeClockifyId(id);
 
@@ -65,7 +67,7 @@ async function inventory(ctx, owner, afterDeletion = false) {
         if (!afterDeletion || error?.statusCode !== 404 || ctx.calls() !== before + 1 ||
             row.role !== "owner" || row.operationId !== operations().get("webhooks.list").operationId ||
             row.status !== 404 || row.code !== 501) throw error;
-        await wait(500);
+        await wait(NOT_FOUND_RETRY_MS);
         return checkedHookInventory(await owner.webhooks.list(), ctx.workspaceId);
     }
 }

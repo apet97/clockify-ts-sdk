@@ -1,5 +1,8 @@
 import { createServer } from "node:http";
 
+const RESET_AFTER_BYTES = 7;
+const RESET_DELAY_MS = 5;
+
 const ROUTE_FIELDS = [
     "latencyMs", "jitterMs", "rampMsPerRequest",
     "errorRate", "errorStatus",
@@ -158,8 +161,8 @@ export async function startFaultServer(scenario = {}) {
         }
         response.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(body) + (mode === "reset" ? 1000 : 0), ...extraHeaders });
         if (mode === "reset") {
-            response.write(body.slice(0, 7));
-            return setTimeout(() => response.socket?.destroy(), 5);
+            response.write(body.slice(0, RESET_AFTER_BYTES));
+            return setTimeout(() => response.socket?.destroy(), RESET_DELAY_MS);
         }
         if (mode === "stall") return response.flushHeaders();
         const { chunkBytes = 16, intervalMs = 100 } = s.dribble ?? {};

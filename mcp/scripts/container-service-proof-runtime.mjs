@@ -9,6 +9,14 @@ import {
     requestHttp,
     toolEnvelope,
 } from "./container-service-proof-http.mjs";
+
+const LIFECYCLE_EVENT_TIMEOUT_MS = 15_000;
+const DRAIN_EVENT_TIMEOUT_MS = 10_000;
+const LOCK_EXIT_TIMEOUT_MS = 10_000;
+const SERVICE_EXIT_TIMEOUT_MS = 35_000;
+const READINESS_POLL_MS = 300;
+const LIFECYCLE_EVENT_POLL_MS = 50;
+
 const TAG_A = "00000000000000000000a115";
 const TAG_B = "00000000000000000000b115";
 const TAG_RETAINED = "00000000000000000000d115";
@@ -122,7 +130,7 @@ export async function proveReplicaRuntime(options) {
         run,
         names.credentialLock,
         '"event":"credential_lock","phase":"held"',
-        15_000,
+        LIFECYCLE_EVENT_TIMEOUT_MS,
     );
 
     const admittedId = 301;
@@ -147,18 +155,18 @@ export async function proveReplicaRuntime(options) {
         run,
         names.service,
         '"phase":"draining","reason":"signal"',
-        10_000,
+        DRAIN_EVENT_TIMEOUT_MS,
     );
     const newAdmission = await proveNewAdmissionStopped(portA, publicHost, opaqueToken);
 
     await run("docker", ["kill", "--signal", "SIGTERM", names.credentialLock]);
-    const lockExit = await waitForExit(run, names.credentialLock, 10_000);
+    const lockExit = await waitForExit(run, names.credentialLock, LOCK_EXIT_TIMEOUT_MS);
     assert(lockExit === 0, "credential lock fixture did not release cleanly");
 
     const admittedResponse = await admitted;
     assertJsonRpcSuccess(admittedResponse, admittedId);
     const admittedDurationMs = Date.now() - admittedStarted;
-    const exitCodeA = await waitForExit(run, names.service, 35_000);
+    const exitCodeA = await waitForExit(run, names.service, SERVICE_EXIT_TIMEOUT_MS);
     const shutdownMs = Date.now() - shutdownStarted;
     assert(exitCodeA === 0, "draining replica A did not exit zero");
     assert(shutdownMs < 25_000, "draining replica A exceeded its shutdown deadline");
@@ -207,7 +215,7 @@ export async function proveReplicaRuntime(options) {
     );
 
     await run("docker", ["kill", "--signal", "SIGTERM", names.serviceB]);
-    const exitCodeB = await waitForExit(run, names.serviceB, 35_000);
+    const exitCodeB = await waitForExit(run, names.serviceB, SERVICE_EXIT_TIMEOUT_MS);
     assert(exitCodeB === 0, "replica B did not stop cleanly after remaining usable");
     const logsB = await readContainerLogs(run, names.serviceB);
     assertNoSecretLeak(logsB, sensitiveValues);
@@ -260,7 +268,7 @@ export async function proveStartupFailureSignalRace(options) {
         run,
         names.migrationLock,
         '"event":"migration_lock","phase":"held"',
-        15_000,
+        LIFECYCLE_EVENT_TIMEOUT_MS,
     );
     await run(
         "docker",
@@ -271,19 +279,19 @@ export async function proveStartupFailureSignalRace(options) {
         run,
         names.raceService,
         '"phase":"verifying_migrations"',
-        15_000,
+        LIFECYCLE_EVENT_TIMEOUT_MS,
     );
     await run("docker", ["kill", "--signal", "SIGTERM", names.raceService]);
     await waitForLogFragment(
         run,
         names.raceService,
         '"phase":"draining","reason":"signal"',
-        10_000,
+        DRAIN_EVENT_TIMEOUT_MS,
     );
     await run("docker", ["kill", "--signal", "SIGTERM", names.migrationLock]);
-    const lockExit = await waitForExit(run, names.migrationLock, 10_000);
+    const lockExit = await waitForExit(run, names.migrationLock, LOCK_EXIT_TIMEOUT_MS);
     assert(lockExit === 0, "migration lock fixture did not release cleanly");
-    const exitCode = await waitForExit(run, names.raceService, 35_000);
+    const exitCode = await waitForExit(run, names.raceService, SERVICE_EXIT_TIMEOUT_MS);
     assert(exitCode !== 0, "startup failure was downgraded to a zero signal exit");
     const logs = await readContainerLogs(run, names.raceService);
     assertNoSecretLeak(logs, sensitiveValues);
@@ -322,7 +330,7 @@ export async function waitForServiceReady(options) {
         if (!(await containerRunning(options.run, options.container))) {
             throw new Error(`${options.container} exited before readiness`);
         }
-        await delay(300);
+        await delay(READINESS_POLL_MS);
     }
     throw new Error(`${options.container} readiness deadline exceeded`);
 }
@@ -351,7 +359,7 @@ async function waitForLogFragment(run, container, fragment, timeoutMs) {
         if (!(await containerRunning(run, container))) {
             throw new Error(`${container} exited before its expected lifecycle event`);
         }
-        await delay(50);
+        await delay(LIFECYCLE_EVENT_POLL_MS);
     }
     throw new Error(`${container} did not emit its expected lifecycle event`);
 }

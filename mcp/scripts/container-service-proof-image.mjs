@@ -1,6 +1,9 @@
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
+const HEALTHY_TIMEOUT_MS = 30_000;
+const HEALTH_POLL_MS = 250;
+
 const RUNTIME_PACKAGES = {
     "@apet97/clockify115-mcp": ["mcp/package.json", "mcp"],
     "@apet97/clockify115-sdk": ["wrapper/package.json", "wrapper"],
@@ -125,14 +128,14 @@ export async function proveApiKeyImage({ run, imageId, containerName, label, roo
         "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
         "--tmpfs", "/tmp:size=16m,mode=1777"];
     await run("docker", ["run", "--detach", ...isolation, "--health-interval", "1s", imageId],
-        { containerName, timeoutMs: 30_000 });
+        { containerName, timeoutMs: HEALTHY_TIMEOUT_MS });
     try {
-        const until = Date.now() + 30_000;
+        const until = Date.now() + HEALTHY_TIMEOUT_MS;
         for (;;) {
             const health = await run("docker", ["inspect", "--format", "{{.State.Health.Status}}", containerName]);
             if (health.trim() === "healthy") break;
             if (Date.now() >= until) throw new Error("API-key image HEALTHCHECK did not pass");
-            await delay(250);
+            await delay(HEALTH_POLL_MS);
         }
         await run("docker", ["kill", "--signal", "SIGTERM", containerName]);
         const code = await run("docker", ["wait", containerName], { timeoutMs: 30_000 });

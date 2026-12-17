@@ -9,6 +9,9 @@ import { fileURLToPath } from "node:url";
 import { createMockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
 import { confirmationToken, discoveredExecutor, requestHttp, toolEnvelope } from "./container-service-proof-http.mjs";
 
+const READINESS_POLLS = 500;
+const READINESS_POLL_MS = 20;
+
 async function listen(server) {
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -109,13 +112,13 @@ export async function proveApiKeyService() {
             assert.ok(!value.includes(caller.key), "credential exposed in logs or response");
     };
     const waitFor = async (predicate, description) => {
-        for (let i = 0; i < 500; i++) {
+        for (let i = 0; i < READINESS_POLLS; i++) {
             if (predicate()) return;
             assert.ok(
                 child.exitCode === null && child.signalCode === null,
                 "service exited before " + description,
             );
-            await delay(20);
+            await delay(READINESS_POLL_MS);
         }
         throw new Error("timed out waiting for " + description);
     };

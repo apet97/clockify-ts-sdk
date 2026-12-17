@@ -1,5 +1,8 @@
 import { requireToolSuccess } from "./remote-live-proof-support.mjs";
 
+const MARKER_REPORT_ATTEMPTS = 5;
+const MARKER_REPORT_RETRY_MS = 1_500;
+
 const REPORT_MODEL_KEY = "io.github.apet97.clockify115/reports-dashboard";
 const REPORT_MODEL_LIMIT = 64 * 1024;
 
@@ -76,8 +79,8 @@ export async function proveReports({
         if (outcome.marker) markerReports += 1;
     }
     if (appModels + unavailable !== 5) throw new Error("report acceptance count drifted");
-    for (let attempt = 0; markerReports === 0 && attempt < 5; attempt += 1) {
-        await delay(1_500);
+    for (let attempt = 0; markerReports === 0 && attempt < MARKER_REPORT_ATTEMPTS; attempt += 1) {
+        await delay(MARKER_REPORT_RETRY_MS);
         for (const [name, args] of requests.slice(0, 2)) {
             const retry = validateReportResult(
                 await call(token, name, args),

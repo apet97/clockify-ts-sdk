@@ -5,6 +5,9 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+const KILL_GRACE_MS = 750;
+const MAX_RETRIES = 5;
+
 export const REGISTRY_PACKAGES = Object.freeze({
     sdk: "@apet97/clockify115-sdk",
     cli: "@apet97/clockify115-cli",
@@ -217,7 +220,7 @@ async function terminateChild(child) {
         const timer = setTimeout(() => {
             child.kill?.("SIGKILL");
             finish();
-        }, 750);
+        }, KILL_GRACE_MS);
         child.once?.("close", finish);
         child.once?.("exit", finish);
     });
@@ -295,7 +298,7 @@ export async function runRegistrySmoke({
     if (typeof packageName !== "string" || packageName.length === 0) throw new RegistrySmokeError("packageName is required", { code: "usage" });
     if (typeof version !== "string" || version.length === 0) throw new RegistrySmokeError("exact version is required", { code: "usage" });
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1) throw new RegistrySmokeError("timeoutMs must be a positive integer", { code: "usage" });
-    if (!Number.isInteger(retries) || retries < 0 || retries > 5) throw new RegistrySmokeError("retries must be an integer from 0 to 5", { code: "usage" });
+    if (!Number.isInteger(retries) || retries < 0 || retries > MAX_RETRIES) throw new RegistrySmokeError(`retries must be an integer from 0 to ${MAX_RETRIES}`, { code: "usage" });
     const deadline = now() + timeoutMs;
     const root = tempRootFactory();
     const commandLog = [];

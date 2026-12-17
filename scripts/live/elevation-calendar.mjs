@@ -7,6 +7,8 @@ import { withEmptyGroup } from "./elevation-empty-group.mjs";
 import { identify } from "./elevation-entities.mjs";
 import { failRun, roleNames, runElevation } from "./elevation.mjs";
 
+const LIST_SETTLE_MS = 1_500;
+
 const validId = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 const empty = (value) => Array.isArray(value) && value.length === 0;
 const only = (ids, expected) => Array.isArray(ids) && ids.length === 1 && ids[0] === expected;
@@ -171,7 +173,7 @@ async function observe({ clients, workspaceId, prefix, mark, last, calls, projec
         let items = await list(creator);
         const same = (item) => item.id === id || item.name === name;
         if (created && !reports && !items.some(same)) {
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            await new Promise(resolve => setTimeout(resolve, LIST_SETTLE_MS));
             items = await list(creator);
         }
         const row = last();

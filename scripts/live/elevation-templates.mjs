@@ -7,6 +7,8 @@ import { looksLikeClockifyId } from "@apet97/clockify115-sdk/resolve";
 
 import { failRun, roleNames, runElevation } from "./elevation.mjs";
 
+const TEMPLATE_SETTLE_MS = 1_000;
+
 const expectedRole = { owner: "WORKSPACE_OWN", team_manager: "TEAM_MANAGER", project_manager: "PROJECT_MANAGER" };
 const valid = (id) => typeof id === "string" && id.length === 24 && looksLikeClockifyId(id);
 const empty = (items) => Array.isArray(items) && items.length === 0;
@@ -28,7 +30,7 @@ async function withProject(ctx, owner, ownerId, run) {
             if (deletedId && archived && last().lastPage === true && Array.isArray(matches) && matches.length === 1 &&
                 matches[0]?.id === deletedId && matches[0].workspaceId === workspaceId &&
                 matches[0].name === name && matches[0].archived === true) {
-                await wait(1000);
+                await wait(TEMPLATE_SETTLE_MS);
                 matches = await read();
             }
             if (!empty(matches) || last().lastPage === false) throw new Error("template_project_present");

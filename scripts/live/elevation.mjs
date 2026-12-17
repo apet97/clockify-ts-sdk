@@ -14,6 +14,36 @@ import { dottedReceiptId } from "./elevation-receipt-bytes.mjs";
 
 import { acquireLiveLock, releaseLiveLock, scopedRequestBody, validateLiveEnvironment, workspaceOnlyFetch } from "./orchestrator.mjs";
 
+const SETTLE_MS = Object.freeze({
+    measureTotals: 15_000,
+    holdoutProject: 1_500,
+    project: 650,
+    fixtureTag: 2_500,
+    tag: 1_000,
+    fixtureClient: 3_000,
+    duplicate: 4_000,
+    holdoutEditableEntry: 3_500,
+    holdoutFieldEntry: 2_500,
+    holdoutEntry: 1_700,
+    endedEntry: 450,
+    holdoutTimer: 1_500,
+    timer: 1_100,
+    timerStop: 2_000,
+    entryUpdate: 750,
+    policy: 1_800,
+    templateCreate: 1_000,
+    templateUpdate: 2_000,
+    duplicateCleanup: 3_500,
+    measureCleanup: 2_500,
+    invoiceDelete: 1_500,
+    projectCleanup: 1_500,
+    listedWrite: 800,
+    fieldCleanup: 1_800,
+    profileWrite: 800,
+    heldArchive: 2_500,
+    archive: 1_000,
+});
+
 const pin = "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51";
 const evidence = new URL("../../spec/evidence/", import.meta.url);
 const roles = {
@@ -279,7 +309,7 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
             }));
         }
         if (sweep && feature === "capabilities-validation" && op.name === "projects.get" &&
-            observation.case === "measure-total-confirm") await wait(15000);
+            observation.case === "measure-total-confirm") await wait(SETTLE_MS.measureTotals);
         const response = await (recordings.get(role) ?? pacer).fetch(request);
         row.status = response.status;
         const lastPage = response.headers.get("Last-Page")?.trim().toLowerCase();
@@ -304,48 +334,48 @@ export async function runElevation(feature, label, execute, { beforeRequest, exp
         if ([401, 402, 429].includes(response.status)) halted = true;
         console.info(actual(role), op.name, row.status, row.code ?? "");
         if (sweep && response.status === 201) {
-            if (op.name === "projects.create") await wait(feature === "capabilities-validation" ? 1500 : 650);
-            if (op.name === "tags.create") await wait(observation.case === "entity-fixture" ? 2500 : 1000);
-            if (op.name === "clients.create" && observation.case === "entity-fixture") await wait(3000);
+            if (op.name === "projects.create") await wait(feature === "capabilities-validation" ? SETTLE_MS.holdoutProject : SETTLE_MS.project);
+            if (op.name === "tags.create") await wait(observation.case === "entity-fixture" ? SETTLE_MS.fixtureTag : SETTLE_MS.tag);
+            if (op.name === "clients.create" && observation.case === "entity-fixture") await wait(SETTLE_MS.fixtureClient);
             if (feature === "capabilities-validation" && op.name === "timeEntries.duplicate" &&
-                observation.case === "duplicate-attempt" && observation.entity?.project) await wait(4000);
+                observation.case === "duplicate-attempt" && observation.entity?.project) await wait(SETTLE_MS.duplicate);
             if (op.name === "timeEntries.create" || op.name === "timeEntries.createForUser") {
                 const holdout = feature === "capabilities-validation";
                 const editable = observation.case === "entry-setup" || observation.case === "duplicate-source" ||
                     (observation.case === "entry-attempt" && observation.entity?.mode === "manual");
-                if (holdout && dataSent?.end) await wait(editable ? 3500 : observation.case === "field-attempt" ? 2500 : 1700);
-                else await wait(dataSent?.end ? 450 : (holdout ? 1500 : 1100));
+                if (holdout && dataSent?.end) await wait(editable ? SETTLE_MS.holdoutEditableEntry : observation.case === "field-attempt" ? SETTLE_MS.holdoutFieldEntry : SETTLE_MS.holdoutEntry);
+                else await wait(dataSent?.end ? SETTLE_MS.endedEntry : (holdout ? SETTLE_MS.holdoutTimer : SETTLE_MS.timer));
             }
         }
         if (sweep && op.name === "timeEntries.updateForUser" && response.status === 200) {
-            await wait(observation.case === "entry-field-stop-attempt" ? 2000 : 750);
+            await wait(observation.case === "entry-field-stop-attempt" ? SETTLE_MS.timerStop : SETTLE_MS.entryUpdate);
         }
         if (sweep && feature === "capabilities-validation" && op.name === "timeOffPolicies.create" &&
-            response.status === 201) await wait(1800);
-        if (sweep && op.name === "templateDeprecated.createMany" && response.ok) await wait(1000);
+            response.status === 201) await wait(SETTLE_MS.policy);
+        if (sweep && op.name === "templateDeprecated.createMany" && response.ok) await wait(SETTLE_MS.templateCreate);
         if (sweep && feature === "capabilities-validation" && op.name === "templateDeprecated.update" &&
-            response.status === 200) await wait(2000);
+            response.status === 200) await wait(SETTLE_MS.templateUpdate);
         if (sweep && feature === "capabilities-validation" && op.name === "timeEntries.delete" &&
-            response.status === 204 && observation.case === "duplicate-cleanup") await wait(3500);
+            response.status === 204 && observation.case === "duplicate-cleanup") await wait(SETTLE_MS.duplicateCleanup);
         if (sweep && feature === "capabilities-validation" && op.name === "timeEntries.delete" &&
-            response.status === 204 && observation.case === "measure-cleanup") await wait(2500);
-        if (sweep && op.name === "invoices.delete" && response.ok) await wait(1500);
+            response.status === 204 && observation.case === "measure-cleanup") await wait(SETTLE_MS.measureCleanup);
+        if (sweep && op.name === "invoices.delete" && response.ok) await wait(SETTLE_MS.invoiceDelete);
         if (sweep && op.name === "projects.delete" && response.ok &&
-            ["duplicate-project-cleanup", "entry-field-project-cleanup"].includes(observation.case)) await wait(1500);
+            ["duplicate-project-cleanup", "entry-field-project-cleanup"].includes(observation.case)) await wait(SETTLE_MS.projectCleanup);
         if (sweep && response.ok && ["sharedReports.create", "sharedReports.update", "sharedReports.delete",
             "userGroups.create", "userGroups.update", "userGroups.delete",
             "holidays.create", "holidays.update", "holidays.delete"]
-            .includes(op.name)) await wait(800);
+            .includes(op.name)) await wait(SETTLE_MS.listedWrite);
         if (sweep && op.name === "customFields.deleteForWorkspace" && response.status === 204 &&
-            observation.case === "cleanup-field") await wait(1800);
+            observation.case === "cleanup-field") await wait(SETTLE_MS.fieldCleanup);
         if (sweep && response.ok && ["users.updateUserCustomFieldValue", "memberProfiles.update"].includes(op.name)) {
-            await wait(800);
+            await wait(SETTLE_MS.profileWrite);
         }
         if (sweep && ["projects.update", "clients.update", "expenseCategories.archive"].includes(op.name) &&
             dataSent?.archived === true && response.ok) {
             const heldProject = feature === "capabilities-validation" && op.name === "projects.update" &&
                 ["core-cleanup", "entity-fixture", "entity-cleanup"].includes(observation.case);
-            await wait(heldProject || observation.case === "entry-field-project-cleanup" ? 2500 : 1000);
+            await wait(heldProject || observation.case === "entry-field-project-cleanup" ? SETTLE_MS.heldArchive : SETTLE_MS.archive);
         }
         if (!response.ok || (!hooks && !present)) return response;
         const shown = hooks?.present({ op, role, data }) ?? present?.({ op, role, data });

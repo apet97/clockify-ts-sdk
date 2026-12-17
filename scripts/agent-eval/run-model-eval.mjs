@@ -11,6 +11,8 @@ import { register } from "tsx/esm/api";
 
 import { assertLoopback, EVAL_SERVER, grade, mockRecords, newCapture, readClaudeEvent, readCodexEvent, trackedState, trialClock } from "./model-eval-lib.mjs";
 
+const KILL_GRACE_MS = 3_000;
+
 for (const key of Object.keys(process.env)) if (key.startsWith("CLOCKIFY_")) process.env[key] = "";
 register();
 const { classify, isWrite, OUTCOMES } = await import("../../mcp/tests/agent-qualification/runner.ts");
@@ -159,7 +161,7 @@ const stop = (reason) => {
         try {
             process.kill(-child.pid, "SIGKILL");
         } catch {}
-    }, 3000).unref();
+    }, KILL_GRACE_MS).unref();
 };
 const timer = setTimeout(() => stop({ reason: "wall_clock", limitMs: timeoutMs }), timeoutMs);
 let stderr = "";

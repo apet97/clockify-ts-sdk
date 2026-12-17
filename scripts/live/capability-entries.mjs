@@ -15,6 +15,9 @@ import { probeRequired } from "./elevation-required.mjs";
 import { probeTime } from "./elevation-time.mjs";
 import { confirmSettings, roleNames } from "./elevation.mjs";
 
+const LINKED_COPY_SETTLE_MS = 6_000;
+const LINKED_CLEANUP_SETTLE_MS = 5_000;
+
 const id = (v) => typeof v === "string" && /^[a-f0-9]{24}$/.test(v);
 const op = (method) => operations().get("timeEntries." + method).operationId;
 const minute = { start: "2026-12-01T10:00:00Z", end: "2026-12-01T10:01:00Z" };
@@ -152,7 +155,7 @@ async function publicEntries(ctx, actors, send, projectId) {
                 }
                 const expected = edit ? description : setup.description;
                 keep(items[0], userId, expected);
-                await pause(6000);
+                await pause(LINKED_COPY_SETTLE_MS);
                 mark("linked-copy-confirm");
                 const copied = await send("owner", "timeEntries.get", { timeEntryId: items[0].id });
                 check(copied, userId, expected, items[0].id);
@@ -165,7 +168,7 @@ async function publicEntries(ctx, actors, send, projectId) {
                 catch { failed = true; }
             }
             if (failed) throw new Error("linked_entry_cleanup_failed");
-            await pause(5000);
+            await pause(LINKED_CLEANUP_SETTLE_MS);
         }
     }
 }

@@ -3,6 +3,9 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { assertRejects } from "./proof-support.mjs";
 
+const LOCK_WAITER_POLLS = 100;
+const LOCK_WAITER_POLL_MS = 20;
+
 export async function proveStorageAndEncryption({
     database,
     issuer,
@@ -348,7 +351,7 @@ async function mutateBeforeStaleIssue({
 }
 
 async function waitForLockWaiters(database, expected, assertNotInterrupted) {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+    for (let attempt = 0; attempt < LOCK_WAITER_POLLS; attempt += 1) {
         assertNotInterrupted();
         const waiters = await database.query(
             `SELECT count(*)::text AS count
@@ -358,7 +361,7 @@ async function waitForLockWaiters(database, expected, assertNotInterrupted) {
                 AND query LIKE '%mcp_principals%'`,
         );
         if (Number(waiters.rows[0]?.count ?? 0) >= expected) return;
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise((resolve) => setTimeout(resolve, LOCK_WAITER_POLL_MS));
     }
     throw new Error("credential mutation did not reach the principal lock");
 }

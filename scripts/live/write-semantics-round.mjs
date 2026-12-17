@@ -6,6 +6,11 @@ import { fileURLToPath } from "node:url";
 
 import { createCaller, createPacedClient, createRecorder, mergeMatrix, ProbeStop, readEnvironment, workspaceFingerprint } from "./role-access-probe.mjs";
 
+const APPROVAL_SETTLE_MS = 2_000;
+const INVOICE_SETTLE_MS = 4_000;
+const CLEANUP_PASSES = 3;
+const CLEANUP_BACKOFF_MS = 30_000;
+
 const W = "/workspaces/{workspaceId}";
 const AUDIT = "https://auditlog-api.api.clockify.me/v1";
 const PREFIX = "zz-c2";
@@ -240,7 +245,7 @@ export async function approvedWeek(ctx) {
         facts: (body) => factsOf({ state: body?.status?.state ?? body?.approvalRequest?.status?.state ?? null }, { state: APPROVAL_STATES }),
     });
     made.approved = true;
-    await wait(2000);
+    await wait(APPROVAL_SETTLE_MS);
     const [first, second] = made.entries;
     await r.measure("g2.member_get_entry", {
         as: "member",
@@ -392,7 +397,7 @@ export async function invoiceChain(ctx) {
     const id = created.body?.id;
     if (!id) throw new ProbeStop("contradiction", "invoice without id");
     made(id);
-    await wait(4000);
+    await wait(INVOICE_SETTLE_MS);
     const route = W + "/invoices/" + id;
     const item = { applyTaxes: "NONE", description: PREFIX + " item", itemType: ctx.itemType, quantity: 150, unitPrice: 123456 };
     const added = await r.measure("g3.owner_add_item", {
@@ -722,8 +727,8 @@ export async function measureSteps(round, steps, ctx, results) {
 
 export async function finalCleanup(round, { stopped = null, sleep: wait = sleep } = {}) {
     const results = [];
-    for (let pass = 0; pass < 3 && round.undo.length; pass += 1) {
-        if (pass > 0 || (stopped && ["rate_limited", "server_error", "network_error"].includes(stopped.reason))) await wait(30000);
+    for (let pass = 0; pass < CLEANUP_PASSES && round.undo.length; pass += 1) {
+        if (pass > 0 || (stopped && ["rate_limited", "server_error", "network_error"].includes(stopped.reason))) await wait(CLEANUP_BACKOFF_MS);
         try {
             results.push(...(await round.cleanup()));
         } catch (error) {

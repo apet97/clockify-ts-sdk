@@ -8,6 +8,8 @@ import {
 import { withEmptyGroup } from "./elevation-empty-group.mjs";
 import { failRun } from "./elevation.mjs";
 
+const MAX_PERIOD_TRIES = 12;
+
 const day = 86_400_000;
 const approvalStates = ["PENDING", "APPROVED", "WITHDRAWN_APPROVAL"];
 const approvalHistoryReason = "Clockify has no route that deletes an approval request. A withdrawn request stays in the " +
@@ -260,7 +262,7 @@ export async function probeApprovals(ctx, writer, { roles, withdrawnHistory, app
 
     async function fixture(role) {
         const userId = ids[role];
-        for (let tries = 0; tries < 12; tries++) {
+        for (let tries = 0; tries < MAX_PERIOD_TRIES; tries++) {
             const period = periods.next().value;
             mark("approval-period-read");
             const found = await owner.timeEntries.listForUser({ userId, "page-size": 5,
