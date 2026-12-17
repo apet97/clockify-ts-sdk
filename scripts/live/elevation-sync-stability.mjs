@@ -12,7 +12,6 @@ const fields = new Set([
     "tasks", "status", "currencies", "clientId", "currencyId", "amount", "isLocked", "features", "userIds",
 ]);
 
-// Distinguish a real content change from a list returned in a different order, without recording any raw value.
 function compare(previous, current) {
     const observations = new Map();
     for (const row of current.records) {

@@ -8,8 +8,6 @@ import { createProbe } from "./capability-sweep.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// Real SDK serialization with a memory-only transport. The pre-existing policy
-// and group can be counted but are never eligible for a probe or cleanup.
 function sandbox(mode = "deny") {
     let sequence = 0, active = true, guard, marker, group;
     const id = () => (++sequence).toString(16).padStart(24, "f");

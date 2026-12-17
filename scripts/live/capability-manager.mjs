@@ -1,5 +1,3 @@
-// One UI-confirmed manager visibility state in the pinned sweep. All
-// entries belong to the owner. Neither manager writes or starts a timer.
 import { isDeepStrictEqual as equal } from "node:util";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
@@ -18,8 +16,6 @@ const fixtureOps = new Set(["webhooks.list", "workspaces.get", "projects.create"
     "projects.delete", "timeEntries.create", "timeEntries.get", "timeEntries.delete"]);
 const userReads = new Set(["users.findUserTeamManagers", "memberProfiles.get", "holidays.listInPeriod", "scheduling.getUserCapacity"]);
 
-// Bind every generated request to one exact actor, operation, URL and body,
-// including the POST reads which contain the owner or time-entry ID.
 function dispatch(ctx) {
     let grant;
     ctx.setGuard(({ role, op, url, dataSent }) => {
@@ -57,6 +53,10 @@ function dispatch(ctx) {
     };
 }
 
+/**
+ * Probes one UI-confirmed manager visibility state in the pinned sweep. All entries belong to the owner.
+ * Neither manager writes or starts a timer.
+ */
 export async function probeManagerVisibility(ctx, visibility) {
     const actors = verifiedActors(ctx);
     const { workspaceId, workspace, prefix, mark, last, users } = ctx;
@@ -97,7 +97,6 @@ export async function probeManagerVisibility(ctx, visibility) {
             typeof v?.name === "string" && v.name === target.name && (v.userId === undefined || v.userId === userId));
         await probe(role, "holidays.listInPeriod", { ...dates, "assigned-to": userId }, state, (list) =>
             Array.isArray(list) && list.every((v) => id(v?.id) && sameWorkspace(v)));
-        // An empty body is valid for this capacity endpoint.
         await probe(role, "scheduling.getUserCapacity", { ...dates, userId }, state, (v) =>
             v == null || (v.userId === userId && sameWorkspace(v)));
     }

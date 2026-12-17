@@ -1,5 +1,3 @@
-// Compare the two distinct instants at the repeated Los Angeles 01:30. The
-// caller's stored timezone may differ. Never change any user's preferences.
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -16,6 +14,10 @@ const samples = [
 const actors = { owner: "WORKSPACE_OWN", team_manager: "TEAM_MANAGER", project_manager: "PROJECT_MANAGER" };
 const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 
+/**
+ * Compares the two distinct instants at the repeated Los Angeles 01:30. The caller's stored timezone may differ.
+ * Never changes any user's preferences.
+ */
 export function createDstProbe() {
     let expected;
     function beforeRequest({ role, op, url, dataSent }) {
@@ -51,7 +53,6 @@ export function createDstProbe() {
             const ws = clients[role].workspace(workspaceId).withContext({
                 role, settings, timeZone: zone, plan: workspace.featureSubscriptionType,
             });
-            // No lookup, request or write is permitted on either local time.
             const before = calls();
             for (const [date, time, reason] of [
                 ["2026-03-08", "02:30", /does not exist/], ["2026-11-01", "01:30", /Ambiguous local time/],

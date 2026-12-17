@@ -17,8 +17,6 @@ import { isMeasurement, measurementContext, validateSweep } from "./capability-v
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// Real SDK serializers, wire guards and cassette projection. This transport
-// never connects to Clockify and its responses never enter the ledger.
 function sandbox(mode, switchKey, testClock) {
     let seq = 10, marker, guard;
     let pendingRead = mode === "delayed-pair";
@@ -84,7 +82,6 @@ function sandbox(mode, switchKey, testClock) {
                 row.status = status;
                 if (status >= 400) row.code = value.code;
                 row.response = status >= 400 ? { code: row.code } : projection.clean(value);
-                // The sweep recorder retains the expanded workspace projection.
                 if (switchKey && op.name === "workspaces.get") {
                     row.response.workspaceSettings = ctx.project(value.workspaceSettings);
                 }
@@ -196,7 +193,6 @@ function sandbox(mode, switchKey, testClock) {
                         return reply({ code: 501, message: "Tag is required" }, 400);
                     }
                     if (required === "taskId" && !record.projectId && record.end) {
-                        // The live orphan task returned 400/501 without a named missing field.
                         return reply({ code: 501, ...(record.taskId ? {} : { message: "Project is required" }) }, 400);
                     }
                     if (required && !record[required] && record.end) return reply({ code: 501, message: mode + " is required" }, 400);
@@ -455,8 +451,6 @@ test("the switched training panel retains all four roles, manual and timer omiss
         }
         const result = validateSweep(capture, false);
         assert.equal(result.probes, rows.filter((r) => r.case === "probe").length);
-        // An opaque 400 on the older source must still have its identical
-        // baseline copy, disposal and final restoration around this panel.
         const compiled = compileCapabilities({
             operations: [...operations()].map(([name, op]) => ({
                 sdk: "client." + name, operationId: op.operationId, method: op.method, path: op.path,
@@ -468,7 +462,8 @@ test("the switched training panel retains all four roles, manual and timer omiss
             const controlled = compiled.rows.filter(([, actor, profile]) =>
                 actor === role && compiled.profiles[profile].settings[key]);
             assert.ok(controlled.some(([action, , , , status]) => action === "timeEntries.duplicate" &&
-                status === "restricted"), key + " copy " + role);
+                status === "restricted"), key + " copy " + role + ": an opaque 400 on the older source needs its identical" +
+                " baseline copy, disposal and final restoration around this panel");
             for (const action of ["timeEntries.create", "timeEntries.createForUser", "timeEntries.update",
                 "timeEntries.startTimer", "timeEntries.updateForUser"]) {
                 assert.ok(controlled.some(([name, , , entity, status, , , reason]) => name === action &&

@@ -1,5 +1,7 @@
-// Measure the two independent totals immediately after writing one minute.
-// Every check uses the synthetic project and task created for this run.
+/**
+ * Measures the two independent totals immediately after writing one minute.
+ * Every check uses the synthetic project and task created for this run.
+ */
 export async function measureTotals({ send, pause, ids, roster, last, check, checkEntry }, projectId, taskId, name) {
     const owners = [...roster.keys()].filter(key => roster.get(key) === "owner");
     if (owners.length !== 1 || ids.has(owners[0])) throw new Error("unexpected_totals_owner");
@@ -28,23 +30,14 @@ export async function measureTotals({ send, pause, ids, roster, last, check, che
                 }
             }
             if (!pending.size) {
-                // Sample the list separately after both details settle. The
-                // list can represent zero differently. Do not assume a value.
                 const items = await send("totals-task-list", "tasks.list", { projectId, "page-size": 10 });
                 if (!Array.isArray(items) || items.length !== 1 || last().lastPage === false ||
                     last().status !== 200) throw new Error("unexpected_totals_task_list");
                 check("tasks", items[0], { projectId, name, status: "ACTIVE" }, taskId);
-                // A project can briefly show its target total and then
-                // revert. Separate successive writes without delaying any
-                // timed read of the current write.
                 await pause(15000);
                 return;
             }
         }
-        // Keep all twelve timed reads. If the very first linked minute
-        // never appeared, measure only that window. No subsequent writes
-        // could be timed from a known starting value. Confirm both the
-        // saved minute and the task before the ordinary zero checks.
         if (phase !== "created" || sequence !== 1 || saved.length !== 1 || minutes !== 1) {
             throw new Error("totals_not_settled");
         }
@@ -80,7 +73,6 @@ export async function measureTotals({ send, pause, ids, roster, last, check, che
         await totals("created", index % 2 === 0);
     }
     async function remove() {
-        // Require a fresh exact read before each DELETE. Never retry a write.
         const item = saved.at(-1);
         const ref = { timeEntryId: item.key };
         await pause(1700);

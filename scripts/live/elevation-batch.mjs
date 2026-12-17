@@ -13,9 +13,11 @@ const interval = { start: "2026-12-01T11:00:00Z", end: "2026-12-01T11:01:00Z" };
 const markAction = "timeEntries.markInvoiced";
 const deleteAction = "timeEntries.deleteMany";
 
-// The DELETE route itself names only a user. Check the final wire URL, including
-// both repeated query parameters, before the harness can dispatch it. A grant
-// belongs to one call and cannot authorize a retry or a different operation.
+/**
+ * The DELETE route itself names only a user. Check the final wire URL, including
+ * both repeated query parameters, before the harness can dispatch it. A grant
+ * belongs to one call and cannot authorize a retry or a different operation.
+ */
 export function createBatchProbe(verify = false) {
     let pending;
     function beforeRequest({ role, op, url, dataSent }) {
@@ -62,8 +64,6 @@ function confirm(entry, { workspaceId, userId, description, timeEntryId }) {
 async function probe(ctx, dispatch, verify, sweepActors) {
     const { clients, workspaceId, workspace, prefix, mark, calls, last } = ctx;
     const settings = workspace.workspaceSettings;
-    // A held-out sweep already established the actors from their own keys.
-    // All batch fixtures have a description, including when it is required.
     if (sweepActors && referenceSection(ctx) !== "entries" && ctx.observations?.().feature !== "capabilities-validation") {
         throw new Error("expected_held_out_capture");
     }
@@ -87,8 +87,6 @@ async function probe(ctx, dispatch, verify, sweepActors) {
         let restore = false;
         let confirmed = false;
 
-        // One exact synthetic prefix per pair. Independently check the two IDs
-        // before and after every bulk request, including refusals and partial replies.
         async function inspect() {
             mark("batch-inventory");
             const rows = await owner.timeEntries.listForUser({ userId, description: key, "page-size": 10 });
@@ -101,8 +99,6 @@ async function probe(ctx, dispatch, verify, sweepActors) {
             return rows;
         }
 
-        // A missing or contaminated initial listing rules out a bulk call. It
-        // must not direct cleanup or strand a known synthetic ID either.
         async function individually() {
             const rows = [];
             for (const [timeEntryId, ref] of fixtures) {
@@ -118,8 +114,6 @@ async function probe(ctx, dispatch, verify, sweepActors) {
             if (before.length !== 2 || fixtures.size !== 2) throw new Error("missing_batch_entry");
             const remove = invoiced === undefined;
             const action = remove ? deleteAction : markAction;
-            // PATCH's boolean is the requested target value. TimeEntryDtoImplV1
-            // does not promise an invoiced flag. Never infer a flag from omission.
             const entity = remove ? (before.every((e) => e.invoiced === false) ? { ...facts, invoiced: false } : facts) :
                 { ...facts, invoiced };
             const expected = verify && clients[role].workspace(workspaceId).can(action, {
@@ -135,8 +129,6 @@ async function probe(ctx, dispatch, verify, sweepActors) {
                 if (![400, 403, 404, 409, 422].includes(error?.statusCode)) throw error;
                 failed = error.statusCode;
             } finally {
-                // beforeRequest rejects malformed calls before the harness
-                // records a send. Never compensate a blocked local request.
                 if (invoiced === true && !failed && calls() === start + 1) restore = true;
             }
             const row = last();
@@ -149,8 +141,6 @@ async function probe(ctx, dispatch, verify, sweepActors) {
                 if (!Array.isArray(result) || result.length > 2 || new Set(result.map((r) => r?.id)).size !== result.length ||
                     result.some((item) => !fixtures.has(item?.id))) throw new Error("unexpected_deleted_ids");
                 for (const item of result) confirm(item, fixtures.get(item.id));
-                // The owner list can briefly contain both entries after the
-                // API returned both as deleted. Keep partial results distinct.
                 if (result.length === 2) {
                     for (const delay of [500, 1500, 3000]) {
                         if (after.length !== 2) break;
@@ -200,8 +190,6 @@ async function probe(ctx, dispatch, verify, sweepActors) {
         } finally {
             if (fixtures.size) {
                 let rows = confirmed ? await inspect() : await individually();
-                // No fallback privileged attempt. Only undo an accepted or ambiguous
-                // flag change on this exact pair before individual cleanup.
                 if (restore) {
                     if (rows.length !== 2) throw new Error("incomplete_reset_target");
                     mark("batch-undo");
@@ -215,8 +203,6 @@ async function probe(ctx, dispatch, verify, sweepActors) {
                     await owner.timeEntries.delete({ timeEntryId: entry.id });
                 }
                 if (rows.length) {
-                    // Acknowledged individual deletes can still be visible together.
-                    // Re-read only this pair. Never resend either cleanup mutation.
                     let remaining = await inspect();
                     for (const delay of [500, 1500, 3000]) {
                         if (!remaining.length) break;

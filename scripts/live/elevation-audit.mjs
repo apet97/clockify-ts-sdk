@@ -1,5 +1,3 @@
-// One non-owner request per run. A dedicated-host 401 halts the shared
-// transport, so finish and verify cleanup before contacting that host.
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual as equal } from "node:util";
 
@@ -135,8 +133,6 @@ export function createAuditProbe(role) {
         const hooks = await send("webhooks.list");
         if (hooks?.workspaceWebhookCount !== 0 || !equal(hooks.webhooks, [])) throw new Error("unexpected_audit_listener");
 
-        // The roster alone is ambiguous. Use the role's own verified minute,
-        // then remove only that exact entry even if its actor has the wrong role.
         const description = prefix + "audit-" + role.replace("_", "-");
         mark("audit-identity");
         const created = await send("timeEntries.create", { ...interval, description });
@@ -167,8 +163,6 @@ export function createAuditProbe(role) {
         try {
             data = await send(audit, body);
         } finally {
-            // The cassette is written on errors too. Retain only the verified
-            // request with its synthetic actor and the HTTP status.
             if (calls() > before) {
                 last().response = null;
                 last().request.body = filter(synthetic);

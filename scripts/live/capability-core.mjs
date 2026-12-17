@@ -1,5 +1,3 @@
-// One sequential sweep over fresh, workspace-local fixtures. The caller holds
-// runElevation's pin, lock, role checks, redaction and shared request pacer.
 import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 
@@ -30,9 +28,6 @@ function check(value, expected) {
     return value;
 }
 
-// The bulk delete and timer PATCH address a user. The project membership
-// endpoints can address people. Bind each of those calls to one exact wire
-// request, including both query IDs and the verified empty group.
 const guarded = new Set(["timeEntries.deleteMany", "timeEntries.markInvoiced", "timeEntries.updateForUser",
     "timeEntries.startTimer", "projects.setMembers", "projects.updateMemberships"]);
 
@@ -95,9 +90,6 @@ function dispatch(ctx) {
                 ctx.mark("core-timer-seed");
                 return await request();
             }
-            // A client read or template edit may precede the manager's
-            // creation control. Retain the confirmed UI choice even if the
-            // run stops here. Completed runs also check it against the POST.
             const flag = linkedCreation[name];
             if (verify && role === "team_manager" && flag && ctx.workspace.workspaceSettings[flag] === true) {
                 const control = creation(ctx, flag === "onlyAdminsCreateTask" ? "tasks" : "projects");
@@ -167,8 +159,6 @@ async function namedCreation(ctx, role, resource) {
     mark("core-cleanup");
     if (resource === "tags") {
         const ref = { tagId: key };
-        // A POST can succeed before the disposable tag is readable. Only
-        // repeat the owner's confirmation, never the actor's measurement.
         mark("core-tag-confirm");
         let current;
         try {
@@ -186,8 +176,6 @@ async function namedCreation(ctx, role, resource) {
     await owner.clients.delete({ clientId: key });
 }
 
-// Creation restrictions must never change who created the subsequent
-// read, edit and delete targets. Older sweeps reused an actor's creation.
 async function namedTarget(ctx, role, resource) {
     const { owner, probe, claim, prefix, workspaceId, last, mark } = ctx;
     const name = prefix + named(role) + "-" + resource + "-target";
@@ -224,8 +212,6 @@ async function namedTarget(ctx, role, resource) {
     }
 }
 
-// Ownership always refers to creation in this run. No existing project is
-// adopted by name. Recheck assignments before removal, including clones.
 async function projectFixture(ctx, name, execute, { created, actor = "owner", group, isPublic = true } = {}) {
     const { owner, workspaceId, claim, ids, mark, probe, last } = ctx;
     mark("core-setup");
@@ -235,8 +221,6 @@ async function projectFixture(ctx, name, execute, { created, actor = "owner", gr
     const allowed = [ids.owner, ids[actor], ...(group ? [group.groupId] : [])];
     let fresh = true;
     async function read() {
-        // Only setup GETs for this newly created ID may lag behind its POST.
-        // A measured read or a changed body is never retried.
         let current;
         for (const delay of [0, 750, 3000]) {
             if (delay) await wait(delay);
@@ -281,8 +265,6 @@ async function projectFixture(ctx, name, execute, { created, actor = "owner", gr
     }
 }
 
-// Exercise the actual name-only payload used by projects.ensure. Record
-// explicit private creation separately, even when the result looks the same.
 async function projectVisibility(ctx) {
     for (const actor of roleNames) {
         for (const useDefault of [true, false]) {
@@ -315,7 +297,6 @@ async function projectActions(ctx, role) {
         const created = await probe(role, "tasks.create", { ...ref, name: taskName }, { ...state, ...creation(ctx, "tasks") });
         if (created) claim(created, { name: taskName, projectId, status: "ACTIVE" });
 
-        // Keep a separate owner-created task even if the role can create one.
         const target = await owner.tasks.create({ ...ref, name: name + "-target" });
         const taskId = claim(target, { name: name + "-target", projectId, status: "ACTIVE" });
         const task = { ...ref, taskId };
@@ -354,8 +335,6 @@ async function templateAndMembership(ctx, role, group) {
                 const result = await probe(role, "projects.updateTemplate", enable, { ...state, template: false });
                 const enabled = ok(ctx.last()) ? result : await owner.projects.updateTemplate(enable);
                 check(enabled, { id: ref.projectId, workspaceId: ctx.workspaceId, template: true });
-                // D returned the new flag on PATCH, then the old flag twice.
-                // Check the same verified project again. Never repeat the edit.
                 let source = await read();
                 for (const delay of [1000, 3000]) {
                     if (source.template !== false) break;
@@ -370,8 +349,6 @@ async function templateAndMembership(ctx, role, group) {
                 if (clone) await projectFixture(ctx, name, undefined, { created: clone, actor: role });
                 const cleared = await owner.projects.updateTemplate({ ...ref, isTemplate: false });
                 check(cleared, { id: ref.projectId, workspaceId: ctx.workspaceId, template: false });
-                // A successful clear can leave the previous flag on the first
-                // read. Repeat only that owner read after the fixture checks.
                 let current = await read();
                 if (current.template === true) {
                     await wait(1000);
@@ -405,16 +382,11 @@ export function sameEntry(value, body, workspaceId, userId) {
             ? Date.parse(value.timeInterval?.end) === Date.parse(body.end) : value.timeInterval?.end === null);
 }
 
-// All mutation and cleanup targets come from a confirmed create, never a list
-// search. An intentionally blank description still has a project, an actor
-// and an exact interval. A duplicate must be a new ID with the same facts.
 function entryFixtures(ctx) {
     const { workspaceId, mark, owner, claim } = ctx;
     const pending = new Set();
     function keep(value, body, userId) {
         const confirmed = sameEntry(value, body, workspaceId, userId);
-        // A changed field invalidates the comparison, but a fresh ID and
-        // this run's exact synthetic label can still establish cleanup scope.
         if (!confirmed && (!body.description?.startsWith(ctx.prefix) || value?.description !== body.description)) {
             throw new Error("unconfirmed_core_entry");
         }
@@ -457,8 +429,6 @@ export async function readEntry(ctx, role, target, entry, repair = false) {
     const { id, userId, projectId, description } = entry;
     const subject = target === role ? "self" : "other";
     const state = { subject, ...(projectId && linked), ...(subject === "other" && flag(ctx, role, "managerEntryVisibility")) };
-    // The earlier projectless list and report probes specified only subject.
-    // Single and multiple-ID lookups recorded project:false explicitly.
     const simple = { ...state, project: Boolean(projectId), approved: false, locked: false };
     const matches = (r) => r?.id === id && r.userId === userId && (r.projectId ?? null) === (projectId ?? null) &&
         r.workspaceId === workspaceId &&
@@ -479,7 +449,6 @@ export async function readEntry(ctx, role, target, entry, repair = false) {
     for (const [method, filter] of [["summary", { groups: ["PROJECT", projectId ? "USER" : "TASK"] }], ["detailed", page],
         ["weekly", { group: "USER", subgroup: "TIME" }]]) {
         if (method === "weekly") {
-            // Clockify requires exactly seven calendar days on this route.
             const sunday = Date.parse(range.dateRangeStart) - new Date(range.dateRangeStart).getUTCDay() * 86400000;
             report.dateRangeStart = new Date(sunday).toISOString();
             report.dateRangeEnd = new Date(sunday + 7 * 86400000 - 1).toISOString();
@@ -511,8 +480,6 @@ async function timer(ctx, role, input, state, seed) {
         if (!created) return;
         const key = fixtures.keep(created, body, userId);
         let active = await current();
-        // Only an empty, complete page immediately after our own POST may
-        // be stale. Never stop a different timer or repeat the creation.
         for (const delay of [600, 1500]) {
             if (active) break;
             ctx.last().case = "core-timer-pending";
@@ -531,9 +498,6 @@ async function timer(ctx, role, input, state, seed) {
     }
 }
 
-// A stopwatch-only profile can reject a completed POST. Retain that
-// measurement separately. Create fixtures by starting, rereading and then
-// stopping an exact timer, keeping all three setup requests out of the table.
 async function seedEntry(ctx, role, body, fixtures) {
     if (ctx.stopwatch) {
         const { end, ...start } = body;
@@ -544,8 +508,6 @@ async function seedEntry(ctx, role, body, fixtures) {
     return entry;
 }
 
-// Changing entry visibility can expose a public project while hiding entries
-// with no project. Keep the description and tag supplied in every profile.
 async function projectlessReads(ctx) {
     const { workspace, owner, prefix, interval, claim, workspaceId, mark } = ctx;
     const settings = workspace.workspaceSettings;
@@ -576,18 +538,12 @@ async function projectlessReads(ctx) {
     }
 }
 
-// Marking the pair non-invoiced exercises the operation without importing
-// entries into invoices. Both IDs must survive the mark and disappear after
-// a successful delete. Never use a returned or listed ID for a bulk call.
 async function batch(ctx, role, links) {
     const { owner, probe, workspaceId, ids, interval, prefix, mark, last } = ctx;
     const userId = ids[role];
     const name = prefix + named(role) + "-pair-";
     const pair = new Map();
     const fixtures = entryFixtures(ctx);
-    // In one capture the first owner list was empty immediately after two
-    // 201s. Repeat only a missing setup read. A foreign or changed record,
-    // an incomplete page or an unconfirmed mutation still stops the run.
     async function ready() {
         for (const delay of [0, 500, 1500]) {
             if (delay) await wait(delay);
@@ -617,10 +573,6 @@ async function batch(ctx, role, links) {
         if (await inspect() !== 2) throw new Error("changed_core_pair");
         const result = await probe(role, "timeEntries.deleteMany", { userId, "time-entry-ids": timeEntryIds }, state);
         const row = last();
-        // The list can show the two deleted IDs for a short time. Never
-        // follow a successful bulk delete with another delete of either
-        // target. Reconcile only through checked reads. A persistent
-        // discrepancy stops the sweep for a separate inventory.
         if (ok(row)) {
             for (const key of pair.keys()) fixtures.removed(key);
             if (!Array.isArray(result) || result.some((v) => !pair.has(v?.id)) ||
@@ -641,9 +593,6 @@ async function batch(ctx, role, links) {
     }
 }
 
-// Hold each missing field fixed across profiles, even on the baseline. The
-// task-less control lets us remove a project without an invalid orphan task.
-// Record the requested target fields on replacement, not the old values.
 async function entryControls(ctx, role, links, repair, bulkProject = false) {
     const { probe, prefix, ids, interval, workspaceId, mark } = ctx;
     const userId = ids[role];
@@ -676,8 +625,6 @@ async function entryControls(ctx, role, links, repair, bulkProject = false) {
                 if (value) fixtures.keep(value, target, userId);
             }
             for (const bulk of bulkProject ? [true] : [false, true]) {
-                // The catalog's startTimer method is a bulk PUT. Its request
-                // schema has no tagIds. The default bulk control omits tags.
                 if (bulk && omitted === "tag") continue;
                 mark("core-edit-setup");
                 const body = { ...full, description: description + (bulk ? "-bulk" : "-edit") };
@@ -721,8 +668,6 @@ async function editOther(ctx, links, fixtures, role, description) {
         { ...counterpart, ...flag(ctx, role, "managerBillableEdit") },
         (saved) => saved?.id === key && sameEntry(saved, body, workspaceId, otherId));
 
-    // Exercise each additional question about another user's time on its
-    // own fixture. Use the same role editor confirmations as the full run.
     if (!ctx.managersSeeAll || !["member", "project_manager"].includes(role)) return;
     if (ctx.observations().feature !== "capabilities-validation" || ctx.managerBillableEdit !== true ||
         ctx.workspace.workspaceSettings.onlyAdminsCanChangeBillableStatus !== false) {
@@ -798,15 +743,14 @@ async function entries(ctx, links, repair) {
     }
 }
 
-// The first control used a single day for weekly reports (HTTP 400). Its
-// supplement uses a full week and adds explicit measures and timer omissions.
-// A separate supplement fills in the projectless and owner-created controls.
+/**
+ * Runs one sequential sweep over fresh, workspace-local fixtures. The caller holds runElevation's pin, lock, role
+ * checks, redaction and shared request pacer.
+ */
 export async function probeCore(context, {
     repair = false, additionalOnly = false, linkedCreation, projectDefaults, entryWrites, timerCompanion = false, bulkProject = false,
     holdout, timersOnly = false,
 } = {}) {
-    // The public project, creation-policy and change-history controls stay
-    // together. The linked entry fixture has its own targets and cleanup.
     if (holdout !== undefined && (context.observations?.().feature !== "capabilities-validation" ||
         context.explicitManagers || repair || additionalOnly || linkedCreation || entryWrites || timerCompanion || bulkProject ||
         !["primary", "core-entries"].includes(holdout) ||
@@ -824,8 +768,6 @@ export async function probeCore(context, {
     if (linkedCreation && (repair || additionalOnly || context.teamManagerCreation !== false ||
         !["projects", "tasks"].includes(linkedCreation))) throw new Error("unexpected_creation_control");
     const { prefix, workspaceId, workspace, users, ids, clients, mark } = context;
-    // The Force timer panel owns the pre-switch entries. Calling seedEntry
-    // here would require a successful backdated timer merely to test reads.
     if (timerCompanion && (repair || additionalOnly || linkedCreation || projectDefaults || entryWrites ||
         context.explicitManagers || context.observations?.().feature !== "capabilities" ||
         workspace.workspaceSettings.timeTrackingMode !== "STOPWATCH_ONLY" || context.kiosk !== false ||
@@ -874,7 +816,6 @@ export async function probeCore(context, {
     }
     const cutoff = workspace.workspaceSettings.lockTimeEntries;
     const stopwatch = workspace.workspaceSettings.timeTrackingMode === "STOPWATCH_ONLY";
-    // Compare identical completed requests in both manual and timer-only workspaces.
     const anchor = Date.parse("2026-12-01T10:00:00Z");
     const instant = Math.max(anchor, cutoff ? Date.parse(cutoff) + 120000 : 0);
     if (!Number.isFinite(instant) || instant + 60000 > Date.now()) throw new Error("invalid_core_window");
@@ -893,9 +834,6 @@ export async function probeCore(context, {
             for (const role of roleNames) await ctx.probe(role, "workspaces.get", {});
             return await projectVisibility(ctx);
         }
-        // Only the team manager's checkbox changed. Repeat the affected
-        // target fixtures against that same role, preserving the owner of
-        // each target and the creation control used by the compiler.
         if (linkedCreation) {
             const role = "team_manager";
             await ctx.probe(role, "workspaces.get", {});
@@ -909,9 +847,6 @@ export async function probeCore(context, {
             return;
         }
         if (entryWrites) {
-            // The duplicate control already confirmed the single switch.
-            // Keep role-specific reads on this profile and leave a fresh
-            // owner read immediately before the older manual controls.
             for (const role of [...roleNames.filter((r) => r !== "owner"), "owner"]) {
                 confirmSettings(ctx, await ctx.probe(role, "workspaces.get", {}));
             }
@@ -959,8 +894,6 @@ export async function probeCore(context, {
         await withEmptyGroup(ctx, async (group) => {
             for (const role of roleNames) await templateAndMembership(ctx, role, group);
         });
-        // A creator may be a manager of their own project. Create and remove
-        // those last, after all independent, owner-created project controls.
         for (const role of roleNames) {
             const name = prefix + named(role) + "-created";
             const created = await ctx.probe(role, "projects.create", { name, isPublic: true }, creation(ctx, "projects"));

@@ -1,4 +1,3 @@
-// The deprecated templates resource is separate from project templates. No assignments or time-entry writes.
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
@@ -12,7 +11,6 @@ const expectedRole = { owner: "WORKSPACE_OWN", team_manager: "TEAM_MANAGER", pro
 const valid = (id) => typeof id === "string" && id.length === 24 && looksLikeClockifyId(id);
 const empty = (items) => Array.isArray(items) && items.length === 0;
 
-// Keep evidence of empty collections without adding any entry details.
 function retainEmpty(record, projected) {
     for (const key of ["projectsAndTasks", "entries"]) {
         if (empty(record[key]) && projected) projected[key] = [];
@@ -27,8 +25,6 @@ async function withProject(ctx, owner, ownerId, run) {
         for (const archived of [false, true]) {
             const read = () => owner.projects.list({ name, archived, "page-size": 1 });
             let matches = await read();
-            // After a confirmed DELETE the just-archived fixture can still appear
-            // once. Only recheck that exact single result, never repeat the write.
             if (deletedId && archived && last().lastPage === true && Array.isArray(matches) && matches.length === 1 &&
                 matches[0]?.id === deletedId && matches[0].workspaceId === workspaceId &&
                 matches[0].name === name && matches[0].archived === true) {
@@ -62,7 +58,6 @@ async function withProject(ctx, owner, ownerId, run) {
     }
     await checkProject();
     const result = await run(projectId);
-    // Never archive a project with an unconfirmed template or unrelated work attached.
     await checkProject();
     mark("template-project-cleanup");
     const archived = await owner.projects.update({ ...ref, name, archived: true });
@@ -73,6 +68,10 @@ async function withProject(ctx, owner, ownerId, run) {
     return result;
 }
 
+/**
+ * Probes the deprecated templates resource, which is separate from project templates. Makes no assignments or
+ * time-entry writes.
+ */
 export async function probeTemplates(ctx, mode, actors = roleNames) {
     const { clients, workspaceId, prefix, mark, last } = ctx;
     if (mode !== undefined && mode !== "--project") throw new Error("invalid_template_mode");
@@ -89,7 +88,6 @@ export async function probeTemplates(ctx, mode, actors = roleNames) {
         if (owners.length !== 1 || !valid(owners[0].id)) throw new Error("unverified_project_owner");
         result = await withProject(ctx, owner, owners[0].id, (projectId) => observe(ctx, roster, actors, projectId));
     } else result = await observe(ctx, roster, actors);
-    // Only promote verified cases once the templates and any shared project are confirmed absent.
     for (const row of result.observations) row.case = "probe";
     console.info("Template observations", result.counts);
     return result.counts;
@@ -131,13 +129,10 @@ async function observe({ clients, workspaceId, prefix, mark, calls, last }, rost
         }
 
         await absent();
-        // ProjectTaskTupleRequest requires only projectId. The empty control recorded
-        // in capabilities-templates-20261213053519267 received a 400/501 for all four roles.
         const template = { name, projectsAndTasks: projectId ? [{ projectId }] : [] };
         const created = await attempt("createMany", { body: [template] });
         retainEmpty(template, created.row.request.body[0]);
         if (!created.ok) {
-            // No returned user ID to verify the actor. Preserve the response without a role prediction.
             await absent();
             counts.other++;
             continue;
@@ -174,7 +169,6 @@ async function observe({ clients, workspaceId, prefix, mark, calls, last }, rost
             return matches && item.id === templateId && item.workspaceId === workspaceId &&
                 item.name === expected && item.userId === userId && valid(userId);
         }
-        // The list may fill in a sparse reply. It never supplies a destructive ID.
         async function confirmListed(expected) {
             mark("template-confirm-list");
             const items = await templates.getTemplates({ name: expected, "page-size": 2 });
@@ -189,8 +183,6 @@ async function observe({ clients, workspaceId, prefix, mark, calls, last }, rost
         let edit;
         if (read.ok) {
             edit = await attempt("update", { ...ref, name: renamed });
-            // The generated DTO has optional collections. Require direct confirmation
-            // when an edit reply omits the project list, never assume it is empty.
             if (edit.ok && !check(edit.data, renamed, edit.row.response)) {
                 mark("template-confirm-edit");
                 const current = await templates.getTemplate(ref);

@@ -6,8 +6,6 @@ import { createBillableProbe } from "./elevation-billable.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// Synthetic permission responses exercise the classifier. None of these fixtures
-// establishes Clockify's behavior with the workspace switch enabled.
 function sandbox({ adminsOnly = false, verify = false, mode = "", tamper, initial = false } = {}) {
     let counter = 0;
     const id = () => "abcdef" + String(++counter).padStart(18, "0");
@@ -22,7 +20,6 @@ function sandbox({ adminsOnly = false, verify = false, mode = "", tamper, initia
     const actors = Object.fromEntries(roleNames.map((role) => [role, {
         id: id(), status: "ACTIVE", roles: role === "member" ? [] : [{ role: role === "owner" ? "WORKSPACE_OWN" : role.toUpperCase() }],
     }]));
-    // A member chosen by array position would be wrong.
     const roster = [{ ...actors.member, id: id() }, ...Object.values(actors)];
     const preexisting = { id: id(), userId: actors.owner.id, description: mode === "collision" ? prefix + "billable-owner-start" : "prior" };
     const entries = new Map([[preexisting.id, structuredClone(preexisting)]]);

@@ -1,5 +1,3 @@
-// Run one mode at a time. Targets are fresh objects. No users are added
-// to groups or projects and no contact fields are sent.
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
@@ -16,8 +14,6 @@ const valid = (id) => typeof id === "string" && id.length === 24 && looksLikeClo
 const field = { type: "TXT", entityType: "TIMEENTRY", required: false, status: "VISIBLE" };
 const fieldFacts = { fieldTarget: "TIMEENTRY", fieldType: "TXT", requiredCustomField: false };
 
-// Only classify words present in a 400/501 response. Do not record the
-// message, echoed names or values, or infer a permission from a validation error.
 function fieldDiagnostic(error, row) {
     if (error?.statusCode !== 400 || getErrorCode(error) !== "501") return;
     const detail = clockifyErrorDetail(error);
@@ -76,11 +72,13 @@ function checkBlankProject(project, allowed) {
         project.clientId || project.tasks?.length) throw new Error("unexpected_project_assignment");
 }
 
+/**
+ * Run one mode at a time. Targets are fresh objects. No users are added
+ * to groups or projects and no contact fields are sent.
+ */
 export async function probeCrud(context, mode, verifiedActors) {
     const { clients, workspaceId, workspace, mark, prefix, last, calls } = context;
     const settings = workspace.workspaceSettings;
-    // The sweep already proved the four actors using every required field.
-    // These modes never write time or change required-field policy.
     const batchFields = verifiedActors !== undefined && ["fields", "project-fields", "project-override", "scoped-project-field"].includes(mode) &&
         verifiedActors instanceof Map && roleNames.every((role) => valid(verifiedActors.get(role))) &&
         new Set(verifiedActors.values()).size === roleNames.length;
@@ -95,7 +93,6 @@ export async function probeCrud(context, mode, verifiedActors) {
     const rows = [];
     const checks = new Set();
 
-    // Never discover a destructive target by name or fall back to an existing record.
     function claim(record, name, resource) {
         if (!valid(record?.id) || created.has(record.id) || record.workspaceId !== workspaceId ||
             record.name !== name || !name.startsWith(prefix)) throw new Error("unverified_created_fixture");
@@ -131,7 +128,6 @@ export async function probeCrud(context, mode, verifiedActors) {
             return { ok: !failure, data };
         }
 
-        // A failed create should not prevent independently measuring read, rename and delete.
         async function named(resource, archived) {
             const name = base + "-" + resource + (archived ? "-archived" : "-active");
             const store = owner[resource];
@@ -191,9 +187,6 @@ export async function probeCrud(context, mode, verifiedActors) {
             }
         }
 
-        // In profile D the new field source returned 404, then 400/501.
-        // Only repeat unscored GETs of this newly claimed project. All
-        // identity and empty-project checks still precede each mutation.
         async function readSource(projectId) {
             const delays = [1500, 3500];
             for (;;) {
@@ -208,8 +201,6 @@ export async function probeCrud(context, mode, verifiedActors) {
             }
         }
 
-        // Re-read before archiving. A project that gained unrelated occupants must be left
-        // alone, even if this run originally created it.
         async function dropProject(projectId, name, allowed) {
             mark("cleanup-project");
             const current = await readSource(projectId);
@@ -235,8 +226,6 @@ export async function probeCrud(context, mode, verifiedActors) {
                 checkBlankProject(project, [ids.get("owner")]);
                 await run(projectId);
             } finally {
-                // The list represents a group membership in the userId slot.
-                // An exact match to this still-empty group is the sole exception.
                 await emptyGroup?.verify();
                 await dropProject(projectId, name, [ids.get("owner"), ...(emptyGroup ? [emptyGroup.groupId] : [])]);
             }
@@ -258,8 +247,6 @@ export async function probeCrud(context, mode, verifiedActors) {
                     return values;
                 }
                 const values = await read(options);
-                // The spec does not define an omitted status filter. Ask for
-                // the exact state too if the unfiltered page lacks this name.
                 if (values.some((item) => item.name === name)) return values;
                 return [...values, ...await read({ ...options, status: project ? "VISIBLE" : "INACTIVE" })];
             }
@@ -318,8 +305,6 @@ export async function probeCrud(context, mode, verifiedActors) {
                 fieldDiagnostic(error, last());
                 throw error;
             } finally {
-                // Consult the fresh receipt by ID and name. Never delete another
-                // workspace field or one that acquired a second project.
                 select(await inventory());
                 mark("cleanup-inactive-field");
                 await api.deleteForWorkspace({ customFieldId });
@@ -423,7 +408,6 @@ export async function probeCrud(context, mode, verifiedActors) {
         }
     }
 
-    // Read back all affected collections before making results eligible for the table.
     mark("cleanup-check");
     for (const resource of checks) {
         const filters = { name: prefix, "page-size": 200 };

@@ -10,8 +10,6 @@ import { receiptBytes } from "./elevation-receipt-bytes.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// Exercise the actual SDK serializers, scope guard and disposable targets. The
-// in-memory responses test the runner only and are never inputs to the ledger.
 function sandbox(mode) {
     let serial = 0, mark, guard;
     const id = () => (++serial).toString(16).padStart(24, "f");

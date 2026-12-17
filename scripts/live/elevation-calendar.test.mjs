@@ -8,7 +8,6 @@ import { probeCalendar } from "./elevation-calendar.mjs";
 import { validateElevationCassette } from "./elevation-evidence.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 
-// These synthetic statuses exercise the harness. Only registered observations describe permissions.
 function sandbox(mode, scenario = "owner-only") {
     const reports = mode === "--reports";
     const groupOnly = mode === "--group-holiday";

@@ -1,6 +1,3 @@
-// The web app's Force timer switch can reject even an owner's explicitly
-// dated timer. Never rely on that operation to establish identity or set up
-// the targets. Hold the elevation lock across both manual transitions.
 import { createInterface } from "node:readline/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
@@ -64,8 +61,6 @@ export async function changeTimerMode(ctx, acknowledge, mode) {
     try {
         return await settingsRead(ctx, mode, mode === forced ? "timer-enabled" : "timer-restored");
     } catch (error) {
-        // A stale tab can redirect without saving. Offer one more manual
-        // restore only if the API still shows the exact switched profile.
         const row = ctx.last();
         const expected = ctx.project({ ...ctx.workspace.workspaceSettings, timeTrackingMode: forced });
         if (mode !== standard || error.message !== "settings_changed" || row.status !== 200 || row.role !== "owner" ||
@@ -76,9 +71,6 @@ export async function changeTimerMode(ctx, acknowledge, mode) {
     }
 }
 
-// Bind every call to the actor, route, expected wire body and exact list of
-// IDs. Only a measured request can turn an HTTP refusal into an observation.
-// Keep attempts out of the compiler until cleanup has been confirmed.
 function dispatcher(ctx, attempts) {
     return async (role, action, args, marker, visible) => {
         const op = operations().get(action);
@@ -103,8 +95,6 @@ function dispatcher(ctx, attempts) {
             wire.url.searchParams.sort();
             if (sent || wire.role !== role || wire.op.name !== action || wire.op.method !== op.method ||
                 wire.url.href !== url.href || !equal(wire.dataSent, expected)) throw new Error("unexpected_timer_request");
-            // This is the age at the local SDK wire guard, before the shared
-            // pacer. It makes no claim about server time or the UI's timer.
             if (action === "timeEntries.create" && marker.timerStart) {
                 startOffsetMs = Date.now() - Date.parse(wire.dataSent.start);
                 const offset = marker.timerStart === "current" ? 0 : 65000;
@@ -169,8 +159,6 @@ function fixtureStore(ctx) {
         return item;
     }
 
-    // A mutating 2xx is insufficient without the exact target. Do not adopt
-    // entries discovered by listing, including on a refused duplicate.
     async function inventory() {
         for (const userId of Object.values(ids)) {
             const expected = [...pending.values()].filter((item) => item.userId === userId);
@@ -309,9 +297,6 @@ async function timerStarts(ctx, store, links, baseline) {
     }
 }
 
-// The read targets and duplicate source survive both phases. A successful
-// edit or delete would change its own control, so give those operations
-// separate, identically provisioned entries on the two sides of the switch.
 async function seedControls(ctx, store, links) {
     const records = {};
     for (const role of roleNames) {
@@ -493,8 +478,10 @@ async function runPanel(batch, acknowledge, entriesOnly) {
     return promote(attempts);
 }
 
-// Reuse the two explicit timer shapes after the primary held-out sweep.
-// No switch, identity setup or unverified operation enters this helper.
+/**
+ * Reuses the two explicit timer shapes after the primary held-out sweep.
+ * No switch, identity setup or unverified operation enters this helper.
+ */
 export async function probeTimerStarts(batch) {
     if (batch.observations().feature !== "capabilities-validation") throw new Error("expected_held_out_capture");
     return runPanel(batch, undefined, true);

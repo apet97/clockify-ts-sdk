@@ -13,7 +13,6 @@ const workspaceId = "a".repeat(24);
 const settings = { forceTags: false, automaticLock: null, lockTimeEntries: null };
 const workspace = { id: workspaceId, featureSubscriptionType: "TRIAL", workspaceSettings: settings };
 const methods = ["listCreated", "listUpdated", "listDeleted"];
-// Deliberately vary one role by document type. A PROJECTS-only shortcut would fail.
 const allowed = (role, type) => role === "owner" || (role === "team_manager" && type === "TAGS");
 
 function sandbox({ verify = false, mode, alter, combined = false, fixture = false, deleted = false, records } = {}) {

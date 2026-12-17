@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-// Measures which public Clockify routes each workspace role may call under one settings profile.
-// A row holds the method, the route template, a fixed case name, the role, the profile, the plan, the HTTP status,
-// Clockify's error code and one observation from a fixed vocabulary. No response body, id or name is kept.
-//
-//   node scripts/live/role-access-probe.mjs plan
-//   node scripts/live/role-access-probe.mjs setup    --state <file>
-//   node scripts/live/role-access-probe.mjs run      --state <file> --role member --profile a --matrix <file> [--only <groups>]
-//   node scripts/live/role-access-probe.mjs teardown --state <file>
-//   node scripts/live/role-access-probe.mjs verify-clean --state <file>
-//
-// The workspace id and one API key per role come from the environment (see ROLE_KEYS). The state file holds the ids of
-// the fixtures, so it stays outside the repository.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -23,7 +11,7 @@ const W = "/workspaces/{workspaceId}";
 export const FIXTURE_PREFIX = "zz-roleprobe";
 
 export const ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
-// The manager account is a project manager; the team manager is an account of its own, team manager of all users.
+/** The manager account is a project manager; the team manager is an account of its own, team manager of all users. */
 export const ROLE_KEYS = Object.freeze({
     owner: "CLOCKIFY_OWNER_API_KEY",
     member: "CLOCKIFY_MEMBER_API_KEY",
@@ -31,13 +19,13 @@ export const ROLE_KEYS = Object.freeze({
     team_manager: "CLOCKIFY_TEAM_MANAGER_API_KEY",
 });
 const ACCOUNT = Object.freeze({ owner: "owner", member: "member", project_manager: "manager", team_manager: "team_manager" });
-// The role whose records the role under test reads, edits and approves as "somebody else".
 const OTHER = Object.freeze({ owner: "member", member: "manager", project_manager: "member", team_manager: "member" });
 
-// A profile is a state of the workspace settings. The switches are set in the web app before the run; the probe only
-// labels its rows. Groups that a profile's switches cannot reach are measured in profile a alone; the required_fields
-// group is measured in profile f alone, because its cases answer like the other entry cases everywhere else. Profiles g,
-// h and i each hold the groups that repeat refused cases with the switch that allows them on.
+/**
+ * A profile is a state of the workspace settings. The switches are set in the web app before the run; the probe only
+ * labels its rows. Groups that a profile's switches cannot reach are measured in profile a alone. Profiles g, h and i
+ * each hold the groups that repeat refused cases with the switch that allows them on.
+ */
 export const PROFILES = Object.freeze({
     a: { label: "Starting state", groups: "all" },
     b: {
@@ -65,7 +53,6 @@ export const PROFILES = Object.freeze({
     i: { label: "Approve timesheets on for Project manager and off for Team manager", groups: ["approver_on"] },
 });
 const ONE_PROFILE_GROUPS = Object.freeze(["required_fields", "switches_on", "rates_on", "project_rate_on", "expenses_for_others_on", "approver_on"]);
-// These groups use no fixture: a run of them alone needs no setup and no teardown.
 const NO_FIXTURE_GROUPS = Object.freeze([
     "switches_on",
     "sharing",
@@ -87,7 +74,6 @@ const NO_FIXTURE_GROUPS = Object.freeze([
     "others_project_writes",
     "project_rate_on",
 ]);
-// An invoice and a webhook that do not exist: a 403 for them is a refusal that comes before the lookup.
 const UNKNOWN_ID = "5f5f5f5f5f5f5f5f5f5f5f5f";
 const FAR_START = "2099-06-01T00:00:00Z";
 const FAR_END = "2099-06-03T00:00:00Z";
@@ -102,12 +88,6 @@ export class ProbeStop extends Error {
 
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// One request at a time, at least minIntervalMs apart. A 429, a 401, a route that does not exist (405, or 404 with code
-// 3000) and a second 5xx stop the run; any other 4xx is an answer and is never sent again. With retryServerError false
-// the first 5xx or network error stops the run. With a reserve, measuring stops that many requests before the budget,
-// and startCleanup() lets the cleanup spend them. onRequest receives one line per request sent; meta (from the caller)
-// names the account, the method, the route template, the step, and the statuses to accept as answers (401). A budget,
-// reserve or interval that is not a whole number in range stops the run here, before anything is sent.
 export function createPacedClient({ fetchImpl = fetch, minIntervalMs = 1100, budget = 120, reserve = 0, retryServerError = true, onRequest, sleep = defaultSleep, now = Date.now } = {}) {
     if (!Number.isInteger(budget) || budget < 1) throw new ProbeStop("invalid_limits", "budget " + budget);
     if (!Number.isInteger(reserve) || reserve < 0 || reserve >= budget) throw new ProbeStop("invalid_limits", "reserve " + reserve);
@@ -183,7 +163,6 @@ export function createPacedClient({ fetchImpl = fetch, minIntervalMs = 1100, bud
 const OBSERVED = /^[a-z0-9_+,]{1,80}$/;
 const HAS_ID = /[0-9a-f]{24}/i;
 
-// Keeps the eight public fields of a row and refuses anything that could carry an id or a name.
 export function createRecorder({ role, profile, plan }) {
     if (!ROLES.includes(role)) throw new Error("unknown role");
     if (!Object.hasOwn(PROFILES, profile)) throw new Error("unknown profile");
@@ -209,10 +188,6 @@ export function workspaceFingerprint(workspaceId) {
     return "sha256:" + createHash("sha256").update(workspaceId).digest("hex");
 }
 
-// Replaces the rows of the same role, profile and case, and keeps the file in one order whatever the order of the runs.
-// A run record names the groups of one role and profile measured on one day: the groups sent again move to the record
-// of this run's day, and the others keep the day they were measured on. Groups outside the probe's (the write-semantics
-// round's) follow the probe's, by name.
 export function mergeMatrix(matrix, { role, profile, plan, groups, rows, workspace, measuredOn }) {
     const replaced = new Set(rows.map((row) => row.case));
     const probeGroups = [...new Set(PROBE_CASES.map((probeCase) => probeCase.group))];
@@ -263,7 +238,6 @@ function define(id, group, method, route, run) {
     return { id, group, method, route, run };
 }
 
-// The helpers of the cases that write on records made for them.
 const weeksAfter = (week, weeks) => at(week, 7 * weeks, 0).slice(0, 10);
 const submittedPeriod = (c) => ({ period: c.fx.approvalPeriod, periodStart: at(c.week, 0, 0) });
 async function madeByRoleOrOwner(c, route, json) {
@@ -272,8 +246,6 @@ async function madeByRoleOrOwner(c, route, json) {
     const owners = await c.call("POST", route, { as: "owner", json });
     return ok(owners) ? idOf(owners.body) : null;
 }
-// The rate of a project is a field of the project update. The owner sets one rate and the role sends another, because an
-// update that keeps the stored rate passes for a role that may not change it.
 async function setProjectRate(c) {
     if (!c.more.project) return null;
     const body = (amount) => ({ name: c.more.projectName, isPublic: true, hourlyRate: { amount } });
@@ -281,8 +253,6 @@ async function setProjectRate(c) {
     const response = await c.call("PUT", W + "/projects/" + c.more.project, { json: body(200) });
     return { response, observed: ok(response) ? (response.body?.hourlyRate?.amount === 200 ? "rate_set" : "rate_not_set") : undefined };
 }
-// A public project of the owner with one task, for a project manager who does not manage it. The other roles are
-// measured on a project of others by the cases of the earlier groups, and the owner manages every project.
 async function projectOfOwner(c) {
     if (c.role !== "project_manager") return null;
     if (c.made.projectOfOwner !== undefined) return c.made.projectOfOwner;
@@ -302,7 +272,6 @@ const onProjectOfOwner = (run) => async (c) => {
     return project ? run(c, project) : null;
 };
 const setTaskRate = (c, kind) => (c.more.project && c.more.task ? c.call("PUT", W + "/projects/" + c.more.project + "/tasks/" + c.more.task + "/" + kind, { json: { amount: 100 } }) : null);
-// The cost rate of the account that created the project, which is a member of it.
 const setMemberCostRate = (c) => (c.more.project && c.manager ? c.call("PUT", W + "/projects/" + c.more.project + "/users/" + c.manager + "/cost-rate", { json: { amount: 100 } }) : null);
 const expenseForm = (c, userId, date) => ({ amount: "12.5", categoryId: c.more.categoryId, date, userId, projectId: c.more.project, notes: FIXTURE_PREFIX });
 async function createExpenseForOther(c) {
@@ -321,7 +290,6 @@ async function ownerLogsForOther(c, week, what) {
     if (ok(entry)) c.made.otherEntries.push(idOf(entry.body));
     return ok(entry);
 }
-// One shared report, not public, over a week far in the future so that it holds no time.
 const sharedReportBody = (name) => ({
     name,
     type: "SUMMARY",
@@ -331,7 +299,6 @@ const sharedReportBody = (name) => ({
 const add = (list, id) => {
     if (id && !list.includes(id)) list.push(id);
 };
-// The workspace as the owner reads it, once per pass: its rates and its currency.
 async function workspaceOf(c) {
     if (c.made.workspace === undefined) {
         const response = await c.call("GET", W, { as: "owner" });
@@ -339,7 +306,6 @@ async function workspaceOf(c) {
     }
     return c.made.workspace;
 }
-// The profile of a user gets the daily working time it already has, so that a success changes nothing.
 async function sameCapacity(c, userId) {
     const profile = await c.call("GET", W + "/member-profile/" + userId, { as: "owner" });
     if (!ok(profile) || !profile.body?.workCapacity) return null;
@@ -356,7 +322,7 @@ const policyBody = (name) => ({
     userGroups: { contains: "CONTAINS", ids: [], status: "ALL" },
 });
 
-// Every case is one request by the role under test. A case whose prerequisite did not exist records a null status.
+/** Every case is one request by the role under test. A case whose prerequisite did not exist records a null status. */
 export const PROBE_CASES = Object.freeze([
     define("user.current", "identity", "GET", "/user", (c) => c.call("GET", "/user")),
     define("workspaces.list", "identity", "GET", "/workspaces", async (c) => {
@@ -571,7 +537,6 @@ export const PROBE_CASES = Object.freeze([
             json: { dateRangeStart: at(c.ownFixtureWeek, 0, 0), dateRangeEnd: at(c.ownFixtureWeek, 7, 0), summaryFilter: { groups: ["PROJECT", "TASK"] }, users: { ids: [c.self], contains: "CONTAINS", status: "ALL" }, exportType: "JSON", amountShown: "HIDE_AMOUNT" },
         }),
     ),
-    // A report asks for amounts unless it says otherwise; a role that may not see them is refused.
     define("report.summary_amounts", "reports", "POST", W + "/reports/summary", (c) =>
         c.call("POST", W + "/reports/summary", {
             host: REPORTS,
@@ -682,7 +647,6 @@ export const PROBE_CASES = Object.freeze([
     define("invoices.list", "admin", "GET", W + "/invoices", (c) => c.call("GET", W + "/invoices")),
     define("webhooks.list", "admin", "GET", W + "/webhooks", (c) => c.call("GET", W + "/webhooks")),
     define("shared_reports.list", "admin", "GET", W + "/shared-reports", (c) => c.call("GET", W + "/shared-reports", { host: REPORTS })),
-    // One shared report of the role itself, not public, over a week far in the future so that it holds no time.
     define("shared_report.create_own", "sharing", "POST", W + "/shared-reports", async (c) => {
         const response = await c.call("POST", W + "/shared-reports", {
             host: REPORTS,
@@ -711,7 +675,6 @@ export const PROBE_CASES = Object.freeze([
     define("report.attendance", "extras", "POST", W + "/reports/attendance", (c) =>
         c.call("POST", W + "/reports/attendance", {
             host: REPORTS,
-            // This report alone refuses a range that does not end at the last millisecond of a day.
             json: { dateRangeStart: at(c.ownFixtureWeek, 0, 0), dateRangeEnd: at(c.ownFixtureWeek, 6, 0).slice(0, 10) + "T23:59:59.999Z", attendanceFilter: { page: 1, pageSize: 50 } },
         }),
     ),
@@ -771,14 +734,12 @@ export const PROBE_CASES = Object.freeze([
         c.flags.timerWithoutTag ? c.call("PATCH", W + "/user/" + c.self + "/time-entries", { json: { end: iso(new Date()) } }) : null,
     ),
 
-    // Last: deleting the own entry would empty the week that the approval cases submit.
     define("entry.delete_own", "entries", "DELETE", W + "/time-entries/{timeEntryId}", async (c) => {
         if (!c.made.ownEntry) return null;
         const response = await c.call("DELETE", W + "/time-entries/" + c.made.ownEntry);
         if (ok(response)) c.made.entries = c.made.entries.filter((id) => id !== c.made.ownEntry);
         return { response };
     }),
-    // These run on a project that "prepare-more" has the manager account create, so that the project manager manages it.
     define("entry.create_own_plain", "more_writes", "POST", W + "/user/{userId}/time-entries", async (c) => {
         if (!c.more.project) return null;
         const response = await c.call("POST", W + "/user/" + c.self + "/time-entries", {
@@ -802,7 +763,6 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.made.entries.push(idOf(Array.isArray(response.body) ? response.body[0] : response.body));
         return { response };
     }),
-    // The rate of the account that created the project, which is a member of it.
     define("project.user_rate_set", "more_writes", "PUT", W + "/projects/{projectId}/users/{userId}/hourly-rate", (c) =>
         c.more.project && c.manager ? c.call("PUT", W + "/projects/" + c.more.project + "/users/" + c.manager + "/hourly-rate", { json: { amount: 100 } }) : null,
     ),
@@ -829,13 +789,11 @@ export const PROBE_CASES = Object.freeze([
     define("task.cost_rate_set_switch_on", "rates_on", "PUT", W + "/projects/{projectId}/tasks/{taskId}/cost-rate", (c) => setTaskRate(c, "cost-rate")),
     define("project.user_cost_rate_set_switch_on", "rates_on", "PUT", W + "/projects/{projectId}/users/{userId}/cost-rate", (c) => setMemberCostRate(c)),
 
-    // One client of the workspace, and one expense that the owner recorded for the member on that project.
     define("client.get", "single_reads", "GET", W + "/clients/{clientId}", (c) => (c.more.client ? c.call("GET", W + "/clients/" + c.more.client) : null)),
     define("expense.get_of_member", "single_reads", "GET", W + "/expenses/{expenseId}", (c) => (c.more.expense ? c.call("GET", W + "/expenses/" + c.more.expense) : null)),
     define("invoice.get_unknown", "single_reads", "GET", W + "/invoices/{invoiceId}", (c) => c.call("GET", W + "/invoices/" + UNKNOWN_ID)),
     define("webhook.get_unknown", "single_reads", "GET", W + "/webhooks/{webhookId}", (c) => c.call("GET", W + "/webhooks/" + UNKNOWN_ID)),
 
-    // The owner logs an hour for the other user, submits that week for them and approves it; the role withdraws the approval.
     define("approval.withdraw_approval_other", "approval_withdraw", "PATCH", W + "/approval-requests/{approvalRequestId}", async (c) => {
         if (!c.openProject) return null;
         const entry = await c.call("POST", W + "/user/" + c.other + "/time-entries", {
@@ -884,15 +842,12 @@ export const PROBE_CASES = Object.freeze([
     define("scheduling.project_totals_switch_on", "switches_on", "GET", W + "/scheduling/assignments/projects/totals/{projectId}", (c) =>
         c.openProject ? c.call("GET", W + "/scheduling/assignments/projects/totals/" + c.openProject, { query: { start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z" } }) : null,
     ),
-    // Writes that the web app offers to whoever manages a project or the workspace, on records made for the case and on
-    // the project of "prepare-more". Where the role may not make or prepare the record, the owner does.
     define("task.delete", "manage_writes", "DELETE", W + "/projects/{projectId}/tasks/{taskId}", async (c) => {
         if (!c.more.project) return null;
         const tasks = W + "/projects/" + c.more.project + "/tasks";
         const name = c.name("task-to-delete");
         const id = await madeByRoleOrOwner(c, tasks, { name });
         if (!id) return null;
-        // Clockify deletes a task only once it is done.
         const done = { json: { name, status: "DONE" } };
         if (!ok(await c.call("PUT", tasks + "/" + id, done)) && !ok(await c.call("PUT", tasks + "/" + id, { as: "owner", ...done }))) return null;
         return c.call("DELETE", tasks + "/" + id);
@@ -915,7 +870,6 @@ export const PROBE_CASES = Object.freeze([
         if (!id) return null;
         c.made.clients.push(id);
         c.made.client = id;
-        // The edit archives the client, because Clockify deletes a client only once it is archived.
         const archived = { json: { name: c.name("client-archived"), archived: true } };
         const response = await c.call("PUT", W + "/clients/" + id, archived);
         if (!ok(response)) await c.call("PUT", W + "/clients/" + id, { as: "owner", ...archived });
@@ -932,7 +886,6 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.made.categories.push(idOf(response.body));
         return { response };
     }),
-    // A project manager archives and deletes a project that it created, which makes it that project's manager.
     define("project.delete_managed", "manage_writes", "DELETE", W + "/projects/{projectId}", async (c) => {
         if (c.role !== "project_manager") return null;
         const name = c.name("project-to-delete");
@@ -955,11 +908,9 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) await c.call("PATCH", route, { as: "owner", json: { isTemplate: false } });
         return { response };
     }),
-    // This route replaces the whole member list. The body names the one member that the project has, so it changes nothing.
     define("project.memberships_replace", "manage_writes", "PATCH", W + "/projects/{projectId}/memberships", (c) =>
         c.more.project && c.manager ? c.call("PATCH", W + "/projects/" + c.more.project + "/memberships", { json: { memberships: [{ userId: c.manager }] } }) : null,
     ),
-    // An archived project that the owner made and that the role does not manage.
     define("project.delete_not_managed", "manage_writes", "DELETE", W + "/projects/{projectId}", async (c) => {
         const name = c.name("project-archived");
         const created = await c.call("POST", W + "/projects", { as: "owner", json: { name, isPublic: true } });
@@ -972,8 +923,6 @@ export const PROBE_CASES = Object.freeze([
         return { response };
     }),
 
-    // The role logs an hour, submits its week and logs a second hour. It adds that hour to the submission twice: with the
-    // body that the reference documents, and with the type of the request named as well. Then it withdraws the submission.
     define("approval.resubmit_own_without_type", "own_resubmit", "POST", W + "/approval-requests/resubmit-entries-for-approval", async (c) => {
         const projectId = c.more.project ?? c.openProject;
         if (!projectId) return null;
@@ -1000,7 +949,6 @@ export const PROBE_CASES = Object.freeze([
         return { response };
     }),
 
-    // What a manager of people does for a team member or for the team. The weeks are later ones than those of the fixtures.
     define("approval.submit_for_other", "team_writes", "POST", W + "/approval-requests/users/{userId}", async (c) => {
         const week = weeksAfter(c.otherWeek, 1);
         if (!(await ownerLogsForOther(c, week, "to submit"))) return null;
@@ -1030,9 +978,6 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.made.groups.push(idOf(response.body));
         return { response };
     }),
-    // The group that "prepare-more" has the owner create. The edit sends the name that the group has.
-    // The body carries the group's own name, which Clockify refuses as a duplicate (400) to a caller who may rename groups;
-    // a 403 is a refusal that comes before that check.
     define("group.update", "team_writes", "PUT", W + "/user-groups/{groupId}", (c) => (c.more.group ? c.call("PUT", W + "/user-groups/" + c.more.group, { json: { name: c.more.groupName } }) : null)),
     define("group.add_user", "team_writes", "POST", W + "/user-groups/{groupId}/users", (c) => (c.more.group ? c.call("POST", W + "/user-groups/" + c.more.group + "/users", { json: { userId: c.other } }) : null)),
     define("group.delete", "team_writes", "DELETE", W + "/user-groups/{groupId}", async (c) => {
@@ -1041,11 +986,8 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.more.group = null;
         return { response };
     }),
-    // No route sets a workspace rate back to empty, so the rate is asked for a user that does not exist: a 403 is a
-    // refusal that comes before the lookup, and no rate can change.
     define("user.rate_set_unknown", "team_writes", "PUT", W + "/users/{userId}/hourly-rate", (c) => c.call("PUT", W + "/users/" + UNKNOWN_ID + "/hourly-rate", { json: { amount: 100 } })),
 
-    // Expenses go through approval with a type of their own.
     define("approval.submit_own_expense", "expense_approvals", "POST", W + "/approval-requests/{approvalRequestId}", async (c) => {
         if (!c.more.project || !c.more.categoryId) return null;
         const week = weeksAfter(c.week, 1);
@@ -1075,8 +1017,6 @@ export const PROBE_CASES = Object.freeze([
         return { response };
     }),
 
-    // The same addition for expenses: the role records an expense, submits it, records a second one, adds that to the
-    // submission with the expense type and withdraws the submission.
     define("approval.resubmit_own_expense", "expense_resubmit", "POST", W + "/approval-requests/resubmit-entries-for-approval", async (c) => {
         if (!c.more.project || !c.more.categoryId) return null;
         const week = weeksAfter(c.week, 2);
@@ -1098,8 +1038,6 @@ export const PROBE_CASES = Object.freeze([
         return { response };
     }),
 
-    // With "Edit time and expenses for others" on: an expense for the other user is made, changed and deleted.
-    // What the manager of a project or of a user does, asked for by a role that may be neither.
     define("project.update_not_managed", "others_writes", "PUT", W + "/projects/{projectId}", async (c) => {
         const name = c.name("project-of-others");
         const created = await c.call("POST", W + "/projects", { as: "owner", json: { name, isPublic: true } });
@@ -1107,8 +1045,6 @@ export const PROBE_CASES = Object.freeze([
         c.made.projects.push(idOf(created.body));
         return c.call("PUT", W + "/projects/" + idOf(created.body), { json: { name, isPublic: true, note: "edited by the probe" } });
     }),
-    // The rate of a project is a field of the project update. The project is the one that the manager's account made.
-    // The owner sets another rate first: Clockify lets an update pass that keeps the rate, and judges one that changes it.
     define("project.rate_set", "others_writes", "PUT", W + "/projects/{projectId}", (c) => setProjectRate(c)),
     define("approval.resubmit_for_other_without_type", "others_writes", "POST", W + "/approval-requests/users/{userId}/resubmit-entries-for-approval", async (c) => {
         const week = weeksAfter(c.otherWeek, 3);
@@ -1127,8 +1063,6 @@ export const PROBE_CASES = Object.freeze([
               })
             : null,
     ),
-    // A category and a time off policy that the owner makes for the run. Each edit carries a new name, so that a caller
-    // who may edit is not told that the name exists.
     define("expense_category.update", "admin_writes", "PUT", W + "/expenses/categories/{categoryId}", async (c) => {
         const name = c.name("category-of-owner");
         const created = await c.call("POST", W + "/expenses/categories", { as: "owner", json: { name } });
@@ -1152,11 +1086,9 @@ export const PROBE_CASES = Object.freeze([
         if (!ok(created)) return null;
         c.made.policyOfOwner = idOf(created.body);
         c.made.policies.push(c.made.policyOfOwner);
-        // The update replaces the policy: the fields of the creation without the time unit, and the three more it requires.
         const { timeUnit, ...fields } = policyBody(name + ", edited");
         return c.call("PUT", W + "/time-off/policies/" + c.made.policyOfOwner, { json: { ...fields, allowHalfDay: false, archived: false, hasExpiration: false } });
     }),
-    // A grant of one day to the other account under that policy, and the list of its grants.
     define("time_off.balance_assignment_create", "admin_writes", "POST", W + "/time-off/balance/assignment", (c) =>
         c.made.policyOfOwner ? c.call("POST", W + "/time-off/balance/assignment", { json: { policyId: c.made.policyOfOwner, userIds: [c.other], balance: 1, note: "Granted by the role probe" } }) : null,
     ),
@@ -1172,12 +1104,10 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.made.policies = c.made.policies.filter((id) => id !== c.made.policyOfOwner);
         return { response };
     }),
-    // The rate of a user that exists. The owner is not sent it: no route sets a rate back to empty.
     define("user.rate_set", "admin_writes", "PUT", W + "/users/{userId}/hourly-rate", (c) =>
         c.role === "owner" ? null : c.call("PUT", W + "/users/" + c.other + "/hourly-rate", { json: { amount: 100 } }),
     ),
 
-    // Every write on a project, by a project manager who does not manage it.
     define(
         "project.estimate_not_managed",
         "others_project_writes",
@@ -1247,7 +1177,6 @@ export const PROBE_CASES = Object.freeze([
         W + "/projects/{projectId}/tasks/{taskId}",
         onProjectOfOwner((c, project) => c.call("PUT", project.route + "/tasks/" + project.task, { json: { name: project.taskName + ", edited" } })),
     ),
-    // Clockify deletes a task only once it is done, so the owner closes it first.
     define(
         "task.delete_not_managed",
         "others_project_writes",
@@ -1259,7 +1188,6 @@ export const PROBE_CASES = Object.freeze([
         }),
     ),
 
-    // With the rates switch on for the project manager: the rate of a project, through the project update.
     define("project.rate_set_switch_on", "project_rate_on", "PUT", W + "/projects/{projectId}", (c) => setProjectRate(c)),
 
     define("expense.create_for_other_switch_on", "expenses_for_others_on", "POST", W + "/expenses", (c) => createExpenseForOther(c)),
@@ -1278,8 +1206,6 @@ export const PROBE_CASES = Object.freeze([
         return { response };
     }),
 
-    // With "Approve timesheets" on for the project manager: the owner logs an hour for the other user on the project of
-    // "prepare-more" and submits that week; the role lists what is pending, approves the week and withdraws the approval.
     define("approvals.list_pending_switch_on", "approver_on", "GET", W + "/approval-requests", async (c) => {
         const week = weeksAfter(c.otherWeek, 1);
         if (!c.more.project || !(await ownerLogsForOther(c, week, "to approve"))) return null;
@@ -1302,11 +1228,6 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.made.approvals = c.made.approvals.filter((request) => request !== c.made.toApprove);
         return { response };
     }),
-    // Last of all: whoever creates a project becomes its project manager, and a project manager is allowed more.
-    // The last routes that the list of web app actions names: entries deleted in one request, a submission of expenses
-    // for another user, a user taken out of a group, the totals of the schedule, an assignment copied, its repetition
-    // changed and the schedule published, a shared report edited, manager rights given and taken back, a project made
-    // from a template, a profile and a status edited, the cost rate of a user, the rates of the workspace and an invoice.
     define("entries.delete_many_own", "named_writes", "DELETE", W + "/user/{userId}/time-entries", async (c) => {
         const week = weeksAfter(c.week, 6);
         const entry = await c.call("POST", W + "/time-entries", { json: { start: at(week, 3, 9), end: at(week, 3, 10), projectId: c.openProject, description: FIXTURE_PREFIX + " to delete" } });
@@ -1350,8 +1271,6 @@ export const PROBE_CASES = Object.freeze([
     define("scheduling.project_totals_search", "named_writes", "POST", W + "/scheduling/assignments/projects/totals", (c) =>
         c.call("POST", W + "/scheduling/assignments/projects/totals", { json: { start: FAR_START, end: FAR_END } }),
     ),
-    // The owner assigns the manager account to its project, far in the future and not published. The role copies the
-    // assignment to itself, or to the other account when it is the assigned one.
     define("assignment.copy", "named_writes", "POST", W + "/scheduling/assignments/{assignmentId}/copy", async (c) => {
         if (!c.more.project || !c.manager) return null;
         const created = await c.call("POST", W + "/scheduling/assignments/recurring", { as: "owner", json: { userId: c.manager, projectId: c.more.project, start: FAR_START, end: FAR_END, hoursPerDay: 1 } });
@@ -1365,7 +1284,6 @@ export const PROBE_CASES = Object.freeze([
     define("assignment.series_change", "named_writes", "PUT", W + "/scheduling/assignments/series/{assignmentId}", (c) =>
         c.made.assignmentOfOwner ? c.call("PUT", W + "/scheduling/assignments/series/" + c.made.assignmentOfOwner, { json: { repeat: false, weeks: 1 } }) : null,
     ),
-    // Nobody is notified.
     define("assignments.publish", "named_writes", "PUT", W + "/scheduling/assignments/publish", (c) =>
         c.call("PUT", W + "/scheduling/assignments/publish", { json: { start: FAR_START, end: FAR_END, notifyUsers: false } }),
     ),
@@ -1380,9 +1298,7 @@ export const PROBE_CASES = Object.freeze([
     }),
     define("member_profile.update_own", "named_writes", "PATCH", W + "/member-profile/{userId}", (c) => sameCapacity(c, c.self)),
     define("member_profile.update_other", "named_writes", "PATCH", W + "/member-profile/{userId}", (c) => sameCapacity(c, c.other)),
-    // The other account is active and is set to active.
     define("user.status_set", "named_writes", "PUT", W + "/users/{userId}", (c) => c.call("PUT", W + "/users/" + c.other, { json: { status: "ACTIVE" } })),
-    // No route sets a rate back to empty, so the owner is not sent these three. The workspace is sent the rates it has.
     define("user.cost_rate_set", "named_writes", "PUT", W + "/users/{userId}/cost-rate", (c) =>
         c.role === "owner" ? null : c.call("PUT", W + "/users/" + c.other + "/cost-rate", { json: { amount: 100 } }),
     ),
@@ -1403,9 +1319,6 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) add(c.made.invoices, idOf(response.body));
         return { response };
     }),
-    // Manager rights on the project that a project manager manages. For every other role the owner makes a project,
-    // a public one: the rights go only to a user who can see the project. No role makes one itself here: that would
-    // make it a project manager for the cases that follow.
     define("user.role_grant", "manager_rights", "POST", W + "/users/{userId}/roles", async (c) => {
         if (c.role === "project_manager") c.made.grantProject = c.more.project;
         else {
@@ -1433,8 +1346,6 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.made.roleGranted = false;
         return { response };
     }),
-    // The owner marks that project as a template for the one request and takes the mark back. This case is the last of
-    // its group: a role that makes a project becomes its project manager.
     define("project.create_from_template", "manager_rights", "POST", W + "/projects/from-template", async (c) => {
         if (!c.made.grantProject) return null;
         const template = W + "/projects/" + c.made.grantProject + "/template";
@@ -1459,16 +1370,17 @@ export function groupsOf(profile) {
 }
 
 const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
-// Weeks far in the past, one per account, so that a submitted or approved week touches nothing else.
 const OWN_WEEK = { owner: "2024-01-21", member: "2024-01-07", manager: "2024-01-14", team_manager: "2024-01-28" };
 const FIXTURE_WEEK = { owner: "2024-02-18", member: "2024-02-04", manager: "2024-02-11", team_manager: "2024-02-25" };
 const weekOf = (sunday, weekStart) => at(sunday, Math.max(0, WEEK_DAYS.indexOf(weekStart)), 0).slice(0, 10);
 
 const readPin = (name) => JSON.parse(fs.readFileSync(path.join(root, "spec/evidence", name), "utf8"));
 
-// The role-test workspace is pinned by the sha256 of its id in spec/evidence/role-test-workspace-fingerprint.json, the
-// format of the evidence sandbox's pin. Any other workspace stops the run here, before the first request, whatever the
-// ACK and the keys say; rolePin is for tests.
+/**
+ * The role-test workspace is pinned by the sha256 of its id in spec/evidence/role-test-workspace-fingerprint.json, the
+ * format of the evidence sandbox's pin. Any other workspace stops the run here, before the first request, whatever the
+ * ACK and the keys say; rolePin is for tests.
+ */
 export function readEnvironment(env, { rolePin = readPin("role-test-workspace-fingerprint.json") } = {}) {
     const workspaceId = (env.CLOCKIFY_ROLES_WORKSPACE_ID ?? "").trim();
     if (!/^[0-9a-f]{24}$/.test(workspaceId)) throw new ProbeStop("workspace_id_missing");
@@ -1482,7 +1394,6 @@ export function readEnvironment(env, { rolePin = readPin("role-test-workspace-fi
     return { workspaceId, keys };
 }
 
-// The routes outside a workspace that a run may call: the account, its workspaces, and a shared report by id.
 const GLOBAL_ROUTE = /^\/(user|workspaces|shared-reports\/\{id\})$/;
 
 export function createCaller({ client, workspaceId, keys, role, debug }) {
@@ -1565,7 +1476,6 @@ async function setup({ call, workspaceId, state }) {
     }
 }
 
-// The manager account is project manager of the joined project during the project manager passes only.
 async function setGrant({ call, state }, on) {
     const fx = state.fixtures;
     const has = fx.grants.includes("joined");
@@ -1648,15 +1558,11 @@ async function runPass({ call, workspaceId, state, role, profile, only, debug })
         other: state.users[otherAccount],
         otherAccount,
         account,
-        // A public project that is not a fixture, for the groups that run without fixtures.
         openProject: state.openProject,
-        // What "prepare-more" made: a project the manager account created and a task on it, a client, an expense of the
-        // member and its category, a time off policy and a user group.
         more: state.more ?? {},
         manager: state.users.manager,
         week: weekOf(OWN_WEEK[account], state.weekStart),
         otherWeek: weekOf(FIXTURE_WEEK[otherAccount], state.weekStart),
-        // The week of the fixture entry of the account under test, so that its own report has a row in every profile.
         ownFixtureWeek: weekOf(FIXTURE_WEEK[account], state.weekStart),
         timeOffDay: at("2031-03-03", state.passes * 7, 0).slice(0, 10),
         name: (kind) => [FIXTURE_PREFIX, state.run, kind, suffix, Math.random().toString(36).slice(2, 6)].join(" "),
@@ -1694,7 +1600,6 @@ async function teardown({ call, state }) {
     const fx = state.fixtures ?? {};
     const results = {};
     if (fx.grants?.length) await setGrant({ call, state }, false);
-    // A submission that somebody else made cannot be withdrawn by an admin, only rejected.
     const pending = await call("GET", W + "/approval-requests", { as: "owner", query: { status: "PENDING", "page-size": "200" } });
     for (const row of ok(pending) ? listOf(pending.body) : []) {
         const start = row.approvalRequest?.dateRange?.start ?? "";
@@ -1718,8 +1623,6 @@ async function teardown({ call, state }) {
     return results;
 }
 
-// The records of the groups more_writes and single_reads. The manager account creates the project, which makes it the
-// project manager of that project; run this while the account is a project manager.
 async function prepareMore({ call, state }) {
     if (state.more?.project) throw new ProbeStop("more_exists");
     const more = {};
@@ -1778,7 +1681,6 @@ async function teardownMore({ call, state }) {
     return results;
 }
 
-// One list per kind of record; counts what still carries the fixture prefix.
 async function verifyClean({ call, state }) {
     const count = (response, pick, ...keys) => (ok(response) ? listOf(response.body, ...keys).filter(pick).length : -1);
     const named = (row) => typeof row.name === "string" && row.name.startsWith(FIXTURE_PREFIX);
@@ -1819,6 +1721,22 @@ function option(args, name) {
     return index === -1 ? undefined : args[index + 1];
 }
 
+const USAGE = `Measures which public Clockify routes each workspace role may call under one settings profile.
+A row holds the method, the route template, a fixed case name, the role, the profile, the plan, the HTTP status,
+Clockify's error code and one observation from a fixed vocabulary. No response body, id or name is kept.
+
+  node scripts/live/role-access-probe.mjs plan
+  node scripts/live/role-access-probe.mjs setup    --state <file>
+  node scripts/live/role-access-probe.mjs run      --state <file> --role member --profile a --matrix <file> [--only <groups>]
+  node scripts/live/role-access-probe.mjs teardown --state <file>
+  node scripts/live/role-access-probe.mjs prepare-more --state <file>   (while the manager account is a project manager)
+  node scripts/live/role-access-probe.mjs teardown-more --state <file>
+  node scripts/live/role-access-probe.mjs verify-clean --state <file>
+
+The workspace id (CLOCKIFY_ROLES_WORKSPACE_ID) and one API key per role (${Object.values(ROLE_KEYS).join(", ")}) come
+from the environment. The state file holds the ids of the fixtures, so it stays outside the repository. Its openProject
+names a public project that is not a fixture, for the groups that run without fixtures.`;
+
 async function main() {
     const [command, ...args] = process.argv.slice(2);
     if (command === "plan" || command === undefined) {
@@ -1829,7 +1747,7 @@ async function main() {
         return;
     }
     const stateFile = option(args, "state");
-    if (!stateFile) throw new ProbeStop("state_file_missing");
+    if (!stateFile) throw new ProbeStop("state_file_missing", "\n" + USAGE);
     const { workspaceId, keys } = readEnvironment(process.env);
     const state = openState(stateFile);
     const role = option(args, "role") ?? "owner";
@@ -1857,7 +1775,6 @@ async function main() {
             await setup({ call, workspaceId, state });
             summary.fixtures = "created";
         } else if (command === "run") {
-            // A state file made before the team manager had an account of its own lacks its user.
             const account = ACCOUNT[role];
             if (state.users && !state.users[account]) {
                 const who = need(await call("GET", "/user", { as: account }), "user");
@@ -1888,7 +1805,7 @@ async function main() {
         } else if (command === "verify-clean") {
             summary.left = await verifyClean({ call, state });
         } else {
-            throw new ProbeStop("unknown_command", command);
+            throw new ProbeStop("unknown_command", command + "\n" + USAGE);
         }
     } finally {
         summary.requests = client.count;

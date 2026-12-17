@@ -19,8 +19,6 @@ const settings = {
     lockTimeEntries: null, automaticLock: null, invoicingEnabled: true,
 };
 
-// Generated SDK + production guards, with no external transport. A non-fixture
-// entry belongs to the same user and is never eligible for any write or cleanup.
 function sandbox(mode, tamper) {
     const { beforeRequest, execute } = createBatchProbe();
     let stale, firstDelete = true;

@@ -1,6 +1,3 @@
-// The off sweep covers creation, listing, filtering and invoice settings.
-// Seed the dependent targets with the module enabled under the same lock.
-// Each operation has a verified target even if the previous one was refused.
 import { isDeepStrictEqual } from "node:util";
 
 import { invoiceItemToWire } from "@apet97/clockify115-sdk/money";
@@ -18,8 +15,6 @@ const ok = (row) => row.status >= 200 && row.status < 300;
 const unsent = { invoiceStatus: "UNSENT" };
 const empty = { ...unsent, empty: true };
 
-// A single exact request. The only status and import calls use the stricter
-// existing finance guard separately. Never send a client address or defaults.
 function exactRequest(ctx, role, action, args) {
     const op = operations().get(action);
     const body = structuredClone(args);
@@ -69,12 +64,17 @@ function checkDraft(record, draft, ctx) {
     if (line && (!order(item.order) || (draft.order != null && item.order !== draft.order) ||
         item.description !== line.description || item.unitPrice !== 0 || item.quantity !== line.quantity ||
         item.expenseIds?.length || item.timeEntryIds?.length || (item.amount ?? 0) !== 0)) throw new Error("unsafe_invoice_line");
-    // No invoice defaults, generated numbers, account data or contact fields.
     ctx.last().response.items = line ? [{ order: item.order, quantity: item.quantity, unitPrice: 0 }] : [];
     ctx.last().observed = line ? "unsent-one-zero-line" : "unsent-zero-lines-no-imports";
     if (line) draft.order = item.order;
 }
 
+/**
+ * Measures each role's dependent invoice actions with invoicing off. The off sweep covers creation, listing, filtering
+ * and invoice settings. The targets are seeded with the module enabled, under the same lock. Each action has its own
+ * verified empty target, so it keeps independent before and after owner readbacks even if the previous action, or every
+ * off-mode GET, was refused.
+ */
 export async function probeDisabledInvoicing(ctx, change) {
     const { workspace, workspaceId, prefix, last } = ctx;
     const actors = verifiedActors(ctx);
@@ -169,8 +169,6 @@ export async function probeDisabledInvoicing(ctx, change) {
         if (projectId) checkProject(await owner("projects.get", { projectId }, "invoice-project-check"));
     }
 
-    // A filtered list checks the complete set of create receipts. It can
-    // never add a draft, even when the invoice number matches our prefix.
     async function inventory() {
         const filter = (value) => ({ clients: { contains: "CONTAINS", ids: [value], status: "ACTIVE" }, page: 1, pageSize: 50 });
         const data = await owner("invoices.filter", filter(clientId), "invoice-draft-inventory");
@@ -259,8 +257,6 @@ export async function probeDisabledInvoicing(ctx, change) {
             checkDraft(removed, remove, ctx);
         }
 
-        // Dedicated empty targets let each action retain independent before
-        // and after owner readbacks even if off-mode GETs are all refused.
         await confirmAssets();
         const imported = await probe("invoiceItems.import", incoming, empty);
         if (ok(last())) checkDraft(imported, incoming, ctx);

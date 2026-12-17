@@ -1,5 +1,3 @@
-// Select the corresponding settings in the sandbox UI before running. This script never changes
-// settings. It checks them before the first write and again before the observations are compiled.
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -53,7 +51,6 @@ function checkProfile(mode, settings, row) {
 function samples(mode, cutoff) {
     const standard = { project: true, task: true, tag: false, description: true };
     if (cutoff !== null) {
-        // Fresh positive control first. Keep each interval entirely on one side of the instant.
         return [2, -2, 0].flatMap((minutes) => [true, false].map((task) =>
             ({ ...standard, task, start: cutoff + minutes * 60000 })));
     }
@@ -87,15 +84,11 @@ function entityFor(sample, settings, cutoff) {
 
 function refusal(row, error, body, settings) {
     if (row.status === 403 && row.code === 1003 && row.entity?.locked === true) return "locked";
-    // Code 501 alone cannot identify a field. Never call a supplied field missing.
     const fields = refusedEntryFields(error);
     if (fields.length !== 1 || !entryLacks(requiredEntryFields(settings), body).includes(fields[0])) return undefined;
     return fields[0] === "project" ? "required-field" : "required-" + fields[0];
 }
 
-// A successful manual POST can precede owner visibility, even after a
-// pause. Only retry reads of this exact ID. A blank description can come
-// back as either null or an empty string.
 async function confirmCleanup({ mark, last }, owner, entry) {
     for (const delay of [0, 500, 1500, 4000]) {
         if (delay) await wait(delay);
@@ -175,8 +168,6 @@ export async function probeRequired(context, mode, { kioskOff = false, supplemen
                 if (entry) {
                     const interval = Date.parse(entry.timeInterval?.start) === sample.start &&
                         Date.parse(entry.timeInterval?.end) === sample.start + 60000;
-                    // Only remove a verified synthetic entry. The deliberately blank,
-                    // projectless control must match the previously confirmed actor and interval.
                     const ours = sample.description ? entry.description === body.description :
                         interval && ((sample.project && entry.projectId === project.id) ||
                             (sample.tag && entry.tagIds?.includes(tag.id)) || (actor && actor === entry.userId));
@@ -208,7 +199,6 @@ export async function probeRequired(context, mode, { kioskOff = false, supplemen
                 observations.push(row);
             }
         }
-        // An automatic cutoff may roll during a run. Retain the cassette, but never promote stale rows.
         mark("field-settings-check");
         const after = await owner.workspaces.get();
         confirmSettings(context, after);
@@ -230,8 +220,6 @@ export async function probeRequired(context, mode, { kioskOff = false, supplemen
     }
     for (const row of observations) {
         if (supplement) {
-            // The independent held-out scorer consumes the SDK's public
-            // entity shape. Do not pass a validation run to the compiler.
             row.entity = { ...row.entity, mode: "manual", ...(row.entity.project && { visibility: "public" }) };
             row.case = "probe";
         } else row.case = "settings-probe";
@@ -242,8 +230,10 @@ export async function probeRequired(context, mode, { kioskOff = false, supplemen
     });
 }
 
-// The standalone panel also needs the complete current workspace response.
-// The other callers already guard their own listener inventory.
+/**
+ * The standalone panel also needs the complete current workspace response.
+ * The other callers already guard their own listener inventory.
+ */
 export async function recordRequired(ctx, mode, kioskOff) {
     const { workspace, workspaceId, clients, mark, last } = ctx;
     if (kioskOff) {
@@ -258,10 +248,14 @@ export async function recordRequired(ctx, mode, kioskOff) {
     return probeRequired(ctx, mode, { kioskOff });
 }
 
+const usage = `Usage: node scripts/live/elevation-required.mjs <${Object.keys(modes).join("|")}> [--kiosk-off]
+Select the corresponding settings in the sandbox UI before running. This script never changes
+settings. It checks them before the first write and again before the observations are compiled.`;
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const mode = process.argv[2];
     const kioskOff = process.argv[3] === "--kiosk-off";
-    if (process.argv.length !== (kioskOff ? 4 : 3) || !Object.hasOwn(modes, mode)) throw new Error("unknown_required_profile");
+    if (process.argv.length !== (kioskOff ? 4 : 3) || !Object.hasOwn(modes, mode)) throw new Error("unknown_required_profile\n" + usage);
     await runElevation("capabilities", "fields-" + mode, (ctx) => recordRequired(ctx, mode, kioskOff),
         { expanded: true }).catch(failRun);
 }

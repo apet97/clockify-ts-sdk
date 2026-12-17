@@ -1,4 +1,3 @@
-// Run each mode separately. Only workspace-scoped CRUD. No shared-report viewer or delivery.
 import { pathToFileURL } from "node:url";
 
 import { parseId } from "@apet97/clockify115-sdk/domain";
@@ -23,7 +22,6 @@ function holiday(name, groupId) {
     };
 }
 
-// Same far-future SUMMARY filter as the historical shared_report.create_own probe.
 function report(name) {
     return {
         name, type: "SUMMARY", isPublic: false,
@@ -33,8 +31,6 @@ function report(name) {
 }
 
 function unassigned(item, groupId, ownerRead) {
-    // HolidayDto defaults all three flags to false. A sparse write response is
-    // provisional until an owner list explicitly confirms every disabled flag.
     const off = (value) => value === false || (groupId && !ownerRead && value === undefined);
     const groups = item.userGroupIds;
     const details = item.userGroups;
@@ -57,7 +53,6 @@ function deliveryRisk(item) {
 }
 
 function privateReport(item) {
-    // SharedReport explicitly permits null visibility lists. Missing controls are not proof.
     return item.type === "SUMMARY" && item.isPublic === false &&
         [item.visibleToUsers, item.visibleToUserGroups].every((value) => value === null || empty(value)) &&
         !deliveryRisk(item);
@@ -68,6 +63,7 @@ function unknown(row, reason) {
     throw new Error(reason);
 }
 
+/** Probes one mode with workspace-scoped CRUD only: no shared-report viewer or delivery. */
 export async function probeCalendar(ctx, mode) {
     const { clients, workspaceId, workspace, prefix } = ctx;
     if (!modes.includes(mode)) throw new Error("choose_holidays_or_reports");
@@ -81,14 +77,15 @@ export async function probeCalendar(ctx, mode) {
     return probeCalendarForActors(ctx, mode, actors);
 }
 
-// The settings batch verifies its actors once with an entry satisfying the
-// active requirements. Calendar controls never write entries themselves.
+/**
+ * Takes actors that the settings batch verified once with an entry satisfying the active requirements. Calendar
+ * controls never write entries themselves.
+ */
 export async function probeCalendarForActors(ctx, mode, actors) {
     if (!modes.includes(mode)) throw new Error("choose_holidays_or_reports");
     const pending = [];
     const run = (group) => observe(ctx, mode, actors, group, pending);
     const counts = mode === "--group-holiday" ? await withEmptyGroup(ctx, run) : await run();
-    // Group-only cases require confirmed removal of the synthetic group as well.
     for (const row of pending) row.case = "probe";
     console.info(mode, counts);
     return counts;
@@ -125,7 +122,6 @@ async function observe({ clients, workspaceId, prefix, mark, last, calls, projec
             (error ? row.status !== error.statusCode : !(row.status >= 200 && row.status < 300))) {
             throw new Error("operation_mismatch");
         }
-        // Only these fixed, synthetic request fields. Never copy an arbitrary response or URL.
         if (body) {
             const sent = row.request.body;
             if (sent?.name !== name || (reports && sent.isPublic !== false) ||
@@ -153,11 +149,7 @@ async function observe({ clients, workspaceId, prefix, mark, last, calls, projec
         return items;
     }
 
-    // Keep the privacy and assignment checks in the cassette alongside synthetic IDs.
     function checked(item, creator, id, name, row, ownerRead = false) {
-        // The list omits both nullable identity fields and supplies a link even for a
-        // private report. Only accept this shape for the exact ID and name returned
-        // by a verified create, through its creator's scoped list. Never follow the link.
         const sparse = reports && ownerRead && item?.workspaceId == null && item?.userId == null &&
             typeof item?.link === "string" && item.link.length > 0;
         if (item?.id !== id || (!sparse && item.workspaceId !== workspaceId) || item.name !== name ||
@@ -178,8 +170,6 @@ async function observe({ clients, workspaceId, prefix, mark, last, calls, projec
     async function confirm(creator, id, name, created = false) {
         let items = await list(creator);
         const same = (item) => item.id === id || item.name === name;
-        // A fresh group holiday can be absent on the first complete
-        // owner list. A conflicting ID, name or assignment still fails.
         if (created && !reports && !items.some(same)) {
             await new Promise(resolve => setTimeout(resolve, 1500));
             items = await list(creator);
@@ -211,7 +201,6 @@ async function observe({ clients, workspaceId, prefix, mark, last, calls, projec
     }
 
     for (const role of roleNames) {
-        // A private report is verifiable only through its creator's own list.
         if (reports && !actors.has(role)) continue;
         const name = prefix + role.replace("_", "-");
         let creator = role;
@@ -221,8 +210,6 @@ async function observe({ clients, workspaceId, prefix, mark, last, calls, projec
         if (!made.ok) {
             await absent(creator, undefined, name);
             publish(made);
-            // Never substitute an existing object. A denied creation can still be followed
-            // by independent update/delete checks on a new, verified owner fixture.
             if (role === "owner" || made.row.status !== 403 || !ownerVerified) {
                 counts.unknown += 2;
                 continue;

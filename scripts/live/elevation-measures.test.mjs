@@ -213,7 +213,6 @@ function sandbox(mode, tamper, comparison = false) {
     const clients = Object.fromEntries(roleNames.map((role) => {
         const client = createClockifyClient({ apiKey: "mock", fetch: send(role), retryPolicy: false, maxRetries: 0 });
         if (mode !== "verify") return [role, client];
-        // Inject a synthetic prediction only, keeping all generated transport methods.
         return [role, new Proxy(client, { get(target, key) {
             if (key !== "workspace") return target[key];
             return (id) => ({

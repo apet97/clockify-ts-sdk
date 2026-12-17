@@ -1,6 +1,3 @@
-// Extend only the settings snapshot of a capability experiment. Do not
-// widen the cassette projector for general request or response bodies.
-// Omit address, custom labels, user lists, target IDs and audit timestamps.
 const switches = [
     "activeBillableHours", "canManagerLaunchKiosk", "canSeeTimeSheet", "canSeeTracker",
     "decimalFormat", "defaultBillableProjects", "favoriteEntriesEnabled", "highResolutionScreenshots",
@@ -36,6 +33,10 @@ function addSwitches(result, raw, fields) {
     }
 }
 
+/**
+ * Extends only the settings snapshot of a capability experiment, never the cassette projector for general request or
+ * response bodies. It omits the address, custom labels, user lists, target IDs and audit timestamps.
+ */
 export function workspaceProjection(raw, clean) {
     const result = clean(raw);
     addSwitches(result, raw, switches);

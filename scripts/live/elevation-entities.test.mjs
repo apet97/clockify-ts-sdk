@@ -11,8 +11,6 @@ const workspaceId = "a".repeat(24);
 const unrelated = "b".repeat(24);
 const prefix = "zz-sdk-test-20261213053000000-";
 
-// In-memory transport. A project is scoped to one scenario until its removal.
-// Reject any cleanup outside this fixture, including IDs from a previous run.
 function sandbox({ fault, settings, after } = {}) {
     let serial = 0;
     const next = () => (++serial).toString(16).padStart(24, "0");

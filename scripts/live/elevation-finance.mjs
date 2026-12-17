@@ -21,8 +21,6 @@ function createdId(row, workspaceId) {
     return row.id;
 }
 
-// Multiple users can hold one role. Confirm each key against a one-minute,
-// non-billable entry instead of assigning the first roster match.
 async function actors({ clients, workspaceId, prefix, mark }, owner) {
     mark("identity-roles");
     const users = await owner.users.list({ "include-roles": true, "page-size": 200 });
@@ -76,8 +74,6 @@ function measure(ctx, role, verify, counts) {
     };
 }
 
-// A refused creation never substitutes for a later read, edit, archive or delete.
-// The owner provides a separate fixture for the refused operation's successors.
 async function category({ workspaceId, mark }, owner, probe, name, canSeed) {
     const created = await probe("expenseCategories.create", {}, { name });
     if (!created.ok && !canSeed) return false;
@@ -94,8 +90,6 @@ async function category({ workspaceId, mark }, owner, probe, name, canSeed) {
         const record = result.ok ? result.data : await owner.expenseCategories.archive({ categoryId, archived: true });
         archived = record?.id === categoryId && record.archived === true;
         if (!archived) throw new Error("category_archive_unconfirmed");
-        // An immediate delete returned 400 after a successful archived=true
-        // response. Delay the first dispatch, never retry an actor observation.
         await wait(1000);
         deleted = (await probe("expenseCategories.delete", { archived }, { categoryId })).ok;
     } finally {
@@ -119,8 +113,6 @@ async function expense({ workspaceId, mark, last }, owner, probe, categoryId, us
     const expenseId = createdId(row, workspaceId);
     let deleted = false;
     try {
-        // Confirm the exact fixture is readable before measuring the actor.
-        // Never retry the measured GET, even when the actor is the owner.
         let target;
         for (const delay of [0, 500, 1500]) {
             if (delay) await wait(delay);
@@ -156,9 +148,6 @@ async function draft({ workspaceId, mark, last }, owner, probe, header, descript
     const invoiceId = createdId(invoice, workspaceId);
     const ref = { invoiceId };
     let deleted = false;
-    // A draft returned by POST can briefly be absent from GET. Retry only
-    // this first owner setup read of that exact ID. A failed confirmation
-    // leaves both the unverified draft and its client available for review.
     async function initialRead(target) {
         for (const delay of [0, 500, 1500, 3000]) {
             if (delay) await wait(delay);
@@ -192,13 +181,9 @@ async function draft({ workspaceId, mark, last }, owner, probe, header, descript
             const empty = Array.isArray(payments.data) && payments.data.length === 0;
             row.response = empty ? [] : null;
             if (Array.isArray(payments.data) && payments.data.length) {
-                // An actual payment contradicts a new disposable draft. Leave
-                // the invoice and its client untouched for manual inspection.
                 state.unsafe = true;
                 throw new Error("unexpected_invoice_payments");
             }
-            // Only the owner's own ordinary draft can qualify a later batch
-            // for the independent empty-import and unchanged-status controls.
             if (row.role === "owner") state.paymentsConfirmed = row.status === 200 && empty && row.lastPage === true;
         }
         const emptyDraft = { ...unsent, empty: true };
@@ -219,8 +204,6 @@ async function draft({ workspaceId, mark, last }, owner, probe, header, descript
             mark("cleanup-duplicate");
             await owner.invoices.delete(clone);
         }
-        // The draft is empty and created here. Never copy company, address or contact
-        // data from workspace defaults into another role's request.
         await probe("invoices.update", unsent, { ...ref, ...header, note: description });
         await confirm();
         const item = { ...ref, ...invoiceItemToWire({
@@ -238,16 +221,12 @@ async function draft({ workspaceId, mark, last }, owner, probe, header, descript
             }
         }
         let current = await confirm();
-        // A successful line POST may be followed by a stale empty draft.
-        // Only repeat the owner's exact draft check. The line is never
-        // added twice, and we never guess which order to delete.
         for (const delay of [500, 1500]) {
             if (!accepted || !Array.isArray(current.items) || current.items.length) break;
             await wait(delay);
             current = await confirm();
         }
         if (!added.ok && !current.items?.length) {
-            // No paid line or guessed order as a fallback. There is no delete observation.
             last().observed = "unsent-no-zero-price-line";
         } else {
             const line = current.items?.find((entry) => entry.description === description);
@@ -280,8 +259,10 @@ export async function measureFinance(ctx, verify = false) {
     return (await measureFinanceForActors(ctx, ids, verify)).counts;
 }
 
-// When a feature is switched off, test each role's create independently.
-// A failed owner create cannot supply a verified target for dependent probes.
+/**
+ * Measures each verified actor's finance access. When a feature is switched off, each role's create is tested
+ * independently. A failed owner create cannot supply a verified target for dependent probes.
+ */
 export async function measureFinanceForActors(ctx, ids, verify = false) {
     const { clients, workspaceId, workspace, prefix } = ctx;
     const owner = clients.owner.workspace(workspaceId);
@@ -333,8 +314,10 @@ async function measureDrafts(ctx, owner, probes) {
     return state;
 }
 
-// A missing zero-price line prevents a measured DELETE. Repeat just the
-// four draft controls on new fixtures under the same workspace settings.
+/**
+ * Repeats just the four draft controls on new fixtures under the same workspace settings, because a missing
+ * zero-price line prevents a measured DELETE.
+ */
 export async function confirmDraftAccess(ctx) {
     if (ctx.observations().feature !== "capabilities" || ctx.workspace.workspaceSettings.invoicingEnabled !== true) {
         throw new Error("unexpected_draft_control");
@@ -360,7 +343,7 @@ export async function confirmCategoryAccess(ctx) {
     if (counts.supported + counts.restricted !== 16) throw new Error("incomplete_category_comparison");
 }
 
-// A fresh, four-role control for inconclusive expense measurements.
+/** Runs a fresh, four-role control for inconclusive expense measurements. */
 export async function confirmExpenseAccess(ctx) {
     if (!ctx.workspace.workspaceSettings.expensesEnabled || ctx.observations().feature !== "capabilities") {
         throw new Error("unexpected_expense_control");
@@ -380,8 +363,6 @@ async function measureExpenses(ctx, owner, probes, ids) {
     try {
         for (const [role, probe] of probes) {
             const name = prefix + label(role);
-            // For a non-owner's self case, the owner must be able to seed
-            // another person's record. Its counterpart targets the owner.
             const mine = await expense(ctx, owner, probe, categoryId, ids.get(role), name, "self", other);
             const theirs = await expense(ctx, owner, probe, categoryId,
                 ids.get(role === "owner" ? "member" : "owner"), name, "other", self);
@@ -417,8 +398,10 @@ function emptyImport(projectId) {
     };
 }
 
-// A single exact dispatch. A retry, extra field, alternate status, query parameter
-// or wider import filter cannot reuse it. The ordinary finance run never opts in.
+/**
+ * Allows a single exact dispatch per expected request. A retry, extra field, alternate status, query parameter or
+ * wider import filter cannot reuse it. The ordinary finance run never opts in.
+ */
 export function createEmptyFinanceProbe(verify = false) {
     let pending;
     function beforeRequest({ role, op, url, dataSent }) {
@@ -459,7 +442,6 @@ function checkEmptyDraft(invoice, header, invoiceId, row) {
         row.observed = "empty-draft-unconfirmed";
         throw new Error("unexpected_empty_invoice_state");
     }
-    // Only retain the observation of no lines. Never persist a line or an address.
     row.response.items = [];
     row.observed = "unsent-zero-lines-no-imports";
 }
@@ -521,7 +503,6 @@ async function emptyFinance(ctx, dispatch, verify, batchActors) {
         if (response?.total !== 0 || !Array.isArray(response.invoices) || response.invoices.length || last().lastPage === false) {
             throw new Error("invoice_cleanup_unconfirmed");
         }
-        // Retain the exact synthetic client filter and verified absence, without invoice metadata.
         last().request.body = filter(ctx.project(clientId));
         last().response = { total: 0, invoices: [] };
         last().observed = "zero-invoices-for-client";
@@ -537,8 +518,6 @@ async function emptyFinance(ctx, dispatch, verify, batchActors) {
         if (issued.has(invoiceId) || [projectId, clientId].includes(invoiceId)) throw new Error("unexpected_draft_id");
         issued.add(invoiceId);
         async function confirm() {
-            // Clockify returned a nullable paid amount for a new zero-value draft.
-            // Require an independent empty payment list on every pre/post check.
             mark("verify-empty-payments");
             const payments = await owner.invoicePayments.list({ invoiceId, "page-size": 5 });
             const row = last();
@@ -573,8 +552,6 @@ async function emptyFinance(ctx, dispatch, verify, batchActors) {
                 throw new Error("operation_mismatch");
             }
             if (!refusal && action === importAction) checkEmptyDraft(result, header, invoiceId, row);
-            // The status endpoint returns no body. This read is also the precondition
-            // for the next same-state request or disposal, even after a refusal.
             await confirm();
             const status = !refusal ? "supported" : row.status === 403 ? "restricted" : "unknown";
             counts[status]++;

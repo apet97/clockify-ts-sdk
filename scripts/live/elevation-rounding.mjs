@@ -1,6 +1,3 @@
-// Change only the round rule in the UI. Pass its expected mode and interval, for example nearest-15.
-// The workspace read establishes the enabled flag and any short RoundDto codes returned.
-// Confirm their meaning separately in the UI. Never infer the setting from the reported totals.
 import {
     majorToMinor, parseDuration, parseMajorUnits, projectId, reportedMinorUnits, roundMinorUnits,
     timeEntryId, userId, workspaceId,
@@ -12,8 +9,6 @@ import { failRun, runElevation } from "./elevation.mjs";
 
 const period = { from: "2026-12-06", through: "2026-12-12", timeZone: "UTC" };
 const rate = majorToMinor(parseMajorUnits("9.00"));
-// Each second is exactly 1/4 minor unit. Straddle 22m30s and include the next half-step
-// at 37m30s. The two half-cent amounts have opposite integer parity.
 const samples = [
     ["2026-12-07", 1349],
     ["2026-12-08", 1350],
@@ -50,7 +45,6 @@ function reportDiagnostics(kind, result, ids) {
             return [number(row?.duration), number(row?.amount)];
         });
     } else {
-        // Only numeric observations leave the report. The group order is not an API guarantee.
         totals.groups = summaryGroups(result.data).map((group) => {
             const earned = group.amounts?.find((amount) => amount.type === "EARNED");
             const value = earned?.amountByCurrency?.find((part) => part.currency === "USD")?.amount;
@@ -63,7 +57,6 @@ function reportDiagnostics(kind, result, ids) {
 async function probe({ clients, workspaceId: raw, workspace, prefix, mark, last }, expected) {
     const scope = workspaceId(raw);
     if (workspace.id !== scope) throw new Error("wrong_workspace");
-    // RoundDto in the corrected spec has no enum. Accept only the displayed labels and decimal minutes.
     const profile = workspace.workspaceSettings?.round;
     const rule = new Map([
         ["Round to nearest", "nearest"], ["Round up to", "up"], ["Round down to", "down"],
@@ -132,8 +125,6 @@ async function probe({ clients, workspaceId: raw, workspace, prefix, mark, last 
             }
         }
 
-        // The SDK reads the raw entries independently and, on a difference, reissues the summary
-        // without rounding. Do not assert that a workspace or endpoint uses any specific rounding rule.
         mark("reconcile-requested-summary");
         const comparison = await query.rounding(true).reconcile("summary");
         const computed = comparison.computed;
@@ -160,6 +151,9 @@ async function probe({ clients, workspaceId: raw, workspace, prefix, mark, last 
 
 const mode = process.argv[2];
 if (process.argv.length !== 3 || !/^(nearest|up|down)-[1-9]\d{0,2}$/.test(mode)) {
-    throw new Error("Pass the expected mode and interval, for example nearest-15.");
+    throw new Error(`Usage: node scripts/live/elevation-rounding.mjs <nearest|up|down>-<minutes>
+Change only the round rule in the UI. Pass its expected mode and interval, for example nearest-15.
+The workspace read establishes the enabled flag and any short RoundDto codes returned.
+Confirm their meaning separately in the UI. Never infer the setting from the reported totals.`);
 }
 await runElevation("reports", "rounding-" + mode, (context) => probe(context, mode)).catch(failRun);

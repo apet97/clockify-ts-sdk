@@ -1,6 +1,3 @@
-// Audit is the only Enterprise-only operation in this catalog. A 401 ends
-// the transport, so check it last, in a separate terminal run for each actor.
-// Reuse the identities verified during this same held-out sweep.
 import { isDeepStrictEqual } from "node:util";
 
 import { canPerform } from "@apet97/clockify115-sdk/capabilities";
@@ -29,8 +26,10 @@ function requireDenial(answer) {
     }
 }
 
-// The live helpers import the built SDK. Fail before opening the first
-// transport if it still treats the audit service as a role observation.
+/**
+ * The live helpers import the built SDK. Fail before opening the first
+ * transport if it still treats the audit service as a role observation.
+ */
 export function preflightAudit(lookup = canPerform) {
     for (const role of roleNames) {
         requireDenial(lookup("auditLogReport.search", {
@@ -54,8 +53,6 @@ export async function validateAudit(label, { workspace, ids, actors }, run = run
         const userId = ids[role];
         if (!/^[a-f0-9]{24}$/.test(userId) || userId === workspace.id) throw new Error("invalid_audit_subject");
         let confirmed = false, sent;
-        // Validate the serialized request before capture. The audit host
-        // could reject even a malformed filter before interpreting it.
         const queue = [
             ["owner", "workspaces.get", "GET", api + workspace.id],
             [role, "workspaces.get", "GET", api + workspace.id],
@@ -72,8 +69,6 @@ export async function validateAudit(label, { workspace, ids, actors }, run = run
                 const { clients, mark, last, workspaceId, project } = ctx;
                 confirmSettings({ workspace, project }, ctx.workspace);
                 const ws = clients[role].workspace(workspaceId);
-                // A 401 from a key that has not just worked on this exact
-                // workspace would not validate a plan prediction.
                 mark("audit-credential-control");
                 const current = await ws.workspaces.get();
                 checkActor(ctx, role, current, actors);
@@ -86,8 +81,6 @@ export async function validateAudit(label, { workspace, ids, actors }, run = run
                 try {
                     await ws.auditLogReport.search(filter(userId));
                 } catch (error) {
-                    // The recorded wire response is authoritative, including
-                    // unexpected 2xx responses the SDK could not decode.
                     const status = sent && ctx.calls() === before + 1 && last().status;
                     if (!status || status === 429 || status === 402 || status >= 500) throw error;
                     if (status === 401 && error?.statusCode !== 401) throw error;
@@ -127,8 +120,10 @@ function checkReceipt(role, run, lookup) {
     if (result.restricted !== 1 || result.mismatches.length) throw new Error("invalid_audit_receipt");
 }
 
-// Never infer live subject IDs from anonymized receipts. Recheck the primary
-// and the workspace, then establish identities on new, fully specified entries.
+/**
+ * Never infer live subject IDs from anonymized receipts. Recheck the primary
+ * and the workspace, then establish identities on new, fully specified entries.
+ */
 export async function resumeAudit(label, keys, training, { files, record, lookup = canPerform } = { record: runElevation }) {
     preflightAudit(lookup);
     const { settings, actors, receipts } = auditProfile(label, keys, training, files);

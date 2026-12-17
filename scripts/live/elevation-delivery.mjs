@@ -1,4 +1,3 @@
-// Requires an explicit relay choice, a cached disposable PostgreSQL image and the pinned sandbox.
 import { pathToFileURL } from "node:url";
 
 import { createSync } from "@apet97/clockify115-sdk/sync";
@@ -24,8 +23,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             const result = await probe(ctx, { storage, openReceiver: () => openReceiver(workspaceId) });
             console.info("Delivery", result);
             const ws = clients.owner.workspace(workspaceId);
-            // The probe confirms restoration of the complete hook inventory before returning.
-            // A new engine must reload the committed row, then repair the missed deletion.
             const reopened = createSync(ws, createPostgresAdapter(pool));
             const inserted = (await reopened.snapshot()).records.find((r) =>
                 r.kind === "tags" && r.data.name === prefix + "dispatch");

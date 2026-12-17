@@ -1,6 +1,3 @@
-// The disabled workspace refuses even the owner's category creation. Seed
-// separate active, archived and transaction fixtures before turning it off.
-// Never infer a result for a dependent operation from a failed setup request.
 import { isDeepStrictEqual } from "node:util";
 
 import { parseId, parseReceiptFileId } from "@apet97/clockify115-sdk/domain";
@@ -17,8 +14,6 @@ const label = (role) => role.replace("_", "-");
 const ok = (row) => row.status >= 200 && row.status < 300;
 const getWorkspace = operations().get("workspaces.get").operationId;
 
-// Match exactly one serialized request, in addition to the sweep's workspace,
-// credential and fixed-file controls. No retries, alternate IDs or extra fields.
 async function dispatch(ctx, role, action, args, marker) {
     const op = operations().get(action);
     const body = { ...args };
@@ -46,7 +41,6 @@ async function dispatch(ctx, role, action, args, marker) {
     });
     const [resource, method] = action.split(".");
     const request = () => {
-        // Dotted file keys are restricted to receipt calls in the shared transport.
         if (action === "expenses.downloadReceipt") ctx.mark("receipt-attempt", { entity: marker });
         return ctx.clients[role].workspace(ctx.workspaceId)[resource][method](args);
     };
@@ -81,6 +75,11 @@ function expenseIdentity(record, target, workspaceId) {
         Date.parse(record.date) !== Date.parse(form.date)) throw new Error("unconfirmed_expense");
 }
 
+/**
+ * The disabled workspace refuses even the owner's category creation. Seed
+ * separate active, archived and transaction fixtures before turning it off.
+ * Never infer a result for a dependent operation from a failed setup request.
+ */
 export async function probeDisabledExpenses(ctx, change) {
     const { workspaceId, workspace, prefix, last } = ctx;
     const actors = verifiedActors(ctx);
@@ -125,8 +124,6 @@ export async function probeDisabledExpenses(ctx, change) {
         return record.id;
     }
 
-    // Only receipts from this run can authorize disposal. Listing by prefix
-    // confirms those receipts and never adopts a result as a new target.
     async function checkCategories() {
         for (const archived of [false, true]) {
             const list = await owner("expenseCategories.list", { name: prefix, archived, "page-size": 200 }, "expense-category-check");
@@ -143,8 +140,6 @@ export async function probeDisabledExpenses(ctx, change) {
         }
     }
 
-    // Hydrated lists expose a nested category. Only retain synthetic IDs.
-    // A partial list cannot prove absence or that a category is unused.
     async function checkExpenses() {
         for (const userId of actors.values()) {
             const data = await owner("expenses.list", { "user-id": userId, "page-size": 200 }, "expense-inventory");
@@ -243,7 +238,6 @@ export async function probeDisabledExpenses(ctx, change) {
         for (const { subject, item } of items) {
             const context = { subject, billable: false, project: false };
             const entity = { ...context, locked: false };
-            // Distinguish the create control even if it unexpectedly succeeds.
             const date = new Date(Date.parse(item.form.date) + 60000).toISOString().slice(0, 19) + "Z";
             const form = { ...item.form, date };
             const created = await probe(role, "expenses.create", context, form);

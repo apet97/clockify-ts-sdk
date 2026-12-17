@@ -1,5 +1,3 @@
-// Read additional collections after cleanup. No invoice data, expenses, user
-// details or entry bodies are saved.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -27,9 +25,6 @@ export function recordInventory(items, row, scope, { count, field, empty } = {})
         (typeof item[field] !== "string" || item[field].startsWith(prefix))))) throw new Error("record_inventory_needs_review");
 }
 
-// Some required-field and duplicate controls omit the description.
-// Narrow time filters missed a known one-minute entry during cleanup.
-// Search the surrounding days and check the saved starting instant locally.
 export function unmarkedEntryWindows(batches) {
     const writes = new Set(["create", "createForUser", "update", "updateForUser", "duplicate", "startTimer"]
         .map(action => operations().get("timeEntries." + action).operationId));
@@ -67,11 +62,11 @@ function* campaignBatches() {
     const read = path => JSON.parse(readFileSync(new URL(path, root), "utf8"));
     checkElevationEvidence();
     for (const run of read("spec/evidence/live-probe-ledger.json").elevation.runs) {
-        // The previous campaign ends with the SDK 0.11.0 record inventory.
         if (run.recordedAt > "2026-12-13T09:15:09.378Z") yield read(run.cassette).rows;
     }
 }
 
+/** Reads additional collections after cleanup. It saves no invoice data, expenses, user details or entry bodies. */
 export function createRecordInventory(windows = []) {
     let pending = { name: workspace }, scope;
     function beforeRequest({ role, op, url, dataSent }) {

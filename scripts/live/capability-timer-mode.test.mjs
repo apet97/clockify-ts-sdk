@@ -4,8 +4,6 @@ import test from "node:test";
 
 import { changeTimerMode, probeTimerMode, probeTimerStarts, timerOptions } from "./capability-timer-mode.mjs";
 
-// The full serializer and compiler comparisons use the shared SDK transport
-// in capability-core.test.mjs. Here no fixture request should be reached.
 const file = "../../spec/evidence/cassettes/elevation/capabilities-sweep-reference-start-20261214001644316.json";
 const initial = JSON.parse(readFileSync(new URL(file, import.meta.url))).rows[0].response.workspaceSettings;
 

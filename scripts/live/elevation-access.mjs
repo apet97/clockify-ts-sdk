@@ -1,4 +1,3 @@
-// Scope is enforced twice, by the operation catalog here and the final wire guard in runElevation.
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -58,7 +57,6 @@ async function probeAccess(ctx) {
     let compared = 0;
     let different = 0;
     const unresolved = [];
-    // A rejected audit-service request halts the run. Keep it separate from every write.
     if (process.argv[2] === "--audit") {
         const role = process.argv[3];
         if (!roleNames.includes(role)) throw new Error("unknown_role");
@@ -152,8 +150,6 @@ function scopedInput(name, input, target) {
     return report;
 }
 
-// Empty lists are valid for a manager or holiday lookup. For an entry lookup
-// the seeded minute must be visible. Never promote an unrelated or empty report.
 function confirmed(name, value, target, roster) {
     if (name === "memberProfiles.get") {
         return typeof value?.name === "string" && value.name === roster.get(target.userId)?.name &&
@@ -162,7 +158,6 @@ function confirmed(name, value, target, roster) {
     if (name === "users.findUserTeamManagers") return Array.isArray(value) && value.every((v) => roster.has(v?.id));
     if (name === "holidays.listInPeriod") return Array.isArray(value) && value.every((v) =>
         valid(v?.id) && (v.workspaceId === undefined || v.workspaceId === target.workspaceId));
-    // The corrected getUserCapacityTotal operation explicitly permits an empty HTTP 200 body.
     if (name === "scheduling.getUserCapacity") return value == null || (value.userId === target.userId &&
         (value.workspaceId === undefined || value.workspaceId === target.workspaceId));
     if (name === "timeEntries.get") return sameEntry(value, target);
@@ -196,8 +191,10 @@ function confirmed(name, value, target, roster) {
     return name === "reports.summary" && group._id === null;
 }
 
-// Consume one exact final request for each observation or fixture operation.
-// The POSTs in the read set are a single-ID batch lookup and three explicit hidden reports.
+/**
+ * Consumes one exact final request for each observation or fixture operation.
+ * The POSTs in the read set are a single-ID batch lookup and three explicit hidden reports.
+ */
 export function createOtherAccessProbe(check = false, managerVisibility, publicEntry = false) {
     if (managerVisibility !== undefined && !["all", "public", "own"].includes(managerVisibility)) {
         throw new Error("unexpected_manager_visibility");
@@ -247,8 +244,6 @@ export function createOtherAccessProbe(check = false, managerVisibility, publicE
     return { execute, beforeRequest };
 }
 
-// A disposable project is the only extra write scope for --public-entry.
-// Never archive a changed fixture, a project in use or an unconfirmed ID.
 async function temporaryProject(ctx, owner, users, issued) {
     const { mark, last, workspaceId, prefix } = ctx;
     const owners = users.filter((u) => u.status === "ACTIVE" && u.roles?.some((r) => r.role === roleCode.owner));
@@ -333,7 +328,6 @@ async function otherAccess(ctx, send, check, managerVisibility, publicEntry) {
     const project = publicEntry ? await temporaryProject(ctx, owner, users, issued) : undefined;
     try {
         if (project) await project.active(true);
-        // Multiple members can have the same role. Only the verified synthetic entries establish authorship.
         for (const role of roleNames) {
             mark("other-identity");
             const description = prefix + "other-" + role.replace("_", "-");

@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Fresh training only. Example (omit the final names to run all sections):
-// node scripts/live/capability-reference.mjs --reference --kiosk-off --managers-unchanged reports entities
-// Each section has its own pinned, serial cassette. No core, webhook or
-// domain sweeps run here. A failed section may be repeated by name.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -16,11 +12,16 @@ const read = (name) => JSON.parse(readFileSync(new URL(name, evidence), "utf8"))
 const sections = ["variants", "approved", "reports", "entities", "entries", "billable", "duplicates",
     "field-txt", "field-number", "field-link", "field-single", "field-multiple", "field-checkbox", "addon", "managed", "unmanaged"];
 const approvals = ["--reference", "--kiosk-off", "--managers-unchanged"];
+const usage = `Usage: node scripts/live/capability-reference.mjs --reference --kiosk-off --managers-unchanged [section ...]
+Fresh training only. Omit the section names to run all sections. A failed section may be repeated by name.
+Each section has its own pinned, serial cassette. No core, webhook or domain sweeps run here.
+Example: node scripts/live/capability-reference.mjs --reference --kiosk-off --managers-unchanged reports entities`;
 
-// Existing held-out helpers may also run on exactly one authorized training
-// section. A flag on an arbitrary context or a passed-in cassette never grants
-// this access. The recorder always sees the real feature and the real rows.
 const active = new WeakMap();
+/**
+ * Names the one authorized training section that existing held-out helpers may also run on. A flag on an arbitrary
+ * context or a passed-in cassette never grants this access. The recorder always sees the real feature and the real rows.
+ */
 export function referenceSection(ctx) {
     return active.get(ctx);
 }
@@ -32,8 +33,10 @@ export function referenceSections(args) {
     return chosen.length ? chosen : [...sections];
 }
 
-// Compare full snapshots at entry, after fixtures, and on every intermediate
-// workspace receipt. No inference of new settings on older recordings.
+/**
+ * Compares full settings snapshots at entry, after fixtures, and on every intermediate workspace receipt.
+ * Never infers new settings on older recordings.
+ */
 export function checkReference(ctx, initial = false) {
     const run = ctx.observations();
     const first = run.rows[0];
@@ -50,9 +53,6 @@ export function checkReference(ctx, initial = false) {
     return run;
 }
 
-// The earlier training sweep supplies only an index of common shapes to skip.
-// Ignore outcomes, statuses and fixture IDs. Every new outcome must come from
-// a fresh live request, including any paired controls needed for refusals.
 function commonEntities() {
     const run = read("cassettes/elevation/capabilities-sweep-baseline-20261213213822215.json");
     if (run.feature !== "capabilities") throw new Error("unexpected_common_panel");
@@ -122,7 +122,6 @@ export function referenceProbes(args) {
             if (checkedHookInventory(await owner.webhooks.list(), ctx.workspaceId).length) throw new Error("nonempty_hook_inventory");
             ctx.last().response = null;
 
-            // The other panels perform their own role and identity checks.
             const actors = ["variants", "entities", "entries", "duplicates", "addon", "managed", "unmanaged"].includes(name)
                 ? await identifyAll(ctx, owner) : {};
             const batch = {
@@ -137,8 +136,6 @@ export function referenceProbes(args) {
                 guard = undefined;
             }
             if (name === "billable") {
-                // The final owner read is already performed by the billable
-                // guard. Keep its label for the independent edit controls.
                 if (ctx.last().case !== "billable-settings") throw new Error("missing_billable_settings");
             } else {
                 ctx.mark("reference-settings-check");
@@ -164,7 +161,9 @@ async function campaign(args) {
     }
 }
 
-// Leave loading of the shared helpers until after this module has initialized.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    campaign(process.argv.slice(2)).catch(failRun);
+    campaign(process.argv.slice(2)).catch((error) => {
+        if (error?.message === "confirm_reference_profile") console.error(usage);
+        failRun(error);
+    });
 }

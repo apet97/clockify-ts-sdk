@@ -18,8 +18,6 @@ const automatic = {
 };
 const required = { forceProjects: true, forceTasks: true, forceTags: true, forceDescription: true };
 
-// In-memory SDK transport. The scripted controls below test the evidence
-// process only, independently of any live workspace permission.
 function sandbox({ profile, after, fault } = {}) {
     const settings = {
         forceProjects: false, forceTasks: false, forceTags: false, forceDescription: false,

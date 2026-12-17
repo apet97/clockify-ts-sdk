@@ -3,7 +3,6 @@ import { summaryFilter } from "@apet97/clockify115-sdk/reports";
 import { failRun, runElevation } from "./elevation.mjs";
 import { period, withReportData } from "./elevation-report-data.mjs";
 
-// Compare real list projections with the independently seeded rates before attributing money to entries.
 await runElevation("reports", "rates", (context) => withReportData(context, async ({ ws, userId, tag, customers, prefix, mark, last }) => {
     const start = period.from + "T00:00:00.000Z";
     const end = period.through + "T23:59:59.999Z";

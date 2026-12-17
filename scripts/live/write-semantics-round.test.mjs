@@ -89,13 +89,10 @@ test("the end state compares sets as sets: Clockify returns the working days in 
     assert.deepEqual(compareStates(states[0], states[2]).settingsKeysChanged, ["workingDays"]);
 });
 
-// What the round sends and keeps, past the measuring: the pin, the limits, the facts, the invoices, the approval
-// history and the cleanup. New helpers are read through the module so that a missing one fails its own test.
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const OTHER = "6a0c1a2b3c4d5e6f7a8b9c0d";
 const quiet = async () => {};
 
-// Runs a live script in a child whose fetch only counts: nothing leaves the machine whatever the script does.
 const countingFetch =
     "data:text/javascript," +
     encodeURIComponent('import fs from "node:fs"; globalThis.fetch = async () => { fs.appendFileSync(process.env.FETCH_LOG, "x"); throw new Error("blocked by the test"); };');
@@ -127,12 +124,10 @@ test("the role and sandbox pins agree and the historical role matrix keeps its o
     assert.deepEqual(Object.keys(pin).sort(), Object.keys(sandbox).sort());
     assert.equal(pin.algorithm, "sha256");
     assert.match(pin.workspaceIdSha256, /^[0-9a-f]{64}$/);
-    assert.equal(pin.workspaceIdSha256, sandbox.workspaceIdSha256);
-    // The workspace-only elevation probes share the new sandbox. The older role probes
-    // measured a different workspace, so attributing their results to this pin would be wrong.
+    assert.equal(pin.workspaceIdSha256, sandbox.workspaceIdSha256, "the workspace-only elevation probes share the new sandbox");
     const historical = JSON.parse(read("spec/evidence/role-access-matrix.json")).workspace;
     assert.match(historical, /^sha256:[0-9a-f]{64}$/);
-    assert.notEqual(historical, "sha256:" + pin.workspaceIdSha256);
+    assert.notEqual(historical, "sha256:" + pin.workspaceIdSha256, "the older role probes measured a different workspace, so their results cannot be attributed to this pin");
 });
 
 test("a workspace other than the pinned one, or a limit out of range, stops both scripts before their first request", () => {
@@ -206,9 +201,6 @@ test("the facts of a response keep the listed fields only, and of a word field o
     assert.throws(() => factsOf({ status: "SENT" }, ["status"]), /fields/);
 });
 
-// A fake invoice list for the owner: someone else may add an invoice while the round runs, and the round stops at the
-// step named stopAt (a 409 is outside every allowed set). With deleteAnswers, a DELETE gets that status and removes
-// nothing, as for an invoice Clockify still lists after its delete.
 function invoiceWorld({ stopAt, others = [], replaceOriginal = false, deleteAnswers }) {
     const original = "a".repeat(24);
     const invoices = [original, ...others];
@@ -246,37 +238,34 @@ function invoiceWorld({ stopAt, others = [], replaceOriginal = false, deleteAnsw
 }
 
 test("the invoice cleanup removes the invoices the round made, by the ids their answers gave, and no other", async () => {
-    // Stopped before its first invoice, with an invoice of someone else's in the list: nothing is deleted.
     const early = invoiceWorld({ stopAt: "invoices", others: ["d".repeat(24)] });
     await assert.rejects(wsr.invoiceChain(early.ctx), (error) => error.reason === "contradiction");
     const [none] = await early.r.cleanup();
-    assert.deepEqual(early.deleted, []);
+    assert.deepEqual(early.deleted, [], "stopped before its first invoice, with an invoice of someone else's in the list: nothing is deleted");
     assert.deepEqual(early.invoices, [early.original, "d".repeat(24)]);
     assert.equal(none.ok, true);
     assert.equal(none.otherNew, 1);
 
-    // Stopped after the duplicate, while someone else added an invoice: the round's two go, the other stays.
     const late = invoiceWorld({ stopAt: "payments" });
     await assert.rejects(wsr.invoiceChain(late.ctx), (error) => error.reason === "contradiction");
     const made = [...late.r.created.invoices];
     assert.equal(made.length, 2);
     const [cleaned] = await late.r.cleanup();
     assert.deepEqual(late.deleted, made);
-    assert.deepEqual(late.invoices, [late.original, "e".repeat(24)]);
+    assert.deepEqual(late.invoices, [late.original, "e".repeat(24)], "stopped after the duplicate, while someone else added an invoice: the round's two go, the other stays");
     assert.equal(cleaned.ok, true);
     assert.equal(cleaned.otherNew, 1);
     assert.deepEqual(late.r.created.invoices, made);
 
-    // The original replaced by another invoice, the count unchanged: the cleanup and the end state both say so.
     const replaced = invoiceWorld({ stopAt: "payments", replaceOriginal: true });
     await assert.rejects(wsr.invoiceChain(replaced.ctx), (error) => error.reason === "contradiction");
     const [missing] = await replaced.r.cleanup();
     assert.equal(missing.ok, false);
-    assert.equal(missing.originalsMissing, 1);
+    assert.equal(missing.originalsMissing, 1, "the original replaced by another invoice, the count unchanged: the cleanup says so");
     const before = { invoices: 1, invoiceList: [{ id: replaced.original }], workspace: { workspaceSettings: {} } };
     const after = { ...before, invoiceList: [{ id: "f".repeat(24) }] };
     assert.equal(compareStates(before, after).equal, false);
-    assert.equal(compareStates(before, after).checks.invoiceIds, false);
+    assert.equal(compareStates(before, after).checks.invoiceIds, false, "the original replaced by another invoice, the count unchanged: the end state says so");
     assert.equal(compareStates(before, { ...before }).checks.invoiceIds, true);
 });
 

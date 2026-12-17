@@ -1,6 +1,3 @@
-// Duplicate has no body. Reuse the exact same source under both settings,
-// removing the baseline copy before the UI transition. The owner only cleans
-// IDs returned by verified 201s from this run, never IDs discovered in a list.
 import { isDeepStrictEqual as equal } from "node:util";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -19,8 +16,6 @@ const interval = { start: "2026-11-17T10:00:00Z", end: "2026-11-17T10:01:00Z" };
 const linked = { start: "2026-12-01T10:00:00Z", end: "2026-12-01T10:01:00Z" };
 const getWorkspace = operations().get("workspaces.get").operationId;
 
-// The pinned sweep handles credentials, scope and pacing. Bind one exact
-// serialized SDK request to each receipt or controlled actor in the panel.
 async function dispatch(ctx, role, action, input, marker, entity) {
     const op = operations().get(action);
     const fields = { ...input, workspaceId: ctx.workspaceId };
@@ -70,8 +65,6 @@ export async function probeRequiredDuplicates(ctx, key, change) {
     return runPanel(ctx, key, change);
 }
 
-// Exercise the additional source shapes without changing any settings. The
-// projectless, fully linked and approved cases have their own independent probes.
 export async function validateDuplicates(ctx) {
     if (referenceSection(ctx) !== "duplicates" && ctx.observations().feature !== "capabilities-validation") {
         throw new Error("expected_held_out_capture");
@@ -146,9 +139,6 @@ async function runPanel(ctx, key, change) {
         if (await readProject(archived, "duplicate-project-check") !== "PT0S") throw new Error("changed_duplicate_project");
     }
 
-    // When the project aggregate is stale, require a complete, independently
-    // totaled report and reconcile every ID with the owner lists. A successful
-    // POST or an empty query by itself cannot confirm the expected count.
     async function confirmReport(linkedFixtures, count) {
         const expected = new Map();
         for (const target of linkedFixtures) {
@@ -181,25 +171,14 @@ async function runPanel(ctx, key, change) {
         if (expected.size) throw new Error("incomplete_duplicate_report");
     }
 
-    // A list can already reflect a deletion while the project still includes
-    // the deleted minute. During validation, finish each linked write before
-    // making another one. All sources and copies last exactly one minute.
-    // Only repeat reads, and never interpret a duration as permission evidence.
     async function awaitTotal(fixture) {
         if (change || !fixture.body.projectId) return;
         const count = fixtures.reduce((n, f) => n + (f.body.projectId === projectId ? f.pending.size : 0), 0);
         const expected = count ? "PT" + count + "M" : "PT0S";
-        // In C even the fifth read was a minute behind the final deletion.
-        // The later inventory saw PT0S. On D even a single billed hour
-        // could stay invisible for more than 30 seconds. Only repeat GETs.
-        // A new project's first minute was still absent after 150 seconds.
         for (const delay of [0, 1000, 2000, 4000, 8000, 15000, 15000, 30000, 30000, 45000, 60000, 90000]) {
             if (delay) await pause(delay);
             const duration = await readProject(false, "duplicate-total");
             if (duration === expected) return;
-            // The owner could list the first saved minute while ten project
-            // GETs over 150 seconds still showed zero. Check the actual
-            // entries and total twice. Never bypass the final zero checks.
             if (count > 0 && delay >= 4000 && /^PT(?:0S|[1-8]M)$/.test(duration)) {
                 const linkedFixtures = fixtures.filter(f => f.body.projectId === projectId);
                 await confirmReport(linkedFixtures, count);
@@ -230,14 +209,9 @@ async function runPanel(ctx, key, change) {
             Date.parse(entry.timeInterval?.end) !== Date.parse(body.end)) throw new Error("changed_duplicate_entry");
     }
 
-    // A complete owner read checks both the source and any new copy, including
-    // absence of an extra row on refusals. Blank descriptions are isolated by
-    // a new project with one source per user.
     async function inventory(fixture, { created, removed = [] } = {}) {
         const { userId, body, pending } = fixture;
         const filter = body.projectId ? { project: body.projectId } : { description: body.description };
-        // A list can lag the returned copy or an acknowledged deletion.
-        // Every other ID must already be present, unchanged and unique.
         for (const delay of [0, 500, 1500, 3000]) {
             if (delay) await wait(delay);
             const list = await owner("timeEntries.listForUser", { userId, ...filter, "page-size": 5 }, "duplicate-inventory");
@@ -290,8 +264,6 @@ async function runPanel(ctx, key, change) {
         checkEntry(fixture, source, timeEntryId);
         const { row, data, failure } = await dispatch(ctx, role, "timeEntries.duplicate", { timeEntryId, userId },
             "duplicate-attempt", entity);
-        // Keep a verified creation receipt for cleanup even if projection
-        // changes and the two recorded requests cannot be compared.
         const copy = failure ? undefined : record(fixture, data);
         const path = "/workspaces/" + ctx.project(workspaceId) + "/user/" + ctx.project(userId) +
             "/time-entries/" + ctx.project(timeEntryId) + "/duplicate";
@@ -321,9 +293,6 @@ async function runPanel(ctx, key, change) {
         await noHooks();
         let unsafe = false;
         for (const fixture of fixtures) {
-            // Never adopt an unexpected listing result. A missing or changed
-            // target cannot authorize disposal, even after the UI is restored.
-            // Independent receipts can still be checked and cleaned.
             const removed = [...fixture.pending];
             for (const timeEntryId of fixture.pending) {
                 try {
@@ -338,9 +307,6 @@ async function runPanel(ctx, key, change) {
                 try {
                     await awaitTotal(fixture);
                 } catch (error) {
-                    // A stale counter must not strand the other originals.
-                    // Recheck each known ID independently and still require
-                    // a confirmed zero before archiving the project below.
                     if (error.message !== "unconfirmed_duplicate_total") throw error;
                 }
             }
@@ -371,7 +337,6 @@ async function runPanel(ctx, key, change) {
             projectId = claim(project);
             await checkProject();
             if (!change) {
-                // Confirm a stable empty project before the first minute.
                 await pause(15000);
                 await checkProject();
             }
@@ -394,7 +359,6 @@ async function runPanel(ctx, key, change) {
     } finally {
         if (restored && (fixtures.length || projectId)) await cleanup();
     }
-    // Nothing partial or unverified can become permission evidence.
     for (const row of probes) row.case = "probe";
     const supported = probes.filter((row) => row.status === 201).length;
     const restricted = probes.filter((row) => row.status === 403 || row.observed).length;

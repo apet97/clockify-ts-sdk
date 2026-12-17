@@ -60,10 +60,10 @@ test("all full-profile settings, workspace and actor are checked before any fixt
     const ctx = context(run);
     ctx.workspace.workspaceSettings.onlyAdminsSeeDashboard = !ctx.workspace.workspaceSettings.onlyAdminsSeeDashboard;
     assert.throws(() => checkReference(ctx, true), /unexpected_reference_settings/);
-    // Restoring the last observation cannot erase an intervening settings change.
     run.rows.push(structuredClone(run.rows[0]), structuredClone(run.rows[0]));
     run.rows[1].response.workspaceSettings.forceTasks = true;
-    assert.throws(() => checkReference(context(run)), /unexpected_reference_settings/);
+    assert.throws(() => checkReference(context(run)), /unexpected_reference_settings/,
+        "restoring the last observation cannot erase an intervening settings change");
 });
 
 test("ordinary training and manually labelled contexts cannot opt into held-out helpers", async () => {
@@ -75,8 +75,6 @@ test("ordinary training and manually labelled contexts cannot opt into held-out 
     assert.throws(() => validateVariants(baseline), /expected_held_out_capture/);
 });
 
-// Exercise the actual SDK, guard, recorder shape and billable probes on an
-// in-memory transport. There is no remote fallback and no file output.
 function billableSandbox(section, listener) {
     const run = structuredClone(baseline);
     const { rows } = run;

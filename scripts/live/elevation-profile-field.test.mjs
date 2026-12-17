@@ -8,8 +8,6 @@ import { createReplay } from "../../testkit/cassettes.mjs";
 import { createProfileFieldProbe } from "./elevation-profile-field.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 
-// Synthetic success and denial patterns only. The real SDK serializes every call,
-// and the same beforeRequest hook as the live harness checks it without a socket.
 function sandbox(mode = "", admin = false) {
     const { execute, beforeRequest } = createProfileFieldProbe({ admin });
     let serial = 0, label, field, changed;

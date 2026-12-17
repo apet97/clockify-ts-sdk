@@ -33,7 +33,6 @@ function simulator(mode = "accepted") {
         }
         if (op.name === "users.list") return respond([
             { id: owner, roles: [{ role: "WORKSPACE_OWN" }] },
-            // A second user sharing the same role cannot be selected by roster position.
             { id: "7".repeat(24), roles: [] },
             { id: "8".repeat(24), roles: [{ role: "TEAM_MANAGER" }] },
             { id: actors.team_manager, roles: [{ role: "TEAM_MANAGER" }] },

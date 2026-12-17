@@ -1,5 +1,3 @@
-// One guarded elevation run, one verified actor set and one settings profile.
-// The standalone controls continue to own all fixture readbacks and cleanup.
 import { operations } from "@apet97/clockify115-sdk/operations";
 
 import { createAssignmentProbe } from "./elevation-assignment.mjs";
@@ -34,8 +32,6 @@ export function verifiedActors({ workspace, workspaceId, users, ids, prefix }) {
 }
 
 async function readDomains(ctx, actors, part) {
-    // A setting may disable an entire module. Record each access attempt
-    // independently, then require a real inventory before creating fixtures.
     const available = new Map();
     let scheduleReadable = false;
     for (const [role, userId] of actors) {
@@ -58,8 +54,6 @@ async function readDomains(ctx, actors, part) {
             ["holidays.listInPeriod", { ...dates, "assigned-to": target }, other],
             ["scheduling.getUserCapacity", { ...dates, userId: target }, other],
         ];
-        // Retain the original order for a complete sweep. Separate runs use
-        // only their own inventories and never reuse another run's answers.
         const reads = part === "finance" ? finance : part === "administration"
             ? [...directory, ...administration] : [...directory, ...finance, ...administration];
         for (const [action, request = {}, entity = {}] of reads) {
@@ -71,11 +65,8 @@ async function readDomains(ctx, actors, part) {
             const [resource, method] = action.split(".");
             const value = await ctx.probe(role, action, entity, () => ws[resource][method](request));
             if (role === "owner" && action === "scheduling.list") scheduleReadable = Array.isArray(value);
-            // Access only. Never retain the roster, financial details or delivery links.
             if (ctx.last().status === 200) {
                 ctx.last().response = null;
-                // A successful response without a usable first page cannot
-                // establish that we will be able to verify disposal by client.
                 if (action === "invoices.filter" && (!Array.isArray(value?.invoices) ||
                     !Number.isSafeInteger(value.total) || value.total < 0 ||
                     value.invoices.length !== Math.min(value.total, request.pageSize))) continue;
@@ -92,8 +83,6 @@ async function readDomains(ctx, actors, part) {
     return { scheduleReadable, canInspect: (action, role = "owner") => available.get(action)?.has(role) === true };
 }
 
-// Only the group name changes. Check the group is still empty before every
-// edit or removal, including cleanup after a refusal.
 async function probeGroup(ctx, role, canSeed) {
     const { workspaceId, prefix, clients, probe, last, mark } = ctx;
     const actor = clients[role].workspace(workspaceId).userGroups;
@@ -146,8 +135,6 @@ async function probeGroup(ctx, role, canSeed) {
     return true;
 }
 
-// Read the same project before and after archival. Private-project facts
-// come from the current membership list, never the actor's role alone.
 async function projectSchedules(ctx, actors, isPublic) {
     const { workspaceId, clients, mark, prefix } = ctx;
     const owner = clients.owner.workspace(workspaceId);
@@ -209,6 +196,10 @@ async function guarded(ctx, actors, section) {
     }
 }
 
+/**
+ * Probes the domain reads and fixtures in one guarded elevation run, with one verified actor set and one settings
+ * profile. The standalone controls continue to own all fixture readbacks and cleanup.
+ */
 export async function probeDomains(ctx, { readsOnly = false, part } = {}) {
     if (part !== undefined && (!["finance", "administration"].includes(part) || readsOnly || ctx.explicitManagers)) {
         throw new Error("invalid_domain_part");
@@ -237,8 +228,6 @@ export async function probeDomains(ctx, { readsOnly = false, part } = {}) {
             if (role === "owner") groups = ready;
         }
     }
-    // With time off disabled, the paired control owns all its empty-group
-    // fixtures, including cleanup after the module comes back.
     if (ctx.workspace.workspaceSettings.timeOff?.active !== false) {
         await probePolicy(ctx, "--policies");
         if (groups) await probePolicy(ctx, "--group-policy");
@@ -252,10 +241,6 @@ export async function probeDomains(ctx, { readsOnly = false, part } = {}) {
     const templateUsers = roleNames.filter((role) => canInspect("templateDeprecated.getTemplates", role));
     if (templateUsers.length) await probeTemplates(ctx, "--project", templateUsers);
     for (const isPublic of [true, false]) await projectSchedules(ctx, actors, isPublic);
-    // Never try publishing when the owner cannot inspect the unfiltered
-    // window. The assignment helper checks it again immediately before and after.
-    // The disabled scheduling control owns the June draft inventory and
-    // checks its own separate empty publish window after the owner read.
     if (scheduleReadable && !ctx.preseededScheduling) {
         await guarded(ctx, actors, createAssignmentProbe());
         await guarded(ctx, actors, createAssignmentProbe({ publish: true }));

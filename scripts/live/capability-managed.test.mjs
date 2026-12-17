@@ -8,8 +8,6 @@ import { createProbe } from "./capability-sweep.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// The generated SDK sends real JSON and multipart requests through both
-// guards. Only the in-memory sandbox below can receive them.
 function sandbox(mode, changes = {}) {
     let serial = 0, guard, pending, checks = 0, memberReads = 0;
     const id = () => (++serial).toString(16).padStart(24, "f");

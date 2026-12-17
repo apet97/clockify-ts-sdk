@@ -25,8 +25,6 @@ const record = {
     content: "private detail", previousContent: "private detail",
 };
 
-// Place an unrelated actor with the identical role first. A roster lookup
-// alone would pick the wrong author. All I/O goes through this local transport.
 function sandbox({ role = "member", status = 200, mode, data = [], drift, alter } = {}) {
     const { execute, beforeRequest } = createAuditProbe(role);
     const workspace = { id: workspaceId, workspaceSettings: { ...settings, ...drift }, featureSubscriptionType: "TRIAL" };

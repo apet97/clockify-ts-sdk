@@ -2,11 +2,13 @@ import { verifiedActors } from "./capability-domains.mjs";
 import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 import { roleNames } from "./elevation.mjs";
 
-// This filter measures access with a synthetic ID only. No installed add-on,
-// webhook registration or callback is needed to exercise the route.
 const addonId = "0".repeat(24);
 const action = "webhooks.listForAddon";
 
+/**
+ * The add-on webhook filter measures access with a synthetic ID only. No installed add-on,
+ * webhook registration or callback is needed to exercise the route.
+ */
 export async function probeAddonFilter(ctx) {
     verifiedActors(ctx);
     const { workspaceId, clients, last, calls } = ctx;
@@ -42,7 +44,6 @@ export async function probeAddonFilter(ctx) {
             }
             if (!inventory) counts.probes++;
         } finally {
-            // A webhook response can include signing material, even on reads.
             if (calls() > start) last().response = null;
             ctx.setGuard(undefined);
         }

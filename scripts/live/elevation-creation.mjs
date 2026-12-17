@@ -1,5 +1,3 @@
-// Pass projects-and-clients, tags, tasks in that order. This lane never changes
-// the settings or adds anybody to a project, task, group or workspace.
 import { pathToFileURL } from "node:url";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
@@ -12,8 +10,6 @@ const levels = ["EVERYONE", "ADMINS", "ADMINS_AND_PROJECT_MANAGERS"];
 const valid = (values) => Array.isArray(values) && values.length === 3 && values.every((v) => levels.includes(v));
 const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 
-// The baseline cassette contains string switches. The corrected spec also
-// describes { value, creators? }. Selected-user lists are outside this control.
 function checkProfile(settings, projected, expected) {
     if (!valid(expected) || settings?.automaticLock !== null || settings.lockTimeEntries !== null ||
         ["forceProjects", "forceTags", "forceTasks"].some((key) => settings[key] !== false)) {
@@ -34,6 +30,10 @@ function checkProfile(settings, projected, expected) {
     }
 }
 
+/**
+ * Measures creation for the expected projects-and-clients, tags and tasks levels, in that order. It never changes
+ * the settings or adds anybody to a project, task, group or workspace.
+ */
 export async function probeCreation(ctx, expected, verify = false, teamManagerCreation) {
     const { clients, workspace, workspaceId, prefix, calls, last, mark } = ctx;
     if (!id(workspaceId) || workspace.id !== workspaceId || !/^zz-sdk-test-\d{17}-$/.test(prefix)) {
@@ -59,8 +59,6 @@ export async function probeCreation(ctx, expected, verify = false, teamManagerCr
     }
 
     async function create(role, resource, input, entity = {}) {
-        // The UI has an independent Team manager switch. Record its value
-        // explicitly, even when the workspace DTO names only project managers.
         if (teamManagerCreation !== undefined) entity = { ...entity, teamManagerCreation };
         const ws = clients[role].workspace(workspaceId);
         const action = resource + ".create";
@@ -103,8 +101,6 @@ export async function probeCreation(ctx, expected, verify = false, teamManagerCr
         await owner.projects.delete({ projectId });
     }
 
-    // Test all task creations before creating any project as a non-owner.
-    // Project creators may acquire a project-specific role on their own fixture.
     const target = label("owner", "task-source");
     mark("creation-setup");
     const projectId = claim(await owner.projects.create({ name: target, isPublic: true }), target);

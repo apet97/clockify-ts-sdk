@@ -7,7 +7,6 @@ import { operations } from "@apet97/clockify115-sdk/operations";
 import { probeCrud } from "./elevation-crud.mjs";
 import { roleNames } from "./elevation.mjs";
 
-// These synthetic responses test target isolation and cleanup logic, not API permissions.
 function sandbox({ populated = false, linked = false, leak = false, badRole = false, scoped, unavailable = [] } = {}) {
     let serial = 0;
     const id = () => (++serial).toString(16).padStart(24, "0");

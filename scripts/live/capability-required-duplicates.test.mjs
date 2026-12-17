@@ -7,8 +7,6 @@ import { probeRequiredDuplicates, validateDuplicates } from "./capability-requir
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// Use the generated SDK and production request parser against memory only.
-// No mocked observation is written to the evidence ledger.
 function sandbox(key, mode) {
     let serial = 0, enabled = false, guard, marker;
     let delayed;

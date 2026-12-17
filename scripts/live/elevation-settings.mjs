@@ -1,11 +1,10 @@
-// Run once per workspace UI setting. Verify the reported state before the first write.
 import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import { requiredFieldsNamed } from "@apet97/clockify115-sdk/timer";
 
 import { failRun, roleNames, runElevation } from "./elevation.mjs";
 
 const label = process.argv[2];
-if (!["baseline", "required", "locked"].includes(label)) throw new Error("choose baseline, required or locked");
+if (!["baseline", "required", "locked"].includes(label)) throw new Error("choose baseline, required or locked. Run once per workspace UI setting. The script verifies the reported state before the first write.");
 await runElevation("capabilities", label, async ({ clients, workspace, workspaceId, prefix, mark, last }) => {
     const settings = workspace.workspaceSettings;
     const cutoff = settings.lockTimeEntries;

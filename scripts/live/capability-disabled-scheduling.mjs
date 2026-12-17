@@ -1,6 +1,3 @@
-// Only the pinned module runner may change the setting. A disabled module can
-// deny even an unfiltered owner read. Give every write its own one-use target
-// and reconcile the complete inventory with creation receipts after restoration.
 import { isDeepStrictEqual } from "node:util";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
@@ -17,8 +14,6 @@ const scan = { start: "2099-06-12T00:00:00Z", end: "2099-06-21T00:00:00Z", page:
 const one = { seriesUpdateOption: "THIS_ONE" };
 const methods = ["createRecurring", "updateRecurring", "copy", "changeRecurringPeriod", "deleteRecurring"];
 
-// Bind each request to one role, exact URL and body, including the unfiltered
-// scans, project readbacks and THIS_ONE deletes. This lane cannot publish.
 async function dispatch(ctx, role, action, input, marker) {
     const op = operations().get(action);
     if (!op || !roleNames.includes(role) || action === "scheduling.publish") throw new Error("invalid_schedule_dispatch");
@@ -123,8 +118,6 @@ export async function probeDisabledScheduling(ctx, change) {
             items.length !== assignments.size || new Set(items.map((a) => a.id)).size !== items.length ||
             items.some((a) => !assignments.has(a.id))) throw new Error("unexpected_schedule_inventory");
         for (const item of items) confirmDraft(item, assignments.get(item.id), true);
-        // Keep only identities in repeated scans. Full states are recorded
-        // on verified creates, updates, copies and disposal.
         row.response = ctx.project(items.map(({ id }) => ({ id })));
         return true;
     }
@@ -159,8 +152,6 @@ export async function probeDisabledScheduling(ctx, change) {
         return { ...draft, userId, projectId, hoursPerDay, note, recurringAssignment: { repeat: false, weeks: 1 } };
     }
 
-    // Isolate actions by project and actors by assignment. An update,
-    // successful or refused, cannot change the input to any later control.
     async function seed(method) {
         const name = prefix + "assignment-" + method.toLowerCase();
         const record = await owner("projects.create", { name, isPublic: true }, "assignment-project");
@@ -171,8 +162,6 @@ export async function probeDisabledScheduling(ctx, change) {
         projects.set(method, project);
         await checkProject(project);
         for (const [role, userId] of actors) {
-            // In the enabled sweep the owner's edit succeeded before the
-            // copy, period and delete attempts. Other actors had one hour.
             const edited = role === "owner" && ["copy", "changeRecurringPeriod", "deleteRecurring"].includes(method);
             const target = { workspaceId, userId, projectId: project.projectId, hoursPerDay: edited ? 2 : 1,
                 note: prefix + "assignment-" + role.replace("_", "-") };
@@ -227,10 +216,6 @@ export async function probeDisabledScheduling(ctx, change) {
         }
     }
 
-    // A refusal to list is never an empty window. Even a successful but
-    // filtered list could conceal assignments, so first require every seeded
-    // June draft. The normal publish guard independently requires its padded
-    // July window to be empty immediately before and after each silent call.
     async function publishIfReadable() {
         if (!readable) return;
         const section = createAssignmentProbe({ publish: true });

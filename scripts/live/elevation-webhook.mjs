@@ -7,8 +7,6 @@ import { validateWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 
 import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 
-// An explicit null from openReceiver selects the non-routable target also used by
-// generate-live-evidence-manifest.mjs. A log alone is never a verified delivery.
 const noReceiver = "https://example.invalid/clockify115-live-evidence-probe";
 const event = "NEW_TAG";
 const deliveryStates = new Set(["SUCCEEDED", "FAILED", "RETRYING"]);
@@ -26,8 +24,6 @@ function checkBaseline(hooks, baseline) {
     }
 }
 
-// A POST response alone never authorizes deletion. On a lost response, identify the
-// single new registration by the private, per-run callback and the complete fixture.
 function registration(hooks, baseline, form, expectedId) {
     const candidates = hooks.filter((hook) => hook.id === expectedId || hook.name === form.name || hook.url === form.url);
     if (!candidates.length) return undefined;
@@ -54,7 +50,6 @@ async function restoreHooks(ctx, ws, baseline, form, expectedId) {
     try {
         await ws.webhooks.delete({ webhookId: target.id });
     } catch (error) {
-        // Confirm the result of a lost response by reading, never by issuing another DELETE.
         failure = error;
     }
     for (let i = 0; i < 5; i++) {
@@ -94,8 +89,6 @@ async function removeTag(ctx, ws, baseline, name, expectedId) {
     if (createdId(current, ctx.workspaceId, name) !== tagId || current.archived !== false) {
         throw new Error("unconfirmed_dispatch_tag");
     }
-    // Cleanup runs even after a registration failure. Never trigger an unrelated
-    // deletion listener that appeared while the receiver was processing the event.
     ctx.mark("check-tag-deletion-listeners");
     const hooks = checkedHookInventory(await ws.webhooks.list(), ctx.workspaceId);
     if (hooks.some((hook) => hook.webhookEvent === "TAG_DELETED" && hook.enabled !== false)) {
@@ -105,8 +98,6 @@ async function removeTag(ctx, ws, baseline, name, expectedId) {
     await ws.tags.delete({ tagId });
 }
 
-// Never persist requestBody, responseBody, callback URL, signing material, or error text.
-// Require the synthetic tag's ID and full name. A status on this hook alone is insufficient.
 function matching(rows, webhookId, workspaceId, tag) {
     if (!Array.isArray(rows)) throw new Error("invalid_webhook_history");
     return rows.find((row) => {
@@ -132,8 +123,6 @@ function summary(rows, row) {
 
 async function history(ws, webhookId, tag, { workspaceId, mark, last }, required, pause) {
     const page = { webhookId, page: 0, size: 10 };
-    // Transport timeout with no HTTP result was observed in sync-postgres-delivery-20261213050943766.
-    // Only status and log queries may be repeated. Registration and tag creation are single-shot.
     async function readAttempt(request) {
         try { return await request(); }
         catch (error) {
@@ -154,8 +143,6 @@ async function history(ws, webhookId, tag, { workspaceId, mark, last }, required
         const logs = await readAttempt(() => ws.webhooks.searchLogs({ ...page, sortByNewest: true }));
         const attempt = matching(logs, webhookId, workspaceId, tag);
         last().observed = summary(logs, attempt);
-        // The status and log have different IDs in the successful capture. Require
-        // both correlated bodies and the same successful HTTP code in one poll.
         result = {
             matchedStatus: !!current, matchedLog: !!attempt,
             serverSucceeded: current?.status === "SUCCEEDED",
@@ -167,8 +154,10 @@ async function history(ws, webhookId, tag, { workspaceId, mark, last }, required
     return result;
 }
 
-// Run within runElevation("sync", "webhook", ...). The caller owns the disposable
-// database. Open the temporary receiver only after initialization and close it on every exit.
+/**
+ * Runs within runElevation("sync", "webhook", ...). The caller owns the disposable database. The temporary receiver
+ * opens only after initialization and closes on every exit.
+ */
 export async function probe(ctx, { storage, openReceiver, pause = delay }) {
     const { clients, workspaceId, prefix, mark, last } = ctx;
     const ws = clients.owner.workspace(workspaceId);
@@ -177,7 +166,7 @@ export async function probe(ctx, { storage, openReceiver, pause = delay }) {
     const before = await engine.full();
     last().observed = "initial-records-" + before.total;
     const tagName = prefix + "dispatch";
-    const name = prefix.slice(0, 29); // WebhookRequest.name is at most 30 characters.
+    const name = prefix.slice(0, 29);
     const tags = (await engine.snapshot()).records.filter((item) => item.kind === "tags");
     if (!/^zz-sdk-test-\d{17}-$/.test(prefix) || tags.some((item) => item.data.name === tagName)) {
         throw new Error("unexpected_dispatch_tag");
@@ -238,7 +227,6 @@ export async function probe(ctx, { storage, openReceiver, pause = delay }) {
         let receipt;
         if (listener) {
             mark("authenticated-event-refresh");
-            // The listener may already have an inbound request queued. Never print a receiver error.
             try { receipt = await listener.accept({ hook, tag, engine }); } catch { receipt = undefined; }
         }
         const snapshot = await engine.snapshot();

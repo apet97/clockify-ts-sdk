@@ -1,9 +1,9 @@
 import { failRun, roleNames, runElevation } from "./elevation.mjs";
 
-// Create one disposable field, then inspect the workspace's Time tracking settings.
-// Supply the printed fixture name after setting Required in the app. The second pass owns cleanup.
+const usage = "Usage: elevation-custom-fields.mjs [fixture]. Run once without a fixture to create one disposable field. " +
+    "Set it Required in the workspace's Time tracking settings, then pass the printed fixture name. The second pass owns cleanup.";
 const fixture = process.argv[2];
-if (fixture && !/^zz-sdk-test-\d{17}-required$/.test(fixture)) throw new TypeError("Expected a fixture name.");
+if (fixture && !/^zz-sdk-test-\d{17}-required$/.test(fixture)) throw new TypeError(usage);
 await runElevation("testkit", "custom-fields", async ({ clients, workspaceId, prefix, mark, last }) => {
     const ws = clients.owner.workspace(workspaceId);
     const list = () => ws.customFields.listForWorkspace({ "entity-type": "TIMEENTRY", "page-size": 50 });

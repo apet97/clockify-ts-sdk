@@ -7,7 +7,6 @@ import { operations } from "@apet97/clockify115-sdk/operations";
 import { probeTime } from "./elevation-time.mjs";
 import { roleNames } from "./elevation.mjs";
 
-// Synthetic transport only. The scripted status codes exercise control flow, never API evidence.
 function sandbox({ timer, wrongRole = false, duplicateSource = false } = {}) {
     let serial = 0;
     const id = () => (++serial).toString(16).padStart(24, "0");

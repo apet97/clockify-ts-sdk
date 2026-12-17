@@ -1,5 +1,3 @@
-// The operator selects the workspace switch in the UI. This probe only edits and
-// deletes its own four projectless, completed entries and never changes a rate.
 import { pathToFileURL } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -12,13 +10,16 @@ import { confirmSettings, failRun, roleNames, runElevation } from "./elevation.m
 const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 const assigned = { owner: "WORKSPACE_OWN", team_manager: "TEAM_MANAGER", project_manager: "PROJECT_MANAGER" };
 const interval = { start: "2026-11-17T10:00:00Z", end: "2026-11-17T10:01:00Z" };
-// Match the canonical timestamps written by work.log for the billable case.
 const logInterval = { start: new Date(interval.start).toISOString(), end: new Date(interval.end).toISOString() };
 const action = "timeEntries.update";
 const allowed = new Set(["workspaces.get", "users.list", "webhooks.list", "customFields.listForWorkspace",
     "timeEntries.listForUser", "timeEntries.create", "timeEntries.get", action, "timeEntries.delete"]);
 
-// One generated operation, one exact URL, body and actor. No replay of ambiguous writes.
+/**
+ * Measures the billable-edit workspace switch, which the operator selects in the UI. The probe only edits and deletes
+ * its own four projectless, completed entries and never changes a rate. Each request is one generated operation with
+ * one exact URL, body and actor. Ambiguous writes are never replayed.
+ */
 export function createBillableProbe({ adminsOnly, managersEnabled = false, verify = false, initial = false }) {
     if (typeof adminsOnly !== "boolean" || typeof managersEnabled !== "boolean" ||
         typeof initial !== "boolean" || (initial && adminsOnly) ||
@@ -119,8 +120,6 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial, 
         if (!Array.isArray(entries) || last().lastPage !== true || entries.length > 1) throw new Error("ambiguous_billable_entry");
         return entries;
     }
-    // The roster can contain multiple members with the same role. Establish
-    // authorship from the POST and never select a person by role alone.
     const active = users.filter((user) => user.status === "ACTIVE");
     if (active.length < roleNames.length || active.some((user) => !Array.isArray(user.roles))) {
         throw new Error("incomplete_billable_roster");
@@ -153,16 +152,12 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial, 
         async function edit(before, changesBillable) {
             if (before.billable !== initial) throw new Error("unexpected_initial_billable");
             const billable = changesBillable ? !initial : initial;
-            // The member switch alone set onlyAdminsCanChangeBillableStatus in
-            // billable-member-off-20261213081113153. Bind the observed manager switch.
             const entity = { subject: "self", project: false, approved: false, locked: false, billable: initial, changesBillable,
                 ...(adminsOnly && role.endsWith("_manager") && { managerBillableEdit: managersEnabled }) };
             const predicted = verify && clients[role].workspace(workspaceId).can(action, {
                 role, entity, settings: workspace.workspaceSettings, plan: workspace.featureSubscriptionType,
             });
             const description = names[changesBillable ? 2 : 1];
-            // Held-out comparisons exercise the complete replacement shape used
-            // by ws.apply. Never clear a populated custom field on the fixture.
             if (verify && before.customFieldValues?.length) throw new Error("unexpected_billable_values");
             const input = { timeEntryId: target.id, ...interval, description, billable,
                 ...(verify && { type: "REGULAR", customFields: [], ...(Array.isArray(before.tagIds) && { tagIds: [] }) }) };
@@ -188,9 +183,6 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial, 
                 row.observed = named && failure === 400 && row.code === 501 ?
                     "billable-refused-unchanged" : "refused-unchanged";
                 if (failure === 403) status = "restricted";
-                // On a held-out run compare the exact refusal against a confirmed
-                // preceding description-only edit. The training lane independently
-                // requires successful peer and alternate-settings controls.
                 const previous = observations.at(-1)?.row;
                 if (verify && changesBillable && failure === 400 && row.code === 501 &&
                     previous?.role === role && previous.observed === "description-only-confirmed" &&
@@ -226,8 +218,6 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial, 
                 if (!createOnly || !billable || !controls.has(role) || ![400, 403, 404, 409, 422].includes(error?.statusCode) ||
                     calls() !== start + 1 || row.status !== error.statusCode || row.role !== role ||
                     row.operationId !== operations().get("timeEntries.create").operationId) throw error;
-                // A failed reply is not sufficient. Check that this actor has
-                // no matching record after the accepted control was removed.
                 mark("billable-refusal-check");
                 if ((await search(controls.get(role), names[0])).length) throw new Error("billable_refusal_created_entry");
                 absent = true;
@@ -268,8 +258,6 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial, 
             await edit(control, true);
         } finally {
             if (!target && !absent) {
-                // A lost POST reply never authorizes a second POST. Recover only
-                // a single exact fixture absent from every actor's baseline.
                 mark("billable-recovery");
                 const candidates = [];
                 for (const user of active) {
@@ -288,7 +276,6 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial, 
                 let [remaining] = await search(target.userId, name);
                 for (const delay of [500, 1500, 3000]) {
                     if (!remaining) break;
-                    // Only recheck the single confirmed identity after its 204.
                     checkEntry(remaining, target);
                     await wait(delay);
                     [remaining] = await search(target.userId, name);
@@ -316,15 +303,15 @@ async function measure(ctx, send, adminsOnly, verify, managersEnabled, initial, 
     if (counts.mismatches) throw new Error("billable_predictions_changed");
     for (const { row, status } of observations) {
         if (status !== "unknown") row.case = verify ? "billable-verified" : "probe";
-        // The sweep compares every prediction separately against the wire
-        // controls. Never promote a successful but unconfirmed edit.
         else if (supplement) row.case = row.status >= 200 && row.status < 300 ? "core-unconfirmed" : "probe";
     }
     return counts;
 }
 
-// The workspace switch is about edits. Test the initial value independently
-// with two otherwise identical, separately confirmed POSTs and no PUTs.
+/**
+ * Tests the initial billable value independently of the workspace switch, which is about edits. Sends two otherwise
+ * identical, separately confirmed POSTs and no PUTs.
+ */
 export async function probeBillableStart(ctx) {
     const settings = ctx.workspace.workspaceSettings;
     if (settings.timeTrackingMode !== "DEFAULT" || typeof settings.forceDescription !== "boolean" ||

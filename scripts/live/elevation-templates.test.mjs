@@ -6,7 +6,6 @@ import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 import { probeTemplates } from "./elevation-templates.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 
-// No sockets. The SDK serializes the requests and an in-memory transport checks the target.
 function sandbox(mode) {
     const id = (n) => String(n).padStart(24, "0");
     const workspaceId = id(50), prefix = "zz-sdk-test-20261213000000000-";
@@ -26,7 +25,6 @@ function sandbox(mode) {
             rows.push(row);
             const reply = (data, status = 200) => {
                 row.status = status;
-                // The recorder sees parsed wire JSON, which omits undefined DTO fields.
                 row.response = clean(JSON.parse(JSON.stringify(data)));
                 return Response.json(data, { status });
             };

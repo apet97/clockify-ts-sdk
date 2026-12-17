@@ -22,8 +22,6 @@ const settings = {
     lockTimeEntries: null, automaticLock: null,
 };
 
-// The extra member makes role-based guessing ambiguous. Only a role's own POST
-// can establish its identity. Use the generated client and an in-memory transport.
 function sandbox(mode, tamper, visibility, publicEntry = false) {
     const verify = mode === "verify";
     const { execute, beforeRequest } = createOtherAccessProbe(verify, visibility, publicEntry);

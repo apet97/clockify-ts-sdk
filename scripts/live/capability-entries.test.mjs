@@ -12,8 +12,6 @@ import { probeBillableStart } from "./elevation-billable.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// The generated SDK and real transport guards use disposable local objects.
-// No network connection or recorded evidence is produced by this fixture.
 function sandbox({ lag, settings = {}, feature = "capabilities-validation", tamper, billable = {} } = {}) {
     let serial = 0, guard, observation;
     const id = () => (++serial).toString(16).padStart(24, "d");
@@ -206,8 +204,6 @@ test("held-out entry checks cover the recorded public, projectless, paired, bill
         "batch-20261213053738688", "billable-everyone-20261213080916569", "billable-from-true-20261213091252300",
         "project-timers-20261213065831388", "fields-baseline-20261213060435134"]) {
         const source = recording(file);
-        // The first baseline archive also made the project private. No
-        // subsequent row in that run is a public project control.
         const changed = source.findIndex((r) => r.operationId === "updateProject" && r.response?.public === false);
         const recorded = source.filter((r, i) => (changed < 0 || i < changed) &&
             ["probe", "settings-probe"].includes(r.case) && r.path.includes("time-entries") && r.method !== "GET");
@@ -218,8 +214,6 @@ test("held-out entry checks cover the recorded public, projectless, paired, bill
                 entity.mode = "manual";
                 if (entity.project) entity.visibility = "public";
             }
-            // Fully linked timers and the single-ID GET are covered in the
-            // main sweep. Their setup calls are not scored twice.
             if (file.startsWith("project-timers") && entity.task && entity.tag && entity.mode !== "manual") continue;
             assert.ok(probes.some((r) => r.role === role && r.operationId === operationId && isDeepStrictEqual(r.entity, entity)),
                 file + " " + role + " " + operationId + " " + JSON.stringify(entity));

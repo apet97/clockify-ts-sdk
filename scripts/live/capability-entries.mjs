@@ -1,5 +1,3 @@
-// Exercise older entry shapes against a held-out workspace profile. All
-// sections use the caller's pinned transport, serial pacer and recorder.
 import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual as equal } from "node:util";
 
@@ -21,8 +19,6 @@ const id = (v) => typeof v === "string" && /^[a-f0-9]{24}$/.test(v);
 const op = (method) => operations().get("timeEntries." + method).operationId;
 const minute = { start: "2026-12-01T10:00:00Z", end: "2026-12-01T10:01:00Z" };
 
-// On these routes a bare 400/501 says nothing about permissions. Check
-// independent same-run controls on the projected responses at scoring time.
 function unchangedBillable(row, rows) {
     const at = rows.indexOf(row);
     const first = rows[at - 2], before = rows[at - 1], after = rows[at + 1];
@@ -49,8 +45,6 @@ function unchangedBillable(row, rows) {
         equal(saved, r.response));
 }
 
-// A task without its parent receives an unnamed error. Require the complete
-// four-way comparison, including the two independently named omissions.
 function taskWithoutProject(row, rows) {
     const body = row.request?.body;
     if (row.entity?.subject !== "self" || row.entity?.project !== false || row.entity.task !== true ||
@@ -81,6 +75,10 @@ function taskWithoutProject(row, rows) {
             r.request?.path === row.request.path + "/" + value.id);
 }
 
+/**
+ * On these routes a bare 400/501 says nothing about permissions. A row counts as an entry restriction only when
+ * independent same-run controls on the projected responses confirm it at scoring time.
+ */
 export function isEntryRestriction(row, rows) {
     if (row?.case !== "probe" || row.status !== 400 || row.code !== 501 || !roleNames.includes(row.role) ||
         !equal(row.response, { code: 501 }) || !Array.isArray(rows) || !rows.includes(row)) return false;
@@ -89,9 +87,6 @@ export function isEntryRestriction(row, rows) {
     return false;
 }
 
-// These cases predate the project/task/tag flags on the entry actions.
-// Use the same public, unmanaged-by-other-actors project checked by the
-// linked timer section. No IDs are selected from an unfiltered entry list.
 async function publicEntries(ctx, actors, send, projectId) {
     const { workspaceId, workspace, prefix, mark, probe } = ctx;
     const issued = new Set([workspaceId, projectId, ...actors.values()]);
@@ -112,8 +107,6 @@ async function publicEntries(ctx, actors, send, projectId) {
             visibility: "public", managed: role === "owner" };
         const pending = [];
         function keep(value, user, name) {
-            // Exact attribution permits cleanup even if Clockify changed
-            // another returned field and the comparison has to abort.
             if (!id(value?.id) || issued.has(value.id) || value.workspaceId !== workspaceId ||
                 value.userId !== user || value.description !== name || value.projectId !== projectId) {
                 throw new Error("unverified_validation_entry");
@@ -137,8 +130,6 @@ async function publicEntries(ctx, actors, send, projectId) {
             }, { ...body, timeEntryId });
             if (edit) {
                 check(edit, userId, description, timeEntryId);
-                // A duplicate immediately after a successful edit copied the
-                // old description. Confirm the new value on a separate read.
                 mark("linked-entry-confirm");
                 for (const delay of [2500, 5000, 10000, 20000]) {
                     await pause(delay);
@@ -155,16 +146,12 @@ async function publicEntries(ctx, actors, send, projectId) {
             if (copy) {
                 const items = Array.isArray(copy) ? copy : [copy];
                 if (items.length !== 1) throw new Error("unexpected_public_duplicate");
-                // Retain an exact copy of the old fixture for cleanup even
-                // if the duplicate service still saw the old value.
                 if (edit && items[0]?.description === setup.description) {
                     keep(items[0], userId, setup.description);
                     throw new Error("stale_public_duplicate");
                 }
                 const expected = edit ? description : setup.description;
                 keep(items[0], userId, expected);
-                // The list included the duplicate before the project counted
-                // it. Leave time for propagation before any fixture deletion.
                 await pause(6000);
                 mark("linked-copy-confirm");
                 const copied = await send("owner", "timeEntries.get", { timeEntryId: items[0].id });
@@ -192,6 +179,10 @@ async function section(ctx, guard, options) {
     }
 }
 
+/**
+ * Exercises older entry shapes against a held-out workspace profile. All sections use the caller's pinned transport,
+ * serial pacer and recorder.
+ */
 export async function probeEntries(ctx) {
     const reference = referenceSection(ctx) === "entries";
     if (!reference && ctx.observations?.().feature !== "capabilities-validation") throw new Error("expected_held_out_capture");
@@ -214,10 +205,7 @@ export async function probeEntries(ctx) {
     await probeRequired(ctx, mode, { kioskOff, supplement: !reference });
     if (locked) return;
 
-    // All historical projectless edits, invoice marks and deletions require
-    // an untagged projectless seed. A description is always supplied.
     const projectless = !settings.forceProjects && !settings.forceTasks && !settings.forceTags;
-    // The fresh billable training section has dedicated final readbacks.
     if (projectless && !reference) {
         const adminsOnly = settings.onlyAdminsCanChangeBillableStatus;
         if (adminsOnly && typeof ctx.managerBillableEdit !== "boolean") throw new Error("unchecked_billable_switch");

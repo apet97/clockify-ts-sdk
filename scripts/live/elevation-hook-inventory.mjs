@@ -1,6 +1,6 @@
 import { looksLikeClockifyId } from "@apet97/clockify115-sdk/resolve";
 
-// A partial, malformed or cross-workspace listing cannot prove a hook was added or removed.
+/** A partial, malformed or cross-workspace listing cannot prove a hook was added or removed. */
 export function checkedHookInventory(collection, workspaceId) {
     const hooks = collection?.webhooks;
     if (!Array.isArray(hooks) || hooks.length !== collection.workspaceWebhookCount ||

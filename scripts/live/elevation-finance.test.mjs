@@ -62,8 +62,6 @@ test("only the last invoice-item segment accepts a positive int32 order, with bo
     assert.throws(() => item("1", "2"));
 });
 
-// Use the generated resource clients with in-memory fetch only. Exercise observed 403s,
-// one inconclusive result and an item at a non-default order.
 function sandbox(mode) {
     let sequence = 0;
     const id = () => (++sequence).toString(16).padStart(24, "0");
@@ -297,7 +295,6 @@ test("a refused zero-price line never escalates to a priced line or a fabricated
     assert.equal(store.size, 0);
 });
 
-// A separate synthetic transport for --empty. No payment, export, real contacts or live API.
 function emptySandbox({ tamper, scenario } = {}) {
     const { beforeRequest, execute } = createEmptyFinanceProbe();
     const projection = projectEvidence(workspaceId);

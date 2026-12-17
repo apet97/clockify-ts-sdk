@@ -18,7 +18,6 @@ const settings = {
     lockTimeEntries: null, automaticLock: null,
 };
 
-// Generated operations, workspace guard and recorder projection. No network transport.
 function sandbox(mode, change) {
     const verify = mode === "verify";
     const { beforeRequest, execute } = createProjectTimerProbe(verify);

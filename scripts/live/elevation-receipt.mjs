@@ -10,8 +10,10 @@ import { dottedReceiptId, receiptBytes, recompressedReceipt } from "./elevation-
 const action = "expenses.downloadReceipt";
 const id = (value) => typeof value === "string" && /^[a-f0-9]{24}$/.test(value);
 
-// Keep only a bounded size and a recognized file type on a disagreement.
-// Never log, hash or persist the content of a downloaded file.
+/**
+ * Keeps only a bounded size and a recognized file type on a disagreement.
+ * Never logs, hashes or persists the content of a downloaded file.
+ */
 export async function compare(response) {
     const reader = response?.stream()?.getReader();
     if (!reader) return "missing-stream";

@@ -1,5 +1,3 @@
-// Disposable USER fields only. A member-profile PATCH is never attempted in
-// the presence of another field, even if the server implements replacement.
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -17,8 +15,10 @@ const create = "customFields.createForWorkspace";
 const remove = "customFields.deleteForWorkspace";
 const query = { "entity-type": ["USER"], page: 1, "page-size": 200 };
 
-// No retries, extra query parameters, built-in profile attributes or additional
-// array elements. Validate the final serialized request, including setup/cleanup.
+/**
+ * No retries, extra query parameters, built-in profile attributes or additional
+ * array elements. Validate the final serialized request, including setup/cleanup.
+ */
 export function createProfileFieldProbe({ admin = false, verify = false, managerControls = false } = {}) {
     let pending;
     function beforeRequest({ role, op, url, dataSent }) {
@@ -45,7 +45,6 @@ export function createProfileFieldProbe({ admin = false, verify = false, manager
             return data;
         } finally {
             pending = undefined;
-            // Never keep profile attributes, free-form values or contact details.
             if (ctx.calls() > start && [read, patch, put].includes(action) && ctx.last().status >= 200 && ctx.last().status < 300) {
                 ctx.last().response = {};
             }
@@ -57,8 +56,6 @@ export function createProfileFieldProbe({ admin = false, verify = false, manager
 async function probe(ctx, dispatch, admin, verify, verifiedActors, managerControls) {
     const { clients, workspaceId, workspace, prefix, mark, calls, last, project } = ctx;
     const settings = workspace.workspaceSettings;
-    // A sweep supplies freshly verified actors. Only the standalone identity
-    // step needs to write a projectless entry under baseline settings.
     const preverified = verifiedActors instanceof Map && roleNames.every((role) => valid(verifiedActors.get(role))) &&
         new Set(verifiedActors.values()).size === roleNames.length;
     if (!valid(workspaceId) || workspace.id !== workspaceId || !/^zz-sdk-test-\d{17}-$/.test(prefix) ||
@@ -110,8 +107,6 @@ async function probe(ctx, dispatch, admin, verify, verifiedActors, managerContro
             ...(expected !== undefined && { value: expected }) };
     }
 
-    // Compare only the built-in attributes writable through this PATCH in memory.
-    // No email, credentials or security settings are inspected or projected.
     async function confirmProfile(userId, absent = false) {
         mark("profile-field-read");
         const profile = await owner(read, { userId });
@@ -148,8 +143,6 @@ async function probe(ctx, dispatch, admin, verify, verifiedActors, managerContro
             const userId = actors.get(target);
             const facts = { subject, fieldType: "TXT", fieldTarget: "USER", requiredCustomField: false, onlyAdminCanEdit: admin };
             const requests = [{ action: put, entity: facts }, { action: patch, entity: facts }];
-            // Only the editable PUT has a second predicted question. Use
-            // its own synthetic value, inventory check and owner readback.
             if (managerControls && role.endsWith("_manager") && subject === "other") {
                 requests.push({ action: put, entity: { ...facts, managerEntryVisibility: "all" } });
             }
@@ -177,13 +170,10 @@ async function probe(ctx, dispatch, admin, verify, verifiedActors, managerContro
                     (failure ? row.status !== failure.statusCode : !(row.status >= 200 && row.status < 300))) {
                     throw new Error("profile_operation_mismatch");
                 }
-                // Keep only the synthetic value and the existing projector's field ID.
                 row.request.body = action === patch
                     ? { userCustomFields: [{ customFieldId: project(customFieldId), value }] } : { value };
                 if (!failure) current.set(userId, value);
                 await confirmProfile(userId);
-                // PUT has an open response schema. An empty receipt does not
-                // replace the owner readback, and any explicit IDs must agree.
                 if ((receipt?.userId != null && receipt.userId !== userId) ||
                     (receipt?.workspaceId != null && receipt.workspaceId !== workspaceId)) {
                     throw new Error("profile_receipt_mismatch");
@@ -203,8 +193,6 @@ async function probe(ctx, dispatch, admin, verify, verifiedActors, managerContro
         await cleanup();
     }
     async function cleanup() {
-        // Cleanup is authorized only by the original verified create receipt AND
-        // the matching field in a fresh owner list. Never adopt another field.
         const fields = await inventory();
         if (fields.filter(ours).length !== 1 || fields.filter((item) => item.id === customFieldId).length !== 1) {
             throw new Error("profile_field_cleanup_unconfirmed");

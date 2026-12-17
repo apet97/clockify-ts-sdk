@@ -19,8 +19,6 @@ function assertRedacted(rows) {
     assert.ok(!/abcdef\d{18}|entry-check-|"value":|allowedValues|zz-sdk-test-(alpha|beta)|app\.clockify\.me/.test(JSON.stringify(rows)));
 }
 
-// Use a generated client and its real serializer. The only transport is this
-// in-memory workspace, which persists across separate simulated CLI invocations.
 function sandbox() {
     let counter = 0;
     const id = () => "abcdef" + String(++counter).padStart(18, "0");
@@ -30,7 +28,6 @@ function sandbox() {
     const workspace = { id: workspaceId, featureSubscriptionType: "TRIAL", workspaceSettings: settings };
     const users = roleNames.map((role) => ({ id: id(), status: "ACTIVE",
         roles: role === "member" ? [] : [{ role: role === owner ? "WORKSPACE_OWN" : role.toUpperCase() }] }));
-    // Ambiguous role labels make a blind first-match implementation unsafe.
     const roster = [...users.slice(1).map((user) => ({ ...user, id: id() })), ...users];
     const original = { id: id(), entityType: "TIMEENTRY", type: "TXT", status: "VISIBLE", name: "prior", required: false, workspaceId };
     const entries = new Map();

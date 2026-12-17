@@ -9,8 +9,6 @@ import { receiptBytes } from "./elevation-receipt-bytes.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// The real SDK, multipart allowlist and receipt file-key guard terminate at
-// this in-memory sandbox. Nothing here is ingested as permission evidence.
 function sandbox(mode) {
     let serial = 0, enabled = true, marker, guard, toggled = false;
     const id = () => (++serial).toString(16).padStart(24, "f");
@@ -183,8 +181,7 @@ test("all 48 disabled controls use verified inputs, including self and other and
         assert.equal(receipt.observed, "receipt-refused");
         assert.equal(receipt.entity.subject, role === "owner" ? "self" : "other");
     }
-    // One initial workspace read, two transitions and 141 panel requests.
-    assert.equal(rows.length, 144);
+    assert.equal(rows.length, 144, "one initial workspace read, two transitions and 141 panel requests");
     clean();
 });
 

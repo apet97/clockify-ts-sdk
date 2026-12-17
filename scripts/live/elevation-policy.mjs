@@ -68,7 +68,6 @@ function measure(ctx, role, counts, verify) {
             throw new Error("operation_mismatch");
         }
         if (!error) validate?.(data);
-        // A create is not evidence for the empty policy until the owner read agrees.
         if (name !== "timeOffPolicies.create" || error) row.case = "probe";
         const result = error ? row.status === 403 ? "restricted" : "unknown" : "supported";
         counts[result]++;
@@ -77,8 +76,10 @@ function measure(ctx, role, counts, verify) {
     };
 }
 
-// Confirm an exact, workspace-scoped link using a second GET. A non-null
-// approvalRequestId, a date in the period or an approval setting alone is insufficient.
+/**
+ * Confirms an exact, workspace-scoped link using a second GET. A non-null approvalRequestId, a date in the period or
+ * an approval setting alone is insufficient.
+ */
 export async function confirmExample(ctx, owner, response, row) {
     const { workspaceId, last, mark } = ctx;
     for (const [index, item] of response.entries()) {
@@ -91,9 +92,6 @@ export async function confirmExample(ctx, owner, response, row) {
         if (!linked) continue;
         mark("confirm-approved-entry");
         const actual = await owner.timeEntries.get({ timeEntryId: linked.id });
-        // In the approval list the hydrated entry has an approvalRequestId. The
-        // standalone GET can omit that field. A conflicting value (even null)
-        // must never be overwritten by the approved state from the list.
         const sameInterval = ["start", "end"].every((part) => {
             const stamp = Date.parse(linked.timeInterval?.[part]);
             return Number.isFinite(stamp) && stamp === Date.parse(actual.timeInterval?.[part]);
@@ -107,7 +105,6 @@ export async function confirmExample(ctx, owner, response, row) {
             last().observed = "approved-link-not-confirmed";
             return false;
         }
-        // Keep only the identifiers already projected by the guarded recorder.
         const projected = last().response;
         const approvalRequestId = omitted ? ctx.project(request.id) : projected?.approvalRequestId;
         const placeholders = [projected?.id, approvalRequestId, projected?.userId, projected?.workspaceId];
@@ -141,9 +138,6 @@ async function reads(ctx, owner, userId, probes, counts) {
     }
 }
 
-// The earlier reads used the owner as the target for all four keys. The
-// complementary cases use the member for the owner and self for each other
-// key. Verify the actors rather than guessing among duplicate roster roles.
 async function counterparts(ctx, owner, probes) {
     const { workspaceId, workspace, prefix, mark, last } = ctx;
     const settings = workspace.workspaceSettings;
@@ -165,8 +159,6 @@ async function counterparts(ctx, owner, probes) {
         targets.push({ probe, userId, subject });
     }
 
-    // A single disposable policy is enough for all four GETs. Keep its
-    // observations out of the compiler until both cleanup checks succeed.
     const rows = [];
     await withEmptyGroup(ctx, async (group) => {
         const name = prefix + "counterparts";
@@ -238,7 +230,6 @@ async function fixture(ctx, owner, userId, role, probe, canSetUp, group) {
         await probe("balances.listForPolicy", scope, { ...ref, "page-size": 5 });
         await probe(readGrants, { ...scope, ...self(role) }, { ...ref, userId });
         if (group && ctx.ids) {
-            // The settings batch already verified the four role keys against the roster.
             const target = ctx.ids[role === "owner" ? "member" : role];
             if (!id(target) || target === userId) throw new Error("unverified_counterpart");
             const subject = role === "owner" ? "other" : "self";
@@ -247,8 +238,6 @@ async function fixture(ctx, owner, userId, role, probe, canSetUp, group) {
             });
         }
 
-        // Replace only our own fixture with its original empty scope. The corrected
-        // update schema omits timeUnit and supports explicitly ignoring new users.
         const fields = { ...create };
         delete fields.timeUnit;
         const revised = name + "-edited";

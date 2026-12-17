@@ -1,24 +1,4 @@
 #!/usr/bin/env node
-// One capped live round in the role-test workspace that measures write semantics the role matrix does not hold: editing
-// inside an approved week, changing and removing a time-off balance grant, the invoice chain (items, update, duplicate,
-// payments, status, settings), the day window of the time-entry list, the audit log and same-value workspace rates.
-// Each step states the statuses it allows before it sends; any other status, a 429, a 5xx, the measuring budget or a
-// record its cleanup could not remove stops the measuring, and the cleanup then undoes every record the round made. It
-// sends nothing outside the pinned role-test workspace (spec/evidence/role-test-workspace-fingerprint.json).
-//
-//   CLOCKIFY_ROLE_PROBE_ACK=1 node scripts/live/write-semantics-round.mjs --state <file> --out <dir> --ledger <file>
-//        [--matrix spec/evidence/role-access-matrix.json] [--budget 150] [--reserve 30] [--interval 1200]
-//        [--allow-permanent-approval-history]
-//
-// --budget may go down from 150, --reserve up from 30 and --interval up from 1200 ms, never the other way.
-// The approved-week step runs only with --allow-permanent-approval-history: it submits, approves and withdraws a far-past
-// week, and the withdrawn approval request stays in the workspace for good (no public route deletes one). The round of
-// 2026-12-10 left two such requests (weeks of 2023-11-05 and 2023-11-12), recorded as a historical exception in its
-// restoration record; the restoration record of a run lists what it leaves this way under residue.
-//
-// The state file is the role-access probe's (users and the open project). The out directory receives the redacted
-// original state, the step results and the restoration report; none of them holds an id, a key or a name (the ids of
-// the invoices the round made appear there as sha256 fingerprints).
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -32,30 +12,25 @@ const PREFIX = "zz-c2";
 const ACCOUNTS = Object.freeze(["owner", "member", "manager", "team_manager"]);
 const ROLE_OF = Object.freeze({ owner: "owner", member: "member", manager: "project_manager", team_manager: "team_manager" });
 const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
-// Far-past dates no probe week uses: the member's approved week starts in the week of this Sunday; the window entry's day.
 const APPROVED_SUNDAY = "2023-11-05";
 const WINDOW_DAY = "2023-10-11";
 const APPROVAL_HISTORY_FLAG = "--allow-permanent-approval-history";
-// The round's ceilings: an override may tighten them, never loosen them.
 const LIMITS = Object.freeze({ budget: 150, reserve: 30, minIntervalMs: 1200 });
 
 const at = (day, offsetDays, hour, minute = 0, second = 0) =>
     new Date(Date.parse(day + "T00:00:00Z") + offsetDays * 86400000 + hour * 3600000 + minute * 60000 + second * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
 const ok = (response) => response !== null && response.status >= 200 && response.status < 300;
-// A list answer: the array itself, the array under one of the keys, or else the first array value of the object.
 const listOf = (body, ...keys) => {
     if (Array.isArray(body)) return body;
     for (const key of keys) if (Array.isArray(body?.[key])) return body[key];
     if (body && typeof body === "object") for (const value of Object.values(body)) if (Array.isArray(value)) return value;
     return [];
 };
-// The grants of one user on one policy: a list, or one grant object.
 const grantRows = (body) => {
     const rows = listOf(body);
     return rows.length || !body?.id ? rows : [body];
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-// Object keys sorted and lists of strings sorted: Clockify returns sets (the working days) in a new order on each read.
 const canonical = (value) =>
     Array.isArray(value)
         ? value.every((item) => typeof item === "string")
@@ -69,7 +44,6 @@ export const stateHash = sha;
 const fingerprint = (id) => "sha256:" + createHash("sha256").update(String(id)).digest("hex");
 const idsOf = (list) => (list ?? []).map((row) => row?.id).sort();
 
-// The matrix cases of this round. Rows keep the probe's public fields only.
 export const ROUND_CASES = Object.freeze(
     [
         ["entry.get_in_approved_week", "GET", W + "/time-entries/{timeEntryId}"],
@@ -99,7 +73,6 @@ export const ROUND_CASES = Object.freeze(
 );
 const CASE = new Map(ROUND_CASES.map((roundCase) => [roundCase.id, roundCase]));
 
-// Replaces ids, e-mail addresses and the given names in a message.
 export function scrubber(names) {
     return (text) => {
         if (typeof text !== "string") return text;
@@ -110,9 +83,6 @@ export function scrubber(names) {
     };
 }
 
-// The facts of one response: only the fields its list names, each as the list says: "number", "boolean", the words it
-// may hold (a word or a list of words, every one listed), or the list of a nested object. Null stays null. Anything
-// else, a name, a note, an address or an id, is left out, whatever its case.
 export function factsOf(value, fields) {
     if (!fields || typeof fields !== "object" || Array.isArray(fields)) throw new Error("factsOf needs the list of fields it may keep");
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -130,7 +100,6 @@ export function factsOf(value, fields) {
     }
     return out;
 }
-// Field names of a fixed-schema answer (a time entry, an error body), without anything shaped like an id.
 const fieldNames = (body) => (body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body).filter((key) => /^[a-z][A-Za-z0-9]{0,39}$/.test(key) && !/[0-9a-f]{24}/i.test(key)).sort() : []);
 
 const AMOUNT = Object.freeze({ amount: "number" });
@@ -151,9 +120,11 @@ const BALANCE_FACTS = Object.freeze(Object.fromEntries(["balance", "total", "use
 const STATE_BALANCE_FACTS = Object.freeze({ balance: "number", total: "number", used: "number" });
 const RATE_FACTS = Object.freeze({ hourlyRate: AMOUNT, costRate: AMOUNT });
 
-// The bookkeeping of a round: measured steps, matrix rows per role, and the undo actions of what the round made.
-// created holds the ids of the records the round made (the invoices so far), for its cleanup and its restoration
-// record; residue holds what the round leaves that no route removes.
+/**
+ * The bookkeeping of a round: measured steps, matrix rows per role, and the undo actions of what the round made.
+ * created holds the ids of the records the round made (the invoices so far), for its cleanup and its restoration
+ * record; residue holds what the round leaves that no route removes.
+ */
 export function createRound({ call, plan, scrub = (text) => text }) {
     const steps = [];
     const undo = [];
@@ -185,7 +156,6 @@ export function createRound({ call, plan, scrub = (text) => text }) {
         if (!allowed) throw new ProbeStop("contradiction", step + " answered " + response.status);
         return response;
     }
-    // Runs the undo actions above the mark, newest first. An action that does not report ok stays for the next pass.
     async function cleanup(mark = 0) {
         const results = [];
         for (let index = undo.length - 1; index >= mark; index -= 1) {
@@ -194,7 +164,6 @@ export function createRound({ call, plan, scrub = (text) => text }) {
             try {
                 outcome = await run();
             } catch (error) {
-                // A stop (budget, 429, 5xx) keeps this action and the ones under it for the next cleanup pass.
                 if (error instanceof ProbeStop) throw error;
                 outcome = { ok: false, error: String(error?.message ?? error).slice(0, 120) };
             }
@@ -213,11 +182,9 @@ export const invoiceFacts = (body) => {
     return { ...factsOf(body, INVOICE_FACTS), items };
 };
 
-// The steps, in value order. Each step undoes its own records before the next starts.
 export async function approvedWeek(ctx) {
     const { r, call, users, settings } = ctx;
     const wait = ctx.sleep ?? sleep;
-    // An approval request has no delete route: withdrawn, it stays in the workspace's history. Off unless asked for.
     if (!ctx.allowApprovalHistory) return { skipped: "permanent_approval_history_not_allowed" };
     if ((settings.approvalPeriod ?? "WEEKLY") !== "WEEKLY") return { skipped: "approval_period_not_weekly" };
     const week = weekOf(APPROVED_SUNDAY, settings.weekStart);
@@ -342,7 +309,6 @@ async function balanceGrant(ctx) {
             const before = await call("GET", assignmentRoute, { as: "owner", label: "cleanup:read_grants" });
             const left = ok(before) ? rows(before.body) : null;
             out.deleted = [];
-            // The pre-read was empty, so every row on this policy is the round's.
             for (const row of left ?? []) out.deleted.push((await call("DELETE", W + "/time-off/balance/assignment/" + row.id + "/user/" + member + "/policy/" + policy.id, { as: "owner", json: { note: PREFIX + " cleanup" }, label: "cleanup:delete_grant" })).status);
             if ((left ?? []).length) {
                 const after = await call("GET", assignmentRoute, { as: "owner", label: "cleanup:verify_grants" });
@@ -389,8 +355,6 @@ async function balanceGrant(ctx) {
 export async function invoiceChain(ctx) {
     const { r, call } = ctx;
     const wait = ctx.sleep ?? sleep;
-    // The invoices to remove: only those whose id the round's own create and duplicate answers gave. Any other invoice,
-    // one someone made while the round ran included, is left alone and counted.
     const pending = [];
     const made = (id) => {
         pending.push(id);
@@ -411,7 +375,6 @@ export async function invoiceChain(ctx) {
                 out.deleted.push(entry);
                 if (status < 300 || status === 404) pending.splice(pending.indexOf(id), 1);
             }
-            // Checked by id: every original invoice is still there, and none of the round's is.
             const list = await call("GET", W + "/invoices", { as: "owner", query: { "page-size": "100" }, label: "cleanup:verify_invoices" });
             const now = ok(list) ? idsOf(listOf(list.body, "invoices")) : null;
             const original = idsOf(ctx.original.invoiceList);
@@ -459,7 +422,6 @@ export async function invoiceChain(ctx) {
     });
     await r.measure("g3.owner_read_after_put", { as: "owner", method: "GET", route, allow: [200], guess: { status: 200, note: "item applyTaxes TAX1; taxAmount 10% of the subtotal" }, facts: invoiceFacts });
     const duplicate = await r.measure("g3.owner_duplicate", { as: "owner", method: "POST", route: route + "/duplicate", allow: [200, 201], guess: { status: 201 }, caseId: "invoice.duplicate", facts: invoiceFacts });
-    // A duplicate the round cannot name would stay: stop, and let the end state show it.
     if (!duplicate.body?.id) throw new ProbeStop("contradiction", "duplicate without id");
     made(duplicate.body.id);
     await r.measure("g3.owner_add_payment", {
@@ -612,8 +574,6 @@ async function auditAndRates(ctx) {
     return out;
 }
 
-// The state that the round must leave as it found it, read through the given call. Values that could identify anyone
-// are kept as hashes or counts.
 async function readState(call, ctx, label) {
     const get = async (route, query, host) => {
         const response = await call("GET", route, { as: "owner", query, host, label });
@@ -655,7 +615,6 @@ async function readState(call, ctx, label) {
         policyList,
         roundPolicies: policyList.filter((row) => String(row.name).startsWith(PREFIX)).length,
     };
-    // A synthetic policy is gone after the round; its absence is checked through roundPolicies instead.
     if (ctx.policy && !ctx.policy.synthetic) {
         state.grantRows = grantRows(await get(W + "/time-off/balance/assignment/user/" + ctx.users.member.id + "/policy/" + ctx.policy.id)).length;
         const balances = await get(W + "/time-off/balance/user/" + ctx.users.member.id);
@@ -703,7 +662,6 @@ export function compareStates(before, after) {
         memberEntriesInRoundWeek: before.weekEntries === after.weekEntries,
         ownerEntriesAroundWindowDay: before.windowEntries === after.windowEntries,
         invoices: before.invoices === after.invoices,
-        // The same invoices, not only as many: an original replaced by another keeps the count.
         invoiceIds: JSON.stringify(idsOf(before.invoiceList)) === JSON.stringify(idsOf(after.invoiceList)),
         invoiceSettings: before.invoiceSettingsHash === after.invoiceSettingsHash,
         grantRows: before.grantRows === after.grantRows,
@@ -716,7 +674,6 @@ export function compareStates(before, after) {
     return { equal: Object.values(checks).every(Boolean), checks, settingsKeysChanged };
 }
 
-// Whether the settings read can go back unchanged: only the three keys of the request, and inside them only known keys.
 const SETTINGS_KEYS = {
     defaults: ["companyId", "dueDays", "itemTypeId", "notes", "subject", "tax2Percent", "taxPercent", "taxType"],
     exportFields: ["itemType", "quantity", "rtl", "tax", "tax2", "unitPrice"],
@@ -737,8 +694,6 @@ function option(args, name) {
     return index === -1 ? undefined : args[index + 1];
 }
 
-// The options that bound what the round sends, read before its first request: a budget, reserve or interval that is
-// not a whole number, or that loosens LIMITS, stops the round here.
 export function roundOptions(args) {
     const whole = (name, fallback) => {
         if (!args.includes("--" + name)) return fallback;
@@ -756,8 +711,6 @@ export function roundOptions(args) {
     return { budget, reserve, minIntervalMs, allowApprovalHistory: args.includes(APPROVAL_HISTORY_FLAG) };
 }
 
-// Runs the steps in order; each removes its own records before the next starts. A record its cleanup could not remove
-// stops the measuring, and stays for the final cleanup.
 export async function measureSteps(round, steps, ctx, results) {
     const mark = round.undo.length;
     for (const [name, run] of steps) {
@@ -767,8 +720,6 @@ export async function measureSteps(round, steps, ctx, results) {
     }
 }
 
-// Up to three passes over what is left, 30 s apart (the first one too after a 429, a 5xx or a network error). The
-// restoration fails when an undo action is still left after them.
 export async function finalCleanup(round, { stopped = null, sleep: wait = sleep } = {}) {
     const results = [];
     for (let pass = 0; pass < 3 && round.undo.length; pass += 1) {
@@ -784,8 +735,6 @@ export async function finalCleanup(round, { stopped = null, sleep: wait = sleep 
     return { results, undoLeft, restoration: undoLeft.length ? "failed" : "complete" };
 }
 
-// The round's rows into the matrix, as group write_semantics of profile a measured on the given day; the probe groups
-// keep their own days.
 export function mergeRound(matrix, recorders, { workspace, measuredOn }) {
     let merged = matrix;
     for (const [role, recorder] of recorders) {
@@ -793,6 +742,26 @@ export function mergeRound(matrix, recorders, { workspace, measuredOn }) {
     }
     return merged;
 }
+
+const USAGE = `One capped live round in the role-test workspace that measures write semantics the role matrix does not hold: editing
+inside an approved week, changing and removing a time-off balance grant, the invoice chain (items, update, duplicate,
+payments, status, settings), the day window of the time-entry list, the audit log and same-value workspace rates.
+Each step states the statuses it allows before it sends; any other status, a 429, a 5xx, the measuring budget or a
+record its cleanup could not remove stops the measuring, and the cleanup then undoes every record the round made. It
+sends nothing outside the pinned role-test workspace (spec/evidence/role-test-workspace-fingerprint.json).
+
+  CLOCKIFY_ROLE_PROBE_ACK=1 node scripts/live/write-semantics-round.mjs --state <file> --out <dir> --ledger <file>
+       [--matrix spec/evidence/role-access-matrix.json] [--budget 150] [--reserve 30] [--interval 1200]
+       [--allow-permanent-approval-history]
+
+--budget may go down from 150, --reserve up from 30 and --interval up from 1200 ms, never the other way.
+The approved-week step runs only with --allow-permanent-approval-history: it submits, approves and withdraws a far-past
+week, and the withdrawn approval request stays in the workspace for good (no public route deletes one). The
+restoration record of a run lists what it leaves this way under residue.
+
+The state file is the role-access probe's (users and the open project). The out directory receives the redacted
+original state, the step results and the restoration report; none of them holds an id, a key or a name (the ids of
+the invoices the round made appear there as sha256 fingerprints).`;
 
 async function main() {
     const args = process.argv.slice(2);
@@ -802,7 +771,7 @@ async function main() {
     const stateFile = option(args, "state");
     const outDir = option(args, "out");
     const ledgerFile = option(args, "ledger");
-    if (!stateFile || !outDir || !ledgerFile) throw new ProbeStop("usage", "--state, --out and --ledger are required");
+    if (!stateFile || !outDir || !ledgerFile) throw new ProbeStop("usage", "--state, --out and --ledger are required\n" + USAGE);
     const probeState = JSON.parse(fs.readFileSync(stateFile, "utf8"));
     if (!probeState.openProject) throw new ProbeStop("open_project_missing");
     const matrixFile = option(args, "matrix");
@@ -820,7 +789,6 @@ async function main() {
     let round = null;
     let original = null;
     try {
-        // Preflight: no write before the workspace, the plan, the four keys and the roles are what this round expects.
         const workspaceRead = await call("GET", W, { as: "owner", label: "preflight:workspace" });
         if (!ok(workspaceRead) || workspaceRead.body?.id !== workspaceId) throw new ProbeStop("preflight", "workspace read " + workspaceRead.status);
         const plan = typeof workspaceRead.body.featureSubscriptionType === "string" ? workspaceRead.body.featureSubscriptionType : (workspaceRead.body.featureSubscriptionType?.type ?? null);
@@ -844,13 +812,11 @@ async function main() {
         report.preflight.roles = Object.fromEntries(ACCOUNTS.map((account) => [account, roleOf(account)]));
         if (!roleOf("manager").includes("PROJECT_MANAGER") || !roleOf("team_manager").includes("TEAM_MANAGER") || roleOf("member").length) throw new ProbeStop("preflight", "role set differs from profile a");
         if (original.weekEntries !== 0) throw new ProbeStop("preflight", "the round week holds entries");
-        // One page of 100 must hold every invoice, or the cleanup could not check them all by id.
         if (original.invoiceList.length >= 100) throw new ProbeStop("preflight", "100 invoices or more");
         ctx.original = original;
         ctx.workspace = original.workspace;
         ctx.settings = { weekStart: original.workspace.workspaceSettings?.weekStart ?? "MONDAY", approvalPeriod: original.workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY" };
         ctx.currency = (original.workspace.currencies ?? []).find((row) => row.isDefault)?.code ?? original.workspace.hourlyRate?.currency ?? "USD";
-        // Fixtures the steps need: a policy whose grants of the member are empty, a client, an item type.
         const candidate = original.policyList.find((row) => row.status === "ACTIVE" && !row.archived && !String(row.name).startsWith("zz-") && (row.everyoneIncludingNew || (row.users?.ids ?? []).includes(ctx.users.member.id)));
         if (candidate) {
             const grants = await call("GET", W + "/time-off/balance/assignment/user/" + ctx.users.member.id + "/policy/" + candidate.id, { as: "owner", label: "original:grants" });
@@ -899,7 +865,6 @@ async function main() {
             ["entry_window", entryWindow],
             ["audit_and_rates", auditAndRates],
         ];
-        // The fixtures made above stay until the end; each step removes its own records before the next starts.
         await measureSteps(round, steps, ctx, report.results);
     } catch (error) {
         report.stopped = error instanceof ProbeStop ? { reason: error.reason, detail: error.message } : { reason: "error", detail: String(error?.stack ?? error).slice(0, 400) };
@@ -919,7 +884,6 @@ async function main() {
         } catch (error) {
             restoration = { verifiedAt: new Date().toISOString(), equal: false, error: error instanceof ProbeStop ? error.message : String(error).slice(0, 200) };
         }
-        // An undo action still left fails the restoration, whatever the end state reads.
         restoration.cleanup = { result: cleanup.restoration, undoLeft: cleanup.undoLeft };
         restoration.result = restoration.equal && cleanup.restoration === "complete" ? "restored" : "failed_restoration";
         restoration.created = { invoices: round.created.invoices.map(fingerprint) };

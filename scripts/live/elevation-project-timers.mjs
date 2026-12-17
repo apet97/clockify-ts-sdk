@@ -1,4 +1,3 @@
-// Project-linked counterpart to elevation-time.mjs. No role edits, assignments or invitations.
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -17,8 +16,7 @@ const instant = (offset = 0) => new Date(Math.floor(Date.now() / 1000) * 1000 + 
 const supplementalEntries = new Set(["timeEntries.get", "timeEntries.create", "timeEntries.createForUser", "timeEntries.listForUser",
     "timeEntries.update", "timeEntries.startTimer", "timeEntries.updateForUser", "timeEntries.duplicate", "timeEntries.delete"]);
 
-// A PATCH addresses a user, not an entry. Only the exact one-shot request following
-// a successful current-timer check may reach the guarded workspace transport.
+/** Project-linked counterpart to elevation-time.mjs. It makes no role edits, assignments or invitations. */
 export function createProjectTimerProbe(verify = false) {
     let pending;
     function beforeRequest({ role, op, url, dataSent }) {
@@ -47,7 +45,6 @@ export function createProjectTimerProbe(verify = false) {
                 return value;
             });
             const url = new URL(op.server + path);
-            // The duplicate POST has path and query inputs only.
             const query = !Object.hasOwn(op.input.properties, "body");
             if (query) for (const [key, value] of Object.entries(fields)) url.searchParams.set(key, String(value));
             url.searchParams.sort();
@@ -89,7 +86,6 @@ async function probe(ctx, send, verify, supplement) {
     const initial = await owner("timeEntries.listInProgress", { "page-size": 1 });
     if (!empty(initial) || last().lastPage !== true) throw new Error("timer_baseline_not_empty");
 
-    // Route the existing role check through the same one-use wire guard.
     const scoped = (role) => ({
         users: { list: (input) => send(role, "users.list", input) },
         timeEntries: {
@@ -117,8 +113,6 @@ async function probe(ctx, send, verify, supplement) {
             }
         }
     }
-    // Only the first owner GET of each newly issued fixture can be
-    // delayed. Nothing here retries a timer measurement or a mutation.
     const checked = new Set();
     async function ownerLink(action, ref) {
         if (checked.has(action)) return owner(action, ref);
@@ -142,9 +136,6 @@ async function probe(ctx, send, verify, supplement) {
                 m.userId !== actors.get("owner") || m.membershipStatus !== "ACTIVE" || (m.targetId && m.targetId !== projectId))) {
             throw new Error("unexpected_timer_project");
         }
-        // A just-deleted completed minute can still appear in the project
-        // total. Check absence for all four actors and all running timers
-        // before a single fresh read. It must confirm a zero duration.
         if (confirmMinute && project.duration === "PT1M") {
             await noEntries();
             await wait(500);
@@ -208,8 +199,6 @@ async function probe(ctx, send, verify, supplement) {
             subject: "self", approved: false, locked: false, project: true, visibility: "public", archived: false,
             ...(task && { task: true, taskStatus: "ACTIVE" }), ...(tag && { tag: true }),
         };
-        // Both the timer POST and the PATCH act on the caller's current timer.
-        // Do not proceed if it is busy, ambiguous, changed or no longer ours.
         if (await current(role) !== null) {
             counts.skipped++;
             return false;
@@ -248,8 +237,6 @@ async function probe(ctx, send, verify, supplement) {
             completed = true;
             return true;
         } finally {
-            // Cleanup never PATCHes a user, even when stopping failed or the active timer was replaced.
-            // Recover a lost POST only by one full match in the fresh project. Never replay it.
             if (!completed) {
                 mark("timer-recovery");
                 const found = await owner("timeEntries.listForUser", { userId, project: projectId, description, "page-size": 2 });
@@ -273,8 +260,6 @@ async function probe(ctx, send, verify, supplement) {
             const entries = await owner("timeEntries.listForUser", { userId, description: prefix, "page-size": 2 });
             if (!empty(entries) || last().lastPage === false) throw new Error("timer_entries_remain");
         }
-        // A newly running entry can have no elapsed duration on the project yet.
-        // Preserve all fixtures if another caller started using one during this run.
         const active = await owner("timeEntries.listInProgress", { "page-size": 200 });
         if (!Array.isArray(active) || last().lastPage !== true || active.some((e) => e?.projectId === projectId ||
             (taskId && e?.taskId === taskId) || (tagId && e?.tagIds?.includes(tagId)))) throw new Error("timer_fixture_in_use");
@@ -298,14 +283,10 @@ async function probe(ctx, send, verify, supplement) {
             await noListeners();
             await checkLinks(supplement && role === "owner");
             for (const [task, tag] of [[false, false], [true, false], [false, true], [true, true]]) {
-                // The sweep already measured fully linked timers. Its
-                // required-field panel covers the completed POST variants.
                 if (supplement && task && tag) continue;
                 if (!await sample(role, task, tag, true)) break;
                 if (tag && !supplement && !await sample(role, task, tag, false)) break;
             }
-            // A task total can still include the just-deleted timer after
-            // the project has reached zero. Keep both zero checks intact.
             if (supplement) await wait(2000);
         }
     } finally {

@@ -139,8 +139,10 @@ export function validateLiveEnvironment(
     return { apiKey, workspaceId };
 }
 
-// Multipart is opt-in. The finance lane rejects all files. A separate receipt
-// control accepts only the exact fixed test PNG on a non-billable create.
+/**
+ * Multipart is opt-in. The finance lane rejects all files. A separate receipt
+ * control accepts only the exact fixed test PNG on a non-billable create.
+ */
 export async function scopedRequestBody(request, workspaceId, allowExpenseForms = false) {
     if (!request.body) return undefined;
     const type = request.headers.get("content-type") ?? "";

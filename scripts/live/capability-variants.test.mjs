@@ -8,8 +8,6 @@ import { probeVariants, validateVariants } from "./capability-variants.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// Real serialization, guard and projection. The only transport is this
-// in-memory workspace, with an initially empty USER field inventory.
 function sandbox(mode) {
     let serial = 0, guard, marker, field;
     const id = () => (++serial).toString(16).padStart(24, "f");

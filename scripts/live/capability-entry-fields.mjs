@@ -1,11 +1,13 @@
-// Use the standalone field probe's exact target guard, receipt, independent
-// value readback and inventory restoration inside a held-out batch.
 import { isDeepStrictEqual } from "node:util";
 
 import { referenceSection } from "./capability-reference.mjs";
 import { createEntryFieldProbe } from "./elevation-entry-field.mjs";
 import { checkedHookInventory } from "./elevation-hook-inventory.mjs";
 
+/**
+ * Runs the standalone field probe's exact target guard, receipt, independent value readback and inventory
+ * restoration inside a held-out batch.
+ */
 export async function probeEntryFields(ctx, only) {
     const types = ["txt", "number", "link", "single", "multiple", "checkbox"];
     const reference = types.find((type) => referenceSection(ctx) === "field-" + type);
@@ -14,9 +16,6 @@ export async function probeEntryFields(ctx, only) {
         throw new Error("expected_held_out_capture");
     }
     const settings = ctx.workspace.workspaceSettings;
-    // These cases have no corresponding measurements under a required
-    // project, task, description or tag. The coverage check confirms this
-    // independently using the final SDK against each historical entity.
     if (["forceDescription", "forceProjects", "forceTasks", "forceTags"].some((key) => settings[key] === true)) return;
     const ws = ctx.clients.owner.workspace(ctx.workspaceId);
     ctx.mark("entry-field-listeners");
@@ -56,9 +55,10 @@ export async function probeEntryFields(ctx, only) {
     }
 }
 
-// Score anonymous validation errors only when this same run demonstrates
-// both the successful optional control and the verified supplied value.
-// Successful reads and unchanged timers are checked in the live fixture.
+/**
+ * Scores an anonymous validation error only when this same run demonstrates both the successful optional control
+ * and the verified supplied value. The live fixture checks successful reads and unchanged timers.
+ */
 export function fieldRefusal(row, rows) {
     const entity = row.entity;
     if (row.status !== 400 || row.code !== 501 || entity?.requiredCustomField !== true ||

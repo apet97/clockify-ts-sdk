@@ -1,5 +1,3 @@
-// Only disposable, projectless entries on the unlocked baseline. --entries and --timers
-// can run separately. No workspace discovery, user changes, deleteMany or notifications.
 import { pathToFileURL } from "node:url";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
@@ -14,6 +12,10 @@ const state = (subject) => ({ subject, approved: false, locked: false, project: 
 const interval = { start: "2026-11-17T10:00:00Z", end: "2026-11-17T10:01:00Z" };
 const refused = new Set([400, 403, 404, 409, 422]);
 
+/**
+ * Probes only disposable, projectless entries on the unlocked baseline. `--entries` and `--timers` can run
+ * separately. It makes no workspace discovery, user changes, deleteMany calls or notifications.
+ */
 export async function probeTime(context, mode = "all", supplement) {
     const { workspaceId, workspace, clients, prefix, mark, last, calls } = context;
     const settings = workspace.workspaceSettings;
@@ -24,8 +26,6 @@ export async function probeTime(context, mode = "all", supplement) {
         settings.automaticLock !== null || (!supplement && settings.forceDescription !== false) ||
         ["forceProjects", "forceTasks", "forceTags"]
             .some((key) => settings[key] !== false)) throw new Error("unlocked_baseline_required");
-    // The validation sweep reuses the project-timer guard, including its
-    // one-use checks on the final PATCH and single-item bulk PUT bodies.
     const send = (role, method, input) => supplement
         ? supplement.send(role, "timeEntries." + method, input)
         : clients[role].workspace(workspaceId).timeEntries[method](input);
@@ -52,8 +52,6 @@ export async function probeTime(context, mode = "all", supplement) {
         return entry;
     }
 
-    // Cleanup is always by a checked ID returned from a create in this run. Never stop the
-    // current timer as cleanup because a different entry may have replaced our fixture.
     async function cleanup() {
         mark("cleanup");
         for (const timeEntryId of pending) {
@@ -127,8 +125,6 @@ export async function probeTime(context, mode = "all", supplement) {
                 const setup = { ...interval, description: original };
                 let source;
                 if (supplement && method === "update" && target === role) {
-                    // The legacy baseline also measured an untagged manual
-                    // self POST, with no role-specific manager switches.
                     await measure(role, "create", { ...state("self"), mode: "manual" }, setup,
                         (entry) => { source = own(entry, original, userId); });
                     if (!source) throw new Error("missing_validation_source");
@@ -136,7 +132,6 @@ export async function probeTime(context, mode = "all", supplement) {
                 const timeEntryId = source.id;
                 const check = (entry) => confirm(entry, userId, timeEntryId);
                 if (method === "delete") {
-                    // The sweep has already checked both projectless reads.
                     if (!supplement) await measure(role, "get", entity, { timeEntryId }, check);
                     if (await measure(role, method, entity, { timeEntryId })) pending.delete(timeEntryId);
                 } else if (method === "duplicate") {
@@ -150,7 +145,6 @@ export async function probeTime(context, mode = "all", supplement) {
                     if (method === "update") {
                         await measure(role, method, entity, { timeEntryId, ...edited }, check);
                     } else {
-                        // The catalog's startTimer is PUT bulk edit. Supply one completed fixture only.
                         await measure(role, method, entity, { userId, body: [{ id: timeEntryId, ...edited }] }, (rows) => {
                             if (!Array.isArray(rows) || rows.length !== 1) throw new Error("unexpected_bulk_count");
                             check(rows[0]);
@@ -188,8 +182,6 @@ export async function probeTime(context, mode = "all", supplement) {
                     (entry) => { started = own(entry, description, userId, true); });
                 if (!accepted) return;
             }
-            // PATCH addresses a user, not an entry. Re-read through the target's own credential
-            // immediately before dispatch. Any unrelated or ambiguous timer blocks the PATCH.
             const active = await current();
             if (!active || active.id !== started.id || active.description !== description) {
                 counts.timersSkipped++;

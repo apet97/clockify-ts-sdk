@@ -1,5 +1,3 @@
-// Supplement a sweep or its fresh training reference on the pinned transport. The
-// normal sweep already covers PROJECTS and the editable USER field.
 import { isDeepStrictEqual } from "node:util";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
@@ -60,8 +58,10 @@ function confirmedProfile(rows, row) {
     return row.observed === "field-unchanged" && isDeepStrictEqual(values, before.response.userCustomFieldValues);
 }
 
-// This can also be run offline against the redacted held-out cassette.
-// validateSweep separately scores all eligible predictions, including these.
+/**
+ * This can also be run offline against the redacted held-out cassette.
+ * validateSweep separately scores all eligible predictions, including these.
+ */
 export function validateVariants(run) {
     return checkControls(run, false);
 }
@@ -85,14 +85,15 @@ function checkControls(run, reference) {
     return { history, adminFields };
 }
 
+/**
+ * Supplement a sweep or its fresh training reference on the pinned transport. The
+ * normal sweep already covers PROJECTS and the editable USER field.
+ */
 export async function probeVariants(ctx) {
     const reference = referenceSection(ctx) === "variants";
     if (!reference) historyPanel(ctx.observations(), true);
     const actors = verifiedActors(ctx);
     const owner = ctx.clients.owner.workspace(ctx.workspaceId);
-    // The standalone history controls require their own initial and final
-    // workspace reads. Their guards validate every serialized GET, including
-    // both orders of the repeated type parameter, and discard private data.
     for (const combined of [false, true]) {
         const section = createChangesProbe(false, operations(), { combined });
         ctx.setGuard(section.beforeRequest);

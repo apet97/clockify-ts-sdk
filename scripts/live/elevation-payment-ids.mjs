@@ -1,5 +1,3 @@
-// Read-only identifier sampling. Never create a payment or change an invoice to
-// obtain a sample. The filter is a read-only POST in the corrected OpenAPI.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -16,7 +14,6 @@ const inScope = (item, workspaceId) => item && typeof item === "object" && !Arra
     (!Object.hasOwn(item, "workspaceId") || item.workspaceId === workspaceId);
 
 function firstSample(page, workspaceId, lastPage) {
-    // The list's schema is InvoiceListResponse, not an array of payments.
     const invoices = page?.invoices;
     if (!inScope(page, workspaceId) || !Number.isSafeInteger(page.total) || !Array.isArray(invoices) ||
         page.total < invoices.length || invoices.length > 5 || (!invoices.length && (page.total !== 0 || lastPage === false)) ||
@@ -39,12 +36,16 @@ function shape(payments, workspaceId, invoiceId, lastPage) {
     return /^[a-f0-9]{24}$/i.test(payment.id) ? "payment-id-24hex" : "payment-id-other-string";
 }
 
+/**
+ * Read-only identifier sampling. Never create a payment or change an invoice to
+ * obtain a sample. The filter is a read-only POST in the corrected OpenAPI.
+ */
 export function createPaymentIdProbe(workspaceIdSha256) {
     let workspaceId, started = false;
     let pending = { name: "workspaces.get", method: "GET", tail: "" };
     function beforeRequest({ role, op, url, dataSent }) {
         const expected = pending;
-        pending = undefined; // consume the allowance even if validation or transport fails
+        pending = undefined;
         if (!expected || role !== "owner" || op.method !== expected.method ||
             !isDeepStrictEqual(op, operations().get(expected.name))) throw new Error("unexpected_payment_probe_operation");
         if (expected.name === "workspaces.get") {
@@ -79,8 +80,6 @@ export function createPaymentIdProbe(workspaceIdSha256) {
             try {
                 const data = await send();
                 const row = confirm(count, expected.name);
-                // The generic projector redacts these statuses. Preserve the
-                // exact verified constants, never values read from an invoice.
                 if (expected.body) row.request.body = expected.body;
                 return data;
             } finally {

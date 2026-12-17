@@ -8,8 +8,6 @@ import { createProbe } from "./capability-sweep.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// The generated SDK sends only to this in-memory transport. The prior project
-// and assignment are never eligible for mutation, including during cleanup.
 function sandbox(mode) {
     let sequence = 0, enabled = true, marker, guard;
     const id = () => (++sequence).toString(16).padStart(24, "f");

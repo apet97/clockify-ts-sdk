@@ -1,8 +1,10 @@
-// An empty, one-run group gives a positive selection to APIs that don't
-// accept empty filters. Never add, remove or notify a person.
 import { parseId } from "@apet97/clockify115-sdk/domain";
 
 const valid = (id) => typeof id === "string" && /^[0-9a-f]{24}$/.test(id);
+/**
+ * Runs `execute` with an empty, one-run group, which gives a positive selection to APIs that don't accept empty
+ * filters. Never adds, removes or notifies a person.
+ */
 export async function withEmptyGroup(ctx, execute) {
     const { clients, workspaceId, prefix, mark, last } = ctx;
     const owner = clients.owner.workspace(workspaceId);

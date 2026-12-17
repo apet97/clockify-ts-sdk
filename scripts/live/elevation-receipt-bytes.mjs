@@ -1,19 +1,22 @@
 import { crc32, deflateSync } from "node:zlib";
 
-// A fixed 1x1 PNG. No local file paths, environment data or user content.
-// The live receipt control returned a 39-character dotted key. Restrict it
-// to ordinary filename segments and only use the value from the fresh read.
+/**
+ * Accepts the 39-character dotted key that the live receipt control returned, restricted to ordinary filename
+ * segments. Use only the value from the fresh read.
+ */
 export const dottedReceiptId = (s) => typeof s === "string" && s.length === 39 && /^(?:[a-z0-9_-]+\.)+[a-z0-9_-]+$/i.test(s);
 
+/** A fixed 1x1 PNG. No local file paths, environment data or user content. */
 export const receiptBytes = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
     "base64",
 );
 
-// On the first and only pixel all five PNG predictors are zero. Generate a
-// finite set of lossless encodings of our opaque black grayscale pixel. Match
-// every byte of the IHDR, IDAT (including checksum) and IEND. Do not decode
-// arbitrary server content, or allow a prefix, metadata or extra chunks.
+/**
+ * On the first and only pixel all five PNG predictors are zero. Generates a finite set of lossless encodings of our
+ * opaque black grayscale pixel and matches every byte of the IHDR, IDAT (including checksum) and IEND. Does not decode
+ * arbitrary server content, or allow a prefix, metadata or extra chunks.
+ */
 export function recompressedReceipt(bytes) {
     if (bytes.length !== receiptBytes.length || !bytes.subarray(0, 41).equals(receiptBytes.subarray(0, 41)) ||
         !bytes.subarray(56).equals(receiptBytes.subarray(56))) return false;

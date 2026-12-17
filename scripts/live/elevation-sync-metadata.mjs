@@ -23,7 +23,6 @@ function describe(a, b, changes, prefix) {
     } else changes.add(prefix + "-value");
 }
 
-// Identify volatile metadata paths only. Do not store account preferences, assignment details or membership IDs.
 await runElevation("sync", "metadata", async ({ clients, workspaceId, workspace, mark, last }) => {
     const ws = clients.owner.workspace(workspaceId);
     const users = () => ws.users.list({ status: "ALL", "include-roles": true, "page-size": 200 });

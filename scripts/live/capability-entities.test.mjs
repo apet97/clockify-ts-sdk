@@ -10,8 +10,6 @@ import { measurementContext } from "./capability-validation.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
 import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 
-// Exercise the SDK and workspace transport entirely in memory. An unexpected
-// id, actor, recipient, crossed project or pre-existing target fails the test.
 function sandbox(fault) {
     let serial = 0, marker;
     const id = () => (++serial).toString(16).padStart(24, "f");

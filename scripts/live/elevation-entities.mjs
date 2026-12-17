@@ -1,5 +1,3 @@
-// The default run compares active and archived public projects. --private selects owner-created
-// private projects without adding members. --done isolates the same task operations on DONE tasks.
 import { pathToFileURL } from "node:url";
 
 import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
@@ -21,7 +19,6 @@ export function checkTask(data, projectId, taskId, status) {
     }
 }
 
-// Only owner-created projects without additional grantees are eligible.
 export function ownerOnlyMembership(project, ownerId, actorId) {
     if (!Array.isArray(project.memberships) || project.memberships.some((m) =>
         m.userId !== ownerId || m.membershipStatus !== "ACTIVE" ||
@@ -29,8 +26,10 @@ export function ownerOnlyMembership(project, ownerId, actorId) {
     return project.memberships.some((m) => m.userId === actorId);
 }
 
-// Verify each key against the workspace roster, never an account-wide endpoint.
-// Delete only the completed identity entry just created by that key.
+/**
+ * Verify each key against the workspace roster, never an account-wide endpoint.
+ * Delete only the completed identity entry just created by that key.
+ */
 export async function identify({ clients, workspaceId, prefix, mark }, owner) {
     const actors = new Map();
     mark("entity-roster");
@@ -74,8 +73,6 @@ export async function probeEntities(context, { isPublic = true, done = false, en
     const created = new Set();
     const observations = [];
 
-    // A fresh project for every role, state and destructive control. No shared project or task
-    // can be renamed, deleted, unarchived or otherwise changed under the next observation.
     async function fixture(role, archived, empty) {
         const ws = clients[role].workspace(workspaceId);
         const name = prefix + role.replace("_", "-") + (archived ? "-archived" : "-active") + (empty ? "-empty" : "-work");
@@ -110,13 +107,10 @@ export async function probeEntities(context, { isPublic = true, done = false, en
                 current = await owner.projects.get(ref);
                 checkProject(current, projectId, workspaceId, archived, isPublic);
             }
-            // Membership is independent of management. These owner-created projects have no
-            // other grantees, role changes or invitations. Do not label an unexpected member.
             const projectMember = ownerOnlyMembership(current, actors.get("owner"), actors.get(role));
             const entity = { visibility, archived, managed: role === "owner", ...(!isPublic && { projectMember }) };
 
             async function probe(action, state, call, validate) {
-                // Promote an observation to compiler input only after checking the response.
                 mark("entity-attempt", { entity: state });
                 let data;
                 let failure;
@@ -151,7 +145,6 @@ export async function probeEntities(context, { isPublic = true, done = false, en
             const taskEntity = { ...entity, taskStatus };
             const verifyTask = (data) => checkTask(data, projectId, task.id, taskStatus);
             const verifyProject = (data) => checkProject(data, projectId, workspaceId, archived, isPublic);
-            // Archiving the parent could itself have changed the task. Require a fresh owner read.
             if (archived) verifyTask(await owner.tasks.get(target));
             if (entries) {
                 if (isPublic) {
@@ -241,13 +234,17 @@ export async function probeEntities(context, { isPublic = true, done = false, en
     return counts;
 }
 
+const usage = `Usage: node scripts/live/elevation-entities.mjs [--private] [--done | --entries]
+The default run compares active and archived public projects. --private selects owner-created
+private projects without adding members. --done isolates the same task operations on DONE tasks.`;
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const flags = process.argv.slice(2);
-    if (flags.some((flag) => !["--private", "--done", "--entries"].includes(flag))) throw new Error("invalid_option");
+    if (flags.some((flag) => !["--private", "--done", "--entries"].includes(flag))) throw new Error("invalid_option\n" + usage);
     const isPublic = !flags.includes("--private");
     const done = flags.includes("--done");
     const entries = flags.includes("--entries");
-    if (entries && done) throw new Error("choose_one_lane");
+    if (entries && done) throw new Error("choose_one_lane\n" + usage);
     const label = "entities-" + (isPublic ? "public" : "private") + (entries ? "-entries" : done ? "-done" : "-active");
     await runElevation("capabilities", label, (context) => probeEntities(context, { isPublic, done, entries })).catch(failRun);
 }

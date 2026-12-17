@@ -1,9 +1,3 @@
-// A module can refuse even an owner's fixture creation when disabled. Create
-// disposable targets while it is on and keep their identities in memory under
-// one live lock. Wait for a manual change in the pinned workspace between
-// stages. Each stage has its own recorded settings read before any probes.
-// The same order reversed checks duplication of an older entry after a
-// missing field becomes required.
 import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -25,9 +19,6 @@ export function moduleOptions(argv, tty) {
     return { name, relay };
 }
 
-// The setup targets deliberately remain alive across the switch. Give
-// ordinary probes a separate fixture namespace in the same locked run, so
-// their empty-inventory checks cannot consume or reject the outer targets.
 export function switchedBatch(batch, workspace, key, clock = new Date()) {
     const prefix = "zz-sdk-test-" + clock.toISOString().replace(/\D/g, "") + "-";
     if (prefix === batch.prefix || !/^zz-sdk-test-\d{17}-$/.test(prefix)) throw new Error("ambiguous_sweep_prefix");
@@ -50,18 +41,10 @@ export function confirmModuleChange(ctx, key, acknowledge) {
             expected.workspaceSettings.schedulingSettings = { ...expected.workspaceSettings.schedulingSettings, enabled };
         }
         const message = key + "=" + String(enabled);
-        // Never rely on an acknowledgement alone. A changed sibling setting,
-        // a different workspace, or an unconfirmed plan invalidates this stage.
-        // Arm restoration before prompting in case the change is made but
-        // the acknowledgement or its first readback fails.
         next = !enabled;
         if (await acknowledge(message) !== message) throw new Error("module_confirmation_required");
         ctx.mark(enabled === original ? "module-restored" : enabled ? "requirement-enabled" : "module-disabled");
         let current = await owner.workspaces.get();
-        // A stale browser tab can display the click and then redirect to
-        // sign-in without saving it. If and only if the API still shows
-        // the exact measured state, keep the receipts available for a
-        // second manual restore. Never flip a setting on the caller's behalf.
         if (enabled === original && switched && valueOf(current.workspaceSettings, key) !== original) {
             confirmSettings({ workspace: switched, project: ctx.project }, current);
             if (await acknowledge(message) !== message) throw new Error("module_confirmation_required");
@@ -81,8 +64,6 @@ export function confirmModuleChange(ctx, key, acknowledge) {
     };
 }
 
-// The outer panel owns the fixtures and the try/finally that restores the
-// switch. Only measure the active stage, never the return to the baseline.
 export function measureOnChange(batch, key, acknowledge, relay) {
     const required = requirements.includes(key);
     if (!validRelay(key, relay)) throw new Error("confirm_module_profile");
@@ -141,8 +122,6 @@ async function run(key, execute, acknowledge, relay) {
         console.info("Confirmed module probes", probes.length);
         if (relay) {
             const { validateSweep } = await import("./capability-validation.mjs");
-            // The legacy field harness labels confirmed rows settings-probe.
-            // Include them in the training checks without relabeling receipts.
             const check = relay === "--entry-writes" ? { ...data, rows: data.rows.map((row) =>
                 row.case === "settings-probe" ? { ...row, case: "probe" } : row) } : data;
             console.info("Sweep", validateSweep(check, false));

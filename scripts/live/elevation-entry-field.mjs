@@ -1,11 +1,3 @@
-// Run --setup --kiosk-off [--number|--link|--checkbox|--single|--multiple] once.
-// Use its receipt for --inspect, --measure RECEIPT --kiosk-off [--project]
-// [--optional [--supplied]], and --cleanup. For the four new types an explicit
-// --setup --optional creates an optional control without attempting to enable it.
-// --optional and --required with the receipt and --kiosk-off change only the test field.
-// --measure RECEIPT --kiosk-off --stop-only [--project] [--optional] starts
-// and immediately attempts to stop each actor's own fresh timer.
-// Kiosk is a separate UI observation. This script never changes that setting.
 import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
@@ -37,6 +29,13 @@ const operationsAllowed = new Set([
     "timeEntries.listInProgress", "timeEntries.listForUser", "timeEntries.createForUser", "timeEntries.create",
     "timeEntries.get", "timeEntries.delete", "projects.create", "projects.get", "projects.update", "projects.delete", "projects.list",
 ]);
+const usage = `Usage: node scripts/live/elevation-entry-field.mjs MODE ...
+Run --setup --kiosk-off [--number|--link|--checkbox|--single|--multiple] once.
+Use its receipt for --inspect RECEIPT, --measure RECEIPT --kiosk-off [--project] [--optional [--supplied]], and --cleanup RECEIPT.
+For the four new types an explicit --setup --optional creates an optional control without attempting to enable it.
+--optional RECEIPT --kiosk-off and --required RECEIPT --kiosk-off change only the test field.
+--measure RECEIPT --kiosk-off --stop-only [--project] [--optional] starts and immediately attempts to stop each actor's own fresh timer.
+Kiosk is a separate UI observation. This script never changes that setting.`;
 
 export function entryFieldOptions(args) {
     const [mode, ...rest] = args;
@@ -60,8 +59,6 @@ export function entryFieldOptions(args) {
         optional, supplied: rest.includes("--supplied"), stopOnly, uncheckedOnly: rest.includes("--unchecked-only") };
 }
 
-// Only a dropdown receives choices. Never carry defaults or external
-// associations from a response into a create or update request.
 function fieldBody(name, type, required) {
     return { name, type, status: "VISIBLE", required, onlyAdminCanEdit: false,
         ...(dropdown(type) && { allowedValues: [...choices] }) };
@@ -69,9 +66,6 @@ function fieldBody(name, type, required) {
 
 function checkConfiguration(field) {
     if (field.description || field.placeholder) throw new Error("entry_field_changed");
-    // The checkbox without an explicit default came back with a boolean false
-    // (capabilities-checkbox-default-20261213072928172). Reject every other default.
-    // A subsequent update returned no default (capabilities-checkbox-default-20261213073015614).
     const unexpected = field.workspaceDefaultValue != null &&
         (field.type !== "CHECKBOX" || field.required || field.workspaceDefaultValue !== false);
     if (unexpected || field.defaultValue != null ||
@@ -84,8 +78,6 @@ function checkConfiguration(field) {
     }
 }
 
-// Bind the exact field and four test actors between commands without writing
-// an ID file or hashing credentials. A role alone is ambiguous on this roster.
 function makeReceipt(workspaceId, field, actors) {
     const proof = digest(workspaceId, field.id, field.name);
     return [field.name, proof, ...roleNames.map((role) => digest(proof, role, actors.get(role)))].join(".");
@@ -107,8 +99,10 @@ function verifyActors(roster, receipt) {
     return actors;
 }
 
-// Only the selected operation, path, query and serialized body can consume a
-// pending request. A retry or a write outside a measured fixture is rejected.
+/**
+ * Only the selected operation, path, query and serialized body can consume a pending request.
+ * A retry or a write outside a measured fixture is rejected.
+ */
 export function createEntryFieldProbe(args) {
     const options = entryFieldOptions(args);
     let pending;
@@ -221,7 +215,6 @@ async function probe(ctx, { mode, type, receipt, withProject, verify, optional, 
     await idle();
     if (mode === "--setup") {
         if (initial.some((row) => row.name === name)) throw new Error("entry_field_exists");
-        // Reuse the four verified self-entry checks before setting any field required.
         const clients = Object.fromEntries(roleNames.map((role) => [role, { workspace: () => ({
             timeEntries: { create: (body) => send(role, "timeEntries.create", body) },
         }) }]));
@@ -239,7 +232,6 @@ async function probe(ctx, { mode, type, receipt, withProject, verify, optional, 
             throw new Error("unverified_entry_field_creation");
         }
         const ticket = makeReceipt(workspaceId, created, actors);
-        // Make recovery possible even if readback or the guarded update fails.
         console.info("Entry field receipt", ticket);
         verifyField(created, fieldId);
         let field = await readField(fieldId);
@@ -289,8 +281,6 @@ async function probe(ctx, { mode, type, receipt, withProject, verify, optional, 
             if (result != null) verifyField(result, field.id);
         }
         const after = await inventory();
-        // The checkbox readback may add or clear the implicit false default.
-        // Check the new value first, then compare every other property exactly.
         const saved = verifyField(after.find((row) => row.id === field.id), field.id);
         const toggled = { ...field, required };
         if (field.type === "CHECKBOX") {
@@ -319,8 +309,6 @@ async function probe(ctx, { mode, type, receipt, withProject, verify, optional, 
         includeValue: supplied, uncheckedOnly, stopOnly, confirmActors });
 }
 
-// Never retain server text. A generic validation failure or a reference to
-// another field cannot establish that our field was missing.
 function omissionCategory(error, field) {
     const text = clockifyErrorDetail(error);
     const target = new RegExp("(?<![a-z0-9_-])(?:" + field.id + "|" + field.name + ")(?![a-z0-9_-])", "i");
@@ -334,8 +322,6 @@ function omissionCategory(error, field) {
     return marker.test(text) ? "unattributed-requirement" : "unclassified-validation";
 }
 
-// CustomFieldValue in the corrected spec defines these wire types.
-// The LINK is only an entry value. Never request it or include it in diagnostics.
 function entryValue(type, workspaceId, prefix) {
     switch (type) {
         case "TXT": return "entry-check-" + prefix.slice(12, 29);
@@ -432,8 +418,6 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
         return running;
     }
     async function checkIdle(role, userId, deleted) {
-        // A caller can still see the exact timer after the owner confirmed
-        // its deletion. Never wait out a replacement or a partial listing.
         for (const delay of [0, 500, 1500, 3000]) {
             if (delay) await wait(delay);
             const running = await currentTimer(role, userId);
@@ -452,9 +436,6 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
         };
     }
 
-    // A fresh 201 can precede the owner's first readable copy. Only retry
-    // the setup read, on the same ID, for the observed missing-entry response.
-    // The stop, its verification and every actor measurement remain single-shot.
     async function firstEntryRead(timeEntryId) {
         const read = () => owner("timeEntries.get", { timeEntryId });
         for (const delay of [500, 1500, 3000]) {
@@ -472,8 +453,6 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
     async function removeEntry(timeEntryId, userId, description) {
         mark("entry-field-entry-cleanup");
         await owner("timeEntries.delete", { timeEntryId });
-        // A 204 can be followed by a stale listing. Only poll if the single
-        // visible record is the exact item just deleted. Never repeat DELETE.
         if (last().status !== 204) throw new Error("entry_field_entry_cleanup_failed");
         for (const delay of [0, 500, 1500, 3000]) {
             if (delay) await wait(delay);
@@ -487,8 +466,6 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
         throw new Error("entry_field_entry_cleanup_failed");
     }
 
-    // Stopping addresses a user rather than a timer ID. Never retry it. The last
-    // read before PATCH must identify exactly our new timer for this actor.
     async function stopSample(role) {
         const action = "timeEntries.updateForUser";
         const userId = actors.get(role);
@@ -557,8 +534,6 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
             if (verify && outcome !== "unknown" && prediction.status !== outcome) counts.mismatches++;
             if (outcome !== "unknown") observed.push(row);
         } finally {
-            // A lost creation response can only be recovered by one exact fresh
-            // match. Cleanup always deletes that ID, even on a failed stop.
             if (!timeEntryId) {
                 const [found] = await candidates();
                 if (found) {
@@ -630,15 +605,12 @@ async function measure({ ctx, field, actors, withProject, send, owner, idle, sta
                     row.observed = classifyReadback(saved, field, suppliedValue);
                     if (row.observed === "field-readback-confirmed") outcome = "supported";
                 } else {
-                    // Check visibility to the owner before the single cleanup
-                    // DELETE, even if this actor didn't supply a value.
                     mark("entry-field-omission-check");
                     if (!sameEntry(await firstEntryRead(timeEntryId))) throw new Error("unexpected_entry_field_readback");
                     row.observed = "omission-accepted";
                     outcome = "supported";
                 }
             } finally {
-                // A timer stop acts on the current user timer. Delete this exact ID instead.
                 await removeEntry(timeEntryId, userId, description);
             }
         } else if (row.status === 403) {
@@ -693,6 +665,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             console.info("Entry field observation", summary);
         }, { beforeRequest });
     } catch (error) {
+        if (error?.message === "invalid_entry_field_arguments") console.error(usage);
         failRun(error);
     }
 }

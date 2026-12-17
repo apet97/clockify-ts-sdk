@@ -140,8 +140,6 @@ export function sha256Hex(bytes) {
     return createHash("sha256").update(bytes).digest("hex");
 }
 
-// The SDK version is not live behavior: a version-only change to wrapper/package.json keeps the
-// live evidence current, so a release bump needs no new sandbox campaign.
 const VERSION_BLIND_INPUTS = new Set(["wrapper/package.json"]);
 
 export function governedDigest(relativePath, bytes) {

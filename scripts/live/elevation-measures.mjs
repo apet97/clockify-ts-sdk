@@ -1,5 +1,3 @@
-// Probe explicit measures, including a hidden-amount control. Only the temporary project
-// carries rates. No role memberships or workspace, user or task rates are changed.
 import { readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
@@ -32,8 +30,6 @@ const bounds = entryListBounds({
 const numeric = (amount) => Number.isFinite(amount) ? amount : null;
 const usd = (rate) => rate?.currency === "USD" ? numeric(rate.amount) : null;
 
-// An explicit request can be refused or come back without visible rows. Preserve that distinction.
-// Never retry with a different measure. Run only through the guarded elevation transport.
 async function read({ calls, last }, operation, request) {
     const before = calls();
     let result;
@@ -49,7 +45,6 @@ async function read({ calls, last }, operation, request) {
 
 function diagnostics(kind, result) {
     const amounts = result.amounts.byCurrency.find((row) => row.currency === "USD")?.amounts;
-    // Look for previously unseen numeric field names without retaining any free-form content.
     const rows = [...(result.data.totals ?? []), ...(result.data.groupOne ?? []), ...detailedEntries(result.data)];
     const other = ["cost", "profit", "costAmount", "profitAmount"].filter((key) => rows.some((row) => Number.isFinite(row?.[key])));
     const data = {
@@ -141,8 +136,6 @@ async function probeMeasures(context, comparison, scope = measureScope(context),
             const label = billable ? "billable" : "nonbillable";
             const description = prefix + label;
             mark("measure-" + label);
-            // Cross the nearest-quarter-hour boundary. Preserve the original
-            // two one-hour entries for all existing probes.
             const end = short ? (billable ? "T10:22:29Z" : "T10:30:01Z") : "T11:00:00Z";
             const body = { projectId: id, description, billable, start: date + "T10:00:00Z", end: date + end };
             const entry = await ws.timeEntries.create(body);
@@ -190,8 +183,6 @@ async function probeMeasures(context, comparison, scope = measureScope(context),
     }
 }
 
-// The original control covers the owner's mixed billability and the other roles
-// reading those same entries. Keep the new single-entry subjects on that profile.
 function sameMeasureSettings(ctx) {
     const source = new URL("../../spec/evidence/cassettes/elevation/reports-measures-20261213050121455.json", import.meta.url);
     const sample = JSON.parse(readFileSync(source, "utf8"));
@@ -205,8 +196,6 @@ function sameMeasureSettings(ctx) {
 const validId = (v) => typeof v === "string" && /^[a-f0-9]{24}$/.test(v);
 const roles = { owner: "WORKSPACE_OWN", team_manager: "TEAM_MANAGER", project_manager: "PROJECT_MANAGER" };
 
-// Check every generated request at dispatch. A fallback report, a retried write,
-// another user or an extra filter cannot consume the same authorization.
 export function createSubjectMeasureProbe(verify = false, { supplement = false } = {}) {
     let pending;
     function beforeRequest({ role, op, url, dataSent }) {
@@ -275,8 +264,6 @@ function reportBody(kind, measure, fixture) {
     };
 }
 
-// Two one-hour entries at a single USD rate, only one billable. A zero in the
-// original report stays different even if the opt-in EARNED comparison agrees.
 function checkComparison(kind, measure, result, reports) {
     const usdMinor = { EARNED: hourly, COST: 2 * cost, PROFIT: hourly - 2 * cost }[measure];
     const { computed, reported, amounts, differences } = result;
@@ -354,8 +341,6 @@ export function createComparisonMeasureProbe({ rounded = false } = {}) {
         for (const sample of fixtures) {
             const entry = entries.find((row) => row.id === sample.id);
             checkEntry(entry, sample);
-            // Both reports-measures-20261213050121455 and reports-measures-comparison-20261213071255723
-            // returned a zero hourly rate for the nonbillable hour while retaining its full cost.
             const expectedHourly = sample.body.billable ? hourly : 0;
             if (usd(entry.hourlyRate) !== expectedHourly || usd(entry.costRate) !== cost) {
                 throw new Error("unconfirmed_measure_rates");
@@ -367,7 +352,6 @@ export function createComparisonMeasureProbe({ rounded = false } = {}) {
         if (rounded) return roundingControls(ctx, query, fixture);
         const counts = { comparisons: 0, earnedChecks: 0, entries: 2, seconds: 7200, billableSeconds: 3600 };
         for (const kind of kinds) for (const measure of ["EARNED", "COST", "PROFIT"]) {
-            // Keep each comparison's rows together for direct, ordered offline replay.
             mark("comparison-" + kind + "-" + measure.toLowerCase());
             let reports = 0, pages = 0;
             active = ({ op, url, dataSent }) => {
@@ -521,9 +505,6 @@ async function subjects(ctx, send, verify, supplement) {
             usd(info.hourlyRate) !== hourly || usd(info.costRate) !== cost) throw new Error("changed_measure_project");
         return info.duration;
     }
-    // A project's total can remain at zero even with a saved entry. Before
-    // continuing, reconcile a scoped, complete report with each exact GET.
-    // Use EARNED because HIDE_AMOUNT can omit the billable seconds.
     async function confirmSubjects(remaining) {
         const pending = new Map(remaining.map(f => [f.id, f]));
         for (const fixture of remaining) {
@@ -565,8 +546,6 @@ async function subjects(ctx, send, verify, supplement) {
                 }
                 return;
             }
-            // Only the previous total or the last independently reconciled
-            // stale value is a candidate. Never accept a negative count.
             if (previous === undefined || (duration !== hours(previous) && duration !== delayed)) {
                 throw new Error("changed_measure_project");
             }
@@ -608,7 +587,6 @@ async function subjects(ctx, send, verify, supplement) {
             checkEntry(row, fixture);
             issued.add(fixture.id);
             entries.push(fixture);
-            // The measured entry itself establishes the actor. No account endpoint or identity write is needed.
             const actorRoles = roster.find((item) => item.id === fixture.author)?.roles?.map((item) => item.role);
             if (!actorRoles || (role === "member" ? actorRoles.length !== 0 : !actorRoles.includes(roles[role])) ||
                 entries.some((entry) => entry !== fixture && entry.author === fixture.author)) throw new Error("wrong_measure_actor");
@@ -646,9 +624,6 @@ async function subjects(ctx, send, verify, supplement) {
             throw new Error("subject_project_cleanup_failed");
         }
         await owner("projects.delete", { path });
-        // In profile E the archived list still included this exact project
-        // immediately after DELETE returned 200. Space the reads and require
-        // both lists to be empty before accepting any comparison.
         if (supplement) await wait(2000);
         await absent();
     }

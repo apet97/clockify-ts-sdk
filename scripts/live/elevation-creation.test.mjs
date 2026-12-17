@@ -15,8 +15,6 @@ const fields = {
     whoCanCreateProjectsAndClients: expected[0], whoCanCreateTags: expected[1], whoCanCreateTasks: expected[2],
 };
 
-// Scripted responses exercise the lane, not a claim about which role Clockify
-// will authorize. Only in-memory fetch is available to the generated clients.
 function sandbox({ fault, permissions = fields, after } = {}) {
     const settings = {
         entityCreationPermissions: permissions, forceProjects: false, forceTasks: false, forceTags: false,

@@ -1,8 +1,3 @@
-// Read one quiet minute for each document type. PROJECTS already has four-role
-// controls in elevation-access.mjs. No identity entries or other writes are needed.
-// --combined checks both orders of two repeated type parameters. The separate
-// --combined --fixture control reads only the earlier project timer windows.
-// Add --deleted to inspect just the cleanup window with stricter attribution.
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -18,9 +13,6 @@ const types = [
 ];
 const bounds = { start: "2026-12-08T03:17:00Z", end: "2026-12-08T03:18:00Z", limit: "1" };
 const pair = ["PROJECTS", "TAGS"];
-// capabilities-project-timers-20261213065831388.json. The first and last
-// timer stops bracket the setup and cleanup. The corrected spec excludes
-// same-window creations on /updated and /deleted, so use separate intervals.
 const creation = { start: "2026-12-13T06:58:31Z", end: "2026-12-13T06:58:57Z", limit: "2" };
 const cleanup = { start: "2026-12-13T07:00:45Z", end: "2026-12-13T07:01:25Z", limit: "2" };
 const fixtures = { PROJECTS: "zz-sdk-test-20261213065831388-timer-project", TAGS: "zz-sdk-test-20261213065831388-timer-tag" };
@@ -35,8 +27,6 @@ function params(query) {
     return search;
 }
 
-// IDs are local to each cassette. Match an exact synthetic name in this run
-// before trusting an ID on any later response that omits its name.
 function fixtureRecords(records, ctx, known) {
     if (!Array.isArray(records) || records.length > pair.length || ctx.last().lastPage === false) return;
     const confirmed = new Map(known);
@@ -58,9 +48,6 @@ function fixtureRecords(records, ctx, known) {
     return safe;
 }
 
-// The corrected spec permits extra fields on EntityChangeDocument. Test
-// the named entity directly or inside document without assuming a log ID
-// identifies the original entity. Never persist either ID or the document.
 function deletedHistory(records, ctx) {
     const unknown = (reason) => ({ observed: "unconfirmed-history-" + reason, response: null });
     if (!Array.isArray(records)) return unknown("shape");
@@ -126,8 +113,6 @@ export function createChangesProbe(verify = false, catalog = operations(), optio
     let workspaceId;
     let pending = { role: "owner", name: workspaceRead, suffix: "", query: {} };
 
-    // Consume exactly one GET for the initial workspace, each query, and
-    // the final settings check. The shared harness separately pins the sandbox.
     function beforeRequest({ role, op, url, dataSent }) {
         const expected = pending;
         pending = undefined;
@@ -178,8 +163,6 @@ export function createChangesProbe(verify = false, catalog = operations(), optio
                     if (error?.statusCode !== 403) throw new Error("changes_request_failed");
                     denied = true;
                 } finally {
-                    // runElevation writes its cassette even on failure. Discard all
-                    // entity data before validating the request or the response.
                     if (calls() > before) {
                         const captured = last();
                         if (!isDeepStrictEqual(captured.response, [])) {
@@ -236,6 +219,14 @@ export function createChangesProbe(verify = false, catalog = operations(), optio
     return { execute, beforeRequest };
 }
 
+const usage = `Usage: node scripts/live/elevation-changes.mjs [--combined] [--verify]
+       node scripts/live/elevation-changes.mjs --combined --fixture [--deleted]
+Reads one quiet minute for each document type. PROJECTS already has four-role
+controls in elevation-access.mjs. No identity entries or other writes are needed.
+--combined checks both orders of two repeated type parameters. The separate
+--combined --fixture control reads only the earlier project timer windows.
+Add --deleted to inspect just the cleanup window with stricter attribution.`;
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     try {
         const options = changesOptions(process.argv.slice(2));
@@ -246,6 +237,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             console.info("Change history observations", await execute(ctx));
         }, { beforeRequest });
     } catch (error) {
+        if (error?.message === "invalid_changes_arguments") console.error(usage);
         failRun(error);
     }
 }

@@ -68,7 +68,6 @@ test("only the receipt lane accepts one exact PNG on a scoped expense creation",
     assert.equal(sent, 1);
 });
 
-// The only fetch implementation is the generated client's in-memory transport.
 function sandbox(mode, returnedId = fileId) {
     const rows = [];
     const entries = new Set();

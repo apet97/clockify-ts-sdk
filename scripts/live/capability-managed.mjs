@@ -1,5 +1,3 @@
-// Exercise the existing manager relationship without assigning a user or
-// changing a role. The enclosing sweep already checked all four credentials.
 import { setTimeout as wait } from "node:timers/promises";
 import { isDeepStrictEqual as equal } from "node:util";
 
@@ -13,13 +11,10 @@ const id = (s) => typeof s === "string" && /^[0-9a-f]{24}$/.test(s);
 const ok = (row) => row.status >= 200 && row.status < 300;
 const label = (role) => role.replace("_", "-");
 const candidates = ["member", "owner", "project_manager"];
-// A target label only. This person can never be selected as an actor.
 const unmanagedMember = "unmanaged_member";
 const interval = { start: "2026-12-01T10:00:00.000Z", end: "2026-12-01T10:01:00.000Z" };
 const plain = { start: "2026-11-17T10:00:00Z", end: "2026-11-17T10:01:00Z" };
 
-// One exact actor, URL and serialized body, including the NOTES-only
-// multipart edit already allowed by workspaceOnlyFetch.
 function dispatcher(ctx, probes) {
     return async (role, action, args, marker) => {
         const op = operations().get(action);
@@ -66,8 +61,6 @@ function dispatcher(ctx, probes) {
     };
 }
 
-// Only a complete owner read can establish a negative relationship. Retain
-// the projected manager IDs for the comparison, never a returned user record.
 async function relationships(ctx, select = false) {
     const { owner, last, workspaceId, ids } = ctx;
     const users = await owner("users.list", { "include-roles": true, "page-size": 200 }, select ? "managed-select-roster" : "managed-roster");
@@ -103,9 +96,6 @@ async function relationships(ctx, select = false) {
     }
     if (!ctx.discoverUnmanaged || candidates.some((role) => !managedByRole[role])) return { managedByRole };
 
-    // All three credentialed targets have the same manager. Establish
-    // uniqueness across every remaining active regular workspace member,
-    // including those reporting to someone other than our test manager.
     const eligible = [];
     for (const user of users) {
         if (typeof user.status !== "string" || !Array.isArray(user.roles) || user.id === workspaceId ||
@@ -118,9 +108,6 @@ async function relationships(ctx, select = false) {
         if (!(await managers(user.id)).length) eligible.push(user.id);
     }
     if (ctx.twoUnmanaged) {
-        // The predicate is an empty manager list, not the identity of
-        // someone from a past run. Pin one of exactly two verified members
-        // in memory before setup. List ordering can change across reads.
         if (eligible.length !== 2) throw new Error("expected_two_unmanaged_members");
         eligible.sort();
     } else if (eligible.length !== 1) throw new Error("expected_unique_unmanaged_member");
@@ -150,8 +137,6 @@ function facts(ctx, role, target, action) {
     return other;
 }
 
-// A replica can briefly miss a new record or still list a deleted one.
-// Only repeat reads. An unrelated row or a partial page always aborts.
 async function inventory(read, expected) {
     for (const delay of [0, 500, 1500, 3000]) {
         if (delay) await wait(delay);
@@ -164,8 +149,6 @@ async function inventory(read, expected) {
     throw new Error("unconfirmed_managed_inventory");
 }
 
-// Creation is independent of edit permission. Each edit targets a separate
-// entry logged by its subject or a separate expense seeded by the owner.
 async function exercise(ctx, role, target, spec) {
     const { owner, send, last, claim } = ctx;
     const { resource, create, seed, read, check, body, update, entity, remove } = spec;
@@ -180,8 +163,6 @@ async function exercise(ctx, role, target, spec) {
         const row = await inventory(read, active);
         if (row) {
             const current = spec.confirm ? await spec.confirm(active.ref) : row;
-            // After an ambiguous PUT, only the original fixture and its exact
-            // proposed edit still authorize cleanup. Neither proves success.
             if (cleanup && active.editAttempted) {
                 const key = resource === "timeEntries" ? "description" : "notes";
                 check(current, current[key] === update[key] ? update : seed.data, active.id);
@@ -190,7 +171,7 @@ async function exercise(ctx, role, target, spec) {
     }
     async function dispose(measure) {
         const item = active;
-        active = undefined; // Never retry a deletion if its response was lost.
+        active = undefined;
         const action = resource + ".delete";
         if (measure) await probe(action, item.ref);
         else await owner(action, item.ref, "managed-cleanup");
@@ -319,8 +300,6 @@ async function withCategory(ctx, pairs) {
     try {
         for (const [role, target] of pairs) await exercise(ctx, role, target, expense(ctx, role, target, categoryId));
     } finally {
-        // A failed or lost POST must never authorize removal of a category
-        // that could still hold an unverified transaction.
         for (const [role, target] of pairs) await inventory(expense(ctx, role, target, categoryId).read);
         const data = await owner("expenseCategories.list", { name, archived: false, "page-size": 200 }, "managed-category-check");
         ctx.last().response = null;
@@ -390,7 +369,6 @@ async function withLinkedProject(ctx, pairs) {
             await absent(ctx, "tags", tag);
         }
     } finally {
-        // The only task belongs to this fresh project and is removed with it.
         if (clear) {
             check(await owner("projects.get", { projectId }, "managed-project-check"), false);
             const body = { projectId, name, isPublic: true, archived: true };
@@ -401,6 +379,10 @@ async function withLinkedProject(ctx, pairs) {
     }
 }
 
+/**
+ * Exercise the existing manager relationship without assigning a user or
+ * changing a role. The enclosing sweep already checked all four credentials.
+ */
 export async function probeManagedWrites(batch, { includeUnmanaged = false, unmanagedOnly = false, twoUnmanaged = false } = {}) {
     const { workspace, workspaceId, observations } = batch;
     const actors = verifiedActors(batch);

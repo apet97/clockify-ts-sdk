@@ -13,8 +13,6 @@ import { scopedRequestBody, workspaceOnlyFetch } from "./orchestrator.mjs";
 const source = new URL("../../spec/evidence/cassettes/elevation/capabilities-creation-start-20261213062807598.json", import.meta.url);
 const baseline = JSON.parse(readFileSync(source)).rows[0].response.workspaceSettings;
 
-// Synthetic workspace behind the real serialization, route and transition
-// guards. No invoices or contact information leave this in-memory transport.
 function sandbox(mode, tamper) {
     let serial = 0, enabled = true, marker, guard, client, project;
     const id = () => (++serial).toString(16).padStart(24, "e");
@@ -189,9 +187,8 @@ function sandbox(mode, tamper) {
 test("every dependent invoice action runs for each role against a seeded unsent target", async () => {
     const { execute, clean, rows } = sandbox();
     assert.deepEqual(await execute(), { probes: 40, supported: 0, restricted: 40 });
-    // Initial workspace read, the two transition reads, then the panel's
-    // requests across setup, measurements and independently verified disposal.
-    assert.equal(rows.filter((row) => row.action !== "workspaces.get").length, 223);
+    assert.equal(rows.filter((row) => row.action !== "workspaces.get").length, 223, "the panel's requests across setup, " +
+        "measurements and independently verified disposal, excluding the initial and the two transition workspace reads");
     for (const role of roleNames) {
         const probes = rows.filter((r) => r.role === role && r.case === "probe");
         assert.deepEqual(probes.map((r) => r.action).sort(), [

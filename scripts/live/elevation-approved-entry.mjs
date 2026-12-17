@@ -1,6 +1,3 @@
-// Confirm membership of the approved timesheet on both sides of the test.
-// No approval changes or communications. Any PUT must round-trip a regular,
-// completed entry exactly. The caller can never choose a replacement payload.
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
@@ -31,6 +28,10 @@ export function sameEntryBody(entry) {
     return body;
 }
 
+/**
+ * Confirms membership of the approved timesheet on both sides of the test. Makes no approval change or communication.
+ * Any PUT must round-trip a regular, completed entry exactly. The caller can never choose a replacement payload.
+ */
 export async function probeApproved(ctx, compare) {
     const { workspaceId, clients, mark, last, calls } = ctx;
     const owner = clients.owner.workspace(workspaceId);

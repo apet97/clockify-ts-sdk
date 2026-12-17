@@ -1,6 +1,3 @@
-// Seed an active edit target, an active archive target and an archived delete
-// target per actor. Even if the owner loses access while Time Off is disabled,
-// each probe has an independent, verified target from this same guarded run.
 import { isDeepStrictEqual as equal } from "node:util";
 
 import { operations } from "@apet97/clockify115-sdk/operations";
@@ -19,8 +16,6 @@ const operationsAllowed = new Set(["webhooks.list", "userGroups.list", "userGrou
     "timeOffPolicies.list", "timeOffPolicies.create", "timeOffPolicies.get", "timeOffPolicies.update",
     "timeOffPolicies.updateStatus", "timeOffPolicies.delete", "balances.listForPolicy", grants]);
 
-// Match exactly one serialized request. The only URLs addressing a user are
-// GETs of an empty policy's grants. No leave, approval or balance mutations.
 async function dispatch(ctx, role, action, args, marker) {
     if (!roleNames.includes(role) || !operationsAllowed.has(action)) throw new Error("invalid_policy_action");
     const op = operations().get(action);
@@ -101,8 +96,6 @@ export async function probeDisabledTimeOff(ctx, change) {
         if (checkedHookInventory(data, workspaceId).length) throw new Error("nonempty_hook_inventory");
     }
 
-    // Compare an unfiltered ALL page with both the initial inventory and the
-    // outstanding creation receipts. Never adopt any listed ID for cleanup.
     async function inventory(initial = false) {
         const rows = await owner("timeOffPolicies.list", { status: "ALL", page: 1, "page-size": 200 }, "policy-inventory");
         last().response = null;
@@ -125,9 +118,6 @@ export async function probeDisabledTimeOff(ctx, change) {
             ({ id, name, archived })));
     }
 
-    // Use the existing group receipt and independent empty membership checks.
-    // A distinct name leaves the normal sweep free to use its own empty group.
-    // Never tear down the group while a policy might still be attached.
     const groupClient = {
         async list(args) {
             const rows = await owner("userGroups.list", args, "group-inventory");
@@ -189,8 +179,6 @@ export async function probeDisabledTimeOff(ctx, change) {
     }
 
     async function measure(role, { edit, close, remove }) {
-        // A disabled service might conceal an existing policy behind an
-        // empty 200. Preserve that observation without treating it as access.
         function hidden() {
             last().case = "core-unconfirmed";
             last().observed = "fixture-not-visible";

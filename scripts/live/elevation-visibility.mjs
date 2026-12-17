@@ -1,5 +1,3 @@
-// Measure the first confirmed GET after a successful POST. Never repeat the
-// creation, relax the sandbox pin, or issue a request outside this workspace.
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual as equal } from "node:util";
@@ -15,8 +13,6 @@ const id = value => typeof value === "string" && /^[0-9a-f]{24}$/.test(value);
 const fields = { projects: "projectId", clients: "clientId", tasks: "taskId", tags: "tagId", timeEntries: "timeEntryId" };
 const recheck = [0, 100, 300, 750, 1500, 3000];
 
-// Keep only the active role bindings in memory. Several users may have
-// the same role, so only that role's own POST can identify its actor.
 function activeRoster(users, workspaceId) {
     if (!Array.isArray(users) || users.length >= 200) throw new Error("incomplete_visibility_roster");
     const roster = new Map();
@@ -40,6 +36,10 @@ function activeRoster(users, workspaceId) {
     return roster;
 }
 
+/**
+ * Measures the first confirmed GET after a successful POST. It never repeats the creation, relaxes the sandbox pin or
+ * issues a request outside this workspace.
+ */
 export function visibilityExperiment(pause = wait, args = []) {
     const actorEntries = equal(args, ["--actor-entries"]);
     const totals = equal(args, ["--task-totals"]);
@@ -154,8 +154,6 @@ export function visibilityExperiment(pause = wait, args = []) {
                     if (resource === "timeEntries") checkEntry(found, input, result.userId);
                     confirmed = true;
                     if (identity) {
-                        // Even if this actor used the wrong role key, clean up
-                        // its confirmed synthetic row before stopping.
                         const actor = found.userId;
                         if (roster.get(actor) !== role || (actors.has(role) && actors.get(role) !== actor)) {
                             throw new Error("incorrect_visibility_actor");
@@ -166,8 +164,6 @@ export function visibilityExperiment(pause = wait, args = []) {
                     break;
                 }
             } finally {
-                // Tasks belong exclusively to this synthetic project. Its
-                // confirmed archive and removal also dispose of the task.
                 if (resource !== "tasks" && settled && (!identity || confirmed)) {
                     await pause(taskControl && identity ? 2500 : 850);
                     if (resource === "projects" || resource === "clients") {
@@ -207,9 +203,6 @@ export function visibilityExperiment(pause = wait, args = []) {
             if (last().status !== 200 || last().lastPage === false) throw new Error("incomplete_visibility_roster");
             roster = activeRoster(users, workspaceId);
         }
-        // Compare the same omission after each direction of the setting
-        // with two fresh projects. Read the saved value independently of
-        // the PUT reply. Never use a holdout as the source of a default.
         if (taskControl) {
             await actorRound(0);
             for (const billable of [false, true]) {
@@ -240,8 +233,6 @@ export function visibilityExperiment(pause = wait, args = []) {
                     if (!Array.isArray(list) || list.length !== tasks.size || last().lastPage === false) {
                         throw new Error("unexpected_task_omission_inventory");
                     }
-                    // The owner sees PT0S on the detail route but null on
-                    // untimed tasks in the unfiltered 50-item list.
                     for (const [key, values] of tasks) {
                         check("tasks", list.find(x => x.id === key), { ...values, duration: null }, key);
                     }
@@ -262,7 +253,6 @@ export function visibilityExperiment(pause = wait, args = []) {
                         async taskId => {
                             await pause(1000);
                             await measureTotals({ send, pause, ids, roster, last, check, checkEntry }, projectId, taskId, name);
-                            // Only remove a project with confirmed zero totals and no entries.
                             settled = true;
                         });
                 });
