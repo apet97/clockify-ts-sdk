@@ -28,6 +28,7 @@ const services = ["backendUrl", "reportsUrl", "ptoUrl", "screenshotsUrl", "locat
 const fromBase64 = input => JSON.parse(Buffer.from(input, "base64url").toString());
 const auth = token => ({ "X-Addon-Token": token });
 const write = (body, method = "POST") => ({ method, body: JSON.stringify(body) });
+const traceparent = /^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/;
 const root = local => "/workspaces/" + local.workspaceId;
 const call = (local, path, init = {}) => local.fetch(local.backendUrl + root(local) + path, { headers: auth(local.authToken), ...init });
 
@@ -84,7 +85,9 @@ test("each lifecycle signature is RS256, has no service claims and rejects a cha
         assert.equal(request.method, "POST");
         assert.equal(new URL(request.url).pathname, "/addon" + path);
         const signature = request.headers.get("x-addon-lifecycle-token");
-        assert.equal(signature, request.headers.get("clockify-webhook-signature"));
+        assert.deepEqual([...request.headers.keys()], ["content-type", "traceparent", "user-agent", "x-addon-lifecycle-token"]);
+        assert.match(request.headers.get("traceparent"), traceparent);
+        assert.equal(request.headers.get("user-agent"), "Apache-HttpClient/5.6.2 (Java/21.0.13.1)");
         assert.deepEqual(Object.keys(claims(local, signature)).sort(), fields);
         signatures.add(signature);
         const { authToken, webhooks, ...payload } = await request.json();
@@ -325,7 +328,11 @@ test("a committed event uses the installation's RS256 path token and can be repl
         assert.equal(request.url, manifest.baseUrl + "tag");
         assert.deepEqual([...request.headers], [...first.headers]);
         assert.equal(request.headers.get("clockify-signature"), hook.authToken);
-        assert.equal(request.headers.get("clockify-webhook-signature"), hook.authToken);
+        assert.deepEqual([...request.headers.keys()], ["action-url", "clockify-signature", "clockify-webhook-event-type",
+            "content-type", "idempotency-key", "traceparent", "user-agent"]);
+        assert.equal(request.headers.get("action-url"), "https://developer.clockify.me/tracker");
+        assert.match(request.headers.get("traceparent"), traceparent);
+        assert.equal(request.headers.get("user-agent"), "Vert.x-WebClient/4.5.28");
         assert.equal(request.headers.get("clockify-webhook-event-type"), "NEW_TAG");
         assert.equal(request.headers.get("idempotency-key"), delivery.idempotencyKey);
         claims(local, request.headers.get("clockify-signature"));
@@ -594,7 +601,7 @@ test("the loopback listener shares authentication, commits, delivery and a real 
     assert.equal(calls[1].path, "/local/tag");
     assert.equal(calls[1].headers["clockify-signature"], installed.body.webhooks[0].authToken);
     assert.deepEqual(calls[1].body, local.state.tags.at(-1));
-    const [header, payload, signature] = calls[1].headers["clockify-webhook-signature"].split(".");
+    const [header, payload, signature] = calls[1].headers["clockify-signature"].split(".");
     assert.ok(verify("RSA-SHA256", Buffer.from(header + "." + payload), publicKey, Buffer.from(signature, "base64url")));
     assert.ok(decodeWebhookPayload("NEW_TAG", calls[1].body).ok);
     assert.equal((await (await call(local, "/tags")).json()).at(-1).name, "Saved");
@@ -725,7 +732,7 @@ test("manifests support exactly the SDK event names and sign dispatch for all 51
         for (const { event } of webhooks) {
             await local.sendWebhook(event, { event });
             const request = requests.at(-1);
-            claims(local, request.headers.get("clockify-webhook-signature"));
+            claims(local, request.headers.get("clockify-signature"));
             assert.equal(request.headers.get("clockify-webhook-event-type"), event);
             assert.deepEqual(await request.json(), { event });
         }
@@ -774,7 +781,7 @@ function subscribed(events, scopes) {
         const payloads = [];
         for (const [index, event] of expected.entries()) {
             const request = requests[index];
-            claims(local, request.headers.get("clockify-webhook-signature"));
+            claims(local, request.headers.get("clockify-signature"));
             const payload = await request.json();
             assert.ok(decodeWebhookPayload(event, payload).ok, event + " " + JSON.stringify(payload));
             payloads.push(payload);

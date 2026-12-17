@@ -1,4 +1,4 @@
-import { generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
+import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import scopeMap from "../spec/surface/addon-scopes.json" with { type: "json" };
 import { createClockifyEmulator } from "./emulator.mjs";
@@ -11,6 +11,9 @@ const regions = new Map([["eu", "euc1"], ["us", "use2"], ["uk", "euw2"], ["au", 
 const globalApi = "https://api.clockify.me";
 const globalReports = "https://reports.api.clockify.me";
 const developerApi = "https://developer.clockify.me";
+const actionUrl = developerApi + "/tracker";
+const webhookAgent = "Vert.x-WebClient/4.5.28";
+const lifecycleAgent = "Apache-HttpClient/5.6.2 (Java/21.0.13.1)";
 const regional = new Map([...regions.values()].map(prefix => [prefix, `https://${prefix}.clockify.me`]));
 const serviceOrigins = new Set([globalApi, globalReports, developerApi, ...regional.values(), "https://auditlog-api.api.clockify.me"]);
 const loopback = new Set(["127.0.0.1", "[::1]", "localhost"]);
@@ -29,6 +32,11 @@ const rsaBits = 2048;
 const idBytes = 12;
 const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
 const header = encode({ alg: "RS256", typ: "JWT" });
+
+function traceparent(seed) {
+    const hash = createHash("sha256").update(seed).digest("hex");
+    return "00-" + hash.slice(0, 32) + "-" + hash.slice(32, 48) + "-01";
+}
 
 function text(value, label) {
     if (typeof value !== "string" || !value.trim()) throw new TypeError(`Supply a nonempty ${label}.`);
@@ -116,12 +124,9 @@ function receiver({ handler, addonUrl, manifest, dispatchTimeoutMs = maxDispatch
             clearTimeout(dispatchTimer);
         }
     }
-    function post(path, signature, body, headers) {
+    function post(path, body, headers) {
         return dispatch(new Request(url(path), {
-            method: "POST", redirect: "error", body, headers: {
-                "content-type": "application/json", "clockify-signature": signature,
-                "clockify-webhook-signature": signature, ...headers,
-            },
+            method: "POST", redirect: "error", body, headers: { "content-type": "application/json", ...headers },
         }));
     }
     return { url, dispatch, post };
@@ -369,8 +374,9 @@ export function emulateAddon(options) {
         const payload = lifecycleMessage(type, data);
         const path = lifecycle.get(type) ?? "/lifecycle/" + type.toLowerCase().replaceAll("_", "-");
         const signature = tokens.jwt("signature");
-        const result = await receiverApi.post(path, signature, JSON.stringify({ ...ids, ...payload }),
-            { "x-addon-lifecycle-token": signature });
+        const result = await receiverApi.post(path, JSON.stringify({ ...ids, ...payload }), {
+            traceparent: traceparent(signature), "user-agent": lifecycleAgent, "x-addon-lifecycle-token": signature,
+        });
         if (result.ok && target === installation) {
             const next = nextStatus(status, type, payload);
             if (next !== status) status = next;
@@ -404,8 +410,11 @@ export function emulateAddon(options) {
     }
 
     function send(hook, body, id) {
-        return receiverApi.post(hook.path, installation.paths.get(hook.path).authToken, body, {
-            "clockify-webhook-event-type": hook.event, "idempotency-key": text(id, "idempotency key"),
+        const key = text(id, "idempotency key");
+        return receiverApi.post(hook.path, body, {
+            "action-url": actionUrl, "clockify-signature": installation.paths.get(hook.path).authToken,
+            "clockify-webhook-event-type": hook.event, "idempotency-key": key, traceparent: traceparent(key),
+            "user-agent": webhookAgent,
         });
     }
 

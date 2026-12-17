@@ -1,10 +1,14 @@
 {
-    "source": "recorded from a live delivery on 2026-12-17, identifiers, names, times and token replaced",
+    "source": "recorded from a live delivery on 2026-12-17, identifiers, names, times and token replaced; header names from an add-on delivery of this event in the developer environment on 2026-12-17, the action URL and user agent from that run's other time-entry deliveries, the idempotency key and trace context replaced",
     "expectedToken": "fixture-token-bbbbbbbbbbbbbbbbbb",
     "headers": {
+        "Action-Url": "https://developer.clockify.me/tracker",
         "Clockify-Signature": "fixture-token-bbbbbbbbbbbbbbbbbb",
         "Clockify-Webhook-Event-Type": "NEW_TIME_ENTRY",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "Idempotency-Key": "MDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAx",
+        "Traceparent": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01",
+        "User-Agent": "Vert.x-WebClient/4.5.28"
     },
     "payload": {
         "id": "65f7c3a4b8e8a31234567901",

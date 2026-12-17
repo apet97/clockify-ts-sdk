@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "inputSha256": "d20c2977db1ecc2d5298ac06dcb9bc47ca98ef2b4aa756f9b05489b802ab403f",
+  "inputSha256": "d8e6eb8c29d9f052f4ede3ba59c110dfd118d0716156f517025fe20bc13826db",
   "modelSources": 290,
   "supplemental": {
     "manifest": {
@@ -234,7 +234,7 @@
     "file": "wrapper/tests/fixtures/webhook-events/new-time-entry.json",
     "checks": {
       "once": true,
-      "headerNames": false,
+      "headerNames": true,
       "contentType": true,
       "event": true,
       "payloadKeys": true,
@@ -244,10 +244,7 @@
     "differences": {
       "headers": {
         "missing": [],
-        "extra": [
-          "clockify-webhook-signature",
-          "idempotency-key"
-        ]
+        "extra": []
       },
       "payload": {
         "missing": [],

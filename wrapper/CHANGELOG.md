@@ -17,6 +17,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - The detailed report walk and the plan tally keep their state in explicit unions. The behavior is the same.
 - Generated requests read the empty 404 rule of `workspaces.addLimitedUsersWithInfo` from the spec flag `x-clockify-empty-not-found-is-ambiguous`. The behavior is the same.
 - `iterPages` range errors give the numeric limit, for example `maxPages must be a positive integer <= 9007199254740991`.
+- The `NEW_TIME_ENTRY` webhook fixture has the seven header names of a recorded add-on delivery. The behavior is the same.
 
 ### Fixed
 

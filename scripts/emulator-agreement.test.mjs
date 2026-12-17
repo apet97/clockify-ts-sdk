@@ -1470,7 +1470,8 @@ test("the time-entry delivery comparison names differing headers and fields with
     const model = await import("../testkit/addon.mjs");
     const fixture = JSON.parse(readFileSync(new URL("../wrapper/tests/fixtures/webhook-events/new-time-entry.json", import.meta.url)));
     const result = await compareTimeEntryDelivery(model, fixture);
-    assert.deepEqual([result.checks.once, result.checks.contentType, result.checks.event, result.checks.identity], [true, true, true, true]);
+    assert.deepEqual([result.checks.once, result.checks.headerNames, result.checks.contentType, result.checks.event, result.checks.identity],
+        [true, true, true, true, true]);
     assert.ok(!JSON.stringify(result).includes(fixture.expectedToken) && !JSON.stringify(result).includes("Fixture"));
     const altered = structuredClone(fixture);
     altered.headers["X-Unexpected"] = "1";

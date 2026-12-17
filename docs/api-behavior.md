@@ -478,7 +478,14 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `description: null`. An add-on delivery in the developer environment had the same body as a workspace webhook.
 - A delivery carries the webhook's secret in `Clockify-Signature`: a shared secret to compare, not a signature of the
   body. The event's name is in `Clockify-Webhook-Event-Type`, and the body is the record itself, without an envelope.
-  Seen with a webhook made in the web app; add-on webhooks were not observed.
+  Seen with a webhook made in the web app.
+- Add-on calls in the developer environment on 2026-12-17 sent these headers; only names and value forms were kept, and
+  transport headers are left out. The `NEW_TIME_ENTRY`, `TIME_ENTRY_UPDATED` and `TIME_ENTRY_DELETED` webhooks sent
+  `action-url` (`https://developer.clockify.me/tracker`), `clockify-signature`, `clockify-webhook-event-type`,
+  `content-type` (`application/json`), `idempotency-key` (48 characters, neither a UUID nor lowercase hex), `traceparent`
+  (W3C form) and `user-agent` (`Vert.x-WebClient/4.5.28`). The `installed` and `deleted` lifecycle calls sent
+  `content-type`, `traceparent`, `user-agent` and `x-addon-lifecycle-token`, with no `clockify-signature`; the deletion
+  call's agent was `Apache-HttpClient/5.6.2 (Java/21.0.13.1)`. No call sent `clockify-webhook-signature`.
 - A delivery that is not accepted is sent again, 34 to 58 seconds later in the three cases seen. The second attempt has a
   new `Idempotency-Key`, so the header identifies the attempt. The log has one row per event, with the body that was sent,
   and keeps seven days; `undeliveredWebhookEvents` reads what never arrived.
