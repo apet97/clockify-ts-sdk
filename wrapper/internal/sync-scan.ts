@@ -17,8 +17,6 @@ export interface RefreshScope {
     readonly id?: string;
 }
 
-// Whitelist the event names from webhook-events.ts. A notification is only an invalidation.
-// Never pass an ID from a webhook into a URL or apply fields from a possibly stale payload.
 const groups = new Map<string, RefreshScope["kind"]>();
 for (const [kind, events] of [
     ["timeEntries", ["NEW_TIMER_STARTED", "TIMER_STOPPED", "NEW_TIME_ENTRY", "TIME_ENTRY_UPDATED",
@@ -46,8 +44,6 @@ export function scopeForDelivery(workspaceId: string, { event, payload }: Webhoo
 
 type List = (request: PaginatedRequest) => HttpResponsePromise<readonly unknown[]>;
 
-// A partial response may contain well-formed JSON or even a complete
-// record. Treat absence as removal only after a full representation.
 function checkComplete(kind: SyncKind, response: RawResponse) {
     const { partial, lastPageHeader } = pageMetadata(response);
     if (partial || (kind === "workspace" && lastPageHeader === false)) {
@@ -56,8 +52,6 @@ function checkComplete(kind: SyncKind, response: RawResponse) {
     return lastPageHeader;
 }
 
-// An ordinary iterator may stop at an empty page. A mirror would treat every
-// unseen row as removed, so do not publish when the server indicates more data.
 function checkedListPage(kind: SyncKind, list: List, page: PaginatedRequest) {
     return HttpResponsePromise.fromPromise(list(page).withRawResponse().then((response) => {
         const { data, rawResponse } = response;
@@ -75,8 +69,6 @@ function isTextList(value: unknown): value is string[] {
     return Array.isArray(value) && value.every((item: unknown) => typeof item === "string");
 }
 
-// Preserve multiplicity. Canonical ordering makes changes to the values visible even when
-// Clockify shuffles the rows of a role assignment list between two reads.
 function ordered(values: readonly unknown[]): unknown[] {
     return values.map((value) => ({ value, key: canonical(value) }))
         .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
@@ -99,13 +91,11 @@ function rowFor(workspaceId: string, kind: SyncKind, item: unknown, parent?: str
     }
     const data = { ...item };
     if (kind === "users") {
-        // Account preferences can refer to unrelated workspaces.
         delete data.defaultWorkspace;
         delete data.activeWorkspace;
         if (Array.isArray(data.roles)) data.roles = roleAssignments(data.roles);
     }
     if (kind === "workspace") {
-        // See the sync-metadata captures for the unordered arrays in these settings.
         if (isTextList(data.features)) data.features = [...data.features].sort();
         if (isRecord(data.workspaceSettings)) {
             const settings = { ...data.workspaceSettings };
@@ -177,8 +167,6 @@ export async function refreshScope(
         for await (const item of iterator) {
             const row = rowFor(ws.workspaceId, kind, item, parent);
             const key = recordKey(row);
-            // An endpoint repeating the active page for the archived filter
-            // would make every previously archived record look deleted.
             if (filter && row.data[filter[0]] !== filter[1]) {
                 throw new Error("Inconsistent " + kind + " response for the " + filter[0] + " filter.");
             }
@@ -207,9 +195,6 @@ export async function refreshScope(
             const fresh = new Map<string, SyncRecord>();
             if (task) await tasks(parent.id, fresh);
             else await entries(parent.id, fresh);
-            // A missing child may have moved. A child we knew under another parent
-            // may still be visible there too. Resolve both against a single broader
-            // scan, which rejects conflicting copies before committing anything.
             const changedParent = previous.some((row) => row.kind === scope.kind &&
                 (row.data[parentKey] === parent.id) !== fresh.has(recordKey(row)));
             if (!changedParent && (!scope.id || fresh.has(scope.kind + "/" + scope.id))) {
@@ -217,7 +202,6 @@ export async function refreshScope(
                 return next;
             }
         }
-        // Unknown or changed parents require rediscovery from the workspace.
     }
     if (full) {
         const { data, rawResponse } = await ws.workspaces.get({}, requestOptions).withRawResponse();

@@ -7,7 +7,7 @@ export function wholeSeconds(seconds: unknown, minimum: 0 | 1): number {
             ? "Duration must be a positive, safe whole number of seconds."
             : "Duration must be a nonnegative, safe whole number of seconds.");
     }
-    return seconds + 0; // Normalize negative zero.
+    return seconds + 0;
 }
 
 /**
@@ -24,7 +24,6 @@ export function parseDurationSeconds(value: unknown, minimum: 0 | 1 = 1): number
     let index = iso ? 2 : 0;
     let previous = Infinity;
     let total = 0;
-    // Even a zero total needs at least one unit. Empty text and bare PT must fail.
     do {
         token.lastIndex = index;
         const match = token.exec(text);
@@ -35,7 +34,6 @@ export function parseDurationSeconds(value: unknown, minimum: 0 | 1 = 1): number
         if (unit >= previous || (fraction && index !== text.length)) {
             throw new RangeError("Use descending units once each and put a fraction on the last unit only.");
         }
-        // Multiply the fractional digits before dividing. Even nine digits times 86,400 is a safe integer.
         const extra = Number(fraction) * unit / 10 ** fraction.length;
         if (!Number.isInteger(extra)) throw new RangeError("Duration must resolve to whole seconds.");
         total += Number(match[1]) * unit + extra;

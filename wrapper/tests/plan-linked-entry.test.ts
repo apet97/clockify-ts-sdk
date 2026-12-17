@@ -23,8 +23,6 @@ const edit = {
 } as const;
 const remove = { key: "remove", action: "timeEntries.delete", path: { timeEntryId }, entity } as const;
 
-// The full baseline's linked PUT and DELETE used an active task without assignments.
-// Keep the entry unchanged while varying the scoped task read or an earlier plan item.
 function fixture() {
     const entry = {
         id: timeEntryId, userId, workspaceId, projectId, taskId, tagIds: [tagId], approvalRequestId: null,

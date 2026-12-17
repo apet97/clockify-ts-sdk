@@ -101,7 +101,6 @@ export function createSQLiteChangeStore(db: DatabaseSync, scope: string): SQLite
             const start = optionalCursor(expected);
             const changes = checkedCommit(workspaceId, start, batch);
             return retryBusy(() => transaction(db, "BEGIN IMMEDIATE", () => {
-                // BEGIN IMMEDIATE holds the writer lock across the comparison and all writes.
                 const { cursor, revision } = state(workspaceId);
                 if (!sameHead(cursor, start)) return false;
                 const last = changes.at(-1);
@@ -113,8 +112,6 @@ export function createSQLiteChangeStore(db: DatabaseSync, scope: string): SQLite
                 for (const change of changes) {
                     const { kind, id, before, after } = change;
                     if (cursor) {
-                        // A caller of the public storage interface can supply
-                        // a well-formed batch that disagrees with the mirror.
                         const prior = current.get(stream, kind, id);
                         if (before === null ? prior !== undefined :
                             !prior || canonical(JSON.parse(String(prior.data))) !== canonical(before)) {

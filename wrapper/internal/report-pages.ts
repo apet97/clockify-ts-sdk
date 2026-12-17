@@ -14,7 +14,6 @@ export interface ReportPageOptions {
     readonly signal?: AbortSignal;
 }
 
-// DetailedFilter.page has format int32 in the corrected OpenAPI contract.
 const LAST_PAGE = 2_147_483_647;
 
 function pageIdentity(rows: readonly unknown[]) {
@@ -60,7 +59,6 @@ export async function* reportPages<T extends { data: DetailedReportResponse }>(
         const totals = reportTotals(result.data);
         if (!Array.isArray(entries) || !Array.isArray(totals)) throw new TypeError("Invalid detailed report page.");
 
-        // Counts from different totals may cover the same entries. Never add them or pick an arbitrary currency.
         if (totals.length > 1) {
             multipleTotals = true;
             expected = undefined;
@@ -81,8 +79,6 @@ export async function* reportPages<T extends { data: DetailedReportResponse }>(
         for (const id of current.ids) {
             if (previous?.ids.has(id)) throw new Error("Adjacent detailed report pages overlap.");
         }
-        // Keep only a fixed number of page fingerprints. Checkpoints at 2, 4, 8, ... eventually
-        // span any periodic cycle, even if it begins after several distinct pages.
         first ??= current.fingerprint;
         if (page === nextCheckpoint) {
             checkpoint = current.fingerprint;
@@ -92,7 +88,6 @@ export async function* reportPages<T extends { data: DetailedReportResponse }>(
         received += entries.length;
         if (expected !== undefined && received > expected) throw new Error("Detailed report returned more rows than entriesCount.");
         yield result;
-        // Count the rows actually returned, even on a short page. Without a reliable total, probe until empty.
         if (received === expected) return;
     }
     throw new RangeError("Incomplete detailed report at maxPages.");

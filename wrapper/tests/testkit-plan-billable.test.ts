@@ -52,8 +52,6 @@ describe.each(training)("recorded billable edits with $name", ({ name, id, works
             const body = put.request.body as Edit;
             expect(body.billable).toBe(position === 1 ? !initial : initial);
             const refused = put.status === 400;
-            // Replay the exact recorded PUT between the owner's two independent
-            // readbacks. The probe did not send a full plan replacement.
             const replay = createReplay({ schemaVersion: 1, rows: [workspace, before, put, after, before] });
             const client = createClockifyClient({ apiKey: "offline", retryPolicy: false, fetch: replay.fetch });
             const ws = (await client.workspace(id).withSettings(role)).withContext({ recordedSettings: "0.11", userId: actor });
@@ -83,9 +81,6 @@ describe.each(training)("recorded billable edits with $name", ({ name, id, works
             });
             if (manager) expect(ws.can(action, { entity: facts }).status).toBe("unknown");
 
-            // Approval is known from the probe, not from the standalone GET.
-            // Lie about the actor and both flags to ensure the read and merged
-            // replacement determine the decision for either inherited flag.
             const entity = { ...switches, approved: false, subject: "other", billable: !initial, changesBillable: !changesBillable } as const;
             const patch = { description: body.description, ...(changesBillable && { billable: body.billable }) };
             const plan = await ws.plan([{ action, key: "billable", path, entity, patch }]);
@@ -106,8 +101,6 @@ describe.each(training)("recorded billable edits with $name", ({ name, id, works
     });
 });
 
-// These independent runs used the same full replacement as plan/apply. The
-// replay compares every field on the wire, with no edits to any recorded PUT.
 const validation = [
     capture("admins-only", "20261213082216657", true),
     capture("managers", "20261213082326614", true),
@@ -126,10 +119,6 @@ describe.each(validation)("serialized plans with $name", ({ name, id, workspace,
             const body = put.request.body as Edit;
             expect(put.case).toBe("billable-verified");
             const accepted = put.status === 200;
-            // In these two runs only the owner's control PUT changed tagIds
-            // from null to []. The next PUT omitted tags. Plan retains [] on
-            // replacement, so replay that edit independently from the earlier
-            // GET of this same untagged entry. Verify all other facts agree.
             const independent = role === "owner" && body.billable && adminSetting;
             const before = independent ? rows[rows.indexOf(updates[0]!) - 1]! : prior;
             if (independent) {
@@ -184,8 +173,6 @@ it.each(["project_manager", "team_manager"] as const)("cannot infer the %s switc
 });
 
 it("rechecks member permissions on apply after the workspace switch changes", async () => {
-    // Model the same entry under the two measured settings using only recorded
-    // reads. There is no PUT in this replay, including after plan restoration.
     const { actor, path, updates } = subject(everyone.rows, "member");
     const before = everyone.rows[everyone.rows.indexOf(updates[1]!) - 1]!;
     const replay = createReplay({ schemaVersion: 1, rows: [everyone.workspace, before, admins.workspace, before] });
@@ -449,8 +436,6 @@ describe("planning billable edits on completed projectless time entries", () => 
 
     it("rechecks the flag transition under fresh settings before any write", async () => {
         const { ws, toggle, settings } = fixture();
-        // Supply an actual recorded refusal only when apply refreshes both
-        // the workspace policy and the transition facts.
         const { workspaceSettings } = admins.workspace.response as { workspaceSettings: Record<string, unknown> };
         const refusal = ws.can(action, { plan: "TRIAL", settings: workspaceSettings,
             entity: { ...self, billable: false, changesBillable: true } });

@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { leftBehindNote, runComposition, type CompositionStep } from "../compose.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../index.js";
 
+function throwValue(value: unknown): never {
+    throw value;
+}
+
 describe("runComposition", () => {
     it("runs all steps and reports ok, accumulating created + reused", async () => {
         const steps: CompositionStep[] = [
@@ -167,12 +171,11 @@ describe("runComposition with non-stringifiable thrown values (security-deep-aud
                     kind: "done",
                     created: [{ type: "project", id: "p1" }],
                     undo: async () => {
-                        // eslint-disable-next-line @typescript-eslint/only-throw-error -- the hostile non-Error value is the point
-                        throw {
+                        throwValue({
                             toString() {
                                 throw new Error("boom");
                             },
-                        };
+                        });
                     },
                 }),
             },

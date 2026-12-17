@@ -32,7 +32,6 @@ const profiles: Profile[] = [
 const roles = ["owner", "team_manager", "project_manager", "member"] as const;
 const unknown = { status: "unknown", evidence: "none" } as const;
 
-// These four runs cover the combinations missing from the original access study.
 const managerControls = {
     all: "manager-all-20261213223418320",
     public: "manager-public-20261213223554033",
@@ -49,7 +48,6 @@ function recording(name: string) {
     return recordings.get(name)!;
 }
 
-// Build the calls from the seeded target, independently of cassette paths and probe annotations.
 function reads(ws: Workspace, { id, userId, description, projectId }: Entry) {
     const start = "2026-11-08T00:00:00Z";
     const end = "2026-11-14T23:59:59.999Z";
@@ -79,8 +77,6 @@ function reads(ws: Workspace, { id, userId, description, projectId }: Entry) {
     return projectId ? calls.filter(([action]) => action.startsWith("timeEntries.") || action.startsWith("reports.")) : calls;
 }
 
-// A successful holiday or capacity lookup may be empty. An empty entry or report
-// response cannot establish visibility of the other user's seeded minute.
 function confirmed(action: Action, value: unknown, target: Entry) {
     const { id, userId, description, projectId } = target;
     if (action.startsWith("timeEntries.")) {
@@ -154,7 +150,6 @@ describe("other-user visibility from the recorded workspace and manager controls
                     expect(control).toHaveLength(1);
                     const measured = control[0]!;
                     expect([200, 403]).toContain(measured.status);
-                    // A 200 that did not contain the seeded entry is inconclusive.
                     expect(answer).toMatchObject(measured.case !== "probe" ? unknown : {
                         status: measured.status === 403 ? "restricted" : "supported", evidence: "observed",
                     });

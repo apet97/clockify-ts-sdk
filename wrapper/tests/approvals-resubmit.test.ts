@@ -6,9 +6,6 @@ import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, type MockClockifySe
 import { createClockifyClient } from "../create-client.js";
 import { callOperation, OperationInputError } from "../operations.js";
 
-// Clockify adds later entries to a submitted period only when the body names the type of the request. Without it,
-// every role was answered 400 "type is null but nullable is false" (spec/evidence/role-access-matrix.json), and the
-// role-aware mock answers the same.
 const MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
 const period = { period: "WEEKLY", periodStart: "2099-06-01T00:00:00Z" } as const;
 

@@ -164,14 +164,11 @@ export {
 } from "./operation-receipt.js";
 export {
     CLOCKIFY_AMOUNT_UNITS,
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still exported; no export is removed
     INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,
     expenseAmountToWire,
     invoiceItemFromWire,
     invoiceItemToWire,
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still exported; no export is removed
     invoiceItemUnitPriceFromWire,
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still exported; no export is removed
     invoiceItemUnitPriceToWire,
     toMajor,
     toMinor,
@@ -181,7 +178,6 @@ export {
 export {
     INVOICE_EDITABLE_FIELDS,
     INVOICE_PERCENT_FIELD_MAP,
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still exported; no export is removed
     invoiceUpdateBodyFromExisting,
 } from "./invoice-body.js";
 export {

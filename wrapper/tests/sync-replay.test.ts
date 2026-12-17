@@ -57,7 +57,6 @@ it("replays the recorded SQLite sync through duplicate, stale and missed deliver
     expect(updated.name).not.toBe(tag.name);
     expect(await find("tags", tag.id)).toEqual(updated);
 
-    // Neither change gets a delivery. The mirror still contains the tag and lacks the entry.
     const entry = await ws.timeEntries.create({
         description: prefix + "omitted", start: "2026-11-20T09:00:00Z", end: "2026-11-20T09:20:00Z",
     });

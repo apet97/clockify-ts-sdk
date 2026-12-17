@@ -18,8 +18,6 @@ it("repairs late visibility and a missed rename without duplicating a change aft
         async onWebhook(request) {
             const reply = await receiver.fetch(request);
             replies.push(reply.status);
-            // The receiver processes all three deliveries. The first two
-            // acknowledgements never reach the local sender.
             return replies.length < 3 ? new Response(null, { status: 503 }) : reply;
         },
     });
@@ -54,7 +52,6 @@ it("repairs late visibility and a missed rename without duplicating a change aft
     expect(replies).toEqual([200, 200, 200]);
     expect((await feed.snapshot()).cursor).toEqual(created);
 
-    // No rename event was registered. Reconciliation publishes it once.
     await ws.tags.update({ tagId: tag.id, name: "Launched", archived: false });
     await local.advance(200);
     expect((await feed.reconcile()).changes).toBe(1);

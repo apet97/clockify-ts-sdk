@@ -18,8 +18,6 @@ function capture(name: string) {
     return { workspace: rows.find((row) => row.case === "workspace")!, rows };
 }
 
-// The one GET is the recorded workspace response. The SDK must determine
-// permissions locally without consulting any of the captured write responses.
 async function bind(workspace: Observation, role: WorkspaceRole) {
     const replay = createReplay({ schemaVersion: 1, rows: [workspace] });
     const sdk = createClockifyClient({ apiKey: "offline", retryPolicy: false, fetch: replay.fetch });

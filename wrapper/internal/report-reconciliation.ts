@@ -65,16 +65,11 @@ function prorate(units: bigint): ReportedMinorUnits | undefined {
     const magnitude = units < 0n ? -units : units;
     const limit = BigInt(Number.MAX_SAFE_INTEGER);
     if (magnitude > limit * 3600n) return;
-    // Divide safe integers directly to avoid double rounding (e.g. 6000/3600).
     const divide = (value: bigint) => value <= limit
         ? Number(value) / 3600
         : Number(value / 3600n) + Number(value % 3600n) / 3600;
     const amount = divide(magnitude);
     const remainder = magnitude % 3600n;
-    // 3600 = 225 * 16. Multiples of 225 have an exact binary fraction if
-    // the integer part leaves enough bits for that fraction (e.g. 2^46 + 1/2).
-    // Otherwise a non-exact quotient can round back to the input even when
-    // its neighbor produces the same double.
     const recovered = (amount - Number(magnitude / 3600n)) * 3600;
     if (remainder % 225n === 0n) {
         if (recovered !== Number(remainder)) return;
@@ -104,7 +99,6 @@ function prices(products: Map<string, bigint>, warnings: Set<ReportWarning>) {
 
 async function compute(entries: AsyncIterable<ClockifyApi.TimeEntry>, warnings: Set<ReportWarning>, measure?: Measure) {
     let entriesCount = 0, seconds = 0, billableSeconds = 0;
-    // Preserve exact integer rate × seconds by currency. Divide once, even with many short entries.
     const revenues = new Map<string, bigint>(), costOrProfit = new Map<string, bigint>();
     let timed = true, billableKnown = true, earningsKnown = true, costsKnown = true;
     let uniformRate: Rate | null | undefined;
@@ -142,8 +136,6 @@ async function compute(entries: AsyncIterable<ClockifyApi.TimeEntry>, warnings: 
             uniformRate = null;
         }
         if (measure === "EARNED") continue;
-        // reports-measures-20261213050121455 includes the cost of nonbillable time.
-        // PROFIT subtracts that cost too. Do the subtraction before any division.
         const cost = rate(entry.costRate);
         if (!cost) {
             warnings.add("missing-rate");
@@ -183,9 +175,6 @@ function selectedMeasure({ request, amounts }: Report): Measure | undefined {
     return;
 }
 
-// reports-rates-20261213035604129, filter-clients-tags: the workspace declares
-// two currencies even though both explicit breakdowns contain only the filtered
-// EUR entries. Never infer this exception from a scalar or partial page alone.
 function filteredCurrencyMatch(
     { request, data, amounts }: Report, time: Outcome, measure: Measure, selected?: readonly CalculatedAmount[],
 ): boolean {
@@ -208,7 +197,6 @@ function filteredCurrencyMatch(
     const item: unknown = total.amounts[0];
     const sole = (parts: unknown) => Array.isArray(parts) && parts.length === 1 &&
         isRecord(parts[0]) && parts[0].currency === currency && parts[0].amount === amount;
-    // Up to three group levels, each with possible measure and currency children.
     const consistent = (items: unknown, depth = 5): boolean => items == null ||
         (Array.isArray(items) && items.every((part: unknown) => depth > 0 && isRecord(part) &&
             (part.currency == null || part.currency === currency) && consistent(part.children, depth - 1) &&
@@ -223,21 +211,16 @@ function filteredCurrencyMatch(
 function safeDelta(actual: number, expected: number): boolean {
     const difference = actual - expected;
     if (Math.abs(difference) > Number.MAX_SAFE_INTEGER) return false;
-    // Recover the rounding error of the sum (FastTwoSum, larger magnitude
-    // first). Allow normal binary noise, but not a lost half rate-second.
     const [large, small] = Math.abs(actual) >= Math.abs(expected) ? [actual, -expected] : [-expected, actual];
     return (small === 0 || difference !== large) && Math.abs(small - (difference - large)) < 0.5 / 3600;
 }
 
-/** A single rate lets us check both totals without guessing how individual entries were rounded. */
 function matchesCombinedRounding(
     report: Report, control: Report, computed: ReportReconciliation["computed"], hourly: Rate,
 ): boolean {
     if (!report.request.rounding || control.request.rounding !== false ||
         computed.seconds === undefined || control.totals.seconds !== computed.seconds ||
         report.totals.seconds === computed.seconds) return false;
-    // In reports-rounding-nearest-15-20261213044720622 the control had fractional TOTAL
-    // and integral EARNED. Require both equalities in each report with no residual.
     for (const run of [control, report]) {
         const { totals, amounts } = run;
         const [row] = amounts.byCurrency;
@@ -252,8 +235,6 @@ function matchesCombinedRounding(
     return true;
 }
 
-// reports-measures-20261213050121455 returned zero billable seconds for COST and
-// PROFIT. Check the same query with EARNED before describing that specific equality.
 async function earnedComparison(
     report: Report, computed: ReportReconciliation["computed"], read: () => Promise<Report>,
 ): Promise<DurationSeconds | undefined> {
@@ -324,7 +305,6 @@ export async function compareReport(
         if (remaining.size) warnings.add("missing-report-amount");
         if (money === "matched" && warnings.has("missing-report-amount")) money = "unknown";
     }
-    // A control read identifies the effect of turning off rounding without assuming any rounding rule.
     const control = request.rounding && discrepancies.length ? await unrounded() : undefined;
     const earnedBillableSeconds = earned && money !== "unknown" && !warnings.has("missing-report-amount")
         ? await earnedComparison(report, computed, earned) : undefined;
@@ -342,8 +322,6 @@ export async function compareReport(
         } else {
             value = control?.totals[field];
         }
-        // In domain-verify-20261213041224797 TOTAL preserved half a cent while
-        // EARNED matched explicit rounding. Describe the equality, never force it.
         let explanation: ReportDifference["explanation"] = "unknown";
         if (value === difference.computed) {
             explanation = "matches-without-rounding";

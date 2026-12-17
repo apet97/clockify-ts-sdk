@@ -8,7 +8,6 @@ function example() {
 }
 
 describe("plan identity", () => {
-    // Computed independently from UTF-8 JSON with lexically sorted keys and no whitespace.
     const expected = "e421270d3e84132160d27b67cfae967e7fb0a88fd9a96058608b8b7e47d0f24b";
 
     it("keeps the same digest across JSON storage and reordered record keys", async () => {

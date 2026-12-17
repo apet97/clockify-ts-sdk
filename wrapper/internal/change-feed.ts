@@ -20,7 +20,6 @@ function publication(
 ): readonly RecordChange[] {
     const { upserts, removed } = diff(next, before.records);
     if (!upserts.length && !removed.length) return [];
-    // Reject a malformed success before any storage adapter sees the batch.
     for (const { kind, data } of upserts) validateChangeData(kind, data);
     const stream = before.cursor?.stream ?? globalThis.crypto.randomUUID();
     let sequence = before.cursor?.sequence ?? 0;
@@ -34,7 +33,6 @@ function publication(
         const old = previous.get(key);
         const current = next.get(key);
         const { kind, id } = (current ?? old)!;
-        // The scanner stores normalized JSON from the generated list type for this collection.
         return {
             kind, id, workspaceId, cursor: { stream, sequence: ++sequence }, revision, source, observedAt,
             type: !old ? "created" : current ? "updated" : "removed",
@@ -67,8 +65,6 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
         version++;
         wake?.();
     }
-    // Storage adapters can be blocked independently of HTTP cancellation.
-    // Release consumers immediately, but let close() drain the real operations.
     const pendingReaders = new Set<(reason: unknown) => void>();
     function stop() {
         if (signal?.aborted) {
@@ -86,16 +82,12 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
         for (let attempt = 0; attempt < 3; attempt++) {
             controller.signal.throwIfAborted();
             const start = position;
-            // A retained head can belong to a stream whose earlier changes
-            // have been pruned. Check the reader before making API requests.
-            // A producer with no after cursor can still publish to that stream.
             const before = await load(start ?? undefined);
             checkPosition(start, before.cursor);
             const target = before.revision ? scope : undefined;
             const next = await refreshScope(ws, before.records, target, limits, controller.signal);
             controller.signal.throwIfAborted();
             const changes = publication(workspaceId, before, next, target);
-            // Even a no-op must check the current head. A concurrent writer can invalidate the scan.
             if (!await storage.commit(workspaceId, before.cursor, changes)) continue;
             const result = Object.freeze({
                 cursor: changes.at(-1)?.cursor ?? before.cursor!,
@@ -113,7 +105,6 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
         throw new Error("Concurrent writes repeatedly changed the feed. Reconcile again.");
     }
 
-    // Coalesce only work which has not started. An invalidation during a read needs a fresh scan.
     let scans = Promise.resolve();
     const waiting = new Map<string, { scope: RefreshScope | undefined; result: Promise<ChangeCheckpoint> }>();
     function enqueue(scope?: RefreshScope): Promise<ChangeCheckpoint> {
@@ -136,7 +127,6 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
         return result;
     }
 
-    // Check the generation from before the storage read. Never sleep past a commit that raced the read.
     function wait(observed: number) {
         return new Promise<void>((resolve) => {
             if (version !== observed || controller.signal.aborted) {
@@ -161,7 +151,6 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
     let index = 0;
     async function pull(): Promise<IteratorResult<RecordChange, void>> {
         if (mode === "once" && !through) {
-            // Check an expired checkpoint before spending requests on the catch-up scan.
             if (supplied) checkedPage(workspaceId, position, 1, await storage.read(workspaceId, position, 1));
             through = (await enqueue()).cursor;
         }
@@ -174,19 +163,13 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
                 position = item.cursor;
                 return { done: false, value: item };
             }
-            // Replay the existing backlog first. New webhook traffic must not indefinitely
-            // postpone the startup reconciliation or subsequent periodic repairs.
             const caughtUp = backlog !== undefined && (position?.sequence ?? 0) >= backlog;
             if (mode === "follow" && ((!reconciled && caughtUp) || performance.now() >= due)) await enqueue();
             controller.signal.throwIfAborted();
             const observed = version;
-            // A later publication belongs to the next run. Even reading it
-            // here would make this last page depend on a future event.
             const limit = through ? Math.min(readSize, through.sequence - (position?.sequence ?? 0)) : readSize;
             const stored = await storage.read(workspaceId, position, limit);
             const page = checkedPage(workspaceId, position, limit, stored, previousPageEnd);
-            // A page cannot revoke the tail promised by an earlier read.
-            // Keep the startup target fixed even as new events arrive.
             checkPosition(lastHead, page.head);
             lastHead = page.head;
             backlog ??= page.head?.sequence ?? 0;

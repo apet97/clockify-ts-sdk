@@ -127,7 +127,6 @@ async function dispatch(
         const record = await finishMutation(journal, journalKey, reservation.record, status);
         return { status, record, error };
     }
-    // A write has now been attempted. Journal failures must leave the pending claim intact.
     const id = isRecord(response) && typeof response.id === "string" ? response.id : undefined;
     const wrongWorkspace = isRecord(response) && response.workspaceId !== undefined && response.workspaceId !== workspaceId;
     if ((item.kind === "create" && !id?.trim()) || wrongWorkspace) {
@@ -150,14 +149,10 @@ export async function applyPlan(
         if (record && record.state !== "failed") prior.set(item, known(record));
     }
 
-    // Verify the whole outstanding diff before sending the first mutation. Never require a GET
-    // of an already deleted record when resuming a partially committed batch.
     const verify = new Map<PlannedChange, () => Promise<boolean>>();
     if (prior.size !== plan.items.length) {
         const { settings: _settings, historical: _historical, ...fresh } = context;
         const check = preflight(ws, await entryContext(ws, fresh));
-        // Remember journaled parents too, but only project writes that have yet to
-        // run. Resumed items must use the state now visible in the workspace.
         const dependencies = planDependencies(ws);
         for (const item of plan.items) {
             const parent = dependencies(item.change, item);
@@ -182,7 +177,6 @@ export async function applyPlan(
             if (item.kind === "unchanged") {
                 outcome = { status: "unchanged" };
             } else {
-                // Another writer or an earlier change in this plan could have invalidated a replacement.
                 if (index > 0 && item.kind !== "create") await confirmFresh(client, ws.workspaceId, item);
                 const confirmParent = verify.get(item);
                 if (confirmParent && !await confirmParent()) {

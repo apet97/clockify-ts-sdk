@@ -105,7 +105,6 @@ describe("mapBoundedStream", () => {
             return gate.promise;
         }, { concurrency: 3, stopOnError: true });
         const run = collect(stream);
-        // With stopOnError the stream waits one event-loop turn before each start while other items run.
         while (started.length < 3) await tick();
         expect(started).toEqual([0, 1, 2]);
         gates.get(1)!.reject(new Error("first"));
@@ -346,7 +345,6 @@ describe("mapBoundedStream", () => {
     });
 
     it.each([false, true])("when the consumer breaks, waits for the input's return() and throws its error (stopOnError %s)", async (stopOnError) => {
-        // Item 1 is yielded while item 0 runs, and with stopOnError the next item is pulled and waits its turn.
         const trace: string[] = [];
         async function* input() {
             try {

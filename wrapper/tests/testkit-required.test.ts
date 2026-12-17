@@ -33,7 +33,6 @@ describe("a known required custom field in the workspace", () => {
                             expect(ws.can("timeEntries.create", { entity: { ...entry, ...extra } }).status).toBe("unknown");
                         }
                     }
-                    // Only a separate stop probe and its matching optional control establish this outcome.
                     const stop = ws.can("timeEntries.updateForUser", { entity: { ...facts, running: true } });
                     expect(stop).toMatchObject({
                         status: "restricted", evidence: "observed",

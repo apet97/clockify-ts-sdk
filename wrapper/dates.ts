@@ -255,13 +255,10 @@ export function startOfDayIn(day: string, timeZone: string): string {
     }
     const format = wallClockFormatter(timeZone);
     const midnight = Date.parse(`${day}T00:00:00.000Z`);
-    // Whether the local date at an instant is the day or a later one.
     const reached = (instant: number) => localWallClock(format, instant) >= midnight;
     let instant = midnight;
     for (let pass = 0; pass < 2; pass += 1) instant = midnight - (localWallClock(format, instant) - instant);
     if (!reached(instant) || reached(instant - 1)) {
-        // Midnight was skipped, or it happens twice and the passes found the second one: find the day's first
-        // millisecond between 17 hours before and 41 hours after midnight in UTC (offsets stay within 16 hours).
         let before = midnight - 17 * 3_600_000;
         instant = midnight + 41 * 3_600_000;
         while (instant - before > 1) {
@@ -273,7 +270,6 @@ export function startOfDayIn(day: string, timeZone: string): string {
     return new Date(instant).toISOString();
 }
 
-// Time zones run from UTC-12 to UTC+14.
 const ENTRY_LIST_SLACK_MS = 14 * 3_600_000;
 const EARLIEST_INSTANT = Date.parse("0000-01-01T00:00:00.000Z");
 const LATEST_INSTANT = Date.parse("9999-12-31T23:59:59.999Z");
@@ -282,13 +278,13 @@ const LATEST_INSTANT = Date.parse("9999-12-31T23:59:59.999Z");
  * The `start` and `end` to send to the time-entry list (`timeEntries.listForUser`, GET
  * /workspaces/{workspaceId}/user/{userId}/time-entries) so that it returns every entry that starts in `window`, however
  * Clockify reads them. Measured on 2026-12-10, it read them as wall-clock time in the user's own time zone and ignored
- * the Z, so a bound could land up to 14 hours from the instant sent. The bounds are 14 hours wider on each side; the
- * answer then holds extra entries, which {@link entryStartsIn} removes.
+ * the Z, so a bound could land up to 14 hours from the instant sent (time zones run from UTC-12 to UTC+14). The bounds
+ * are 14 hours wider on each side; the answer then holds extra entries, which {@link entryStartsIn} removes. A bound
+ * finer than a millisecond moves out to the next whole one, so the list still covers it.
  */
 export function entryListBounds(window: { start: string; end: string }): { start: string; end: string } {
     const widen = (value: string, by: number) => {
         const { ms, rest } = preciseInstant(value);
-        // A bound finer than a millisecond moves out to the next whole one, so the list still covers it.
         const outward = by > 0 && rest !== "" ? 1 : 0;
         return new Date(Math.min(LATEST_INSTANT, Math.max(EARLIEST_INSTANT, ms + outward + by))).toISOString();
     };
@@ -311,7 +307,6 @@ export function entryStartsIn(
     );
 }
 
-/** An ISO 8601 instant as whole milliseconds (NaN if it does not parse) and the digits of its fraction after those. */
 function preciseInstant(value: string): { ms: number; rest: string } {
     const digits = /\.(\d+)(?=[zZ]?$|[+-]\d{2}:?\d{2}$)/.exec(value)?.[1] ?? "";
     let end = digits.length;
@@ -322,7 +317,6 @@ function preciseInstant(value: string): { ms: number; rest: string } {
     };
 }
 
-/** Negative, zero or positive as `left` is before, at or after `right`; NaN, which no bound accepts, if either does not parse. */
 function compareInstants(left: { ms: number; rest: string }, right: { ms: number; rest: string }): number {
     if (left.ms !== right.ms) return left.ms - right.ms;
     const width = Math.max(left.rest.length, right.rest.length);

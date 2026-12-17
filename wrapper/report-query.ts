@@ -124,8 +124,6 @@ function checked(filters: ReportFilters): ReportFilters {
 function body(state: QueryState): Omit<ClockifyApi.SummaryReportRequest, "summaryFilter"> {
     const { filters, period, measure } = state;
     const { billable, description, withoutDescription } = filters;
-    // The reports endpoint interprets these wall times in timeZone, even with Z.
-    // See reports-shape-20261213035458398, cases utc, la-wall and la-instant.
     const request: ReturnType<typeof body> = {
         dateRangeStart: period.from + "T00:00:00.000Z", dateRangeEnd: period.through + "T23:59:59.999Z",
         timeZone: period.timeZone, rounding: state.round,

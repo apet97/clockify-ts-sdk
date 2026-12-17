@@ -66,8 +66,6 @@ it("warns for an unmeasured billable timer at start and checks its saved flag be
 });
 
 it("warns about the local stop safeguard if a server accepts a billable timer without the required value", async () => {
-    // A composed fixture simulates acceptance. The standalone field scenario
-    // only replays timer starts that omitted the billable flag.
     const { ws, project } = await fixture(["archived", "required-custom-fields"]);
     const current = ws.withContext({ entity: { requiredCustomField: true, kiosk: false, approved: false } });
     const receipt = await current.work.start({ ...minute, project });
@@ -87,8 +85,6 @@ it("retains the required field safeguard while leaving unmeasured billable outco
     expect(mock.requests.every(({ method }) => method === "GET")).toBe(true);
     const started = await current.work.start({ start, description: minute.description });
     expect(started.warnings.join(" ")).toMatch(/stop.*required custom field/i);
-    // Simulate a change in Clockify after the start. The missing-field
-    // control only measured a timer which remained nonbillable.
     const timer = mock.state.entries.find((row) => row.id === started.returned.id)!;
     timer.billable = true;
     expect(current.can("timeEntries.updateForUser", { entity: { ...entity, running: true } }).status).toBe("unknown");

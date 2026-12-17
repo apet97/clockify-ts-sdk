@@ -227,7 +227,6 @@ const existingInvoice: ClockifyApi.InvoiceDtoFull = {
     dueDate: "2026-08-31T00:00:00Z",
 };
 
-// Builds the replacement without sending it; invoiceUpdate.apply reads, builds and sends.
 const body = invoiceUpdate.body(existingInvoice, {
     note: "Updated note — net 30",
 });

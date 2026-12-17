@@ -21,7 +21,6 @@ export function roundDuration(
     const step = wholeSeconds(increment, 1);
     if (!["nearest", "up", "down"].includes(mode)) throw new TypeError("Invalid duration rounding mode.");
 
-    // Dividing first can turn a value just below the midpoint into a tie near MAX_SAFE_INTEGER.
     const remainder = seconds % step;
     const lower = seconds - remainder;
     const up = remainder > 0 && (mode === "up" || (mode === "nearest" && remainder >= step - remainder));

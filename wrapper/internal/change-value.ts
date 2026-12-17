@@ -6,8 +6,6 @@ import type { SyncKind } from "../sync.js";
 import { isRecord } from "./is-record.js";
 
 type Check = (value: unknown) => boolean;
-// Require a check for each declared field, including optional fields that
-// might appear on a later read. Preserve API extensions on open objects.
 type Checks<T> = { [K in keyof T as string extends K ? never : number extends K ? never : K]-?: Check };
 type Listed<K extends SyncKind> = NonNullable<RecordChange<K>["after"]>;
 
@@ -154,7 +152,7 @@ const checks = {
         settings: optional(userSettings), memberships: memberships(optional(rate)),
         customFields: optional(list(fields<ClockifyApi.UserCustomFieldValueDtoV1>({
             customFieldId: optionalText, customFieldName: optionalText, customFieldType: optional(fieldType),
-            userId: optionalText, value: () => true, // The generated DTO deliberately leaves this JSON value open.
+            userId: optionalText, value: () => true,
         }))),
         status: oneOf<ClockifyApi.AccountStatus>({
             ACTIVE: true, PENDING_EMAIL_VERIFICATION: true, DELETED: true,
@@ -193,8 +191,6 @@ const checks = {
         projectId: nullableText, taskId: nullableText, tagIds: nullable(strings), approvalRequestId: nullableText,
         hourlyRate: nullableRate, costRate: nullableRate, customFieldValues: records, kioskId: nullableText,
         kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,
-        // A submitted entry can have no description. A missing required
-        // property is still malformed and must not advance the mirror.
         description: value => value === null || text(value),
         type: oneOf<ClockifyApi.TimeEntry["type"]>({ REGULAR: true, BREAK: true, TIMEOFF: true, HOLIDAY: true, OVERTIME: true }),
     },
@@ -209,8 +205,6 @@ const checks = {
     },
 } satisfies { [K in SyncKind]: Checks<Listed<K>> };
 
-// The scanner removes account preferences on ingress. A storage adapter
-// must not reintroduce those references on either side of a transition.
 export function validateChangeData(kind: SyncKind, data: Readonly<Record<string, unknown>>): void {
     if (Object.entries<Check>(checks[kind]).some(([field, valid]) => !valid(data[field])) ||
         (kind === "users" && ("activeWorkspace" in data || "defaultWorkspace" in data))) {

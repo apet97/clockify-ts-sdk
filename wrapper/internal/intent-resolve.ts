@@ -129,7 +129,6 @@ export function forbidden(error: unknown): boolean {
     return isRecord(error) && error.statusCode === 403;
 }
 
-// Keep the SDK's Last-Page handling. Repeated IDs across changing pages also make a list unreliable.
 async function collect<T extends NamedRecord>(ws: Workspace, noun: Noun, source: AsyncIterable<T>): Promise<T[]> {
     const seen = new Map<string, T>();
     try {
@@ -167,7 +166,6 @@ export async function listForEnsure(
 }
 
 function embedded(project: ClockifyApi.Project): ClockifyApi.Task[] | undefined {
-    // Hydrated projects carry untyped records. A partial task needs the typed task list instead.
     const tasks: unknown[] | undefined = project.tasks;
     if (!Array.isArray(tasks) || !tasks.every((task): task is ClockifyApi.Task =>
         isRecord(task) && typeof task.id === "string" && typeof task.name === "string"
@@ -181,7 +179,6 @@ export async function readEmbeddedTasks<Project, Task>(
     find: (detail: Project | undefined) => Promise<Project | undefined>,
     extract: (project: Project) => Task[] | undefined,
 ): Promise<{ tasks?: Task[]; refused: boolean }> {
-    // Role matrix profile b: the task list can be closed while a project read carries its tasks.
     let detail: Project | undefined;
     let refusals = 0;
     try {
@@ -200,7 +197,6 @@ export async function readEmbeddedTasks<Project, Task>(
         if (!forbidden(error)) throw error;
         refusals++;
     }
-    // History can suggest an ID, never prove that another task with this name does not exist.
     return { refused: refusals === 2 };
 }
 
@@ -251,7 +247,6 @@ export async function resolveWorkRefs(ws: Workspace, input: {
     let project: ClockifyApi.Project | undefined;
     let task: ClockifyApi.Task | undefined;
     if (projectRef || taskRef) {
-        // Explicit IDs may name an archived project. Its state is needed by the permission check.
         const projects = await collect(ws, "project", ws.iterProjects({
             ...(projectRef?.by === "id" ? {} : { archived: false }),
             ...(!projectRef && taskRef ? { hydrated: true } : {}),

@@ -109,7 +109,6 @@ describe("workspace work intents", () => {
         expect(receipt.resolved.project).toMatchObject(project);
         expect(receipt.returned).toMatchObject({ projectId: project.id, timeInterval: { start, duration: "PT1M" } });
         expect(receipt.warnings).toEqual([]);
-        // A measured public-project exception cannot authorize a different visibility.
         await expect(ws.work.log({ project: fixtures.projects.joined.name, start, duration: 60 }))
             .rejects.toBeInstanceOf(IntentRefusedError);
         expect(writes().map(({ method }) => method)).toEqual(["POST"]);

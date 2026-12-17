@@ -184,7 +184,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
     });
 
     it("entry_approved: an edit or delete of an entry in an approved period, for every role", () => {
-        // Measured 2026-12-10: member and owner both get 403 code 4005 on PUT and DELETE of an approved entry.
         for (const body of [
             { code: 4005, message: "Can't edit approved time entry." },
             { code: 4005, message: "" },
@@ -204,7 +203,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { message: "Can't edit approved time entry." } }))).toBe(
             "invalid_request",
         );
-        // Only 403 code 4005 was measured. The same words without that code, or with another code, are not this refusal.
         for (const body of [
             { message: "Can't edit approved time entry." },
             { code: 501, message: "Can't edit approved time entry." },

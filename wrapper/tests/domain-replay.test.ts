@@ -68,7 +68,6 @@ it("identifies the subject of an observed action without treating an ID as permi
     const before = replay.remaining;
     const partial = ws.withContext({ userId: actor });
     expect(partial.can("timeEntries.create", { entity })).toMatchObject({ status: "unknown", evidence: "none" });
-    // This cassette predates the extended workspace projection.
     const bound = partial.withContext({ recordedSettings: "0.11" });
     expect(bound.can("timeEntries.create", { entity })).toMatchObject({ status: "supported", evidence: "observed" });
     expect(bound.capabilities({ entity: { ...active, managed: true, userId: other } })["timeEntries.createForUser"])

@@ -296,7 +296,6 @@ async function resolveRefList(
             push(byId.id, byId.name);
             continue;
         }
-        // An unverified ID must not select a different user or group named after that ID.
         const match = looksLikeClockifyId(ref) ? { kind: "none" } as const : matchByName(items, ref);
         if (match.kind === "one") {
             push(match.entity.id, match.entity.name);

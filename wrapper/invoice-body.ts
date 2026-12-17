@@ -86,7 +86,6 @@ export function invoiceUpdateBodyFromExisting(
         tax2Percent: requiredNumber(candidate.tax2Percent, "tax2Percent"),
         taxPercent: requiredNumber(candidate.taxPercent, "taxPercent"),
     };
-    // The same tax guard as invoiceUpdate of ./updates; a refusal stays a TypeError, as this helper's errors are.
     return keepInvoiceTaxes(body, existing, patch, (field) =>
         new TypeError(`Cannot reconstruct invoice replacement: ${field} would change, because a replacement resets the taxes of the items. Pass taxPercent to change the tax on purpose.`),
     );

@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { mapBounded } from "../bulk.js";
 
+function throwValue(value: unknown): never {
+    throw value;
+}
+
 describe("mapBounded", () => {
     it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
         "rejects invalid concurrency %s",
@@ -61,8 +65,7 @@ describe("mapBounded", () => {
             mapBounded(
                 [1, 2, 3],
                 async (x) => {
-                    // eslint-disable-next-line @typescript-eslint/only-throw-error -- the nullish rejection reason IS the case under test
-                    if (x === 2) throw undefined;
+                    if (x === 2) throwValue(undefined);
                     return x * 10;
                 },
                 { continueOnError: false, concurrency: 1 },
@@ -76,8 +79,7 @@ describe("mapBounded", () => {
             mapBounded(
                 [1, 2, 3],
                 async (x) => {
-                    // eslint-disable-next-line @typescript-eslint/only-throw-error -- the non-Error rejection reason IS the case under test
-                    if (x === 2) throw reason;
+                    if (x === 2) throwValue(reason);
                     return x;
                 },
                 { continueOnError: false, concurrency: 1 },

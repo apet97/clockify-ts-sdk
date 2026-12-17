@@ -29,7 +29,6 @@ export interface SyncRecord<K extends SyncKind = SyncKind> extends SyncKey<K> {
     readonly data: Readonly<Record<string, unknown>>;
 }
 
-// Check the ID against the discriminant in heterogeneous batches and scan results.
 type CollectionKey = { [K in SyncKind]: SyncKey<K> }[SyncKind];
 type CollectionRecord = { [K in SyncKind]: SyncRecord<K> }[SyncKind];
 
@@ -71,6 +70,7 @@ export interface SyncResult {
 export interface ReconciliationOptions {
     readonly intervalMs: UnbrandedNumber;
     readonly onResult?: (result: SyncResult) => void | Promise<void>;
+    /** Receives a failed reconciliation. If this handler fails, scheduling stops and stop() rejects with its failure. */
     readonly onError: (error: unknown) => void | Promise<void>;
 }
 
@@ -106,7 +106,6 @@ function schedule(reconcile: WorkspaceSync["reconcile"], options: Reconciliation
     const arm = () => {
         timer = setTimeout(() => {
             running = reconcile().then((result) => onResult?.(result)).catch(onError);
-            // A failed error handler stops scheduling. stop() will still surface its failure.
             void running.then(() => { if (!stopped) arm(); }, () => { stopped = true; });
         }, intervalMs);
     };
@@ -126,7 +125,6 @@ export function createSync(ws: Workspace, storage: SyncStorage, options: SyncOpt
     const scanOptions = scanLimits(options);
     const snapshot = async () => validateSnapshot(workspaceId, await storage.load(workspaceId));
 
-    // One queue per engine, with optimistic locking between engines or processes.
     let pending = Promise.resolve();
     async function execute(source: SyncResult["source"], scope?: RefreshScope): Promise<SyncResult> {
         for (let attempt = 0; attempt < 3; attempt++) {

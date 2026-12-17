@@ -46,7 +46,6 @@ export async function runTimeReport<Request extends { amountShown?: unknown } | 
     try {
         return { data: await run(request), request, amountsHidden: false };
     } catch (err) {
-        // The filter comes flat or in a `body`; an amount chosen in either place is kept, and its refusal stands.
         const body = (request as { body?: unknown }).body;
         const inBody = typeof body === "object" && body !== null;
         const chosen = (inBody ? (body as { amountShown?: unknown }).amountShown : undefined) ?? (request as { amountShown?: unknown }).amountShown;

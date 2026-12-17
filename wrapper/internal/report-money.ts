@@ -57,8 +57,6 @@ export function reportAmounts(
         unknown.set([type, reason, currency].join("/"), { type, reason, ...(currency && { currency }) });
     }
 
-    // A repeated total can be echoed on several pages. Equal values are a single observation.
-    // A null value permanently withholds a conflicting or malformed measure.
     function accept(type: ReportAmountType, currency: string, value: unknown): void {
         const amounts = values.get(currency) ?? new Map<ReportAmountType, ReportedMinorUnits | null>();
         values.set(currency, amounts);
@@ -94,8 +92,6 @@ export function reportAmounts(
         if (total.currency != null && !label(total.currency)) incomplete = true;
         const labelled = labels.size > 0;
 
-        // An explicit breakdown replaces the scalar for that measure only. A missing or
-        // malformed part is not evidence that an unscoped aggregate belongs to another part.
         function breakdown(type: ReportAmountType, parts: unknown): boolean {
             if (parts == null) return false;
             if (!Array.isArray(parts)) {
@@ -139,8 +135,6 @@ export function reportAmounts(
             }
         }
         const [currency] = labels;
-        // A sibling breakdown may be partial. Unlike an explicitly labelled subtotal, it
-        // cannot scope other measures when the rows reveal a different currency.
         const ambiguous = !labelled && currency && (mixedRows || (rowCurrency && rowCurrency !== currency));
         for (const { type, value } of scalars) {
             if (multiple || labels.size > 1 || ambiguous) issue(type, "conflicting-currency");

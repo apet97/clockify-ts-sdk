@@ -178,6 +178,32 @@ describe("ensureTag", () => {
         await expect(ensureTag(options)).resolves.toMatchObject({ id: "tag-retry", created: true });
         expect(attempts).toBe(2);
     });
+
+    it("keeps a flight joinable when its list callback ensured the same name before the flight was stored", async () => {
+        let creates = 0;
+        const create = async (name: string) => {
+            creates += 1;
+            return { id: `tag-${creates}`, name };
+        };
+        const key = { name: "Reentrant", scopeKey: "workspace-1:tag:reentrant" };
+        const inner: Promise<unknown>[] = [];
+        let releaseOuterList = (): void => undefined;
+        const outer = ensureTag({
+            ...key,
+            create,
+            list: () => {
+                inner.push(ensureTag({ ...key, create, list: async () => [] }));
+                return new Promise<NamedRecord[]>((resolve) => {
+                    releaseOuterList = () => resolve([]);
+                });
+            },
+        });
+        await Promise.all(inner);
+        const joiner = ensureTag({ ...key, create, list: () => Promise.reject(new Error("a joiner does not list")) });
+        releaseOuterList();
+        const [first, joined] = await Promise.all([outer, joiner]);
+        expect(joined).toEqual({ ...first, created: false });
+    });
     it("reuses an existing tag by case-insensitive name without creating", async () => {
         let created = 0;
         const result = await ensureTag({

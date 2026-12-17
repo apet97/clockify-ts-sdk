@@ -8,8 +8,6 @@ const interval = { start: "2026-12-01T10:00:00Z", end: "2026-12-01T10:01:00Z", d
 const action = "timeEntries.create";
 const userId = "abc123".repeat(4);
 
-// Stateful, in-memory HTTP responses. A successful PUT can deliberately omit
-// its effect so we can prove apply reads the linked record before the POST.
 function batch(role: "member" | "owner" = "member") {
     const mock = seedWorkspace({ role, scenarios: ["archived"], userId });
     const projectId = mock.fixtures.projects.public.id;
@@ -273,8 +271,6 @@ describe("a time entry depending on an earlier change in the same plan", () => {
     });
 });
 
-// Seed the measured workspace profile and serve only its scoped reads. The task can
-// change between planning and applying without a real write or a network request.
 async function fixture(locked = false, timeInterval: unknown = interval, role: "member" | "owner" = "member") {
     const mock = seedWorkspace({ role, scenarios: [locked ? "locked" : "archived"], userId });
     const projectId = mock.fixtures.projects.public.id;

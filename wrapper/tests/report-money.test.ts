@@ -20,7 +20,6 @@ describe("reportAmounts", () => {
     it("keeps each currency and measure separate even when pages repeat the same totals", () => {
         const mock = seedWorkspace({ scenarios: ["multiple-currencies"] });
         onTestFinished(() => mock.close());
-        // Synthetic report with one billable hour per currency, plus separate cost and profit figures.
         const earned = mock.state.entries.filter(row => row.billable).map(row => row.hourlyRate);
         const total: ClockifyApi.TimeEntryReportTotals = {
             totalAmount: 17_500,

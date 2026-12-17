@@ -29,8 +29,6 @@ export function roundMinorUnits(value: ReportedMinorUnits): MinorUnits {
     return toMinor(value, "minor") as MinorUnits;
 }
 
-// A second check on the original decimal catches values just below a half cent that
-// become an exact tie during scaling (e.g. 0.024999999999999998 × 100 becomes 2.5).
 function checkedMinor(value: number): MinorUnits {
     const minor = toMinor(value, "major");
     const [whole = "0", fraction = ""] = magnitude(value).split(".");
@@ -69,8 +67,6 @@ export function parseMinorUnits(value: unknown): MinorUnits {
     return minorUnits(Number(value));
 }
 
-// Tiny numbers use scientific notation in String(number). Expand those exponents
-// for comparison with incoming decimal text, without rounding to a fixed precision.
 function magnitude(value: number): string {
     const [digits = "", exponent] = String(Math.abs(value)).split("e-");
     if (!exponent) return digits;

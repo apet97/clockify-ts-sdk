@@ -2,8 +2,11 @@ import type { DatabaseSync, StatementSync } from "node:sqlite";
 
 import { isRecord } from "./is-record.js";
 
-// Each adapter stores safe integer positions and reads columns by name.
-// Override only our own statements. Older Node 22 releases always return objects.
+/**
+ * Prepares one of our own reads to return safe integers as numbers and rows as objects, because each adapter stores
+ * safe integer positions and reads columns by name. The connection's defaults stay unchanged. Older Node 22 releases
+ * always return objects.
+ */
 export function prepareRead(db: DatabaseSync, sql: string): StatementSync {
     const statement = db.prepare(sql);
     statement.setReadBigInts(false);
@@ -11,8 +14,11 @@ export function prepareRead(db: DatabaseSync, sql: string): StatementSync {
     return statement;
 }
 
-// A failed BEGIN (including a transaction owned by the caller) must never trigger our ROLLBACK.
-// No transaction crosses an await. On a failed rollback the outcome is uncertain, so do not retry.
+/**
+ * Runs `run` synchronously in one transaction, so no transaction crosses an await. A failed BEGIN (including a
+ * transaction owned by the caller) never triggers our ROLLBACK. A failed rollback throws an AggregateError: the
+ * outcome is uncertain, so do not retry it.
+ */
 export function transaction<T>(db: DatabaseSync, begin: "BEGIN" | "BEGIN IMMEDIATE", run: () => T): T {
     db.exec(begin);
     try {
@@ -29,7 +35,10 @@ export function transaction<T>(db: DatabaseSync, begin: "BEGIN" | "BEGIN IMMEDIA
     }
 }
 
-// The low byte of an extended SQLite result code identifies its primary code (5 is SQLITE_BUSY).
+/**
+ * Retries `run` while it fails with SQLITE_BUSY. The low byte of an extended SQLite result code identifies its
+ * primary code (5 is SQLITE_BUSY).
+ */
 export async function retryBusy<T>(run: () => T): Promise<T> {
     for (let delay = 5; ; delay *= 2) {
         try {

@@ -67,7 +67,6 @@ test("checked IDs retain their entity kind without changing existing SDK inputs"
     expectTypeOf<ProjectId>().toExtend<string>();
     // @ts-expect-error Cross-kind rebranding is not an ID conversion.
     userId(project);
-    // Existing APIs continue to accept ordinary strings and numbers.
     client.workspace(raw).projects.get({ projectId: raw });
     client.timeEntries.listForUser({ workspaceId: raw, userId: raw });
     client.workspace(raw).projects.create({ name: "Hourly", hourlyRate: { amount: 1200 } });

@@ -120,7 +120,6 @@ describe("cost and profit from the trial capture", () => {
             const ws = workspace("measures-20261213050121455", (row) => row.role === "owner" &&
                 (row.case === "entry-rates" || (row.case === "probe" && row.entity?.measure === measure &&
                     row.request.path.endsWith("/reports/" + kind))));
-            // The independent entry probe also supplied the project on the HTTP list.
             const rows = await ws.timeEntries.listForUser({
                 userId, project, page: 1, "page-size": 200,
                 ...entryListBounds({ start: "2026-11-29T00:00:00Z", end: "2026-12-06T00:00:00Z" }),
@@ -153,7 +152,6 @@ describe("cost and profit from the trial capture", () => {
             fetch(input, init) {
                 const request = new Request(input, init);
                 const url = new URL(request.url);
-                // The recorded independent list also restricted the server to this project.
                 if (request.method === "GET" && url.pathname.endsWith("/time-entries")) {
                     url.searchParams.set("project", project);
                     return replay.fetch(url);
@@ -194,7 +192,6 @@ describe("cost and profit from the trial capture", () => {
     });
 
     it("propagates a refused comparison without trying HIDE_AMOUNT", async () => {
-        // Inject the recorded member refusal after the owner's two reads to model lost access.
         const query = replayQuery("summary", "COST", "member");
         await expect(query.reconcile("summary", { compareEarned: true })).rejects.toMatchObject({ statusCode: 403 });
     });
@@ -449,11 +446,11 @@ describe("residuals on reports with rounding enabled", () => {
         return { ...entry, hourlyRate: { currency: "USD", amount }, timeInterval: { ...entry.timeInterval, duration } };
     }
     it.each([
-        [900, 900, 2.25, 2, 0.75], // Rounded TOTAL does not match the reported seconds at this rate.
-        [900, 900, 2, 3, 0.75], // EARNED differs from rounded TOTAL.
-        [900, 900, 2, 2, 0.625], // Control TOTAL differs from the independent estimate.
-        [1800, 450, 2, 2, 0.75], // Same weighted average but two distinct rates.
-    ])("leaves unexplained cents unknown (%s, %s, %s, %s, %s)", async (first, second, total, earned, control) => {
+        ["rounded TOTAL does not match the reported seconds at this rate", 900, 900, 2.25, 2, 0.75],
+        ["EARNED differs from rounded TOTAL", 900, 900, 2, 3, 0.75],
+        ["control TOTAL differs from the independent estimate", 900, 900, 2, 2, 0.625],
+        ["same weighted average but two distinct rates", 1800, 450, 2, 2, 0.75],
+    ])("leaves unexplained cents unknown when %s (%s, %s, %s, %s, %s)", async (_case, first, second, total, earned, control) => {
         const rows = [short(first, "PT1S"), short(second, "PT2S")];
         const result = await compareReport("summary", run(true, total, earned), stream(rows), async () => run(false, control, 1));
         expect(result.differences.find(({ field }) => field === "earned")).toMatchObject({

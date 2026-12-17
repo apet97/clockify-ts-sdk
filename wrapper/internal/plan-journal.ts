@@ -52,7 +52,6 @@ function snapshot(value: unknown): JournalRecord {
         !text(fingerprint) || (entityId !== undefined && !text(entityId)) ||
         (state !== "pending" && state !== "committed" && state !== "failed" && state !== "reconcile")
     ) throw new PlanJournalError("invalid-record");
-    // An adapter may return a reusable object or attach private metadata. Only copy the four public fields.
     return { revision, fingerprint, state, ...(entityId !== undefined && { entityId }) };
 }
 
@@ -71,7 +70,6 @@ export class MemoryPlanJournal implements PlanJournal {
     }
 
     compareAndSet(key: string, expectedRevision: UnbrandedNumber | undefined, next: JournalRecord): Promise<boolean> {
-        // Keep the revision check and update synchronous. Snapshot before yielding to the caller.
         return new Promise((resolve) => {
             if (!text(key)) throw new PlanJournalError("invalid-record");
             const record = snapshot(next);
@@ -127,7 +125,6 @@ export async function reserveMutation(journal: PlanJournal, key: string, fingerp
         const pending: JournalRecord = { revision, fingerprint, state: "pending" };
         if (await save(journal, key, current?.revision, pending)) return { decision: "write", record: pending };
 
-        // A racing writer won. Read the winner once and never spin on a broken or contended adapter.
         current = await inspectMutation(journal, key, fingerprint);
         if (!current || current.revision < revision || current.state === "failed") throw new PlanJournalError("conflict");
     }

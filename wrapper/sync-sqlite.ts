@@ -39,7 +39,6 @@ export function createSQLiteAdapter(database: DatabaseSync): SyncStorage {
     return {
         async load(workspaceId) {
             validateSnapshot(workspaceId, { revision: 0, records: [] });
-            // Copy the two result sets under one read transaction, then release the lock before parsing.
             const { revision, rows } = await retryBusy(() => transaction(database, "BEGIN", () => ({
                 revision: Number(read.get(workspaceId)?.revision ?? 0),
                 rows: list.all(workspaceId),

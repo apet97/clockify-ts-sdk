@@ -31,7 +31,6 @@ async function transaction<T>(pool: SyncPostgresPool, readOnly: boolean, run: (d
         try {
             await db.query("ROLLBACK");
         } catch (rollback) {
-            // Preserve the original failure and do not return an uncertain transaction to the pool.
             discard = true;
             throw new AggregateError([error, rollback], "Failed to roll back PostgreSQL sync transaction.", { cause: error });
         }
@@ -42,7 +41,6 @@ async function transaction<T>(pool: SyncPostgresPool, readOnly: boolean, run: (d
 }
 
 async function initialize(db: Connection): Promise<void> {
-    // Serialize first-use DDL across adapters, including simultaneous starts in different processes.
     await db.query("SELECT pg_advisory_xact_lock(hashtext('clockify_sync_schema'))");
     await db.query(`CREATE TABLE IF NOT EXISTS clockify_sync_revisions (
         workspace_id text PRIMARY KEY,
@@ -75,7 +73,6 @@ export function createPostgresAdapter(pool: SyncPostgresPool): SyncStorage {
             validateSnapshot(workspaceId, { revision: 0, records: [] });
             await ensureSchema();
             return transaction(pool, true, async (db) => {
-                // The table constraint keeps every revision exactly representable as a JS number.
                 const head = await db.query(
                     "SELECT revision::double precision AS revision FROM clockify_sync_revisions WHERE workspace_id = $1",
                     [workspaceId],
@@ -95,7 +92,6 @@ export function createPostgresAdapter(pool: SyncPostgresPool): SyncStorage {
             const { removals, upserts } = validateBatch(workspaceId, expectedRevision, batch);
             await ensureSchema();
             return transaction(pool, false, async (db) => {
-                // Only the successful insert or conditional update owns this workspace until commit.
                 const claim = expectedRevision === 0
                     ? await db.query(`INSERT INTO clockify_sync_revisions (workspace_id, revision) VALUES ($1, 1)
                         ON CONFLICT (workspace_id) DO NOTHING RETURNING revision`, [workspaceId])

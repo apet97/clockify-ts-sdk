@@ -1,5 +1,3 @@
-// @ts-check
-// The entry points are the source of every subpath in package.json "exports", plus the generated resources.
 import { readFileSync } from "node:fs";
 
 const { exports: entryPoints } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));

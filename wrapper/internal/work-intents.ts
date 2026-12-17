@@ -19,8 +19,6 @@ const stop = "timeEntries.updateForUser";
 
 function checkStopTime(returned: WorkStopReceipt["returned"], end: string, warnings: string[]) {
     const saved = returned?.timeInterval?.end;
-    // Clockify routinely truncates milliseconds. A Compact timer
-    // can move into a different second or minute even on HTTP 200.
     if (!saved || !Number.isFinite(Date.parse(saved))) {
         warnings.push("Clockify did not confirm the timer end time. Check the entry before retrying.");
     } else if (Math.floor(Date.parse(saved) / 1000) !== Math.floor(Date.parse(end) / 1000)) {
@@ -58,8 +56,6 @@ async function prepare(
     ws: Workspace, context: WorkspaceContext, input: WorkLogInput | WorkStartInput, interval: { start: string; end?: string },
 ): Promise<Omit<WorkReceipt, "returned">> {
     const locked = entryLock(context, interval.start);
-    // The request decides billability. A stale hint must not grant a
-    // billable exception or hide an explicit true flag from preflight.
     const { billable: _hint, entryType: _type, timerStart: _timerStart, ...facts } = context.entity ?? {};
     const entity: CapabilityEntity = {
         ...facts,
@@ -69,7 +65,6 @@ async function prepare(
         ...entryFields(context, context.entity, { taskId: input.task, tagIds: input.tags, description: input.description }),
     };
     if (locked || entity.approved) {
-        // Avoid even a name lookup unless the full project state could unlock an observed exception.
         const possible = entity.project && (["public", "private"] as const).some((visibility) =>
             [false, true].some((archived) => ws.can(create, {
                 ...context, entity: { ...entity, visibility, archived },
@@ -103,7 +98,6 @@ async function prepare(
     };
     const warnings = checkEntry(ws, context, create, measured, permission(create, measured));
     if (!interval.end && measured.requiredCustomField === true) {
-        // Starting a timer and ending it without a value are different controls.
         const { mode: _mode, ...timer } = measured;
         const running = { ...timer, running: true };
         const finish = permission(stop, running);
@@ -160,8 +154,6 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             const warnings = checkEntry(ws, bound, stop, {
                 ...facts,
                 ...(current.billable === true && { billable: true }),
-                // A saved value, including false, rules out the omission control.
-                // Never infer that it belongs to a particular field from the value.
                 ...(bound.entity?.requiredCustomField !== undefined &&
                     current.customFieldValues?.some((field) => field.value != null) && { customFieldSupplied: true }),
                 subject: "self", running: true, project: Boolean(current.projectId),

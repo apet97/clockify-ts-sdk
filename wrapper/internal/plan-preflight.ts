@@ -17,9 +17,6 @@ function projectFacts(project: Record<string, unknown>): ProjectFacts {
     };
 }
 
-// A PUT may echo rates, billable flags and estimates that were already on
-// the record. Use the requested changes, not those preserved fields or a
-// caller's stale hint, to identify additional paid features.
 function requestedFeatures(action: WorkspaceChange["action"], diff: ChangeDiff, hint: CapabilityEntity): CapabilityEntity {
     const body = diff.request.body;
     if (!body) return hint;
@@ -33,8 +30,6 @@ function requestedFeatures(action: WorkspaceChange["action"], diff: ChangeDiff, 
         if (action === "timeEntries.update") {
             delete facts.customFieldSupplied;
             if (changes("customFields") && body.customFields?.length) facts.customFieldSupplied = true;
-            // A move or a linked project can put a PUT outside the observed
-            // controls. Its explicit billability change still has a minimum.
             delete facts.changesBillable;
             if (typeof diff.before?.billable === "boolean" && typeof body.billable === "boolean" &&
                 (body.billable !== diff.before.billable || hint.changesBillable !== undefined)) {
@@ -83,8 +78,6 @@ function taskFacts(task: Record<string, unknown>): TaskFacts {
     if (task.status !== "ACTIVE" && task.status !== "DONE") {
         throw new Error("Task status could not be confirmed.");
     }
-    // The entry controls used tasks open to anyone with project access.
-    // A group assignment cannot be resolved from the actor ID alone.
     return { status: task.status, assigned: assignedTask(task) };
 }
 
@@ -159,7 +152,6 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
         if (typeof projectId !== "string" || !projectId || typeof taskId !== "string") {
             throw new Error("A linked task needs a project to confirm its status.");
         }
-        // A DELETE takes this ID from the GET, without replacement-body validation.
         if (!looksLikeClockifyId(taskId) || taskId.trim() !== taskId) throw new TypeError("Invalid task ID.");
         const key = projectId + "/" + taskId;
         const facts = projected ?? tasks.get(key) ?? await readTask(ws, projectId, taskId);
@@ -191,8 +183,6 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
             const locked = before?.isLocked === true || (typeof previous === "string" && entryLock(context, previous)) ||
                 (typeof start === "string" ? entryLock(context, start) : undefined);
             if (entity.managedUser !== undefined) {
-                // A workspace hint about A cannot become evidence about B
-                // when the change (or the entry GET) selects another owner.
                 const hint = change.entity?.managedUser !== undefined ? change.entity : context.entity;
                 const perEntry = change.entity?.managedUser !== undefined && change.entity.userId === undefined;
                 if (action === "timeEntries.create" || (!perEntry &&
@@ -210,12 +200,9 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
             } else if (context.userId !== undefined && typeof before?.userId !== "string") {
                 unconfirmed = "Could not confirm the entry owner for the bound user.";
             } else if (context.userId !== undefined && typeof before?.userId === "string") {
-                // Prefer the current owner over a stale hint. Let can() compare
-                // IDs so malformed and case-ambiguous identities stay unknown.
                 const { subject: _subject, ...facts } = entity;
                 entity = { ...facts, userId: before.userId };
             }
-            // Regular-entry probes do not cover breaks or conversion between types.
             if ((before?.type !== undefined && before.type !== "REGULAR") ||
                 (body?.type !== undefined && body.type !== "REGULAR")) {
                 unconfirmed = "Only regular time entries were observed for this operation.";
@@ -228,25 +215,18 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
                 ...entryFields(context, entity, body ?? before ?? {}),
                 ...(typeof projectId === "string" && projectId && (prior?.project ?? await getProject(projectId))),
             };
-            // A locked entry with no asserted task status already fails closed.
-            // Otherwise confirm the task before accepting any claimed exception.
             if (action === "timeEntries.create" && body?.taskId &&
                 (entity.locked !== true || entity.taskStatus !== undefined || prior?.task !== undefined)) {
                 const task = await getTask(projectId, body.taskId, prior?.task);
                 if (task.assigned) unconfirmed = "Only tasks without user or group assignments were observed for this entry.";
                 entity = { ...entity, taskStatus: task.status };
             }
-            // An approved entry can omit approvalRequestId on a standalone GET.
-            // Only an explicitly verified state may select the identical-PUT control.
             if (entity.approved === true && action === "timeEntries.update") {
                 entity = { ...entity, unchanged: diff.kind === "unchanged" };
             }
-            // The description controls kept the same project and retained false.
-            // Only projectless controls also tested a change to the billable flag.
             if (action === "timeEntries.update" && (before?.projectId ?? "") !== (projectId ?? "")) {
                 unconfirmed = "No observation covers changing the project on this entry.";
             } else if (action === "timeEntries.update" && (diff.changed.includes("taskId") || diff.changed.includes("tagIds"))) {
-                // Presence flags cannot distinguish a retained link from a new target.
                 unconfirmed = "The entry controls do not confirm changing the task or tags.";
             } else if (action === "timeEntries.update" && (before?.billable !== false || body?.billable !== false ||
                 context.settings?.onlyAdminsCanChangeBillableStatus === true ||
@@ -257,8 +237,6 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
                     unconfirmed = "Could not confirm the entry's billable state.";
                 } else {
                     const self = context.userId === undefined ? entity.subject === "self" : context.userId === before.userId;
-                    // The older other-user control retained false. Keep that
-                    // decision even if the caller misstates this as a change.
                     const { billable: _billable, changesBillable: _changes, ...facts } = entity;
                     entity = self || before.billable || body.billable
                         ? { ...facts, billable: before.billable, changesBillable: body.billable !== before.billable }
@@ -269,8 +247,6 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
             if (body?.tasks?.length) {
                 unconfirmed = "The project creation controls did not include nested tasks.";
             }
-            // Only an explicit private request establishes the paid feature.
-            // The default and the explicit public POST have separate controls.
             const { visibility: _visibility, usesProjectDefault: _default, ...facts } = entity;
             entity = body?.isPublic === false ? { ...facts, visibility: "private" } :
                 body?.isPublic === true ? facts : { ...facts, usesProjectDefault: true };
@@ -291,9 +267,6 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
         } else if (typeof before?.archived === "boolean") {
             entity = { ...entity, archived: before.archived };
         }
-        // The update and delete controls in capabilities-time-entries-20261213052308810
-        // only covered completed entries. A missing end cannot establish that state,
-        // even if the caller supplies a completion time in the patch or a stale hint.
         const edit = action === "timeEntries.update" || action === "timeEntries.delete";
         const incomplete = edit && (entity.running === true || entity.mode === "timer" ||
             !completed(before?.timeInterval) || (action === "timeEntries.update" && !completed(body)));
@@ -302,8 +275,6 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
         }
         const question = { ...context, entity, ...(unconfirmed && { [outsideControls]: unconfirmed }) };
         const decision = ws.can(action, question);
-        // Only re-read a linked task when a hint would otherwise select an
-        // observation. An unrelated plan exclusion needs no task access.
         if (edit && !unconfirmed && decision.evidence === "observed" && entity.taskStatus !== undefined) {
             const target = body ?? before;
             const task = await getTask(target?.projectId, target?.taskId, prior?.task);
@@ -311,8 +282,6 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
                 unconfirmed = "The observed entry requires the same task status and no user or group assignments.";
             }
         }
-        // A different target or payload invalidates the recorded operation,
-        // but independent role limits still apply to a verified subject.
         const verifiedSubject = !edit || (!incomplete && context.userId !== undefined && typeof before?.userId === "string" &&
             (before.type === undefined || before.type === "REGULAR") && (body?.type === undefined || body.type === "REGULAR"));
         const independent = decision.evidence === "documented" ||

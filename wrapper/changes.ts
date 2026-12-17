@@ -13,16 +13,10 @@ export interface ChangeCursor {
     readonly sequence: UnbrandedNumber;
 }
 
-// The sync recording retains names and status but omits email, project
-// color and the template flag. Never manufacture those fields on replay.
 type Projected<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 type NullableFields<T, K extends keyof T> = { [P in keyof T]: P extends K ? T[P] | null : T[P] };
-// Workspace has an index signature. A mapped replacement keeps the known
-// properties and their optionality instead of erasing them with Omit.
 type ReplaceFields<T, Fields> = { [P in keyof T]: P extends keyof Fields ? Fields[P] : T[P] };
 type RateFields = "costRate" | "hourlyRate";
-// Workspace reads can return the policy name directly. Keep the documented
-// object form as well, including its optional list of creators.
 type CreationRule = ClockifyApi.EntityCreationPermission | NonNullable<ClockifyApi.EntityCreationPermission["value"]>;
 type ListedSettings = ReplaceFields<
     NullableFields<ClockifyApi.WorkspaceSettingsDtoV1, "automaticLock" | "lockTimeEntries" | "lockTimeZone">,

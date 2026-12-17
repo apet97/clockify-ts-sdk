@@ -100,13 +100,9 @@ function request(
     client: ClockifyApiClient, workspaceId: string, input: IntentLookup, name: string, page: number,
 ): PromiseLike<readonly unknown[]> {
     const base = { workspaceId, page, "page-size": 200 };
-    // A literal substring filter can hide canonical equivalents (e.g.
-    // a single accented character vs. a letter and combining mark).
     const trimmed = name.trim();
     const filter = /^[ -~]*$/.test(trimmed) ? { name: trimmed } : {};
     switch (input.kind) {
-        // The server's name filter excludes email-only matches. Read both possible keys
-        // before deciding a string like "sam@example.org" identifies a unique user.
         case "user": return client.users.list({ ...base, ...(!name.includes("@") && filter), "include-roles": false });
         case "client": return client.clients.list({ ...base, ...filter });
         case "tag": return client.tags.list({ ...base, ...filter });
@@ -161,8 +157,6 @@ export async function resolveIntentRef(
     let found: Row | undefined;
     const archived = new Map<string, { id: string; name: string }>();
     function select(rows: Row[], source?: "project") {
-        // A literal upsert must distinguish an absent name from one that
-        // exists only in the archive. An active match still takes priority.
         if (!includeArchived && input.name !== undefined) {
             for (const row of rows) {
                 if (row.archived && matches(kind, [row], wanted, { includeArchived: true }).length) {
@@ -185,8 +179,6 @@ export async function resolveIntentRef(
                 const raw = scoped(kind, item, workspaceId, projectId);
                 const row = named(across ? "project" : kind, raw);
                 if (!row) {
-                    // Legacy command references ignore rows missing a usable ID or name.
-                    // A literal name search (including upsert) must never infer absence from them.
                     if (across || input.name !== undefined) incomplete(kind);
                     continue;
                 }
@@ -208,7 +200,6 @@ export async function resolveIntentRef(
     } catch (cause) {
         if (cause instanceof RepeatedPageError) throw new IntentResolutionError("incomplete", kind, [], { cause, reason: "partial" });
         if (!forbidden(cause)) throw cause;
-        // Never discard a partly readable result in favor of one record from another route.
         if (scanned > 0) throw new IntentResolutionError("incomplete", kind, [], { cause, reason: "partial", scanned });
         if (kind === "task" && projectId !== undefined) {
             const { tasks, refused } = await readProjectTasks(client, workspaceId, projectId).catch((error: unknown) => {

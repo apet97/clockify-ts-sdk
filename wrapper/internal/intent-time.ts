@@ -43,8 +43,6 @@ function localStart(day: string, time: string | undefined, timeZone: string): nu
     if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time)) {
         throw new RangeError("Use HH:mm or HH:mm:ss for local time.");
     }
-    // Try offsets on either side of a transition, including changes smaller or larger than an hour.
-    // A skipped local time has no matching instant. A repeated time has two, and needs an explicit offset.
     const wall = Date.parse(`${day}T${time}Z`);
     const candidates = new Set<number>();
     for (const probe of [wall - DAY_MS, wall, wall + DAY_MS]) {

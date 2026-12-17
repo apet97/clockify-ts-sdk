@@ -21,7 +21,6 @@ export type IdInput<K extends EntityKind> = UnbrandedString | EntityId<K>;
  */
 export function parseId<K extends EntityKind>(kind: K, value: unknown): EntityId<K> {
     if (!kinds.includes(kind)) throw new TypeError("Unknown Clockify entity kind.");
-    // The existing name resolver trims user input. Require the original length before using it.
     if (typeof value !== "string" || value.length !== 24 || !looksLikeClockifyId(value)) {
         throw new TypeError(`Expected a 24-character hexadecimal ${kind} ID.`);
     }

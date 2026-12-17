@@ -19,7 +19,6 @@ const rawId = fc.string({ unit: hexDigit, minLength: 24, maxLength: 24 });
 
 describe("Clockify entity IDs", () => {
     it("keeps both corrected invoice payment examples intact without widening hexadecimal IDs", () => {
-        // spec/corrected/clockify.corrected.openapi.yaml PaymentId and InvoicePaymentsResponse
         const path = "56p687e29ae1f428e7ebe456";
         const response = "78a687e29ae1f428e7ebe303";
         expect(ids.paymentId(path)).toBe(path);

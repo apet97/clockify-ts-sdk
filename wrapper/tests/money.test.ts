@@ -89,8 +89,6 @@ describe("deprecated invoiceItemUnitPrice helpers keep their behaviour", () => {
     });
 });
 
-// Measured 2026-12-10: {quantity: 100, unitPrice: 5000} prints QUANTITY 1.00, UNIT PRICE 50.00, AMOUNT 50.00 on the invoice,
-// and {quantity: 150, unitPrice: 123456} has amount 185184.
 describe("invoice item wire encoding", () => {
     it("sends the quantity ×100 and the unit price in minor units unchanged", () => {
         expect(invoiceItemToWire({ quantity: 3, unitPrice: 5000 })).toEqual({ quantity: 300, unitPrice: 5000 });
@@ -123,7 +121,6 @@ describe("invoice item wire encoding", () => {
         expect(() => invoiceItemFromWire({ quantity: 1.5, unitPrice: 1 })).toThrow(RangeError);
     });
 
-    // 2^46 × 100: below it every whole number of hundredths survives the ÷100 to units and the ×100 back.
     const EXACT_WIRE_QUANTITY = 2 ** 46 * 100;
 
     it("reads back and resends every wire quantity below 2^46 × 100 unchanged", () => {
@@ -133,7 +130,6 @@ describe("invoice item wire encoding", () => {
     });
 
     it("refuses a wire quantity that units cannot hold exactly instead of changing it", () => {
-        // 9007199254740991 / 100 is the same number as 90071992547409.9, which would go back as 9007199254740990.
         for (const quantity of [Number.MAX_SAFE_INTEGER, -Number.MAX_SAFE_INTEGER, EXACT_WIRE_QUANTITY + 1]) {
             expect(() => invoiceItemFromWire({ quantity, unitPrice: 1 }), String(quantity)).toThrow(RangeError);
             expect(() => invoiceItemFromWire({ quantity, unitPrice: 1 })).toThrow(/^invoiceItemFromWire: quantity /);

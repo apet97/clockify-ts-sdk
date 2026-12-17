@@ -25,7 +25,6 @@ describe("duration values", () => {
     it("accepts a fractional component only when it resolves to whole seconds", () => {
         fc.assert(fc.property(fc.integer({ min: 0, max: 999 }), (part) => {
             const text = `PT0.${String(part).padStart(3, "0")}H`;
-            // Five thousandths of an hour are exactly 18 seconds.
             if (part % 5 === 0) expect(parseDuration(text)).toBe(part / 5 * 18);
             else expect(() => parseDuration(text)).toThrow(RangeError);
         }), options);

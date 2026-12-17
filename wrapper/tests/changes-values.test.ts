@@ -101,8 +101,6 @@ it("keeps an omitted description distinct from an explicit null or empty string 
     const storage = store();
     const feed = ws.changes({ storage });
     const first = await feed.reconcile();
-    // Replay the retained POST shape in a synthetic list, as the offline
-    // emulator can do. The recording did not establish a null on a live list.
     const created = retained("capabilities-fields-baseline-20261213060435134", 7);
     expect(created.description).toBeNull();
     const entry = { ...created, workspaceId, userId: "c".repeat(24) };

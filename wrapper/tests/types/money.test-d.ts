@@ -2,8 +2,6 @@ import { expectTypeOf, test } from "vitest";
 
 import { invoiceItemFromWire, invoiceItemToWire, type InvoiceItemAmounts } from "@apet97/clockify115-sdk/money";
 
-// The helpers rescale the quantity (×100 to the wire, ÷100 back), so its result type is a number, whatever literal
-// went in. Every other field, the unit price included, comes back as it went in and keeps its type.
 const line = { description: "Consulting", applyTaxes: "NONE", quantity: 3, unitPrice: 5000 } as const;
 const wire = { description: "Consulting", applyTaxes: "NONE", quantity: 300, unitPrice: 5000 } as const;
 

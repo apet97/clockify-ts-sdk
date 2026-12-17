@@ -50,7 +50,6 @@ export function checkedSnapshot(workspaceId: string, value: ChangeSnapshot): Cha
         (revision && !records.some((row) => row.kind === "workspace"))) {
         throw new TypeError("Invalid change snapshot or cursor.");
     }
-    // Stored parent IDs can become path parameters during a scoped refresh.
     for (const { kind, data } of records) validateChangeData(kind, data);
     return { revision, records, cursor };
 }
@@ -85,8 +84,6 @@ function checkChanges(
         if (row.type === "updated" && canonical(row.before) === canonical(row.after)) {
             throw new TypeError("An unchanged record cannot advance the change log.");
         }
-        // A contiguous sequence alone cannot detect reordered or duplicated keys.
-        // Only compare adjacent records we actually have, never infer a pruned key.
         if (row.revision > sequence || (previous && (row.revision === previous.revision
             ? recordKey(row) <= recordKey(previous)
             : row.revision !== previous.revision + 1))) {
@@ -130,7 +127,6 @@ export function volatileStorage(): ChangeStorage {
     let floor = 0;
     return {
         load() {
-            // A later insert can precede an existing row in the SQLite mirror.
             const ordered = [...records.keys()].sort().map((key) => records.get(key)!);
             return Promise.resolve({ revision, cursor, records: ordered });
         },

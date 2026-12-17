@@ -14,5 +14,19 @@ export default lintConfig({
                 "@typescript-eslint/no-unnecessary-type-parameters": "off",
             },
         },
+        {
+            name: "The root entry still re-exports its deprecated money and invoice helpers",
+            files: ["index.ts"],
+            rules: {
+                "@typescript-eslint/no-deprecated": "off",
+            },
+        },
+        {
+            name: "The deadline test runs the README's own code, as written, through new Function",
+            files: ["tests/whole-operation-deadline.test.ts"],
+            rules: {
+                "@typescript-eslint/no-implied-eval": "off",
+            },
+        },
     ],
 });

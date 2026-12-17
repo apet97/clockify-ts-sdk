@@ -20,7 +20,6 @@ async function* roster(ws: Workspace): AsyncGenerator<string, void, void> {
     }
 }
 
-// The entry list has a project ID, not a client ID. Only current, visible links can be checked.
 async function clientProjects(ws: Workspace, clients: Set<string>, projects?: Set<string>) {
     const matches = new Set<string>();
     for (const archived of [false, true]) {

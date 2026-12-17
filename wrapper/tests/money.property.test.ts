@@ -170,7 +170,6 @@ describe("money property: exact-integer envelope (±2^53−1)", () => {
     });
 });
 
-// 2^46 × 100: below it every whole number of hundredths survives the ÷100 to units and the ×100 back.
 const EXACT_WIRE_QUANTITY = 2 ** 46 * 100;
 
 describe("money property: invoice item quantity round trip", () => {

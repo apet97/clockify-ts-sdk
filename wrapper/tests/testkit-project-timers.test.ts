@@ -35,8 +35,6 @@ describe("public project timers with optional tasks and tags", () => {
         const running = new Map<string, Create>();
         const cases = new Set<string>();
         for (const row of probes) {
-            // PATCH supplies only an end. Recover the links from the POST for this same entry.
-            // Do not use the probe's capability annotation to construct the prediction.
             const receipt = row.response as { id: string; userId: string };
             const stopping = row.method === "PATCH";
             const body = stopping ? running.get(receipt.id)! : row.request.body as Create;
@@ -92,7 +90,6 @@ describe("public project timers with optional tasks and tags", () => {
         expect(started.warnings).toEqual([]);
         expect(started.sent.input).toMatchObject(links);
         expect(started.returned).toMatchObject(links);
-        // The current timer supplies IDs. Bind the project and task facts known at start.
         const active = ws.withContext({ entity: { visibility: "public", archived: false, taskStatus: "ACTIVE", approved: false } });
         const stopped = await active.work.stop({ end: "2026-12-13T06:59:00Z" });
         expect(stopped.warnings).toEqual([]);

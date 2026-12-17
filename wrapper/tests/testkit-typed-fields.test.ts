@@ -26,7 +26,6 @@ describe.each(types)("required and optional %s time-entry fields", (fieldType) =
         const field = mock.state.customFields.find((item) => item.type === fieldType && item.required === true)!;
         expect(field.id).toBeTypeOf("string");
         const typed = { fieldTarget: "TIMEENTRY", fieldType, ...(fieldType === "CHECKBOX" && { checkboxDefault: null }) } as const;
-        // Text omission on the original route also covers the initial legacy control.
         const context = { kiosk: false, requiredCustomField: true, ...(fieldType === "TXT" ? {} : typed) };
         const current = ws.withContext({ entity: context });
         const before = mock.requests.length;
@@ -111,8 +110,6 @@ describe.each(types.flatMap((fieldType) => [false, true].map((project) => ({ fie
                     if (fieldType === "CHECKBOX") {
                         const field = mock.state.customFields.find((row) => row.type === fieldType)!;
                         timer.customFieldValues = [{ customFieldId: field.id, value: false }];
-                        // The user filled the field since the start. No observed SDK refusal
-                        // applies. The mock returns its own unmeasured-control response.
                         await expect(ws.work.stop({ end: body.end })).rejects.toMatchObject({ statusCode: 404 });
                         expect(mock.requests.filter(({ method }) => method === "PATCH")).toHaveLength(1);
                     }

@@ -59,8 +59,6 @@ export interface InvoiceItemAmounts {
     unitPrice: number;
 }
 
-// Up to 2^46 × 100 in magnitude, every whole number of hundredths survives the ÷100 to units and the ×100 back. Past
-// it some do not: 9007199254740991 ÷ 100 is the same number as 90071992547409.9, which goes back as 9007199254740990.
 const MAX_WIRE_QUANTITY = 2 ** 46 * 100;
 
 function assertWireQuantity(value: number, context: string): number {
@@ -73,7 +71,6 @@ function assertWireQuantity(value: number, context: string): number {
     return value;
 }
 
-/** An invoice item whose quantity was rescaled: the quantity is a number, every other field keeps its type. */
 type RescaledQuantity<Item> = { [Key in keyof Item]: Key extends "quantity" ? number : Item[Key] };
 
 /**
@@ -93,7 +90,8 @@ export function invoiceItemToWire<Item extends InvoiceItemAmounts>(item: Item): 
 
 /**
  * Reads an invoice item from the wire back in units (quantity ÷ 100) and minor units (unit price unchanged). Throws a
- * RangeError for a wire quantity past 2^46 × 100 in magnitude, which units cannot always hold exactly.
+ * RangeError for a wire quantity past 2^46 × 100 in magnitude, which units cannot always hold exactly:
+ * 9007199254740991 ÷ 100 is the same number as 90071992547409.9, which goes back as 9007199254740990.
  */
 export function invoiceItemFromWire<Item extends InvoiceItemAmounts>(wire: Item): RescaledQuantity<Item> {
     const quantity = assertWireQuantity(wire.quantity, "invoiceItemFromWire") / 100;

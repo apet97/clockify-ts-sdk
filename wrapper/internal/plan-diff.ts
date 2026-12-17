@@ -29,8 +29,6 @@ export type PlanEntityId = PathFields[keyof PathFields];
 
 type Rate = Omit<ClockifyApi.RateRequest, "amount"> & { amount: MinorUnits | UnbrandedNumber };
 
-// Overlay only fields with known units or entity kinds. Preserve the generated optionality,
-// enum literals and arbitrary JSON in custom field values. Only task bodies have a bare id.
 interface BodyFields extends PathFields {
     id: IdInput<"task">;
     userId: IdInput<"user">;
@@ -88,8 +86,6 @@ const resources = {
     tasks: { read: "tasks.get", id: "taskId", update: taskUpdate },
 } as const;
 
-// Some catalog body schemas are open. A plan only accepts fields exposed by its generated
-// request type, including inside arrays. A custom field's polymorphic value can hold arbitrary JSON.
 function checkFields(value: unknown, schema: OperationSchema, label: string): void {
     if (schema.format === "date-time" && typeof value === "string") explicitInstant(value);
     if (schema.type === "integer" && !Number.isSafeInteger(value)) throw new TypeError(`Expected a safe integer in ${label}.`);
@@ -99,8 +95,6 @@ function checkFields(value: unknown, schema: OperationSchema, label: string): vo
         for (const [key, item] of Object.entries(value)) {
             if (!Object.hasOwn(schema.properties, key)) throw new TypeError(`Unknown plan field ${label}.${key}.`);
             if (key === "name" && typeof item === "string" && !item.trim()) throw new TypeError("A name cannot be blank.");
-            // A body reference may become a path during preflight. Keep the empty-string clear
-            // value used by replacement bodies, but never accept an empty path or list element.
             if ((key === "id" || key.endsWith("Id")) && (item !== "" || label === "path")) identifier(item, key);
             if (key.endsWith("Ids") && Array.isArray(item)) for (const id of item) identifier(id, key);
             checkFields(item, schema.properties[key]!, label + "." + key);
@@ -153,7 +147,6 @@ function checked(inputChange: WorkspaceChange, workspaceId: string) {
         }
         request.body = payload;
     }
-    // Only a patch can omit fields required by a PUT. Check the full replacement after the GET.
     const input = kind === "update" && fields?.body
         ? { ...operation.input, properties: { ...fields, body: { ...fields.body, required: [] } } }
         : operation.input;
@@ -169,8 +162,6 @@ export function validateChange(change: WorkspaceChange): void {
 /** Parse JSON changes before selecting a route or reading a workspace. Each entry uses the SDK plan validator. */
 export function parseWorkspaceChanges(value: unknown): readonly WorkspaceChange[] {
     if (!Array.isArray(value)) throw new TypeError("Expected a list of workspace changes.");
-    // A confirmation or a file formatter can reorder object fields. Preserve
-    // the batch and array order, but give the changed-field list a stable order.
     const changes: readonly WorkspaceChange[] = snapshotJson(value, true);
     for (const change of changes) validateChange(change);
     return changes;
@@ -205,7 +196,6 @@ export async function changeDiff(client: ClockifyApiClient, workspaceId: string,
     if (operation.name === "timeEntries.update") {
         if (body.end !== undefined) checkInterval(body);
         const interval = before.timeInterval;
-        // A different representation of the same instant does not require a write.
         changed = changed.filter((key) => (key !== "start" && key !== "end") || !isRecord(interval)
             || typeof interval[key] !== "string" || typeof body[key] !== "string"
             || explicitInstant(interval[key]) !== explicitInstant(body[key]));

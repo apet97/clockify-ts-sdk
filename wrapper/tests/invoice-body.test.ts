@@ -119,7 +119,7 @@ describe("invoiceUpdateBodyFromExisting", () => {
             subject: 0,
             taxType: "PERCENT",
             visibleZeroFields: "UNKNOWN",
-            tax: 0, // with a tax, TAX is added to visibleZeroFields (invoice-paths.test.ts)
+            tax: 0,
         });
 
         for (const field of [

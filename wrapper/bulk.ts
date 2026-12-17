@@ -24,7 +24,6 @@ export interface MapBoundedStreamOptions {
     stopOnError?: boolean;
 }
 
-/** 0: no pull runs. 1: the input's next() is pending. 2: next() has answered and the pull still holds what it read. */
 type PullState = 0 | 1 | 2;
 
 function positiveConcurrency(concurrency = 4): number {

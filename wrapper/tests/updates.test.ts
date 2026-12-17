@@ -1087,7 +1087,6 @@ describe("apply", () => {
             cause: expect.objectContaining({ statusCode: status }) as unknown,
         });
         expect(classifyWriteOutcome(failure)).toBe("unknown");
-        // The write was acknowledged and only the verification failed: a caller reads that from fields, not words.
         expect((failure as PartialOperationError).operation).toEqual({
             entity: "invoice",
             id: "x",

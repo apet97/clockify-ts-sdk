@@ -9,9 +9,6 @@ export function recordedSyncWithSyntheticConfirmation() {
     const recorded = createReplay(recording);
     if (recorded.remaining !== 64) throw new Error("Expected the original 64-request SQLite sync recording.");
 
-    // The original capture ends with the owner's empty page. The subsequent
-    // move check is an offline simulation only. Repeat the last roster, the
-    // owner's final page and the seven other users' last known pages.
     const { rows } = recording;
     const synthetic = createReplay({
         ...recording, feature: "synthetic-confirmation",

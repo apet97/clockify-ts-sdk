@@ -94,7 +94,6 @@ export function checkEntry(
     permission = ws.can(action, { ...context, entity }),
 ): string[] {
     const warnings = checkPermission(action, permission);
-    // A local safety policy, not a claim about an unobserved role or a plan exception.
     if (entity.locked && permission.status !== "supported") {
         throw new IntentRefusedError(action, "This period is locked and permission is unknown.", "Choose an unlocked period.");
     }

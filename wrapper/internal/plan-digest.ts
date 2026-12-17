@@ -18,7 +18,6 @@ function copyJson(value: unknown, ancestors: Set<object>, orderKeys: boolean): u
     const keys = Reflect.ownKeys(value);
     let copy: object;
     if (Array.isArray(value)) {
-        // A plain dense array owns exactly its indices and length. Check the count before iterating a sparse input.
         const length: unknown = Object.getOwnPropertyDescriptor(value, "length")?.value;
         if (prototype !== Array.prototype || length !== keys.length - 1) {
             throw new TypeError("Plan arrays must be dense and have no extra properties.");
@@ -43,7 +42,6 @@ export function snapshotJson<T>(value: T, orderKeys = false): T {
     return copyJson(value, new Set(), orderKeys) as T;
 }
 
-// Sort keys at serialization time so that even integer-like names use lexical order.
 export function canonical(value: unknown): string {
     if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
     if (isRecord(value)) {

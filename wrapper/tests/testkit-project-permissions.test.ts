@@ -21,8 +21,6 @@ const privateProjects = capture("entities-private-active-20261213051829832");
 const publicDone = capture("entities-public-done-20261213050804072");
 const privateDone = capture("entities-private-done-20261213052138505");
 
-// Replay the raw settings and only this actor's observed GETs. A plan can reread the same
-// record for another change, but even an attempted mutation must fail these tests.
 async function fixture(rows: Read[], role: Role, archived = false) {
     const reads = rows.filter((r) => r.case === "workspace" ||
         (r.role === role && r.case === "probe" && r.entity?.archived === archived));
@@ -45,8 +43,6 @@ async function fixture(rows: Read[], role: Role, archived = false) {
 }
 
 const body = { name: "Example" };
-// Redacted GETs omit contact, assignment and estimate fields. Supply explicit replacements
-// so the SDK can build safe PUTs without assuming any unobserved values.
 const clientPatch = { ...body, address: "", email: "", note: "", ccEmails: [] };
 const taskPatch = { ...body, assigneeIds: [], userGroupIds: [], budgetEstimate: 0, estimate: "PT0S" };
 const supported = { status: "supported", evidence: "observed" };
@@ -91,21 +87,17 @@ describe("planning against recorded client, tag, project and task permissions", 
                 { key: "new-project", action: "projects.create", body },
                 { key: "public-project", action: "projects.create", body: { ...body, isPublic: true } },
                 { key: "new-task", action: "tasks.create", path: project, body, entity },
-                // Explicitly clear the client so a redacted clientId is never carried into the PUT.
                 { key: "project", action: "projects.update", path: project, patch: { ...body, clientId: "" }, entity },
                 { key: "task", action: "tasks.update", path: task, patch: taskPatch, entity },
             ]);
             expect(edits.items.map((i) => i.capability)).toMatchObject([
                 unknown, supported, supported, role === "owner" ? supported : restricted, unknown,
             ]);
-            // This older profile only measured explicit public creation. The
-            // task GET omits estimates, so the patch also requests a budget.
             expect(edits.items[4]?.capability.reason).toMatch(/entity/);
             expect(ws.can("tasks.update", { entity: {
                 ...entity, archived, visibility: "public", taskStatus: "ACTIVE",
             } })).toMatchObject(supported);
 
-            // Stale caller hints must not override the project and task states returned by GET.
             const stale = { ...entity, archived: !archived };
             const create = { key: "new", action: "projects.create", body: { ...body, isPublic: true } } as const;
             const removeProject = { key: "project", action: "projects.delete", path: project, entity: stale } as const;
@@ -121,7 +113,6 @@ describe("planning against recorded client, tag, project and task permissions", 
                 code: "restricted", key: allowed ? "task" : "project",
             });
 
-            // With the parent still present the recorded active-task refusal applies.
             const childFirst = await ws.plan([create, removeTask, removeProject]);
             expect(childFirst.items.map((i) => i.capability)).toMatchObject([supported, restricted, projectDecision]);
             expect(childFirst.counts.restricted).toBe(allowed ? 1 : 2);
@@ -144,8 +135,6 @@ describe("planning against recorded client, tag, project and task permissions", 
     });
 
     it.each(["public", "private"])("distinguishes active and completed tasks on a managed %s project", async (visibility) => {
-        // The DONE runs only read the task. Pair them with the corresponding active project
-        // GET from the other capture, which uses the same projected owner project ID.
         const privateProject = visibility === "private";
         const active = privateProject ? privateProjects : publicProjects;
         const completed = privateProject ? privateDone : publicDone;

@@ -10,7 +10,6 @@ interface Session {
     releases: boolean[];
 }
 
-// Inject failures at the pool boundary. The companion Docker test exercises SQL and concurrent transactions.
 function database(answer: (sql: string, params: unknown[]) => Row[] = () => []) {
     const sessions: Session[] = [];
     const pool: SyncPostgresPool = {

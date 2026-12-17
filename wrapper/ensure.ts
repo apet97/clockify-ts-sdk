@@ -26,11 +26,7 @@ const ensureFlights = new Map<string, Promise<EnsureResult<NamedRecord>>>();
 const FLIGHT_KEY_SEPARATOR = "\u0000";
 
 function flightKeyFor(scopeKey: string, noun: string, name: string, includeArchived: boolean | undefined): string {
-    // Stryker disable next-line EqualityOperator: `!== true` yields the same two
-    // partitions with swapped labels, and the label is never read back.
-    return [scopeKey, noun, nameKey(name), includeArchived === true].join(
-        FLIGHT_KEY_SEPARATOR,
-    );
+    return [scopeKey, noun, nameKey(name), includeArchived ?? false].join(FLIGHT_KEY_SEPARATOR);
 }
 
 async function findOrCreate<T extends NamedRecord>(
@@ -47,9 +43,6 @@ async function findOrCreate<T extends NamedRecord>(
         try {
             return await flight;
         } finally {
-            // Stryker disable next-line ConditionalExpression: no caller replaces a
-            // live entry, so this cannot differ from `true` today. It stays so a
-            // future one that does is not deleted by an older flight settling late.
             if (ensureFlights.get(effectiveKey) === flight) ensureFlights.delete(effectiveKey);
         }
     }

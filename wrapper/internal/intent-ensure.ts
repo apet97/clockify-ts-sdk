@@ -39,8 +39,6 @@ export async function ensureNamed<K extends keyof typeof targets>(
         scopeKey,
         list: () => listForEnsure(ws, noun, trimmed),
         create: (value) => {
-            // Ensure only sends a name. Retain the role switch, but avoid
-            // treating a previous operation's rate or visibility as input.
             const actor = hint?.teamManagerCreation;
             const query = hint || noun === "project" ? { entity: {
                 ...(actor !== undefined && { teamManagerCreation: actor }),
