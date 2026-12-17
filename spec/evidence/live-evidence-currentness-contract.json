@@ -38,6 +38,7 @@
     "scripts/live/run-live-evidence-campaign.mjs",
     "scripts/live/live-evidence-attestation.mjs",
     "scripts/live/orchestrator.mjs",
+    "scripts/live/elevation-receipt-bytes.mjs",
     "scripts/live/cleanup.mjs"
   ],
   "governedInputs": [
@@ -70,6 +71,7 @@
     "scripts/live/run-live-evidence-campaign.mjs",
     "scripts/live/live-evidence-attestation.mjs",
     "scripts/live/orchestrator.mjs",
+    "scripts/live/elevation-receipt-bytes.mjs",
     "scripts/live/cleanup.mjs",
     "scripts/check-live-evidence-manifest.mjs",
     "scripts/check-live-evidence-currentness.mjs",

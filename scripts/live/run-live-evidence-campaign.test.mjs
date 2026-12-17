@@ -244,3 +244,24 @@ test("generate-live-evidence-manifest covers every canonical operation including
         .filter((operationKey) => !generatorSource.includes(`"${operationKey}"`));
     assert.deepEqual(missing, []);
 });
+
+test("the campaign snapshot holds every module the worker imports", () => {
+    const root = path.resolve(import.meta.dirname, "..", "..");
+    const contract = JSON.parse(
+        fs.readFileSync(path.join(root, "spec/evidence/live-evidence-currentness-contract.json"), "utf8"),
+    );
+    const inputs = new Set(contract.campaignInputs);
+    const pending = ["scripts/live/generate-live-evidence-manifest.mjs"];
+    const imported = new Set();
+    while (pending.length > 0) {
+        const file = pending.pop();
+        if (imported.has(file)) continue;
+        imported.add(file);
+        const source = fs.readFileSync(path.join(root, file), "utf8");
+        for (const [, specifier] of source.matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) {
+            const target = path.relative(root, path.resolve(root, path.dirname(file), specifier));
+            if (!target.startsWith("wrapper/dist/")) pending.push(target);
+        }
+    }
+    assert.deepEqual([...imported].filter((file) => !inputs.has(file)), []);
+});
