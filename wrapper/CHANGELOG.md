@@ -16,7 +16,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - Use `/addon-scopes` and its `OperationPolicy` type to find the required scopes and evidence for 175 operations.
 - Use `/write-outcome` for a single write and marker search, `/lag` for bounded readbacks, and `/bounded-fetch` to cap a raw response and its deadline.
 - Read current user preferences and workspace settings with `/workspace-profile`.
-- Validate 51 event shapes with `/webhook-codecs`. The evidence map distinguishes one recorded delivery, four constructed examples and 46 unverified shapes.
+- Validate 51 event shapes with `/webhook-codecs`. The evidence map distinguishes two recorded deliveries, three constructed examples and 46 unverified shapes.
 - `canPerform` can return `evidence: "derived"` only for a refusal. Handle the new case in exhaustive switches. `rule` names `disabled-module`, `refused-role`, `required-field` or `entry-policy`. A second role cannot override a lock or Force timer refusal. `derivedFrom` links the recorded anchors. A matching observation takes precedence.
 - Use `role: "admin"` with `entity.targetRole` for deactivation and role removal. `assignedRole` identifies the grant. Admin answers distinguish direct observations from owner-based inferences.
 - Pass `roles` for a combined caller. `measuredRoles` and `loadWorkspaceCaller` preserve known grants. `match.combinedEvidence` shows each role’s proof when a combination lacks its own recording.
