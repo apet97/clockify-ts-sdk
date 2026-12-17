@@ -36,10 +36,11 @@ export function userRefHelpers(ctx: Context): UserRefHelpers {
                 }),
             { pageSize: 200, requireComplete: true },
         );
-        return rows.map((r) => {
-            const user = { id: r.id ?? "", name: r.name ?? "" };
+        return rows.flatMap((r) => {
+            if (!r.id?.trim()) return [];
+            const user = { id: r.id, name: r.name ?? "" };
             const email = (r.email ?? "").trim();
-            return email ? { ...user, email } : user;
+            return [email ? { ...user, email } : user];
         });
     };
     const selfUserId = async (): Promise<string> =>
@@ -60,7 +61,7 @@ export function listGroupRefs(ctx: Context): Promise<Array<{ id: string; name: s
                 "page-size": 200,
             }),
         { pageSize: 200, requireComplete: true },
-    ).then((rows) => rows.map((r) => ({ id: r.id ?? "", name: r.name ?? "" })));
+    ).then((rows) => rows.flatMap((r) => (r.id?.trim() ? [{ id: r.id, name: r.name ?? "" }] : [])));
 }
 
 interface Assignees {

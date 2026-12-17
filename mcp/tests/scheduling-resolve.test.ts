@@ -163,6 +163,19 @@ describe("scheduling assignments resolve NAME -> id", () => {
         expect(captured.createRecurring).toBeUndefined();
     });
 
+    it("asks for clarification when the named project is listed without an ID", async () => {
+        const captured: Record<string, unknown> = {};
+        const ctx = schedulingContext(captured);
+        Object.assign(ctx.client.projects, { list: async () => [{ name: "Apollo" }] });
+        const client = await connect(ctx);
+        const result = await callGuarded(client, {
+            name: "clockify_scheduling_assignments_create",
+            arguments: { userId: "Alice", projectId: "Apollo", start: "2026-06-01", end: "2026-06-07", hoursPerDay: 8 },
+        });
+        expect(envelope(result)).toMatchObject({ ok: true, clarification: { field: "projectId" } });
+        expect(captured.createRecurring).toBeUndefined();
+    });
+
     it.each(["users", "projects"] as const)("does not schedule against a partial %s list", async resource => {
         const captured: Record<string, unknown> = {};
         const ctx = schedulingContext(captured);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
-import { userRefHelpers } from "../src/tools/user-refs.js";
+import { listGroupRefs, userRefHelpers } from "../src/tools/user-refs.js";
 
 type ListCall = Record<string, unknown>;
 
@@ -25,6 +25,19 @@ function responseAware<T>(data: T[], headers: Record<string, string>): Promise<T
 }
 
 describe("userRefHelpers", () => {
+    it("leaves out a listed user or group without an ID, so no name resolves to an empty ID", async () => {
+        const ctx = {
+            workspaceId: "ws-1",
+            client: {
+                users: { list: pagedRows([{ name: "Ghost" }, { id: " ", name: "Blank" }, { id: "u-ada", name: "Ada" }], []) },
+                userGroups: { list: pagedRows([{ name: "Unnamed" }, { id: "g-1", name: "Team" }], []) },
+            },
+        } as unknown as Context;
+
+        await expect(userRefHelpers(ctx).listUsers()).resolves.toEqual([{ id: "u-ada", name: "Ada" }]);
+        await expect(listGroupRefs(ctx)).resolves.toEqual([{ id: "g-1", name: "Team" }]);
+    });
+
     it("preserves an optional workspace-user email for exact identity resolution", async () => {
         const calls: ListCall[] = [];
         const ctx = {

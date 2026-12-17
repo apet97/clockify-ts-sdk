@@ -100,11 +100,11 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 }),
             { pageSize: 200, requireComplete: true },
         );
-        return rows.map((r) => ({
-            id: r.id ?? "",
+        return rows.flatMap((r) => (r.id?.trim() ? [{
+            id: r.id,
             name: r.name ?? "",
             ...(r.archived !== undefined ? { archived: r.archived } : {}),
-        }));
+        }] : []));
     };
     defineTool(
         server,

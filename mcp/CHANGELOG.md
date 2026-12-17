@@ -18,6 +18,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Fixed
 
 - Access examples recognize workspace admins and use the caller’s complete set of measured roles. A manager grant no longer narrows an admin’s example project scope.
+- A user, group or project that Clockify lists without an ID no longer matches a name. Before, `clockify_scheduling_assignments_create` could create an assignment with an empty project ID. Now it asks which project to use.
 
 ## [0.3.0] — 2026-12-14
 
