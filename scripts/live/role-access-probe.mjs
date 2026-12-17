@@ -4,6 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const SERVER_ERROR_RETRY_MS = 5_000;
+const RESENT_METHODS = new Set(["GET", "HEAD"]);
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const API = "https://api.clockify.me/api/v1";
 const REPORTS = "https://reports.api.clockify.me/v1";
@@ -124,12 +127,12 @@ export function createPacedClient({ fetchImpl = fetch, minIntervalMs = 1100, bud
     }
     async function request(url, init, meta) {
         let response = await attempt(url, init, meta);
-        if (!retryServerError) {
+        if (!retryServerError || !RESENT_METHODS.has(init?.method ?? "GET")) {
             if (response === null) throw new ProbeStop("network_error");
             if (response.status >= 500) throw new ProbeStop("server_error", String(response.status));
         }
         if (response === null || response.status >= 500) {
-            await sleep(5000);
+            await sleep(SERVER_ERROR_RETRY_MS);
             response = await attempt(url, init, meta);
             if (response === null) throw new ProbeStop("network_error");
             if (response.status >= 500) throw new ProbeStop("server_error", String(response.status));

@@ -76,7 +76,7 @@ test("the budget, a 429, a 401 and a route that does not exist stop the run", as
     assert.equal((await noRecord.request("https://example.invalid/", {})).status, 404);
 });
 
-test("a 5xx and a network error are sent once more after a pause, then stop the run", async () => {
+test("a read is sent once more after a 5xx or a network error and a pause, then stops the run", async () => {
     const clock = fakeClock();
     let calls = 0;
     const recovered = createPacedClient({ fetchImpl: async () => answer(++calls === 1 ? 502 : 200), budget: 5, ...clock });
@@ -932,6 +932,19 @@ test("with a reserve, measuring stops at the budget less the reserve and the cle
     await client.request("https://example.invalid/", {});
     await assert.rejects(client.request("https://example.invalid/", {}), (error) => error.reason === "budget_exhausted");
     assert.equal(client.count, 3);
+});
+
+test("a write is never sent again after a 5xx or a network error", async () => {
+    const clock = fakeClock();
+    let calls = 0;
+    const created = createPacedClient({ fetchImpl: async () => answer(++calls === 1 ? 502 : 201), budget: 5, ...clock });
+    await assert.rejects(created.request("https://example.invalid/", { method: "POST" }), (error) => error instanceof ProbeStop && error.reason === "server_error");
+    assert.equal(calls, 1);
+    calls = 0;
+    const offline = createPacedClient({ fetchImpl: async () => (calls++, Promise.reject(new Error("offline"))), budget: 5, ...clock });
+    await assert.rejects(offline.request("https://example.invalid/", { method: "DELETE" }), (error) => error.reason === "network_error");
+    assert.equal(calls, 1);
+    assert.ok(!clock.sleeps.includes(5000));
 });
 
 test("without the server-error retry, the first 5xx stops the run", async () => {
