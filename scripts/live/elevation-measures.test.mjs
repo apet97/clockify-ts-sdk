@@ -51,7 +51,7 @@ function sandbox(mode, tamper, comparison = false) {
     const supplement = mode?.startsWith("held-out");
     let delayed = false;
     if (supplement) workspace.workspaceSettings.isProjectPublicByDefault = false;
-    const { execute, beforeRequest } = comparison ? createComparisonMeasureProbe({ rounded }) :
+    const { execute, beforeRequest } = comparison ? createComparisonMeasureProbe(comparison) :
         createSubjectMeasureProbe(mode === "verify", { supplement });
     const projection = projectEvidence(workspaceId, { reports: true });
     const rows = [{ case: "workspace" }], entries = new Map();
@@ -105,10 +105,16 @@ function sandbox(mode, tamper, comparison = false) {
             if (comparison) {
                 assert.equal(role, "owner");
                 assert.equal(entries.size, 2);
-                const tape = previous.rows.find((row) => row.role === "owner" && row.case === "probe" &&
-                    row.entity.measure === dataSent.amountShown && row.request.path.endsWith("/reports/" + op.name.slice(8)));
-                const payload = structuredClone(tape.response);
+                if (mode === "refused-amounts" && !dataSent.amountShown) return respond({ code: 501 }, 400);
+                const tape = (measure) => structuredClone(previous.rows.find((row) => row.role === "owner" &&
+                    row.case === "probe" && row.entity.measure === measure &&
+                    row.request.path.endsWith("/reports/" + op.name.slice(8))).response);
+                const payload = tape(dataSent.amountShown ?? "EARNED");
                 const [total] = payload.totals;
+                if (dataSent.amounts) {
+                    total.amounts = dataSent.amounts.flatMap((type) => tape(type).totals[0].amounts);
+                    for (const amount of total.amounts) amount.amountByCurrency[0].currencyId = "e".repeat(24);
+                }
                 if (rounded) {
                     total.totalTime = dataSent.rounding ? 2700 : 3150;
                     total.totalBillableTime = dataSent.amountShown !== "EARNED" ? 0 : dataSent.rounding ? 900 : 1349;
@@ -263,7 +269,7 @@ test("the paired rounding probe refuses substituted queries, partial results and
 });
 
 test("nine owner comparisons preserve six observed billable differences and check the EARNED report each time", async () => {
-    const { run, clean, rows } = sandbox(undefined, undefined, true);
+    const { run, clean, rows } = sandbox(undefined, undefined, "comparison");
     assert.deepEqual(await run(), { comparisons: 9, earnedChecks: 6, entries: 2, seconds: 7200, billableSeconds: 3600 });
     assert.ok(rows.slice(1).every((row) => row.role === "owner" && row.case !== "probe"));
     for (const kind of ["summary", "detailed", "weekly"]) {
@@ -277,16 +283,57 @@ test("nine owner comparisons preserve six observed billable differences and chec
     clean();
 });
 
-test("the comparison lane permits matching time without assuming a discrepancy or making a redundant request", async () => {
-    const { run, clean, rows } = sandbox("all-time", undefined, true);
+test("the comparison lane permits matching time without assuming zero billable time or making a redundant request", async () => {
+    const { run, clean, rows } = sandbox("all-time", undefined, "comparison");
     assert.equal((await run()).earnedChecks, 0);
     assert.equal(rows.filter((row) => row.action?.startsWith("reports.")).length, 9);
     clean();
 });
 
+test("six detailed reports pair amountShown with the amounts list and keep only the totals", async () => {
+    const { run, clean, rows } = sandbox(undefined, undefined, "amounts");
+    assert.deepEqual(await run(), { reports: 6, entries: 2, seconds: 7200, billableSeconds: 3600 });
+    const reports = rows.filter((row) => row.action?.startsWith("reports."));
+    assert.deepEqual(reports.map(({ action, status, request: { body } }) => [action, status, body.amountShown, body.amounts]), [
+        ["reports.detailed", 200, "EARNED", undefined], ["reports.detailed", 200, "COST", undefined],
+        ["reports.detailed", 200, "PROFIT", undefined], ["reports.detailed", 200, undefined, ["EARNED", "COST"]],
+        ["reports.detailed", 200, undefined, ["COST"]], ["reports.detailed", 200, "COST", ["EARNED", "COST"]],
+    ]);
+    const kept = ["totals", "totalTime", "totalBillableTime", "entriesCount", "amounts", "type", "value",
+        "amountByCurrency", "currency", "amount", "totalAmount"];
+    for (const { response } of reports) {
+        assert.doesNotMatch(JSON.stringify(response, (key, value) => {
+            assert.ok(/^\d*$/.test(key) || kept.includes(key), key);
+            return value;
+        }), /[0-9a-f]{24}/);
+    }
+    assert.deepEqual(reports.at(-1).response, { totals: [{ totalTime: 7200, totalBillableTime: 0, entriesCount: 2, amounts: [
+        { type: "EARNED", value: 7200, amountByCurrency: [{ currency: "USD", amount: 7200 }] },
+        { type: "COST", value: 9600, amountByCurrency: [{ currency: "USD", amount: 9600 }] },
+    ], totalAmount: 9600 }] });
+    clean();
+});
+
+test("a refused amounts request is recorded and the remaining reports still run", async () => {
+    const { run, clean, rows } = sandbox("refused-amounts", undefined, "amounts");
+    assert.deepEqual(await run(), { reports: 6, entries: 2, seconds: 7200, billableSeconds: 3600 });
+    const reports = rows.filter((row) => row.action === "reports.detailed");
+    assert.deepEqual(reports.map((row) => [row.status, row.observed]), [[200, undefined], [200, undefined],
+        [200, undefined], [400, "http-400"], [400, "http-400"], [200, undefined]]);
+    assert.deepEqual(reports[3].response, { code: 501 });
+    clean();
+});
+
+test("the amounts lane refuses a reordered amounts list before dispatch and still removes its fixtures", async () => {
+    const { run, clean, rows } = sandbox(undefined, (wire) => { wire.dataSent.amounts?.reverse(); }, "amounts");
+    await assert.rejects(run(), /unexpected_measure_filter/);
+    assert.equal(rows.filter((row) => row.action === "reports.detailed").length, 3);
+    clean();
+});
+
 test("both recorded hours retain costs but only the billable hour has positive earnings", async () => {
     for (const mode of ["wrong-nonbillable-rate", "wrong-billable-rate", "missing-nonbillable-cost"]) {
-        const { run, clean, rows } = sandbox(mode, undefined, true);
+        const { run, clean, rows } = sandbox(mode, undefined, "comparison");
         await assert.rejects(run(), /unconfirmed_measure_rates/);
         assert.ok(rows.every((row) => !row.action?.startsWith("reports.")));
         clean();
@@ -296,7 +343,7 @@ test("both recorded hours retain costs but only the billable hour has positive e
 test("comparison refuses wrong time, prices, actors and controls without hidden retries", async () => {
     for (const mode of ["missing", "wrong-count", "wrong-row", "no-price", "role", "hidden-owner", "listeners",
         "changed-control", "refused-control", "changed", "retry"]) {
-        const { run, clean, rows } = sandbox(mode, undefined, true);
+        const { run, clean, rows } = sandbox(mode, undefined, "comparison");
         await assert.rejects(run());
         assert.ok(!rows.some((row) => row.request?.body?.amountShown === "HIDE_AMOUNT"));
         clean();
@@ -309,7 +356,7 @@ test("comparison rejects altered readers or report filters before dispatch and s
         (wire) => { wire.dataSent.projects.ids.push("f".repeat(24)); },
         (wire) => { wire.dataSent.rounding = true; },
     ]) {
-        const { run, clean, rows } = sandbox(undefined, tamper, true);
+        const { run, clean, rows } = sandbox(undefined, tamper, "comparison");
         await assert.rejects(run(), /unexpected_measure_(reader|filter)/);
         assert.ok(!rows.some((row) => row.action?.startsWith("reports.")));
         clean();

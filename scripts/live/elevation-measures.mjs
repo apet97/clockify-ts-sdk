@@ -18,6 +18,10 @@ const SUPPLEMENT_CLEANUP_SETTLE_MS = 2_000;
 
 const measures = ["HIDE_AMOUNT", "EARNED", "COST", "PROFIT"];
 const kinds = ["summary", "detailed", "weekly"];
+const amountShapes = [
+    { amountShown: "EARNED" }, { amountShown: "COST" }, { amountShown: "PROFIT" },
+    { amounts: ["EARNED", "COST"] }, { amounts: ["COST"] }, { amountShown: "COST", amounts: ["EARNED", "COST"] },
+];
 const hourly = minorUnits(7200);
 const cost = minorUnits(4800);
 const since = "2026-01-01T00:00:00Z";
@@ -260,11 +264,23 @@ function reportBody(kind, measure, fixture) {
     };
     return {
         dateRangeStart: period.from + "T00:00:00.000Z", dateRangeEnd: period.through + "T23:59:59.999Z",
-        timeZone: period.timeZone, rounding: false, amountShown: measure,
+        timeZone: period.timeZone, rounding: false, ...(measure && { amountShown: measure }),
         users: { ids: [fixture.author], contains: "CONTAINS" },
         projects: { ids: [fixture.body.projectId], contains: "CONTAINS" },
         [kind + "Filter"]: filters[kind],
     };
+}
+
+const each = (items, pick) => Array.isArray(items) ? items.map((item) => pick(item ?? {})) : undefined;
+
+function amountTotals(response) {
+    return { totals: each(response?.totals, ({ totalTime, totalBillableTime, entriesCount, amounts, totalAmount }) => ({
+        totalTime, totalBillableTime, entriesCount,
+        amounts: each(amounts, ({ type, value, amountByCurrency }) => ({
+            type, value, amountByCurrency: each(amountByCurrency, ({ currency, amount }) => ({ currency, amount })),
+        })),
+        totalAmount,
+    })) };
 }
 
 function checkComparison(kind, measure, result, reports) {
@@ -279,8 +295,8 @@ function checkComparison(kind, measure, result, reports) {
         computed.entriesCount !== 2 || computed.seconds !== 7200 || computed.billableSeconds !== 3600) {
         throw new Error("unexpected_measure_totals");
     }
-    const discrepancy = measure !== "EARNED" && reported.billableSeconds === 0;
-    if (discrepancy) {
+    const earnedCheck = measure !== "EARNED" && reported.billableSeconds === 0;
+    if (earnedCheck) {
         if (reports !== 2 || result.time !== "different" || !isDeepStrictEqual(differences, [{
             field: "billableSeconds", reported: 0, computed: 3600, delta: -3600,
             explanation: "matches-earned-billable-time", earnedBillableSeconds: 3600,
@@ -288,45 +304,58 @@ function checkComparison(kind, measure, result, reports) {
     } else if (reports !== 1 || reported.billableSeconds !== 3600 || result.time !== "matched" || differences.length) {
         throw new Error("unexpected_measure_time");
     }
-    return { discrepancy, observed: "entries-2-seconds-7200-billable-" + reported.billableSeconds +
-        "-computed-billable-3600-usd-minor-" + usdMinor + (discrepancy ? "-delta-minus-3600-matches-earned-billable-time" : "") };
+    return { earnedCheck, observed: "entries-2-seconds-7200-billable-" + reported.billableSeconds +
+        "-computed-billable-3600-usd-minor-" + usdMinor + (earnedCheck ? "-delta-minus-3600-matches-earned-billable-time" : "") };
 }
 
-export function createComparisonMeasureProbe({ rounded = false } = {}) {
+export function createComparisonMeasureProbe(mode = "comparison") {
     let active;
     function beforeRequest(wire) {
         if (wire.role !== "owner") throw new Error("unexpected_measure_reader");
         if (active) active(wire);
         else if (wire.op.name.startsWith("reports.")) throw new Error("unexpected_measure_request");
     }
+    async function exactReport(ctx, kind, body, request) {
+        let pending = true;
+        active = ({ op, url, dataSent }) => {
+            if (!pending || op.name !== "reports." + kind || url.search || !isDeepStrictEqual(dataSent, body)) {
+                throw new Error("unexpected_measure_filter");
+            }
+            pending = false;
+        };
+        try {
+            return await read(ctx, operations().get("reports." + kind).operationId, request);
+        } finally {
+            active = undefined;
+        }
+    }
     async function roundingControls(ctx, query, fixture) {
         let reports = 0;
         for (const kind of kinds) for (const measure of measures) for (const rounding of [false, true]) {
-            const body = { ...reportBody(kind, measure, fixture), rounding };
-            let pending = true;
-            active = ({ op, url, dataSent }) => {
-                if (!pending || op.name !== "reports." + kind || url.search || !isDeepStrictEqual(dataSent, body)) {
-                    throw new Error("unexpected_measure_filter");
-                }
-                pending = false;
-            };
             ctx.mark("round-" + kind + "-" + measure.toLowerCase() + (rounding ? "-on" : "-off"));
-            try {
-                const operation = operations().get("reports." + kind);
-                const result = await read(ctx, operation.operationId, () => query.rounding(rounding).amounts(measure)[kind]());
-                if (pending || !result || result.totals.entriesCount !== 2 || !Number.isSafeInteger(result.totals.seconds)) {
-                    throw new Error("unconfirmed_rounded_entries");
-                }
-                const data = diagnostics(kind, result);
-                ctx.last().observed = "nearest-15-seconds-" + data.seconds + "-billable-" + (data.billable ?? "unknown") +
-                    "-usd-" + (data.usd[measure] ?? "unavailable");
-                console.info(kind, measure, rounding, JSON.stringify(data));
-                reports++;
-            } finally {
-                active = undefined;
+            const result = await exactReport(ctx, kind, { ...reportBody(kind, measure, fixture), rounding },
+                () => query.rounding(rounding).amounts(measure)[kind]());
+            if (!result || result.totals.entriesCount !== 2 || !Number.isSafeInteger(result.totals.seconds)) {
+                throw new Error("unconfirmed_rounded_entries");
             }
+            const data = diagnostics(kind, result);
+            ctx.last().observed = "nearest-15-seconds-" + data.seconds + "-billable-" + (data.billable ?? "unknown") +
+                "-usd-" + (data.usd[measure] ?? "unavailable");
+            console.info(kind, measure, rounding, JSON.stringify(data));
+            reports++;
         }
         return { reports, entries: 2, seconds: 3150, billableSeconds: 1349 };
+    }
+    async function amountColumns(ctx, ws, fixture) {
+        for (const shape of amountShapes) {
+            const body = { ...reportBody("detailed", undefined, fixture), ...shape };
+            ctx.mark("detailed-" + Object.entries(shape).flat(2).join("-").toLowerCase());
+            const result = await exactReport(ctx, "detailed", body, () => ws.reports.detailed(structuredClone(body)));
+            const row = ctx.last();
+            if (result !== undefined) row.response = amountTotals(row.response);
+            console.info("detailed", JSON.stringify(shape), row.status, JSON.stringify(row.response));
+        }
+        return { reports: amountShapes.length, entries: 2, seconds: 7200, billableSeconds: 3600 };
     }
     async function compare(ctx, ws, fixtures) {
         const { mark, last } = ctx;
@@ -352,7 +381,8 @@ export function createComparisonMeasureProbe({ rounded = false } = {}) {
         last().observed = "entries-2-usd-billable-hourly-" + hourly + "-nonbillable-hourly-0-cost-" + cost;
 
         const query = reportQuery(ws, period).where({ users: [author], projects: [project] }).rounding(false);
-        if (rounded) return roundingControls(ctx, query, fixture);
+        if (mode === "rounded") return roundingControls(ctx, query, fixture);
+        if (mode === "amounts") return amountColumns(ctx, ws, fixture);
         const counts = { comparisons: 0, earnedChecks: 0, entries: 2, seconds: 7200, billableSeconds: 3600 };
         for (const kind of kinds) for (const measure of ["EARNED", "COST", "PROFIT"]) {
             mark("comparison-" + kind + "-" + measure.toLowerCase());
@@ -376,10 +406,10 @@ export function createComparisonMeasureProbe({ rounded = false } = {}) {
             };
             try {
                 const result = await query.amounts(measure).reconcile(kind, { compareEarned: true });
-                const { discrepancy, observed } = checkComparison(kind, measure, result, reports);
+                const { earnedCheck, observed } = checkComparison(kind, measure, result, reports);
                 last().observed = observed;
                 counts.comparisons++;
-                if (discrepancy) counts.earnedChecks++;
+                if (earnedCheck) counts.earnedChecks++;
             } finally {
                 active = undefined;
             }
@@ -404,7 +434,7 @@ export function createComparisonMeasureProbe({ rounded = false } = {}) {
             }
         }
         await absent();
-        const counts = await probeMeasures(ctx, compare, scope, rounded);
+        const counts = await probeMeasures(ctx, compare, scope, mode === "rounded");
         await absent();
         mark("comparison-settings-confirmed");
         const final = await ws.workspaces.get();
@@ -649,10 +679,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const flags = process.argv.slice(2);
     if (!flags.length) {
         await runElevation("reports", "measures", probeMeasures).catch(failRun);
-    } else if (flags.length === 1 && ["--comparison", "--rounded"].includes(flags[0])) {
-        const rounded = flags[0] === "--rounded";
-        const { execute, beforeRequest } = createComparisonMeasureProbe({ rounded });
-        await runElevation("reports", rounded ? "measures-rounded" : "measures-comparison", async (ctx) => {
+    } else if (flags.length === 1 && ["--comparison", "--rounded", "--amounts"].includes(flags[0])) {
+        const mode = flags[0].slice(2);
+        const { execute, beforeRequest } = createComparisonMeasureProbe(mode);
+        await runElevation("reports", "measures-" + mode, async (ctx) => {
             console.info("Measure comparison", await execute(ctx));
         }, { beforeRequest }).catch(failRun);
     } else if (flags.includes("--subjects") && flags.every((flag) => ["--subjects", "--verify"].includes(flag))) {
