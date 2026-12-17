@@ -498,3 +498,220 @@ test("a second report for another user cannot confirm the fixture even if its se
     assert.equal(rows.filter(row => row.case === "probe").length, 0);
     clean();
 });
+
+const names = { [actor("owner")]: "Zed", [actor("member")]: "Amy" };
+
+function orderSandbox(mode, tamper) {
+    const workspace = {
+        id: workspaceId, featureSubscriptionType: "TRIAL", currencies: [{ code: "USD", isDefault: true }],
+        workspaceSettings: { ...structuredClone(profile), round: { round: "Round to nearest", minutes: "15" } },
+    };
+    const { execute, beforeRequest } = createComparisonMeasureProbe("summary-order");
+    const projection = projectEvidence(workspaceId, { reports: true });
+    const rows = [{ case: "workspace" }], projects = new Map(), entries = new Map();
+    const seconds = ({ timeInterval: { start, end } }) => (Date.parse(end) - Date.parse(start)) / 1000;
+    const price = (entry, measure) => {
+        const earned = entry.billable ? seconds(entry) * 7200 / 3600 : 0, spent = seconds(entry) * 4800 / 3600;
+        return { EARNED: earned, COST: spent, PROFIT: earned - spent }[measure];
+    };
+    const group = (id, name, items, measure, children) => ({
+        _id: id, name, duration: items.reduce((sum, entry) => sum + seconds(entry), 0),
+        ...(measure !== "HIDE_AMOUNT" && { amount: items.reduce((sum, entry) => sum + price(entry, measure), 0) }),
+        ...(children && { children }),
+    });
+    let marker;
+    const send = (role) => workspaceOnlyFetch(workspaceId, async (request) => {
+        const { op, url, path } = elevationRoute(request, projection.path);
+        const dataSent = await scopedRequestBody(request, workspaceId);
+        const wire = { op, role, url: new URL(url), dataSent: structuredClone(dataSent) };
+        if (op.name.startsWith("reports.")) tamper?.(wire);
+        beforeRequest(wire);
+        if (mode === "retry" && op.name.startsWith("reports.")) beforeRequest(wire);
+        const row = {
+            ...marker, role, operationId: op.operationId, action: op.name,
+            request: { path, query: projection.query(url.searchParams), body: projection.clean(dataSent) },
+        };
+        rows.push(row);
+        const respond = (value, status = 200) => {
+            row.status = status;
+            row.response = status < 300 ? projection.clean(value) : { code: row.code = value.code };
+            return Response.json(value, { status });
+        };
+        const key = url.pathname.split("/").at(-1);
+        const logged = (id) => [...entries.values()].filter((entry) => entry.projectId === id);
+        switch (op.name) {
+            case "workspaces.get":
+                if (mode === "changed") workspace.workspaceSettings.forceTasks = true;
+                return respond(workspace);
+            case "webhooks.list": return respond({ webhooks: [], workspaceWebhookCount: mode === "listeners" ? 1 : 0 });
+            case "users.list": return respond(users.map((user) => ({ ...user, name: names[user.id] ?? "Other" })));
+            case "projects.list":
+                return respond([...projects.values()].filter((project) => project.name === url.searchParams.get("name") &&
+                    String(project.archived) === url.searchParams.get("archived")));
+            case "projects.create": {
+                assert.deepEqual(dataSent, {
+                    name: dataSent.name, isPublic: true, billable: true,
+                    hourlyRate: { amount: 7200, since: "2026-01-01T00:00:00Z" },
+                    costRate: { amount: 4800, since: "2026-01-01T00:00:00Z" },
+                });
+                const id = "b".repeat(23) + (mode === "id-order" ? [3, 1, 0, 2] : [0, 1, 2, 3])[projects.size];
+                projects.set(id, { id, name: dataSent.name, workspaceId, public: true, archived: false, billable: true,
+                    hourlyRate: earned, costRate: cost, duration: "PT0S" });
+                return respond(projects.get(id), 201);
+            }
+            case "projects.get": return respond({ ...projects.get(key), duration: logged(key).length ? "PT1H" : "PT0S" });
+            case "projects.update":
+                assert.equal(logged(key).length, 0);
+                assert.deepEqual(dataSent, { name: projects.get(key).name, archived: true });
+                projects.get(key).archived = true;
+                return respond(projects.get(key));
+            case "projects.delete":
+                assert.equal(projects.get(key).archived, true);
+                if (mode !== "retained") projects.delete(key);
+                return respond(null);
+            case "timeEntries.create": {
+                const { projectId: project, description, billable, start, end } = dataSent;
+                assert.deepEqual(dataSent, { projectId: project, description, billable, start, end });
+                assert.ok(projects.has(project) && ["owner", "member"].includes(role));
+                const id = "d".repeat(23) + entries.size;
+                entries.set(id, {
+                    id, workspaceId, description, projectId: project, billable: (mode === "billable" && role === "member") || billable,
+                    userId: actor(mode === "role" && role === "member" ? "project_manager" : role),
+                    timeInterval: { start, end, duration: "PT" + (Date.parse(end) - Date.parse(start)) / 1000 + "S" },
+                });
+                return respond(entries.get(id), 201);
+            }
+            case "timeEntries.listForUser": {
+                const author = url.pathname.split("/").at(-2), member = author === actor("member");
+                const hourly = mode === "member-rate" && member ? 9000 : 7200;
+                return respond(logged(url.searchParams.get("project")).filter((entry) => entry.userId === author).map((entry) => ({
+                    ...entry, hourlyRate: { currency: "USD", amount: entry.billable ? hourly : 0 },
+                    costRate: mode === "member-cost" && member ? { currency: "USD", amount: 6000 } : cost,
+                })));
+            }
+            case "timeEntries.get": return respond(entries.get(key));
+            case "timeEntries.delete":
+                assert.equal(entries.delete(key), true);
+                return respond(null);
+            case "reports.summary": {
+                const { amountShown: measure, projects: { ids }, summaryFilter: { groups } } = dataSent;
+                if (mode === "partial" && measure === "PROFIT" && groups.length > 1) return respond({ code: 501 }, 400);
+                const lag = mode === "partial" && !rows.some((item) => item !== row && item.action === "reports.summary");
+                const visible = [...entries.values()].slice(0, lag ? -1 : undefined);
+                return respond({ totals: [], groupOne: ids.map((id) => {
+                    const listed = visible.filter((entry) => entry.projectId === id);
+                    const children = groups.length > 1 && [actor("member"), actor("owner")].map((user) =>
+                        group(user, names[user], listed.filter((entry) => entry.userId === user), measure));
+                    return group(id, projects.get(id).name, listed, measure, children);
+                }).sort((a, b) => b.name.localeCompare(a.name)) });
+            }
+            default: assert.fail("unexpected operation");
+        }
+    });
+    const clients = Object.fromEntries(roleNames.map((role) => [role,
+        createClockifyClient({ apiKey: "mock", fetch: send(role), retryPolicy: false, maxRetries: 0 })]));
+    const run = () => execute({
+        workspaceId, prefix: "zz-sdk-test-20261218000000000-", workspace: structuredClone(workspace), clients,
+        project: projection.clean, mark(name, extra = {}) { marker = { case: name, ...extra }; },
+        calls: () => rows.length, last: () => rows.at(-1),
+    });
+    const clean = () => {
+        assert.equal(projects.size, 0);
+        assert.equal(entries.size, 0);
+        assert.doesNotMatch(JSON.stringify(rows), /[abcd]{23}|Amy|Zed/);
+    };
+    return { rows, clean, run };
+}
+
+test("eight owner summaries keep only the order keys of four projects and two users whose candidate orders all differ", async () => {
+    const { run, rows, clean } = orderSandbox();
+    assert.deepEqual(await run(), { reports: 8, complete: 8, incomplete: 0, refused: 0 });
+    assert.deepEqual(rows.slice(1).filter((row) => row.role !== "owner").map((row) => row.action), Array(4).fill("timeEntries.create"));
+    const reports = rows.filter((row) => row.action === "reports.summary");
+    assert.deepEqual(reports.map((row) => row.case), ["project", "project-user"].flatMap((groups) =>
+        ["hide_amount", "earned", "cost", "profit"].map((measure) => "order-" + groups + "-" + measure)));
+    const created = rows.filter((row) => row.action === "projects.create").map((row) => row.response.id);
+    const filter = [2, 0, 1, 3].map((index) => created[index]);
+    for (const { status, observed, request: { body } } of reports) {
+        assert.deepEqual([status, observed, body.users, body.projects.ids], [200, "complete", undefined, filter]);
+    }
+    const kept = ["groupOne", "rank", "nameRank", "idRank", "amount", "duration", "children"];
+    for (const { response } of reports) {
+        JSON.stringify(response, (key, value) => {
+            assert.ok(/^\d*$/.test(key) || kept.includes(key), key);
+            assert.notEqual(typeof value, "string");
+            return value;
+        });
+    }
+    const [hidden, earnedGroups, , profitGroups, nestedHidden, nestedEarned] = reports.map((row) => row.response.groupOne);
+    assert.deepEqual(hidden.map(({ rank, nameRank, idRank, amount }) => [rank, nameRank, idRank, amount]),
+        [[1, 4, 3, null], [2, 3, 1, null], [3, 2, 4, null], [4, 1, 2, null]]);
+    const order = (groups, key, sign) => groups.toSorted((a, b) => sign * (a[key] - b[key])).map((g) => g.idRank).join("");
+    const orders = [1, -1].flatMap((sign) => [order(hidden, "idRank", sign), order(hidden, "nameRank", sign),
+        order(hidden, "duration", sign), order(earnedGroups, "amount", sign), order(profitGroups, "amount", sign)]);
+    assert.deepEqual(orders, ["1234", "2413", "2314", "1243", "1423", "4321", "3142", "4132", "3421", "3241"]);
+    assert.equal(new Set(orders).size, orders.length);
+    const leaders = (groups, key, sign) => groups.toSorted((a, b) => a.idRank - b.idRank)
+        .map((group) => group.children.toSorted((a, b) => sign * (a[key] - b[key]))[0].idRank).join("");
+    assert.deepEqual([leaders(nestedHidden, "idRank", 1), leaders(nestedHidden, "nameRank", 1),
+        leaders(nestedHidden, "duration", -1), leaders(nestedEarned, "amount", -1)], ["1111", "2222", "1211", "2212"]);
+    clean();
+});
+
+test("a lagging or refused summary stays in the cassette with its status and the remaining summaries still run", async () => {
+    const { run, rows, clean } = orderSandbox("partial");
+    assert.deepEqual(await run(), { reports: 8, complete: 6, incomplete: 1, refused: 1 });
+    const reports = rows.filter((row) => row.action === "reports.summary");
+    assert.deepEqual(reports.map((row) => [row.status, row.observed]),
+        [[200, "incomplete"], ...Array(6).fill([200, "complete"]), [400, "http-400"]]);
+    assert.deepEqual(reports[0].response.groupOne.map((group) => group.duration), [4800, 6000, 4200, 3600]);
+    assert.deepEqual(reports.at(-1).response, { code: 501 });
+    clean();
+});
+
+test("a member or project-member rate that overrides the seeded rates stops the run before any summary", async () => {
+    for (const mode of ["member-rate", "member-cost"]) {
+        const { run, rows, clean } = orderSandbox(mode);
+        await assert.rejects(run(), /unconfirmed_measure_rates/);
+        assert.ok(!rows.some((row) => row.action === "reports.summary"));
+        clean();
+    }
+});
+
+test("the summary order lane refuses another reader, a filter, a sort, a project order or a retry before dispatch", async () => {
+    for (const tamper of [
+        (wire) => { wire.role = "member"; },
+        (wire) => { wire.dataSent.users = { ids: [actor("owner")], contains: "CONTAINS" }; },
+        (wire) => { wire.dataSent.summaryFilter.sortColumn = "DURATION"; },
+        (wire) => { wire.dataSent.projects.ids.sort(); },
+        undefined,
+    ]) {
+        const { run, rows, clean } = orderSandbox(tamper ? undefined : "retry", tamper);
+        await assert.rejects(run(), /unexpected_measure_(reader|filter)/);
+        assert.ok(!rows.some((row) => row.action === "reports.summary"));
+        clean();
+    }
+});
+
+test("a wrong member, a listener, a leftover project or changed settings withholds the summary order", async () => {
+    for (const mode of ["role", "listeners", "retained", "changed"]) {
+        const { run, rows, clean } = orderSandbox(mode);
+        await assert.rejects(run(), /wrong_measure_actor|unexpected_measure_listener|measure_project_present|settings_changed/);
+        if (["role", "listeners"].includes(mode)) assert.ok(!rows.some((row) => row.action === "reports.summary"));
+        if (mode !== "retained") clean();
+    }
+});
+
+test("a member entry saved with another billable flag stops the run and stays for review", async () => {
+    const { run, rows } = orderSandbox("billable");
+    await assert.rejects(run(), /measure_entry_cleanup_failed/);
+    assert.ok(!rows.some((row) => row.action === "reports.summary"));
+    assert.equal(rows.filter((row) => row.action === "timeEntries.delete").length, 5);
+});
+
+test("ID ranks follow the returned IDs when they differ from the creation order", async () => {
+    const { run, rows, clean } = orderSandbox("id-order");
+    await run();
+    assert.deepEqual(rows.find((row) => row.case === "order-project-hide_amount").response.groupOne.map((g) => g.idRank), [1, 4, 3, 2]);
+    clean();
+});

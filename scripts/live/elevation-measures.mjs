@@ -29,10 +29,32 @@ const samples = [
     { date: "2026-12-01", billable: true },
     { date: "2026-12-02", billable: false },
 ];
+const samplePlan = (short) => [{
+    name: "measures",
+    entries: samples.map(({ date, billable }) => ({
+        role: "owner", billable, start: date + "T10:00:00Z",
+        end: date + (short ? (billable ? "T10:22:29Z" : "T10:30:01Z") : "T11:00:00Z"),
+    })),
+}];
+const orderEntry = (role, from, to, billable) => ({
+    role, billable, start: "2026-12-01T" + from + ":00Z", end: "2026-12-01T" + to + ":00Z",
+});
+const orderPlan = [
+    { name: "order-c", entries: [orderEntry("owner", "08:30", "10:00", false), orderEntry("member", "08:40", "08:50", true)] },
+    { name: "order-a", entries: [orderEntry("owner", "08:00", "08:25", false), orderEntry("member", "08:00", "08:35", true)] },
+    { name: "order-d", entries: [orderEntry("owner", "11:20", "12:30", true), orderEntry("member", "10:00", "10:10", false)] },
+    { name: "order-b", entries: [orderEntry("owner", "10:05", "11:15", false), orderEntry("member", "09:00", "09:50", true)] },
+];
+const orderGroups = [["PROJECT"], ["PROJECT", "USER"]];
+const orderFilter = [2, 0, 1, 3];
 const bounds = entryListBounds({
     start: period.from + "T00:00:00.000Z",
     end: new Date(Date.parse(period.through) + 86400000).toISOString(),
 });
+const reportRange = {
+    dateRangeStart: period.from + "T00:00:00.000Z", dateRangeEnd: period.through + "T23:59:59.999Z",
+    timeZone: period.timeZone, rounding: false,
+};
 
 const numeric = (amount) => Number.isFinite(amount) ? amount : null;
 const usd = (rate) => rate?.currency === "USD" ? numeric(rate.amount) : null;
@@ -122,47 +144,50 @@ function measureScope(context) {
     return scope;
 }
 
-async function probeMeasures(context, comparison, scope = measureScope(context), short = false) {
+async function probeMeasures(context, comparison, scope = measureScope(context), plan = samplePlan(false)) {
     const { clients, prefix, mark, last } = context;
     const ws = clients.owner.workspace(scope);
-    const name = prefix + "measures";
-    const ids = [], fixtures = [];
-    let id, author;
+    const ids = [], fixtures = [], projects = [], authors = {};
     try {
-        mark("measure-project");
-        const project = await ws.projects.create({
-            name, isPublic: true, billable: true, hourlyRate: { amount: hourly, since }, costRate: { amount: cost, since },
-        });
-        if (project.workspaceId !== scope || project.name !== name || !project.public) throw new Error("unexpected_measure_project");
-        id = projectId(project.id);
-        last().observed = usd(project.hourlyRate) === hourly && usd(project.costRate) === cost
-            ? "seed-rates" : "unknown-or-different-rates";
-        if (comparison && (last().status !== 201 || last().observed !== "seed-rates" || project.archived !== false ||
-            project.billable !== true)) throw new Error("unconfirmed_measure_project");
-        for (const { date, billable } of samples) {
-            const label = billable ? "billable" : "nonbillable";
-            const description = prefix + label;
-            mark("measure-" + label);
-            const end = short ? (billable ? "T10:22:29Z" : "T10:30:01Z") : "T11:00:00Z";
-            const body = { projectId: id, description, billable, start: date + "T10:00:00Z", end: date + end };
-            const entry = await ws.timeEntries.create(body);
-            if (entry.workspaceId !== scope || entry.projectId !== id || entry.description !== description) {
-                throw new Error("unexpected_measure_entry");
+        for (const { name: suffix, entries } of plan) {
+            const name = prefix + suffix;
+            mark("measure-project");
+            const project = await ws.projects.create({
+                name, isPublic: true, billable: true, hourlyRate: { amount: hourly, since }, costRate: { amount: cost, since },
+            });
+            if (project.workspaceId !== scope || project.name !== name || !project.public) {
+                throw new Error("unexpected_measure_project");
             }
-            const key = timeEntryId(entry.id);
-            const actor = userId(entry.userId);
-            if (ids.includes(key)) throw new Error("reused_measure_entry");
-            ids.push(key);
-            fixtures.push({ id: key, author: actor, scope, body });
-            author ??= actor;
-            if (comparison) checkEntry(entry, fixtures.at(-1));
-            if (author !== entry.userId || entry.billable !== billable ||
-                parseDuration(entry.timeInterval.duration) !== (Date.parse(body.end) - Date.parse(body.start)) / 1000) {
-                throw new Error("changed_measure_sample");
+            const id = projectId(project.id);
+            projects.push({ id, name });
+            last().observed = usd(project.hourlyRate) === hourly && usd(project.costRate) === cost
+                ? "seed-rates" : "unknown-or-different-rates";
+            if (comparison && (last().status !== 201 || last().observed !== "seed-rates" || project.archived !== false ||
+                project.billable !== true)) throw new Error("unconfirmed_measure_project");
+            for (const { role, billable, start, end } of entries) {
+                const label = billable ? "billable" : "nonbillable";
+                const description = prefix + label;
+                mark("measure-" + label);
+                const body = { projectId: id, description, billable, start, end };
+                const entry = await clients[role].workspace(scope).timeEntries.create(body);
+                if (entry.workspaceId !== scope || entry.projectId !== id || entry.description !== description) {
+                    throw new Error("unexpected_measure_entry");
+                }
+                const key = timeEntryId(entry.id);
+                const actor = userId(entry.userId);
+                if (ids.includes(key)) throw new Error("reused_measure_entry");
+                ids.push(key);
+                fixtures.push({ id: key, author: actor, scope, body, role });
+                authors[role] ??= actor;
+                if (comparison) checkEntry(entry, fixtures.at(-1));
+                if (authors[role] !== entry.userId || entry.billable !== billable ||
+                    parseDuration(entry.timeInterval.duration) !== (Date.parse(body.end) - Date.parse(body.start)) / 1000) {
+                    throw new Error("changed_measure_sample");
+                }
             }
         }
         if (comparison) return await comparison(context, ws, fixtures);
-        for (const role of roleNames) await reports(context, role, id, author, ids);
+        for (const role of roleNames) await reports(context, role, projects[0].id, authors.owner, ids);
     } finally {
         mark("cleanup");
         let failed = false;
@@ -175,7 +200,7 @@ async function probeMeasures(context, comparison, scope = measureScope(context),
             catch { failed = true; }
         }
         if (comparison && failed) throw new Error("measure_entry_cleanup_failed");
-        if (id) {
+        for (const { id, name } of projects) {
             if (comparison) {
                 const project = await ws.projects.get({ projectId: id });
                 if (project.id !== id || project.workspaceId !== scope || project.name !== name ||
@@ -263,8 +288,7 @@ function reportBody(kind, measure, fixture) {
         summary: summaryFilter(["PROJECT"]), detailed: detailedFilter({ page: 1, pageSize: 50 }), weekly: weeklyFilter("USER"),
     };
     return {
-        dateRangeStart: period.from + "T00:00:00.000Z", dateRangeEnd: period.through + "T23:59:59.999Z",
-        timeZone: period.timeZone, rounding: false, ...(measure && { amountShown: measure }),
+        ...reportRange, ...(measure && { amountShown: measure }),
         users: { ids: [fixture.author], contains: "CONTAINS" },
         projects: { ids: [fixture.body.projectId], contains: "CONTAINS" },
         [kind + "Filter"]: filters[kind],
@@ -281,6 +305,29 @@ function amountTotals(response) {
         })),
         totalAmount,
     })) };
+}
+
+function orderKeys(groups) {
+    if (!Array.isArray(groups)) return undefined;
+    const ranks = (key) => {
+        const sorted = groups.map((group) => group?.[key]).sort();
+        return groups.map((group) => sorted.indexOf(group?.[key]) + 1);
+    };
+    const names = ranks("name"), ids = ranks("_id");
+    return groups.map((group, index) => ({
+        rank: index + 1, nameRank: names[index], idRank: ids[index],
+        amount: numeric(group?.amount), duration: numeric(group?.duration),
+        ...(Array.isArray(group?.children) && { children: orderKeys(group.children) }),
+    }));
+}
+
+function sameGroups(groups, expected, depth) {
+    return Array.isArray(groups) && groups.length === expected.size &&
+        new Set(groups.map((group) => group?._id)).size === groups.length &&
+        groups.every((group) => {
+            const want = expected.get(group?._id);
+            return want?.seconds === group.duration && (depth < 2 || sameGroups(group.children, want.children, depth - 1));
+        });
 }
 
 function checkComparison(kind, measure, result, reports) {
@@ -309,9 +356,13 @@ function checkComparison(kind, measure, result, reports) {
 }
 
 export function createComparisonMeasureProbe(mode = "comparison") {
+    const plan = mode === "summary-order" ? orderPlan : samplePlan(mode === "rounded");
+    const writers = new Set(plan.flatMap(({ entries }) => entries.map(({ role }) => role)));
     let active;
     function beforeRequest(wire) {
-        if (wire.role !== "owner") throw new Error("unexpected_measure_reader");
+        if (wire.role !== "owner" && (!writers.has(wire.role) || wire.op.name !== "timeEntries.create")) {
+            throw new Error("unexpected_measure_reader");
+        }
         if (active) active(wire);
         else if (wire.op.name.startsWith("reports.")) throw new Error("unexpected_measure_request");
     }
@@ -357,29 +408,61 @@ export function createComparisonMeasureProbe(mode = "comparison") {
         }
         return { reports: amountShapes.length, entries: 2, seconds: 7200, billableSeconds: 3600 };
     }
+    async function summaryOrder(ctx, ws, fixtures) {
+        const total = (items) => items.reduce((sum, { body }) => sum + (Date.parse(body.end) - Date.parse(body.start)) / 1000, 0);
+        const tree = (items, key, next) => new Map([...Map.groupBy(items, key)].map(([id, group]) =>
+            [id, { seconds: total(group), ...(next && { children: tree(group, next) }) }]));
+        const expected = tree(fixtures, ({ body }) => body.projectId, ({ author }) => author);
+        const ids = orderFilter.map((index) => [...expected.keys()][index]);
+        const counts = { reports: 0, complete: 0, incomplete: 0, refused: 0 };
+        for (const groups of orderGroups) for (const measure of measures) {
+            const body = {
+                ...reportRange, amountShown: measure, projects: { ids, contains: "CONTAINS" }, summaryFilter: summaryFilter(groups),
+            };
+            ctx.mark("order-" + groups.join("-").toLowerCase() + "-" + measure.toLowerCase());
+            const result = await exactReport(ctx, "summary", body, () => ws.reports.summary(structuredClone(body)));
+            const row = ctx.last();
+            counts.reports++;
+            if (result === undefined) counts.refused++;
+            else {
+                row.response = { groupOne: orderKeys(result.groupOne) };
+                row.observed = sameGroups(result.groupOne, expected, groups.length) ? "complete" : "incomplete";
+                counts[row.observed]++;
+            }
+            console.info("summary", groups.join(">"), measure, row.status, JSON.stringify(row.response));
+        }
+        return counts;
+    }
     async function compare(ctx, ws, fixtures) {
         const { mark, last } = ctx;
-        const [fixture] = fixtures;
-        const { author, body: { projectId: project } } = fixture;
         mark("comparison-roster");
         const users = await ws.users.list({ "include-roles": true, "page-size": 200 });
         const owners = users.filter((user) => user.roles?.some((role) => role.role === roles.owner));
-        if (last().lastPage === false || owners.length !== 1 || owners[0].id !== author) throw new Error("wrong_measure_actor");
+        if (last().lastPage === false || owners.length !== 1 || fixtures.some(({ role, author }) => role === "owner"
+            ? author !== owners[0].id : users.find((user) => user.id === author)?.roles?.length !== 0)) {
+            throw new Error("wrong_measure_actor");
+        }
         mark("comparison-rates");
-        const entries = await ws.timeEntries.listForUser({ userId: author, ...bounds, project, page: 1, "page-size": 200 });
-        if (!Array.isArray(entries) || entries.length !== 2 || last().lastPage === false) {
-            throw new Error("unexpected_measure_entries");
-        }
-        for (const sample of fixtures) {
-            const entry = entries.find((row) => row.id === sample.id);
-            checkEntry(entry, sample);
-            const expectedHourly = sample.body.billable ? hourly : 0;
-            if (usd(entry.hourlyRate) !== expectedHourly || usd(entry.costRate) !== cost) {
-                throw new Error("unconfirmed_measure_rates");
+        for (const group of Map.groupBy(fixtures, ({ author, body }) => author + body.projectId).values()) {
+            const [{ author, body: { projectId: project } }] = group;
+            const entries = await ws.timeEntries.listForUser({ userId: author, ...bounds, project, page: 1, "page-size": 200 });
+            if (!Array.isArray(entries) || entries.length !== group.length || last().lastPage === false) {
+                throw new Error("unexpected_measure_entries");
             }
+            for (const sample of group) {
+                const entry = entries.find((row) => row.id === sample.id);
+                checkEntry(entry, sample);
+                const expectedHourly = sample.body.billable ? hourly : 0;
+                if (usd(entry.hourlyRate) !== expectedHourly || usd(entry.costRate) !== cost) {
+                    throw new Error("unconfirmed_measure_rates");
+                }
+            }
+            last().observed = "entries-" + group.length + "-usd-billable-hourly-" + hourly + "-nonbillable-hourly-0-cost-" + cost;
         }
-        last().observed = "entries-2-usd-billable-hourly-" + hourly + "-nonbillable-hourly-0-cost-" + cost;
+        if (mode === "summary-order") return summaryOrder(ctx, ws, fixtures);
 
+        const [fixture] = fixtures;
+        const { author, body: { projectId: project } } = fixture;
         const query = reportQuery(ws, period).where({ users: [author], projects: [project] }).rounding(false);
         if (mode === "rounded") return roundingControls(ctx, query, fixture);
         if (mode === "amounts") return amountColumns(ctx, ws, fixture);
@@ -428,13 +511,13 @@ export function createComparisonMeasureProbe(mode = "comparison") {
         }
         async function absent() {
             mark("comparison-absence");
-            for (const archived of [false, true]) {
-                const rows = await ws.projects.list({ name: prefix + "measures", archived, "page-size": 1 });
+            for (const { name } of plan) for (const archived of [false, true]) {
+                const rows = await ws.projects.list({ name: prefix + name, archived, "page-size": 1 });
                 if (!Array.isArray(rows) || rows.length || last().lastPage === false) throw new Error("measure_project_present");
             }
         }
         await absent();
-        const counts = await probeMeasures(ctx, compare, scope, mode === "rounded");
+        const counts = await probeMeasures(ctx, compare, scope, plan);
         await absent();
         mark("comparison-settings-confirmed");
         const final = await ws.workspaces.get();
@@ -679,7 +762,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const flags = process.argv.slice(2);
     if (!flags.length) {
         await runElevation("reports", "measures", probeMeasures).catch(failRun);
-    } else if (flags.length === 1 && ["--comparison", "--rounded", "--amounts"].includes(flags[0])) {
+    } else if (flags.length === 1 && ["--comparison", "--rounded", "--amounts", "--summary-order"].includes(flags[0])) {
         const mode = flags[0].slice(2);
         const { execute, beforeRequest } = createComparisonMeasureProbe(mode);
         await runElevation("reports", "measures-" + mode, async (ctx) => {
