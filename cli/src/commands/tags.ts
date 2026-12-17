@@ -7,7 +7,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -22,12 +22,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
                 "  $ clk115 tags list\n" +
                 "  $ clk115 tags list --name urgent --archived\n",
         )
-        .option(
-            "--limit <n>",
-            "Items per page (default 25, max 200).",
-            parseIntArg,
-            25,
-        )
+        .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--name <text>", "Filter by tag name substring.")
         .option("--archived", "Show only archived tags (default lists both archived and active).", false)
@@ -36,7 +31,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
             const req: ClockifyApi.ListTagsRequest = {
                 workspaceId,
                 page: opts.page,
-                "page-size": clampPageSize(opts.limit, 200),
+                "page-size": clampPageSize(opts.limit),
             };
             if (opts.name) req.name = opts.name;
             if (opts.archived) req.archived = true;

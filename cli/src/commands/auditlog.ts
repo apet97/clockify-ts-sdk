@@ -18,6 +18,8 @@ import {
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
+const AUDIT_LOG_MAX_PAGE_SIZE = 50;
+
 export const registerAuditLogCommand: Registrar = (program, services) => {
     const audit = program.command("audit-log").description("Workspace audit log.");
 
@@ -52,9 +54,9 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option(
             "--limit <n>",
-            "Items per page (default 50, max 50 — the audit-log server caps page size).",
+            `Items per page (default ${AUDIT_LOG_MAX_PAGE_SIZE}, max ${AUDIT_LOG_MAX_PAGE_SIZE} — the audit-log server caps page size).`,
             parseIntArg,
-            50,
+            AUDIT_LOG_MAX_PAGE_SIZE,
         )
         .action(async function (this: Command, opts) {
             const actions = splitList(opts.actions).map((action) => action.toUpperCase());
@@ -87,7 +89,7 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
                 actions: actions as AuditLogAction[],
                 authors,
                 page: opts.page,
-                "page-size": clampPageSize(opts.limit, 50),
+                "page-size": clampPageSize(opts.limit, AUDIT_LOG_MAX_PAGE_SIZE),
             };
             const response = (await client.auditLogReport.search(req)) as
                 | { entries?: unknown[] }

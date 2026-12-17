@@ -7,6 +7,8 @@ import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
+    DEFAULT_PAGE_LIMIT,
+    PAGE_LIMIT_HELP,
     parseIntArg,
     parseTimeViewMode,
     printDeleted,
@@ -30,7 +32,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
                 "  $ clk115 entries list --limit 10\n" +
                 "  $ clk115 entries list --from 2026-06-01 --to 2026-06-30\n",
         )
-        .option("--limit <n>", "Items per page (default 25, max 200).", parseIntArg, 25)
+        .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number (default 1).", parseIntArg, 1)
         .option("--from <date>", "Inclusive start bound (YYYY-MM-DD or RFC3339).")
         .option("--to <date>", "Include this calendar date (YYYY-MM-DD), or exclude the RFC3339 instant itself.")
@@ -53,7 +55,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
                 workspaceId,
                 userId,
                 page: opts.page,
-                "page-size": clampPageSize(opts.limit, 200),
+                "page-size": clampPageSize(opts.limit),
             };
             if (start !== undefined) req.start = start;
             if (end !== undefined) req.end = end;

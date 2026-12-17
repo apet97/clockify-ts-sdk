@@ -32,6 +32,8 @@ export function pageWords(
     return undefined;
 }
 
+export const PAGE_WORDS: NonNullable<ReturnType<typeof pageWords>>["length"] = 4;
+
 function packed(words: ReturnType<typeof pageWords>): string | undefined {
     if (!words) return undefined;
     const [order, first, last, count] = words;

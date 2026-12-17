@@ -12,7 +12,10 @@ import type { Registrar, Services } from "./types.js";
 const DEFAULT_CLOCKIFY_BASE_URL = "https://api.clockify.me/api/v1";
 const RECEIPT_KEYS = ["ok", "readiness", "checks", "next"];
 const CHECK_KEYS = ["check", "ok", "status", "source", "value", "recovery"];
-const INSTALL_NODE = "Install Node.js 22.13 or newer";
+const MIN_NODE = { major: 22, minor: 13 } as const;
+const INSTALL_NODE = `Install Node.js ${MIN_NODE.major}.${MIN_NODE.minor} or newer`;
+const MASK_EDGE_CHARS = 4;
+const MASK_MIN_HIDDEN_CHARS = 3;
 
 export const registerDoctorCommand: Registrar = (program, services) => {
     leafCommand(program, "doctor", "read")
@@ -125,7 +128,7 @@ async function buildDoctorReceipt(
     const [nodeMajor = 0, nodeMinor = 0] = process.versions.node
         .split(".")
         .map((part) => Number.parseInt(part, 10) || 0);
-    const nodeOk = nodeMajor > 22 || (nodeMajor === 22 && nodeMinor >= 13);
+    const nodeOk = nodeMajor > MIN_NODE.major || (nodeMajor === MIN_NODE.major && nodeMinor >= MIN_NODE.minor);
     const workspaceSource = sourceFor("workspaceId", config, flags, env);
     const baseUrlSource = sourceFor("baseUrl", config, flags, env) ?? "default";
     const regionSource = sourceFor("region", config, flags, env) ?? "default";
@@ -276,6 +279,6 @@ function isPresent(value: unknown): value is string {
 
 function maskId(value: string | undefined): string | undefined {
     if (!value) return undefined;
-    if (value.length <= 10) return "configured";
-    return `${value.slice(0, 4)}...${value.slice(-4)}`;
+    if (value.length < 2 * MASK_EDGE_CHARS + MASK_MIN_HIDDEN_CHARS) return "configured";
+    return `${value.slice(0, MASK_EDGE_CHARS)}...${value.slice(-MASK_EDGE_CHARS)}`;
 }

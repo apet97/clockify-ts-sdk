@@ -2,6 +2,11 @@ import type { DatabaseSync, StatementSync } from "node:sqlite";
 
 import { isRecord } from "./is-record.js";
 
+const SQLITE_BUSY = 5;
+const PRIMARY_RESULT_CODE_MASK = 0xff;
+const FIRST_BUSY_DELAY_MS = 5;
+const LAST_BUSY_DELAY_MS = 40;
+
 /**
  * Prepares one of our own reads to return safe integers as numbers and rows as objects, because each adapter stores
  * safe integer positions and reads columns by name. The connection's defaults stay unchanged. Older Node 22 releases
@@ -35,16 +40,16 @@ export function transaction<T>(db: DatabaseSync, begin: "BEGIN" | "BEGIN IMMEDIA
     }
 }
 
-/**
- * Retries `run` while it fails with SQLITE_BUSY. The low byte of an extended SQLite result code identifies its
- * primary code (5 is SQLITE_BUSY).
- */
+/** Retries `run` while the primary code of its extended SQLite result code is SQLITE_BUSY. */
 export async function retryBusy<T>(run: () => T): Promise<T> {
-    for (let delay = 5; ; delay *= 2) {
+    for (let delay = FIRST_BUSY_DELAY_MS; ; delay *= 2) {
         try {
             return run();
         } catch (error) {
-            if (delay > 40 || !isRecord(error) || typeof error.errcode !== "number" || (error.errcode & 255) !== 5) throw error;
+            if (
+                delay > LAST_BUSY_DELAY_MS || !isRecord(error) || typeof error.errcode !== "number" ||
+                (error.errcode & PRIMARY_RESULT_CODE_MASK) !== SQLITE_BUSY
+            ) throw error;
             await new Promise<void>((resolve) => setTimeout(resolve, delay));
         }
     }

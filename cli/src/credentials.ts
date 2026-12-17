@@ -24,6 +24,7 @@ interface Finished {
 const SERVICE = "clockify115-cli";
 const ITEM_NOT_FOUND = 44;
 const PROMPT_TIMEOUT_MS = 120_000;
+const MAX_REASON_CHARS = 300;
 const NOTHING_READ = "No API key was read; provide it on stdin or at the prompt.";
 const ACCOUNT = /^[A-Za-z0-9_-]+@(?:https?:\/\/)?[A-Za-z0-9.:[\]-]+$/;
 
@@ -62,7 +63,7 @@ async function run(command: string, args: readonly string[], input = ""): Promis
 }
 
 function failed(store: string, action: string, { code, stderr }: Finished): Error {
-    const reason = stderr.trim().slice(0, 300) || `exit ${code ?? "by signal"}`;
+    const reason = stderr.trim().slice(0, MAX_REASON_CHARS) || `exit ${code ?? "by signal"}`;
     return new Error(`Could not ${action} the API key in ${store}: ${reason}`);
 }
 

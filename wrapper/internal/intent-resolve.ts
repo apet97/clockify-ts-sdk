@@ -9,6 +9,9 @@ import type { UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
 import { isRecord } from "./is-record.js";
 
+const MAX_LOOKUP_PAGES = 1000;
+const LOOKUP_PAGE_SIZE = 200;
+
 /** A string is always a name, including a name that looks like an ID. */
 export type IntentRef<K extends Noun = Noun> = UnbrandedString | { id: IdInput<K> } | { name: UnbrandedString };
 
@@ -105,9 +108,9 @@ function requireOne<T extends NamedRecord>(noun: Noun, items: T[], ref: Query): 
     return found;
 }
 
-export function pages(noun: Noun, maxPages = 1000, scanned?: () => number): IterOptions {
+export function pages(noun: Noun, maxPages = MAX_LOOKUP_PAGES, scanned?: () => number): IterOptions {
     return {
-        pageSize: 200, maxPages,
+        pageSize: LOOKUP_PAGE_SIZE, maxPages,
         onPartialPage() { throw new IntentResolutionError("incomplete", noun, [], { reason: "partial", scanned: scanned?.() ?? 0 }); },
         onTruncated() { throw new IntentResolutionError("incomplete", noun, [], { reason: "cap", scanned: scanned?.() ?? 0 }); },
     };

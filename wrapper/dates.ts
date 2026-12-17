@@ -63,7 +63,7 @@ export function resolveRelativeDay(now: Date, args: { date?: string; dayOffset?:
     if (args.dayOffset !== undefined) {
         if (!Number.isInteger(args.dayOffset)) return undefined;
         const ms = Date.parse(`${today}T00:00:00.000Z`) + args.dayOffset * DAY_MS;
-        if (!(ms >= -62_167_219_200_000 && ms <= 253_402_214_400_000)) return undefined;
+        if (!(ms >= EARLIEST_INSTANT && ms <= LATEST_INSTANT)) return undefined;
         return new Date(ms).toISOString().slice(0, 10);
     }
     if (!raw) return today;
@@ -257,10 +257,10 @@ export function startOfDayIn(day: string, timeZone: string): string {
     const midnight = Date.parse(`${day}T00:00:00.000Z`);
     const reached = (instant: number) => localWallClock(format, instant) >= midnight;
     let instant = midnight;
-    for (let pass = 0; pass < 2; pass += 1) instant = midnight - (localWallClock(format, instant) - instant);
+    for (let pass = 0; pass < OFFSET_CORRECTION_PASSES; pass += 1) instant = midnight - (localWallClock(format, instant) - instant);
     if (!reached(instant) || reached(instant - 1)) {
-        let before = midnight - 17 * 3_600_000;
-        instant = midnight + 41 * 3_600_000;
+        let before = midnight - MIDNIGHT_SEARCH_BEFORE_MS;
+        instant = midnight + MIDNIGHT_SEARCH_AFTER_MS;
         while (instant - before > 1) {
             const middle = before + Math.floor((instant - before) / 2);
             if (reached(middle)) instant = middle;
@@ -273,6 +273,9 @@ export function startOfDayIn(day: string, timeZone: string): string {
 const ENTRY_LIST_SLACK_MS = 14 * 3_600_000;
 const EARLIEST_INSTANT = Date.parse("0000-01-01T00:00:00.000Z");
 const LATEST_INSTANT = Date.parse("9999-12-31T23:59:59.999Z");
+const MIDNIGHT_SEARCH_BEFORE_MS = 17 * 3_600_000;
+const MIDNIGHT_SEARCH_AFTER_MS = 41 * 3_600_000;
+const OFFSET_CORRECTION_PASSES = 2;
 
 /**
  * The `start` and `end` to send to the time-entry list (`timeEntries.listForUser`, GET

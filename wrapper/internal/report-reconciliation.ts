@@ -11,6 +11,8 @@ type Outcome = "matched" | "different" | "unknown";
 type CalculatedAmount = { currency: string; amount: ReportedMinorUnits };
 type Rate = { currency: string; amount: bigint };
 const fields = { EARNED: "earned", COST: "cost", PROFIT: "profit" } as const;
+const MAX_GROUP_DEPTH = 5;
+const ROUNDING_TOLERANCE_HOURS = 0.5 / 3600;
 type Measure = keyof typeof fields;
 
 export type ReportWarning = "running-entry" | "unknown-duration" | "unknown-billability" | "missing-rate"
@@ -197,7 +199,7 @@ function filteredCurrencyMatch(
     const item: unknown = total.amounts[0];
     const sole = (parts: unknown) => Array.isArray(parts) && parts.length === 1 &&
         isRecord(parts[0]) && parts[0].currency === currency && parts[0].amount === amount;
-    const consistent = (items: unknown, depth = 5): boolean => items == null ||
+    const consistent = (items: unknown, depth = MAX_GROUP_DEPTH): boolean => items == null ||
         (Array.isArray(items) && items.every((part: unknown) => depth > 0 && isRecord(part) &&
             (part.currency == null || part.currency === currency) && consistent(part.children, depth - 1) &&
             consistent(part.amounts, depth - 1) && consistent(part.amountByCurrency, depth - 1)));
@@ -212,7 +214,7 @@ function safeDelta(actual: number, expected: number): boolean {
     const difference = actual - expected;
     if (Math.abs(difference) > Number.MAX_SAFE_INTEGER) return false;
     const [large, small] = Math.abs(actual) >= Math.abs(expected) ? [actual, -expected] : [-expected, actual];
-    return (small === 0 || difference !== large) && Math.abs(small - (difference - large)) < 0.5 / 3600;
+    return (small === 0 || difference !== large) && Math.abs(small - (difference - large)) < ROUNDING_TOLERANCE_HOURS;
 }
 
 function matchesCombinedRounding(

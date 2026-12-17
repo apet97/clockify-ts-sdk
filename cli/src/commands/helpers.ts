@@ -29,6 +29,10 @@ export const TIME_VIEW_MODES = [
     "AGGREGATED_TIME_VIEW",
 ] as const satisfies readonly ClockifyApi.TimeViewMode[];
 
+export const DEFAULT_PAGE_LIMIT = 25;
+export const MAX_PAGE_SIZE = 200;
+export const PAGE_LIMIT_HELP = `Items per page (default ${DEFAULT_PAGE_LIMIT}, max ${MAX_PAGE_SIZE}).`;
+
 export const TIME_VIEW_MODE_HELP =
     "Time view mode: TIME_SENSITIVE_VIEW (server default) or AGGREGATED_TIME_VIEW (needs Original time view enabled on the workspace).";
 
@@ -64,7 +68,7 @@ export function parseSignedFloatArg(value: string): number {
     return parsed;
 }
 
-export function clampPageSize(value: number, max: number): number {
+export function clampPageSize(value: number, max = MAX_PAGE_SIZE): number {
     return Math.min(value, max);
 }
 

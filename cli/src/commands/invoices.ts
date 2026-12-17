@@ -7,6 +7,8 @@ import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
+    DEFAULT_PAGE_LIMIT,
+    PAGE_LIMIT_HELP,
     parseIntArg,
     parseTimeViewMode,
     promoteDateBoundary,
@@ -22,14 +24,14 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
     leafCommand(invoices, "list", "read")
         .description("List invoices in the workspace.")
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 invoices list\n")
-        .option("--limit <n>", "Items per page (default 25, max 200).", parseIntArg, 25)
+        .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .action(async function (this: Command, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const response = await client.invoices.list({
                 workspaceId,
                 page: opts.page,
-                "page-size": clampPageSize(opts.limit, 200),
+                "page-size": clampPageSize(opts.limit),
             });
             const items = response.invoices ?? [];
             const rows = items.map((raw) => {

@@ -8,6 +8,8 @@ import { dispatchedWrite, writeFailure } from "../write-outcome.js";
 
 import {
     clampPageSize,
+    DEFAULT_PAGE_LIMIT,
+    PAGE_LIMIT_HELP,
     parseFloatArg,
     parseIntArg,
     promoteDateBoundary,
@@ -78,12 +80,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
         )
         .requiredOption("--from <date>", "Range start (YYYY-MM-DD or RFC3339). Required.")
         .requiredOption("--to <date>", "Range end (YYYY-MM-DD or RFC3339). Required.")
-        .option(
-            "--limit <n>",
-            "Items per page (default 25, max 200).",
-            parseIntArg,
-            25,
-        )
+        .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--name <text>", "Filter by assignment name substring.")
         .action(async function (this: Command, opts) {
@@ -95,7 +92,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                 start,
                 end,
                 page: opts.page,
-                "page-size": clampPageSize(opts.limit, 200),
+                "page-size": clampPageSize(opts.limit),
             };
             if (opts.name) req.name = opts.name;
             const items = await client.scheduling.list(req);

@@ -43,6 +43,8 @@ import { PACKAGE_VERSION } from "./generated/version.js";
 import { printData } from "./output.js";
 import { outputWasAbandoned, writeFilesInFull } from "./stdout.js";
 
+const STDERR_FLUSH_TIMEOUT_MS = 3_000;
+
 const defaultServices: Services = {
     loadConfig,
     buildClient,
@@ -169,7 +171,7 @@ function leaveAfterStderr(): void {
         process.exit();
     };
     process.stderr.write("", leave);
-    setTimeout(leave, 3000);
+    setTimeout(leave, STDERR_FLUSH_TIMEOUT_MS);
 }
 
 if (isDirectInvocation(process.argv[1])) {

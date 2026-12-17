@@ -85,6 +85,7 @@ export interface RequestPacer {
 
 const DEFAULT_COOLDOWN_MS = 30_000;
 const MAX_PACED_QUEUE = 5_000;
+const COOLDOWN_RATE_DIVISOR = 2;
 
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 
@@ -122,7 +123,7 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
     let lastStartAt = Number.NEGATIVE_INFINITY;
     let slowUntil = Number.NEGATIVE_INFINITY;
     const totals = { started: 0, waitedMs: 0, maxWaitMs: 0, rateLimited: 0 };
-    const rateAt = (now: number): number => (now < slowUntil ? requestsPerSecond / 2 : requestsPerSecond);
+    const rateAt = (now: number): number => (now < slowUntil ? requestsPerSecond / COOLDOWN_RATE_DIVISOR : requestsPerSecond);
 
     function release(): void {
         const now = Date.now();

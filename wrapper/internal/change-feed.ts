@@ -2,6 +2,7 @@ import type {
     ChangeCheckpoint, ChangeCursor, ChangeFeed, ChangeFeedOptions, ChangeSnapshot, RecordChange,
 } from "../changes.js";
 import type { Workspace } from "../scoped-client.js";
+import { MAX_TIMER_MS } from "../src/core/request.js";
 import type { SyncRecord } from "../sync.js";
 import { createWebhookReceiver } from "../webhooks.js";
 
@@ -13,6 +14,8 @@ import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery } f
 import { recordKey } from "./sync-storage.js";
 
 const readSize = 100;
+const DEFAULT_SCAN_INTERVAL_MS = 15 * 60_000;
+const MAX_SCAN_ATTEMPTS = 3;
 const done = { done: true, value: undefined } as const;
 
 function publication(
@@ -43,9 +46,9 @@ function publication(
 
 export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): ChangeFeed {
     const workspaceId = parseId("workspace", ws.workspaceId);
-    const { mode = "follow", intervalMs = 15 * 60_000, signal, storage: supplied } = options;
+    const { mode = "follow", intervalMs = DEFAULT_SCAN_INTERVAL_MS, signal, storage: supplied } = options;
     if (!["follow", "once", "replay"].includes(mode)) throw new TypeError("Invalid change feed mode.");
-    if (intervalMs !== false && (!Number.isSafeInteger(intervalMs) || intervalMs < 1 || intervalMs > 2_147_483_647)) {
+    if (intervalMs !== false && (!Number.isSafeInteger(intervalMs) || intervalMs < 1 || intervalMs > MAX_TIMER_MS)) {
         throw new RangeError("Specify a positive timer interval in milliseconds or false.");
     }
     if ((options.after != null || mode === "replay") && !supplied) {
@@ -79,7 +82,7 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
     else signal?.addEventListener("abort", stop, { once: true });
 
     async function scan(scope?: RefreshScope): Promise<ChangeCheckpoint> {
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < MAX_SCAN_ATTEMPTS; attempt++) {
             controller.signal.throwIfAborted();
             const start = position;
             const before = await load(start ?? undefined);

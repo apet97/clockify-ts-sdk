@@ -7,7 +7,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -31,12 +31,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 "  $ clk115 tasks list project_123\n" +
                 "  $ clk115 tasks list project_123 --name Design\n",
         )
-        .option(
-            "--limit <n>",
-            "Items per page (default 25, max 200).",
-            parseIntArg,
-            25,
-        )
+        .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--name <text>", "Filter by task name substring.")
         .action(async function (this: Command, projectId: string, opts) {
@@ -45,7 +40,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 workspaceId,
                 projectId,
                 page: opts.page,
-                "page-size": clampPageSize(opts.limit, 200),
+                "page-size": clampPageSize(opts.limit),
             };
             if (opts.name) req.name = opts.name;
             const items = await client.tasks.list(req);

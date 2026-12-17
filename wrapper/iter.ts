@@ -1,4 +1,4 @@
-import { fields, pageWords } from "./internal/page-fingerprint.js";
+import { fields, PAGE_WORDS, pageWords } from "./internal/page-fingerprint.js";
 import { headerPage, type PageFetcher, pageMetadata, type PagePromise, pageResponse } from "./internal/response-page.js";
 
 export type PaginatedRequest = {
@@ -89,6 +89,8 @@ export function mapPage<Page, Item>(
 
 /** Maximum requests in one walk. */
 export const MAX_WALK_PAGES = 5_000;
+const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 200;
 
 /** The first page that cannot be accepted, or the exhausted request budget. */
 export type PageIntegrityReason =
@@ -151,15 +153,15 @@ export async function* iterPages<TRequest, TItem>(
     baseRequest: Omit<TRequest, "page" | "page-size">,
     options: IterOptions = {},
 ): AsyncGenerator<PageEnvelope<TItem>, void, void> {
-    const { pageSize = 50, startPage = 1, maxPages = Infinity } = options;
+    const { pageSize = DEFAULT_PAGE_SIZE, startPage = 1, maxPages = Infinity } = options;
     const limit = maxPages > MAX_WALK_PAGES ? MAX_WALK_PAGES : maxPages;
-    positive("pageSize", pageSize, 200);
+    positive("pageSize", pageSize, MAX_PAGE_SIZE);
     positive("startPage", startPage);
     if (maxPages !== Infinity) {
         positive("maxPages", maxPages);
         positive("final page", startPage - 1 + maxPages);
     }
-    const seen = new Int32Array(limit * 4);
+    const seen = new Int32Array(limit * PAGE_WORDS);
     let page = startPage;
     for (; page - startPage < limit; page++) {
         positive("next page", page);
@@ -182,7 +184,7 @@ export async function* iterPages<TRequest, TItem>(
         const identity = (page > startPage || hasNextPage) && pageWords(items);
         if (identity) {
             let offset = 0;
-            for (let first = startPage; first < page; first++, offset += 4) {
+            for (let first = startPage; first < page; first++, offset += PAGE_WORDS) {
                 if (identity[0] === seen[offset] && identity.every((word, j) => word === seen[offset + j])) {
                     throw new RepeatedPageError(page, count, undefined, first);
                 }

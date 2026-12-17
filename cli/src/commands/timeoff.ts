@@ -9,6 +9,7 @@ import { dispatchedWrite } from "../write-outcome.js";
 import { registerBalanceAssignmentCommands } from "./balanceAssignment.js";
 import {
     clampPageSize,
+    MAX_PAGE_SIZE,
     parseIntArg,
     promoteDateBoundary,
     requireDateOrRfc3339,
@@ -18,6 +19,8 @@ import {
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
+
+const DEFAULT_TIME_OFF_LIMIT = 50;
 
 interface TimeOffListRequest {
     workspaceId: string;
@@ -43,12 +46,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                 "  $ clk115 timeoff list --status PENDING --user user_123\n",
         )
         .option("--page <n>", "Page number.", parseIntArg, 1)
-        .option(
-            "--limit <n>",
-            "Items per page (default 50, max 200).",
-            parseIntArg,
-            50,
-        )
+        .option("--limit <n>", `Items per page (default ${DEFAULT_TIME_OFF_LIMIT}, max ${MAX_PAGE_SIZE}).`, parseIntArg, DEFAULT_TIME_OFF_LIMIT)
         .option("--start <date>", "Window start (YYYY-MM-DD or RFC3339).")
         .option("--end <date>", "Window end (YYYY-MM-DD or RFC3339).")
         .option(
@@ -71,7 +69,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
             const req: TimeOffListRequest = {
                 workspaceId,
                 page: opts.page,
-                pageSize: clampPageSize(opts.limit, 200),
+                pageSize: clampPageSize(opts.limit),
             };
             if (start !== undefined) req.start = start;
             if (end !== undefined) req.end = end;

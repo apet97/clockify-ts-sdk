@@ -6,7 +6,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, parseIntArg, resolveBaseContext, resolveContext } from "./helpers.js";
+import { clampPageSize, DEFAULT_PAGE_LIMIT, PAGE_LIMIT_HELP, parseIntArg, resolveBaseContext, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -36,7 +36,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
             "after",
             "\nExamples:\n" + "  $ clk115 users list\n" + "  $ clk115 users list --name jane\n",
         )
-        .option("--limit <n>", "Items per page (default 25, max 200).", parseIntArg, 25)
+        .option("--limit <n>", PAGE_LIMIT_HELP, parseIntArg, DEFAULT_PAGE_LIMIT)
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--name <text>", "Filter by name/email substring.")
         .action(async function (this: Command, opts) {
@@ -44,7 +44,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
             const req: ClockifyApi.ListUsersRequest = {
                 workspaceId,
                 page: opts.page,
-                "page-size": clampPageSize(opts.limit, 200),
+                "page-size": clampPageSize(opts.limit),
                 "include-roles": false,
             };
             if (opts.name) req.name = opts.name;

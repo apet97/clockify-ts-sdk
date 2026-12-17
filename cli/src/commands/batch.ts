@@ -30,7 +30,10 @@ const RESULT_KEYS = ["index", "id", "operation", "outcome", "data", "error", "co
 const DRY_RUN_KEYS = ["index", "id", "operation", "effect", "method", "path", "query", "body", "dryRun"];
 const SHOWN_PROBLEMS = 20;
 const RATE_LIMIT_WAITS = 3;
+const FIRST_WAIT_MS = 1_000;
 const LONGEST_WAIT_MS = 60_000;
+const MAX_CONCURRENCY = 8;
+const DEFAULT_MAX_REQUESTS = 1_000;
 const IS_A_FILE = "The response is a file; use `clk115 operations call --output-file`.";
 
 async function parseRows(text: string, workspaceId: () => string): Promise<Row[]> {
@@ -109,7 +112,7 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
             const promoted = sdk.promoteApiError(err);
             if (promoted instanceof sdk.RateLimitError &&
                 (row.operation.effect === "read" || sdk.classifyWriteOutcome(promoted) === "definitely-failed")) {
-                const wait = promoted.retryAfterMs ?? 1000 * 2 ** waits;
+                const wait = promoted.retryAfterMs ?? FIRST_WAIT_MS * 2 ** waits;
                 if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) {
                     await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined);
                     if (!stop.signal.aborted) continue;
@@ -154,8 +157,8 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 .choices(["stop", "continue"])
                 .default("stop"),
         )
-        .addOption(new Option("--concurrency <n>", "Requests in flight, 1 to 8.").argParser(parseIntArg).default(1))
-        .option("--max-requests <n>", "Refuse a batch with more rows.", parseIntArg, 1000)
+        .addOption(new Option("--concurrency <n>", `Requests in flight, 1 to ${MAX_CONCURRENCY}.`).argParser(parseIntArg).default(1))
+        .option("--max-requests <n>", "Refuse a batch with more rows.", parseIntArg, DEFAULT_MAX_REQUESTS)
         .option("--dry-run", "Check the rows and print the requests without sending them. Needs no credentials.", false)
         .addHelpText(
             "after",
@@ -174,7 +177,7 @@ export const registerBatchCommand: Registrar = (program, services) => {
             declareMutation(this, false);
             const root = rootProgram(this);
             const output = fixedColumns(opts.dryRun ? DRY_RUN_KEYS : RESULT_KEYS, resolveFlags(root));
-            if (opts.concurrency > 8) throw new UsageError("--concurrency must be at most 8.");
+            if (opts.concurrency > MAX_CONCURRENCY) throw new UsageError(`--concurrency must be at most ${MAX_CONCURRENCY}.`);
             if (source !== "-" && !source.startsWith("@")) throw new UsageError("Provide the rows as @file or - for stdin.");
             const config = services.loadConfig(globalFlags(root));
             const rows = await parseRows((await readTextInput(source, "batch")) ?? "", () => requireWorkspaceId(config));

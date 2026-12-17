@@ -169,7 +169,7 @@ export async function resolveIntentRef(
     try {
         const results = iterPages(
             ({ page }: { page: number }) => request(client, workspaceId, input, name, page),
-            {}, pages(kind, across ? HYDRATED_PROJECT_PAGES : 1000, () => scanned),
+            {}, pages(kind, across ? HYDRATED_PROJECT_PAGES : undefined, () => scanned),
         );
         for await (const { items } of results) {
             if (!Array.isArray(items)) incomplete(kind);

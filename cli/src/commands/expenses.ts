@@ -11,6 +11,7 @@ import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
+    MAX_PAGE_SIZE,
     parseFloatArg,
     parseIntArg,
     printDeleted,
@@ -22,6 +23,12 @@ import {
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
+
+const DEFAULT_EXPENSE_LIMIT = 25;
+const MAX_EXPENSE_LIMIT = 10_000;
+const DEFAULT_EXPENSE_PAGE_SIZE = 50;
+const DEFAULT_EXPENSE_PAGES = 100;
+const MAX_EXPENSE_PAGES = 1_000;
 
 interface ExpenseUpdateFields {
     amount: number;
@@ -56,18 +63,23 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 "  $ clk115 expenses list --start 2026-06-01 --end 2026-06-30\n",
         )
         .option("--with-meta", "Include scan metadata in JSON or as the final NDJSON line.")
-        .option("--limit <n>", "Total records to return (default 25, max 10000).", parseIntArg, 25)
+        .option(
+            "--limit <n>",
+            `Total records to return (default ${DEFAULT_EXPENSE_LIMIT}, max ${MAX_EXPENSE_LIMIT}).`,
+            parseIntArg,
+            DEFAULT_EXPENSE_LIMIT,
+        )
         .option(
             "--page-size <n>",
-            "Records fetched per page (default 50, max 200).",
+            `Records fetched per page (default ${DEFAULT_EXPENSE_PAGE_SIZE}, max ${MAX_PAGE_SIZE}).`,
             parseIntArg,
-            50,
+            DEFAULT_EXPENSE_PAGE_SIZE,
         )
         .option(
             "--max-pages <n>",
-            "Maximum pages to scan (default 100, max 1000).",
+            `Maximum pages to scan (default ${DEFAULT_EXPENSE_PAGES}, max ${MAX_EXPENSE_PAGES}).`,
             parseIntArg,
-            100,
+            DEFAULT_EXPENSE_PAGES,
         )
         .option(
             "--offset <n>",
@@ -100,7 +112,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 {
                     page: opts.page as number,
                     offset: opts.offset as number,
-                    pageSize: clampPageSize(opts.pageSize as number, 200),
+                    pageSize: clampPageSize(opts.pageSize as number),
                     limit: opts.limit as number,
                     maxPages: opts.maxPages as number,
                     ...(opts.start !== undefined ? { start: opts.start as string } : {}),

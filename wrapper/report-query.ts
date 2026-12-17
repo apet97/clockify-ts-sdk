@@ -4,7 +4,9 @@ import { durationSeconds, type DurationSeconds } from "./internal/domain-duratio
 import type { IdInput } from "./internal/domain-ids.js";
 import { matchingReportEntries } from "./internal/report-entries.js";
 import { reportAmounts, type ReportAmountBreakdown } from "./internal/report-money.js";
-import { reportPages, type ReportPageOptions } from "./internal/report-pages.js";
+import {
+    DEFAULT_REPORT_PAGE_SIZE, LAST_PAGE, MAX_REPORT_PAGE_SIZE, reportPages, type ReportPageOptions,
+} from "./internal/report-pages.js";
 import { compareReport, type ReportReconciliation } from "./internal/report-reconciliation.js";
 import {
     detailedEntries, detailedFilter, HIDE_AMOUNT, runTimeReport, summaryFilter, weeklyFilter,
@@ -168,9 +170,11 @@ function build(ws: Workspace, state: QueryState): ReportQuery {
         const run = await runTimeReport(request, (sent) => ws.reports.summary(sent));
         return result(run, run.data.groupOne);
     }
-    async function detailed({ page = 1, pageSize = 50, sortColumn, signal }: DetailedPage = {}): Promise<Detailed> {
-        if (!Number.isInteger(page) || page < 1 || page > 2_147_483_647) throw new RangeError("Invalid detailed report page.");
-        if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000) throw new RangeError("Expected pageSize from 1 to 1000.");
+    async function detailed({ page = 1, pageSize = DEFAULT_REPORT_PAGE_SIZE, sortColumn, signal }: DetailedPage = {}): Promise<Detailed> {
+        if (!Number.isInteger(page) || page < 1 || page > LAST_PAGE) throw new RangeError("Invalid detailed report page.");
+        if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_REPORT_PAGE_SIZE) {
+            throw new RangeError(`Expected pageSize from 1 to ${MAX_REPORT_PAGE_SIZE}.`);
+        }
         signal?.throwIfAborted();
         const request = { ...body(state), detailedFilter: detailedFilter({ page, pageSize, ...(sortColumn && { sortColumn }) }) };
         const run = await runTimeReport(request, (sent) => ws.reports.detailed(sent, signal ? { abortSignal: signal } : {}));

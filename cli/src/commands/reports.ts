@@ -18,6 +18,9 @@ import { leafCommand } from "./leaf-command.js";
 import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
+const DEFAULT_REPORT_PAGE_SIZE = 50;
+const MAX_REPORT_PAGE_SIZE = 1_000;
+
 const AMOUNTS_HIDDEN =
     'This role may not see amounts ("View hourly rates and amounts", Workspace settings > Roles & permissions), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out.';
 
@@ -256,14 +259,14 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--from <date>", "Range start; overrides --period.")
         .option("--to <date>", "Range end; overrides --period.")
         .option("--page <n>", "Page number.", parseIntArg, 1)
-        .option("--page-size <n>", "Entries per page (max 1000).", parseIntArg, 50)
+        .option("--page-size <n>", `Entries per page (max ${MAX_REPORT_PAGE_SIZE}).`, parseIntArg, DEFAULT_REPORT_PAGE_SIZE)
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
             const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
             const { page } = opts as { page: number };
-            const pageSize = clampPageSize(opts.pageSize, 1000);
+            const pageSize = clampPageSize(opts.pageSize, MAX_REPORT_PAGE_SIZE);
             const req: ClockifyApi.DetailedReportsRequest = {
                 workspaceId,
                 dateRangeStart,

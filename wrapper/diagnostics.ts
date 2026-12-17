@@ -6,6 +6,10 @@ const ENV_API_KEY = "CLOCKIFY_API_KEY";
 const ENV_ADDON_TOKEN = "CLOCKIFY_ADDON_TOKEN";
 const ENV_WORKSPACE_ID = "CLOCKIFY_WORKSPACE_ID";
 const DEFAULT_CLOCKIFY_BASE_URL = "https://api.clockify.me/api/v1";
+const MIN_NODE = { major: 22, minor: 13 } as const;
+const MIN_NODE_TEXT = `Node.js ${MIN_NODE.major}.${MIN_NODE.minor}`;
+const MASK_EDGE_CHARS = 4;
+const MASK_MIN_HIDDEN_CHARS = 3;
 
 export type ClockifyDiagnosticsReadiness =
     | "ready_for_health"
@@ -183,14 +187,14 @@ function runtimeCheck(nodeVersion: string | undefined): ClockifyDiagnosticCheck 
             ok: true,
             status: "unknown",
             source: "unavailable",
-            recovery: "Runtime version is unavailable; this SDK requires Node.js 22.13+.",
+            recovery: `Runtime version is unavailable; this SDK requires ${MIN_NODE_TEXT}+.`,
         };
     }
     const [major = 0, minor = 0] = nodeVersion.split(".").map((part) => Number.parseInt(part, 10));
-    const ok = major > 22 || (major === 22 && minor >= 13);
+    const ok = major > MIN_NODE.major || (major === MIN_NODE.major && minor >= MIN_NODE.minor);
     const recovery = ok
         ? undefined
-        : "Install Node.js 22.13 or newer before using @apet97/clockify115-sdk.";
+        : `Install ${MIN_NODE_TEXT} or newer before using @apet97/clockify115-sdk.`;
     return {
         ok,
         status: ok ? "supported" : "unsupported",
@@ -320,7 +324,7 @@ function nextSteps(input: {
     routeRecovery: string | undefined;
 }): string[] {
     const steps: string[] = [];
-    if (!input.runtime.ok) steps.push("Install Node.js 22.13 or newer.");
+    if (!input.runtime.ok) steps.push(`Install ${MIN_NODE_TEXT} or newer.`);
     if (input.auth.status === "conflict")
         steps.push("Keep exactly one auth scheme: apiKey or addonToken.");
     if (!input.auth.ok && input.auth.status !== "conflict") {
@@ -346,6 +350,6 @@ function isSupplied(value: unknown): value is string {
 }
 
 function maskId(value: string): string {
-    if (value.length <= 10) return "configured";
-    return `${value.slice(0, 4)}...${value.slice(-4)}`;
+    if (value.length < 2 * MASK_EDGE_CHARS + MASK_MIN_HIDDEN_CHARS) return "configured";
+    return `${value.slice(0, MASK_EDGE_CHARS)}...${value.slice(-MASK_EDGE_CHARS)}`;
 }

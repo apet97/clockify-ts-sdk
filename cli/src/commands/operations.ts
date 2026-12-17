@@ -15,6 +15,8 @@ import { collect, parseIntArg, parseJson, parsePair, readTextInput, rootProgram,
 import { declareMutation, leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
+const MAX_NEAR_MATCHES = 3;
+const DEFAULT_OPERATION_LIMIT = 25;
 const EFFECTS = [
     "read",
     "business_write",
@@ -36,7 +38,7 @@ export async function requireOperation(reference: string): Promise<Operation> {
     const { findOperation, searchOperations } = await import("@apet97/clockify115-sdk/operations");
     const operation = findOperation(reference);
     if (operation !== undefined) return operation;
-    const near = searchOperations(reference.replace(/[._-]/g, " ")).slice(0, 3).map(({ name }) => name);
+    const near = searchOperations(reference.replace(/[._-]/g, " ")).slice(0, MAX_NEAR_MATCHES).map(({ name }) => name);
     throw new UsageError(
         `Unknown operation "${reference}". ` +
             (near.length > 0 ? `Provide one of: ${near.join(", ")}.` : "Run `clk115 operations list`."),
@@ -112,7 +114,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
         .argument("[words...]", "What you want to do, for example: archive a client.")
         .addOption(new Option("--effect <effect>", "Only operations with this effect.").choices(EFFECTS))
         .option("--tag <tag>", "Only operations with this tag.")
-        .option("--limit <n>", "Maximum operations to print.", parseIntArg, 25)
+        .option("--limit <n>", "Maximum operations to print.", parseIntArg, DEFAULT_OPERATION_LIMIT)
         .option("--all", "Print every match.", false)
         .addHelpText(
             "after",

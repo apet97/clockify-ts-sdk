@@ -21,6 +21,8 @@ export const CLOCKIFY_WEBHOOK_EVENT_HEADER = "Clockify-Webhook-Event-Type" as co
 
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 const MAX_PAGE_SIZE = 200;
+const DEFAULT_DELIVERY_PAGE_SIZE = 50;
+const DEFAULT_DELIVERY_PAGES = 200;
 const UNREAD_BODY: ReadonlySet<number> = new Set([401, 405, 413]);
 const EVENT_NAMES: ReadonlySet<string> = new Set(CLOCKIFY_WEBHOOK_EVENT_NAMES);
 
@@ -293,7 +295,7 @@ export async function* undeliveredWebhookEvents(
     client: { readonly webhooks: WebhookReader },
     options: UndeliveredWebhookEventsOptions,
 ): AsyncGenerator<UndeliveredWebhookEvent, void, undefined> {
-    const { workspaceId, webhookId, status = "FAILED", pageSize = 50, maxPages = 200 } = options;
+    const { workspaceId, webhookId, status = "FAILED", pageSize = DEFAULT_DELIVERY_PAGE_SIZE, maxPages = DEFAULT_DELIVERY_PAGES } = options;
     for (const [name, value] of Object.entries({ pageSize, maxPages })) {
         if (!Number.isSafeInteger(value) || value < 1) {
             throw new RangeError(`undeliveredWebhookEvents: ${name} must be a positive integer.`);

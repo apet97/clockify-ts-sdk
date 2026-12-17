@@ -13,6 +13,8 @@ import type { Registrar } from "./types.js";
 const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
 const MAX_REFUSAL_BYTES = 64 * 1024;
 const BODY_DEADLINE_MS = 180_000;
+const DEFAULT_ALL_PAGE_SIZE = 50;
+const DEFAULT_ALL_MAX_PAGES = 20;
 const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
@@ -54,8 +56,8 @@ export const registerApiCommand: Registrar = (program, services) => {
         )
         .option("--body <json|@file|->", "JSON body: inline, @file, or - for stdin.")
         .option("--all", "Read every page of a list, honoring Last-Page when present.", false)
-        .option("--page-size <n>", "Page size for --all.", parseIntArg, 50)
-        .option("--max-pages <n>", "Maximum pages for --all.", parseIntArg, 20)
+        .option("--page-size <n>", "Page size for --all.", parseIntArg, DEFAULT_ALL_PAGE_SIZE)
+        .option("--max-pages <n>", "Maximum pages for --all.", parseIntArg, DEFAULT_ALL_MAX_PAGES)
         .option("--require-complete", "Print the rows, then exit 1 unless --all is known to have read every page.", false)
         .option("--include-headers", "Include status and response headers in output.", false)
         .action(async function (this: Command, methodArg: string, pathArg: string, options: ApiOptions) {

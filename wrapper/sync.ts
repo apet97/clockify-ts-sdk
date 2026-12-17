@@ -3,6 +3,7 @@ import type { IdInput } from "./internal/domain-ids.js";
 import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery } from "./internal/sync-scan.js";
 import { validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { Workspace } from "./scoped-client.js";
+import { MAX_TIMER_MS } from "./src/core/request.js";
 import { createWebhookReceiver, type WebhookReceiver, type WebhookReceiverOptions } from "./webhooks.js";
 
 interface SyncEntities {
@@ -95,9 +96,11 @@ export interface WorkspaceSync {
     schedule(options: ReconciliationOptions): ReconciliationSchedule;
 }
 
+const MAX_SYNC_ATTEMPTS = 3;
+
 function schedule(reconcile: WorkspaceSync["reconcile"], options: ReconciliationOptions): ReconciliationSchedule {
     const { intervalMs, onResult, onError } = options;
-    if (!Number.isSafeInteger(intervalMs) || intervalMs < 1 || intervalMs > 2_147_483_647 || typeof onError !== "function") {
+    if (!Number.isSafeInteger(intervalMs) || intervalMs < 1 || intervalMs > MAX_TIMER_MS || typeof onError !== "function") {
         throw new RangeError("Specify a positive timer interval in milliseconds and an onError callback.");
     }
     let stopped = false;
@@ -127,7 +130,7 @@ export function createSync(ws: Workspace, storage: SyncStorage, options: SyncOpt
 
     let pending = Promise.resolve();
     async function execute(source: SyncResult["source"], scope?: RefreshScope): Promise<SyncResult> {
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < MAX_SYNC_ATTEMPTS; attempt++) {
             const before = await snapshot();
             const next = await refreshScope(ws, before.records, before.revision ? scope : undefined, scanOptions);
             const { created, updated, removed, upserts } = diff(next, before.records);

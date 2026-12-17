@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WRAPPER_ROOT = resolve(__dirname, "..");
 const RESOURCES_DIR = join(WRAPPER_ROOT, "src/api/resources");
+const REQUEST_LOOKAHEAD_LINES = 5;
 const outFlagIndex = process.argv.indexOf("--out");
 const OUT_DIR = outFlagIndex === -1 ? join(WRAPPER_ROOT, "docs/resources") : resolve(process.argv[outFlagIndex + 1]!);
 
@@ -121,7 +122,7 @@ function parseMethods(text: string): MethodEntry[] {
         if (m && !m[1]!.startsWith("__")) {
             const name = m[1]!;
             let requestType: string | undefined;
-            for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
+            for (let j = i + 1; j < Math.min(i + REQUEST_LOOKAHEAD_LINES, lines.length); j++) {
                 const reqMatch = lines[j]!.match(/request: ClockifyApi\.([A-Z][a-zA-Z]+)/);
                 if (reqMatch) {
                     requestType = reqMatch[1]!;

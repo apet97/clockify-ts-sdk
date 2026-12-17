@@ -32,6 +32,8 @@ import type { Services } from "./types.js";
 
 const HEADER_VALUE = /^[\x20-\x7e]+$/;
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const DEFAULT_LISTEN_PORT = 4040;
+const DEFAULT_RECOVER_LIMIT = 100;
 const LISTEN_KEYS = ["event", "payload", "forwarded"];
 const TRIGGER_KEYS = ["ok", "event", "url", "status"];
 const RECOVER_KEYS = ["id", "event", "status", "statusCode", "retryCount", "respondedAt", "payload", "forwarded"];
@@ -188,7 +190,7 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
 
     secretOptions(leafCommand(webhooks, "listen", "local"))
         .description("Receive deliveries on a loopback port, verify each one and print it as a JSON line.")
-        .addOption(new Option("--port <n>", "Loopback port; 0 picks a free one.").argParser(parsePort).default(4040))
+        .addOption(new Option("--port <n>", "Loopback port; 0 picks a free one.").argParser(parsePort).default(DEFAULT_LISTEN_PORT))
         .addOption(
             new Option("--forward <url>", "Pass each verified delivery to this loopback URL and answer as it does.").argParser(parseLoopbackUrl),
         )
@@ -300,7 +302,7 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
         .description("List the deliveries of a webhook that Clockify could not complete, and optionally hand them to a local handler.")
         .option("--status <status>", "Delivery state to list: FAILED or RETRYING.", parseDeliveryStatus, "FAILED")
         .addOption(new Option("--forward <url>", "Send each recorded body, signed, to this loopback URL.").argParser(parseLoopbackUrl))
-        .option("--limit <n>", "List at most this many deliveries.", parseIntArg, 100)
+        .option("--limit <n>", "List at most this many deliveries.", parseIntArg, DEFAULT_RECOVER_LIMIT)
         .addHelpText(
             "after",
             "\nExamples:\n" +

@@ -14,7 +14,9 @@ export interface ReportPageOptions {
     readonly signal?: AbortSignal;
 }
 
-const LAST_PAGE = 2_147_483_647;
+export const LAST_PAGE = 2_147_483_647;
+export const DEFAULT_REPORT_PAGE_SIZE = 50;
+export const MAX_REPORT_PAGE_SIZE = 1000;
 
 function pageIdentity(rows: readonly unknown[]) {
     const ids = new Set<string>();
@@ -34,10 +36,10 @@ function pageIdentity(rows: readonly unknown[]) {
 /** Yield each nonempty page as received. Do not prefetch or retain a growing history of rows. */
 export async function* reportPages<T extends { data: DetailedReportResponse }>(
     read: (page: number, pageSize: number) => Promise<T>,
-    { pageSize = 50, maxPages = LAST_PAGE, signal }: ReportPageOptions = {},
+    { pageSize = DEFAULT_REPORT_PAGE_SIZE, maxPages = LAST_PAGE, signal }: ReportPageOptions = {},
 ): AsyncGenerator<T, void, void> {
-    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000) {
-        throw new RangeError("reportPages: pageSize must be an integer between 1 and 1000.");
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_REPORT_PAGE_SIZE) {
+        throw new RangeError(`reportPages: pageSize must be an integer between 1 and ${MAX_REPORT_PAGE_SIZE}.`);
     }
     if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > LAST_PAGE) {
         throw new RangeError("reportPages: maxPages must be a positive int32.");
