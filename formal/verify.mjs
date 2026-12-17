@@ -492,7 +492,8 @@ const ANCHORS = [
         "function storageKey(binding: string | undefined, token: string): string {\n    return JSON.stringify([binding, token]);\n}",
     ]),
     ...gen("GStart and GenMayRetry use the effective per-call options and manual redirects", [
-        "const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? 2);",
+        "const DEFAULT_MAX_RETRIES = 2;",
+        "const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? DEFAULT_MAX_RETRIES);",
         "const timeoutInSeconds = validateTimeout(requestOptions?.timeoutInSeconds ?? clientOptions.timeoutInSeconds);",
         "const retryMutationMethods = requestOptions?.retryMutationMethods ?? clientOptions.retryMutationMethods ?? false;",
         "assertNotAborted(requestOptions?.abortSignal);",

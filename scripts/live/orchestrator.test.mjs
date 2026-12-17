@@ -15,6 +15,7 @@ import {
     createLiveCancellationController,
     createLivePrefix,
     guardLiveClientForCancellation,
+    liveRunId,
     releaseLiveLock,
     runLiveProof,
     terminateProcessTree,
@@ -183,6 +184,7 @@ test("run prefixes are unique-looking, sortable, and end with a separator", () =
     });
 
     assert.equal(prefix, "clockify115-live-20260712T050607890Z-a1b2c3d4-");
+    assert.equal(liveRunId(prefix), createHash("sha256").update(prefix).digest("hex").slice(0, 16));
     assert.equal(new Set(GOVERNED_LEGACY_PREFIXES).size, GOVERNED_LEGACY_PREFIXES.length);
     assert.ok(GOVERNED_LEGACY_PREFIXES.includes("clockify115-live-"));
     assert.ok(GOVERNED_LEGACY_PREFIXES.includes("sdk-test-"));

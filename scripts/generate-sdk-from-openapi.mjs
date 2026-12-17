@@ -11,6 +11,8 @@ import { buildModel, buildReceipt, collectDiagnostics } from "./sdk-codegen/mode
 import { relativeToRoot, resolveFromRoot, root } from "./sdk-codegen/paths.mjs";
 import { generateCanonicalAtomically, validateOutputPath } from "./sdk-codegen/safe-output.mjs";
 
+const MAX_DRIFT_LINES = 50;
+
 function usage() {
     return [
         "Usage: node scripts/generate-sdk-from-openapi.mjs [--write|--check] [--input <openapi.yaml>] [--out <dir>] [--receipt <file>]",
@@ -110,8 +112,8 @@ async function main() {
             if (options.receipt) await writeReceipt(receiptPath, { ...receipt, ok: diff.length === 0, drift: diff });
             if (diff.length > 0) {
                 console.error("sdk-codegen-drift failed");
-                for (const entry of diff.slice(0, 50)) console.error(`- ${entry}`);
-                if (diff.length > 50) console.error(`- ... ${diff.length - 50} more`);
+                for (const entry of diff.slice(0, MAX_DRIFT_LINES)) console.error(`- ${entry}`);
+                if (diff.length > MAX_DRIFT_LINES) console.error(`- ... ${diff.length - MAX_DRIFT_LINES} more`);
                 process.exitCode = 1;
                 return;
             }

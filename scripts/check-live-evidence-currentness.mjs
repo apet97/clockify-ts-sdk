@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { validateLiveEvidenceManifest } from "./check-live-evidence-manifest.mjs";
 import {
     governedDigest,
+    MAX_FUTURE_SKEW_MS,
     validateApprovalReceipt,
     validateCampaignReceipt,
 } from "./live/live-evidence-attestation.mjs";
@@ -182,7 +183,7 @@ export function checkLiveEvidenceCurrentness({
             !Number.isFinite(Date.parse(record.verifiedAt))
         ) {
             errors.push("record.verifiedAt must be a strict UTC ISO-8601 instant");
-        } else if (Date.parse(record.verifiedAt) > nowMs + 5 * 60_000) {
+        } else if (Date.parse(record.verifiedAt) > nowMs + MAX_FUTURE_SKEW_MS) {
             errors.push("record.verifiedAt must not be in the future");
         }
         if (!HEX_SHA256_RE.test(record.inputFingerprint ?? "")) {

@@ -27,12 +27,13 @@ const contract = JSON.parse(
 );
 const WORKER_TIMEOUT_MS = 45 * 60_000;
 const WORKER_OUTPUT_LIMIT_BYTES = 8 * 1024 * 1024;
+const GIT_SHOW_LIMIT_BYTES = 32 * 1024 * 1024;
 
 function gitBytes(commit, relativePath) {
     return execFileSync("git", ["show", `${commit}:${relativePath}`], {
         cwd: root,
         encoding: null,
-        maxBuffer: 32 * 1024 * 1024,
+        maxBuffer: GIT_SHOW_LIMIT_BYTES,
     });
 }
 

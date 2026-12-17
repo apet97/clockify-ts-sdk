@@ -25,6 +25,12 @@ export const LIVE_CLEANUP_RANGE_END = "2100-01-01T00:00:00.000Z";
 export const LIVE_REQUEST_TIMEOUT_SECONDS = 30;
 export const LIVE_CLEANUP_BUDGET_MS = 3 * 60_000;
 export const LIVE_CAMPAIGN_CLEANUP_GRACE_MS = 5 * 60_000;
+const PREFIX_RANDOM_BYTES = 4;
+const LOCK_NONCE_BYTES = 16;
+const RUN_ID_HEX_CHARS = 16;
+const SURFACE_OUTPUT_LIMIT_BYTES = 2 * 1024 * 1024;
+const SURFACE_COMMAND_TIMEOUT_MS = 15 * 60_000;
+const SURFACE_TERMINATION_GRACE_MS = 5_000;
 
 if (
     LIVE_CLEANUP_BUDGET_MS + 2 * LIVE_REQUEST_TIMEOUT_SECONDS * 1_000 >=
@@ -211,16 +217,21 @@ export function workspaceOnlyFetch(workspaceId, send = fetch, { allowExpenseForm
     };
 }
 
+/** Derives the run ID of a live run from its prefix. */
+export function liveRunId(prefix) {
+    return createHash("sha256").update(prefix).digest("hex").slice(0, RUN_ID_HEX_CHARS);
+}
+
 export function createLivePrefix({ now = new Date(), randomBytes = nodeRandomBytes } = {}) {
     if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
         throw new LiveProofError("live_clock_invalid");
     }
-    const random = randomBytes(4);
-    if (!Buffer.isBuffer(random) || random.length < 4) {
+    const random = randomBytes(PREFIX_RANDOM_BYTES);
+    if (!Buffer.isBuffer(random) || random.length < PREFIX_RANDOM_BYTES) {
         throw new LiveProofError("live_random_invalid");
     }
     const stamp = now.toISOString().replaceAll("-", "").replaceAll(":", "").replace(".", "");
-    return `clockify115-live-${stamp}-${random.subarray(0, 4).toString("hex")}-`;
+    return `clockify115-live-${stamp}-${random.subarray(0, PREFIX_RANDOM_BYTES).toString("hex")}-`;
 }
 
 export function createLiveCancellationController() {
@@ -334,7 +345,7 @@ export function acquireLiveLock({
     lockPath = LIVE_LOCK_PATH,
     pid = process.pid,
     nowMs = Date.now(),
-    nonce = nodeRandomBytes(16).toString("hex"),
+    nonce = nodeRandomBytes(LOCK_NONCE_BYTES).toString("hex"),
     processExists = defaultProcessExists,
     staleAfterMs = LIVE_LOCK_STALE_AFTER_MS,
 } = {}) {
@@ -461,10 +472,10 @@ function normalizeSurfaceResult(name, result, secrets) {
     };
 }
 
-function appendOutput(current, chunk, maxBytes = 2 * 1024 * 1024) {
+function appendOutput(current, chunk) {
     const combined = `${current}${chunk}`;
-    if (Buffer.byteLength(combined) <= maxBytes) return combined;
-    return combined.slice(-maxBytes);
+    if (Buffer.byteLength(combined) <= SURFACE_OUTPUT_LIMIT_BYTES) return combined;
+    return combined.slice(-SURFACE_OUTPUT_LIMIT_BYTES);
 }
 
 export function terminateProcessTree(
@@ -492,8 +503,8 @@ export async function runSurfaceCommand({
     args,
     cwd,
     env,
-    timeoutMs = 15 * 60_000,
-    terminationGraceMs = 5_000,
+    timeoutMs = SURFACE_COMMAND_TIMEOUT_MS,
+    terminationGraceMs = SURFACE_TERMINATION_GRACE_MS,
     signal,
 }) {
     const startedAt = Date.now();
@@ -667,7 +678,7 @@ export async function runLiveProof({
         ...(expectedWorkspaceFingerprint !== undefined ? { expectedWorkspaceFingerprint } : {}),
     });
     const prefix = createLivePrefix({ now, randomBytes });
-    const runId = createHash("sha256").update(prefix).digest("hex").slice(0, 16);
+    const runId = liveRunId(prefix);
     const lock = acquireLiveLock({
         lockPath,
         nowMs: now.getTime(),

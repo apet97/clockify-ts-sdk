@@ -27,6 +27,7 @@ import {
     LIVE_CLEANUP_BUDGET_MS,
     LIVE_CLEANUP_RANGE_END,
     LIVE_CLEANUP_RANGE_START,
+    liveRunId,
     normalizeCleanup,
     releaseLiveLock,
     validateLiveEnvironment,
@@ -39,6 +40,9 @@ const FAR_FUTURE_DAY_START = "2099-06-01T00:00:00.000Z";
 const FAR_FUTURE_DAY_END = "2099-06-07T23:59:59.999Z";
 const PAST_UTC_MONTH_START = "2026-01-01T00:00:00.000Z";
 const PAST_UTC_MONTH_END = "2026-01-31T23:59:59.999Z";
+const PROBE_PAGE_SIZE = 5;
+const REPORT_PROBE_PAGE_SIZE = 50;
+const WEBHOOK_VISIBILITY_DELAYS_MS = [0, 250, 500, 1_000];
 const contract = JSON.parse(
     fs.readFileSync(path.join(root, "spec", "evidence", "live-evidence-currentness-contract.json"), "utf8"),
 );
@@ -96,7 +100,7 @@ function operationIdFor(operationKey) {
 }
 
 const livePrefix = createLivePrefix();
-const runId = createHash("sha256").update(livePrefix).digest("hex").slice(0, 16);
+const runId = liveRunId(livePrefix);
 const webhookPrefix = `c115-${runId}-`;
 const rows = [];
 const seenKeys = new Set();
@@ -264,8 +268,7 @@ function name(family, suffix = "") {
 }
 
 async function waitForWebhookVisibility(webhookId) {
-    const delaysMs = [0, 250, 500, 1_000];
-    for (const delayMs of delaysMs) {
+    for (const delayMs of WEBHOOK_VISIBILITY_DELAYS_MS) {
         cancellation.throwIfRequested();
         if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
         cancellation.throwIfRequested();
@@ -311,7 +314,7 @@ async function tierAReadOnly() {
             start: FAR_FUTURE_DATE,
             end: FAR_FUTURE_DATE_END,
             page: 1,
-            "page-size": 5,
+            "page-size": PROBE_PAGE_SIZE,
         },
         () =>
             withResponse(
@@ -321,7 +324,7 @@ async function tierAReadOnly() {
                     start: FAR_FUTURE_DATE,
                     end: FAR_FUTURE_DATE_END,
                     page: 1,
-                    "page-size": 5,
+                    "page-size": PROBE_PAGE_SIZE,
                 }),
             ),
     );
@@ -425,8 +428,8 @@ async function tierAReadOnly() {
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/invoices/info",
         "filterInvoices",
-        { workspaceId, page: 1, pageSize: 5 },
-        () => withResponse(client.invoices.filter({ workspaceId, page: 1, pageSize: 5 })),
+        { workspaceId, page: 1, pageSize: PROBE_PAGE_SIZE },
+        () => withResponse(client.invoices.filter({ workspaceId, page: 1, pageSize: PROBE_PAGE_SIZE })),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/invoices/settings",
@@ -469,7 +472,7 @@ async function tierAReadOnly() {
             dateRangeStart: PAST_UTC_MONTH_START,
             dateRangeEnd: PAST_UTC_MONTH_END,
             timeZone: "UTC",
-            attendanceFilter: { page: 1, pageSize: 50 },
+            attendanceFilter: { page: 1, pageSize: REPORT_PROBE_PAGE_SIZE },
         },
         () =>
             withResponse(
@@ -478,7 +481,7 @@ async function tierAReadOnly() {
                     dateRangeStart: PAST_UTC_MONTH_START,
                     dateRangeEnd: PAST_UTC_MONTH_END,
                     timeZone: "UTC",
-                    attendanceFilter: { page: 1, pageSize: 50 },
+                    attendanceFilter: { page: 1, pageSize: REPORT_PROBE_PAGE_SIZE },
                 }),
             ),
     );
@@ -568,14 +571,14 @@ async function tierAReadOnly() {
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/scheduling/assignments/projects/totals",
         "getScheduledAssignmentsPerProject",
-        { workspaceId, start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END, pageSize: 5 },
+        { workspaceId, start: FAR_FUTURE_DATE, end: FAR_FUTURE_DATE_END, pageSize: PROBE_PAGE_SIZE },
         () =>
             withResponse(
                 client.scheduling.listPerProject({
                     workspaceId,
                     start: FAR_FUTURE_DATE,
                     end: FAR_FUTURE_DATE_END,
-                    pageSize: 5,
+                    pageSize: PROBE_PAGE_SIZE,
                 }),
             ),
     );
@@ -630,7 +633,7 @@ async function tierAReadOnly() {
         "GET /workspaces/{workspaceId}/tags",
         "getWorkspacesWorkspaceIdTags",
         { workspaceId },
-        () => withResponse(client.tags.list({ workspaceId, page: 1, "page-size": 5 })),
+        () => withResponse(client.tags.list({ workspaceId, page: 1, "page-size": PROBE_PAGE_SIZE })),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/time-entries/status/in-progress",
@@ -641,14 +644,14 @@ async function tierAReadOnly() {
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/time-off/balance/user/{userId}",
         "getBalanceForUser",
-        { workspaceId, userId: testUserId, page: 1, "page-size": 5 },
+        { workspaceId, userId: testUserId, page: 1, "page-size": PROBE_PAGE_SIZE },
         () =>
             withResponse(
                 client.balances.getForUser({
                     workspaceId,
                     userId: testUserId,
                     page: 1,
-                    "page-size": 5,
+                    "page-size": PROBE_PAGE_SIZE,
                 }),
             ),
     );
@@ -661,10 +664,10 @@ async function tierAReadOnly() {
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/time-off/requests",
         "getAllTimeOffRequestsOnWorkspace",
-        { workspaceId, statuses: ["ALL"], page: 1, pageSize: 5 },
+        { workspaceId, statuses: ["ALL"], page: 1, pageSize: PROBE_PAGE_SIZE },
         () =>
             withResponse(
-                client.timeOff.list({ workspaceId, statuses: ["ALL"], page: 1, pageSize: 5 }),
+                client.timeOff.list({ workspaceId, statuses: ["ALL"], page: 1, pageSize: PROBE_PAGE_SIZE }),
             ),
     );
     await liveReadOnly(
@@ -688,9 +691,9 @@ async function tierAReadOnly() {
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/users/info",
         "filterWorkspaceUsers",
-        { workspaceId, page: 1, pageSize: 5 },
+        { workspaceId, page: 1, pageSize: PROBE_PAGE_SIZE },
         () =>
-            withResponse(client.users.filterWorkspaceUsers({ workspaceId, page: 1, pageSize: 5 })),
+            withResponse(client.users.filterWorkspaceUsers({ workspaceId, page: 1, pageSize: PROBE_PAGE_SIZE })),
     );
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/users/{userId}/managers",

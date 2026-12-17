@@ -965,7 +965,7 @@ test("generator keeps ambiguous creates prefix-discoverable and demotes unsafe i
         source,
         /Object\.entries\(GOVERNED_SAFETY_DEMOTIONS\)[\s\S]{0,250}operationKey, reason/,
     );
-    assert.match(source, /const runId = [\s\S]{0,100}\.slice\(0, 16\);/);
+    assert.match(source, /const runId = liveRunId\(livePrefix\);/);
     assert.match(source, /const webhookUpdatedName = `\$\{webhookPrefix\}wh-up`;/);
     assert.match(source, /const cleanupStack = new Map\(\);/);
     assert.match(

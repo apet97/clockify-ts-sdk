@@ -8,7 +8,8 @@ const FULL_COMMIT_SHA_RE = /^[0-9a-f]{40}$/;
 const HEX_SHA256_RE = /^[0-9a-f]{64}$/;
 const UTC_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 const APPROVER_RE = /^[A-Za-z0-9][A-Za-z0-9._@-]{1,63}$/;
-const MAX_FUTURE_SKEW_MS = 5 * 60_000;
+export const MAX_FUTURE_SKEW_MS = 5 * 60_000;
+const CORRELATION_ID_HEX_CHARS = 12;
 const EXPECTED_CLEANUP_ACTIONS = Object.freeze([...CLEANUP_ENTITY_ORDER, "registered_fallbacks"]);
 export const GOVERNED_SAFETY_DEMOTIONS = Object.freeze({
     "POST /file/image": "cleanup_not_provable",
@@ -225,7 +226,7 @@ export function safeErrorSummary(error) {
 }
 
 export function safeCorrelationId(runId, value) {
-    return sha256Hex(Buffer.from(`${runId}:${String(value)}`, "utf8")).slice(0, 12);
+    return sha256Hex(Buffer.from(`${runId}:${String(value)}`, "utf8")).slice(0, CORRELATION_ID_HEX_CHARS);
 }
 
 export function validateCampaignReceipt(

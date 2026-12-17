@@ -2,6 +2,9 @@ const CLOCKIFY_ID = /^[0-9a-fA-F]{24}$/;
 const SAFE_PREFIX = /^[A-Za-z0-9][A-Za-z0-9._-]{3,126}-$/;
 const SCHEDULING_WINDOW_YEARS = 10;
 const MAX_SCHEDULING_WINDOWS = 100;
+const MAX_CLEANUP_PAGE_SIZE = 200;
+const DEFAULT_CLEANUP_PAGES = 50;
+const MAX_CLEANUP_PAGES = 100;
 const INVOICE_STATUSES = Object.freeze([
     "UNSENT",
     "SENT",
@@ -153,13 +156,13 @@ export function validateCleanupOptions(options) {
     if (Date.parse(options.rangeStart) >= Date.parse(options.rangeEnd)) {
         throw new TypeError("rangeStart must be earlier than rangeEnd");
     }
-    const pageSize = options.pageSize ?? 200;
-    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 200) {
-        throw new TypeError("pageSize must be an integer from 1 through 200");
+    const pageSize = options.pageSize ?? MAX_CLEANUP_PAGE_SIZE;
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_CLEANUP_PAGE_SIZE) {
+        throw new TypeError(`pageSize must be an integer from 1 through ${MAX_CLEANUP_PAGE_SIZE}`);
     }
-    const maxPages = options.maxPages ?? 50;
-    if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 100) {
-        throw new TypeError("maxPages must be an integer from 1 through 100");
+    const maxPages = options.maxPages ?? DEFAULT_CLEANUP_PAGES;
+    if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > MAX_CLEANUP_PAGES) {
+        throw new TypeError(`maxPages must be an integer from 1 through ${MAX_CLEANUP_PAGES}`);
     }
     const deadlineMs = options.deadlineMs ?? Number.POSITIVE_INFINITY;
     if (

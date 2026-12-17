@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { MAX_FUTURE_SKEW_MS } from "./live/live-evidence-attestation.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const FULL_COMMIT_SHA_RE = /^[0-9a-f]{40}$/;
@@ -10,7 +12,6 @@ const HEX_SHA256_RE = /^[0-9a-f]{64}$/;
 const OPERATION_KEY_RE = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \/.+$/;
 const EVIDENCE_ID_RE = /^probe-[0-9a-f]{8,16}-[0-9]{3}$/;
 const UTC_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
-const MAX_FUTURE_SKEW_MS = 5 * 60_000;
 const ALLOWED_STATUS = new Set(["documented", "probe-documented", "live-success"]);
 const ALLOWED_PROOF_KIND = new Set(["read-only", "sandbox-mutation"]);
 const ALLOWED_HTTP_CLASS = new Set(["2xx", "3xx", "4xx", "5xx"]);

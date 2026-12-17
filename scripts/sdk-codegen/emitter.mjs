@@ -207,8 +207,10 @@ export interface RequestOptionsShape {
     addonToken?: string;
 }
 
+const DEFAULT_MAX_RETRIES = 2;
+
 export async function request<T>(clientOptions: any, operation: OperationSpec, requestOptions?: RequestOptionsShape): Promise<WithRawResponse<T>> {
-    const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? 2);
+    const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? DEFAULT_MAX_RETRIES);
     const timeoutInSeconds = validateTimeout(requestOptions?.timeoutInSeconds ?? clientOptions.timeoutInSeconds);
     const retryMutationMethods = requestOptions?.retryMutationMethods ?? clientOptions.retryMutationMethods ?? false;
     assertNotAborted(requestOptions?.abortSignal);
@@ -791,10 +793,12 @@ function abortable<T>(
     });
 }
 
+const RETRY_BASE_DELAY_MS = 1_000;
 const RETRY_MAX_DELAY_MS = 60_000;
+const RETRY_JITTER_RANGE = 0.4;
 
 function jitter(ms: number): number {
-    const spread = ms * (1 + (Math.random() - 0.5) * 0.4);
+    const spread = ms * (1 + (Math.random() - 0.5) * RETRY_JITTER_RANGE);
     return Math.min(RETRY_MAX_DELAY_MS, Math.max(0, spread));
 }
 
@@ -813,7 +817,7 @@ function retryHintMs(response: Response | undefined): number | undefined {
 
 function retryDelayMs(response: Response | undefined, attempt: number): number {
     const hint = retryHintMs(response);
-    return hint === undefined ? jitter(Math.min(RETRY_MAX_DELAY_MS, 1000 * 2 ** attempt)) : Math.min(RETRY_MAX_DELAY_MS, hint);
+    return hint === undefined ? jitter(Math.min(RETRY_MAX_DELAY_MS, RETRY_BASE_DELAY_MS * 2 ** attempt)) : Math.min(RETRY_MAX_DELAY_MS, hint);
 }
 
 async function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
@@ -924,7 +928,7 @@ async function retargetRequest(request: Request, target: URL, source: RequestIni
 }
 
 export async function makePassthroughRequest(input: Request | string | URL, init: RequestInit = {}, clientOptions: any, requestOptions?: RequestOptionsShape): Promise<Response> {
-    const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? 2);
+    const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? DEFAULT_MAX_RETRIES);
     const timeoutInSeconds = validateTimeout(requestOptions?.timeoutInSeconds ?? clientOptions.timeoutInSeconds);
     const retryMutationMethods = requestOptions?.retryMutationMethods ?? clientOptions.retryMutationMethods ?? false;
     const effectiveSignal = requestOptions?.abortSignal ?? init.signal ?? (input instanceof Request ? input.signal : undefined);
