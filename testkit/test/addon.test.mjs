@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createPublicKey, verify } from "node:crypto";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { Socket } from "node:net";
 import { json } from "node:stream/consumers";
@@ -338,9 +339,13 @@ test("an add-on receiver failure uses the emulator retry clock and preserves the
     assert.equal(entry.status, 201);
     const saved = await entry.json();
     assert.equal(saved.tagIds, null);
-    const delivered = { ...saved, tagIds: [], hourlyRate: null, costRate: null };
-    assert.deepEqual(calls, [delivered]);
-    assert.ok(decodeWebhookPayload("NEW_TIME_ENTRY", calls[0]).ok);
+    const [delivered] = calls;
+    assert.equal(calls.length, 1);
+    assert.equal(delivered.id, saved.id);
+    assert.equal(delivered.description, "Test minute");
+    assert.ok(!("tagIds" in delivered) && !("taskId" in delivered));
+    assert.deepEqual([delivered.project, delivered.task, delivered.tags], [null, null, []]);
+    assert.ok(decodeWebhookPayload("NEW_TIME_ENTRY", delivered).ok);
     assert.equal(local.events[0].status, "RETRYING");
     await local.advance(25);
     assert.equal(local.events[0].status, "SUCCEEDED");
@@ -772,7 +777,8 @@ test("signed entry and timer deliveries preserve committed fields through deleti
         "NEW_TIME_ENTRY", "TIME_ENTRY_UPDATED", "TIME_ENTRY_DELETED", "NEW_TIMER_STARTED", "TIMER_STOPPED",
     ], ["TIME_ENTRY_WRITE"]);
     const [created] = await commit("/time-entries", write(minute), "NEW_TIME_ENTRY");
-    assert.deepEqual(created.tagIds, []);
+    assert.equal(created.tagIds, undefined);
+    assert.equal(created.currentlyRunning, false);
     const path = "/time-entries/" + created.id;
     const [updated] = await commit(path, write({ ...minute, billable: false, description: "Edit" }, "PUT"), "TIME_ENTRY_UPDATED");
     const [deleted] = await commit(path, { method: "DELETE" }, "TIME_ENTRY_DELETED");
@@ -780,9 +786,28 @@ test("signed entry and timer deliveries preserve committed fields through deleti
     assert.equal(deleted.description, "Edit");
     const [started] = await commit("/time-entries", write({ start: minute.start, description: "Timer" }), "NEW_TIMER_STARTED");
     assert.equal(started.timeInterval.end, null);
+    assert.equal(started.currentlyRunning, true);
     const [stopped] = await commit("/user/" + local.userId + "/time-entries", write({ end: minute.end }, "PATCH"), "TIMER_STOPPED");
     assert.equal(stopped.id, started.id);
     assert.equal(stopped.timeInterval.end, minute.end);
+});
+
+test("a time-entry delivery has the recorded top-level fields and the entry's project, task, tags and user", async () => {
+    const recorded = JSON.parse(readFileSync(new URL("../../wrapper/tests/fixtures/webhook-events/new-time-entry.json", import.meta.url)));
+    const { local, commit } = subscribed(["NEW_TIME_ENTRY"], ["TIME_ENTRY_WRITE"]);
+    const { projects, tasks } = local.fixtures;
+    const tag = local.state.tags[0];
+    const at = hour => ({ start: `2026-12-01T${hour}:00:00Z`, end: `2026-12-01T${hour}:01:00Z`, description: "Review" });
+    const keys = extra => [...Object.keys(recorded.payload), ...extra].sort();
+    const [plain] = await commit("/time-entries", write(at(10)), "NEW_TIME_ENTRY");
+    assert.deepEqual(Object.keys(plain).sort(), keys([]));
+    assert.deepEqual(plain.user, { id: local.userId, name: local.state.users[0].name, status: "ACTIVE", hourlyRate: null, costRate: null });
+    const [tasked] = await commit("/time-entries", write({ ...at(11), projectId: projects.joined.id, taskId: tasks.joined.id }), "NEW_TIME_ENTRY");
+    assert.deepEqual(Object.keys(tasked).sort(), keys(["taskId"]));
+    assert.deepEqual([tasked.project.id, tasked.task.id, tasked.taskId, tasked.tags], [projects.joined.id, tasks.joined.id, tasks.joined.id, []]);
+    const [tagged] = await commit("/time-entries", write({ ...at(12), projectId: projects.public.id, tagIds: [tag.id] }), "NEW_TIME_ENTRY");
+    assert.deepEqual(Object.keys(tagged).sort(), keys(["tagIds"]));
+    assert.deepEqual([tagged.project.id, tagged.task, tagged.tagIds, tagged.tags], [projects.public.id, null, [tag.id], [tag]]);
 });
 
 test("rate events use empty currency fields without a workspace default", async () => {

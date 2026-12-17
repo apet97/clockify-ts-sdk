@@ -1456,10 +1456,15 @@ test("the time-entry delivery comparison names differing headers and fields with
     const altered = structuredClone(fixture);
     altered.headers["X-Unexpected"] = "1";
     altered.payload.unexpected = true;
+    altered.payload.timeInterval.unexpected = true;
+    altered.payload.timeInterval.duration = 1800;
     const comparison = await compareTimeEntryDelivery(model, altered);
     assert.equal(comparison.matched, false);
     assert.ok(comparison.differences.headers.missing.includes("x-unexpected"));
     assert.ok(comparison.differences.payload.missing.includes("unexpected"));
+    assert.ok(comparison.differences.nested.missing.includes("timeInterval.unexpected"));
+    assert.ok(comparison.differences.nested.types.includes("timeInterval.duration"));
+    assert.ok(!result.differences.nested.types.includes("timeInterval.duration"));
 });
 
 const tagPath = "/workspaces/" + workspaceId + "/tags", tagId = "9".padStart(24, "0");

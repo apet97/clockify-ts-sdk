@@ -237,7 +237,8 @@
       "headerNames": false,
       "contentType": true,
       "event": true,
-      "payloadKeys": false,
+      "payloadKeys": true,
+      "nestedFields": false,
       "identity": true
     },
     "differences": {
@@ -249,21 +250,31 @@
         ]
       },
       "payload": {
+        "missing": [],
+        "extra": []
+      },
+      "nested": {
         "missing": [
-          "approvalStatus",
-          "currentApprovalLevel",
-          "currentlyRunning",
-          "detailedApprovalStatus",
-          "kioskId",
-          "project",
-          "projectCurrency",
-          "tags",
-          "task",
-          "user"
+          "timeInterval.timeZone",
+          "timeInterval.offsetStart",
+          "timeInterval.offsetEnd",
+          "timeInterval.zonedStart",
+          "timeInterval.zonedEnd",
+          "project.activeEstimate",
+          "project.estimateReset",
+          "project.sourceType",
+          "project.auditMetadata",
+          "project.accessOnPaidPlan",
+          "project.memberships[].workspaceNickname"
         ],
         "extra": [
-          "tagIds",
-          "taskId"
+          "project.memberships[].targetId",
+          "project.memberships[].membershipType",
+          "project.memberships[].membershipStatus",
+          "project.timeEstimate.active"
+        ],
+        "types": [
+          "project.timeEstimate.estimate"
         ]
       }
     },

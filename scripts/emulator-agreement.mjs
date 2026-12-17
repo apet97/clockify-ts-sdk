@@ -122,6 +122,18 @@ const sameKeys = (a, b) => a.length === b.length && a.every((key, i) => b[i] ===
 const difference = (recorded, actual) => ({
     missing: recorded.filter(key => !actual.includes(key)), extra: actual.filter(key => !recorded.includes(key)),
 });
+const kind = value => Array.isArray(value) ? "array" : typeof value;
+function nestedDifference(recorded, actual, path, found) {
+    if (recorded === null || actual === null) return found;
+    if (kind(recorded) !== kind(actual)) return { ...found, types: [...found.types, path] };
+    if (Array.isArray(recorded)) return recorded.length && actual.length ? nestedDifference(recorded[0], actual[0], path + "[]", found) : found;
+    if (typeof recorded !== "object") return found;
+    const keys = difference(Object.keys(recorded), Object.keys(actual));
+    return Object.keys(recorded).filter(key => key in actual).reduce(
+        (result, key) => nestedDifference(recorded[key], actual[key], path + "." + key, result),
+        { missing: [...found.missing, ...keys.missing.map(key => path + "." + key)],
+            extra: [...found.extra, ...keys.extra.map(key => path + "." + key)], types: found.types });
+}
 
 export async function compareTagDelivery({ createClockifyEmulator }, fixture) {
     const events = [];
@@ -183,6 +195,8 @@ export async function compareTimeEntryDelivery({ emulateAddon }, fixture) {
         const differences = {
             headers: difference([...recorded.keys()], [...(headers?.keys() ?? [])]),
             payload: difference(Object.keys(fixture.payload).sort(), Object.keys(payload ?? {}).sort()),
+            nested: Object.keys(fixture.payload).filter(key => key in (payload ?? {})).reduce(
+                (found, key) => nestedDifference(fixture.payload[key], payload[key], key, found), { missing: [], extra: [], types: [] }),
         };
         const checks = {
             once: events.length === 1,
@@ -190,6 +204,7 @@ export async function compareTimeEntryDelivery({ emulateAddon }, fixture) {
             contentType: headers?.get("Content-Type") === recorded.get("Content-Type"),
             event: headers?.get("Clockify-Webhook-Event-Type") === recorded.get("Clockify-Webhook-Event-Type"),
             payloadKeys: !differences.payload.missing.length && !differences.payload.extra.length,
+            nestedFields: Object.values(differences.nested).every(paths => !paths.length),
             identity: Boolean(payload && payload.id === entry.id && payload.workspaceId === local.workspaceId &&
                 payload.projectId === entry.projectId && payload.description === fixture.payload.description),
         };
@@ -587,13 +602,17 @@ export function updateDocumentation(text, { totals, cohorts, supplemental, holdo
             (differences.length ? " Differences were found in " + differences.join(", ") + "." : ""));
     }
     if (timeEntryDelivery) {
-        const { headers, payload } = timeEntryDelivery.differences;
+        const { headers, payload, nested } = timeEntryDelivery.differences;
         const listed = (label, keys) => keys.length ? " " + label + ": " + keys.join(", ") + "." : "";
         table.push("", "The [NEW_TIME_ENTRY delivery](../" + timeEntryDelivery.file + ") matched **" +
             (timeEntryDelivery.matched ? "1/1" : "0/1") + "** recorded deliveries. An add-on receiver checks the header names, " +
-            "event, content type, top-level fields and the new entry’s identity." +
+            "event, content type, fields at every depth where both bodies hold a value, and the new entry’s identity." +
             listed("Extra headers", headers.extra) + listed("Missing headers", headers.missing) +
-            listed("Extra fields", payload.extra) + listed("Missing fields", payload.missing));
+            listed("Extra fields", payload.extra) + listed("Missing fields", payload.missing) +
+            listed("Extra nested fields", nested.extra) + listed("Missing nested fields", nested.missing) +
+            listed("Nested fields of another type", nested.types) +
+            (headers.extra.length || headers.missing.length ? " The header difference stays open: no add-on delivery's " +
+                "headers have been recorded ([webhook facts](api-behavior.md#webhooks))." : ""));
     }
     table.push("", "The older manifest lists " + supplemental.manifest.records["live-success"] +
         " successful operations. Its campaign receipt summarizes the same work and counts " +

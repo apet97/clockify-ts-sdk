@@ -208,19 +208,29 @@ function ratePayload(local, params, project, change) {
     };
 }
 
-function entryPayload(row) {
+function entryPayload(local, row) {
     const amount = rate => typeof rate === "number" ? rate : rate?.amount ?? null;
     const { start, end = null, duration = null } = row.timeInterval;
+    const { tagIds, taskId, ...entry } = row;
+    const project = local.state.projects.find(item => item.id === row.projectId);
+    const user = local.state.users.find(item => item.id === row.userId);
     return {
-        ...row, description: row.description ?? "", tagIds: row.tagIds ?? [], taskId: row.taskId ?? null,
-        projectId: row.projectId ?? null, billable: row.billable ?? false, isLocked: row.isLocked ?? false,
-        timeInterval: { start, end, duration }, hourlyRate: amount(row.hourlyRate), costRate: amount(row.costRate),
+        ...entry, description: row.description ?? null, projectId: row.projectId ?? null, billable: row.billable ?? false,
+        isLocked: row.isLocked ?? false, timeInterval: { start, end, duration },
+        hourlyRate: amount(row.hourlyRate), costRate: amount(row.costRate),
         customFieldValues: (row.customFieldValues ?? []).map(field => ({ ...field, value: field.value ?? null })),
+        type: row.type ?? "REGULAR", kioskId: row.kioskId ?? null, approvalStatus: row.approvalStatus ?? null,
+        detailedApprovalStatus: row.detailedApprovalStatus ?? null, projectCurrency: null, currentApprovalLevel: null,
+        currentlyRunning: end === null, ...(tagIds?.length && { tagIds }), ...(taskId && { taskId }),
+        project: project ? { ...project, workspaceId: local.workspaceId } : null,
+        task: local.state.tasks.find(item => item.id === taskId) ?? null,
+        user: user ? { id: user.id, name: user.name, status: user.status, hourlyRate: null, costRate: null } : null,
+        tags: local.state.tags.filter(tag => tagIds?.includes(tag.id)),
     };
 }
 
 function eventPayload(local, event, { action, params }, row, body) {
-    if (action.startsWith("timeEntries.")) return entryPayload(row);
+    if (action.startsWith("timeEntries.")) return entryPayload(local, row);
     if (event === "BILLABLE_RATE_UPDATED") return ratePayload(local, params, row, body.hourlyRate ?? body);
     if (event === "COST_RATE_UPDATED") return ratePayload(local, params, row, body.costRate ?? body);
     if (action.startsWith("projects.")) return { ...row, hourlyRate: row.hourlyRate ?? undefined };
