@@ -667,11 +667,11 @@ type DispatchWinner =
     | { kind: "caller"; reason: unknown }
     | { kind: "timeout"; error: ClockifyApiTimeoutError };
 
-const bodyRequests = new WeakMap<object, readonly Request[]>();
+const bodyLinks = new WeakMap<object, readonly unknown[]>();
 
-function keepAbortable<T extends Response | null | undefined>(response: T, ...requests: Request[]): T {
+function keepAbortable<T extends Response | null | undefined>(response: T, ...links: (Request | AbortSignal | null | undefined)[]): T {
     const body: unknown = response?.body;
-    if (typeof body === "object" && body !== null) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]);
+    if (typeof body === "object" && body !== null) bodyLinks.set(body, [...(bodyLinks.get(body) ?? []), ...links]);
     return response;
 }
 

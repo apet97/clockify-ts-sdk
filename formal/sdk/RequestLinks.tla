@@ -27,6 +27,7 @@ Typed       == entry \in {"typed", "void"}
 Passthrough == entry \in {"fetch", "fetchRequest", "retarget"}
 policy      == composed = "retry"
 FromRequest == entry \in {"fetchRequest", "retarget", "composedRequest"}
+CallerSignal == entry = "composed" /\ composed = "single"
 Layers      == When(HasG, {"G"}) \cup When(policy, {"C"})
 
 Template(l) == IF l = "C" THEN "Ct" ELSE IF entry \in {"fetch", "fetchRequest"} THEN "P" ELSE "T"
@@ -38,7 +39,7 @@ Templates   == {Template(l) : l \in Layers}
 Attempts    == {Sent(l) : l \in Layers}
 
 Chain ==
-    When(FromRequest, {"In"}) \cup When(Passthrough, {"P"})
+    When(FromRequest, {"In"}) \cup When(Passthrough, {"P"}) \cup When(CallerSignal, {"Sig"})
       \cup UNION {{Template(l), Sent(l)} : l \in Layers}
 
 Kept ==
@@ -50,6 +51,7 @@ Kept ==
       \cup When(policy /\ Has("composed keeps sent"), {"Cs"})
       \cup When(policy /\ Has("composed keeps input"), When(HasG, {"S"}) \cup When(~HasG /\ FromRequest, {"In"}))
       \cup When(composed = "single" /\ Has("composed single keeps input"), When(HasG, {"S"}) \cup When(~HasG /\ FromRequest, {"In"}))
+      \cup When(CallerSignal /\ Has("composed single keeps caller"), {"Sig"})
 
 Calling == {"hook", "inflight", "reading", "releasing", "backoff"}
 
@@ -65,7 +67,7 @@ Clones(l) ==
     ELSE When(Has(IF l = "C" THEN "composed keeps copy" ELSE "core keeps copy"), {Copy(l)})
 
 Roots ==
-    CASE phase = "inflight" -> Templates \cup Attempts \cup Kept
+    CASE phase = "inflight" -> Templates \cup Attempts \cup Kept \cup When(CallerSignal, {"Sig"})
       [] phase = "hook" \/ (phase \in {"releasing", "backoff"} /\ retrier = "C") ->
             Templates \cup When(HasG, {"S"}) \cup (Kept \ {"Cs"})
       [] phase \in {"releasing", "backoff"} -> {Template("G")} \cup (Kept \ {"S", "Ct", "Cs"})
@@ -92,7 +94,7 @@ Init ==
 
 Start ==
     /\ phase = "start"
-    /\ alive' = When(FromRequest, {"In"}) \cup When(Passthrough, {"P"})
+    /\ alive' = When(FromRequest, {"In"}) \cup When(Passthrough, {"P"}) \cup When(CallerSignal, {"Sig"})
                   \cup When(HasG, {Template("G"), Copy("G"), "S"}) \cup When(policy, {"Ct"})
                   \cup Preflight
     /\ uploads' = FirstUploads
@@ -201,7 +203,7 @@ Spec == Init /\ [][Next]_vars
 TypeOK ==
     /\ phase \in {"start", "body", "dropped", "closed"} \cup Calling
     /\ attempt \in 1..2
-    /\ alive \subseteq {"In", "P", "T", "Gp", "Gc", "S", "Ct", "Cc", "Cs"}
+    /\ alive \subseteq {"In", "P", "Sig", "T", "Gp", "Gc", "S", "Ct", "Cc", "Cs"}
     /\ intact \subseteq {"G", "C"} /\ uploads \subseteq Templates \cup Attempts \cup Preflight
     /\ userAborted \in BOOLEAN /\ reached \in BOOLEAN /\ replayFailed \in BOOLEAN
 

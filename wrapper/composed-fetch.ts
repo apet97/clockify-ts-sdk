@@ -124,7 +124,7 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
             const caller = init?.signal === undefined ? request?.signal : init.signal;
             return timedAttempt(method, caller, signal => dispatch(input, effectiveRedirect, { ...base, attempt: 0 }, hooks, async () => {
                 const response = await baseFetch(input, { ...finalInit, signal });
-                return request ? transport.keepAbortable(response, request) : response;
+                return transport.keepAbortable(response, request, caller);
             }, signal));
         }
 

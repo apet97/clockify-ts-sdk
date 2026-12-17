@@ -5,6 +5,10 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- On Node 22.13, an `AbortSignal.timeout` given to a `composedFetch` call with a URL and no retry policy cancels the body read again.
+
 ## [0.15.0] — Local candidate
 
 ### Added

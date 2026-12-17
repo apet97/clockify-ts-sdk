@@ -283,6 +283,7 @@ const MUTANT_RUNS = [
     links("composed-sent", "composed keeps sent", "AbortReachesTransport", "composed keepAbortable omits the attempt"),
     links("composed-input", "composed keeps input", "AbortReachesTransport", "the composed retry loop drops a Request input"),
     links("single-input", "composed single keeps input", "AbortReachesTransport", "the composed single path drops a Request input"),
+    links("single-caller", "composed single keeps caller", "AbortReachesTransport", "the composed single path drops the caller signal of a URL call"),
     links("core-copy", "core keeps copy", "RetriedBodySurvives", "the generated loop drops latestClone during an attempt or backoff"),
     links("composed-copy", "composed keeps copy", "RetriedBodySurvives", "the composed loop drops latestClone during an attempt or backoff"),
     links("composed-eager", "composed keeps preflight", "RetriedBodySurvives", "a composed preflight clone is orphaned while beforeRequest runs"),
@@ -644,10 +645,10 @@ const ANCHORS = [
         'return { kind: "retry", delayMs: retryDelayMs(undefined, attempt) };',
         'function isTerminalTransportError(cause: unknown): boolean {\n    return cause instanceof ResponseTooLargeError || (typeof cause === "object" && cause !== null && "name" in cause && cause.name === "AbortError");',
     ]),
-    ...gen("Kept appends requests from both layers to the weak response-body entry", [
-        "const bodyRequests = new WeakMap<object, readonly Request[]>();",
+    ...gen("Kept appends the requests and signals of both layers to the weak response-body entry", [
+        "const bodyLinks = new WeakMap<object, readonly unknown[]>();",
         "const body: unknown = response?.body;",
-        'if (typeof body === "object" && body !== null) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]);',
+        'if (typeof body === "object" && body !== null) bodyLinks.set(body, [...(bodyLinks.get(body) ?? []), ...links]);',
         "return response;",
     ]),
     ...gen("TimerFires captures an answered write status and samples NOT_SENT after abort delivery", [
@@ -706,7 +707,7 @@ const ANCHORS = [
         "{ maxRetries, timeoutInSeconds, retryMutationMethods, readsWholeBody: false },",
         "(response) => keepAbortable(response, propertyRequest, ...(input instanceof Request ? [input] : [])),",
     ]),
-    a("wrapper/composed-fetch.ts", "CDispatch checks cancellation after the hook and keeps the single-path input", [
+    a("wrapper/composed-fetch.ts", "CDispatch checks cancellation after the hook and keeps the single-path input and caller signal", [
         'const method = (init?.method ?? request?.method ?? "GET").toUpperCase();',
         'const redirect = init?.redirect ?? request?.redirect ?? "manual";',
         'const effectiveRedirect = redirect === "follow" && !transport.isReadOnlyMethod(method) ? "manual" : redirect;',
@@ -717,7 +718,7 @@ const ANCHORS = [
         "const caller = init?.signal === undefined ? request?.signal : init.signal;",
         "return timedAttempt(method, caller, signal => dispatch(input, effectiveRedirect, { ...base, attempt: 0 }, hooks, async () => {",
         "const response = await baseFetch(input, { ...finalInit, signal });",
-        "return request ? transport.keepAbortable(response, request) : response;",
+        "return transport.keepAbortable(response, request, caller);",
         "const template = new Request(input, {",
         "...(request ? transport.preservedRequestInit(request) : {}),",
         "return runWithRetries(baseFetch, input, template, retryPolicy, hooks, base);",
