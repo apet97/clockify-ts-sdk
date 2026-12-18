@@ -7,7 +7,7 @@ import {aggregate} from "./recordings.mjs";
 import {writeDerived} from "./files.mjs";
 import {derive} from "./derive.mjs";
 import {tally} from "./counter.mjs";
-import {publicAudit,publish} from "./audit.mjs";
+import {publicAudit,publish,singleFileSupport} from "./audit.mjs";
 
 function fixture() {
     const operationId="getA",op={operationId,official:{method:"GET"}};
@@ -67,4 +67,18 @@ test("only sealed family counts can change and an invalid comparison preserves b
     writeFileSync(path,"{}");
     assert.throws(()=>publish(path,audit,score(200),true),/Stale audit/);
     assert.equal(readFileSync(path,"utf8"),"{}");
+});
+
+test("one recording can support multiple claims, but an unresolved scan does not supply evidence",()=>{
+    const scope=(n,supports)=>({fileCount:n,pools:{derive:{supports}}});
+    const report={scans:[scope(1,7),scope(2,3),scope(1,0),scope(0,0)],claims:{
+        status:{label:"observed",scan:0},
+        field:{label:"observed",scan:0},
+        observedTwice:{label:"observed",scan:1},
+        stored:{label:"inferred",scan:0},
+        unresolved:{label:"unknown",scan:2},
+        purpose:{label:"documented",scan:3},
+        read:{label:"inferred",scan:3},
+    }};
+    assert.deepEqual(singleFileSupport(report),{observed:2,inferred:1});
 });

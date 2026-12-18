@@ -103,6 +103,10 @@ there index `files` and `contexts`. All indexes are zero-based, including
 Count neither rows nor repeated values as independent days. Incomplete
 sequences and values discarded by a recorder cannot prove absence.
 
+The command counts claims whose supporting rows all come from a single
+file. Several claims can share the same recording. An unresolved scan
+provides no support, even when it covers many rows.
+
 A presence scan counts each reply containing the parent object once, even
 if the field is missing. The counts underneath it describe individual
 objects, so a list can contribute several objects to one row. An unresolved

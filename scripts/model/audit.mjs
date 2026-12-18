@@ -48,11 +48,23 @@ export function publish(path,audit,sealed,checkOnly=false) {
     } else writeFileAtomic(path,bytes);
 }
 
+export function singleFileSupport({claims,scans}) {
+    const counts={observed:0,inferred:0};
+    for(const {label,scan} of Object.values(claims)) {
+        if(!Object.hasOwn(counts,label))continue;
+        const {fileCount,pools}=scans[scan];
+        if(fileCount===1 && Object.values(pools).some(p=>p.supports>0))counts[label]++;
+    }
+    return counts;
+}
+
 export function run(flag) {
     const audit=publicAudit(check());
     const sealed=sealedAudit();
     publish(join(modelRoot,"audit.json"),audit,sealed,flag==="--check");
     console.log("Claims",audit.totals.labels);
+    const {observed,inferred}=singleFileSupport(audit);
+    console.log("Claims supported by one file",observed+inferred,`(${observed} observed, ${inferred} inferred)`);
     console.log("By family",audit.totals.families);
     console.log(audit.conflicts.length,"conflicts,",audit.unknownOnlyPolicies.length,
         "policies with only unknown claims,",audit.judge.reports.length,"reports awaiting a probe");
