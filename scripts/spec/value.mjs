@@ -22,15 +22,28 @@ function partialList(value,path) {
     return value.some(v=>v===undefined || masked(v) || Array.isArray(v) || object(v) || v===null && customList(path.at(-1)));
 }
 
+function calendarDate(v) {
+    return /^\d{4}-\d\d-\d\d$/.test(v) && Number.isFinite(Date.parse(v)) &&
+        new Date(v).toISOString().startsWith(v+"T");
+}
+
+// Use the same date-time language for wire checks and read-back evidence.
+// Parse whole seconds only. Date would truncate a sub-millisecond difference.
+export function instant(value) {
+    if(typeof value!=="string")return;
+    const parts=/^(\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)(?:\.(\d+))?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i.exec(value);
+    if(!parts || !calendarDate(parts[1].slice(0,10)))return;
+    const time=Date.parse(parts[1]+parts[3]);
+    if(Number.isFinite(time))return time+"."+(parts[2]??"").replace(/0+$/,"");
+}
+
 function format(name,v) {
     switch(name) {
         case "int32": return Number.isInteger(v)&&v>=-(2**31)&&v<2**31;
         case "int64": return !Number.isInteger(v)?false:Number.isSafeInteger(v)?true:"unsafe-integer";
         case "double": case "float": return typeof v==="number";
-        case "date": return /^\d{4}-\d\d-\d\d$/.test(v) && Number.isFinite(Date.parse(v)) &&
-            new Date(v).toISOString().startsWith(v+"T");
-        case "date-time": return /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/i.test(v)
-            && format("date",v.slice(0,10)) && Number.isFinite(Date.parse(v));
+        case "date": return calendarDate(v);
+        case "date-time": return instant(v)!==undefined;
         case "uri": return typeof v==="string" && URL.canParse(v);
         case "email": return /^[^@\s]+@[^@\s]+$/.test(v)?true:"unconfirmed-email";
         case "byte": return typeof v==="string" && Buffer.from(v,"base64").toString("base64")===v;

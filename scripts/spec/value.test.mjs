@@ -62,6 +62,15 @@ test("recursive references count again at the original schema facet",()=>{
     inspectValue(schema,{children:[{}]},{view,side:"response"},at=>pointers.push(at));
     assert.deepEqual(pointers,["/type","/properties/children/type","/type"]);
 });
+test("date-time checks the local date before applying a well-formed UTC offset",()=>{
+    const check=value=>measure({type:"string",format:"date-time"},value).get("/format")[0];
+    for(const time of ["2024-02-29T00:00:00.000001+05:45","2024-02-29t23:59:59.9-02:30","2024-03-01t01:00:00z"])
+        assert.equal(check(time),"valid",time);
+    for(const time of ["2023-02-29T01:00:00+01:00","2024-02-29T24:00:00Z","2024-02-29T00:00:00+24:00",
+        "2024-02-29T00:00:00-00:60","2024-02-29T00:00:00+0100","2024-02-29T00:00:00"])
+        assert.equal(check(time),"violation",time);
+});
+
 test("each format in the pinned normalized schemas has an explicit disposition",async()=>{
     const {wireForm}=await import("./wire-form.mjs");
     const {loadSpecFile,SPEC_PATHS}=await import("../official-openapi-report.mjs");

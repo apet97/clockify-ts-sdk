@@ -88,3 +88,29 @@ test("time echoes preserve significant precision and reject a normalized invalid
     set("2026-02-30T12:00:00Z","2026-03-02T12:00:00Z");
     assert.notEqual(check(),true);
 });
+
+test("start matches across offsets only when both creation and read preserve the instant",()=>{
+    const [a,b]=series(),check=()=>echo(a,b,{from:"body.start",to:"timeInterval.start"},resource);
+    a.row.request.body.start="2026-12-01T08:00:00.100Z";
+    a.row.response.timeInterval={start:"2026-12-01T09:00:00.1+01:00"};
+    b.row.response.timeInterval={start:"2026-11-30T23:30:00.1000-08:30"};
+    assert.equal(check(),true);
+    b.row.response.timeInterval.start="2026-11-30T23:30:00.100001-08:30";
+    assert.equal(check(),false);
+    b.row.response.timeInterval.start=a.row.request.body.start;
+    a.row.response.timeInterval.start="2026-12-01T08:00:00.1+01:00";
+    assert.equal(check(),false);
+});
+
+test("end with an offset compares in UTC after validating the local calendar date",()=>{
+    const [a,b]=series(),check=()=>echo(a,b,{from:"body.end",to:"timeInterval.end"},resource);
+    const body=a.row.request.body;
+    body.end="2024-03-01T00:15:00.000001+00:30";
+    a.row.response.timeInterval=b.row.response.timeInterval={end:"2024-02-29T23:45:00.000001Z"};
+    assert.equal(check(),true);
+    for(const time of ["2024-02-30T00:15:00.000001+00:30","2024-02-28T23:45:00.000001-24:00",
+        "2024-02-29T22:45:00.000001-00:60","2024-03-01T00:15:00.000001+0030"]) {
+        body.end=time;
+        assert.equal(check(),undefined,time);
+    }
+});

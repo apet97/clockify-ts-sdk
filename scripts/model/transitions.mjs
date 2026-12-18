@@ -1,5 +1,6 @@
 import {isDeepStrictEqual as equal} from "node:util";
 import {retained,absence,masked} from "./retained.mjs";
+import {instant} from "../spec/value.mjs";
 
 const success=row=>row.status>=200 && row.status<300;
 const identifier=value=>typeof value==="string" && /^[a-f0-9]{24}$/i.test(value);
@@ -56,16 +57,6 @@ function lookup(obj,path) {
         obj=obj[key];
     }
     return obj;
-}
-
-function instant(value) {
-    if(typeof value!=="string")return;
-    const parts=/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?Z$/.exec(value);
-    if(!parts)return;
-    const time=Date.parse(parts[1]+"Z");
-    if(Number.isFinite(time) && new Date(time).toISOString().slice(0,19)===parts[1]) {
-        return parts[1]+"."+(parts[2]??"").replace(/0+$/,"");
-    }
 }
 
 export function echo(add,after,{from,to},resource,mode) {
