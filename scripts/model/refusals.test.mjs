@@ -45,7 +45,7 @@ test("a changed area, unverified filter, partial page, invisible target or unreg
         r=>r[4].lastPage=false,r=>r[4].request.query.page="2",r=>r[4].request.query.start="2026-12-01",
         r=>r[4].request.path+="/other",r=>r[4].request.query.description="Example",
         r=>r[4].role="member",r=>r[4].status=404,r=>r[2].response=r[1].response,
-        r=>r[3].request.body.description="redacted",r=>r[3].status=429,r=>r[3].response.code=0,
+        r=>r[3].request.body.description="redacted",r=>r[3].status=429,r=>r[3].response.code=r[3].code=0,
         r=>r[1].response=[],r=>r[1].request.query.description=prefix+"prior-123",
         r=>r[0].response={id:"other"},r=>r.pop(),(r,x)=>x.record.pool="interrupted",
         (r,x)=>x.run.recordedAt="2026-12-13T00:00:00Z",
@@ -116,4 +116,30 @@ test("a reserved empty search needs controls, and any contrary later result over
     assert.equal(measure().contradicts,1);
     rows[3].status=429;
     assert.equal(measure().unsupported,1);
+});
+
+test("a later visible marker overrides absence even with only one copy of the error code",()=>{
+    for(const key of ["code","response"]) {
+        const first=fixture(),second=fixture();
+        second.record.cassette="spec/evidence/second.json";
+        delete second.rows[3][key];
+        const description=prefix+"new-456";
+        second.rows[3].request.body.description=description;
+        second.rows.push({...second.rows[4],response:[{description,userId:"u",id:"found"}]});
+        const corpus={*runs(pools){yield* first.runs(pools);yield* second.runs(pools);}};
+        const result=refusals(corpus,op);
+        assert.equal(result.groups.size,0,key);
+        assert.deepEqual(result.counts,{eligible:2,incomplete:0,absent:1,contradictions:1});
+    }
+});
+test("only a retained numeric error body supports the inference, even when metadata is missing",()=>{
+    const body=fixture(),metadata=fixture();
+    delete body.rows[3].code;
+    delete metadata.rows[3].response;
+    assert.equal(refusals(body,op).counts.absent,1);
+    assert.equal(refusals(metadata,op).counts.incomplete,1);
+    assert.equal(refusals(metadata,op).groups.size,0);
+    const inconsistent=fixture();
+    inconsistent.rows[3].response.code=0;
+    assert.throws(()=>refusals(inconsistent,op),/Inconsistent recorded error code/);
 });

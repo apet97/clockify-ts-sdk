@@ -1,7 +1,7 @@
 import {isDeepStrictEqual as equal} from "node:util";
 import {observations} from "./contrast.mjs";
 import {contextOf} from "./context.mjs";
-import {observe,support,outcomeId,recording} from "./outcomes.mjs";
+import {observe,support,outcome,outcomeId,recording} from "./outcomes.mjs";
 import {retained,masked} from "./retained.mjs";
 
 function sameScope(a,b) {
@@ -48,6 +48,9 @@ function classify(event,op) {
         if(r.method!=="GET" || !(r.status>=200 && r.status<300))continue;
         if([r.response].flat().some(item=>item?.description===marker))return "contradiction";
     }
+    // A metadata-only code can expose a contradiction, but cannot prove
+    // that the refusal carried a Clockify error body.
+    if(!Number.isInteger(row.response?.code))return;
     const before=search(event,index-1,op),after=search(event,index+1,op);
     if(!before || !after || !equal(before.request,after.request) || before.response.length ||
         after.response.length || !marker.startsWith(before.request.query.description))return;
@@ -57,7 +60,7 @@ function classify(event,op) {
 
 function eligible(row,op) {
     return row.operationId===op.other && row.method==="POST" && row.tokenType==="apiKey" &&
-        row.status===403 && row.code===501 && row.response?.code===501;
+        row.status===403 && outcome(row).code===501;
 }
 
 export function refusalDecision(event,op) {
