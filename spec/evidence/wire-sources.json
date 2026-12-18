@@ -1,0 +1,2357 @@
+[
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/AccountStatus/type",
+        "operation": "getCurrentUser",
+        "wire": "/responses/200/content/application~1json/schema/properties/status/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/AccountStatus/example",
+      "quote": "ACTIVE",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldType/type",
+        "operation": "getCurrentUser",
+        "wire": "/responses/200/content/application~1json/schema/properties/customFields/items/properties/customFieldType/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldType/type",
+        "operation": "findWorkspaceUsers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields/items/properties/customFieldType/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldType/type",
+        "operation": "findUserTeamManagers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields/items/properties/customFieldType/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldType/type",
+        "operation": "filterWorkspaceUsers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields/items/properties/customFieldType/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/CustomFieldType/example",
+      "quote": "TXT",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/FeaturePlan/type",
+        "operation": "removeMember",
+        "wire": "/responses/200/content/application~1json/schema/properties/featureSubscriptionType/type"
+      },
+      {
+        "pointer": "/components/schemas/FeaturePlan/type",
+        "operation": "getAllMyWorkspaces",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/featureSubscriptionType/type"
+      },
+      {
+        "pointer": "/components/schemas/FeaturePlan/type",
+        "operation": "addWorkspace",
+        "wire": "/responses/201/content/application~1json/schema/properties/featureSubscriptionType/type"
+      },
+      {
+        "pointer": "/components/schemas/FeaturePlan/type",
+        "operation": "addUserToWorkspace",
+        "wire": "/responses/200/content/application~1json/schema/properties/featureSubscriptionType/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/FeaturePlan/example",
+      "quote": "STANDARD_2021",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/WebhookEventTriggerSourceType/type",
+        "operation": "getAddonWebhooksOnWorkspace",
+        "wire": "/responses/200/content/application~1json/schema/properties/webhooks/items/properties/triggerSourceType/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/WebhookEventTriggerSourceType/example",
+      "quote": "PROJECT_ID",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/WebhookEventType/type",
+        "operation": "getAddonWebhooksOnWorkspace",
+        "wire": "/responses/200/content/application~1json/schema/properties/webhooks/items/properties/webhookEvent/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/WebhookEventType/example",
+      "quote": "NEW_PROJECT",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "removeMember",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "getAllMyWorkspaces",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "getWorkspaceInfo",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "addWorkspace",
+        "wire": "/responses/201/content/application~1json/schema/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "addUserToWorkspace",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "updateWorkspaceCostRate",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "updateWorkspaceBillableRate",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "updateUserStatus",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "updateUserCostRate",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/type",
+        "operation": "updateUserHourlyRate",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/type"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "removeMember",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "getAllMyWorkspaces",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/features/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "getWorkspaceInfo",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "addWorkspace",
+        "wire": "/responses/201/content/application~1json/schema/properties/features/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "addUserToWorkspace",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "updateWorkspaceCostRate",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "updateWorkspaceBillableRate",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "updateUserStatus",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "updateUserCostRate",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/Feature/oneOf",
+        "operation": "updateUserHourlyRate",
+        "wire": "/responses/200/content/application~1json/schema/properties/features/oneOf"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/Feature/example",
+      "quote": "[\"ADD_TIME_FOR_OTHERS\",\"ADMIN_PANEL\",\"ALERTS\",\"APPROVAL\"]",
+      "reason": "The example requires a JSON array where the schema declares object. Only the example's element shapes are supported. Query serialization remains unresolved."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/type",
+        "operation": "removeProjectCustomField",
+        "wire": "/responses/200/content/application~1json/schema/properties/projectDefaultValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/type",
+        "operation": "listWorkspaceCustomFields",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/projectDefaultValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/type",
+        "operation": "getMemberProfile",
+        "wire": "/responses/200/content/application~1json/schema/properties/userCustomFieldValues/items/properties/customField/properties/projectDefaultValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/type",
+        "operation": "listProjectCustomFields",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/projectDefaultValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/type",
+        "operation": "updateMemberProfile",
+        "wire": "/responses/200/content/application~1json/schema/properties/userCustomFieldValues/items/properties/customField/properties/projectDefaultValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/type",
+        "operation": "updateProjectCustomField",
+        "wire": "/responses/200/content/application~1json/schema/properties/projectDefaultValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/type",
+        "operation": "updateWorkspaceCustomField",
+        "wire": "/responses/200/content/application~1json/schema/properties/projectDefaultValues/items/properties/value/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/example",
+      "quote": "Manila",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/type",
+        "operation": "removeProjectCustomField",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceDefaultValue/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/type",
+        "operation": "listWorkspaceCustomFields",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/workspaceDefaultValue/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/type",
+        "operation": "getMemberProfile",
+        "wire": "/responses/200/content/application~1json/schema/properties/userCustomFieldValues/items/properties/customField/properties/workspaceDefaultValue/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/type",
+        "operation": "listProjectCustomFields",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/workspaceDefaultValue/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/type",
+        "operation": "updateMemberProfile",
+        "wire": "/responses/200/content/application~1json/schema/properties/userCustomFieldValues/items/properties/customField/properties/workspaceDefaultValue/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/type",
+        "operation": "updateProjectCustomField",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceDefaultValue/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/type",
+        "operation": "updateWorkspaceCustomField",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceDefaultValue/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/example",
+      "quote": "[\"Manila\"]",
+      "reason": "The example requires a JSON array where the schema declares object. Only the example's element shapes are supported. Query serialization remains unresolved."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/type",
+        "operation": "generateAttendanceReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/customFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/type",
+        "operation": "generateDetailedReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/customFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/type",
+        "operation": "generateDetailedReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/userCustomFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/type",
+        "operation": "generateSummaryReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/customFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/type",
+        "operation": "generateSummaryReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/userCustomFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/type",
+        "operation": "generateWeeklyReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/customFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/type",
+        "operation": "generateWeeklyReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/userCustomFields/items/properties/value/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/example",
+      "quote": "2000",
+      "reason": "The example requires a JSON number where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldRequestV1/properties/workspaceDefaultValue/type",
+        "operation": "createWorkspaceCustomField",
+        "wire": "/requestBody/content/application~1json/schema/properties/workspaceDefaultValue/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/CustomFieldRequestV1/properties/workspaceDefaultValue/example",
+      "quote": "[\"Manila\"]",
+      "reason": "The example requires a JSON array where the schema declares object. Only the example's element shapes are supported. Query serialization remains unresolved."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateCustomFieldRequestV1/properties/workspaceDefaultValue/type",
+        "operation": "updateWorkspaceCustomField",
+        "wire": "/requestBody/content/application~1json/schema/properties/workspaceDefaultValue/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/UpdateCustomFieldRequestV1/properties/workspaceDefaultValue/example",
+      "quote": "[\"Manila\"]",
+      "reason": "The example requires a JSON array where the schema declares object. Only the example's element shapes are supported. Query serialization remains unresolved."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldValueDto/properties/value/type",
+        "operation": "getApprovalRequests",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/entries/items/properties/customFieldValues/items/properties/value/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/CustomFieldValueDto/properties/value/example",
+      "quote": "20231211-12345",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpsertUserCustomFieldRequest/properties/value/type",
+        "operation": "updateMemberProfile",
+        "wire": "/requestBody/content/application~1json/schema/properties/userCustomFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/UpsertUserCustomFieldRequest/properties/value/type",
+        "operation": "addLimitedUsersWithInfo",
+        "wire": "/requestBody/content/application~1json/schema/properties/users/items/properties/userCustomFields/items/properties/value/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/UpsertUserCustomFieldRequest/properties/value/example",
+      "quote": "20231211-12345",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpsertUserCustomFieldRequestV1/properties/value/type",
+        "operation": "updateUserCustomFieldValue",
+        "wire": "/requestBody/content/application~1json/schema/properties/value/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/UpsertUserCustomFieldRequestV1/properties/value/example",
+      "quote": "20231211-12345",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UserCustomFieldValueDtoV1/properties/value/type",
+        "operation": "getCurrentUser",
+        "wire": "/responses/200/content/application~1json/schema/properties/customFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/UserCustomFieldValueDtoV1/properties/value/type",
+        "operation": "findWorkspaceUsers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/UserCustomFieldValueDtoV1/properties/value/type",
+        "operation": "findUserTeamManagers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/UserCustomFieldValueDtoV1/properties/value/type",
+        "operation": "filterWorkspaceUsers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields/items/properties/value/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/UserCustomFieldValueDtoV1/properties/value/example",
+      "quote": "20231211-12345",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UserCustomFieldValueFullDtoV1/properties/value/type",
+        "operation": "getMemberProfile",
+        "wire": "/responses/200/content/application~1json/schema/properties/userCustomFieldValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/UserCustomFieldValueFullDtoV1/properties/value/type",
+        "operation": "updateMemberProfile",
+        "wire": "/responses/200/content/application~1json/schema/properties/userCustomFieldValues/items/properties/value/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/UserCustomFieldValueFullDtoV1/properties/value/example",
+      "quote": "Asian",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces/get/parameters/0/schema/type",
+        "operation": "getAllMyWorkspaces",
+        "wire": "/parameters/query:roles/schema/type"
+      },
+      {
+        "pointer": "/paths/~1v1~1workspaces/get/parameters/0/schema/enum",
+        "operation": "getAllMyWorkspaces",
+        "wire": "/parameters/query:roles/schema/enum"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/paths/~1v1~1workspaces/get/parameters/0/example",
+      "quote": "[\"WORKSPACE_ADMIN\",\"OWNER\"]",
+      "reason": "The example requires a JSON array where the schema declares string. Only the example's element shapes are supported. Query serialization remains unresolved."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1custom-fields/get/parameters/3/schema/type",
+        "operation": "listWorkspaceCustomFields",
+        "wire": "/parameters/query:entity-type/schema/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1custom-fields/get/parameters/3/example",
+      "quote": "[\"TIMEENTRY\",\"USER\"]",
+      "reason": "The example requires a JSON array where the schema declares string. Only the example's element shapes are supported. Query serialization remains unresolved."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ApplyTaxes/type",
+        "operation": "deleteInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/items/items/properties/applyTaxes/type"
+      },
+      {
+        "pointer": "/components/schemas/ApplyTaxes/type",
+        "operation": "deleteInvoicePayment",
+        "wire": "/responses/200/content/application~1json/schema/properties/items/items/properties/applyTaxes/type"
+      },
+      {
+        "pointer": "/components/schemas/ApplyTaxes/type",
+        "operation": "getInvoiceById",
+        "wire": "/responses/200/content/application~1json/schema/properties/items/items/properties/applyTaxes/type"
+      },
+      {
+        "pointer": "/components/schemas/ApplyTaxes/type",
+        "operation": "duplicateInvoice",
+        "wire": "/responses/201/content/application~1json/schema/properties/items/items/properties/applyTaxes/type"
+      },
+      {
+        "pointer": "/components/schemas/ApplyTaxes/type",
+        "operation": "addInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/items/items/properties/applyTaxes/type"
+      },
+      {
+        "pointer": "/components/schemas/ApplyTaxes/type",
+        "operation": "importInvoiceItems",
+        "wire": "/responses/200/content/application~1json/schema/properties/items/items/properties/applyTaxes/type"
+      },
+      {
+        "pointer": "/components/schemas/ApplyTaxes/type",
+        "operation": "addInvoicePayment",
+        "wire": "/responses/201/content/application~1json/schema/properties/items/items/properties/applyTaxes/type"
+      },
+      {
+        "pointer": "/components/schemas/ApplyTaxes/type",
+        "operation": "updateInvoice",
+        "wire": "/responses/200/content/application~1json/schema/properties/items/items/properties/applyTaxes/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/ApplyTaxes/example",
+      "quote": "TAX1TAX2",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CalculationType/type",
+        "operation": "deleteInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/calculationType/type"
+      },
+      {
+        "pointer": "/components/schemas/CalculationType/type",
+        "operation": "deleteInvoicePayment",
+        "wire": "/responses/200/content/application~1json/schema/properties/calculationType/type"
+      },
+      {
+        "pointer": "/components/schemas/CalculationType/type",
+        "operation": "getInvoiceById",
+        "wire": "/responses/200/content/application~1json/schema/properties/calculationType/type"
+      },
+      {
+        "pointer": "/components/schemas/CalculationType/type",
+        "operation": "duplicateInvoice",
+        "wire": "/responses/201/content/application~1json/schema/properties/calculationType/type"
+      },
+      {
+        "pointer": "/components/schemas/CalculationType/type",
+        "operation": "addInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/calculationType/type"
+      },
+      {
+        "pointer": "/components/schemas/CalculationType/type",
+        "operation": "importInvoiceItems",
+        "wire": "/responses/200/content/application~1json/schema/properties/calculationType/type"
+      },
+      {
+        "pointer": "/components/schemas/CalculationType/type",
+        "operation": "addInvoicePayment",
+        "wire": "/responses/201/content/application~1json/schema/properties/calculationType/type"
+      },
+      {
+        "pointer": "/components/schemas/CalculationType/type",
+        "operation": "updateInvoice",
+        "wire": "/responses/200/content/application~1json/schema/properties/calculationType/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/CalculationType/example",
+      "quote": "INVOICE_BASED",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TaxType/type",
+        "operation": "deleteInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/taxType/type"
+      },
+      {
+        "pointer": "/components/schemas/TaxType/type",
+        "operation": "deleteInvoicePayment",
+        "wire": "/responses/200/content/application~1json/schema/properties/taxType/type"
+      },
+      {
+        "pointer": "/components/schemas/TaxType/type",
+        "operation": "getInvoiceById",
+        "wire": "/responses/200/content/application~1json/schema/properties/taxType/type"
+      },
+      {
+        "pointer": "/components/schemas/TaxType/type",
+        "operation": "duplicateInvoice",
+        "wire": "/responses/201/content/application~1json/schema/properties/taxType/type"
+      },
+      {
+        "pointer": "/components/schemas/TaxType/type",
+        "operation": "addInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/taxType/type"
+      },
+      {
+        "pointer": "/components/schemas/TaxType/type",
+        "operation": "importInvoiceItems",
+        "wire": "/responses/200/content/application~1json/schema/properties/taxType/type"
+      },
+      {
+        "pointer": "/components/schemas/TaxType/type",
+        "operation": "addInvoicePayment",
+        "wire": "/responses/201/content/application~1json/schema/properties/taxType/type"
+      },
+      {
+        "pointer": "/components/schemas/TaxType/type",
+        "operation": "updateInvoice",
+        "wire": "/requestBody/content/application~1json/schema/properties/taxType/type"
+      },
+      {
+        "pointer": "/components/schemas/TaxType/type",
+        "operation": "updateInvoice",
+        "wire": "/responses/200/content/application~1json/schema/properties/taxType/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/TaxType/example",
+      "quote": "SIMPLE",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/type",
+        "operation": "deleteInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/type"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/type",
+        "operation": "deleteInvoicePayment",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/type"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/type",
+        "operation": "getInvoiceById",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/type"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/type",
+        "operation": "filterInvoices",
+        "wire": "/responses/200/content/application~1json/schema/properties/invoices/items/properties/visibleZeroFields/type"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/type",
+        "operation": "duplicateInvoice",
+        "wire": "/responses/201/content/application~1json/schema/properties/visibleZeroFields/type"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/type",
+        "operation": "addInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/type"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/type",
+        "operation": "importInvoiceItems",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/type"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/type",
+        "operation": "addInvoicePayment",
+        "wire": "/responses/201/content/application~1json/schema/properties/visibleZeroFields/type"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/type",
+        "operation": "updateInvoice",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/type"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/oneOf",
+        "operation": "deleteInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/oneOf",
+        "operation": "deleteInvoicePayment",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/oneOf",
+        "operation": "getInvoiceById",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/oneOf",
+        "operation": "filterInvoices",
+        "wire": "/responses/200/content/application~1json/schema/properties/invoices/items/properties/visibleZeroFields/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/oneOf",
+        "operation": "duplicateInvoice",
+        "wire": "/responses/201/content/application~1json/schema/properties/visibleZeroFields/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/oneOf",
+        "operation": "addInvoiceItem",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/oneOf",
+        "operation": "importInvoiceItems",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/oneOf",
+        "operation": "addInvoicePayment",
+        "wire": "/responses/201/content/application~1json/schema/properties/visibleZeroFields/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/VisibleZeroFieldsInvoice/oneOf",
+        "operation": "updateInvoice",
+        "wire": "/responses/200/content/application~1json/schema/properties/visibleZeroFields/oneOf"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/VisibleZeroFieldsInvoice/example",
+      "quote": "[\"TAX\",\"TAX_2\",\"DISCOUNT\"]",
+      "reason": "The example requires a JSON array where the schema declares object. Only the example's element shapes are supported. Query serialization remains unresolved."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateCustomFieldRequest/properties/value/type",
+        "operation": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/requestBody/content/application~1json/schema/properties/customFields/items/properties/value/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/UpdateCustomFieldRequest/properties/value/example",
+      "quote": "new value",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldValueDtoV1/properties/value/type",
+        "operation": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/properties/customFieldValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldValueDtoV1/properties/value/type",
+        "operation": "postWorkspacesWorkspaceIdTimeEntries",
+        "wire": "/responses/201/content/application~1json/schema/properties/customFieldValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldValueDtoV1/properties/value/type",
+        "operation": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
+        "wire": "/responses/201/content/application~1json/schema/properties/customFieldValues/items/properties/value/type"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldValueDtoV1/properties/value/type",
+        "operation": "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFieldValues/items/properties/value/type"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/components/schemas/CustomFieldValueDtoV1/properties/value/example",
+      "quote": "20231211-12345",
+      "reason": "The example requires a JSON string where the schema declares object. Retain other accepted representations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices/get/parameters/3/schema/type",
+        "operation": "getWorkspaceInvoices",
+        "wire": "/parameters/query:statuses/schema/type"
+      },
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices/get/parameters/3/schema/enum",
+        "operation": "getWorkspaceInvoices",
+        "wire": "/parameters/query:statuses/schema/enum"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices/get/parameters/3/example",
+      "quote": "[\"UNSENT\",\"PAID\"]",
+      "reason": "The example requires a JSON array where the schema declares string. Only the example's element shapes are supported. Query serialization remains unresolved."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays/get/parameters/2",
+        "operation": "getWorkspaceHolidays",
+        "wire": "/parameters/query:page"
+      },
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1user~1{userId}/get/parameters/2/schema/type",
+        "operation": "getBalanceForUser",
+        "wire": "/parameters/query:page/schema/type"
+      },
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1custom-fields/get/parameters/4",
+        "operation": "listWorkspaceCustomFields",
+        "wire": "/parameters/query:page"
+      },
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields/get/parameters/4",
+        "operation": "listProjectCustomFields",
+        "wire": "/parameters/query:page"
+      }
+    ],
+    "document": {
+      "source": "rest",
+      "pointer": "/info/description",
+      "quote": "Our REST API supports pagination for all synchronous GET endpoints that retrieve lists of entities.\nWhen an endpoint accepts the `page` and `pageSize` query parameters, it will return a paginated response.\n\nTo control the data returned in a paginated request, you can use the following optional query parameters.\n\n- **page** (integer): The page number you wish to retrieve. This is 1-indexed. If this parameter is omitted,\nthe API will default to the first page (page=1)",
+      "reason": "These synchronous lists support an optional integer page. The statement does not establish the wire spelling of the size parameter."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/AutomaticAccrualRequest/properties/timeUnit",
+        "operation": "createTimeOffPolicy",
+        "wire": "/requestBody/content/application~1json/schema/properties/automaticAccrual/properties/timeUnit"
+      },
+      {
+        "pointer": "/components/schemas/AutomaticAccrualRequest/properties/timeUnit",
+        "operation": "updateTimeOffPolicy",
+        "wire": "/requestBody/content/application~1json/schema/properties/automaticAccrual/properties/timeUnit"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 471,
+      "anchor": "timeUnit,",
+      "wanted": "Create an isolated policy, then PUT the same accrual with unit omitted and with a unit distinct from the policy default. Compare read-back units and amounts."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/NegativeBalanceRequest/properties/amountValidForTimeUnit",
+        "operation": "createTimeOffPolicy",
+        "wire": "/requestBody/content/application~1json/schema/properties/negativeBalance/properties/amountValidForTimeUnit"
+      },
+      {
+        "pointer": "/components/schemas/NegativeBalanceRequest/properties/amountValidForTimeUnit",
+        "operation": "updateTimeOffPolicy",
+        "wire": "/requestBody/content/application~1json/schema/properties/negativeBalance/properties/amountValidForTimeUnit"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 493,
+      "anchor": "amountValidForTimeUnit: optional(flag),",
+      "wanted": "On a test policy with a fixed negative allowance, compare omitted, false and true, with other settings fixed. Check response validation and resulting allowance. An absent echo is inconclusive."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/NegativeBalanceRequest/properties/timeUnit",
+        "operation": "createTimeOffPolicy",
+        "wire": "/requestBody/content/application~1json/schema/properties/negativeBalance/properties/timeUnit"
+      },
+      {
+        "pointer": "/components/schemas/NegativeBalanceRequest/properties/timeUnit",
+        "operation": "updateTimeOffPolicy",
+        "wire": "/requestBody/content/application~1json/schema/properties/negativeBalance/properties/timeUnit"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 496,
+      "anchor": "timeUnit,",
+      "wanted": "PUT a negative allowance with unit omitted, then with DAYS and HOURS on equivalent test policies. Check accepted units and read-back amount."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CreateExpenseV1Request/required",
+        "operation": "createExpense",
+        "wire": "/requestBody/content/multipart~1form-data/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "cli/src/commands/expenses.ts",
+      "line": 210,
+      "anchor": "if (opts.project) fields.projectId = opts.project;",
+      "wanted": "With project requirements disabled, compare a complete multipart expense with one omitting only file, one omitting only projectId and one omitting both. Read back created expenses."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateExpenseV1Request/required",
+        "operation": "updateExpense",
+        "wire": "/requestBody/content/multipart~1form-data/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/wire-shape.test.ts",
+      "line": 97,
+      "anchor": "true satisfies Optional<ClockifyApi.ExpenseUpdateRequest, \"changeFields\">,",
+      "wanted": "PUT a test expense with a changed note, once with the complete body and then independently without file or changeFields. Check the note and whether any existing attachment survived."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/LabelsCustomizationRequest/required",
+        "operation": "updateInvoiceSettings",
+        "wire": "/requestBody/content/application~1json/schema/properties/labels/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/wire-shape.test.ts",
+      "line": 98,
+      "anchor": "true satisfies Optional<ClockifyApi.LabelsCustomizationRequest, \"totalAmountDue\">,",
+      "wanted": "Save the current isolated settings, PUT otherwise identical labels with and without totalAmountDue, GET after each, then restore."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateBalanceAssignmentV1Request/required",
+        "operation": "updateBalanceAssignment",
+        "wire": "/requestBody/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/wire-shape.test.ts",
+      "line": 95,
+      "anchor": "true satisfies Optional<ClockifyApi.UpdateBalanceAssignmentV1Request, \"balanceChange\">,",
+      "wanted": "On an isolated assignment compare a note-only PUT with an explicit zero delta. Read back both note and balance."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateHolidayRequestV1/required",
+        "operation": "updateHoliday",
+        "wire": "/requestBody/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/wire-shape.test.ts",
+      "line": 93,
+      "anchor": "true satisfies Optional<ClockifyApi.UpdateHolidayRequest, \"occursAnnually\">,",
+      "wanted": "On a recurring test holiday PUT the same date and name with the existing flag, then omit it. Check whether omission fails, preserves recurrence or clears it."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateInvoiceRequestV1/required",
+        "operation": "updateInvoice",
+        "wire": "/requestBody/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/wire-shape.test.ts",
+      "line": 99,
+      "anchor": "true satisfies Optional<ClockifyApi.UpdateInvoiceRequest, \"discountPercent\" | \"taxPercent\" | \"tax2Percent\">,",
+      "wanted": "Start with disposable drafts with known nonzero values. Omit one percentage at a time from an otherwise valid PUT. Compare acceptance and the three resulting amounts."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateInvoiceRequestV1/properties/billFrom",
+        "operation": "updateInvoice",
+        "wire": "/requestBody/content/application~1json/schema/properties/billFrom"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 633,
+      "anchor": "billFrom: optional(text),",
+      "wanted": "PUT one synthetic billFrom change on an unsent draft and compare GET with the unchanged control."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateInvoiceRequestV1/properties/clientAddress",
+        "operation": "updateInvoice",
+        "wire": "/requestBody/content/application~1json/schema/properties/clientAddress"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 634,
+      "anchor": "clientAddress: optional(text),",
+      "wanted": "PUT only a synthetic clientAddress change on an unsent draft and check the subsequent GET for the new value."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateInvoiceRequestV1/properties/visibleZeroFields/type",
+        "operation": "updateInvoice",
+        "wire": "/requestBody/content/application~1json/schema/properties/visibleZeroFields/type"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 646,
+      "anchor": "to: (value) => [value].flat(),",
+      "wanted": "Compare a scalar TAX, an array containing TAX and a two-entry array on equivalent drafts. Check field presence on GET."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateInvoiceRequestV1/properties/visibleZeroFields/enum",
+        "operation": "updateInvoice",
+        "wire": "/requestBody/content/application~1json/schema/properties/visibleZeroFields/enum"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/operations.test.ts",
+      "line": 247,
+      "anchor": "expect(given([\"TAX\"])).toEqual([]);",
+      "wanted": "Compare one legal array with a same-size array containing an invalid field. Verify validation and retained values."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateInvoiceRequestV1/properties/visibleZeroFields/oneOf",
+        "operation": "updateInvoice",
+        "wire": "/requestBody/content/application~1json/schema/properties/visibleZeroFields/oneOf"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/operations.test.ts",
+      "line": 248,
+      "anchor": "expect(given([\"VAT\"])).toEqual([\"body.visibleZeroFields has none of the accepted forms\"]);",
+      "wanted": "Compare scalar, array, and a literal string containing serialized JSON. Inspect validation and the returned collection."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1expenses~1{expenseId}~1files~1{fileId}/get/responses/200/content/application~1octet-stream",
+        "operation": "downloadExpenseReceipt",
+        "wire": "/responses/200/content/application~1octet-stream"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/abort-after-gc-fetch.test.ts",
+      "line": 18,
+      "anchor": "(await client.expenses.downloadReceipt({ workspaceId: \"w\", expenseId: \"e\", fileId: \"f\" }, { abortSignal })).arrayBuffer());",
+      "wanted": "Download a known tiny synthetic receipt. Check the actual Content-Type, raw bytes versus encoded text, and whether the result varies with Accept."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1export/get/responses/200/content/application~1octet-stream",
+        "operation": "exportInvoice",
+        "wire": "/responses/200/content/application~1octet-stream"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/transport-failure-outcome.test.ts",
+      "line": 179,
+      "anchor": "await expect((exported as { text(): Promise<string> }).text()).resolves.toBe(\"%PDF-1.7\");",
+      "wanted": "Export an unsent test invoice with a fixed locale, compare Accept values and check declared type and PDF signature. If the server sends PDF, retain binary handling and document the actual media."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays/get/parameters/3",
+        "operation": "getWorkspaceHolidays",
+        "wire": "/parameters/query:page-size"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/lookup.ts",
+      "line": 59,
+      "anchor": "(page, request) => client.holidays.list({ workspaceId, page, \"page-size\": PAGE_SIZE }, request),",
+      "wanted": "With at least two visible holidays compare page-size=1 and pageSize=1 on pages 1 and 2. Check lengths, distinct IDs and Last-Page."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1user~1{userId}/get/parameters/3/schema/type",
+        "operation": "getBalanceForUser",
+        "wire": "/parameters/query:page-size/schema/type"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/src/tools/timeOff/balances.ts",
+      "line": 68,
+      "anchor": "\"page-size\": args.pageSize ?? DEFAULT_PAGE_SIZE,",
+      "wanted": "For a test user assigned two policies, compare sizes 1, 2 and a nonnumeric value. Inspect actual page lengths and validation. Decimal digits on the URL cannot alone distinguish TS string and integer types."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/get/parameters/6/schema/type",
+        "operation": "getWorkspacesWorkspaceIdClients",
+        "wire": "/parameters/query:archived/schema/type"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/intent-resolve.ts",
+      "line": 149,
+      "anchor": "const clients = (ws: Workspace) => collect(ws, \"client\", ws.iterClients({ archived: false }, pages(\"client\")));",
+      "wanted": "List active and archived marked clients by the same search term, comparing omitted, true, false and invalid text. Capture the serialized value. A boolean and its text spelling can have identical wire bytes."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/parameters/13/schema/type",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/parameters/query:in-progress/schema/type"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/timer.ts",
+      "line": 67,
+      "anchor": "{ workspaceId, userId, \"in-progress\": true, \"page-size\": 1 },",
+      "wanted": "With a running and a completed entry compare omitted, true, false and invalid text on the same user. Check the returned IDs."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ClientWithCurrencyDtoV1/properties/address/nullable",
+        "operation": "getWorkspacesWorkspaceIdClientsClientId",
+        "wire": "/responses/200/content/application~1json/schema/properties/address/nullable"
+      }
+    ],
+    "dependency": {
+      "file": "cli/tests/wire-body-migration.test.ts",
+      "line": 523,
+      "anchor": "get: async () => clientRecord({ address: null, email: null, note: null }),",
+      "wanted": "GET a client created without an address. Distinguish missing, null and an empty string."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ClientWithCurrencyDtoV1/properties/email/nullable",
+        "operation": "getWorkspacesWorkspaceIdClientsClientId",
+        "wire": "/responses/200/content/application~1json/schema/properties/email/nullable"
+      }
+    ],
+    "dependency": {
+      "file": "cli/tests/wire-body-migration.test.ts",
+      "line": 523,
+      "anchor": "get: async () => clientRecord({ address: null, email: null, note: null }),",
+      "wanted": "GET a client without email and record missing, null or string without retaining the address."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ClientWithCurrencyDtoV1/properties/note/nullable",
+        "operation": "getWorkspacesWorkspaceIdClientsClientId",
+        "wire": "/responses/200/content/application~1json/schema/properties/note/nullable"
+      }
+    ],
+    "dependency": {
+      "file": "cli/tests/wire-body-migration.test.ts",
+      "line": 523,
+      "anchor": "get: async () => clientRecord({ address: null, email: null, note: null }),",
+      "wanted": "GET a client with an omitted note, then one with an empty note. Compare presence and JSON kind."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ClientWithCurrencyDtoV1/properties/ccEmails/nullable",
+        "operation": "getWorkspacesWorkspaceIdClientsClientId",
+        "wire": "/responses/200/content/application~1json/schema/properties/ccEmails/nullable"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/tests/clients-tool.test.ts",
+      "line": 301,
+      "anchor": "[\"null\", clientRecord({ ccEmails: null }), false],",
+      "wanted": "GET after omitted and empty CC lists. Compare missing, null and empty array."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/clientId",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/clientId"
+      },
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/clientId",
+        "operation": "getProjectById",
+        "wire": "/responses/200/content/application~1json/schema/properties/clientId"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/intent-resolve.ts",
+      "line": 168,
+      "anchor": "return matches(noun, projects.filter((item) => clientId === undefined || item.clientId === clientId), wanted);",
+      "wanted": "Read and list a project bound to a marked client alongside one with no client. Compare the ID with the parent, separately for each operation."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/tasks",
+        "operation": "getProjectById",
+        "wire": "/responses/200/content/application~1json/schema/properties/tasks"
+      },
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/tasks",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/tasks"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/intent-resolve.ts",
+      "line": 172,
+      "anchor": "const tasks: unknown[] | undefined = project.tasks;",
+      "wanted": "Read and list a project with one known active task with hydration on and off. Check the array and task ID."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/client",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/client"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 164,
+      "anchor": "client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,",
+      "wanted": "List linked and unlinked projects with hydration on and off. Check object, null or missing."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/clientName",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/clientName"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 164,
+      "anchor": "client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,",
+      "wanted": "List linked and unlinked projects and compare the linked name with the fixture."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/currency",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/currency"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 164,
+      "anchor": "client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,",
+      "wanted": "List projects with and without an explicit currency, keeping only field presence and kind."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/customFields",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 166,
+      "anchor": "customFields: records, tasks: records, expenses: records,",
+      "wanted": "List a project with a marked field with hydration on and off. Check array membership."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/expenses",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/expenses"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 166,
+      "anchor": "customFields: records, tasks: records, expenses: records,",
+      "wanted": "List a project with a marked expense under both hydration settings. Compare missing, empty and populated arrays."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/favorite",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/favorite"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 163,
+      "anchor": "...named, billable: flag, public: flag, color: optionalText, template: optionalFlag, favorite: optionalFlag,",
+      "wanted": "List a marked favorite and a control as the same user and check for a boolean."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/properties/estimateReset",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/estimateReset"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 168,
+      "anchor": "estimateReset: optional(resetDate),",
+      "wanted": "List a project with monthly estimate reset enabled and one with it disabled. Compare keys and value kinds."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TaskDtoV1/properties/active",
+        "operation": "findTasksOnProject",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/active"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/intent-resolve.ts",
+      "line": 241,
+      "anchor": "return items.filter((task) => task.status !== \"DONE\" && task.active !== false);",
+      "wanted": "List an ACTIVE and a DONE task. Record whether a separate active boolean exists and whether it tracks status."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TaskRequestV1/properties/billable",
+        "operation": "addTaskOnProject",
+        "wire": "/requestBody/content/application~1json/schema/properties/billable"
+      }
+    ],
+    "dependency": {
+      "file": "cli/src/commands/tasks.ts",
+      "line": 83,
+      "anchor": "if (opts.billable !== undefined) body.billable = opts.billable;",
+      "wanted": "Create a task whose explicit billable value differs from its parent and compare with an omitted-value control. Verify with GET."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/approvalRequestId",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/approvalRequestId"
+      },
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/approvalRequestId",
+        "operation": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+        "wire": "/responses/200/content/application~1json/schema/properties/approvalRequestId"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/work-intents.ts",
+      "line": 161,
+      "anchor": "...(bound.entity?.approved === undefined && current.approvalRequestId === null && { approved: false }),",
+      "wanted": "GET and list entries before and after approval. Distinguish missing, null and the linked approval ID."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/project",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/project"
+      },
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/project",
+        "operation": "getMultipleTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/project"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 193,
+      "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
+      "wanted": "List and batch-read a project entry with hydration toggled. Check object versus ID-only result."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/task",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/task"
+      },
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/task",
+        "operation": "getMultipleTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/task"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 193,
+      "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
+      "wanted": "List and batch-read a task entry with hydration toggled and compare the nested task ID."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/tags",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/tags"
+      },
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/tags",
+        "operation": "getMultipleTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/tags"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 193,
+      "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
+      "wanted": "List and batch-read a tagged entry with hydration toggled and compare the nested tag IDs."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/kiosk",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/kiosk"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 193,
+      "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
+      "wanted": "List a kiosk entry and a manual control with hydration toggled. Check object, null or missing."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/user",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/user"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 193,
+      "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
+      "wanted": "List an entry with hydration toggled and compare the nested user ID with the path."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TimeEntryWithRatesDtoV1/properties/description/nullable",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/description/nullable"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 194,
+      "anchor": "description: value => value === null || text(value),",
+      "wanted": "List entries created with omitted and empty descriptions. Check each JSON state. `wrapper/changes.ts:43` already widens the local feed type, so test whether this can remain a feed-only rule in 1.2."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TimeIntervalDtoV1/properties/offStart",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/timeInterval/properties/offStart"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 135,
+      "anchor": "offStart: nullable(numeric), offEnd: nullable(numeric), zonedStart: nullableText, zonedEnd: nullableText,",
+      "wanted": "List an entry spanning a timezone offset change, checking the start offset key and JSON kind."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/TimeIntervalDtoV1/properties/offEnd",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/timeInterval/properties/offEnd"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 135,
+      "anchor": "offStart: nullable(numeric), offEnd: nullable(numeric), zonedStart: nullableText, zonedEnd: nullableText,",
+      "wanted": "Compare end offset presence and JSON kind on running and completed entries at a timezone boundary."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldValueDtoV1/properties",
+        "operation": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+        "wire": "/responses/200/content/application~1json/schema/properties/customFieldValues/items/properties"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldValueDtoV1/properties",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFieldValues/items/properties"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/testkit-typed-fields.test.ts",
+      "line": 73,
+      "anchor": "expect(again.customFieldValues).toMatchObject([{ customFieldId: field.id, value: false }]);",
+      "wanted": "GET and list entries with text, checkbox and multiselect fields. Test the type of each value while retaining field IDs. The dependency concerns the value shape only."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces/get/security",
+        "operation": "getAllMyWorkspaces",
+        "wire": "/security"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/typed-http.test.ts",
+      "line": 29,
+      "anchor": "await createClockifyClient({ addonToken, fetch }).workspaces.list();",
+      "wanted": "Compare the same read using an authorized installation token and API key. Retain status and list shape. Leave Marketplace support intact."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1users/get/parameters/11/schema/type",
+        "operation": "findWorkspaceUsers",
+        "wire": "/parameters/query:include-roles/schema/type"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/workspace-access.ts",
+      "line": 152,
+      "anchor": "const { data: users, partial, lastPageHeader } = await readPage(client.users.list({ workspaceId, \"include-roles\": true, \"page-size\": 200,",
+      "wanted": "Compare omitted, true and false on one manager account, retaining query and role-key presence. String `\"true\"` and a boolean serialize identically. Internal typing is distinguishable only in SDK tests."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UserDtoV1/properties/roles",
+        "operation": "findWorkspaceUsers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/roles"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 151,
+      "anchor": "id, name: text, email: optionalText, profilePicture: optionalText, roles: records,",
+      "wanted": "List a workspace with a known manager with include-roles on and off. Retain the role container and item types. No dependency established for the three other operations using this DTO."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/EntityCreationPermission/oneOf",
+        "operation": "getWorkspaceInfo",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/entityCreationPermissions/properties/whoCanCreateProjectsAndClients/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/EntityCreationPermission/oneOf",
+        "operation": "getWorkspaceInfo",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/entityCreationPermissions/properties/whoCanCreateTags/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/EntityCreationPermission/oneOf",
+        "operation": "getWorkspaceInfo",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/entityCreationPermissions/properties/whoCanCreateTasks/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/EntityCreationPermission/properties/value",
+        "operation": "getWorkspaceInfo",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/entityCreationPermissions/properties/whoCanCreateProjectsAndClients/properties/value"
+      },
+      {
+        "pointer": "/components/schemas/EntityCreationPermission/properties/value",
+        "operation": "getWorkspaceInfo",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/entityCreationPermissions/properties/whoCanCreateTags/properties/value"
+      },
+      {
+        "pointer": "/components/schemas/EntityCreationPermission/properties/value",
+        "operation": "getWorkspaceInfo",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/entityCreationPermissions/properties/whoCanCreateTasks/properties/value"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/changes.ts",
+      "line": 20,
+      "anchor": "type CreationRule = ClockifyApi.EntityCreationPermission | NonNullable<ClockifyApi.EntityCreationPermission[\"value\"]>;",
+      "wanted": "Read settings with a named creator alongside an all-users setting. Capture each of the three property types, `value` and `creators`. Keep the documented string alternative."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/WorkspaceSettingsDtoV1/properties/adminOnlyPages/enum",
+        "operation": "getWorkspaceInfo",
+        "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/adminOnlyPages/enum"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 81,
+      "anchor": "activeBillableHours: optionalFlag, adminOnlyPages: optional(list(oneOf({ PROJECT: true, TEAM: true, REPORTS: true }))),",
+      "wanted": "Read a workspace with two protected pages and distinguish a native array from JSON text. Inspect member values and duplicates. The get type pointer itself is outside this input."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/MemberProfileFullRequestV1/properties/workingDays/enum",
+        "operation": "updateMemberProfile",
+        "wire": "/requestBody/content/application~1json/schema/properties/workingDays/enum"
+      },
+      {
+        "pointer": "/components/schemas/MemberProfileFullRequestV1/properties/workingDays/items",
+        "operation": "updateMemberProfile",
+        "wire": "/requestBody/content/application~1json/schema/properties/workingDays/items"
+      },
+      {
+        "pointer": "/components/schemas/MemberProfileFullRequestV1/properties/workingDays/type",
+        "operation": "updateMemberProfile",
+        "wire": "/requestBody/content/application~1json/schema/properties/workingDays/type"
+      }
+    ],
+    "dependency": {
+      "file": "cli/src/commands/users.ts",
+      "line": 155,
+      "anchor": "body.workingDays = days;",
+      "wanted": "On a disposable profile compare a two-day array and the documented serialized text, read the resulting days after each and restore. Preserve weekday constraints on members."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldRequestV1/properties/required",
+        "operation": "createWorkspaceCustomField",
+        "wire": "/requestBody/content/application~1json/schema/properties/required"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/src/tools/customFields.ts",
+      "line": 70,
+      "anchor": "if (args.required !== undefined) body.required = args.required;",
+      "wanted": "Compare omitted, false and true on temporary definitions and inspect fresh workspace list results. This does not establish a server default."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1custom-fields/get/parameters/5",
+        "operation": "listWorkspaceCustomFields",
+        "wire": "/parameters/query:page-size"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/lookup.ts",
+      "line": 72,
+      "anchor": "client.customFields.listForWorkspace({ workspaceId, page, \"page-size\": PAGE_SIZE }, request),",
+      "wanted": "With at least two entries compare pages 1 and 2 at size 1 against the unpaged IDs and Last-Page. Verify any upper bound independently."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields/get/parameters/5",
+        "operation": "listProjectCustomFields",
+        "wire": "/parameters/query:page-size"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/src/tools/customFields.ts",
+      "line": 194,
+      "anchor": "\"page-size\": args.pageSize ?? DEFAULT_PAGE_SIZE,",
+      "wanted": "Repeat the paging comparison on a single project with multiple associations. Detect ignored parameters by repeated IDs."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields/get/parameters/3/schema/type",
+        "operation": "listProjectCustomFields",
+        "wire": "/parameters/query:entity-type/schema/type"
+      }
+    ],
+    "dependency": {
+      "file": "scripts/live/elevation-custom-fields.mjs",
+      "line": 33,
+      "anchor": "await ws.customFields.listForProject({ projectId: project.id, \"entity-type\": [\"TIMEENTRY\"] });",
+      "wanted": "Compare scalar, repeated and comma-separated project filters on known field types. A singleton array serializing as one value cannot prove multi-value support or a closed enum."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateCustomFieldRequestV1/properties/workspaceDefaultValue/nullable",
+        "operation": "updateWorkspaceCustomField",
+        "wire": "/requestBody/content/application~1json/schema/properties/workspaceDefaultValue/nullable"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 381,
+      "anchor": "nullable: true,",
+      "wanted": "On a disposable field with a nonempty default compare omitted, explicit null and unchanged value. Read back the value after each."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/authors/required",
+        "operation": "searchAuditLogs",
+        "wire": "/requestBody/content/application~1json/schema/properties/authors/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/iter.test.ts",
+      "line": 638,
+      "anchor": "const window = { actions: [], authors: {}, start: \"2026-01-01T00:00:00Z\", end: \"2026-02-01T00:00:00Z\" };",
+      "wanted": "Under a role with audit access compare omitted authors, an empty object and each missing member against a populated filter. Access refusal cannot settle this."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/PageableV1ListAuditLogDtoV1/items",
+        "operation": "searchAuditLogs",
+        "wire": "/responses/200/content/application~1json/schema/items"
+      },
+      {
+        "pointer": "/components/schemas/PageableV1ListAuditLogDtoV1/type",
+        "operation": "searchAuditLogs",
+        "wire": "/responses/200/content/application~1json/schema/type"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/iter.test.ts",
+      "line": 648,
+      "anchor": "return new Response(JSON.stringify(entries.slice((page - 1) * size, page * size)), {",
+      "wanted": "Read a nonempty known audit window and an empty one. Distinguish a direct array, `response` or `entries` and inspect item keys. Neither caller warrants removing the wrapper alternative."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/AttendanceFilterV1/properties/users",
+        "operation": "postWorkspacesWorkspaceIdSharedReports",
+        "wire": "/requestBody/content/application~1json/schema/properties/filter/properties/attendanceFilter/properties/users"
+      },
+      {
+        "pointer": "/components/schemas/DetailedFilterV1/properties/sortOrder",
+        "operation": "postWorkspacesWorkspaceIdSharedReports",
+        "wire": "/requestBody/content/application~1json/schema/properties/filter/properties/detailedFilter/properties/sortOrder"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/tests/sharedReports.test.ts",
+      "line": 24,
+      "anchor": "users: { contains: \"CONTAINS\", ids: [\"u-1\"], status: \"ACTIVE\" },",
+      "wanted": "Create separate private reports with two users and opposite sort orders. Compare rendered rows with controls, then delete the reports."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/DetailedFilterV1/properties/sortColumn/enum",
+        "operation": "postWorkspacesWorkspaceIdSharedReports",
+        "wire": "/requestBody/content/application~1json/schema/properties/filter/properties/detailedFilter/properties/sortColumn/enum"
+      },
+      {
+        "pointer": "/components/schemas/SummaryFilterV1/properties/sortColumn/enum",
+        "operation": "postWorkspacesWorkspaceIdSharedReports",
+        "wire": "/requestBody/content/application~1json/schema/properties/filter/properties/summaryFilter/properties/sortColumn/enum"
+      }
+    ],
+    "dependency": {
+      "file": "cli/src/commands/shared-report-body.ts",
+      "line": 60,
+      "anchor": "sortColumn: nonEmptyStringSchema.optional(),",
+      "wanted": "Compare a listed column with a candidate outside the enum for each report kind. Verify sorting, rejection or ignored input before widening."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateSharedReportRequestV1/properties/filter",
+        "operation": "putWorkspacesWorkspaceIdSharedReportsSharedReportId",
+        "wire": "/requestBody/content/application~1json/schema/properties/filter"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/src/tools/sharedReports.ts",
+      "line": 182,
+      "anchor": "filter: sharedReportFilterSchema.describe(",
+      "wanted": "Change only the date range of a private report and inspect the rendered interval on a fresh read. Compare a name-only control."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1shared-reports~1{id}/get/responses/200/content/application~1json",
+        "operation": "getSharedReportsSharedReportId",
+        "wire": "/responses/200/content/application~1json"
+      },
+      {
+        "pointer": "/paths/~1v1~1shared-reports~1{id}/get/responses/200/content/application~1pdf",
+        "operation": "getSharedReportsSharedReportId",
+        "wire": "/responses/200/content/application~1pdf"
+      },
+      {
+        "pointer": "/paths/~1v1~1shared-reports~1{id}/get/responses/200/content/text~1csv",
+        "operation": "getSharedReportsSharedReportId",
+        "wire": "/responses/200/content/text~1csv"
+      }
+    ],
+    "dependency": {
+      "file": "cli/src/commands/sharedReports.ts",
+      "line": 22,
+      "anchor": "const buffer = await response.arrayBuffer();",
+      "wanted": "For the same private report request JSON, CSV and PDF. Record status, Content-Type and actual format. PDF is a generator dependency only. No direct consumer required XLSX or removal of the wildcard."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/nullable",
+        "operation": "listWorkspaceCustomFields",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/projectDefaultValues/items/properties/value/nullable"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDefaultValuesDtoV1/properties/value/oneOf",
+        "operation": "listWorkspaceCustomFields",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/projectDefaultValues/items/properties/value/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/nullable",
+        "operation": "listWorkspaceCustomFields",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/workspaceDefaultValue/nullable"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldDtoV1/properties/workspaceDefaultValue/oneOf",
+        "operation": "listWorkspaceCustomFields",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/workspaceDefaultValue/oneOf"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/change-value.ts",
+      "line": 42,
+      "anchor": "const fieldValue: Check = value => value == null || text(value) || numeric(value) || flag(value) || strings(value) || isRecord(value);",
+      "wanted": "Read defaults from fresh workspace listings of text, number, checkbox and multiselect fields with and without overrides. Distinguish absent and null. Keep the documented arms separate."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/oneOf",
+        "operation": "generateAttendanceReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/customFields/items/properties/value/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/oneOf",
+        "operation": "generateDetailedReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/customFields/items/properties/value/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/oneOf",
+        "operation": "generateDetailedReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/userCustomFields/items/properties/value/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/oneOf",
+        "operation": "generateSummaryReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/customFields/items/properties/value/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/oneOf",
+        "operation": "generateSummaryReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/userCustomFields/items/properties/value/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/oneOf",
+        "operation": "generateWeeklyReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/customFields/items/properties/value/oneOf"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldFilterV1/properties/value/oneOf",
+        "operation": "generateWeeklyReport",
+        "wire": "/requestBody/content/application~1json/schema/properties/userCustomFields/items/properties/value/oneOf"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/src/tools/reports.ts",
+      "line": 78,
+      "anchor": "z.boolean(),",
+      "wanted": "Compare matched and unmatched values by field type for each report. Number is documented. Test other arms without inferring a closed union."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateCustomFieldRequestV1/properties/workspaceDefaultValue/oneOf",
+        "operation": "updateWorkspaceCustomField",
+        "wire": "/requestBody/content/application~1json/schema/properties/workspaceDefaultValue/oneOf"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 380,
+      "anchor": "value === null || isText(value) || isBoolean(value) || isNumber(value) || isTexts(value) || isRecord(value),",
+      "wanted": "For an eligible field type compare an object default with the documented type, checking acceptance and later read-back. Do not infer that the alternatives are exhaustive."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CreateApprovalRequest/properties/type/enum",
+        "operation": "resubmitEntriesForApproval",
+        "wire": "/requestBody/content/application~1json/schema/properties/type/enum"
+      },
+      {
+        "pointer": "/components/schemas/CreateApprovalRequest/properties/type/enum",
+        "operation": "resubmitEntriesForApprovalForUser",
+        "wire": "/requestBody/content/application~1json/schema/properties/type/enum"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/tests/approvals-resubmit-exact.test.ts",
+      "line": 54,
+      "anchor": "expect(body.properties?.type?.enum).toEqual([\"TIMESHEET\", \"EXPENSE\"]);",
+      "wanted": "Compare TIMESHEET and EXPENSE with an out-of-set string matching the substring on separate submitted periods. Check the final state."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CreateApprovalRequest/required",
+        "operation": "resubmitEntriesForApproval",
+        "wire": "/requestBody/content/application~1json/schema/required"
+      },
+      {
+        "pointer": "/components/schemas/CreateApprovalRequest/required",
+        "operation": "resubmitEntriesForApprovalForUser",
+        "wire": "/requestBody/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/tests/approvals-resubmit-exact.test.ts",
+      "line": 53,
+      "anchor": "expect(body.required).toContain(\"type\");",
+      "wanted": "Omit type on one prepared period for each route, compare against explicit type on matched controls and read back."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CustomFieldType/enum",
+        "operation": "getCurrentUser",
+        "wire": "/responses/200/content/application~1json/schema/properties/customFields/items/properties/customFieldType/enum"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldType/enum",
+        "operation": "findWorkspaceUsers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields/items/properties/customFieldType/enum"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldType/enum",
+        "operation": "findUserTeamManagers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields/items/properties/customFieldType/enum"
+      },
+      {
+        "pointer": "/components/schemas/CustomFieldType/enum",
+        "operation": "filterWorkspaceUsers",
+        "wire": "/responses/200/content/application~1json/schema/items/properties/customFields/items/properties/customFieldType/enum"
+      }
+    ],
+    "dependency": {
+      "file": "scripts/sdk-codegen/schema.mjs",
+      "line": 10,
+      "anchor": "if (!Array.isArray(schema?.enum) || schema.enum.length === 0) {",
+      "wanted": "Regenerate against a nested-only enum and verify the constant and its import in wrapper/internal/capability-entity.ts:5. Wire data cannot distinguish equivalent declarations."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/SharedReportRequestV1/properties/type/enum",
+        "operation": "postWorkspacesWorkspaceIdSharedReports",
+        "wire": "/requestBody/content/application~1json/schema/properties/type/enum"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/requests.test.ts",
+      "line": 33,
+      "anchor": "expectTypeOf<(typeof SHARED_REPORT_TYPES)[number]>().toEqualTypeOf<SharedReportType>();",
+      "wanted": "Compare private create and rendered read-back for each one-sided enum member on an eligible plan, then delete."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/SharedReportRequestV1/required",
+        "operation": "postWorkspacesWorkspaceIdSharedReports",
+        "wire": "/requestBody/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/requests.ts",
+      "line": 19,
+      "anchor": "export type SharedReportType = ClockifyRequestBody<ClockifyApi.SharedReportCreate>[\"type\"];",
+      "wanted": "Omit type while supplying a valid filter and name. Compare response and stored type against an explicit SUMMARY control."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UserDtoV1/required",
+        "operation": "findWorkspaceUsers",
+        "wire": "/responses/200/content/application~1json/schema/items/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/report-entries.ts",
+      "line": 17,
+      "anchor": "if (seen.has(id)) continue;",
+      "wanted": "List accounts including limited and inactive members with different visibility. Retain each key separately and check ID type."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UserDtoV1/required",
+        "operation": "getCurrentUser",
+        "wire": "/responses/200/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/examples/bulk-import.ts",
+      "line": 33,
+      "anchor": "for await (const { timeInterval, description } of iterAll(listEntries, { workspaceId, userId, ...range })) {",
+      "wanted": "Read the current user under each authorized credential class with alternate memberships settings and check the ID key separately."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateBalanceRequestV1/required",
+        "operation": "updateBalance",
+        "wire": "/requestBody/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/wire-shape.test.ts",
+      "line": 96,
+      "anchor": "true satisfies Optional<ClockifyApi.UpdateBalanceRequest, \"value\">,",
+      "wanted": "Use one isolated assignment with a known starting balance. Compare complete PATCH, note-only PATCH and value-only PATCH with the same userIds. Check status and read-back balance after each. Restore the starting value."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1file~1image/post/requestBody/required",
+        "operation": "uploadImage",
+        "wire": "/requestBody/required"
+      }
+    ],
+    "dependency": {
+      "file": "mcp/src/exact/catalog.ts",
+      "line": 28,
+      "anchor": "...(operationId === \"uploadImage\" && { body: UPLOADED_FILE }),",
+      "wanted": "Compare POST without a body, empty multipart and a tiny valid image. Check which cases reach image creation. Separately check that the exact MCP tool rejects missing body before dispatch."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateProjectRequest/additionalProperties",
+        "operation": "updateProject",
+        "wire": "/requestBody/content/application~1json/schema/additionalProperties"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/operations.test.ts",
+      "line": 193,
+      "anchor": "[{ ...project, body: { name: \"Name\", nme: \"x\" } }, \"body.nme is not a field of this operation\"],",
+      "wanted": "Repeat a valid PUT with just `nme` added. Check refusal or success and re-read the project to distinguish an ignored key."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateProjectRequest/properties/costRateSet",
+        "operation": "updateProject",
+        "wire": "/requestBody/content/application~1json/schema/properties/costRateSet"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 305,
+      "anchor": "costRate: kept(rate),",
+      "wanted": "Compare omission, true and false with identical explicit cost rates. Re-read both the rate and effective date."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/UpdateProjectRequest/properties/hourlyRateSet",
+        "operation": "updateProject",
+        "wire": "/requestBody/content/application~1json/schema/properties/hourlyRateSet"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 304,
+      "anchor": "hourlyRate: kept(rate),",
+      "wanted": "Compare omission, true and false with identical explicit hourly rates. Re-read both the rate and effective date."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CostRateRequest/required",
+        "operation": "createProject",
+        "wire": "/requestBody/content/application~1json/schema/properties/tasks/items/properties/costRate/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/types/plan-domain.test-d.ts",
+      "line": 27,
+      "anchor": "expectTypeOf<ClockifyRequestBody<ClockifyApi.CreateProjectRequest>>().toExtend<Change<\"projects.create\">[\"body\"]>();",
+      "wanted": "Create with a nested task and compare a valid amount, an empty cost rate and omitted cost rate. Inspect the persisted task."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/HourlyRateRequestV1/properties/since/format",
+        "operation": "updateProject",
+        "wire": "/requestBody/content/application~1json/schema/properties/hourlyRate/properties/since/format"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/plan-diff.test.ts",
+      "line": 227,
+      "anchor": "key: \"project\", action: \"projects.update\", path: { projectId }, patch: { hourlyRate: { amount: 10, since: \"2026-09-31T12:00Z\" } },",
+      "wanted": "With fixed amount compare a valid UTC instant, an impossible date and an offsetless timestamp. Verify the effective rate date."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CostRateRequestV1/properties/since/format",
+        "operation": "updateProject",
+        "wire": "/requestBody/content/application~1json/schema/properties/costRate/properties/since/format"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/plan-diff.ts",
+      "line": 90,
+      "anchor": "if (schema.format === \"date-time\" && typeof value === \"string\") explicitInstant(value);",
+      "wanted": "Set only the project cost rate date. Compare a valid UTC instant, an impossible date and a missing offset. Read the resulting effective date."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/CostRateRequest/properties/since/format",
+        "operation": "createProject",
+        "wire": "/requestBody/content/application~1json/schema/properties/tasks/items/properties/costRate/properties/since/format"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/plan-diff.ts",
+      "line": 90,
+      "anchor": "if (schema.format === \"date-time\" && typeof value === \"string\") explicitInstant(value);",
+      "wanted": "For an embedded task cost rate compare a valid UTC instant, an impossible date and a missing offset. Read back the task."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/HourlyRateRequest/properties/since/format",
+        "operation": "createProject",
+        "wire": "/requestBody/content/application~1json/schema/properties/memberships/items/properties/hourlyRate/properties/since/format"
+      },
+      {
+        "pointer": "/components/schemas/HourlyRateRequest/properties/since/format",
+        "operation": "createProject",
+        "wire": "/requestBody/content/application~1json/schema/properties/tasks/items/properties/hourlyRate/properties/since/format"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/internal/plan-diff.ts",
+      "line": 90,
+      "anchor": "if (schema.format === \"date-time\" && typeof value === \"string\") explicitInstant(value);",
+      "wanted": "For an embedded task and a membership rate separately compare an impossible date, a valid UTC instant and a missing offset. Read both back."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/required",
+        "operation": "getWorkspaceProjects",
+        "wire": "/responses/200/content/application~1json/schema/items/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/scoped-client.ts",
+      "line": 358,
+      "anchor": "list: () => this.collect(this.iterProjects()),",
+      "wanted": "Compare key presence and nulls for marked active and archived projects with and without hydration across visible roles."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoV1/required",
+        "operation": "getProjectById",
+        "wire": "/responses/200/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 308,
+      "anchor": "read: (client, ref, options) => client.projects.get(ref, options),",
+      "wanted": "Compare individual project GET replies under both hydration settings for active and archived projects. Check identity and each replacement field."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoImplV1/required",
+        "operation": "createProject",
+        "wire": "/responses/201/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/scoped-client.ts",
+      "line": 359,
+      "anchor": "create: async (n) => await this.client.projects.create({ workspaceId, name: n }),",
+      "wanted": "Capture the complete creation response for a minimal named project and a fully populated one. Compare their keys with GET."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/components/schemas/ProjectDtoImplV1/required",
+        "operation": "updateProject",
+        "wire": "/responses/200/content/application~1json/schema/required"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/updates.ts",
+      "line": 309,
+      "anchor": "write: (client, ref, body, options) => client.projects.update({ ...ref, body }, options),",
+      "wanted": "On a marked project compare complete PUT responses before and after an archive toggle with a GET after each."
+    }
+  },
+  {
+    "targets": [
+      {
+        "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/parameters/15/schema/enum",
+        "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "wire": "/parameters/query:timeViewMode/schema/enum"
+      }
+    ],
+    "dependency": {
+      "file": "wrapper/tests/operations.test.ts",
+      "line": 240,
+      "anchor": "expect(problems(\"timeEntries.listForUser\", { ...request, query: { \"timeViewMode\": \"X\" } })[0]).toMatch(",
+      "wanted": "Query the same user and window with each named view, omitted mode and X. Compare validation and returned entries."
+    }
+  }
+]

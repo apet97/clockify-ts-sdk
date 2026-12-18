@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { documents,dereference,quotation } from "../model/sources.mjs";
 import { bindings } from "./bindings.mjs";
@@ -8,7 +9,9 @@ import sources from "../../spec/model/sources.json" with {type:"json"};
 const docs=documents();
 const cite={source:"rest",pointer:"/components/schemas/ApplyTaxes/example",quote:"TAX1TAX2",
     reason:"The example is a scalar, excluded by type object."};
-const dep={file:"wrapper/tests/wire-shape.test.ts",line:93,anchor:"occursAnnually",wanted:"Update with recurrence omitted."};
+const file="wrapper/tests/wire-shape.test.ts";
+const line=readFileSync(file,"utf8").split("\n").findIndex(l=>l.includes('UpdateHolidayRequest, "occursAnnually"'))+1;
+const dep={file,line,anchor:"occursAnnually",wanted:"Update with recurrence omitted."};
 const pointer="/components/schemas/ApplyTaxes/type";
 const fresh=()=>({differences:[{pointer,uses:["a","b"].map(operation=>({operation,counts:{},wire:"/type",
     from:{value:"object"},to:{value:"string"}}))}]});
@@ -31,11 +34,24 @@ test("evidence applies to exactly the intended local variant and a missing depen
     const results=decideAll(report,bindings(report,[a,b],docs));
     assert.equal(results.counts.deviation,1);
     assert.deepEqual(results.differences[0].uses.map(x=>x.action),["documented-correction","deviation"]);
-    for(const change of [{line:0},{line:91},{file:"wrapper/tests/no-file.ts"},{file:"wrapper/../example.ts"},
+    for(const change of [{line:0},{line:line-2},{file:"wrapper/tests/no-file.ts"},{file:"wrapper/../example.ts"},
         {file:"wrapper/generated/client.ts"},{wanted:""},{anchor:""},{line:1.5}]) {
-        assert.throws(()=>bindings(fresh(),[{...b,dependency:{...dep,...change}}],docs),/dependency|wanted|ENOENT/);
+        assert.throws(()=>bindings(fresh(),[{...b,dependency:{...dep,...change}}],docs),/dependency|wanted/);
     }
     assert.throws(()=>bindings(fresh(),[a,a],docs),/Duplicate/);
     assert.throws(()=>bindings(fresh(),[{...a,targets:[{pointer,wire:"/enum"}]}],docs),/Stale/);
     assert.throws(()=>bindings(fresh(),[{...a,document:{...cite,pointer,quote:"object"}}],docs),/Circular/);
+});
+test("reject accidental fan-out and circular citations, keep bindings after a JSON round trip",()=>{
+    const a={targets:[{pointer,operation:"a"}],document:cite};
+    const body=fresh(),same=structuredClone(body);
+    const resolve=bindings(body,[a],docs);
+    assert.deepEqual(resolve(pointer,same.differences[0].uses[0]),{document:cite});
+    assert.throws(()=>bindings(body,[{...a,targets:[{pointer}]}],docs),/Ambiguous/);
+    const root="/components/schemas/ApplyTaxes";
+    const quote=JSON.stringify(dereference(docs.get("rest"),root));
+    assert.throws(()=>bindings(fresh(),[{...a,document:{...cite,pointer:root,quote}}],docs),/Circular/);
+    assert.throws(()=>bindings(fresh(),[{targets:a.targets,dependency:{...dep,anchor:"<"}}],docs),/anchor/);
+    assert.throws(()=>bindings(fresh(),[{targets:a.targets,dependency:{...dep,file:"wrapper/nothing.ts"}}],docs),/dependency/);
+    assert.throws(()=>documents(sources,()=>Buffer.from("changed")),/hash changed/);
 });

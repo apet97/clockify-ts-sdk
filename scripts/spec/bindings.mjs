@@ -1,4 +1,4 @@
-import { readFileSync,realpathSync } from "node:fs";
+import { existsSync,readFileSync,realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT } from "../official-openapi-report.mjs";
 import { documents,quotation } from "../model/sources.mjs";
@@ -13,8 +13,9 @@ function verifyHelper({file,line,anchor,wanted}) {
     if(!text(file) || !/^(?:wrapper|(?:cli|mcp)\/(?:src|tests)|scripts\/(?:sdk-codegen|live))\/[a-zA-Z0-9_./-]+\.(ts|mjs)$/.test(file)
         || file.split("/").some(s=>!s||[".","..","generated"].includes(s)) || !Number.isSafeInteger(line) ||
         line<1 || !text(anchor) || !text(wanted))throw new Error("Invalid dependency or missing wanted probe");
+    if(!/[a-zA-Z_]{3}/.test(anchor))throw new Error("Missing dependency anchor");
     const path=resolve(ROOT,file);
-    if(realpathSync(path)!==path || !readFileSync(path,"utf8").split("\n")[line-1]?.includes(anchor)) {
+    if(!existsSync(path) || realpathSync(path)!==path || !readFileSync(path,"utf8").split("\n")[line-1]?.includes(anchor)) {
         throw new Error("Changed dependency "+file+" line "+line);
     }
 }
@@ -23,6 +24,7 @@ function verifyHelper({file,line,anchor,wanted}) {
 // individual variants. Never apply it to every operation with the same name.
 export function bindings(report,entries,docs=documents()) {
     const index=new Map(report.differences.map(row=>[row.pointer,row.uses]));
+    const key=(pointer,use)=>JSON.stringify([pointer,use.operation,use.wire]);
     const assigned=new Map();
     for(const entry of entries) {
         const {targets,dependency,document}=entry;
@@ -40,16 +42,18 @@ export function bindings(report,entries,docs=documents()) {
         for(const target of targets) {
             exact(target,["pointer"],["operation","wire"]);
             const {pointer,operation,wire}=target;
-            if(document?.pointer===pointer)throw new Error("Circular documentation at "+pointer);
+            if(document && (document.pointer===pointer || document.pointer.startsWith(pointer+"/") ||
+                pointer.startsWith(document.pointer+"/")))throw new Error("Circular documentation at "+pointer);
             const uses=(index.get(pointer)??[]).filter(use=>(operation===undefined||use.operation===operation)
                 && (wire===undefined||use.wire===wire) && decide(use)==="provisional-drop");
             if(!uses.length)throw new Error("Stale evidence target "+pointer+" "+(operation??""));
-            for(const use of uses) {
-                if(document && decide(use,{document})!=="documented-correction")throw new Error("Unsupported correction "+pointer);
-                if(assigned.has(use))throw new Error("Duplicate evidence at "+pointer);
-                assigned.set(use,dependency?{dependency}:{document});
-            }
+            if(uses.length!==1)throw new Error("Ambiguous evidence at "+pointer);
+            const [use]=uses;
+            if(document && decide(use,{document})!=="documented-correction")throw new Error("Unsupported correction "+pointer);
+            const id=key(pointer,use);
+            if(assigned.has(id))throw new Error("Duplicate evidence at "+pointer);
+            assigned.set(id,dependency?{dependency}:{document});
         }
     }
-    return (_,use)=>assigned.get(use)??{};
+    return (pointer,use)=>assigned.get(key(pointer,use))??{};
 }

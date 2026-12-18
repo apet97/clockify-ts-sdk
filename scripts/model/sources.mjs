@@ -8,14 +8,14 @@ import inventory from "../../spec/model/sources.json" with {type:"json"};
 
 // The external capture is the only document currently admitted. Neither
 // corrected prose nor SDK documentation can corroborate the SDK itself.
-export function documents(data=inventory) {
+export function documents(data=inventory,read=readFileSync) {
     const {sources}=validate("sources",data);
     const source=sources[0],pinned=provenance.officialSnapshot;
     if(sources.length!==1 || source.file!==SPEC_PATHS.official || source.url!==OFFICIAL_OPENAPI_URL ||
         source.file!==pinned.path || source.captured!==pinned.fetchedOn || source.sha256!==pinned.sha256) {
         throw new Error("Unregistered external source or capture mismatch");
     }
-    const bytes=readFileSync(resolve(ROOT,source.file));
+    const bytes=read(resolve(ROOT,source.file));
     if(createHash("sha256").update(bytes).digest("hex")!==source.sha256)throw new Error("External source hash changed");
     return new Map([[source.id,parseSpec(bytes.toString("utf8"),source.file)]]);
 }

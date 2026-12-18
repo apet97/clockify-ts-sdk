@@ -4,9 +4,13 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { comparison,save } from "./decompose.mjs";
 import { measure } from "./measure.mjs";
+import { bindings } from "./bindings.mjs";
+import sources from "../../spec/evidence/wire-sources.json" with {type:"json"};
 
 export function report() {
-    return {stage:"classified",...decideAll(measure(comparison())),sealed:sealedDecomposition()};
+    const result=measure(comparison());
+    const evidence=bindings(result,sources);
+    return {stage:"classified",...decideAll(result,evidence),sealed:sealedDecomposition()};
 }
 
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
