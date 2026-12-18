@@ -3,6 +3,8 @@ import {existsSync,readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {ROOT} from "../official-openapi-report.mjs";
 import {validate} from "./schema.mjs";
+import {canonical} from "../spec/schema.mjs";
+import baseline from "../../spec/evidence/policy-baseline.json" with {type:"json"};
 
 export const sourceHash=text=>createHash("sha256").update(text.trim()).digest("hex");
 function source(repo,file) {
@@ -34,7 +36,7 @@ function checkMatches(policy,index,need) {
         samples.get("rate.addon.message")?.has("Too many requests"),"429 punctuation");
 }
 
-export function checkPolicies(file,index,read=source) {
+export function checkPolicyLinks(file,index,read=source) {
     const {policies}=validate("policies",file);
     const ids=new Set(),unknownOnly=[],localOnly=[],sources=new Map();
     for(const policy of policies) {
@@ -69,4 +71,24 @@ export function checkPolicies(file,index,read=source) {
         if(!ids.has(id))throw new Error("Missing policy "+id);
     }
     return {unknownOnly:unknownOnly.sort(),localOnly:localOnly.sort()};
+}
+
+// During the migration, freeze the independently inventoried caller choices
+// separately from the model that will replace them. Line numbers may move in
+// a working copy. checkPolicyLinks still checks the actual line content.
+function policyDigest(policy) {
+    const source=policy.source.map(({repo,file,hash})=>({repo,file,hash}));
+    return sourceHash(canonical({...policy,source}));
+}
+
+export function checkPolicies(file,index) {
+    const checked=checkPolicyLinks(file,index);
+    const missing=new Set(Object.keys(baseline.decisions));
+    for(const policy of file.policies) {
+        if(!missing.delete(policy.id) || policyDigest(policy)!==baseline.decisions[policy.id]) {
+            throw new Error("Changed policy since caller inventory: "+policy.id);
+        }
+    }
+    if(missing.size)throw new Error("Missing policy "+[...missing].join(", "));
+    return checked;
 }

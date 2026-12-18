@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {validate} from "./schema.mjs";
-import {checkPolicies,sourceHash} from "./policies.mjs";
+import {checkPolicies,checkPolicyLinks,sourceHash} from "./policies.mjs";
 
 function fixture(){
     const source=[{repo:"C",file:"wrapper/errors.ts",line:2,hash:sourceHash("  const LIMIT = 100; ")}];
@@ -34,7 +34,7 @@ test("policy units cannot turn a fraction, date or page choice into an arbitrary
     }
 });
 test("policy references resolve to exact source lines and message samples, including both 429 spellings",()=>{
-    const check=({policies,index,read})=>checkPolicies({policies},index,read);
+    const check=({policies,index,read})=>checkPolicyLinks({policies},index,read);
     assert.deepEqual(check(fixture()).unknownOnly,["addon.replayAfter429","errors.rateStatus","retry.after429"]);
     for(const change of [
         p=>p.pop(),p=>p.push(p[0]),p=>p[0].value="all",p=>p[2].value=[409],
@@ -154,4 +154,54 @@ test("the raw CLI, MCP tools and add-on applications make distinct paging and re
     assert.ok(!find("deadlines.read").usedBy.includes("CLI API"));
     assert.ok(find("paging.lookupSize").source.some(s=>s.file==="wrapper/internal/intent-lookup.ts"));
     assert.equal(find("addon.auditPrecedence").source.filter(s=>s.line===12).length,2);
+});
+
+test("the migration inventory cannot lose decisions, change their meaning or swap unrelated anchors",()=>{
+    const index=new Map(shared.claims.map(claim=>[claim.id,{claim}]));
+    const check=file=>checkPolicies(file,index);
+    check(data);
+    for(const change of [
+        (p,all)=>all.splice(all.findIndex(x=>x.id==="deadlines.write"),1),
+        p=>p("deadlines.read").unit="seconds",
+        p=>p("addon.attempts").value=200,
+        p=>p("deadlines.write").source=p("paging.cap").source,
+        p=>p("paging.cap").value=0,
+        p=>p("addon.jobLease").respondsTo=["rate.apiKey.message"],
+        p=>p("errors.match").value.splice(2),
+        p=>p("errors.match").value[0].pattern="^(?:Too many requests!|Rate exceeded)$",
+        p=>p("errors.match").value[2].pattern=".+",
+        p=>p("errors.match").value.reverse(),
+        p=>p("retry.after429").migration="Leave it as is.",
+    ]) {
+        const copy=structuredClone(data);
+        change(id=>copy.policies.find(p=>p.id===id),copy.policies);
+        assert.throws(()=>check(copy),/policy|policies/i,String(change));
+    }
+});
+
+import {readFileSync,existsSync} from "node:fs";
+
+test("legacy numeric values are represented in the first source line or its unit conversion",()=>{
+    const find=id=>data.policies.find(p=>p.id===id);
+    for(const {id,source:[first],unit,value} of data.policies) {
+        if(typeof value!=="number" && unit!=="statuses")continue;
+        const dir=new URL(first.repo==="C"?"../../":"../../../addon-ts-sdk/",import.meta.url);
+        if(first.repo==="A" && !existsSync(dir))continue;
+        const line=readFileSync(new URL(first.file,dir),"utf8").split(/\r?\n/)[first.line-1].replaceAll("_","");
+        const numbers=[...line.matchAll(/\d+(?:\.\d+)?/g)].map(m=>Number(m[0]));
+        if(unit==="statuses") {
+            if(id==="errors.rateStatus")assert.ok(numbers.includes(429));
+            else assert.deepEqual(value,numbers,id);
+        } else if(id==="deadlines.timer") {
+            assert.match(line,/2 \*\* 31 - 1/);
+            assert.equal(value,2**31-1);
+        } else if(id==="addon.weeklyRows") {
+            assert.match(line,/PAGESIZE \* REPORTPAGES/);
+            assert.equal(value,find("addon.directorySize").value*find("addon.weeklyPages").value);
+        } else if(unit==="percent") {
+            assert.ok(numbers.some(n=>n*100===value),id);
+        } else if(/= \d+( \* \d+)+;$/.test(line.trim()) && unit!=="days") {
+            assert.equal(value,numbers.reduce((x,y)=>x*y),id);
+        } else assert.ok(numbers.includes(value),id);
+    }
 });
