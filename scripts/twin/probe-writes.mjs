@@ -1,3 +1,33 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+// Cited lines show the inputs fixed before dispatch, the call, and the stored
+// request. In elevation-templates the helper copies only the input's empty arrays.
+// Review changes to these lines before allowing matching rows to earn credit.
+const citations = {
+    "elevation-templates": { lines:[16,17,18,114,119,134,135,136],
+        sha256:"bcd7b3e7db039ff9fa078e8fd9e6ea0a538d1ca793799bb62b3737e2b66451e8" },
+    "capability-audit": { lines:[62,63,64,65,82,89,90,91],
+        sha256:"bc2bdfde1b0513491343e8e7ed2ad4b5df04d21ea0976524320083ad459c0985" },
+    "elevation-audit": { lines:[144,159,164,168],
+        sha256:"b9025bc50422ab4c6dcba5bb4c1646421a7afd73aed9c588723dcb8575b8bea7" },
+    "elevation-payment-ids": { lines:[12,78,79,81,82,83,91,92],
+        sha256:"eef2266f91091cd3716559a0af5fce6bf475681d3332ea37f4003be2fc0d359b" },
+    "elevation-calendar": { lines:[101,110,114,117,134],
+        sha256:"9ec244d8c61dc87a373c5d9e569e4e23a060598b21fe2e55a1976eafdfdbdb87" },
+    "elevation-profile-field": { lines:[155,156,158,162,173,174],
+        sha256:"e1dafd2e9e8cbd7eeb28dfcb94515e98daeac12dbc974de6be705754f92c9985" },
+    "elevation-finance": { lines:[503,504,508],
+        sha256:"8b4ec93a3b8c3e007a56dfa5a56723347f24dbdd93cb5f8af05d2afddb97af8e" },
+    "capability-disabled-invoicing": { lines:[173,174,176],
+        sha256:"e71c7cc24ebc5a01e7685d444c715f0e7fb2e05665139ef5cc548665817960ec" },
+};
+
+function citedSource(file, lines) {
+    const text = readFileSync(new URL("../live/" + file + ".mjs", import.meta.url), "utf8").split(/\r?\n/);
+    return createHash("sha256").update(lines.map(i=>text[i-1]).join("\n")).digest("hex");
+}
+
 // Source locations refer to scripts/live/<file>.mjs. Patterns match feature/label.
 // 'withhold' means the projection depends on selected fixtures or earlier replies.
 // The same operation can have both a request rewrite and a response rule.
@@ -13,7 +43,9 @@ const calendarWrites = "createHoliday updateHoliday postWorkspacesWorkspaceIdSha
 const expenses = "(?:capabilities/sweep-targets-expenses|capabilities-validation/(?:expense-control|sweep-clean-category))";
 const entries = "getWorkspacesWorkspaceIdUserUserIdTimeEntries";
 function rule(file, lines, kind, pattern, ops, predicate = () => true) {
-    return { file, lines, kind, matches: new RegExp("^" + pattern), ops:ops.split(" "), predicate };
+    const citation = kind === "request" ? citations[file] : undefined;
+    const source = citation && lines.every(n=>citation.lines.includes(n)) ? citedSource(file,citation.lines) : undefined;
+    return { file, lines, kind, matches: new RegExp("^" + pattern), ops:ops.split(" "), predicate, citation, source };
 }
 const expenseScan = ({ query }) => query["user-id"] != null && +query["page-size"] === 200;
 const page = size => ({body}) => !!body?.clients && +body.pageSize === size;
@@ -74,8 +106,13 @@ export const rules = [
 export function probeKinds(label, {operationId,request}) {
     if (!request) return new Set();
     const data = { body: request.body, query: request.query ?? {} };
-    return new Set(rules.filter(r => r.ops.includes(operationId) && r.matches.test(label) &&
-        r.predicate(data)).map(r => r.kind));
+    const kinds = new Set();
+    for (const r of rules) {
+        if (!r.ops.includes(operationId) || !r.matches.test(label) || !r.predicate(data)) continue;
+        kinds.add(r.kind);
+        if (r.kind === "request" && (!r.source || r.source !== r.citation?.sha256)) kinds.add("uncited");
+    }
+    return kinds;
 }
 
 export const exclusions = {

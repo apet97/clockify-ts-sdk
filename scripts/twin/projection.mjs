@@ -16,7 +16,7 @@ export function projection(record, row, settings = {}) {
         Object.hasOwn(settings[row.settings] ?? {}, "auditLogSettings");
     const kinds = probeKinds(feature + "/" + label, row);
     return { operationId, reports, fullWorkspace, withhold:kinds.has("withhold"), rewritten:kinds.has("request"),
-        list:kinds.has("length") || kinds.has("starts"), starts:kinds.has("starts"), order:kinds.has("order"),
+        uncited:kinds.has("uncited"), list:kinds.has("length") || kinds.has("starts"), starts:kinds.has("starts"), order:kinds.has("order"),
         amounts:kinds.has("amounts"), extend:kinds.has("extend") };
 }
 

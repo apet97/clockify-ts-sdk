@@ -47,7 +47,7 @@ export function projectedReply(data, status, { reports = false, fullWorkspace = 
     return { body, dropped: keyCount(data) - keyCount(body) };
 }
 
-export function compare(row, reply) {
+export function compare(row, reply, mode) {
     if (reply && !kinds.has(reply.provenance)) throw new Error("Invalid emulator provenance.");
     const provenance = reply?.provenance ?? "none";
     const status = row.status == null ? "no-http" : !reply ? "missing-dispatch" :
@@ -78,6 +78,9 @@ export function compare(row, reply) {
         lastPageDiffers: Number(typeof row.lastPage === "boolean" && row.lastPage !== reply?.lastPage) };
     if (row.status == null) return { ...fields, result: "not-comparable", reason: "no-http" };
     if (reason === "binary" || reason === "status-only" || reason === "body-written-by-probe") return { ...fields, result: "not-comparable", reason };
+    if (!reason && mode?.uncited) {
+        return { ...fields, result:"not-comparable", reason:"request-rewritten-by-probe" };
+    }
     // The recorder derived the caller's settings and plan from this very reply.
     if (!reason && row.operationId === "getWorkspaceInfo" && row.role === "owner") {
         return { ...fields, result: "not-comparable", reason: "context-from-own-reply" };

@@ -62,7 +62,7 @@ export async function measure(sources) {
             for (const row of run.rows) {
                 const mode = projection(record,row,run.settings);
                 checkRetained(record.cassette,row,mode);
-                possible.push(row.status != null && !(row.operationId === "getWorkspaceInfo" && row.role === "owner") &&
+                possible.push(row.status != null && !mode.uncited && !(row.operationId === "getWorkspaceInfo" && row.role === "owner") &&
                     (row.status === 204 || (row.response != null && !(mode.withhold && row.status >= 200 && row.status < 300))));
             }
             await replay(record, run, ({ score, reply, rewritten }) => add(score, reply.status, rewritten));

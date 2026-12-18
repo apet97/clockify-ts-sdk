@@ -76,7 +76,7 @@ export async function replay(record, run, accept) {
             const input = inputFor(row, known);
             const mode = projection(record, input, run.settings);
             const reply = await engine.dispatch(input);
-            const score = compare(row, { ...reply, ...project(reply.data, reply.status, mode) });
+            const score = compare(row, { ...reply, ...project(reply.data, reply.status, mode) }, mode);
             if (input.method === "POST" && reply.status === 201 && !reply.unsupported &&
                 reply.provenance !== "unknown" && typeof reply.data?.id === "string" &&
                 typeof row.response?.id === "string") {

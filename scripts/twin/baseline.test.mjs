@@ -152,3 +152,22 @@ test("changing any recorded pool count fails the history check",async()=>{
         assert.throws(()=>checkHistory(report,wrong),new RegExp(key));
     }
 });
+
+test("uncited request rewrites are dispatched but cannot earn credit or raise the ceiling",async t=>{
+    const {rules}=await import("./probe-writes.mjs");
+    const original=await measure(fixture);
+    const dummy={file:"fixture",kind:"request",lines:[1],ops:["createTag"],matches:/^capabilities\//,predicate:()=>true};
+    rules.push(dummy);
+    t.after(()=>rules.splice(rules.indexOf(dummy),1));
+    const result=await measure(fixture);
+    assert.equal(result.totals.matched,0);
+    assert.equal(result.totals.ceiling,0);
+    assert.equal(result.totals.reasons["request-rewritten-by-probe"],1);
+    assert.equal(result.totals.mismatched,1);
+    const local=result.columns.indexOf("localStatus");
+    assert.equal(result.recordings[0].rows[0][local],201);
+    for(const [i,row] of result.recordings[0].rows.entries()){
+        assert.equal(row[result.columns.indexOf("requestRewrittenByProbe")],true);
+        assert.equal(row[local],original.recordings[0].rows[i][local]);
+    }
+});

@@ -208,7 +208,10 @@ may have discarded that field. This makes the baseline conservative.
 When a probe selected its own fixtures or the projection cannot be distinguished
 from a fixture-specific one, the report marks that body as withheld. The status
 still counts. A changed stored request is sent as recorded and flagged in the report.
-A recording outside the declared vocabulary stops the measurement.
+A rewrite can earn a match only when its source citation shows that the body
+was fixed before sending. Uncited or changed source lines cap an otherwise
+matching row at `request-rewritten-by-probe`. Status or shape mismatches remain
+mismatches. A recording outside the declared vocabulary stops the measurement.
 
 When editing probes in `scripts/live`, check `scripts/twin/probe-writes.mjs`.
 The baseline tests check its source locations for assignments to stored responses
