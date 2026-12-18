@@ -80,3 +80,26 @@ test("the citable scan narrows just four 403/501 results and never resolves a co
         assert.equal(applyAbsence(parent,actual,{...proof,scan:{rows:0}}),undefined);
     }
 });
+
+import {aggregate} from "./recordings.mjs";
+import {tally} from "./counter.mjs";
+
+test("a reserved empty search needs controls, and any contrary later result overrides the search",()=>{
+    const {run,rows,record}=fixture();
+    record.pool="other";
+    const scope={role:"member",tokenType:"apiKey",region:"global",plan:"TRIAL",environment:"production"};
+    const applied={family:"errors",id:"no",subject:"applied",label:"inferred",context:scope,value:{applied:"no"}};
+    const resource={resource:"timeEntry",operations:{create:"create",list:"list"},rates:[]};
+    const measure=()=>{
+        const {compare,totals}=tally(new Map([["other",[applied]]]),[resource]);
+        aggregate([{record,run}],"audit",compare);
+        return totals().other.errors;
+    };
+    assert.equal(measure().supports,1);
+    rows[4].lastPage=false;
+    assert.equal(measure().unsupported,1);
+    rows.push({...rows[4],response:[{description:prefix+"new-123"}]});
+    assert.equal(measure().contradicts,1);
+    rows[3].status=429;
+    assert.equal(measure().unsupported,1);
+});

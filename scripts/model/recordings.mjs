@@ -1,6 +1,6 @@
-import {counter} from "./counter.mjs";
+import {tally} from "./counter.mjs";
 import {resourceNames} from "./resources.mjs";
-import {readSet} from "./files.mjs";
+import {modelRoot,readDocument,readSet} from "./files.mjs";
 import { pairs } from "../spec/decompose.mjs";
 import { pairedFacts } from "../spec/facts.mjs";
 import { families } from "./schema.mjs";
@@ -218,5 +218,13 @@ export function sealedAudit() {
     const operations=readSet("operation",ids),derived=readSet("derived",ids);
     const claims=ids.map(id=>[id,[...Object.values(operations.get(id).claims).flat(),...derived.get(id).claims]]);
     const resources=readSet("resource",resourceNames);
-    return aggregate(withheld(),"audit",counter(new Map(claims),[...resources.values()]));
+    const shared=readDocument(modelRoot+"/shared.json","shared");
+    const {compare,totals}=tally(new Map(claims),[...resources.values()],shared.claims);
+    const rows=aggregate(withheld(),"audit",compare);
+    const expected={heldOut:0,other:0};
+    for(const {pool,calls} of registry().values())if(Object.hasOwn(expected,pool))expected[pool]+=calls;
+    for(const [pool,n] of Object.entries(expected))for(const {supports,contradicts,unsupported} of Object.values(rows[pool])) {
+        if(supports+contradicts+unsupported!==n)throw new Error("Incomplete sealed comparison ("+pool+")");
+    }
+    return totals();
 }

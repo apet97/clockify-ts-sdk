@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {aggregate,sealedAudit} from "./recordings.mjs";
-import {counter} from "./counter.mjs";
+import {aggregate,sealedAudit,sealedInventory} from "./recordings.mjs";
+import {counter,tally} from "./counter.mjs";
+import {readModel} from "./check.mjs";
 import {families} from "./schema.mjs";
 
 const op="hiddenRead";
@@ -45,11 +46,18 @@ test("a conflict or another role cannot decide an answer",()=>{
     assert.equal(score(run,[unresolved]).heldOut.errors.unsupported,1);
     assert.equal(score({rows:[{...row,role:"member"}]}).heldOut.errors.unsupported,1);
 });
-test("the real counter classifies every reserved record once per family without releasing it",()=>{
+test("the real counter visits both complete pools and returns exactly one verdict per claim per pool",()=>{
     const data=sealedAudit(()=>assert.fail("A caller received sealed data"));
+    const inventory=sealedInventory(),{shared,ops,derived}=readModel();
+    const all=[...shared.claims,...[...ops.values()].flatMap(x=>Object.values(x.claims).flat()),
+        ...[...derived.values()].flatMap(x=>x.claims)];
     for(const [pool,rows] of [["heldOut",61829],["other",2068]]) {
+        assert.equal(inventory[pool].http+inventory[pool].missing,rows);
         assert.deepEqual(Object.keys(data[pool]),families);
-        for(const c of Object.values(data[pool]))assert.equal(c.supports+c.contradicts+c.unsupported,rows);
+        for(const [name,c] of Object.entries(data[pool])) {
+            assert.deepEqual(Object.keys(c),["supports","contradicts","unsupported"]);
+            assert.equal(c.supports+c.contradicts+c.unsupported,all.filter(x=>x.family===name).length);
+        }
     }
     assert.ok(data.heldOut.errors.supports>0);
 });
@@ -74,4 +82,22 @@ test("reserved write transitions require a real read and report only aggregate f
     assert.equal(check([before,update,{...read,response:{id,billable:false}}]).clears.supports,1);
     assert.equal(check([before,update]).clears.supports,0);
     assert.deepEqual(add.response,{id,name:"zz-sdk-test-name"});
+});
+
+test("pool totals score a claim once and a contrary reply outweighs any number of matches",()=>{
+    const one={...claims[0],id:"first"};
+    const second={...one,id:"other",context:{role:"member",environment:"production"}};
+    const data=rows=>{
+        const {compare,totals}=tally(new Map([[op,[one,second,...claims.slice(1)]]]),[]);
+        aggregate([{run:{...run,rows},record}],"audit",compare);
+        return totals();
+    };
+    const same=data([row,row,row]);
+    assert.deepEqual(same.heldOut.errors,{supports:1,contradicts:0,unsupported:1});
+    assert.deepEqual(same.other.errors,{supports:0,contradicts:0,unsupported:2});
+    const mixed=data([row,{...row,status:403},row]);
+    assert.deepEqual(mixed.heldOut.errors,{supports:0,contradicts:1,unsupported:1});
+    assert.equal(mixed.heldOut.nullability.supports,1);
+    assert.equal(mixed.other.nullability.unsupported,1);
+    assert.doesNotMatch(JSON.stringify(mixed),/private|hidden|secret|name|member|403/);
 });

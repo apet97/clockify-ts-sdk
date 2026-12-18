@@ -55,12 +55,22 @@ function classify(event,op) {
     if(controls)return recording(...[...controls,index-1,index,index+1].map(i=>event.record.cassette+"#rows/"+i));
 }
 
+function eligible(row,op) {
+    return row.operationId===op.other && row.method==="POST" && row.tokenType==="apiKey" &&
+        row.status===403 && row.code===501 && row.response?.code===501;
+}
+
+export function refusalDecision(event,op) {
+    if(!eligible(event.row,op))return;
+    const result=classify(event,op);
+    return result===undefined?undefined:result!=="contradiction";
+}
+
 export function refusals(corpus,op) {
     const groups=new Map(),counts={eligible:0,incomplete:0,absent:0,contradictions:0};
     for(const event of observations(corpus,["derive","timing"])) {
         const {row}=event;
-        if(row.operationId!==op.other || row.method!=="POST" || row.tokenType!=="apiKey" ||
-            row.status!==403 || row.code!==501 || row.response?.code!==501)continue;
+        if(!eligible(row,op))continue;
         counts.eligible++;
         const result=classify(event,op);
         if(!result)counts.incomplete++;

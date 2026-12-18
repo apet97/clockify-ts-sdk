@@ -8,6 +8,7 @@ import {outcome} from "./outcomes.mjs";
 import {transitionRuns} from "./transition-scan.mjs";
 import {decision} from "./transitions.mjs";
 import {rateDecision} from "./rate-scan.mjs";
+import {refusalDecision} from "./refusals.mjs";
 
 // A contradiction takes precedence over a supporting observation. Do not
 // count a missing key when the projection could have removed it.
@@ -35,7 +36,7 @@ function comparisons(claims) {
     const outcomes=new Map(),fields=[],writes=[];
     for(const c of claims) {
         if(!c.value || c.label==="unknown")continue;
-        if(c.subject==="outcome") {
+        if(c.subject==="outcome" || c.value.applied==="no") {
             const {settings,...context}=c.context,key=canonical(context);
             if(!outcomes.has(key))outcomes.set(key,[]);
             outcomes.get(key).push(c);
@@ -45,8 +46,10 @@ function comparisons(claims) {
     return {outcomes,fields,writes};
 }
 
-export function counter(byOperation,resources=[]) {
+export function counter(byOperation,resources=[],mark,shared=[]) {
     const index=new Map([...byOperation].map(([op,claims])=>[op,comparisons(claims)]));
+    const entries=resources.find(r=>r.resource==="timeEntry")?.operations;
+    const numeric=shared.find(c=>c.id==="rest.error.numeric-code" && c.value?.bodyCode==="number");
     const cache=new WeakMap();
     function writeDecision(c,obs) {
         const {record,run,row}=obs;
@@ -67,20 +70,25 @@ export function counter(byOperation,resources=[]) {
     return (obs,count)=>{
         const {row}=obs,rules=index.get(row.operationId);
         const results=new Map();
-        function add(family,decision) {
-            if(decision!==undefined && results.get(family)!==false)results.set(family,decision);
+        function add(c,decision) {
+            if(decision===undefined)return;
+            mark?.(obs.record.pool,c,decision);
+            if(results.get(c.family)!==false)results.set(c.family,decision);
         }
         if(row.status!==null && (!Number.isInteger(row.status) || row.status<100 || row.status>599))throw new Error("Invalid HTTP status");
+        if(numeric && row.status>=400 && Number.isInteger(row.response?.code) && applies(numeric.context,obs))add(numeric,true);
         if(rules && row.status!==null) {
             const scope=canonical(contextOf(obs));
             for(const c of rules.outcomes.get(scope)??[]) {
-                if(applies(c.context,obs))add("errors",equal(outcome(row),c.value));
+                if(!applies(c.context,obs))continue;
+                if(c.subject==="outcome")add(c,equal(outcome(row),c.value));
+                else if(entries)add(c,refusalDecision(obs,{...entries,other:row.operationId}));
             }
             if(row.status>=200 && row.status<300) {
-                for(const c of rules.writes)if(applies(c.context,obs))add(c.family,writeDecision(c,obs));
+                for(const c of rules.writes)if(applies(c.context,obs))add(c,writeDecision(c,obs));
                 const view=retained(obs);
                 if(view.responseBody==="retained")for(const c of rules.fields) {
-                    if(applies(c.context,obs))add("nullability",fieldResult(obs,view,c));
+                    if(applies(c.context,obs))add(c,fieldResult(obs,view,c));
                 }
             }
         }
@@ -89,4 +97,27 @@ export function counter(byOperation,resources=[]) {
             count(decision===undefined?"unsupported":decision?"supports":"contradicts",family);
         }
     };
+}
+
+// Count each model claim once per pool. Only return family totals. A
+// contradiction cannot be erased by a subsequent successful observation.
+export function tally(byOperation,resources,shared=[]) {
+    const results={heldOut:new Map(),other:new Map()};
+    const claims=[...shared,...[...byOperation.values()].flat()];
+    const compare=counter(byOperation,resources,(pool,c,value)=>{
+        const seen=results[pool];
+        if(seen.get(c)!==false)seen.set(c,value);
+    },shared);
+    function totals() {
+        const output={};
+        for(const [pool,seen] of Object.entries(results)) {
+            const counts=output[pool]=Object.fromEntries(families.map(f=>[f,{supports:0,contradicts:0,unsupported:0}]));
+            for(const c of claims) {
+                const result=seen.get(c);
+                counts[c.family][result===undefined?"unsupported":result?"supports":"contradicts"]++;
+            }
+        }
+        return output;
+    }
+    return {compare,totals};
 }
