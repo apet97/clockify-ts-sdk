@@ -1,0 +1,51 @@
+import { projectEvidence } from "../../testkit/cassettes.mjs";
+import { projection, project } from "../twin/projection.mjs";
+import { isBinary } from "../twin/score.mjs";
+
+// Latest key-set expansion. Earlier retained values can be positive evidence,
+// but missing keys then tell us nothing about the original response.
+export const recorderChange=Date.parse("2026-12-14T12:45:16Z");
+export const masked=value=>typeof value==="string" &&
+    (value==="redacted" || value==="Example" || /^0{20}\d{4}$/.test(value));
+
+export function retained({record,run,row}) {
+    const status=row.status, ok=status>=200 && status<300;
+    const mode=projection(record,row,run.settings);
+    const requestBody=!row.request ? "not-retained" : mode.uncited || mode.rewritten ? "probe"
+        : Object.hasOwn(row.request,"body") ? "retained" : "omitted";
+    const responseBody=status==null?"no-http":status===204?"empty":ok&&isBinary(row.operationId)?"binary":
+        ok&&(mode.withhold||mode.amounts||mode.order||mode.list)?"probe":
+        row.response==null?"not-retained":"retained";
+    return {mode,status,requestBody,responseBody,current:Date.parse(run.recordedAt)>=recorderChange};
+}
+
+// Project a synthetic key through the very same path as the measured reply.
+// Using only the key's name would fail for nested filtered objects, arrays
+// of custom fields, workspace extensions and probe-specific summaries.
+function keeps({mode,status},side,path) {
+    const recorder=projectEvidence("000000000000000000000001",{reports:mode.reports});
+    if(side==="query") return path.length===1 && Object.hasOwn(recorder.query([[path[0],"true"]]),path[0]);
+    const sample=path.reduceRight((v,k)=>typeof k==="number"?[v]:{[k]:v},true);
+    if(mode.fullWorkspace && sample.workspaceSettings && typeof sample.workspaceSettings==="object") {
+        sample.workspaceSettings.forceProjects=false;
+    }
+    let value=side==="response"?project(sample,status,mode).body:recorder.clean(sample);
+    for(const key of path) {
+        const k=typeof key==="number"?0:key;
+        if(!value || typeof value!=="object" || !Object.hasOwn(value,k))return false;
+        value=value[k];
+    }
+    return true;
+}
+
+export function absence(view,side,path,parent) {
+    if(!view.current || !path.length || !parent || typeof parent!=="object" || Array.isArray(parent) ||
+        Object.hasOwn(parent,path.at(-1)))return false;
+    if(side==="response") {
+        if(view.responseBody!=="retained" || view.mode.list || view.mode.withhold || view.mode.amounts || view.mode.order)return false;
+    } else {
+        if(!["body","query"].includes(side) || view.mode.uncited || view.mode.rewritten || view.requestBody==="not-retained")return false;
+        if(side==="body" && view.requestBody!=="retained")return false;
+    }
+    return keeps(view,side,path);
+}

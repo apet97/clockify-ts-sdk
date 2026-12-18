@@ -2,13 +2,13 @@ import { realpathSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { projection, checkRetained, showsExtension } from "./projection.mjs";
+import { recorderChange } from "../model/retained.mjs";
 import { replayPools } from "../model/pools.mjs";
 import { replay } from "./replay.mjs";
 
 const counts = () => ({rows:0, http:0, ceiling:0, matched:0, mismatched:0, "not-comparable":0,
     afterUnknownOutcome:0, extraKeysOnly:{early:0,current:0}, reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0, codeDiffers:0, lastPageDiffers:0});
 const increment = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
-export const recorderChange = Date.parse("2026-12-14T12:45:16Z");
 function count(group, observed, score, period) {
     if (score.reason === "extra-key" && !score.codeDiffers && !score.lastPageDiffers &&
         score.differences.every(([reason]) => reason === "extra-key")) group.extraKeysOnly[period]++;

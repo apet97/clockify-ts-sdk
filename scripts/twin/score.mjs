@@ -2,6 +2,7 @@ import { projectEvidence } from "../../testkit/cassettes.mjs";
 import { workspaceProjection } from "../live/capability-workspace.mjs";
 
 const binary = new Set(["downloadExpenseReceipt", "exportInvoice"]);
+export const isBinary = id => binary.has(id);
 const kinds = new Set(["observed", "synthetic", "unknown"]);
 const type = value => value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
 
@@ -63,7 +64,7 @@ export function compare(row, reply, mode) {
     if (row.status == null) shape = "no-http";
     else if (row.status === 204) shape = !reply ? "unavailable" : reply.empty ? "same" : "nonempty";
     else if (row.response == null) {
-        shape = binary.has(row.operationId) && row.status >= 200 && row.status < 300 ? "binary" : "body-not-retained";
+        shape = isBinary(row.operationId) && row.status >= 200 && row.status < 300 ? "binary" : "body-not-retained";
     } else if (reply?.withheld && row.status >= 200 && row.status < 300) shape = "body-written-by-probe";
     else if (!reply) shape = "unavailable";
     else {

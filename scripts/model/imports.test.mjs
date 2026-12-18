@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
-import {readdirSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 
 // Exercise actual ESM resolution, including transitive and re-exported code.
@@ -26,6 +26,12 @@ function run(names) {
 test("evidence code cannot import the emulator, agreement or old capability compiler, even indirectly",()=>{
     const code=["model","spec"].flatMap(folder=>readdirSync(new URL("../"+folder+"/",import.meta.url))
         .filter(file=>file.endsWith(".mjs")&&!file.endsWith(".test.mjs")).map(f=>"./scripts/"+folder+"/"+f));
+    // The hook checks static transitives. Keep direct evidence modules
+    // statically linked so an unexecuted branch cannot hide an import.
+    for (const file of code) {
+        const source=readFileSync(new URL("../../"+file,import.meta.url),"utf8");
+        assert.doesNotMatch(source,/\bimport\s*\(/,file);
+    }
     const allowed=run([...code,"./scripts/twin/projection.mjs"]);
     assert.equal(allowed.status,0,allowed.stderr);
     for (const file of ["./testkit/emulator.mjs","./scripts/emulator-agreement-recordings.mjs",

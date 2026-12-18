@@ -249,9 +249,9 @@ export function recordingInventory(readInput = read) {
         return JSON.parse(bytes);
     };
     const snapshot=readInput(ledger);
+    checkLedger(snapshot);
     const registry = index(ledger,snapshot);
     verifyPools(registry.elevation);
-    checkLedger(snapshot);
     const catalog = index("spec/surface/operation-parity.json");
     const matrixBytes=readInput(matrix);
     const legacy = index(matrix,matrixBytes);

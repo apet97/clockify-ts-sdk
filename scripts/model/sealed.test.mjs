@@ -34,5 +34,19 @@ test("audit counts only by family, without a per-operation or per-claim breakdow
 });
 test("the independent pass accounts for all held-out and other records, and verifies synthetic controls",()=>{
     const counts=sealedInventory();
-    assert.deepEqual(counts,{heldOut:{http:61828,missing:1},other:{http:2067,missing:1}});
+    assert.deepEqual(counts,{heldOut:{files:441,http:61828,missing:1},other:{files:36,http:2067,missing:1},synthetic:{files:11}});
+});
+
+test("invalid sealed and synthetic evidence has a non-identifying diagnostic",async()=>{
+    const {checkedSealed}=await import("./recordings.mjs");
+    const {createHash}=await import("node:crypto");
+    for(const pool of ["synthetic","heldOut","other"]) {
+        const record={...file,pool,sha256:"a".repeat(64)};
+        assert.throws(()=>checkedSealed(record,Buffer.from("{}")),{message:"Invalid sealed input ("+pool+")"});
+    }
+    for(const status of [undefined,"200",1,600]) {
+        const bytes=Buffer.from(JSON.stringify({schemaVersion:1,rows:[{operationId:"hidden",status}]}));
+        const record={...file,calls:1,sha256:createHash("sha256").update(bytes).digest("hex")};
+        assert.throws(()=>checkedSealed(record,bytes),{message:"Invalid sealed input (heldOut)"});
+    }
 });

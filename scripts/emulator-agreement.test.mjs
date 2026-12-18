@@ -1576,7 +1576,7 @@ test("missing, forged and unknown ledger pools cannot select a cohort",async()=>
     for(const pool of [undefined,"heldOut","derive"]){
         const tampered=structuredClone(ledger);
         tampered.elevation.runs.find(r=>r.pool!==pool).pool=pool;
-        assert.throws(()=>recordingInventory(()=>Buffer.from(JSON.stringify(tampered))),/pool/);
+        assert.throws(()=>recordingInventory(()=>Buffer.from(JSON.stringify(tampered))),/ledger digest/);
     }
 });
 

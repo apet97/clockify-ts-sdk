@@ -131,13 +131,24 @@ export function recordings() {
 
 // Scoring is separate from derivation. The pure reducer also accepts planted
 // cases. No caller-provided function receives registered sealed evidence.
-function* withheld() {
+export function checkedSealed(record,bytes) {
+    if(!["heldOut","other","synthetic"].includes(record.pool))throw new Error("Invalid sealed pool");
+    try {
+        const run=decode(record,bytes);
+        for(const {status} of run.rows) if(status!==null && (!Number.isInteger(status)||status<100||status>599)) {
+            throw new Error("Invalid status");
+        }
+        return run;
+    } catch { throw new Error("Invalid sealed input ("+record.pool+")"); }
+}
+
+function* withheld(controls=false) {
     for(const record of registry().values()) {
         if(!["heldOut","other","synthetic"].includes(record.pool)) continue;
         let run;
-        try { run=decode(record,read(record.cassette)); }
+        try { run=checkedSealed(record,read(record.cassette)); }
         catch { throw new Error("Invalid sealed input ("+record.pool+")"); }
-        if(record.pool!=="synthetic") yield {record,run};
+        if(controls || record.pool!=="synthetic") yield {record,run};
     }
 }
 
@@ -169,8 +180,9 @@ export function aggregate(inputs,mode,compare) {
 }
 
 export function sealedInventory() {
-    const result={heldOut:{http:0,missing:0},other:{http:0,missing:0}};
-    for(const {record,run} of withheld()) {
+    const result={heldOut:{files:0,http:0,missing:0},other:{files:0,http:0,missing:0},synthetic:{files:0}};
+    for(const {record,run} of withheld(true)) {
+        result[record.pool].files++;
         for(const {status} of run.rows) result[record.pool][status===null?"missing":"http"]++;
     }
     return result;
