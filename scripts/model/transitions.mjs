@@ -84,13 +84,19 @@ export function echo(add,after,{from,to},resource,mode) {
 
 export function clearance(before,update,after,rule,resource,mode) {
     const {row}=update,id=before.row.response?.id,path=row.request?.path;
-    const {field,onOmit}=rule;
+    const {field,onOmit}=rule,view=retained(update);
     if(row.operationId!==resource.operations.update || row.method!=="PUT" || !success(row) ||
         !path?.endsWith("/"+id) || !ordered(before,update,id,mode) || !ordered(update,after,id,mode) ||
         !read(before,id,path,resource) || !read(after,id,path,resource) ||
-        !absence(retained(update),"body",[field],row.request.body))return;
+        !absence(view,"body",[field],row.request.body))return;
+    // Project writes use isPublic while reads return public. Check both
+    // spellings against the recorder before treating visibility as omitted.
+    if(field==="public" && !absence(view,"body",["isPublic"],row.request.body))return;
     const a=before.row.response[field],b=after.row.response[field];
     if(a==null || b===undefined || masked(a) || masked(b))return;
+    // The recorder projects only selected members of objects and arrays.
+    // In particular it drops custom field values and maps non-arrays to null.
+    if(typeof a==="object" || (b!==null && typeof b==="object"))return;
     if(onOmit==="kept")return equal(a,b);
     if(onOmit==="cleared")return b===null;
     if(onOmit!=="reset" || equal(a,b) && equal(rule.to,b))return;

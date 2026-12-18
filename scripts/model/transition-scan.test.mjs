@@ -100,3 +100,39 @@ test("a missing or failed read remains in the incomplete count even when another
     const corpus={*runs(){for(const item of [ref,failed,absent])yield* item.runs();}};
     assert.deepEqual(run(corpus).counts,{checked:1,incomplete:2,contradictions:0});
 });
+
+test("project visibility supplied as isPublic is not an omission of public",()=>{
+    const data=scenario();
+    const visibility={...claim,family:"clears",value:{field:"public",onOmit:"reset",to:true},
+        evidence:[{kind:"recording",rows:[1,2,3].map(i=>key+i)}]};
+    data.rows[1].response.public=false;
+    data.rows[3].response.public=true;
+    assert.equal(run(data,visibility,"change").scan.rows,1);
+    for(const isPublic of [true,false,null]) {
+        data.rows[2].request.body={isPublic};
+        assert.throws(()=>run(data,visibility,"change"),/witness/);
+    }
+});
+
+import {projectEvidence} from "../../testkit/cassettes.mjs";
+
+test("omission proofs cannot use dropped custom values or a projected null",()=>{
+    const {clean}=projectEvidence("aaaaaaaaaaaaaaaaaaaaaaaa");
+    for(const field of ["customFields","customFieldValues"]) {
+        const capture=value=>clean({[field]:value})[field];
+        const item={customFieldId:"bbbbbbbbbbbbbbbbbbbbbbbb",value:"old"};
+        const prior=capture([item]);
+        const next=capture([{...item,value:"new"}]);
+        const invalid=capture("unavailable");
+        assert.deepEqual(prior,next);
+        assert.equal(invalid,null);
+        for(const [onOmit,seen] of [["kept",next],["cleared",invalid]]) {
+            const data=scenario();
+            data.rows[1].response[field]=prior;
+            data.rows[3].response[field]=seen;
+            const omission={...claim,family:"clears",value:{field,onOmit},
+                evidence:[{kind:"recording",rows:[1,2,3].map(i=>key+i)}]};
+            assert.throws(()=>run(data,omission,"change"),/witness/,field+" "+onOmit);
+        }
+    }
+});
