@@ -74,4 +74,4 @@ The [type tests](../wrapper/tests/types/domain.test-d.ts) cover both accepted an
 
 ## Repeat the live check
 
-With the pinned sandbox configured, run `node scripts/live/elevation-domain.mjs` followed by `node scripts/live/elevation-evidence.mjs --register`. The guarded run uses a temporary priced project and one time entry. It checks the returned duration, monetary fields and independent entry scan, then removes both records. The testkit can replay the entire confirmation offline.
+With the pinned sandbox configured, run `node scripts/live/elevation-domain.mjs` followed by `node scripts/live/elevation-evidence.mjs --register derive`. The guarded run uses a temporary priced project and one time entry. It checks the returned duration, monetary fields and independent entry scan, then removes both records. The testkit can replay the entire confirmation offline.

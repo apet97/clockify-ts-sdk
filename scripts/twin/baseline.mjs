@@ -1,6 +1,5 @@
 import { realpathSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
-import { partition } from "../emulator-agreement-recordings.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { projection, checkRetained, showsExtension } from "./projection.mjs";
 import { replay } from "./replay.mjs";
@@ -36,7 +35,10 @@ export async function measure(sources) {
     const totals = counts(), pools = {}, families = {}, recordings = [], extensions = {};
     for (const record of sources.records.values()) {
         const run = sources.load(record);
-        const pool = partition(record);
+        const {pool} = record;
+        if (!["derive","historical","heldOut","other","timing","interrupted"].includes(pool)) {
+            throw new Error("Missing or unsupported recording pool");
+        }
         const sealed = pool === "heldOut" || pool === "other";
         const group = pools[pool] ??= { ...counts(), sealed, files:0, families:{},
             citation:sealed ? "no" : pool === "interrupted" ? "single-row" : pool === "historical" ? "status-code" : "yes" };
@@ -155,7 +157,7 @@ function write(file, data) {
 
 export function checkPools({ totals, pools }) {
     const expected = { historical:[1211,27,1], heldOut:[61829,1,441], other:[2068,1,36], timing:[783,0,3],
-        training:[115170,2,384], interrupted:[28064,3,43] };
+        derive:[115170,2,384], interrupted:[28064,3,43] };
     if (Object.keys(pools).length !== Object.keys(expected).length) throw new Error("Baseline pool inventory changed");
     for (const [pool, [rows, missing, files]] of Object.entries(expected)) {
         if (pools[pool]?.rows !== rows || pools[pool].files !== files || pools[pool].http !== rows - missing) {

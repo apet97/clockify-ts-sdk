@@ -8,9 +8,9 @@ const stub = { role: "owner", plan: "TRIAL", region: "global", tokenType: "apiKe
     request: { path: "/workspaces/000000000000000000000001/tags", query: {}, body: { name: "Never included" } },
     response: { id: "recorded", workspaceId: "workspace", name: "Never included", archived: false },
 };
-const training = { feature: "capabilities", cassette: "test.json", calls: 3 };
-const historical = { feature: "matrix", cassette: "spec/evidence/role-access-matrix.json", calls: 2 };
-const fixture = { records: new Map([["one", training],["two", historical]]), fingerprint: "test",
+const derive = { pool:"derive", feature: "capabilities", cassette: "test.json", calls: 3 };
+const historical = { pool:"historical", feature: "matrix", cassette: "spec/evidence/role-access-matrix.json", calls: 2 };
+const fixture = { records: new Map([["one", derive],["two", historical]]), fingerprint: "test",
     deliveries: {}, scopes: [], synthetic: [], actionFor: () => "tags.create",
     load: source => source === historical ? {rows: [{status:200}, {status:null}]} : {
         recordedAt:"2026-12-01T00:00:00Z",settings:{first:emulatorSettings()},
@@ -35,12 +35,12 @@ test("every pool, family and row is counted without outputting the raw reply or 
 
 test("an unexpected harness error or a changed row count fails the measurement", async () => {
     await assert.rejects(measure({...fixture, load() {throw new Error("broken");}}), /broken/);
-    await assert.rejects(measure({...fixture, records:new Map([["one",{...training,calls:4}]])}), /count/);
+    await assert.rejects(measure({...fixture, records:new Map([["one",{...derive,calls:4}]])}), /count/);
 });
 
 test("sealed pools reveal aggregate counts only, even when there is a mismatch", async () => {
     for (const [feature,pool] of [["validation","heldOut"],["lists","other"]]) {
-        const file = { ...training, feature, cassette: "sealed-ref.json" };
+        const file = { ...derive, feature, pool, cassette: "sealed-ref.json" };
         const result = await measure({ ...fixture, records: new Map([["one",file]]) });
         assert.equal(result.pools[pool].rows,3);
         assert.ok(result.pools[pool].mismatched >= 1);
@@ -53,11 +53,11 @@ test("sealed pools reveal aggregate counts only, even when there is a mismatch",
 test("count the potential ceiling, pin pool sizes and reject unknown groups", async () => {
     const result=await measure(fixture);
     assert.equal(result.totals.ceiling,2);
-    assert.equal(result.pools.training.files,1);
-    assert.equal(result.pools.training.families.tags.rows,3);
+    assert.equal(result.pools.derive.files,1);
+    assert.equal(result.pools.derive.families.tags.rows,3);
     assert.throws(()=>checkPools(result),/inventory/);
     const counts={historical:[1211,27,1],heldOut:[61829,1,441],other:[2068,1,36],timing:[783,0,3],
-        training:[115170,2,384],interrupted:[28064,3,43]};
+        derive:[115170,2,384],interrupted:[28064,3,43]};
     const pools=Object.fromEntries(Object.entries(counts).map(([p,[rows,missing,files]])=>[p,{rows,http:rows-missing,files}]));
     const report={pools,totals:{rows:209125,http:209091}};
     checkPools(report);
@@ -67,7 +67,7 @@ test("count the potential ceiling, pin pool sizes and reject unknown groups", as
 });
 
 test("reject invalid shapes before dispatch and flag a rewritten request in the measured report",async()=>{
-    const record={...training,cassette:"capabilities-audit-owner-001.json",calls:1};
+    const record={...derive,cassette:"capabilities-audit-owner-001.json",calls:1};
     const sample={ ...fixture,records:new Map([["audit",record]]) };
     const rows=(row)=>({...sample,load:()=>({...fixture.load(record),rows:[row]})});
     await assert.rejects(measure(rows({...stub,response:{outsideVocabulary:42}})),/audit-owner.*createTag/);
@@ -76,7 +76,7 @@ test("reject invalid shapes before dispatch and flag a rewritten request in the 
 });
 
 test("the ceiling excludes owner reads and null bodies and includes a recorded 204", async () => {
-    const record={...training, calls:4};
+    const record={...derive, calls:4};
     const source={...fixture, records:new Map([["run",record]]), load() {
         return {...fixture.load(record),rows:[stub,
             {...stub,operationId:"getWorkspaceInfo",method:"GET",status:200,request:{path:"/workspaces/000000000000000000000001",query:{}}},
@@ -121,18 +121,18 @@ test("the summary renders sorted pool and family evidence including zero status 
     const result=await measure(fixture);
     const lines=summary({...result,projectionHashes:{}}).split("\n");
     assert.ok(lines.includes("| Group | Rows | HTTP | Matched | Mismatched | Not comparable | Ceiling | Same status | Code differences | Last-Page differences |"));
-    assert.ok(lines.includes("| training | 3 | 2 | 1 | 1 | 1 | 2 | 1 | 0 | 0 |"));
+    assert.ok(lines.includes("| derive | 3 | 2 | 1 | 1 | 1 | 2 | 1 | 0 | 0 |"));
     assert.ok(lines.includes("| historical | 2 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |"));
     assert.ok(lines.includes("| tags | 5 | 3 | 1 | 1 | 3 | 2 | 1 | 0 | 0 |"));
-    assert.ok(lines.findIndex(s=>s.startsWith("- historical —")) < lines.findIndex(s=>s.startsWith("- training —")));
+    assert.ok(lines.findIndex(s=>s.startsWith("- derive —")) < lines.findIndex(s=>s.startsWith("- historical —")));
 });
 
 test("a stored successful probe body contributes no possible credit across all buckets", async()=>{
-    const captured={...training,cassette:"capabilities-profile-field-001.json",calls:1};
+    const captured={...derive,cassette:"capabilities-profile-field-001.json",calls:1};
     const data=await measure({...fixture,records:new Map([["one",captured]]),load(){
         return {...fixture.load(captured),rows:[{...stub,operationId:"updateMemberProfile"}]};
     }});
-    for(const bucket of [data.totals,data.pools.training,data.families.tags,data.pools.training.families.tags]){
+    for(const bucket of [data.totals,data.pools.derive,data.families.tags,data.pools.derive.families.tags]){
         assert.equal(bucket.ceiling,0);
         assert.equal(bucket.reasons["body-written-by-probe"],1);
     }
@@ -179,8 +179,8 @@ test("only pure extra fields count on the appropriate side of the recorder chang
     ]) {
         const rows=[{...stub,response:{id:"x"}},{...stub,status:202,response:{id:"x"}},
             {...stub,response:{id:null}},{...stub,lastPage:true,response:{id:"x"}}];
-        const run={...fixture.load(training),recordedAt,rows};
-        const result=await measure({...fixture,records:new Map([["x",{...training,calls:4}]]),load:()=>run});
+        const run={...fixture.load(derive),recordedAt,rows};
+        const result=await measure({...fixture,records:new Map([["x",{...derive,calls:4}]]),load:()=>run});
         assert.deepEqual(result.totals.extraKeysOnly,expected);
         const changes = result.recordings[0].rows[0][result.columns.indexOf("differences")];
         assert.deepEqual(changes.map(([,path])=>path).sort(),["/archived","/name","/workspaceId"]);
@@ -203,8 +203,8 @@ test("age of the recorder must be known before scoring a dispatched row", async 
 test("only subsequent dispatches carry an unknown-outcome tag, including in the counts", async () => {
     const rows=[stub,{...stub,status:null,response:null},stub];
     for (const feature of ["capabilities","lists"]) {
-        const data=await measure({...fixture,records:new Map([["run",{...training,feature}]]),
-            load:()=>({...fixture.load(training),rows})});
+        const data=await measure({...fixture,records:new Map([["run",{...derive,feature,pool:feature==="lists"?"other":"derive"}]]),
+            load:()=>({...fixture.load(derive),rows})});
         assert.equal(data.totals.afterUnknownOutcome,1);
         assert.equal(data.totals.http,2);
         assert.equal(data.totals["not-comparable"],1);
@@ -218,7 +218,7 @@ test("only subsequent dispatches carry an unknown-outcome tag, including in the 
 
 test("count files without extended keys once, inspecting selected rows only", async () => {
     const names=["templates","templates-more","other"];
-    const records=new Map(names.map(name=>[name,{...training,cassette:"capabilities-"+name+"-001.json",calls:2}]));
+    const records=new Map(names.map(name=>[name,{...derive,cassette:"capabilities-"+name+"-001.json",calls:2}]));
     const row={...stub,operationId:"getTemplate",response:{id:"x"}};
     const data=await measure({...fixture,records,load:source=>({...fixture.load(source),
         rows:[row,source===records.get("templates")?{...row,response:[{entries:[]}]}:{...stub,response:{projectsAndTasks:[]}}]})});
@@ -260,3 +260,7 @@ test("a null settings profile is invalid even when the label is registered",asyn
     await assert.rejects(measure(source),/Unknown settings profile/);
 });
 
+
+test("baseline requires a ledger pool even for a recognizable fixture",async()=>{
+    await assert.rejects(measure({...fixture,records:new Map([["one",{...derive,pool:undefined}]])}),/recording pool/);
+});

@@ -91,7 +91,10 @@ test("registration preserves prior proof and counts every attempt, including tra
     mkdirSync(folder, { recursive: true });
     const first = path.join(folder, "roles.json");
     writeFileSync(first, JSON.stringify(run));
-    const register = () => checkElevationEvidence({ dir, register: true });
+    const register = () => checkElevationEvidence({ dir, register: true, pool: "derive" });
+    for (const pool of [undefined,"released","bogus"]) {
+        assert.throws(()=>checkElevationEvidence({dir,register:true,pool}),/pool/);
+    }
     assert.throws(() => checkElevationEvidence({ dir }), /unregistered/);
     assert.deepEqual(register(), { runs: 1, calls: 1 });
     assert.deepEqual(JSON.parse(readFileSync(ledger)).rows, history);
@@ -100,6 +103,11 @@ test("registration preserves prior proof and counts every attempt, including tra
     writeFileSync(second, JSON.stringify({ ...run, rows: [failure, row] }));
     assert.deepEqual(register(), { runs: 2, calls: 3 });
     const registered = readFileSync(ledger);
+    const tampered = JSON.parse(registered);
+    tampered.elevation.runs[0].pool = "other";
+    writeFileSync(ledger,JSON.stringify(tampered));
+    assert.throws(register,/pool/);
+    writeFileSync(ledger,registered);
     assert.deepEqual(checkElevationEvidence({ dir }), { runs: 2, calls: 3 });
     register();
     assert.deepEqual(readFileSync(ledger), registered);

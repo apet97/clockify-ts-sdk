@@ -250,8 +250,10 @@ export function recordingInventory() {
     const registry = index(ledger);
     const catalog = index("spec/surface/operation-parity.json");
     const legacy = index(matrix);
-    const records = new Map([[matrix, { cassette: matrix, feature: "matrix", calls: legacy.rows.length,
-        sha256: sha256(read(matrix)) }]]);
+    const historical = registry.additional.find(entry => entry.cassette === matrix);
+    requireThat(historical?.pool === "historical" && historical.calls === legacy.rows.length &&
+        historical.sha256 === sha256(read(matrix)), "unregistered or changed historical matrix");
+    const records = new Map([[matrix, historical]]);
     const files = new Set(list(captures));
     for (const entry of registry.elevation.runs) {
         const file = entry.cassette.slice(captures.length);

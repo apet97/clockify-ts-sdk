@@ -51,7 +51,7 @@
     "twin:baseline:test": "node --test scripts/twin/*.test.mjs",
     "twin:baseline": "node scripts/twin/baseline.mjs",
     "twin:baseline:history": "node --input-type=module -e \"import {verifyHistory} from './scripts/twin/history.mjs'; await verifyHistory()\"",
-    "model:test": "node --test scripts/spec/*.test.mjs scripts/model/*.test.mjs",
+    "model:test": "node --test scripts/spec/*.test.mjs scripts/model/*.test.mjs scripts/live/elevation-evidence.test.mjs",
     "spec:decompose": "node --input-type=module -e \"import {comparison,save} from './scripts/spec/decompose.mjs'; save({stage:'structure',...comparison()})\""
   },
   "proofs": {

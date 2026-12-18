@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 import { scanForSecretLikeData, sha256Hex, validateApprovalReceipt, writeFileAtomic } from "./live-evidence-attestation.mjs";
+import { assignmentHash, verifyPools } from "../model/pools.mjs";
 import { ROLES } from "./role-access-probe.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -156,11 +157,13 @@ function historicalApproval(read) {
     return sha256Hex(approval);
 }
 
-export function checkElevationEvidence({ dir = evidenceDir, register = false } = {}) {
+export function checkElevationEvidence({ dir = evidenceDir, register = false, pool } = {}) {
     const read = (file) => readFileSync(path.join(dir, file));
     const ledger = parse(read("live-probe-ledger.json"));
     const approval = historicalApproval(read);
     const existing = ledger.elevation?.runs ?? [];
+    if (ledger.elevation) verifyPools(ledger.elevation);
+    const assignments = new Map(existing.map(entry => [entry.cassette,entry.pool]));
     const runs = [];
     const entries = readdirSync(path.join(dir, directory), { withFileTypes: true });
     for (const file of entries.sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0)) {
@@ -170,13 +173,16 @@ export function checkElevationEvidence({ dir = evidenceDir, register = false } =
         const bytes = read(`${directory}/${file.name}`);
         const run = parse(bytes);
         validateElevationCassette(run);
+        const cassette = `spec/evidence/${directory}/${file.name}`;
+        if (!assignments.has(cassette) && !register) throw new Error("unregistered capture: use --register <pool>");
         runs.push({
-            cassette: `spec/evidence/${directory}/${file.name}`,
+            cassette,
             sha256: sha256Hex(bytes),
             workspaceIdSha256: run.workspaceIdSha256,
             feature: run.feature,
             recordedAt: run.recordedAt,
             calls: run.rows.length,
+            pool: assignments.get(cassette) ?? pool,
         });
     }
     if (!runs.length) throw new Error("no elevation runs to verify");
@@ -184,14 +190,16 @@ export function checkElevationEvidence({ dir = evidenceDir, register = false } =
         scope: "Owner-authorized sandbox runs. Each cassette contains one row per call with its role, plan and settings. The historical approval covers only its original manifest and receipt.",
         historicalApprovalSha256: approval,
         runs,
+        assignmentsSha256: assignmentHash(runs),
     };
     if (ledger.elevation !== undefined) {
         const names = new Set(existing.map((run) => run.cassette));
         const preserved = { ...elevation, runs: runs.filter((run) => names.has(run.cassette)) };
+        preserved.assignmentsSha256 = assignmentHash(preserved.runs);
         if (!isDeepStrictEqual(ledger.elevation, preserved)) throw new Error("registered elevation proof changed or missing");
     }
     if (!isDeepStrictEqual(ledger.elevation, elevation)) {
-        if (!register) throw new Error("unregistered capture: run node scripts/live/elevation-evidence.mjs --register");
+        if (!register) throw new Error("unregistered capture: run node scripts/live/elevation-evidence.mjs --register <pool>");
         writeFileAtomic(path.join(dir, "live-probe-ledger.json"), JSON.stringify({ ...ledger, elevation }, null, 2) + "\n");
     }
     return { runs: runs.length, calls: runs.reduce((total, run) => total + run.calls, 0) };
@@ -199,9 +207,9 @@ export function checkElevationEvidence({ dir = evidenceDir, register = false } =
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const args = process.argv.slice(2);
-    if (args.length > 1 || (args.length && args[0] !== "--register")) {
-        throw new Error("usage: node scripts/live/elevation-evidence.mjs [--register]");
+    if (args.length && (args.length !== 2 || args[0] !== "--register")) {
+        throw new Error("usage: node scripts/live/elevation-evidence.mjs [--register <pool>]");
     }
-    const { runs, calls } = checkElevationEvidence({ register: args.length === 1 });
+    const { runs, calls } = checkElevationEvidence({ register: args.length === 2, pool: args[1] });
     console.log(`Elevation evidence verified (${runs} runs, ${calls} calls).`);
 }
