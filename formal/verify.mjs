@@ -30,7 +30,7 @@ TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "73b2a79abf1a88353b515ed638b18c915a7296e4";
+const SYNC_COMMIT = "8dfe3f79fa936da4ef35a72e0fecd63f0fe16aa2";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -401,7 +401,7 @@ const ANCHORS = [
         "if (type === \"INSTALLED\" && (status === \"DELETED\" || tokens.identify(installation.authToken) === \"invalid\")) {",
         "installation = issueInstallation();",
         "const target = installation;",
-        "const result = await receiverApi.post(path, signature, JSON.stringify({ ...ids, ...payload }),",
+        "const result = await receiverApi.post(path, JSON.stringify({ ...ids, ...payload }), {",
         "if (result.ok && target === installation) {",
         "const next = nextStatus(status, type, payload);",
         "if (next !== status) status = next;",
@@ -1032,7 +1032,7 @@ const ANCHORS = [
         "const DEFAULT_PAGE_SIZE = 50;",
         "const MAX_PAGE_SIZE = 200;",
         "const { pageSize = DEFAULT_PAGE_SIZE, startPage = 1, maxPages = Infinity } = options;",
-        "const limit = maxPages > MAX_WALK_PAGES ? MAX_WALK_PAGES : maxPages;",
+        "const limit = Math.min(maxPages, MAX_WALK_PAGES);",
         "positive(\"pageSize\", pageSize, MAX_PAGE_SIZE);",
         "positive(\"startPage\", startPage);",
         "if (maxPages !== Infinity) {",
@@ -1059,8 +1059,9 @@ const ANCHORS = [
         "const identity = (page > startPage || hasNextPage) && pageWords(items);",
         "if (identity) {",
         "let offset = 0;",
+        "const same = (word: number, j: number) => word === seen[offset + j];",
         "for (let first = startPage; first < page; first++, offset += PAGE_WORDS) {",
-        "if (identity[0] === seen[offset] && identity.every((word, j) => word === seen[offset + j])) {",
+        "if (identity.every(same)) {",
         "throw new RepeatedPageError(page, count, undefined, first);",
         "seen.set(identity, offset);",
         "options.onPage?.({ page, count });",
