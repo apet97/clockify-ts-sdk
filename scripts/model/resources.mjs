@@ -17,7 +17,6 @@ export function checkResource(file,ops,index) {
         need(ops.get(id)?.action===group+"."+method,id);
     }
     need(search.operation===operations.list,search.operation);
-    let unresolved=false;
     for(const [kind,[family,subject]] of Object.entries(rules)) {
         const ids=kind==="filters"?search.filters:file[kind];
         for(const id of ids) {
@@ -25,16 +24,22 @@ export function checkResource(file,ops,index) {
             need(op && ops.get(op.operationId)===op && op.action.startsWith(group+".") &&
                 claim.family===family && (!subject || claim.subject===subject),id);
             const unknown=claim.label==="unknown";
-            if(["match","filters","applied"].includes(kind) && unknown)unresolved=true;
             if(kind==="rates") {
-                need(["identity","echo"].includes(claim.subject) && (unknown ||
-                    op.action.endsWith("Rate") && claim.value?.rule==="echo" && claim.value.from==="body.amount"),id);
+                if(unknown) {
+                    const field=op.action.endsWith("CostRate")?"costRate.amount":"hourlyRate.amount";
+                    need(claim.subject==="identity" && (op.operationId===operations.create?
+                        claim.field==="rateHolder":op.action.endsWith("Rate") && claim.field===field),id);
+                } else {
+                    need(["identity","echo"].includes(claim.subject) && op.action.endsWith("Rate") &&
+                        claim.value?.rule==="echo" && claim.value.from==="body.amount",id);
+                }
             } else if(kind==="applied") {
                 need(op.operationId===operations.create || op.action==="timeEntries.createForUser",id);
             } else if(kind==="omission")need(op.operationId===operations.update,id);
             else {
                 need(op.operationId===(kind==="filters"?operations.list:operations.create),id);
                 if(!unknown)need(claim.value?.rule===subject,id);
+                else if(kind==="filters" || kind==="match")need(claim.field,id);
             }
         }
     }
@@ -43,5 +48,5 @@ export function checkResource(file,ops,index) {
         const c=index.get(id).claim;
         return (c.value?.to??c.field)===(resource==="timeEntry"?"description":"name");
     }),"match");
-    if(unresolved)need(file.limitations.length,"plan limitation");
+    need(file.applied.some(id=>index.get(id).op.operationId===operations.create),"applied");
 }

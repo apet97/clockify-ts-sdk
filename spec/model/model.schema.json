@@ -654,7 +654,17 @@
         "omission": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":1,"uniqueItems":true},
         "rates": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":1,"uniqueItems":true},
         "applied": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":1,"uniqueItems":true},
-        "limitations": {"type":"array","items":{"type":"string","minLength":1},"minItems":0}
+        "limitations": {
+          "type": "object",
+          "properties": {
+            "match": {"type":"string","minLength":1,"pattern":"\\S"},
+            "search": {"type":"string","minLength":1,"pattern":"\\S"},
+            "applied": {"type":"string","minLength":1,"pattern":"\\S"},
+            "changes": {"type":"string","minLength":1,"pattern":"\\S"}
+          },
+          "required": ["match","search","applied","changes"],
+          "additionalProperties": false
+        }
       },
       "required": ["resource","operations","identity","match","search","generated","omission","rates","applied","limitations"],
       "additionalProperties": false

@@ -111,7 +111,8 @@ test("model file types constrain family placement and the resource stores refere
     validate("shared",{claims:[outcome]});
     const r={resource:"project",operations:{create:"post",get:"get",list:"list",update:"put",delete:"delete"},
         identity:["id"],match:["name"],search:{operation:"list",filters:["nameFilter"]},
-        generated:["id"],omission:["billable"],rates:["unknownRates"],applied:["unknownApplied"],limitations:[]};
+        generated:["id"],omission:["billable"],rates:["unknownRates"],applied:["unknownApplied"],
+        limitations:{match:"Confirm by ID.",search:"Scan every page.",applied:"Do not resend.",changes:"Check the holder."}};
     validate("resource",r);
     assert.throws(()=>validate("resource",{...r,search:{operation:"list",filters:[{field:"name"}]}}),/filters/);
 });

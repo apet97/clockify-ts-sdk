@@ -45,10 +45,10 @@
     "postWorkspacesWorkspaceIdUserUserIdTimeEntries.outcome.56f9f433318a73385807.applied",
     "postWorkspacesWorkspaceIdUserUserIdTimeEntries.outcome.a13daeb52b2cb4ab3ae5.applied"
   ],
-  "limitations": [
-    "Use manual read-back if any required match field is unknown. Exact marked text does not establish trimming or case handling.",
-    "Do not bind from a narrow time window or one page. Time-zone and endpoint boundaries are unresolved.",
-    "An unknown applied state leaves the write unresolved. Do not resend based on an error or an empty search alone.",
-    "Preserve unverified fields on updates. Restrict rate writes until the holder, timing and repeat conditions are established."
-  ]
+  "limitations": {
+    "match": "Use manual read-back if any required match field is unknown. Exact marked text does not establish trimming or case handling.",
+    "search": "Do not bind from a narrow time window or one page. Time-zone and endpoint boundaries are unresolved.",
+    "applied": "An unknown applied state leaves the write unresolved. Do not resend based on an error or an empty search alone.",
+    "changes": "Preserve unverified fields on updates. Restrict rate writes until the holder, timing and repeat conditions are established."
+  }
 }

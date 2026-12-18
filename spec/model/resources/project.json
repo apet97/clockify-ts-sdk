@@ -43,10 +43,10 @@
   "applied": [
     "createProject.refusal.applied"
   ],
-  "limitations": [
-    "Use manual read-back if any required match field is unknown. Exact marked text does not establish trimming or case handling.",
-    "An unverified name search cannot exclude another candidate. Check every relevant page and state before binding.",
-    "An unknown applied state leaves the write unresolved. Do not resend based on an error or an empty search alone.",
-    "Preserve unverified fields on updates. Restrict rate writes until the holder, timing and repeat conditions are established."
-  ]
+  "limitations": {
+    "match": "Use manual read-back if any required match field is unknown. Exact marked text does not establish trimming or case handling.",
+    "search": "An unverified name search cannot exclude another candidate. Check every relevant page and state before binding.",
+    "applied": "An unknown applied state leaves the write unresolved. Do not resend based on an error or an empty search alone.",
+    "changes": "Preserve unverified fields on updates. Restrict rate writes until the holder, timing and repeat conditions are established."
+  }
 }
