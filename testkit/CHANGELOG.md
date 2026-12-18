@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Identify dispatches after missing outcomes, and count selected files lacking extended keys. Update consumers of local replay reports to use `body-not-retained` and `request-withheld` in place of `status-only` and `no-request`. Reject an invalid recording date.
+- Identify dispatches after missing outcomes, and count selected files lacking extended keys. Update consumers of local replay reports to use `body-not-retained` and `request-withheld` in place of `status-only` and `no-request`. Require ISO UTC timestamps, valid roles and known settings on every dispatched row.
 
 - Report all unsealed shape differences and split pure extra-field mismatches by recorder date. Identify missing numeric error codes as missing fields. Correct the first JSON artifact hash and retain the original summary hash.
 

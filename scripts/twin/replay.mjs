@@ -46,7 +46,6 @@ function sender(first, settings, now) {
         if (role === "owner") {
             unsupported ||= !isDeepStrictEqual(current, options.settings);
         } else {
-            if (!roster.has(role)) throw new Error("Unrecognised actor");
             actor = local.asUser(roster.get(role).id, profile(current));
         }
         const query = new URLSearchParams();
@@ -69,6 +68,13 @@ function sender(first, settings, now) {
 }
 
 export async function replay(record, run, accept) {
+    for (const row of run.rows) {
+        const label = row.settings;
+        const value = run.settings?.[label];
+        if (typeof label !== "string" || !value || typeof value !== "object" ||
+            Array.isArray(value) || !Object.hasOwn(run.settings,label)) throw new Error("Unknown settings profile");
+        if (row.role !== "owner" && !roster.has(row.role)) throw new Error("Unrecognised actor");
+    }
     const known = new Map();
     const engine = sender(inputFor(run.rows[0], known), run.settings, run.recordedAt);
     try {

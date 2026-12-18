@@ -95,3 +95,11 @@ test("an absent HTTP outcome between calls changes no dispatch or local state",a
     missing[1].score=normal[1].score;
     assert.deepEqual(missing,normal);
 });
+
+test("an absent profile or invalid actor is a recording fault in any position",async()=>{
+    for(const rows of [[{...create,settings:"missing"}],[create,{...read,role:"owner",settings:"missing"}],
+        [create,{...read,settings:"missing"}],[{...create,settings:"constructor"}]]) {
+        await assert.rejects(trace(rows),/Unknown settings profile/);
+    }
+    await assert.rejects(trace([create,{...read,role:"unsupported"}]),/Unrecognised actor/);
+});

@@ -43,7 +43,10 @@ export async function measure(sources) {
         group.files++;
         const rows = [], possible = [];
         const time = Date.parse(run.recordedAt);
-        if (pool !== "historical" && !Number.isFinite(time)) throw new Error("Invalid recording date");
+        if (pool !== "historical" && (typeof run.recordedAt !== "string" || !Number.isFinite(time) ||
+            new Date(time).toISOString() !== run.recordedAt.replace(/(:\d\d)Z$/,"$1.000Z"))) {
+            throw new Error("Invalid recording date");
+        }
         const period = time < recorderChange ? "early" : "current";
         let uncertain = false;
         let dispatched = 0;

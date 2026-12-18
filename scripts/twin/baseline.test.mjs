@@ -195,7 +195,9 @@ test("the decision run refers to the JSON artifact, independently hashed before 
 });
 
 test("age of the recorder must be known before scoring a dispatched row", async () => {
-    await assert.rejects(measure({...fixture,load:r=>({...fixture.load(r),recordedAt:"not a time"})}),/recording date/);
+    for (const recordedAt of ["not a time","1","2026-02-30T12:00:00Z"]) {
+        await assert.rejects(measure({...fixture,load:r=>({...fixture.load(r),recordedAt})}),/recording date/);
+    }
 });
 
 test("only subsequent dispatches carry an unknown-outcome tag, including in the counts", async () => {
@@ -204,6 +206,8 @@ test("only subsequent dispatches carry an unknown-outcome tag, including in the 
         const data=await measure({...fixture,records:new Map([["run",{...training,feature}]]),
             load:()=>({...fixture.load(training),rows})});
         assert.equal(data.totals.afterUnknownOutcome,1);
+        assert.equal(data.totals.http,2);
+        assert.equal(data.totals["not-comparable"],1);
         if (feature === "lists") assert.deepEqual(data.recordings,[]);
         else {
             const column=data.columns.indexOf("tags");
@@ -217,6 +221,6 @@ test("count files without extended keys once, inspecting selected rows only", as
     const records=new Map(names.map(name=>[name,{...training,cassette:"capabilities-"+name+"-001.json",calls:2}]));
     const row={...stub,operationId:"getTemplate",response:{id:"x"}};
     const data=await measure({...fixture,records,load:source=>({...fixture.load(source),
-        rows:[row,source===records.get("templates")?{...row,response:[{entries:[]}]}:row]})});
+        rows:[row,source===records.get("templates")?{...row,response:[{entries:[]}]}:{...stub,response:{projectsAndTasks:[]}}]})});
     assert.deepEqual(data.extensions,{"elevation-templates:18":{selected:2,withoutKeys:1}});
 });
