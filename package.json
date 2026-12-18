@@ -51,14 +51,17 @@
     "twin:baseline:test": "node --test scripts/twin/*.test.mjs",
     "twin:baseline": "node scripts/twin/baseline.mjs",
     "twin:baseline:history": "node --input-type=module -e \"import {verifyHistory} from './scripts/twin/history.mjs'; await verifyHistory()\"",
-    "model:test": "node --test scripts/spec/*.test.mjs scripts/model/*.test.mjs scripts/live/elevation-evidence.test.mjs",
+    "model:test": "node --test scripts/spec/*.test.mjs scripts/model/*.test.mjs scripts/generate/*.test.mjs scripts/live/elevation-evidence.test.mjs",
     "spec:decompose": "node scripts/check-behavior.mjs spec:decompose",
     "spec:decompose:check": "node scripts/check-behavior.mjs spec:decompose --check",
     "spec:refresh-official": "node scripts/spec/official.mjs",
     "spec:corrections": "node scripts/spec/spec-corrections.mjs",
     "model:check": "node scripts/check-behavior.mjs model:check",
     "model:evidence": "node scripts/check-behavior.mjs model:evidence",
-    "model:explain": "node scripts/check-behavior.mjs model:explain"
+    "model:explain": "node scripts/check-behavior.mjs model:explain",
+    "model:generate": "node scripts/generate/cli.mjs generate",
+    "model:drift": "node scripts/generate/cli.mjs drift",
+    "model:single-source": "node scripts/generate/single-source.mjs"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",
@@ -75,6 +78,9 @@
     "spec:decompose:check": "Recompute the wire comparison and check its digests and evidence totals.",
     "model:check": "Resolve all model routes, claim families, policy links and recording-derived groups.",
     "model:evidence": "Verify behaviour witnesses and scans, then write the audit or compare it with --check.",
-    "model:explain": "Explain a Clockify operation or claim with its evidence, caller choices and open questions."
+    "model:explain": "Explain a Clockify operation or claim with its evidence, caller choices and open questions.",
+    "model:generate": "Generate every model layer in memory, validate it and replace the committed outputs.",
+    "model:drift": "Build the model outputs twice in memory and compare them with the checkout.",
+    "model:single-source": "Change the model once in a scratch checkout and show the generated files and SDK callers follow."
   }
 }

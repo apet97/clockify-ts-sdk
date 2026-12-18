@@ -496,7 +496,19 @@
         "types": "./dist/cjs/webhook-codecs.d.ts",
         "default": "./dist/cjs/webhook-codecs.js"
       }
-    }
+    },
+    "./behavior": {
+      "import": {
+        "types": "./dist/esm/behavior.d.ts",
+        "default": "./dist/esm/behavior.js"
+      },
+      "require": {
+        "types": "./dist/cjs/behavior.d.ts",
+        "default": "./dist/cjs/behavior.js"
+      }
+    },
+    "./behavior-model.json": "./dist/behavior-model.json",
+    "./behavior-model.schema.json": "./dist/behavior-model.schema.json"
   },
   "files": [
     "dist",
@@ -515,7 +527,7 @@
     "pretest": "node ../scripts/ensure-generated-sdk.mjs",
     "pretype-check": "node ../scripts/ensure-generated-sdk.mjs",
     "type-check": "node ../scripts/generate-package-versions.mjs && tsc -p tsconfig.json --noEmit",
-    "build": "node ../scripts/generate-capabilities.mjs --check && node ../scripts/generate-package-versions.mjs && npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && bash scripts/finalize-cjs.sh",
+    "build": "node ../scripts/generate-capabilities.mjs --check && node ../scripts/generate-package-versions.mjs && npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && bash scripts/finalize-cjs.sh && node scripts/copy-behavior-model.mjs",
     "build:smoke": "node scripts/verify-dual-build.mjs && npm run type-check:breaking && npm run test:types",
     "docs": "node ../scripts/generate-package-versions.mjs && typedoc && node ../scripts/generate-behavior-site.mjs",
     "docs:resources": "tsx scripts/gen-resource-docs.ts",

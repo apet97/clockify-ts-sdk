@@ -1,11 +1,12 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
+import { policy } from "../behavior.js";
 import { boundedFetch, ResponseTooLargeError } from "../bounded-fetch.js";
 import { createClockifyClient } from "../create-client.js";
 import { ensureTag } from "../ensure.js";
 import { classifyWriteOutcome, ClockifyResponseDecodeError, RateLimitError } from "../errors.js";
 import { RedirectNotAllowedError } from "../internal/redirect-not-allowed-error.js";
-import { ABSENCE_CONFIRM_MS, createClockifyLag, UNCERTAIN_CREATE_SETTLE_MS } from "../lag.js";
+import { createClockifyLag } from "../lag.js";
 import { toOperationErrorReceipt } from "../operation-receipt.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../src/errors/index.js";
 import { resolveUncertainWrite, runWrite, type ReadbackOutcome, type WriteOutcome } from "../write-outcome.js";
@@ -153,7 +154,7 @@ describe("readback by marker", () => {
         const { waits, lag, write, readBack } = markerSearch();
         readBack.mockResolvedValueOnce(first);
         await expect(runWrite(write, { readBack, lag })).resolves.toBe(first);
-        expect(waits).toEqual([UNCERTAIN_CREATE_SETTLE_MS]);
+        expect(waits).toEqual([policy.lag.uncertainCreate]);
         expect(readBack).toHaveBeenCalledOnce();
         expect(write).toHaveBeenCalledOnce();
     });
@@ -162,7 +163,7 @@ describe("readback by marker", () => {
         const { waits, lag, write, readBack } = markerSearch();
         readBack.mockResolvedValueOnce(absent).mockResolvedValueOnce(second);
         await expect(runWrite(write, { readBack, lag })).resolves.toBe(second);
-        expect(waits).toEqual([UNCERTAIN_CREATE_SETTLE_MS, ABSENCE_CONFIRM_MS]);
+        expect(waits).toEqual([policy.lag.uncertainCreate, policy.lag.absence]);
         expect(readBack).toHaveBeenCalledTimes(2);
         expect(write).toHaveBeenCalledOnce();
     });
@@ -194,7 +195,7 @@ describe("readback by marker", () => {
         const { write, readBack } = markerSearch();
         readBack.mockResolvedValue(absent);
         const lag = createClockifyLag({ signal: controller.signal, sleep: async (ms) => {
-            if (ms === ABSENCE_CONFIRM_MS) controller.abort("stop");
+            if (ms === policy.lag.absence) controller.abort("stop");
         } });
         await expect(runWrite(write, { lag, readBack })).resolves.toMatchObject({ status: "unreadable", error: "stop" });
         expect(write).toHaveBeenCalledOnce();
@@ -324,7 +325,7 @@ describe("response evidence for a write", () => {
             readBack.mockResolvedValue(absent);
             const settlement = { kind: "current-run-time-entry", writtenAt: 37_000, writeDeadlineMs: 30_000 } as const;
             await expect(runWrite(write, { lag, readBack, settlement })).resolves.toBe(absent);
-            expect(waits).toEqual([57_000, ABSENCE_CONFIRM_MS]);
+            expect(waits).toEqual([57_000, policy.lag.absence]);
             expect(readBack).toHaveBeenCalledTimes(2);
             expect(write).toHaveBeenCalledOnce();
         } finally {

@@ -31,31 +31,33 @@ export function claimEntries({catalog,ops,derived,shared}) {
     return entries;
 }
 
-export function structure(model,names) {
+export function structure(model,names,options) {
     const {docs,catalog,ops,resources,policies,shared}=model;
     for(const route of catalog)checkOperation(ops.get(route.operationId),route,docs);
     const index=graph(claimEntries(model),names);
     for(const resource of resources.values())checkResource(resource,ops,index);
     checkDebts(index);
     checkRates(shared.claims,docs);
-    return {index,...checkPolicies(policies,index)};
+    return {index,...checkPolicies(policies,index,options)};
 }
 
 // Recompute from the authored operation inventory and registered inputs.
 // Comparing before graph resolution names a lost nested field even when
 // the deletion also breaks a later inference.
-export function check(model=readModel()) {
+export function check(model=readModel(),options) {
     const corpus=recordings(),names=new Set();
     for(const obs of observations(corpus))for(const key of Object.keys(settings(obs)))names.add(key);
     const {files,shared,facts,refusals}=derive([...model.ops.values()],corpus);
     compareDerived(model.derived,files);
     if(!equal(model.shared.claims.find(c=>c.id===shared.id),shared))throw new Error("Shared error shape disagrees with recordings");
-    const resolved=structure(model,names);
+    const resolved=structure(model,names,options);
     return {...model,corpus,names,facts,refusals,...resolved};
 }
 
 export function run() {
-    const {ops,resources,derived,index,policies,unknownOnly}=check();
+    const {ops,resources,derived,index,policies,unknownOnly,moved,changed}=check();
     console.log(ops.size,"operations,",derived.size,"derived files,",resources.size,"resources,",index.size,"claims");
-    console.log(policies.policies.length,"policies,",unknownOnly.length,"linked only to unresolved claims");
+    console.log(policies.policies.length,"policies,",unknownOnly.length,"linked only to unresolved claims,",
+        moved.length,"with callers moved since the inventory,",changed.length,"changed with every caller reading the model");
+    if(changed.length)console.log("Changed since the inventory:",changed.join(", "));
 }

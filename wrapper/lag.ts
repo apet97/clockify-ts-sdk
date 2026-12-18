@@ -1,18 +1,11 @@
 import { clockifyErrorDetail, isAbortError, isClockifyApiError } from "./errors.js";
+import { errorsMatchLagNewRecord as newRecord, lag as lagPolicy } from "./generated/behavior-policy.js";
 import { assertNever } from "./internal/assert-never.js";
 import * as transport from "./src/core/request.js";
 import type { ReadbackOutcome } from "./write-outcome.js";
 
-export const NOT_FOUND_PAUSE_MS = 1_000;
-export const NOT_FOUND_REPEATS = 4;
-export const NEW_ENTRY_SETTLE_MS = 1_000;
-export const RATE_RECHECK_MS = 2_000;
-export const UNCERTAIN_CREATE_SETTLE_MS = 5_000;
-export const ABSENCE_CONFIRM_MS = 30_000;
-export const FINAL_CHECK_SETTLE_MS = 30_000;
-export const DELETED_CONFIRM_MS = 10_000;
-export const RATES_SETTLE_MS = 1_000;
-export const RATE_READS = 5;
+const isNewRecordRefusal = (status: number, detail: string): boolean =>
+    newRecord.statuses.includes(status) && new RegExp(newRecord.pattern, newRecord.flags).test(detail);
 
 type Read<T> = () => Promise<T>;
 
@@ -39,7 +32,7 @@ export interface ClockifyLag {
 
 /** Bounded reads for Clockify's lag after writes. The helper never issues a write. */
 export function createClockifyLag(options: ClockifyLagOptions = {}): ClockifyLag {
-    const { scale = 1, signal = new AbortController().signal, sleep } = options;
+    const { scale = lagPolicy.scale, signal = new AbortController().signal, sleep } = options;
     if (!Number.isFinite(scale) || scale < 0) throw new RangeError("scale must be finite and non-negative.");
 
     async function wait(ms: number, elapsed = 0): Promise<void> {
@@ -54,15 +47,14 @@ export function createClockifyLag(options: ClockifyLagOptions = {}): ClockifyLag
     }
 
     async function retry<T>(read: Read<T>, justCreated: boolean): Promise<T> {
-        for (let repeat = 0; repeat < NOT_FOUND_REPEATS; repeat++) {
+        for (let repeat = 0; repeat < lagPolicy.notFoundRepeats; repeat++) {
             try {
                 return await transport.abortable(signal, read);
             } catch (error) {
                 if (!isClockifyApiError(error)) throw error;
-                if (error.statusCode !== 404 && !(justCreated && error.statusCode === 400 &&
-                    clockifyErrorDetail(error).includes("doesn't belong to Workspace"))) throw error;
+                if (error.statusCode !== 404 && !(justCreated && isNewRecordRefusal(error.statusCode ?? 0, clockifyErrorDetail(error)))) throw error;
             }
-            await wait(NOT_FOUND_PAUSE_MS * 2 ** repeat);
+            await wait(lagPolicy.notFoundPause * 2 ** repeat);
         }
         return transport.abortable(signal, read);
     }
@@ -73,7 +65,7 @@ export function createClockifyLag(options: ClockifyLagOptions = {}): ClockifyLag
         retryNotFound: (read) => retry(read, false),
         readJustCreated: (read) => retry(read, true),
         async readCreatedEntry(read) {
-            await wait(NEW_ENTRY_SETTLE_MS);
+            await wait(lagPolicy.newEntry);
             return retry(read, false);
         },
         async confirmedAbsent(readBack) {
@@ -83,7 +75,7 @@ export function createClockifyLag(options: ClockifyLagOptions = {}): ClockifyLag
                 case "unreadable":
                     return first;
                 case "absent":
-                    await wait(ABSENCE_CONFIRM_MS);
+                    await wait(lagPolicy.absence);
                     return transport.abortable(signal, readBack);
                 default:
                     return assertNever(first);
@@ -92,12 +84,12 @@ export function createClockifyLag(options: ClockifyLagOptions = {}): ClockifyLag
         async readAgainUnless(first, expected, read) {
             signal.throwIfAborted();
             if (expected(first)) return first;
-            await wait(RATE_RECHECK_MS);
+            await wait(lagPolicy.rateRecheck);
             return retry(read, false);
         },
         async confirmProjectMemberRates<T>(read: Read<T>, expected: (member: T) => boolean) {
-            for (let attempt = 0; attempt < RATE_READS; attempt++) {
-                await wait(RATES_SETTLE_MS);
+            for (let attempt = 0; attempt < lagPolicy.rateReads; attempt++) {
+                await wait(lagPolicy.rates);
                 let member: T;
                 try {
                     member = await transport.abortable(signal, read);

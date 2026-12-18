@@ -1,0 +1,537 @@
+# How the Clockify API behaves
+
+This guide describes the behavior observed on test workspaces and the SDK rules that handle it.
+**Seen elsewhere** marks observations from a production migration or a separate probe. Those results
+are outside this repository's recordings. Clockify can change this behavior without notice.
+
+- [Authentication and hosts](#authentication-and-hosts)
+- [Add-on token access](#add-on-token-access)
+- [Errors and limits](#errors-and-limits)
+- [Write outcomes](#write-outcomes)
+- [Lag after a write](#lag-after-a-write)
+- [Lists](#lists)
+- [Page integrity](#page-integrity)
+- [Workspace profile](#workspace-profile)
+- [Updates that replace the record](#updates-that-replace-the-record)
+- [Deletes](#deletes)
+- [Time entries and the timer](#time-entries-and-the-timer)
+- [Dates and time zones](#dates-and-time-zones)
+- [Reports](#reports)
+- [Money](#money)
+- [Invoices](#invoices)
+- [Expenses](#expenses)
+- [Time off](#time-off)
+- [Holidays](#holidays)
+- [Approvals](#approvals)
+- [Scheduling](#scheduling)
+- [People and roles](#people-and-roles)
+- [Webhooks](#webhooks)
+- [Routes that do not work](#routes-that-do-not-work)
+
+## Authentication and hosts
+
+- A request carries exactly one of `X-Api-Key` and `X-Addon-Token`. Both, neither, or `Authorization: Bearer` answer 401
+  with code 1000. An unknown API key is 401 with code 4003, an invalid add-on token 401 with code 4017. `createClockifyClient` takes exactly one credential.
+- [Add-on token access](#add-on-token-access) lists required scopes and operations that refused an installation token.
+  `mapAddonTokenRestriction` distinguishes an inaccessible operation from an invalid token. A separate report of an
+  add-on creating a webhook remains unconfirmed by this recording.
+- Reports and the audit log have their own hosts. The SDK routes each operation. Only the global routing
+  profile was tested live. Acknowledge unconfirmed routing when using a regional client. The
+  [permission lookup](./capabilities.md) uses the same role evidence across hosting regions.
+- No endpoint answers with a redirect, so the SDK follows none.
+- A base URL with `?` or `#` is refused, because every path appended to it would end up behind that character.
+
+## Add-on token access
+
+The [scope recording](../spec/evidence/recordings/addon-scopes.json) covers 175 operations on
+`developer.clockify.me` on 2026-12-16. It used installation tokens. Production and regional hosts remain untested.
+
+A 401 for an add-on token has three meanings. Read the message to tell them apart.
+
+| Meaning | Answer | What to do |
+| --- | --- | --- |
+| The token is not valid | Code 4017 | Use the token of a current installation. |
+| The manifest does not declare the scope | `Addon with id <id> does not have permission <SCOPE>.` | Add the scope that the message names to the manifest. |
+| The developer API refused add-on access | `API is not accessible.` | Treat the operation as unreachable with an installation token. |
+
+Clockify documents 403 for a missing scope. The probe received 401. In 148 cases, that response named
+a required scope. Each follow-up token carried 15 scopes together, either all read scopes or all write scopes.
+There was no second scope refusal with those tokens. This cannot establish that one scope alone suffices or
+exclude another required scope in the same group. Twelve writes had no follow-up with a granted token.
+
+A workspace role, plan or setting can still block a request. These four operations returned HTTP 403 even
+with the named scope present. The original refusal still establishes the scope requirement.
+
+| Operation | Required scope | With the scope |
+| --- | --- | --- |
+| `holidays.listInPeriod` | `TIME_OFF_READ` | 403 |
+| `scheduling.changeRecurringPeriod` | `SCHEDULING_WRITE` | 403 |
+| `sharedReports.list` | `REPORTS_READ` | 403 |
+| `sharedReports.create` | `REPORTS_WRITE` | 403 |
+
+Use `scopesForOperations` from `@apet97/clockify115-sdk/addon-scopes` to plan a manifest. Inspect its
+`unreachable` and `unverified` lists too. `operationsForScopes` matches an array of scope names to operations
+with those requirements. Neither lookup grants access. The `OperationPolicy` type maps each operation to its
+scope evidence and read or write effect at compile time.
+
+The probe classified 22 calls as `unreachable`. Each returned `API is not accessible.`
+
+- `workspaces`: `list`, `create`, `addLimitedUsersWithInfo`
+- `webhooks`: `list`, `listForAddon`, `create`, `get`, `update`, `delete`, `searchLogs`, `updateToken`
+- `customFields`: `createForWorkspace`, `deleteForWorkspace`
+- `entityChangesExperimental`: `listCreated`, `listDeleted`, `listUpdated`
+- `templateDeprecated.getTemplates`, `templateDeprecated.createMany`, `templateDeprecated.getTemplate`
+- `balanceAssignment.createBalanceAssignment`, `balanceAssignment.updateBalanceAssignment`, `balanceAssignment.deleteBalanceAssignment`
+
+Five operations are `unverified`. Their answers left the scope requirement open.
+
+| Operation | Answer without a scope |
+| --- | --- |
+| `sharedReports.view` | 404 `NOT FOUND` |
+| `auditLogReport.search` | 405 without a message |
+| `templateDeprecated.update` | 500 `Internal server error.` |
+| `templateDeprecated.delete1` | 500 `Internal server error.` |
+| `webhooks.getWebhookEventStatusesWithLatestLog` | 400 `Webhook doesn't belong to Workspace` |
+
+## Errors and limits
+
+- The code in the body is a JSON number and says little. Code 501 comes with failed validations, unknown records and
+  [refused roles](../spec/evidence/cassettes/elevation/capabilities-policy-20261213053538541.json#L243), and the
+  owner's time-off policy create [in the same run](../spec/evidence/cassettes/elevation/capabilities-policy-20261213053538541.json#L215)
+  answered 400 with code 400. Read the status and the message too.
+- A wrong id, a deleted record and a record of another workspace all answer 400 with code 501 and "doesn't belong to
+  Workspace", not 404. `classifyClockifyError` says `not_found`.
+- An endpoint that the plan does not include can answer 401 or 403 with `Wrong subscription plan` instead of 402.
+  `classifyClockifyError` says `feature_unavailable`, and only when that text is a line of its own.
+- HTTP 403 can also indicate a workspace setting. Code 4030 means [Force timer](./capabilities.md#force-timer)
+  blocked that request. Current timers could still be stopped. Code 1003 indicates a locked time entry and 1006
+  a locked expense. Code 4005 indicates an approved period (see [Approvals](#approvals)). Code 501 can occur
+  with disabled rates and with other refusals.
+- 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
+- Clockify accepts and ignores the idempotency header. A timeout may follow a successful write.
+  See [Write outcomes](#write-outcomes) before sending another request.
+- Rate limits: Clockify documents, per workspace and API key, 30 requests an hour on FREE, 20 a second on TRIAL,
+  BASIC, STANDARD and PRO, and 50 a second on ENTERPRISE; an add-on gets 50 a second on one workspace. It documents
+  no header. **Seen elsewhere** on the Trial plan, a 429 response had no `Retry-After` or `X-RateLimit-*` header.
+  The SDK uses `Retry-After` or `X-RateLimit-Reset` when present. Otherwise it backs off from 1 s up to 60 s with
+  jitter. `createRequestPacer` from `@apet97/clockify115-sdk/rate-limit` spaces requests and halves the rate after a 429.
+- `X-Request-Id` is not echoed. `x-amz-cf-id` identifies a response.
+- **Seen elsewhere** a new record can briefly appear to be missing. See [Lag after a write](#lag-after-a-write).
+- Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
+- A name is taken while its project, client or tag exists, archived or not, and a create with it answers 400. It is free
+  again after the delete.
+
+## Write outcomes
+
+Save a unique marker before you create a record. A response can be lost after Clockify stores a change.
+`runWrite` from `@apet97/clockify115-sdk/write-outcome` calls the supplied write function once.
+
+| Status | Meaning | Next step |
+| --- | --- | --- |
+| `created` | Clockify acknowledged the write and the response passed the ID check. | Keep the result. |
+| `refused` | Clockify refused the write or the SDK established that the request never left. | Check the reason. A `not-sent` result has status code 0. |
+| `possibly-committed` | Clockify may have applied the change. | Search for the marker. Do not resend the write. |
+
+The generated client marks operations that return a newly created record with `Operation.expectsId`.
+For these operations, `runWrite`, `toOperationReceipt` and CLI batch require a nonblank string `id`.
+A receipt with a missing ID throws `ClockifyResponseDecodeError`. For a custom promise, set
+`expectsId: true` on the receipt or supply `WriteOptions.extractId` for a different response shape.
+Use `extractId: false` for a write that returns no ID. A missing ID, a timeout after dispatch, a lost
+connection, a 3xx or 5xx response, an oversized or unreadable body and an unverified 429 all leave the result uncertain.
+
+A 429 counts as a `rate-limited` refusal only when its complete UTF-8 JSON body fits in 64 KiB and has the
+exact `message` value `Too many requests!` or `Too many requests`. A proxy message or an empty body cannot
+establish refusal. **Seen elsewhere** in a production probe on 2026-11-19, an API key sent 300
+creates in a Trial workspace. A complete list 15 s later contained all 130 accepted entries and none of the
+170 entries that received 429. The probe saw `{"code":429,"message":"Too many requests!"}`. Clockify documents
+the spelling without the exclamation mark for add-ons. The add-on response body remains unmeasured.
+
+The SDK retries reads by default. An explicit PUT or DELETE retry policy permits another attempt only
+after a verified 429 and within the retry budget. A custom list of statuses cannot override this rule.
+The SDK never retries POST or PATCH. Pass `{ write: true }` to `toOperationErrorReceipt` for a write.
+An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to false.
+The CLI batch command can resubmit a row after a verified refusal. It stops on an uncertain write.
+
+An empty 404 from `workspaces.addLimitedUsersWithInfo` is uncertain. On 2026-10-26, a production
+probe received that response after Clockify added the member. Check the workspace membership before taking action.
+
+Supply `WriteOptions.readBack` to `runWrite` or call `resolveUncertainWrite` separately. Search for the original marker.
+Return `found` with the record, `absent` after a complete empty search or `unreadable` for a failed or incomplete
+search. The SDK repeats an empty search once. Even two empty searches never trigger another write.
+
+For a time entry created in the current run, pass
+`settlement: { kind: "current-run-time-entry", writtenAt, writeDeadlineMs }`.
+Use the time of the uncertain answer for `settlement.writtenAt`. The first search waits until twice the write deadline
+has elapsed. Earlier runs and structure creates use the default 5 s wait. The second search waits another 30 s.
+
+The default deadline covers headers and body for typed responses. It is 180 s for a read and 30 s for a write.
+The SDK limits decoded response bodies to 32 MiB and applies the smaller 64 KiB limit to 429 bodies.
+For raw streams use `boundedFetch` from `@apet97/clockify115-sdk/bounded-fetch` to bound headers and body
+with one deadline. It cancels an oversized response and raises `ResponseTooLargeError`. `parseRetryAfterMs`
+accepts a delay in seconds or a future HTTP date.
+
+## Lag after a write
+
+A successful write can take time to appear in a read. `createClockifyLag` from `@apet97/clockify115-sdk/lag`
+bounds the waits. Here `lag` is the object it returns. The default scale is 1. The SDK accepts any finite nonnegative scale and caps each wait at {{policy:deadlines.timer}}. Use `scale: 0` in tests to skip delays and keep every read.
+An abort signal stops the sequence.
+
+**Seen elsewhere** during production imports, the following observations informed the defaults.
+Clockify gives no guarantee of visibility at these times.
+
+| Read | Wait and limit | Observation or policy |
+| --- | --- | --- |
+| `lag.retryNotFound` | After a 404, wait {{backoff:lag.notFoundPause:lag.notFoundRepeats}}. Make at most {{reads:lag.notFoundRepeats}} reads. | On 2026-11-18, 17 of about 6,600 immediate entry reads returned 404 after a 201. |
+| `lag.readJustCreated` | Use the same waits for 404 or a 400 containing `doesn't belong to Workspace`. Use this only for a record just created. | Ten imports across six workspaces saw that 400 within 1 s of creating a client, from 2026-11-20 to 2026-12-08. |
+| `lag.readCreatedEntry` | Wait {{policy:lag.newEntry}} before reading by ID, then use `lag.retryNotFound`. | Two initial runs on 2026-11-19 read 2,008 entries without a 404. |
+| `lag.readAgainUnless` | If the first value differs from the expected value, wait {{policy:lag.rateRecheck}} and read again with 404 handling. | The 2026-11-18 probe found three entries with an earlier cost rate. |
+| `lag.confirmProjectMemberRates` | Wait {{policy:lag.rates}} before each read. Count failures toward the {{count:lag.rateReads}}-read limit. Return false if the rates never match. | The same probe found a lost hourly rate after a cost-rate write. Both writes returned 200. |
+| Uncertain create | For a current-run time entry wait {{times:lag.currentEntry}} the write deadline since the uncertain answer. Otherwise wait {{policy:lag.uncertainCreate}} before the marker search. After an empty search, wait {{policy:lag.absence}} and search again. | The 2026-11-18 probe listed all 100 entries at 5, 30, 90 and 180 s. It did not test immediate visibility. |
+| Final check | Use `lag.pauseSince` with `policy.lag.final` from `@apet97/clockify115-sdk/behavior` to allow {{policy:lag.final}} after the last write. | Policy: writes settle before the final list is checked. |
+| Deleted entry | Allow {{policy:lag.deletion}} between checks with `policy.lag.deletion`. | A 2026-10-02 probe got 400 with code 501 for a deleted or nonexistent entry. |
+
+On 2026-11-19, six runs created 5,608 entries without a wrong rate or failed request. Those runs combined
+waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates` only reads and compares rates.
+
+## Lists
+
+- `page-size` is not clamped to 200. In a [read-only check](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json),
+  `timeEntries.listForUser`, `projects.list`, `clients.list` and `tags.list`, with 205 to 207 rows each, returned 201
+  rows for `page-size=201` and every row with `Last-Page: true` for `page-size=1000`. The limit of 200 in `iterAll`
+  and `iterPages` is the SDK's own. Most lists answer `Last-Page: true` or `false`, and that header decides: a full
+  last page and a short middle page both occur. `iterAll` follows it.
+- Page numbers start at 1, with two exceptions that start at 0: the entity changes and a webhook's delivery log. The
+  page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
+  reports. The web app reads the first rows of the log as page 0. `undeliveredWebhookEvents` and
+  `clk115 api --all` allow for all of it, and the first refuses a `pageSize` above 200.
+- The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`.
+- Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
+- Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
+  expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
+- In an unrecorded live run on 2026-12-18, `GET /entities/updated?type=APPROVAL_REQUESTS` answered 500 for six
+  windows that held approvals, withdrawn approvals or a withdrawn submission, and 200 with no rows for the two
+  windows around a rejection. It listed no rejected request and no withdrawn submission.
+- The approval list ignores a user and a date window, and the expense
+  list ignores `start` and `end`. `listExpensesFiltered` filters the
+  rows and says when it could not read them all.
+- A row can hold `null` where a value is expected: an expense's `category`, a time-off request's `status`, a member's
+  `settings`.
+- `timeEntries.getMultipleTimeEntries` is a POST that only reads. It leaves unknown ids out without an error.
+
+## Page integrity
+
+`iterPages`, `iterAll` and `paginatedList` check pages before yielding their rows. A valid `Last-Page`
+header takes priority. With no valid marker, a full page triggers another request.
+
+An empty page with `Last-Page: false` or an invalid or conflicting page number stops the walk.
+The SDK checks each supplied page number, including the envelope's `page` field through `mapPage`.
+A JSON position must be a safe integer equal to the requested page. `X-Page` and `X-Page-Number` accept
+decimal digits. Empty headers, whitespace and `unknown` supply no position. Most lists return plain
+arrays. Without a position, `Last-Page` alone cannot reveal a missing nonempty page.
+
+The iterator keeps at most 5,000 fingerprints. Each holds the row count, hashes of the first and last
+row keys and a digest of the keys in order. The key is `id` or `approvalRequest.id`. A repeated fingerprint
+stops the walk, even on a short final page. Rows with no IDs cannot establish a repeat on their own.
+The walk never drops fingerprints to make space for another page.
+
+`IncompletePagesError.reason.kind` identifies `repeated-page`, `skipped-page` or `page-limit`.
+A repeat also matches the `RepeatedPageError` subclass. With `IterOptions.maxPages` omitted or above 5,000,
+a walk that still needs another page after 5,000 requests fails without calling `IterOptions.onTruncated`.
+A limit of at most 5,000 permits intentional truncation and calls `IterOptions.onTruncated` if more pages remain.
+Publish a complete result only after the walk finishes successfully. Earlier pages may already have reached the caller.
+
+## Workspace profile
+
+`workspaceProfile(client, workspaceId, options?)` from `@apet97/clockify115-sdk/workspace-profile` reads
+the current user and the requested workspace. It rejects incomplete responses, a missing user ID, a different
+workspace ID or a missing `timeZone`, `dateFormat` or `timeFormat` preference. The current user depends on
+the credential. An installation token alone cannot establish another viewer's preferences.
+
+The user's week start takes priority over the workspace setting. The default is `MONDAY`.
+An invalid selected weekday is an error. The locale uses the user's language with the first underscore
+changed to a hyphen. It defaults to `en`.
+
+The display currency comes from the workspace's default currency, then its hourly rate, then its cost rate.
+Only a missing or null code falls through. A blank code makes the currency unknown. Use the currency on each monetary amount.
+The currency format defaults to `CURRENCY_SPACE_VALUE`. Use the locale when the number format is unknown.
+
+Settings with a fallback identify their source. The workspace name, features, access settings, default currency
+and number format report `kind: "known"` or `kind: "unknown"`. An empty feature list gives no evidence about
+available features. Access settings alone cannot establish permission.
+
+## Updates that replace the record
+
+A PUT replaces the record. A field that the body leaves out is cleared, reset, kept or refused, depending on the field.
+`@apet97/clockify115-sdk/updates` reads the record, carries over every field that the read returns, in the form that the
+PUT accepts, and applies only your change. A record without a field that the live read always has is refused.
+
+| Record | A PUT without the field |
+|---|---|
+| Time entry | clears task, tags, description and custom fields. Where the workspace requires a project, a PUT without `projectId` answers 400; that it clears the project elsewhere was not measured |
+| Tag | resets `archived` to false, so a rename restores an archived tag |
+| Client | clears `ccEmails`. Two observations of the currency contradict each other, so it is carried |
+| Project | resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and the archived flag are unconfirmed, so they are carried |
+| Invoice | clears note, subject and addresses, sets tax and discount to zero |
+| Holiday | refuses a missing name, period or recurrence ("must not be null") and a holiday that applies to nobody. Whether a missing color is cleared is not known |
+| Time-off policy | accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known |
+| Expense | changes only the fields named in `changeFields` |
+
+- A project's `public` is written as `isPublic`.
+- A policy's `hasExpiration` is returned by no read. Know it before you update a
+  policy: `timeOffPolicyUpdate` and `clockify_time_off_policies_update` ask for it.
+- A holiday's color is returned by no read either. Pass it with the update if the holiday has one.
+- A holiday that creates time entries is written back only when the read has both `projectId` and `taskId`, even as null.
+  Whether the list of holidays always returns them, and the flag itself, is not known. Otherwise set
+  `automaticTimeEntryCreation` in the update.
+- An update of a client can archive its projects and finish their tasks (`archive-projects`, `mark-tasks-as-done`).
+- `projects.updateMemberships` replaces the whole list. A member you leave out loses access.
+- When the owner created a time entry field with `required: true`, both the POST response and the next
+  workspace list showed `required: false`. The owner then sent a PUT with `required: true` and the next
+  list confirmed the change. Check both steps before assuming the field is mandatory.
+  This held for [text](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-txt-20261214003755291.json#L18-L21),
+  [number](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-number-20261214004549933.json#L18-L21),
+  [link](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-link-20261214004744347.json#L18-L21),
+  [single choice](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-single-20261214005050537.json#L18-L21),
+  [multiple choice](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-multiple-20261214005246888.json#L18-L21)
+  and [checkbox](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-field-checkbox-20261214005736608.json#L18-L21).
+- The PATCH of a project's custom field takes only `defaultValue` and `status`. The allowed values belong to the
+  workspace's field.
+
+## Deletes
+
+- An active project, client or task cannot be deleted (400). Archive the project or client, or set the task to DONE,
+  first. A time-off policy and an expense category are archived first as well.
+  `archiveThenDeleteProject` and `archiveThenDeleteClient` do both steps. When the archive succeeds and the delete
+  fails, they throw a `PartialOperationError`: `operation.applied` is `["archive"]`, `operation.failedOutcome` says
+  whether the delete was refused (`not-applied`) or may have been applied (`unknown`), and `cause` is the delete's
+  error. The error still matches every `instanceof` check that matched the delete's error, and keeps its `statusCode`.
+- Only a PENDING time-off request can be deleted, through its policy. An approved or rejected one stays.
+
+## Time entries and the timer
+
+- Custom fields are read as `customFieldValues` and written as `customFields`. A write under the read name succeeds and
+  stores nothing.
+- A create without `start` starts a timer at the server's time.
+- An entry created without a description has `description: null` in the
+  [create response](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L32)
+  and a string in a [later read](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L50).
+- An entry can be created on an archived project.
+- A project total can disagree with its entries. In a [duplicate comparison](./workspace-evidence.md#visibility-after-a-write)
+  all 16 deletions returned 204, but the project went from four minutes to minus four minutes.
+  A [second duplicate comparison](../spec/evidence/cassettes/elevation/capabilities-validation-c-duplicate-task-inventory-20261214135147242.json)
+  found no matching entries for any of nine users while the project showed minus five minutes.
+  In a [separate report comparison](../spec/evidence/cassettes/elevation/capabilities-validation-c-measure-project-restored-20261214132232726.json)
+  four one-hour entries were removed and the project later reported minus four hours.
+  In [profile D](./workspace-evidence.md#profile-d), even waiting for the expected total after
+  each write left a project showing minus one hour after the fourth deletion. The owner checked
+  all ten users and found no entries for the project. The [later report check](../spec/evidence/cassettes/elevation/capabilities-validation-sweep-holdout-d-reports-20261214165827872.json)
+  saw zero on every project read, even while the owner’s detailed reports showed four hours.
+  Check the individual entries and the project total before declaring cleanup complete.
+- Milliseconds of `start` and `end` are cut off.
+- Check the end time in a successful stop response. With [Compact duration](./capabilities.md#timer-duration),
+  Clockify returned a two-minute interval for 65- and 66-second requests.
+- `timeEntries.updateForUser` with an `end` stops the running timer. `findRunningEntry` and `stopRunningEntry` look only
+  at one user, because the workspace-wide list answers 403 to members where only admins see all time entries.
+- `timeViewMode=AGGREGATED_TIME_VIEW` and the type BREAK need their workspace settings, otherwise 400 with code 501.
+- A required description applies to API updates: updating an entry that has none answers 400 with code 501 and
+  "Description is required field". Entries saved before the requirement keep their empty description.
+
+## Dates and time zones
+
+- The time-entry list, `GET /workspaces/{workspaceId}/user/{userId}/time-entries`, reads `start` and `end` as wall
+  clock in the user's own time zone and ignores the `Z`. The rule is inferred from seven `Z`-suffixed windows measured
+  on 2026-12-10 for one user in America/Los_Angeles: `00:00Z` to `23:59:59Z` listed an entry at 10:00Z and not one at
+  03:00Z, and a start of 10:30Z left out the 10:00Z entry. A bound with a numeric offset follows the same rule after
+  it is turned into UTC: `00:00+02:00` is read as 22:00 the day before on the user's clock. For the owner, day windows
+  ending in `+02:00` and in the owner's own offset, `-08:00` in January and `-07:00` in July,
+  [listed](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json) entries that way, and bounds
+  without a zone answered 400. Other users and other zones were not measured. A report from elsewhere, rows missing
+  from a window that starts at `00:00Z`, fits the same rule. The recipe: zones run from UTC-12 to UTC+14, so
+  `entryListBounds` (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on each side and `entryStartsIn` keeps
+  the entries that start in the window, whichever way Clockify reads the bounds; `startOfDayIn` gives the instant a
+  day starts in a zone. `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day
+  review reads up to 52 hours of entries to keep 24, a week 196 to keep 168. The page tools, `clockify_entries_list`
+  and `clk115 entries list`, send the bounds as given.
+- The reports host reads `dateRangeStart` and `dateRangeEnd` as wall clock in the request's `timeZone` and answers in it.
+  With `timeZone: "UTC"`, `Z` means what it says.
+- Invoices and expenses refuse a date without a time. Send midnight UTC.
+- JavaScript turns `2026-02-30` into 2 March. `resolveRelativeDay` and `resolveInstant` refuse it.
+
+## Reports
+
+- A weekly report takes exactly seven days, as an inclusive or an exclusive interval. Its bounds need `HH:MM:SS`, and a `Z` only in upper case.
+- An attendance report needs `attendanceFilter`; an empty object is enough. It needs whole weeks when the overtime period
+  is weekly.
+- A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
+- A summary report takes one to three groups.
+- Detailed reports and exports can run for minutes, so the SDK sets no timeout unless you do.
+- The audit log takes at most 31 days and needs both `actions` and `authors`.
+- The attendance report takes a range from the first millisecond of a day to the last of a day, such as
+  `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
+- `GET` of a shared report returns the rendered report.
+
+## Money
+
+| Field | Unit |
+|---|---|
+| Invoice and payment amounts, hourly and cost rates | minor units (cents) |
+| Invoice item `unitPrice` | minor units (cents) |
+| Invoice item `quantity` | hundredths of a unit or hour (100 is 1), so `amount = quantity × unitPrice / 100` |
+| Expense `amount`, written | major units (dollars) |
+| Expense `total`, read | minor units (cents) |
+
+`@apet97/clockify115-sdk/money` converts each of them and refuses an amount that is not exact.
+
+- A rate is written as `{amount}`. Reading a rate route answers 405; the project or the membership holds the value.
+
+## Invoices
+
+- `tax`, `tax2` and `discount` are read as percent × 100 and written as `taxPercent`, `tax2Percent` and
+  `discountPercent` in percent. Writing the read names sets them to zero. `invoiceUpdate` converts them.
+- A create ignores `note` and `subject`. Set them with an update.
+- An update with a `taxPercent` above 0 sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
+  `visibleZeroFields` contains `TAX` (measured again 2026-12-10: an item went from `NONE` to `TAX1`, and `tax` read
+  back 1000 for 10 %). `clockify_invoices_update` warns with `invoice_items_taxed` when the invoice has items.
+  `invoiceUpdate` adds `TAX`, and refuses an invoice with an item that would lose or gain a tax, for example the second
+  one, unless you set `taxPercent`.
+- `invoiceUpdate.apply` reads the invoice back after the update. When Clockify acknowledged the update and the read
+  failed, it throws a `PartialOperationError` with `operation.applied` `["update"]` and `operation.failed`
+  `"read-back"`: the update was applied and only its verification is missing. Any other error means the update's
+  outcome is the one `classifyWriteOutcome` gives.
+- The status has its own PATCH. A PATCH to `PAID` answers 400 code 501 "Not explicitly possible to change to this status.
+  Add payments to invoice to change its status to paid or partially paid." `PAID` and `PARTIALLY_PAID` follow the
+  payments: a payment below the balance made the invoice `PARTIALLY_PAID`, and deleting it made it `UNSENT` again
+  (measured 2026-12-10).
+- A `SENT` invoice deletes with 200; it does not need `VOID` first (measured 2026-12-10).
+- An item is written as `{quantity, unitPrice}` with the quantity ×100 and the unit price in minor units:
+  `{quantity: 100, unitPrice: 5000}` prints QUANTITY 1.00, UNIT PRICE 50.00 and AMOUNT 50.00 on the invoice, and
+  `{quantity: 150, unitPrice: 123456}` has amount 185184 (measured 2026-12-10). `invoiceItemToWire` and
+  `invoiceItemFromWire` of `@apet97/clockify115-sdk/money` convert them. The deprecated `invoiceItemUnitPriceToWire`
+  multiplies the unit price instead: the amount is right, but 3 × 50.00 prints as 0.03 × 5,000.00.
+- An item whose type does not exist answers 404 "Invoice item type with name X not found".
+- Recording a payment answers with the invoice, not the payment.
+- The invoice settings `GET` body cannot be sent back to `PUT` unchanged: it holds `labels.totalAmount`,
+  `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
+  `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. A read-modify-write must keep only the
+  `PUT` fields. No SDK, CLI or MCP path rewrites the settings today.
+
+## Expenses
+
+- Create and update are multipart. The receipt file is optional in both.
+- `expenseChangeFields` derives `changeFields` from the fields you pass.
+
+## Time off
+
+- The period depends on the policy's unit. A policy in DAYS takes `{start, days}`, a policy in HOURS `{start, end}`.
+- The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400.
+- In an unrecorded live run on 2026-12-18, withdrawing a pending request through the API deleted it. The member's
+  DELETE of their own request and the owner's DELETE of the member's or their own request answered 200. Each request
+  was then missing from every request search tried and appeared in `GET /entities/deleted?type=TIME_OFF_REQUEST`
+  as a record with its own `id`, a `deletedAt` and a `document` that holds the request's `_id` and `userId`. The
+  DELETE of an APPROVED request answered 400 with "Approved time off requests cannot be withdrawn", for the member
+  and for the owner.
+- A request is set to APPROVED or REJECTED through its policy; the field is `status`.
+- A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
+  answers 201 with an empty body. `balances.update` replaces.
+- Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
+  Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
+  answered 403 "Access Denied" (code 501) on both.
+- A policy's people are read as flat `userIds` and `userGroupIds` and written as `{contains, ids, status: "ACTIVE"}`.
+  `approve` is required.
+
+## Holidays
+
+- The people are read flat and written as `{contains, ids, status: "ALL"}`.
+- An update takes a name of at most 50 characters. A create took 53.
+
+## Approvals
+
+- `approvals.submitWithType` carries the request type in the path position that the API names `approvalRequestId`.
+  `typedApprovalRequest` builds that request.
+- The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests cannot be listed.
+- A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY.
+- Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
+  every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
+  `type`. In an unrecorded live run on 2026-12-18, a resubmit with `type: "TIMESHEET"` answered 200 and added the
+  entry to the same request only while that request was PENDING. For APPROVED, REJECTED and WITHDRAWN_APPROVAL
+  periods both routes answered 400 with code 501 and
+  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`, 7 of 7 times. After a
+  rejection, a new submission answered 201 with a new request ID.
+- An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
+  PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
+  `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by
+  whoever approves the timesheet), then edit. A pending (submitted) entry can still be edited (200).
+- A GET of the entry does not tell: it says `isLocked: false`, and `approvalStatus`, `detailedApprovalStatus` and
+  the approval level (currentApprovalLevel, not in the spec) read null whether the entry is new, submitted, approved
+  or withdrawn. Handle the 403 instead of checking these fields first. In an unrecorded live run on 2026-12-18, plain
+  GETs read the same after a rejection and after a withdrawn submission, and a hydrated GET left the three keys out.
+  The response of an accepted PUT did carry them: `PENDING` with level 1 while the period was submitted, and
+  `detailedApprovalStatus` `REJECTED` or `WITHDRAWN_APPROVAL` with level 1 after those changes.
+- A member can still add a new entry to an approved period (201, measured), and that entry has no approval status.
+  An approval that is withdrawn does not go back to PENDING.
+
+## Scheduling
+
+- An assignment is created with the recurring route, which answers an array with one element per occurrence. Without
+  `recurringAssignment` it happens once.
+- An assignment is changed with a PATCH on the recurring route.
+- Publishing works on a window: it publishes every draft in it. Narrow it to users.
+- The totals of all projects need `start` and `end` and read `pageSize`; `page-size` and a project id are ignored. The
+  totals of one project have their own GET, which needs `start` and `end` too.
+- Recurring writes stay with owners, admins and the managing project manager, whatever the scheduling setting says.
+
+## People and roles
+
+- Two keys on one workspace can receive different creation permissions from `GET /workspaces/{workspaceId}`.
+  On the [task comparison](./capabilities.md#creation-switches), a Project manager saw
+  `onlyAdminsCreateTask: false` and still received 403 creating a task on an unmanaged public project.
+  Call `await client.workspace(workspaceId).withSettings(role)` with the acting key and include the actual project relationship.
+- The members of a group come from `POST /users/info` with a `userGroups` filter. `listGroupMembers` reads every page.
+- `PUT /workspaces/{workspaceId}/users/{userId}` with the status the member already has answers the owner 400 with
+  code 501 and "Membership status already ACTIVE". `clockify_users_set_status` reports it as unchanged.
+- The user and group lists answer 403 to Members, Project managers and Team managers while `adminOnlyPages` contains
+  `TEAM`. `PROJECT` leaves both lists open and closes the task list of a project to Members and Team managers.
+- What each role is answered, setting by setting, is in [What each role can do](./roles-and-permissions.md).
+
+## Webhooks
+
+- Use `decodeWebhookPayload` from `@apet97/clockify115-sdk/webhook-codecs` after verifying the delivery.
+  `WEBHOOK_PAYLOAD_EVIDENCE` labels the [fixtures](../wrapper/tests/fixtures/webhook-events/) for each event.
+  `NEW_TAG` and `NEW_TIME_ENTRY` have recorded deliveries. `NEW_PROJECT`, `TIMER_STOPPED` and
+  `APPROVAL_REQUEST_STATUS_UPDATED` have constructed examples. The other 46 shapes are unverified.
+- A time-entry delivery leaves out `tagIds` and `taskId` when the entry has none and sends `task: null`. An entry
+  without a project sends `project: null`, and one created through the API without a description sends
+  `description: null`. An add-on delivery in the developer environment had the same body as a workspace webhook.
+- A delivery carries the webhook's secret in `Clockify-Signature`: a shared secret to compare, not a signature of the
+  body. The event's name is in `Clockify-Webhook-Event-Type`, and the body is the record itself, without an envelope.
+  Seen with a webhook made in the web app.
+- Add-on calls in the developer environment on 2026-12-17 sent these headers; only names and value forms were kept, and
+  transport headers are left out. The `NEW_TIME_ENTRY`, `TIME_ENTRY_UPDATED` and `TIME_ENTRY_DELETED` webhooks sent
+  `action-url` (`https://developer.clockify.me/tracker`), `clockify-signature`, `clockify-webhook-event-type`,
+  `content-type` (`application/json`), `idempotency-key` (48 characters, neither a UUID nor lowercase hex), `traceparent`
+  (W3C form) and `user-agent` (`Vert.x-WebClient/4.5.28`). The `installed` and `deleted` lifecycle calls sent
+  `content-type`, `traceparent`, `user-agent` and `x-addon-lifecycle-token`, with no `clockify-signature`; the deletion
+  call's agent was `Apache-HttpClient/5.6.2 (Java/21.0.13.1)`. No call sent `clockify-webhook-signature`.
+- A delivery that is not accepted is sent again, 34 to 58 seconds later in the three cases seen. The second attempt has a
+  new `Idempotency-Key`, so the header identifies the attempt. The log has one row per event, with the body that was sent,
+  and keeps seven days; `undeliveredWebhookEvents` reads what never arrived.
+- The app's "Send test" button delivers a made-up record under the webhook's own event name, signed like any other.
+- Create, get and list return the secret. Keep it out of logs.
+- `name` is required when an API key creates the webhook, and optional for an add-on.
+- Node drops one trailing dot of an IPv4 host, not two. `assertSafeWebhookUrl` drops all of them, so `127.0.0.1..` does
+  not get past it.
+
+## Routes that do not work
+
+These answer 404 or 405, so the SDK has no method for them.
+
+| Route | Instead |
+|---|---|
+| Stop the timer | `stopRunningEntry` |
+| Archive a project or client | `projectUpdate`, `clientUpdate` with `archived: true` |
+| Get one time-off request | `findTimeOffRequest` |
+| Get one holiday | `findHoliday` |
+| Get one custom field | `findCustomField` |
+| Get one user group or its users | `findUserGroup`, `listGroupMembers` |
+| Create or change a single scheduling assignment | `scheduling.createRecurring`, `scheduling.updateRecurring` |
+| Update a workspace or its settings | the web app |

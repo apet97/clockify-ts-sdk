@@ -6,6 +6,7 @@
         "noEmit": true
     },
     "include": [
+        "tests/types/behavior.test-d.ts",
         "tests/types/breaking-changes.test-d.ts",
         "tests/types/domain.test-d.ts",
         "tests/types/plan-domain.test-d.ts",

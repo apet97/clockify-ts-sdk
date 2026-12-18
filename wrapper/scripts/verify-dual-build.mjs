@@ -21,7 +21,21 @@ const exportsType = (declarations, name) =>
     new RegExp(`^export (?:declare )?(?:(?:type|interface|class|const|function|enum) ${name}\\b|(?:type )?\\{(?:[^}]*,)?\\s*(?:type )?(?:\\w+ as )?${name}\\s*[,}])`, "m")
         .test(declarations);
 
+// A data entry (the behaviour bundle and its schema) is the same JSON file
+// for import, with a JSON attribute, and for require.
+async function checkData(subpath, format) {
+    const file = path.join(wrapper, entryPoints[subpath]);
+    const data = format === "import"
+        ? (await import(pathToFileURL(file).href, { with: { type: "json" } })).default
+        : require(file);
+    if (data === null || typeof data !== "object" || !subpaths[subpath]?.includes("default")) {
+        problems.push(`${format} ${subpath} is not a JSON object listed with its default export`);
+    }
+    return 1;
+}
+
 async function check(subpath, format) {
+    if (typeof entryPoints[subpath] === "string") return checkData(subpath, format);
     const { default: target, types } = entryPoints[subpath][format];
     const module = await formats[format](path.join(wrapper, target));
     const expected = subpath === "." ? [...rootSymbols, ...rootPlumbing] : subpaths[subpath];

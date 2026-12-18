@@ -73,14 +73,14 @@ test("the published retry policies rest on unresolved write outcomes and preserv
     assert.equal(item("http.apiKey.limit").input,"ownMessage");
     assert.equal(item("http.addon.limit").sample,"Too many requests");
     assert.equal(item("http.apiKey.limit").sample,"Too many requests!");
-    assert.deepEqual(find("lag.final").usedBy,["FINAL_CHECK_SETTLE_MS export"]);
-    assert.deepEqual(find("lag.deletion").usedBy,["DELETED_CONFIRM_MS export"]);
+    assert.deepEqual(find("lag.final").usedBy,["policy.lag.final"]);
+    assert.deepEqual(find("lag.deletion").usedBy,["policy.lag.deletion"]);
     assert.ok(find("lag.absence").usedBy.includes("CSV import"));
     assert.ok(find("lag.uncertainCreate").usedBy.includes("write outcome"));
     for(const [id,file,line] of [
         ["retry.mcpInitial","mcp/src/rate-limit-budget.ts",79],
-        ["addon.csvAttempts","examples/csv-time-import/src/handlers/jobs.import.ts",129],
-        ["addon.csvTicks","examples/csv-time-import/src/handlers/jobs.import.ts",158],
+        ["addon.csvAttempts","examples/csv-time-import/src/handlers/jobs.import.ts",126],
+        ["addon.csvTicks","examples/csv-time-import/src/handlers/jobs.import.ts",155],
         ["addon.jobRenewal","addon-sdk/src/jobs/runner.ts",154],
     ]) {
         assert.ok(find(id).source.some(s=>s.file===file && s.line===line),id);
@@ -179,17 +179,29 @@ test("the migration inventory cannot lose decisions, change their meaning or swa
         change(id=>copy.policies.find(p=>p.id===id),copy.policies);
         assert.throws(()=>check(copy),/policy|policies/i,String(change));
     }
+    const followed=structuredClone(data);
+    followed.policies.find(p=>p.id==="lag.notFoundPause").value=1234;
+    assert.deepEqual(check(followed).changed,["lag.notFoundPause"],"every caller reads the generated policy");
 });
 
 import {readFileSync,existsSync} from "node:fs";
 
-test("legacy numeric values are represented in the first source line or its unit conversion",()=>{
+test("legacy numeric values are represented in the first source line or its unit conversion, until the caller reads the generated policy",()=>{
     const find=id=>data.policies.find(p=>p.id===id);
+    let generated=0;
     for(const {id,source:[first],unit,value} of data.policies) {
         if(typeof value!=="number" && unit!=="statuses")continue;
         const dir=new URL(first.repo==="C"?"../../":"../../../addon-ts-sdk/",import.meta.url);
         if(first.repo==="A" && !existsSync(dir))continue;
-        const line=readFileSync(new URL(first.file,dir),"utf8").split(/\r?\n/)[first.line-1].replaceAll("_","");
+        const text=readFileSync(new URL(first.file,dir),"utf8");
+        const raw=text.split(/\r?\n/)[first.line-1];
+        const key=id.slice(id.indexOf(".")+1);
+        if(/generated\/behavior-policy|clockify115-sdk\/behavior["']|\/behavior\.js["']/.test(text) && new RegExp("\\b"+key+"\\b").test(raw)) {
+            assert.doesNotMatch(raw,new RegExp("\\b"+value+"\\b"),id+" reads the policy and repeats no literal");
+            generated++;
+            continue;
+        }
+        const line=raw.replaceAll("_","");
         const numbers=[...line.matchAll(/\d+(?:\.\d+)?/g)].map(m=>Number(m[0]));
         if(unit==="statuses") {
             if(id==="errors.rateStatus")assert.ok(numbers.includes(429));
@@ -209,6 +221,7 @@ test("legacy numeric values are represented in the first source line or its unit
             assert.equal(value,numbers.reduce((x,y)=>x*y),id);
         } else assert.ok(numbers.includes(value),id);
     }
+    assert.ok(generated>0);
 });
 
 test("the inventory separates transport defaults, outer dispatches and journal retries",()=>{
