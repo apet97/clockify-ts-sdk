@@ -6,7 +6,7 @@ import { validate } from "./schema.mjs";
 const named=new WeakMap();
 export function settings({row,run}) {
     if(!Object.hasOwn(row,"settings"))return {};
-    const profile=Object.hasOwn(run.settings,row.settings) && run.settings[row.settings];
+    const profile=run.settings && Object.hasOwn(run.settings,row.settings) && run.settings[row.settings];
     if(!profile || typeof profile!=="object")throw new Error("Missing named workspace settings");
     if(!named.has(profile))named.set(profile,Object.freeze(settingValues(profile)));
     return named.get(profile);
@@ -17,19 +17,23 @@ export function contextOf({row,record}) {
     for(const k of ["role","plan","tokenType","environment","region"]) {
         if(Object.hasOwn(row,k))context[k]=row[k];
     }
-    if(["derive","timing","interrupted","heldOut","other"].includes(record.pool))context.environment="production";
+    if(["derive","timing","interrupted","heldOut","other"].includes(record.pool)) {
+        if(context.environment && context.environment!=="production")throw new Error("Recording environment disagrees with pool");
+        context.environment="production";
+    }
     if(row.entity && Object.keys(row.entity).length)context.state=row.entity;
     if(record.feature==="scopes")context.state={mode:row.mode};
     return context;
 }
 
-export function checkContext(context,names) {
+export function checkContext(context,names,obs) {
     validate("context",context);
-    if(/profile[-_:]|\b[0-9a-f]{24,}\b/i.test(JSON.stringify(context)))throw new Error("Profile or identifier in context");
+    if(/profile[-_:]|[0-9a-f]{24,}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(JSON.stringify(context)))throw new Error("Profile or identifier in context");
     if(!context.settings)return;
     const keys=Object.keys(context.settings);
     if(keys.some(key=>!names.has(key)))throw new Error("Unknown setting in context");
-    if(keys.length>1 && keys.length===names.size)throw new Error("Entire settings vector");
+    const eligible=obs?Object.entries(settings(obs)).filter(([,v])=>v===null || typeof v!=="object").map(([k])=>k):[...names];
+    if(eligible.length>1 && eligible.every(key=>Object.hasOwn(context.settings,key)))throw new Error("Entire settings vector");
 }
 
 // Patterns ask questions about retained request parts. Undefined is

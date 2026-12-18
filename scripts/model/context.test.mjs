@@ -54,3 +54,20 @@ test("every distinct source context round-trips without a profile and every sett
     assert.ok(names.has("forceProjects"));
     assert.ok(seen.size>1);
 });
+test("a small source profile hidden in a larger registry is still a complete vector",()=>{
+    const names=new Set(["a","b","c"]);
+    const obs={...recorded,run:{settings:{[settingsKey]:{a:1,b:false}}}};
+    assert.throws(()=>checkContext({settings:{a:1,b:false}},names,obs),/vector/);
+    checkContext({settings:{a:1}},names,obs);
+    assert.throws(()=>settings({...obs,run:{}}),/Missing named/);
+    assert.throws(()=>contextOf({...obs,row:{environment:"developer"}}),/environment/);
+    for(const mode of ["x_"+"a".repeat(24),"6241736b-bc72-4151-850b-38257ef7141b"]) {
+        assert.throws(()=>checkContext({state:{mode}},names),/identifier/);
+    }
+});
+test("multi-type change-feed selectors are ordered",()=>{
+    const obs={...recorded,row:{...recorded.row,entity:{changes:["TAGS","PROJECTS"]}}};
+    assert.ok(applies({state:{changes:["TAGS","PROJECTS"]}},obs));
+    assert.ok(!applies({state:{changes:["PROJECTS","TAGS"]}},obs));
+    assert.ok(!applies({state:{changes:"TAGS"}},obs));
+});
