@@ -3,12 +3,12 @@ import { resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { ROOT, SPEC_PATHS, parseSpec, OFFICIAL_OPENAPI_URL } from "../official-openapi-report.mjs";
 import { validate } from "./schema.mjs";
-import provenance from "../../spec/corrected/local-spec-provenance.json" with {type:"json"};
-import inventory from "../../spec/model/sources.json" with {type:"json"};
+import { readDocument } from "./files.mjs";
 
 // The external capture is the only document currently admitted. Neither
 // corrected prose nor SDK documentation can corroborate the SDK itself.
-export function documents(data=inventory,read=readFileSync) {
+export function documents(data=readDocument(resolve(ROOT,"spec/model/sources.json")),read=readFileSync) {
+    const provenance=readDocument(resolve(ROOT,"spec/corrected/local-spec-provenance.json"));
     const {sources}=validate("sources",data);
     const source=sources[0],pinned=provenance.officialSnapshot;
     if(sources.length!==1 || source.file!==SPEC_PATHS.official || source.url!==OFFICIAL_OPENAPI_URL ||
