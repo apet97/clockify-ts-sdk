@@ -66,3 +66,16 @@ test("read every declared operation part from both contracts",async()=>{
         assert.equal(count,175);
     }
 });
+
+test("a shared referenced header keeps its definition pointer and ignores header case",()=>{
+    const doc={header:{name:"X-Flag",in:"header",schema:{type:"string"}}};
+    const reader=new WireReader(doc);
+    const params=parameters(reader,"/",[{$ref:"#/header"}]);
+    assert.deepEqual(params,parameters(reader,"/",[],[{...doc.header,name:"x-flag"}]));
+    assert.equal(reader.origin(params,"header:x-flag"),"/header");
+    const encode=part=>payload(reader,{content:{"multipart/form-data":{encoding:{file:part}}}},"request");
+    assert.throws(()=>encode({style:"form"}),/Unsupported.*style/);
+    assert.throws(()=>encode({contentType:3}),/contentType/);
+    doc.header.explode=null;
+    assert.throws(()=>parameters(reader,"/",[doc.header]),/\/header\/explode/);
+});

@@ -22,9 +22,9 @@ function mapNames(reader,node,transform,fold=false) {
     return reader.mark(Object.fromEntries(values),node,Object.fromEntries(pointers));
 }
 
-function flag(node,key,fallback=false) {
+function flag(reader,node,key,fallback=false) {
     if (!Object.hasOwn(node,key)) return fallback;
-    if (typeof node[key] !== "boolean") throw new Error("Invalid boolean "+key);
+    if (typeof node[key] !== "boolean") throw new Error("Invalid boolean "+reader.origin(node,key));
     return node[key];
 }
 
@@ -35,11 +35,12 @@ function content(reader,raw) {
         if ("schema" in media) result.schema=reader.schema(media.schema);
         if ("encoding" in media) {
             result.encoding=mapNames(reader,media.encoding,part=>{
-                fields(reader,part,["contentType","headers","style","explode","allowReserved"]);
+                fields(reader,part,["contentType","headers"]);
                 const encoding=reader.mark({},part);
-                if ("contentType" in part) encoding.contentType=part.contentType;
-                if ("style" in part) encoding.style=part.style;
-                for (const key of ["explode","allowReserved"]) if (key in part) encoding[key]=flag(part,key);
+                if ("contentType" in part) {
+                    if (typeof part.contentType !== "string") throw new Error("Invalid "+reader.origin(part,"contentType"));
+                    encoding.contentType=part.contentType;
+                }
                 if ("headers" in part) encoding.headers=headers(reader,part.headers);
                 return encoding;
             });
@@ -52,20 +53,20 @@ const styles={query:["form","spaceDelimited","pipeDelimited","deepObject"],cooki
     path:["simple","matrix","label"],header:["simple"]};
 function parameter(reader,node,location) {
     fields(reader,node,["in","name","required","schema","style","explode","allowReserved","allowEmptyValue","content"]);
-    const required=flag(node,"required");
+    const required=flag(reader,node,"required");
     if (location==="path" && !required) throw new Error("Expected required path parameter");
     const result=reader.mark({required},node);
-    if (("content" in node) === ("schema" in node)) throw new Error("Expected one parameter schema or content");
+    if (("content" in node) === ("schema" in node)) throw new Error("Expected one parameter schema or content at "+reader.origin(node));
     if ("content" in node) {
         if (["style","explode","allowReserved"].some(key=>key in node)) throw new Error("Unsupported content encoding");
         result.content=content(reader,node.content);
     } else {
         result.style="style" in node ? node.style : styles[location][0];
-        if (!styles[location].includes(result.style)) throw new Error("Unsupported style "+result.style);
-        result.explode=flag(node,"explode",result.style==="form");
+        if (!styles[location].includes(result.style)) throw new Error("Unsupported style at "+reader.origin(node,"style"));
+        result.explode=flag(reader,node,"explode",result.style==="form");
         result.schema=reader.schema(node.schema);
     }
-    for (const key of ["allowReserved","allowEmptyValue"]) if (flag(node,key)) result[key]=true;
+    for (const key of ["allowReserved","allowEmptyValue"]) if (flag(reader,node,key)) result[key]=true;
     return result;
 }
 
@@ -78,7 +79,7 @@ export function payload(reader,input,kind) {
     fields(reader,node,request ? ["content","required"] : ["content","headers"]);
     const result=reader.mark({},node);
     if (request) {
-        result.required=flag(node,"required");
+        result.required=flag(reader,node,"required");
         if (!node.content) throw new Error("Missing request body content");
     }
     if ("headers" in node) result.headers=headers(reader,node.headers);

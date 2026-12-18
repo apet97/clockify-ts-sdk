@@ -64,7 +64,14 @@ export class WireReader {
             }
             visited.add($ref);
             node = this.doc;
-            for (const name of decodeURIComponent($ref.slice(2)).split("/")) {
+            let fragment;
+            try {
+                fragment=decodeURIComponent($ref.slice(2));
+            } catch {
+                throw new Error("Malformed reference "+$ref);
+            }
+            for (const name of fragment.split("/")) {
+                if (/~(?![01])/.test(name)) throw new Error("Malformed reference "+$ref);
                 const key = name.replaceAll("~1","/").replaceAll("~0","~");
                 if (node == null || !Object.hasOwn(node,key)) throw new Error("Broken reference "+$ref);
                 node = node[key];

@@ -1,6 +1,10 @@
 import { canonicalizePath, HTTP_METHODS, operationKey } from "../official-openapi-report.mjs";
-import { WireReader, order, object } from "./schema.mjs";
+import { WireReader, canonical, order, object } from "./schema.mjs";
 import { fields, parameters, payload } from "./parts.mjs";
+
+function alternatives(values) {
+    return [...new Map(values.map(value=>[canonical(value),value])).values()].sort(order);
+}
 
 function credentials(reader,requirements) {
     if (!Array.isArray(requirements)) throw new Error("Invalid security requirements");
@@ -9,7 +13,7 @@ function credentials(reader,requirements) {
     // so that renaming an API-key scheme has no effect.
     const groups=requirements.map(group=>{
         if (!object(group)) throw new Error("Invalid security group");
-        return Object.entries(group).map(([name,scopes])=>{
+        return alternatives(Object.entries(group).map(([name,scopes])=>{
             if (!schemes || !Object.hasOwn(schemes,name)) throw new Error("Unknown security scheme "+name);
             const scheme=reader.resolve(schemes[name]);
             if (scheme.type!=="apiKey" || !["cookie","header","query"].includes(scheme.in)
@@ -17,9 +21,10 @@ function credentials(reader,requirements) {
                 throw new Error("Unsupported security scheme "+name);
             }
             return [scheme.in,scheme.in==="header" ? scheme.name.toLowerCase() : scheme.name];
-        }).sort(order);
+        }));
     });
-    return groups.length===1 && !groups[0].length ? [] : groups.sort(order);
+    const unique=alternatives(groups);
+    return unique.length===1 && !unique[0].length ? [] : unique;
 }
 
 function endpoints(reader,item,op,path) {
@@ -34,26 +39,26 @@ function endpoints(reader,item,op,path) {
     }
     const route=path.replace(/\{[^}]+\}/g,"{}");
     if (!servers.length) return [route];
-    return servers.map(server=>{
+    return alternatives(servers.map(server=>{
         if (typeof server.url !== "string" || /[{}]/.test(server.url)) {
             throw new Error("Unsupported service at "+reader.origin(server));
         }
         if (host && server.url!==host) throw new Error("Service and host disagree at "+reader.origin(op));
         return server.url.replace(/\/$/,"")+route;
-    });
+    }));
 }
 
 function operation(reader,item,op,path,method) {
     fields(reader,op,["operationId","tags","parameters","requestBody","responses","servers","security","externalDocs"]);
     const key=operationKey(method,path);
     const pointer=reader.origin(op);
-    const source=op.security ? op : reader.doc;
+    const source=Object.hasOwn(op,"security") ? op : reader.doc;
     const server=op.servers ? op : item.servers ? item : reader.doc;
     const wire=reader.mark({
         method:method.toUpperCase(),
         path:canonicalizePath(path),
         endpoints:endpoints(reader,item,op,path),
-        security:credentials(reader,source.security ?? []),
+        security:credentials(reader,Object.hasOwn(source,"security") ? source.security : []),
         parameters:parameters(reader,path,item.parameters,op.parameters,pointer+"/parameters"),
     },op,{endpoints:reader.origin(server,"servers"),security:reader.origin(source,"security")});
     if ("requestBody" in op) wire.requestBody=payload(reader,op.requestBody,"request");

@@ -76,8 +76,16 @@ test("normalize every component in both captured contracts",async()=>{
     for (const file of Object.values(SPEC_PATHS)) {
         const doc=loadSpecFile(file), reader=new WireReader(doc);
         assert.ok(Object.keys(doc.components.schemas).length>0);
+        const project=doc.components.schemas.ProjectDtoV1 ?? doc.components.schemas.Project;
+        assert.equal(reader.schema(project).properties.name.type,"string");
         for(const schema of Object.values(doc.components.schemas)) {
             assert.doesNotThrow(()=>JSON.stringify(reader.schema(schema)));
         }
     }
+});
+
+test("an explicit alias flag takes precedence, with a useful error for a malformed fragment",()=>{
+    const reader=new WireReader({value:{type:"integer",nullable:true}});
+    assert.deepEqual(reader.schema({$ref:"#/value",nullable:false}),{type:"integer"});
+    assert.throws(()=>reader.schema({$ref:"#/bad%zz"}),/reference/);
 });
