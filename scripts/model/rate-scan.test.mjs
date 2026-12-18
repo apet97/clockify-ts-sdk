@@ -90,3 +90,31 @@ test("an omitted rate in a partial successful read leaves a later holder check a
     rows.splice(3,0,{...rows[1]});
     assert.equal(rateCheck(paired,op,get,base).scan.rows,1);
 });
+
+test("a separate membership write can supply the rate or replace its holder on either side of the target",()=>{
+    const set={method:"PATCH",operationId:"updateProjectMemberships",status:200,
+        request:{path:path+"/memberships",body:{memberships:[{userId:"u",hourlyRate:{amount:987}}]}}};
+    const remove={method:"POST",operationId:"assignOrRemoveProjectUsers",status:200,
+        request:{path:path+"/memberships",body:{userIds:["u"],remove:true}}};
+    const withGap=where=>({...base,evidence:[{kind:"recording",rows:[0,where===1?2:1,3].map(i=>prefix+i)}]});
+    for(const where of [1,2]) {
+        const blocked=withGap(where);
+        for(const intervening of [set,remove]) {
+            const x=fixture();
+            x.rows.splice(where,0,intervening);
+            assert.throws(()=>rateCheck(x,op,get,blocked),/Unsupported rate/,intervening.method+" at "+where);
+            // A different project is a different holder even for the same user.
+            x.rows[where]={...intervening,request:{...intervening.request,path:"/workspaces/w/projects/q/memberships"}};
+            assert.equal(rateCheck(x,op,get,blocked).scan.rows,1);
+        }
+    }
+    const x=fixture();
+    x.rows.splice(2,0,set);
+    assert.equal(rateCheck(x,op,get,{...base,subject:"echo",
+        evidence:[{kind:"recording",rows:[prefix+0,prefix+1]}]}).scan.rows,1);
+    const sealed=aggregate([{run:x.run,record:{pool:"other",feature:"reports",cassette:"private"}}],
+        "audit",counter(new Map([["get",[]],["setHour",[base]],["updateProjectMemberships",[]]]),[
+            {operations:{get:"get"},rates:[base.id]},
+        ]));
+    assert.equal(sealed.other.effect.supports,0);
+});

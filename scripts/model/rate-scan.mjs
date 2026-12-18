@@ -19,6 +19,9 @@ function nearby(event,dir,get,path,user,field) {
     for(let i=index+dir;i>=0 && i<run.rows.length;i+=dir) {
         const r=run.rows[i];
         if(r.request?.path===row.request.path)return;
+        // The bulk membership endpoint can change the same rate or replace
+        // its holder without touching the per-user rate endpoint.
+        if(user && r.method!=="GET" && r.request?.path===path+"/memberships")return;
         if(r.request?.path!==path)continue;
         if(r.method!=="GET") {
             const view=retained({...event,row:r,index:i});
