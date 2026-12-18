@@ -225,6 +225,24 @@ test("the inventory separates transport defaults, outer dispatches and journal r
     assert.ok(find("retry.after429").usedBy.includes("plan journal"));
 });
 
+test("the bridge forces bound retries to zero but the full client accepts per-call overrides",()=>{
+    const find=id=>data.policies.find(p=>p.id===id);
+    const peer=find("addon.peerRetries"),guard=find("addon.fencedMethods");
+    assert.equal(peer.value,0);
+    assert.ok(peer.usedBy.includes("bridge.workspace"));
+    assert.ok(peer.usedBy.includes("bridge.client default"));
+    assert.ok(find("retry.optInMethods").usedBy.includes("bridge.client"));
+    for(const [policy,setting] of [[peer,"maxRetries"],[find("retry.optInMethods"),"retryMutationMethods"]]) {
+        const source="scripts/sdk-codegen/emitter.mjs",lines=readFileSync(source,"utf8").split("\n");
+        const cited=policy.source.filter(s=>s.repo==="C" && s.file===source &&
+            lines[s.line-1]?.includes("requestOptions?."+setting+" ?? clientOptions."+setting));
+        assert.equal(new Set(cited.map(s=>s.line)).size,2,policy.id);
+    }
+    assert.ok(guard.usedBy.includes("bridge guard"));
+    assert.deepEqual(find("addon.waits").usedBy,guard.usedBy);
+    assert.ok(find("addon.replayAfter429").usedBy.includes("bridge.client"));
+});
+
 test("method selection, body limits and interpretation of fractional waits have separate callers",()=>{
     const find=id=>data.policies.find(p=>p.id===id);
     assert.ok(find("retry.readMethods").source.some(s=>s.file==="mcp/src/rate-limit-budget.ts" && s.line===15));

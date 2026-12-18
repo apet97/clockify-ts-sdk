@@ -47,6 +47,12 @@ A policy marked `target` describes a proposed migration. The current add-on
 client can repeat some writes after a 429. A response with that status or a
 matching message alone cannot establish whether a write took effect.
 
+For add-on jobs, use the bound workspace (`ctx.clockify` or `bridge.workspace`).
+It forces the generated retry count to zero. The bridge can still retry reads
+after checking the job lease. On the full `bridge.client`, setting `maxRetries`
+per request can start a new attempt even after the job check failed. Leave
+that override unset. See `addon.peerRetries` in the operation view.
+
 ## Separate a response from its cause and effect
 
 ```sh

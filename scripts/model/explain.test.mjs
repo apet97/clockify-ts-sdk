@@ -85,6 +85,14 @@ test("current verb gates distinguish read effects, opt-ins and future 429 policy
     assert.throws(()=>show("__proto__"),/Unknown operation or claim/);
 });
 
+test("the guard's per-request limit does not imply a limit on the full client",()=>{
+    const output=show("timeEntries.deleteMany");
+    assert.match(output,/\[current\] addon\.peerRetries = 0 retries .*bridge\.workspace.*bridge\.client default/);
+    assert.match(output,/\[current\] retry\.optInMethods .*DELETE.*bridge\.client/);
+    assert.match(output,/\[target\] addon\.replayAfter429 .*bridge\.client/);
+    assert.match(output,/maxRetries.*rejected repeat check/);
+});
+
 test("single claims show verified prose, witness date and digest, applicable resource guidance and source capture",()=>{
     const text=show("updateProject.omit.billable");
     assert.match(text,/omitting billable reset it to false/);

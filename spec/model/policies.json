@@ -639,6 +639,18 @@
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
           "line": 28,
           "hash": "a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/index.ts",
+          "line": 246,
+          "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 638,
+          "hash": "61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d"
         }
       ],
       "value": "reads-only",
@@ -646,14 +658,15 @@
       "usedBy": [
         "standalone add-on client",
         "job bridge",
-        "CSV import"
+        "CSV import",
+        "bridge.client"
       ],
       "respondsTo": [
         "rate.addon.applied",
         "rate.apiKey.applied"
       ],
       "reason": "A replayable body is not proof that replay is harmless.",
-      "migration": "In 1.2 stop repeating writes in the standalone client and CSV importer, including new ledger attempts based on an empty list. Keep fenced reads and update the formal client cases.",
+      "migration": "In 1.2 stop repeating writes in the standalone client, bridge.client and CSV importer, including new attempts after an empty list. Keep a single budget for fenced reads and stop on a denied check. Update the formal client cases.",
       "stage": "target"
     },
     {
@@ -2881,12 +2894,12 @@
       "value": 5,
       "unit": "waits",
       "usedBy": [
-        "fenced job bridge"
+        "bridge guard"
       ],
       "respondsTo": [
         "rate.addon.status"
       ],
-      "reason": "Stop rate-limited reads after five waits."
+      "reason": "Allow up to five waits per guard invocation. A retry in the full client can start another invocation."
     },
     {
       "id": "addon.fallback",
@@ -2949,18 +2962,60 @@
           "file": "addon-sdk/src/clockify115/index.ts",
           "line": 233,
           "hash": "d9dd3ee17cc2c8447282c369bf748b1f639341d1eea207cbaffebaa787267da9"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/define/context.ts",
+          "line": 161,
+          "hash": "800e8c223bcc0e7eecad1f72d09afa64514a3160403b9d3830db931e68e404b4"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/index.ts",
+          "line": 246,
+          "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 214,
+          "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 931,
+          "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 659,
+          "hash": "7e206290aea79b59e56230de129ec9400598b86176104015bf19e0be3f7ebc82"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 662,
+          "hash": "4dc1faa902c7b74a80a79250dad780772981df24b07e63a10fd78199362fde3d"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 663,
+          "hash": "65b1f33a1d7180d97e4be8ff3b89c743de2fcb62a961d782d7aec3d045bebc69"
         }
       ],
       "value": 0,
       "unit": "retries",
       "usedBy": [
-        "bound methods",
-        "bridge client"
+        "bridge.workspace",
+        "bridge.client default"
       ],
       "respondsTo": [
         "rest.transient"
       ],
-      "reason": "Avoid nested retry loops inside the guarded transport."
+      "reason": "Bound workspace calls force zero retries. For the full client and its raw fetch, maxRetries overrides the default. A GET can be sent again even after a rejected repeat check."
     },
     {
       "id": "addon.fencedMethods",
@@ -2982,17 +3037,29 @@
           "file": "addon-sdk/src/clockify115/guard.ts",
           "line": 248,
           "hash": "e16b2ba06b466863111a95a2cb55ee44256dee6a1e87389d547e5f3f81e1803c"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 316,
+          "hash": "f718c6dd30f889d4f1cd4522b36d7823e4357b9992add205518fc671c999589e"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/define/context.ts",
+          "line": 159,
+          "hash": "f91b73165932b1ba0a58fc3c476af31a2ed7484e7f5dd0aeffc9c85f0ca38702"
         }
       ],
       "value": "reads-only",
       "unit": "methods",
       "usedBy": [
-        "fenced job bridge"
+        "bridge guard"
       ],
       "respondsTo": [
         "rate.addon.applied"
       ],
-      "reason": "Recheck the fence before a repeated read. Send writes once."
+      "reason": "Within the guard, only a read with a repeat check can continue after a 429. This includes a report POST. The full client can retry outside this loop."
     },
     {
       "id": "addon.deadline",
@@ -3957,13 +4024,14 @@
         "typed client",
         "raw fetch",
         "composed fetch",
-        "plan transport"
+        "plan transport",
+        "bridge.client"
       ],
       "respondsTo": [
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "Current write retry options allow these methods after a 429 with a recognized message. Composed fetch also checks its configured method list.",
+      "reason": "With a retry budget and retryMutationMethods enabled, the full bridge client and other typed and raw callers can repeat these writes after a 429 with a recognized message. Composed fetch also checks its configured method list.",
       "source": [
         {
           "repo": "C",
@@ -4006,6 +4074,24 @@
           "file": "wrapper/composed-fetch.ts",
           "line": 265,
           "hash": "6a6d5e29c70fc91fac555b0790f162bccc6cc002912bfcfca706a50458fe990a"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/index.ts",
+          "line": 246,
+          "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 216,
+          "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 933,
+          "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759"
         }
       ]
     },
