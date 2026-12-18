@@ -134,8 +134,8 @@ function knownZone(timeZone) {
 
 function filterReason(name, filter) {
     const keys = name === "users" ? ["ids", "contains", "status"] : ["ids", "contains"];
-    const extra = Array.isArray(filter?.ids) && Object.keys(filter).find((key) => !keys.includes(key));
-    if (extra) return "No recording covers the " + extra + " key of the " + name + " filter.";
+    const extra = Array.isArray(filter?.ids) ? Object.keys(filter).find((key) => !keys.includes(key)) : undefined;
+    if (extra !== undefined) return "No recording covers the " + JSON.stringify(extra) + " key of the " + name + " filter.";
     if (filter !== undefined && !(Array.isArray(filter?.ids) && filter.ids.length > 0 && filter.ids.every(text) &&
         filter.contains === "CONTAINS" && (filter.status === undefined || filter.status === "ALL"))) {
         return name + " needs nonempty ids with contains CONTAINS" + (name === "users" ? " and an optional status ALL." : ".");
@@ -147,7 +147,7 @@ function generalRequest(verb, body, { workspace, userId, role }) {
         return "Recordings of the amounts field keep only totals, so its row, group and per-currency amounts are unrecorded.";
     }
     const extra = Object.keys(body).find((key) => !generalFields.includes(key) && key !== verb + "Filter");
-    if (extra) return "No recording covers the report field " + extra + " outside the one-minute control.";
+    if (extra !== undefined) return "No recording covers the report field " + JSON.stringify(extra) + " outside the one-minute control.";
     const { dateRangeStart, dateRangeEnd, timeZone, rounding = false, exportType = "JSON" } = body;
     const settings = workspace.workspaceSettings, measure = body.amountShown ?? "EARNED";
     if (exportType !== "JSON") return "Recorded reports use exportType JSON.";
