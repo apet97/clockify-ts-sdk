@@ -41,7 +41,7 @@ test("evidence code cannot import the emulator, agreement or old capability comp
         "./scripts/generate-capabilities.mjs","./scripts/twin/sources.mjs"]) {
         const denied=run([file]);
         assert.notEqual(denied.status,0);
-        assert.match(denied.stderr,/Disallowed evidence source|Dynamic evidence dependency/);
+        assert.match(denied.stderr,file.endsWith("/sources.mjs")?/Dynamic evidence dependency/:/Disallowed evidence source/);
     }
 });
 
