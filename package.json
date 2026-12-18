@@ -53,7 +53,8 @@
     "twin:baseline:history": "node --input-type=module -e \"import {verifyHistory} from './scripts/twin/history.mjs'; await verifyHistory()\"",
     "model:test": "node --test scripts/spec/*.test.mjs scripts/model/*.test.mjs scripts/live/elevation-evidence.test.mjs",
     "spec:decompose": "node scripts/spec/run.mjs",
-    "spec:decompose:check": "node scripts/spec/run.mjs --check"
+    "spec:decompose:check": "node scripts/spec/run.mjs --check",
+    "model:check": "node scripts/model/check.mjs"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",
@@ -67,6 +68,7 @@
     "twin:baseline:history": "Verify registry migrations and compare the full replay digest and counts with the last baseline.",
     "model:test": "Check wire contract comparisons and behaviour model evidence rules offline.",
     "spec:decompose": "Compare the pinned API contracts with citable recordings by official pointer.",
-    "spec:decompose:check": "Recompute the wire comparison and check its digests and evidence totals."
+    "spec:decompose:check": "Recompute the wire comparison and check its digests and evidence totals.",
+    "model:check": "Resolve all model routes, claim families, policy links and recording-derived groups."
   }
 }

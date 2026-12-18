@@ -1,0 +1,58 @@
+import {isDeepStrictEqual as equal} from "node:util";
+import {fileURLToPath} from "node:url";
+import {join,resolve} from "node:path";
+import {documents} from "./sources.mjs";
+import {recordings} from "./recordings.mjs";
+import {checkOperation,routes} from "./operations.mjs";
+import {modelRoot,readSet,readDocument} from "./files.mjs";
+import {derive,compareDerived} from "./derive.mjs";
+import {graph} from "./graph.mjs";
+import {observations} from "./contrast.mjs";
+import {settings} from "./context.mjs";
+import {checkResource,resourceNames} from "./resources.mjs";
+import {checkPolicies} from "./policies.mjs";
+import {checkDebts} from "./debts.mjs";
+import {checkRates} from "./rates.mjs";
+
+export function readModel() {
+    const docs=documents(),catalog=routes(docs),ids=catalog.map(route=>route.operationId);
+    return {docs,catalog,ops:readSet("operation",ids),derived:readSet("derived",ids),
+        resources:readSet("resource",resourceNames),
+        policies:readDocument(join(modelRoot,"policies.json"),"policies"),
+        shared:readDocument(join(modelRoot,"shared.json"),"shared")};
+}
+
+export function structure({docs,catalog,ops,derived,resources,policies,shared},names) {
+    const entries=shared.claims.map(claim=>({claim}));
+    for(const route of catalog) {
+        const op=ops.get(route.operationId);
+        checkOperation(op,route,docs);
+        for(const claim of Object.values(op.claims).flat())entries.push({op,claim});
+        for(const claim of derived.get(op.operationId).claims)entries.push({op,claim});
+    }
+    const index=graph(entries,names);
+    for(const resource of resources.values())checkResource(resource,ops,index);
+    checkDebts(index);
+    checkRates(shared.claims,docs);
+    const {unknownOnly}=checkPolicies(policies,index);
+    return {index,unknownOnly};
+}
+
+// Recompute from the authored operation inventory and registered inputs.
+// Comparing before graph resolution names a lost nested field even when
+// the deletion also breaks a later inference.
+export function check() {
+    const model=readModel(),corpus=recordings(),names=new Set();
+    for(const obs of observations(corpus))for(const key of Object.keys(settings(obs)))names.add(key);
+    const {files,shared,facts,refusals}=derive([...model.ops.values()],corpus);
+    compareDerived(model.derived,files);
+    if(!equal(model.shared.claims.find(c=>c.id===shared.id),shared))throw new Error("Shared error shape disagrees with recordings");
+    const resolved=structure(model,names);
+    return {...model,corpus,names,facts,refusals,...resolved};
+}
+
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+    const {ops,resources,derived,index,policies,unknownOnly}=check();
+    console.log(ops.size,"operations,",derived.size,"derived files,",resources.size,"resources,",index.size,"claims");
+    console.log(policies.policies.length,"policies,",unknownOnly.length,"linked only to unresolved claims");
+}
