@@ -1,0 +1,109 @@
+import { isDeepStrictEqual } from "node:util";
+import { absence, masked } from "../model/retained.mjs";
+import { object, segment } from "./schema.mjs";
+
+function format(name,v) {
+    switch(name) {
+        case "int32": return Number.isInteger(v)&&v>=-(2**31)&&v<2**31;
+        case "int64": return Number.isSafeInteger(v)?true:undefined;
+        case "double": case "float": return typeof v==="number";
+        case "date": return /^\d{4}-\d\d-\d\d$/.test(v) && Number.isFinite(Date.parse(v)) &&
+            new Date(v).toISOString().startsWith(v+"T");
+        case "date-time": return /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/i.test(v)
+            && format("date",v.slice(0,10)) && Number.isFinite(Date.parse(v));
+        case "uri": return typeof v==="string" && URL.canParse(v);
+        case "email": return /^[^@\s]+@[^@\s]+$/.test(v)?true:undefined;
+        case "byte": return typeof v==="string" && Buffer.from(v,"base64").toString("base64")===v;
+    }
+}
+function combination(key,options,value,ctx,stack) {
+    const states=options.map(child=>inspectValue(child,value,ctx,()=>{},stack));
+    if(key==="allOf")return states.includes(false)?false:states.includes(undefined)?undefined:true;
+    if(key==="not")return states[0]===undefined?undefined:!states[0];
+    const n=states.filter(x=>x===true).length;
+    if(key==="anyOf" && n>0)return true;
+    if(n>1)return false;
+    return states.includes(undefined)?undefined:n===1;
+}
+
+// For each independent facet emit its normalized wire pointer, outcome and
+// reason. The tri-state return is for oneOf, not and other nested constraints.
+export function inspectValue(schema,value,ctx,visit,parents=[]) {
+    const {view,side,wire="",path=[]}=ctx;
+    if(schema.$cycle) {
+        const index=parents.length-schema.$cycle;
+        if(index<0)throw new Error("Unresolved schema cycle");
+        schema=parents[index];
+        parents=parents.slice(0,index);
+    }
+    const stack=[...parents,schema];
+    let result=true;
+    const merge=outcome=>{
+        if(outcome===false || result===true) result=outcome;
+    };
+    const check=(key,ok,reason=key)=>{
+        visit(wire+"/"+key,ok===undefined?"indeterminate":ok?"valid":"violation",reason);
+        merge(ok);
+    };
+    const child=(node,v,key,edge)=>merge(inspectValue(node,v,
+        {view,side,path:[...path,key],wire:wire+"/"+edge},visit,stack));
+    for(const key of ["oneOf","allOf","anyOf","not"]) {
+        if(schema[key])check(key,combination(key,key==="not"?[schema.not]:schema[key],value,ctx,stack));
+    }
+    if(value===null) {
+        const custom=["customFields","customFieldValues"].includes(path.at(-1)) ||
+            (typeof path.at(-1)==="number" && ["customFields","customFieldValues"].includes(path.at(-2)));
+        if(custom)check("nullable",undefined,"projected-null");
+        else if(schema.type || schema.nullable)check("nullable",!!schema.nullable);
+        if(schema.enum)check("enum",schema.enum.includes(null));
+        return result;
+    }
+    const type=Array.isArray(value)?"array":typeof value;
+    if(schema.type) {
+        const same=type===schema.type || schema.type==="integer" && Number.isInteger(value);
+        check("type",same);
+        if(!same)return result;
+    }
+    const text=(key,fn)=>masked(value)?check(key,undefined,"masked"):check(key,fn());
+    if(schema.enum)text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
+    if(schema.format)text("format",()=>format(schema.format,value));
+    if(type==="string") {
+        if(schema.pattern!==undefined)text("pattern",()=>new RegExp(schema.pattern).test(value));
+        if(schema.minLength!==undefined)text("minLength",()=>[...value].length>=schema.minLength);
+        if(schema.maxLength!==undefined)text("maxLength",()=>[...value].length<=schema.maxLength);
+    } else if(type==="number") {
+        if(schema.minimum!==undefined)check("minimum",schema.exclusiveMinimum?value>schema.minimum:value>=schema.minimum);
+        if(schema.maximum!==undefined)check("maximum",schema.exclusiveMaximum?value<schema.maximum:value<=schema.maximum);
+        if(schema.multipleOf!==undefined) {
+            const ratio=value/schema.multipleOf;
+            check("multipleOf",Number.isSafeInteger(ratio)?true:
+                Math.abs(ratio-Math.round(ratio))>Number.EPSILON*Math.abs(ratio)*2?false:undefined);
+        }
+    } else if(type==="array") {
+        if(schema.minItems!==undefined)check("minItems",value.length>=schema.minItems);
+        if(schema.maxItems!==undefined)check("maxItems",value.length<=schema.maxItems);
+        if(schema.uniqueItems) {
+            const incomplete=value.some(v=>masked(v)||Array.isArray(v)||object(v));
+            check("uniqueItems",incomplete?undefined:new Set(value).size===value.length);
+        }
+        if(schema.items)value.forEach((v,i)=>child(schema.items,v,i,"items"));
+    } else if(type==="object") {
+        for(const name of schema.required??[]) {
+            const prop=schema.properties?.[name];
+            if(side==="response"?prop?.writeOnly:prop?.readOnly)continue;
+            if(Object.hasOwn(value,name))check("required",true);
+            else if(absence(view,side,[...path,name],value))check("required",false,"missing-key");
+            else check("required",undefined,"incomplete-projection");
+        }
+        const keys=Object.keys(value);
+        if(schema.minProperties!==undefined)check("minProperties",keys.length>=schema.minProperties?true:undefined);
+        if(schema.maxProperties!==undefined)check("maxProperties",keys.length>schema.maxProperties?false:undefined);
+        for(const key of keys) {
+            if(schema.properties && Object.hasOwn(schema.properties,key)) {
+                child(schema.properties[key],value[key],key,"properties/"+segment(key));
+            } else if(schema.additionalProperties===false)check("additionalProperties",false);
+            else if(object(schema.additionalProperties))child(schema.additionalProperties,value[key],key,"additionalProperties");
+        }
+    }
+    return result;
+}
