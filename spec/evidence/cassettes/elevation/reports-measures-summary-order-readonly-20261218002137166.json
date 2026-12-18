@@ -1,0 +1,1185 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "reports",
+  "recordedAt": "2026-12-18T00:21:37.166Z",
+  "settings": {
+    "profile-b08b00ade4d8": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "TEAM_MANAGER",
+          "ADMIN"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "costRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000003",
+            "hourlyRate": null,
+            "costRate": {
+              "amount": 1500,
+              "currency": "USD"
+            },
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000004",
+            "hourlyRate": null,
+            "costRate": {
+              "amount": 500,
+              "currency": "USD"
+            },
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000005",
+            "hourlyRate": null,
+            "costRate": {
+              "amount": 1000,
+              "currency": "USD"
+            },
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000006",
+            "hourlyRate": null,
+            "costRate": {
+              "amount": 1000,
+              "currency": "USD"
+            },
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000007",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000009",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000010",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000011",
+            "hourlyRate": {
+              "amount": 0,
+              "currency": "USD"
+            },
+            "costRate": {
+              "amount": 0,
+              "currency": "USD"
+            },
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "TEAM_MANAGER",
+              "ADMIN"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000012",
+            "code": "USD",
+            "isDefault": true
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "round-nearest-minutes-15-restored"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "HIDE_AMOUNT",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "groupOne": [
+          {
+            "rank": 1,
+            "nameRank": 4,
+            "idRank": 4,
+            "amount": null,
+            "duration": 1162800
+          },
+          {
+            "rank": 2,
+            "nameRank": 3,
+            "idRank": 3,
+            "amount": null,
+            "duration": 1162800
+          },
+          {
+            "rank": 3,
+            "nameRank": 2,
+            "idRank": 2,
+            "amount": null,
+            "duration": 1198800
+          },
+          {
+            "rank": 4,
+            "nameRank": 1,
+            "idRank": 1,
+            "amount": null,
+            "duration": 313200
+          }
+        ]
+      },
+      "case": "readonly-order-project-hide_amount",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "idRank-desc+nameRank-desc"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "groupOne": [
+          {
+            "rank": 1,
+            "nameRank": 4,
+            "idRank": 4,
+            "amount": 363000,
+            "duration": 1162800
+          },
+          {
+            "rank": 2,
+            "nameRank": 3,
+            "idRank": 3,
+            "amount": 274600,
+            "duration": 1162800
+          },
+          {
+            "rank": 3,
+            "nameRank": 2,
+            "idRank": 2,
+            "amount": 283300,
+            "duration": 1198800
+          },
+          {
+            "rank": 4,
+            "nameRank": 1,
+            "idRank": 1,
+            "amount": 0,
+            "duration": 313200
+          }
+        ]
+      },
+      "case": "readonly-order-project-earned",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "idRank-desc+nameRank-desc"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "COST",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "groupOne": [
+          {
+            "rank": 1,
+            "nameRank": 4,
+            "idRank": 4,
+            "amount": 306500,
+            "duration": 1162800
+          },
+          {
+            "rank": 2,
+            "nameRank": 3,
+            "idRank": 3,
+            "amount": 302500,
+            "duration": 1162800
+          },
+          {
+            "rank": 3,
+            "nameRank": 2,
+            "idRank": 2,
+            "amount": 317500,
+            "duration": 1198800
+          },
+          {
+            "rank": 4,
+            "nameRank": 1,
+            "idRank": 1,
+            "amount": 82000,
+            "duration": 313200
+          }
+        ]
+      },
+      "case": "readonly-order-project-cost",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "idRank-desc+nameRank-desc"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "PROFIT",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "groupOne": [
+          {
+            "rank": 1,
+            "nameRank": 4,
+            "idRank": 4,
+            "amount": 56500,
+            "duration": 1162800
+          },
+          {
+            "rank": 2,
+            "nameRank": 3,
+            "idRank": 3,
+            "amount": -27900,
+            "duration": 1162800
+          },
+          {
+            "rank": 3,
+            "nameRank": 2,
+            "idRank": 2,
+            "amount": -34200,
+            "duration": 1198800
+          },
+          {
+            "rank": 4,
+            "nameRank": 1,
+            "idRank": 1,
+            "amount": -82000,
+            "duration": 313200
+          }
+        ]
+      },
+      "case": "readonly-order-project-profit",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "idRank-desc+nameRank-desc+amount-desc"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "HIDE_AMOUNT",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT",
+              "USER"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "groupOne": [
+          {
+            "rank": 1,
+            "nameRank": 4,
+            "idRank": 4,
+            "amount": null,
+            "duration": 1162800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": null,
+                "duration": 208800
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": null,
+                "duration": 363600
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": null,
+                "duration": 327600
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": null,
+                "duration": 262800
+              }
+            ]
+          },
+          {
+            "rank": 2,
+            "nameRank": 3,
+            "idRank": 3,
+            "amount": null,
+            "duration": 1162800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": null,
+                "duration": 234000
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": null,
+                "duration": 316800
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": null,
+                "duration": 381600
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": null,
+                "duration": 230400
+              }
+            ]
+          },
+          {
+            "rank": 3,
+            "nameRank": 2,
+            "idRank": 2,
+            "amount": null,
+            "duration": 1198800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": null,
+                "duration": 237600
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": null,
+                "duration": 374400
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": null,
+                "duration": 349200
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": null,
+                "duration": 237600
+              }
+            ]
+          },
+          {
+            "rank": 4,
+            "nameRank": 1,
+            "idRank": 1,
+            "amount": null,
+            "duration": 313200,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": null,
+                "duration": 68400
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": null,
+                "duration": 86400
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": null,
+                "duration": 104400
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": null,
+                "duration": 54000
+              }
+            ]
+          }
+        ]
+      },
+      "case": "readonly-order-project-user-hide_amount",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "idRank-desc+nameRank-desc-children-nameRank-desc"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT",
+              "USER"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "groupOne": [
+          {
+            "rank": 1,
+            "nameRank": 4,
+            "idRank": 4,
+            "amount": 363000,
+            "duration": 1162800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": 70500,
+                "duration": 208800
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": 112500,
+                "duration": 363600
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 100500,
+                "duration": 327600
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": 79500,
+                "duration": 262800
+              }
+            ]
+          },
+          {
+            "rank": 2,
+            "nameRank": 3,
+            "idRank": 3,
+            "amount": 274600,
+            "duration": 1162800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": 63600,
+                "duration": 234000
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": 35500,
+                "duration": 316800
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 124500,
+                "duration": 381600
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": 51000,
+                "duration": 230400
+              }
+            ]
+          },
+          {
+            "rank": 3,
+            "nameRank": 2,
+            "idRank": 2,
+            "amount": 283300,
+            "duration": 1198800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": 50500,
+                "duration": 237600
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": 90500,
+                "duration": 374400
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 92700,
+                "duration": 349200
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": 49600,
+                "duration": 237600
+              }
+            ]
+          },
+          {
+            "rank": 4,
+            "nameRank": 1,
+            "idRank": 1,
+            "amount": 0,
+            "duration": 313200,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": 0,
+                "duration": 68400
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": 0,
+                "duration": 86400
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 0,
+                "duration": 104400
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": 0,
+                "duration": 54000
+              }
+            ]
+          }
+        ]
+      },
+      "case": "readonly-order-project-user-earned",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "idRank-desc+nameRank-desc-children-nameRank-desc"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "COST",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT",
+              "USER"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "groupOne": [
+          {
+            "rank": 1,
+            "nameRank": 4,
+            "idRank": 4,
+            "amount": 306500,
+            "duration": 1162800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": 87000,
+                "duration": 208800
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": 101000,
+                "duration": 363600
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 45500,
+                "duration": 327600
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": 73000,
+                "duration": 262800
+              }
+            ]
+          },
+          {
+            "rank": 2,
+            "nameRank": 3,
+            "idRank": 3,
+            "amount": 302500,
+            "duration": 1162800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": 97500,
+                "duration": 234000
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": 88000,
+                "duration": 316800
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 53000,
+                "duration": 381600
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": 64000,
+                "duration": 230400
+              }
+            ]
+          },
+          {
+            "rank": 3,
+            "nameRank": 2,
+            "idRank": 2,
+            "amount": 317500,
+            "duration": 1198800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": 99000,
+                "duration": 237600
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": 104000,
+                "duration": 374400
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 48500,
+                "duration": 349200
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": 66000,
+                "duration": 237600
+              }
+            ]
+          },
+          {
+            "rank": 4,
+            "nameRank": 1,
+            "idRank": 1,
+            "amount": 82000,
+            "duration": 313200,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": 28500,
+                "duration": 68400
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": 24000,
+                "duration": 86400
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 14500,
+                "duration": 104400
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": 15000,
+                "duration": 54000
+              }
+            ]
+          }
+        ]
+      },
+      "case": "readonly-order-project-user-cost",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "idRank-desc+nameRank-desc-children-nameRank-desc"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-b08b00ade4d8",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "PROFIT",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT",
+              "USER"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "groupOne": [
+          {
+            "rank": 1,
+            "nameRank": 4,
+            "idRank": 4,
+            "amount": 56500,
+            "duration": 1162800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": -16500,
+                "duration": 208800
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": 11500,
+                "duration": 363600
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 55000,
+                "duration": 327600
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": 6500,
+                "duration": 262800
+              }
+            ]
+          },
+          {
+            "rank": 2,
+            "nameRank": 3,
+            "idRank": 3,
+            "amount": -27900,
+            "duration": 1162800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": -33900,
+                "duration": 234000
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": -52500,
+                "duration": 316800
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 71500,
+                "duration": 381600
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": -13000,
+                "duration": 230400
+              }
+            ]
+          },
+          {
+            "rank": 3,
+            "nameRank": 2,
+            "idRank": 2,
+            "amount": -34200,
+            "duration": 1198800,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": -48500,
+                "duration": 237600
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": -13500,
+                "duration": 374400
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": 44200,
+                "duration": 349200
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": -16400,
+                "duration": 237600
+              }
+            ]
+          },
+          {
+            "rank": 4,
+            "nameRank": 1,
+            "idRank": 1,
+            "amount": -82000,
+            "duration": 313200,
+            "children": [
+              {
+                "rank": 1,
+                "nameRank": 4,
+                "idRank": 3,
+                "amount": -28500,
+                "duration": 68400
+              },
+              {
+                "rank": 2,
+                "nameRank": 3,
+                "idRank": 1,
+                "amount": -24000,
+                "duration": 86400
+              },
+              {
+                "rank": 3,
+                "nameRank": 2,
+                "idRank": 4,
+                "amount": -14500,
+                "duration": 104400
+              },
+              {
+                "rank": 4,
+                "nameRank": 1,
+                "idRank": 2,
+                "amount": -15000,
+                "duration": 54000
+              }
+            ]
+          }
+        ]
+      },
+      "case": "readonly-order-project-user-profit",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "idRank-desc+nameRank-desc+amount-desc-children-nameRank-desc"
+    }
+  ]
+}

@@ -1,0 +1,1130 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "reports",
+  "recordedAt": "2026-12-18T00:20:59.863Z",
+  "settings": {
+    "profile-2cbdc586c4b5": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "costRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000003",
+            "hourlyRate": null,
+            "costRate": {
+              "amount": 1500,
+              "currency": "USD"
+            },
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000004",
+            "hourlyRate": null,
+            "costRate": {
+              "amount": 500,
+              "currency": "USD"
+            },
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000005",
+            "hourlyRate": null,
+            "costRate": {
+              "amount": 1000,
+              "currency": "USD"
+            },
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000006",
+            "hourlyRate": null,
+            "costRate": {
+              "amount": 1000,
+              "currency": "USD"
+            },
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000007",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000009",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000010",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000011",
+            "hourlyRate": {
+              "amount": 0,
+              "currency": "USD"
+            },
+            "costRate": {
+              "amount": 0,
+              "currency": "USD"
+            },
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000012",
+            "code": "USD",
+            "isDefault": true
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey",
+      "observed": "round-nearest-minutes-15-restored"
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 2782800,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 920900,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 920900
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 920900
+          }
+        ]
+      },
+      "case": "readonly-detailed-amountshown-earned",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amountShown": "COST",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 0,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "COST",
+                "value": 1008500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 1008500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 1008500
+          }
+        ]
+      },
+      "case": "readonly-detailed-amountshown-cost",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amountShown": "PROFIT",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 0,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "PROFIT",
+                "value": -87600,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": -87600
+                  }
+                ]
+              }
+            ],
+            "totalAmount": -87600
+          }
+        ]
+      },
+      "case": "readonly-detailed-amountshown-profit",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amountShown": "HIDE_AMOUNT",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 0,
+            "entriesCount": 266,
+            "amounts": [],
+            "totalAmount": 0
+          }
+        ]
+      },
+      "case": "readonly-detailed-amountshown-hide_amount",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amounts": [
+            "EARNED",
+            "COST"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 2782800,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 920900,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 920900
+                  }
+                ]
+              },
+              {
+                "type": "COST",
+                "value": 1008500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 1008500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 920900
+          }
+        ]
+      },
+      "case": "readonly-detailed-amounts-earned-cost",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amounts": [
+            "COST",
+            "EARNED"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 2782800,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 920900,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 920900
+                  }
+                ]
+              },
+              {
+                "type": "COST",
+                "value": 1008500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 1008500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 1008500
+          }
+        ]
+      },
+      "case": "readonly-detailed-amounts-cost-earned",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amounts": [
+            "COST"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 0,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "COST",
+                "value": 1008500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 1008500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 1008500
+          }
+        ]
+      },
+      "case": "readonly-detailed-amounts-cost",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amounts": [
+            "PROFIT"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 0,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "PROFIT",
+                "value": -87600,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": -87600
+                  }
+                ]
+              }
+            ],
+            "totalAmount": -87600
+          }
+        ]
+      },
+      "case": "readonly-detailed-amounts-profit",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amounts": [
+            "EARNED",
+            "COST",
+            "PROFIT"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 2782800,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 920900,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 920900
+                  }
+                ]
+              },
+              {
+                "type": "COST",
+                "value": 1008500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 1008500
+                  }
+                ]
+              },
+              {
+                "type": "PROFIT",
+                "value": -87600,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": -87600
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 920900
+          }
+        ]
+      },
+      "case": "readonly-detailed-amounts-earned-cost-profit",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amountShown": "COST",
+          "amounts": [
+            "EARNED",
+            "COST"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 2782800,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 920900,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 920900
+                  }
+                ]
+              },
+              {
+                "type": "COST",
+                "value": 1008500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 1008500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 920900
+          }
+        ]
+      },
+      "case": "readonly-detailed-amountshown-cost-amounts-earned-cost",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amountShown": "COST",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 0,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "COST",
+                "value": 1008500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 1008500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 1008500
+          }
+        ]
+      },
+      "case": "readonly-summary-amountshown-cost",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amounts": [
+            "COST"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 0,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "COST",
+                "value": 1008500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 1008500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 1008500
+          }
+        ]
+      },
+      "case": "readonly-summary-amounts-cost",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "generateSummaryReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/summary",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/summary",
+        "query": {},
+        "body": {
+          "amounts": [
+            "EARNED",
+            "COST"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-01-01T00:00:00.000Z",
+          "rounding": false,
+          "summaryFilter": {
+            "groups": [
+              "PROJECT"
+            ]
+          },
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 3837600,
+            "totalBillableTime": 2782800,
+            "entriesCount": 266,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 920900,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 920900
+                  }
+                ]
+              },
+              {
+                "type": "COST",
+                "value": 1008500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 1008500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 920900
+          }
+        ]
+      },
+      "case": "readonly-summary-amounts-earned-cost",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "generateWeeklyReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/weekly",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/weekly",
+        "query": {},
+        "body": {
+          "amountShown": "COST",
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-11-24T00:00:00.000Z",
+          "rounding": false,
+          "timeZone": "UTC",
+          "weeklyFilter": {
+            "group": "USER",
+            "subgroup": "TIME"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 176400,
+            "totalBillableTime": 0,
+            "entriesCount": 12,
+            "amounts": [
+              {
+                "type": "COST",
+                "value": 46500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 46500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 46500
+          }
+        ]
+      },
+      "case": "readonly-weekly-amountshown-cost",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "generateWeeklyReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/weekly",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/weekly",
+        "query": {},
+        "body": {
+          "amounts": [
+            "COST"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-11-24T00:00:00.000Z",
+          "rounding": false,
+          "timeZone": "UTC",
+          "weeklyFilter": {
+            "group": "USER",
+            "subgroup": "TIME"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 176400,
+            "totalBillableTime": 0,
+            "entriesCount": 12,
+            "amounts": [
+              {
+                "type": "COST",
+                "value": 46500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 46500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 46500
+          }
+        ]
+      },
+      "case": "readonly-weekly-amounts-cost",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "generateWeeklyReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/weekly",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/weekly",
+        "query": {},
+        "body": {
+          "amounts": [
+            "EARNED",
+            "COST"
+          ],
+          "dateRangeEnd": "2026-11-30T23:59:59.999Z",
+          "dateRangeStart": "2026-11-24T00:00:00.000Z",
+          "rounding": false,
+          "timeZone": "UTC",
+          "weeklyFilter": {
+            "group": "USER",
+            "subgroup": "TIME"
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          {
+            "totalTime": 176400,
+            "totalBillableTime": 158400,
+            "entriesCount": 12,
+            "amounts": [
+              {
+                "type": "EARNED",
+                "value": 50100,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 50100
+                  }
+                ]
+              },
+              {
+                "type": "COST",
+                "value": 46500,
+                "amountByCurrency": [
+                  {
+                    "currency": "USD",
+                    "amount": 46500
+                  }
+                ]
+              }
+            ],
+            "totalAmount": 50100
+          }
+        ]
+      },
+      "case": "readonly-weekly-amounts-earned-cost",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "generateDetailedReport",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/reports/detailed",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/reports/detailed",
+        "query": {},
+        "body": {
+          "amountShown": "EARNED",
+          "dateRangeEnd": "2019-01-13T23:59:59.999Z",
+          "dateRangeStart": "2019-01-07T00:00:00.000Z",
+          "detailedFilter": {
+            "page": 1,
+            "pageSize": 50
+          },
+          "rounding": false,
+          "timeZone": "UTC"
+        }
+      },
+      "status": 200,
+      "response": {
+        "totals": [
+          null
+        ]
+      },
+      "case": "readonly-detailed-empty-week",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    }
+  ]
+}

@@ -7032,6 +7032,14 @@
         "calls": 60
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/reports-measures-amounts-readonly-20261218002059863.json",
+        "sha256": "071ba98a6301897edffec8ebd497c489ded89e5653df4dce5717e31bb4fa4bf4",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "reports",
+        "recordedAt": "2026-12-18T00:20:59.863Z",
+        "calls": 18
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/reports-measures-comparison-20261213071255723.json",
         "sha256": "720b03b25fc32ee6d13a5c84048a6edd91403615bfa43b79c60761b8c77e0aca",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
@@ -7070,6 +7078,14 @@
         "feature": "reports",
         "recordedAt": "2026-12-13T09:01:56.438Z",
         "calls": 92
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/reports-measures-summary-order-readonly-20261218002137166.json",
+        "sha256": "a6f2218c231d14ae48124aaf70485f6c65fbf92b2808af97d4244a813b71418f",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "reports",
+        "recordedAt": "2026-12-18T00:21:37.166Z",
+        "calls": 9
       },
       {
         "cassette": "spec/evidence/cassettes/elevation/reports-rates-20261213035604129.json",
