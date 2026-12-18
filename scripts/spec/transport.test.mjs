@@ -134,3 +134,51 @@ test("a supplied required parameter is a presence witness even when its format i
         assert.deepEqual(result.get("/parameters/query:page-size"),["indeterminate","encoding"]);
     }
 });
+
+test("ambiguous URL items do not erase retained occurrence counts or other numeric bounds",()=>{
+    const at="/parameters/query:page/schema";
+    const parameters={"query:page":{style:"form",explode:true,
+        schema:{type:"array",maxItems:1,uniqueItems:true,items:{type:"integer",maximum:5}}}};
+    for(const second of ["007","7"]) {
+        const query={page:["6",second]};
+        const f=fields({request:{...row.request,query}},{},{...wire,parameters});
+        assert.deepEqual(f.get(at+"/maxItems"),["violation","maxItems"]);
+        assert.deepEqual(f.get(at+"/items/maximum"),["violation","maximum"]);
+        if(second==="007") {
+            assert.deepEqual(f.get(at+"/items"),["indeterminate","encoding"]);
+            assert.equal(f.get(at+"/uniqueItems")[0],"indeterminate");
+        } else assert.equal(f.get(at+"/uniqueItems")[0],"valid");
+    }
+});
+
+test("Last-Page retains a boolean interpretation without preserving the header text",()=>{
+    const at="/responses/200/headers/last-page/schema";
+    for(const lastPage of [true,false]) {
+        const text=String(lastPage).toUpperCase();
+        const header=schema=>fields({lastPage},{},{...wire,responses:{
+            200:{...response,headers:{"last-page":{schema}}},
+        }});
+        const flag=header({type:"boolean",enum:[lastPage]});
+        assert.equal(flag.get(at+"/enum")[0],"valid");
+        const string=header({type:"string",enum:[text],pattern:"^[A-Z]+$",minLength:7});
+        assert.equal(string.get(at+"/type")[0],"valid");
+        for(const k of ["enum","pattern","minLength"])assert.equal(string.get(at+"/"+k)[0],"indeterminate");
+    }
+});
+
+test("an expense form converted to values is not a JSON body witness",()=>{
+    const json=payload({type:"object",properties:{amount:{type:"string"}}});
+    const multipart={"multipart/form-data":{schema:{type:"object"}}};
+    const data={amount:1,billable:false,date:"2026-12-12T00:00:00Z",categoryId:"000000000000000000000002"};
+    const request={...row.request,body:data};
+    for(const operationId of ["createExpense","updateExpense"]) {
+        for(const content of [json.content,{...json.content,...multipart}]) {
+            const f=fields({operationId,request},{},{...wire,requestBody:{content}});
+            assert.equal(f.get("/requestBody/required")[0],"valid");
+            assert.deepEqual(f.get("/requestBody"),["indeterminate","media-type"]);
+            assert.equal([...f.keys()].some(k=>k.startsWith("/requestBody/content/")),false);
+        }
+    }
+    const valid=fields({request},{},{...wire,requestBody:json});
+    assert.equal(valid.get("/requestBody/content/application~1json/schema/properties/amount/type")[0],"violation");
+});

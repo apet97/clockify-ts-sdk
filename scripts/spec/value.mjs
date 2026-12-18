@@ -4,7 +4,7 @@ import { object, segment } from "./schema.mjs";
 
 const customList=field=>field==="customFields" || field==="customFieldValues";
 function partialList(value,path) {
-    return value.some(v=>masked(v) || Array.isArray(v) || object(v) || v===null && customList(path.at(-1)));
+    return value.some(v=>v===undefined || masked(v) || Array.isArray(v) || object(v) || v===null && customList(path.at(-1)));
 }
 
 function format(name,v) {
@@ -37,6 +37,10 @@ function combination(key,options,value,ctx,stack) {
 export function inspectValue(schema,value,ctx,visit,parents=[]) {
     const {view,side,path=[]}=ctx;
     let wire=ctx.wire??"";
+    if(value===undefined) {
+        visit(wire,"indeterminate","encoding");
+        return;
+    }
     const nullableAt=wire, nullable=!!schema.nullable;
     if(schema.$cycle) {
         const index=parents.length-schema.$cycle;
@@ -78,7 +82,9 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     // violate an integer requirement and a numeric bound.
     const same=!schema.type || type===schema.type || schema.type==="integer" && Number.isInteger(value);
     if(schema.type)check("type",same);
-    const text=(key,fn)=>masked(value)?check(key,undefined,"masked"):check(key,fn());
+    // Last-Page was trimmed and lowercased before the recorder stored it.
+    const lost=masked(value)?"masked":side==="header" && type==="string"?"normalized-header":undefined;
+    const text=(key,fn)=>lost?check(key,undefined,lost):check(key,fn());
     if(schema.enum) {
         // Projection can discard an object member even if all surviving
         // members are unmasked. Only compare intact scalar lists.
@@ -87,7 +93,7 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         } else text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
     }
     if(schema.format && same) {
-        const outcome=masked(value)?"masked":format(schema.format,value);
+        const outcome=lost??format(schema.format,value);
         if(typeof outcome==="string")check("format",undefined,outcome);
         else check("format",outcome);
     }

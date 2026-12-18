@@ -31,7 +31,7 @@ export function pairedFacts(official,corrected,observation) {
     function selected(wire) {
         // Even an undeclared status emitted a violation at the numeric path.
         const status=responseKey(wire,row.status)??String(row.status);
-        return {status,response:jsonMedia(wire.responses[status]),request:jsonMedia(wire.requestBody)};
+        return {status,response:jsonMedia(wire.responses[status]),request:jsonMedia(wire.requestBody,row.operationId)};
     }
     return {official:facts(official,row,view,matrix),local:facts(corrected,row,view,matrix),view,
         selectors:{official:selected(official),local:selected(corrected)}};

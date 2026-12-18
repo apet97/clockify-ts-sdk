@@ -2,7 +2,7 @@ import { inspectValue } from "./value.mjs";
 import { segment } from "./schema.mjs";
 import { absence, masked } from "../model/retained.mjs";
 
-// Request body values were JSON. URL parameter values are decoded text.
+// URL parameter values are decoded text.
 function scalar(schema,value) {
     if(!schema?.type || ["object","array"].includes(schema.type))return undefined;
     if(typeof value!=="string")return value;
@@ -28,20 +28,24 @@ function deserialize(p,value) {
         if(!delimiter || typeof value!=="string" || masked(value))return undefined;
         items=value.split(delimiter);
     }
-    const decoded=items.map(v=>scalar(p.schema.items,v));
-    return decoded.includes(undefined)?undefined:decoded;
+    if(!p.schema.items?.type || ["array","object"].includes(p.schema.items.type))return;
+    // Keep each position even when an individual spelling is ambiguous.
+    return items.map(v=>scalar(p.schema.items,v));
 }
 
-export function jsonMedia(node) {
+export function jsonMedia(node,requestOperation) {
+    // scopedRequestBody can convert multipart fields to numbers and
+    // booleans for these two writes. The recording lacks Content-Type.
+    if(requestOperation==="createExpense" || requestOperation==="updateExpense")return;
     const types=Object.keys(node?.content??{});
     // No recorded Content-Type. Only a single compatible schema can be checked.
     const candidates=types.filter(key=>/^(application\/(.+\+)?json|\*\/\*)$/.test(key));
     return candidates.length===1?candidates[0]:undefined;
 }
 
-function body(node,data,reason,view,side,wire,emit) {
+function body(node,data,reason,view,side,wire,emit,requestOperation) {
     if(reason!=="retained")return emit(wire,"indeterminate",reason);
-    const key=jsonMedia(node);
+    const key=jsonMedia(node,requestOperation);
     if(!key)return emit(wire,"indeterminate",Object.keys(node?.content??{}).length?"media-type":"no-schema");
     const location=wire+"/content/"+segment(key)+"/schema";
     const schema=node.content[key].schema;
@@ -95,7 +99,7 @@ function request(wire,row,view,emit) {
             wire.requestBody?.required?"violation":"valid","omitted");
     } else {
         if(view.requestBody==="retained")emit("/requestBody/required","valid","present");
-        body(wire.requestBody,req.body,view.requestBody,view,"body","/requestBody",emit);
+        body(wire.requestBody,req.body,view.requestBody,view,"body","/requestBody",emit,row.operationId);
     }
 }
 
