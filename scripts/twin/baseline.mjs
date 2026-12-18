@@ -6,9 +6,12 @@ import { projection, checkRetained } from "./projection.mjs";
 import { replay } from "./replay.mjs";
 
 const counts = () => ({rows:0, http:0, ceiling:0, matched:0, mismatched:0, "not-comparable":0,
-    reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0, codeDiffers:0, lastPageDiffers:0});
+    extraKeysOnly:{early:0,current:0}, reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0, codeDiffers:0, lastPageDiffers:0});
 const increment = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
-function count(group, observed, score) {
+export const recorderChange = Date.parse("2026-12-14T12:45:16Z");
+function count(group, observed, score, period) {
+    if (score.reason === "extra-key" && !score.codeDiffers && !score.lastPageDiffers &&
+        score.differences.every(([reason]) => reason === "extra-key")) group.extraKeysOnly[period]++;
     group.rows++;
     if (observed != null) group.http++;
     group[score.result]++;
@@ -39,6 +42,7 @@ export async function measure(sources) {
             citation:sealed ? "no" : pool === "interrupted" ? "single-row" : pool === "historical" ? "status-code" : "yes" };
         group.files++;
         const rows = [], possible = [];
+        const period = Date.parse(run.recordedAt) < recorderChange ? "early" : "current";
         let dispatched = 0;
         if (run.rows.length !== record.calls) throw new Error("Unexpected recording row count");
         const add = (score, localStatus = null, rewritten = false) => {
@@ -47,11 +51,11 @@ export async function measure(sources) {
             const action = sources.actionFor(row);
             const family = action.split(".")[0];
             for (const bucket of [totals, group, families[family] ??= counts(), group.families[family] ??= counts()]) {
-                count(bucket, row.status, score);
+                count(bucket, row.status, score, period);
                 if (possible[index]) bucket.ceiling++;
             }
             if (!sealed) rows.push([index, action, row.status, localStatus, score.status, score.shape,
-                score.result, score.reason, score.provenance, score.dropped, score.codeDiffers ?? null, score.lastPageDiffers ?? null, rewritten]);
+                score.result, score.reason, score.provenance, score.dropped, score.codeDiffers ?? null, score.lastPageDiffers ?? null, rewritten, score.differences ?? []]);
         };
         if (pool === "historical") {
             for (const row of run.rows) {
@@ -81,7 +85,7 @@ export async function measure(sources) {
             webhooks:{ result:"not-comparable", reason:"non-REST", checks:await measureDeliveries(sources.deliveries) },
             synthetic:sources.synthetic,
         },
-        columns:["index","action","recordedStatus","localStatus","status","shape","result","reason","provenance","droppedKeys","codeDiffers","lastPageDiffers","requestRewrittenByProbe"],
+        columns:["index","action","recordedStatus","localStatus","status","shape","result","reason","provenance","droppedKeys","codeDiffers","lastPageDiffers","requestRewrittenByProbe","differences"],
         recordings,
     };
 }
@@ -102,6 +106,8 @@ export function summary({ fingerprint, projectionHashes, includingOwnContext, sc
         "This measures the baseline only. It cannot establish the twin fidelity gate.", "",
         `Counting the owner reads that supplied their own context gives ${includingOwnContext} matches.`,
         `Error code differs on ${totals.codeDiffers} rows. Last-Page differs on ${totals.lastPageDiffers}.`,
+        "Extra keys were the only difference on " + totals.extraKeysOnly.early + " rows before " +
+        new Date(recorderChange).toISOString() + " and " + totals.extraKeysOnly.current + " since then.",
         "The first measurement at 50ef239e was 45,157 of 209,091 (21.597%). Below 50%, split the work by family.", "",
         "An unknown local answer counts as a mismatch. A matching status alone earns no credit.",
         "A recorded 204 must be empty. Other null bodies lack comparable shape.",

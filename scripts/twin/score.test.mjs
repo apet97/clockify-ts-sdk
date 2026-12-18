@@ -85,3 +85,16 @@ test("code and Last-Page differences are reported without changing a status and 
     assert.equal(compare(list, {...actual([]),lastPage:true}).lastPageDiffers,0);
     assert.equal(compare(list, {...actual([]),lastPage:false}).result,"matched");
 });
+
+test("the score reports each changed path, with array lengths and escaped member names", () => {
+    const row = record({ users:[{role:"OWNER", old:1}], "a/b~":false });
+    const reply = actual({ users:[{role:null, extra:1},{}], ignored:0 });
+    const score = compare(row,reply);
+    assert.equal(score.reason,"array-length");
+    assert.deepEqual(score.differences,[
+        ["array-length","/users"], ["type","/users/0/role"], ["missing-key","/users/0/old"],
+        ["extra-key","/users/0/extra"], ["missing-key","/a~1b~0"], ["extra-key","/ignored"],
+    ]);
+    const noCode = projectedReply({message:"no numeric code"},400);
+    assert.equal(compare(record({code:501},400),{...actual(undefined,400),...noCode}).reason,"missing-key");
+});

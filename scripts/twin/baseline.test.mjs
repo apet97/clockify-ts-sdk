@@ -171,3 +171,24 @@ test("uncited request rewrites are dispatched but cannot earn credit or raise th
         assert.equal(row[local],original.recordings[0].rows[i][local]);
     }
 });
+
+test("only pure extra fields count on the appropriate side of the recorder change", async () => {
+    for (const [recordedAt,expected] of [
+        ["2026-12-14T12:45:15.999Z",{early:1,current:0}],
+        ["2026-12-14T12:45:16.000Z",{early:0,current:1}],
+    ]) {
+        const rows=[{...stub,response:{id:"x"}},{...stub,status:202,response:{id:"x"}},
+            {...stub,response:{id:null}},{...stub,lastPage:true,response:{id:"x"}}];
+        const run={...fixture.load(training),recordedAt,rows};
+        const result=await measure({...fixture,records:new Map([["x",{...training,calls:4}]]),load:()=>run});
+        assert.deepEqual(result.totals.extraKeysOnly,expected);
+        const changes = result.recordings[0].rows[0][result.columns.indexOf("differences")];
+        assert.deepEqual(changes.map(([,path])=>path).sort(),["/archived","/name","/workspaceId"]);
+        assert.equal(result.totals.mismatched,4);
+    }
+});
+
+test("the decision run refers to the JSON artifact, independently hashed before sealing", async () => {
+    const {default:history}=await import("../../docs/twin-baseline-history.json",{with:{type:"json"}});
+    assert.equal(history.runs[0].twinBaselineJsonSha256,"9d610e53346a3371da8f35082be3b9f584042c90a9a4a47c00b8ba6a73ad597a");
+});
