@@ -26,6 +26,39 @@
             "quote": "Find clients on a workspace"
           }
         ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.filter.archived.flag",
+        "family": "effect",
+        "subject": "filter",
+        "statement": "The list exposes an archive filter.",
+        "label": "documented",
+        "context": {},
+        "value": {
+          "rule": "filter",
+          "option": "archived",
+          "field": "archived",
+          "match": "flag"
+        },
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/get/parameters/6/description",
+            "quote": "Filter whether to include archived clients or not."
+          }
+        ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdClients.filter.name",
+        "family": "effect",
+        "statement": "The unqualified name search has no decisive recorded control.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare complete lists with and without name using positive and negative controls.",
+        "subject": "filter",
+        "field": "name"
       }
     ],
     "clears": [

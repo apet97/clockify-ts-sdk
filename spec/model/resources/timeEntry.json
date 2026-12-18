@@ -1,0 +1,54 @@
+{
+  "resource": "timeEntry",
+  "operations": {
+    "create": "postWorkspacesWorkspaceIdTimeEntries",
+    "get": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+    "list": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+    "update": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+    "delete": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId"
+  },
+  "identity": [
+    "postWorkspacesWorkspaceIdTimeEntries.generated.id"
+  ],
+  "match": [
+    "postWorkspacesWorkspaceIdTimeEntries.echo.description",
+    "postWorkspacesWorkspaceIdTimeEntries.echo.start",
+    "postWorkspacesWorkspaceIdTimeEntries.echo.end",
+    "postWorkspacesWorkspaceIdTimeEntries.echo.userId",
+    "postWorkspacesWorkspaceIdTimeEntries.echo.projectId",
+    "postWorkspacesWorkspaceIdTimeEntries.echo.taskId",
+    "postWorkspacesWorkspaceIdTimeEntries.echo.tagIds",
+    "postWorkspacesWorkspaceIdTimeEntries.echo.billable"
+  ],
+  "search": {
+    "operation": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+    "filters": [
+      "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.description",
+      "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.start",
+      "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.end",
+      "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.project"
+    ]
+  },
+  "generated": [
+    "postWorkspacesWorkspaceIdTimeEntries.generated.id"
+  ],
+  "omission": [
+    "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.clears"
+  ],
+  "rates": [
+    "postWorkspacesWorkspaceIdTimeEntries.identity.rateHolder"
+  ],
+  "applied": [
+    "postWorkspacesWorkspaceIdTimeEntries.refusal.applied",
+    "postWorkspacesWorkspaceIdUserUserIdTimeEntries.outcome.0327819581bff15d0212.applied",
+    "postWorkspacesWorkspaceIdUserUserIdTimeEntries.outcome.1b401b95dce39236a56f.applied",
+    "postWorkspacesWorkspaceIdUserUserIdTimeEntries.outcome.56f9f433318a73385807.applied",
+    "postWorkspacesWorkspaceIdUserUserIdTimeEntries.outcome.a13daeb52b2cb4ab3ae5.applied"
+  ],
+  "limitations": [
+    "Use manual read-back if any required match field is unknown. Exact marked text does not establish trimming or case handling.",
+    "Do not bind from a narrow time window or one page. Time-zone and endpoint boundaries are unresolved.",
+    "An unknown applied state leaves the write unresolved. Do not resend based on an error or an empty search alone.",
+    "Preserve unverified fields on updates. Restrict rate writes until the holder, timing and repeat conditions are established."
+  ]
+}

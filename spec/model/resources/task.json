@@ -1,0 +1,49 @@
+{
+  "resource": "task",
+  "operations": {
+    "create": "addTaskOnProject",
+    "get": "getTaskById",
+    "list": "findTasksOnProject",
+    "update": "updateTaskOnProject",
+    "delete": "deleteTaskFromProject"
+  },
+  "identity": [
+    "addTaskOnProject.generated.id"
+  ],
+  "match": [
+    "addTaskOnProject.echo.name",
+    "addTaskOnProject.echo.projectId",
+    "addTaskOnProject.echo.status",
+    "addTaskOnProject.echo.billable"
+  ],
+  "search": {
+    "operation": "findTasksOnProject",
+    "filters": [
+      "findTasksOnProject.filter.name.equal",
+      "findTasksOnProject.filter.name.contains",
+      "findTasksOnProject.filter.is-active.flag",
+      "findTasksOnProject.filter.name"
+    ]
+  },
+  "generated": [
+    "addTaskOnProject.generated.id"
+  ],
+  "omission": [
+    "updateTaskOnProject.clears"
+  ],
+  "rates": [
+    "updateTaskBillableRate.reply",
+    "updateTaskBillableRate.identity.hourlyRate.amount",
+    "updateTaskCostRate.reply",
+    "updateTaskCostRate.identity.costRate.amount"
+  ],
+  "applied": [
+    "addTaskOnProject.refusal.applied"
+  ],
+  "limitations": [
+    "Use manual read-back if any required match field is unknown. Exact marked text does not establish trimming or case handling.",
+    "An unverified name search cannot exclude another candidate. Check every relevant page and state before binding.",
+    "An unknown applied state leaves the write unresolved. Do not resend based on an error or an empty search alone.",
+    "Preserve unverified fields on updates. Restrict rate writes until the holder, timing and repeat conditions are established."
+  ]
+}

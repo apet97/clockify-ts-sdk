@@ -1,0 +1,44 @@
+{
+  "resource": "tag",
+  "operations": {
+    "create": "postWorkspacesWorkspaceIdTags",
+    "get": "getWorkspacesWorkspaceIdTagsTagId",
+    "list": "getWorkspacesWorkspaceIdTags",
+    "update": "putWorkspacesWorkspaceIdTagsTagId",
+    "delete": "deleteWorkspacesWorkspaceIdTagsTagId"
+  },
+  "identity": [
+    "postWorkspacesWorkspaceIdTags.generated.id"
+  ],
+  "match": [
+    "postWorkspacesWorkspaceIdTags.echo.name",
+    "postWorkspacesWorkspaceIdTags.echo.archived"
+  ],
+  "search": {
+    "operation": "getWorkspacesWorkspaceIdTags",
+    "filters": [
+      "getWorkspacesWorkspaceIdTags.filter.name.equal",
+      "getWorkspacesWorkspaceIdTags.filter.name.contains",
+      "getWorkspacesWorkspaceIdTags.filter.archived.flag",
+      "getWorkspacesWorkspaceIdTags.filter.name"
+    ]
+  },
+  "generated": [
+    "postWorkspacesWorkspaceIdTags.generated.id"
+  ],
+  "omission": [
+    "putWorkspacesWorkspaceIdTagsTagId.clears"
+  ],
+  "rates": [
+    "postWorkspacesWorkspaceIdTags.identity.rateHolder"
+  ],
+  "applied": [
+    "postWorkspacesWorkspaceIdTags.refusal.applied"
+  ],
+  "limitations": [
+    "Use manual read-back if any required match field is unknown. Exact marked text does not establish trimming or case handling.",
+    "An unverified name search cannot exclude another candidate. Check every relevant page and state before binding.",
+    "An unknown applied state leaves the write unresolved. Do not resend based on an error or an empty search alone.",
+    "Preserve unverified fields on updates. Restrict rate writes until the holder, timing and repeat conditions are established."
+  ]
+}

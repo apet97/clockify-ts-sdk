@@ -26,6 +26,58 @@
             "quote": "Update a task's cost rate"
           }
         ]
+      },
+      {
+        "family": "effect",
+        "label": "observed",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "state": {
+            "archived": false,
+            "visibility": "public",
+            "managed": true,
+            "taskStatus": "ACTIVE"
+          },
+          "request": {
+            "body": {
+              "since": {
+                "$exists": false
+              }
+            }
+          }
+        },
+        "value": {
+          "rule": "echo",
+          "from": "body.amount",
+          "to": "costRate.amount"
+        },
+        "id": "updateTaskCostRate.reply",
+        "subject": "echo",
+        "statement": "The write response showed the submitted amount in costRate.amount.",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/757",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/759"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskCostRate.identity.costRate.amount",
+        "family": "effect",
+        "statement": "The task rate has no independent read after this update.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Read the task before and after setting a distinct current amount.",
+        "subject": "identity",
+        "field": "costRate.amount"
       }
     ],
     "clears": [

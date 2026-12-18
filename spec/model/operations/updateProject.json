@@ -36,6 +36,43 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "updateProject.omit.billable",
+        "family": "clears",
+        "label": "observed",
+        "statement": "Omitting billable while archiving a public project changed true to false.",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "request": {
+            "body": {
+              "archived": true,
+              "isPublic": true,
+              "billable": {
+                "$exists": false
+              }
+            }
+          }
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/985",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/986",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/987"
+            ]
+          }
+        ],
+        "value": {
+          "field": "billable",
+          "onOmit": "reset",
+          "to": false
+        }
       }
     ],
     "lag": [

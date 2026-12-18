@@ -26,6 +26,89 @@
             "quote": "Update a project user's billable rate"
           }
         ]
+      },
+      {
+        "family": "effect",
+        "label": "observed",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "state": {
+            "archived": false,
+            "visibility": "public",
+            "managed": true,
+            "subject": "self"
+          },
+          "request": {
+            "body": {
+              "since": {
+                "$exists": false
+              }
+            }
+          }
+        },
+        "value": {
+          "rule": "echo",
+          "from": "body.amount",
+          "to": "memberships[].hourlyRate.amount"
+        },
+        "id": "updateProjectUserHourlyRate.reply",
+        "subject": "echo",
+        "statement": "The write response showed the submitted amount in memberships[].hourlyRate.amount.",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/753",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/763"
+            ]
+          }
+        ]
+      },
+      {
+        "family": "effect",
+        "label": "observed",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "state": {
+            "archived": false,
+            "visibility": "public",
+            "managed": true,
+            "subject": "self"
+          },
+          "request": {
+            "body": {
+              "since": {
+                "$exists": false
+              }
+            }
+          }
+        },
+        "value": {
+          "rule": "echo",
+          "from": "body.amount",
+          "to": "memberships[].hourlyRate.amount"
+        },
+        "id": "updateProjectUserHourlyRate.holder",
+        "subject": "identity",
+        "statement": "A later read of the project showed the amount on the addressed member.",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/753",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/763",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/767"
+            ]
+          }
+        ]
       }
     ],
     "clears": [

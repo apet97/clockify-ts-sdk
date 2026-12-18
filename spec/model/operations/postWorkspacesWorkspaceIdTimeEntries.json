@@ -26,6 +26,252 @@
             "quote": "Add a new time entry"
           }
         ]
+      },
+      {
+        "family": "effect",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "state": {
+            "subject": "self",
+            "locked": false,
+            "approved": false,
+            "project": true,
+            "visibility": "public",
+            "archived": false,
+            "task": true,
+            "taskStatus": "ACTIVE",
+            "tag": true,
+            "mode": "manual"
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/271",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/275"
+            ]
+          }
+        ],
+        "id": "postWorkspacesWorkspaceIdTimeEntries.generated.id",
+        "subject": "generated",
+        "value": {
+          "rule": "generated",
+          "to": "id"
+        },
+        "statement": "A new identifier in the create response selected the same record on a later read."
+      },
+      {
+        "family": "effect",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "state": {
+            "subject": "self",
+            "locked": false,
+            "approved": false,
+            "project": true,
+            "visibility": "public",
+            "archived": false,
+            "task": true,
+            "taskStatus": "ACTIVE",
+            "tag": true,
+            "mode": "manual"
+          },
+          "request": {
+            "body": {
+              "description": {
+                "$type": "string"
+              }
+            }
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/271",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/275"
+            ]
+          }
+        ],
+        "id": "postWorkspacesWorkspaceIdTimeEntries.echo.description",
+        "subject": "echo",
+        "value": {
+          "rule": "echo",
+          "from": "body.description",
+          "to": "description"
+        },
+        "statement": "The unmasked test description matched exactly on the create and the later read."
+      },
+      {
+        "family": "effect",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "state": {
+            "subject": "self",
+            "locked": false,
+            "approved": false,
+            "project": true,
+            "visibility": "public",
+            "archived": false,
+            "task": true,
+            "taskStatus": "ACTIVE",
+            "tag": true,
+            "mode": "manual"
+          },
+          "request": {
+            "body": {
+              "start": {
+                "$type": "string"
+              }
+            }
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/271",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/275"
+            ]
+          }
+        ],
+        "id": "postWorkspacesWorkspaceIdTimeEntries.echo.start",
+        "subject": "echo",
+        "value": {
+          "rule": "echo",
+          "from": "body.start",
+          "to": "timeInterval.start"
+        },
+        "statement": "The supplied start instant matched the stored instant in UTC."
+      },
+      {
+        "family": "effect",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "state": {
+            "subject": "self",
+            "locked": false,
+            "approved": false,
+            "project": true,
+            "visibility": "public",
+            "archived": false,
+            "task": true,
+            "taskStatus": "ACTIVE",
+            "tag": true,
+            "mode": "manual"
+          },
+          "request": {
+            "body": {
+              "end": {
+                "$type": "string"
+              }
+            }
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/271",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/275"
+            ]
+          }
+        ],
+        "id": "postWorkspacesWorkspaceIdTimeEntries.echo.end",
+        "subject": "echo",
+        "value": {
+          "rule": "echo",
+          "from": "body.end",
+          "to": "timeInterval.end"
+        },
+        "statement": "The supplied end instant matched the stored instant in UTC."
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.echo.userId",
+        "family": "effect",
+        "statement": "The match for userId is unverified.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Change only userId on a marked record, distinguishing a supplied value from the default. Read it back without masking.",
+        "subject": "echo",
+        "field": "userId"
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.echo.projectId",
+        "family": "effect",
+        "statement": "The match for projectId is unverified.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Change only projectId on a marked record, distinguishing a supplied value from the default. Read it back without masking.",
+        "subject": "echo",
+        "field": "projectId"
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.echo.taskId",
+        "family": "effect",
+        "statement": "The match for taskId is unverified.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Change only taskId on a marked record, distinguishing a supplied value from the default. Read it back without masking.",
+        "subject": "echo",
+        "field": "taskId"
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.echo.tagIds",
+        "family": "effect",
+        "statement": "The match for tagIds is unverified.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Change only tagIds on a marked record, distinguishing a supplied value from the default. Read it back without masking.",
+        "subject": "echo",
+        "field": "tagIds"
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.echo.billable",
+        "family": "effect",
+        "statement": "The match for billable is unverified.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Change only billable on a marked record, distinguishing a supplied value from the default. Read it back without masking.",
+        "subject": "echo",
+        "field": "billable"
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.identity.rateHolder",
+        "family": "effect",
+        "statement": "No verified independent current rate holder for the timeEntry itself.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Check whether a rate is settable here and confirm its holder in an independent read.",
+        "subject": "identity",
+        "field": "rateHolder"
       }
     ],
     "clears": [
@@ -66,6 +312,17 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdTimeEntries.refusal.applied",
+        "family": "errors",
+        "statement": "A refused create has no general non-application guarantee.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare complete baseline and later searches after a marked refusal.",
+        "subject": "applied",
+        "of": "postWorkspacesWorkspaceIdTimeEntries.errors"
       }
     ],
     "nullability": [

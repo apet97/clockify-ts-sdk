@@ -26,6 +26,95 @@
             "quote": "Find tasks on a project"
           }
         ]
+      },
+      {
+        "id": "findTasksOnProject.filter.name.equal",
+        "family": "effect",
+        "subject": "filter",
+        "statement": "Strict search requests exact name matching.",
+        "label": "documented",
+        "context": {
+          "request": {
+            "query": {
+              "strict-name-search": "true"
+            }
+          }
+        },
+        "value": {
+          "rule": "filter",
+          "option": "name",
+          "field": "name",
+          "match": "equal"
+        },
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/parameters/3/description",
+            "quote": "Flag to toggle on/off strict search mode. When set to true, search by name only will return tasks whose name exactly matches the string value given for the 'name' parameter. When set to false, results will also include tasks whose name contain the string value, but could be longer than the string value itself. For example, if there is a task with the name 'applications', and the search value is 'app', setting strict-name-search to true will not return that task in the results, whereas setting it to false will."
+          }
+        ]
+      },
+      {
+        "id": "findTasksOnProject.filter.name.contains",
+        "family": "effect",
+        "subject": "filter",
+        "statement": "Non-strict search includes longer matching names.",
+        "label": "documented",
+        "context": {
+          "request": {
+            "query": {
+              "strict-name-search": "false"
+            }
+          }
+        },
+        "value": {
+          "rule": "filter",
+          "option": "name",
+          "field": "name",
+          "match": "contains"
+        },
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/parameters/3/description",
+            "quote": "Flag to toggle on/off strict search mode. When set to true, search by name only will return tasks whose name exactly matches the string value given for the 'name' parameter. When set to false, results will also include tasks whose name contain the string value, but could be longer than the string value itself. For example, if there is a task with the name 'applications', and the search value is 'app', setting strict-name-search to true will not return that task in the results, whereas setting it to false will."
+          }
+        ]
+      },
+      {
+        "id": "findTasksOnProject.filter.is-active.flag",
+        "family": "effect",
+        "subject": "filter",
+        "statement": "The list exposes a task activity filter.",
+        "label": "documented",
+        "context": {},
+        "value": {
+          "rule": "filter",
+          "option": "is-active",
+          "field": "status",
+          "match": "flag"
+        },
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/parameters/4/description",
+            "quote": "Filters search results whether task is active or not."
+          }
+        ]
+      },
+      {
+        "id": "findTasksOnProject.filter.name",
+        "family": "effect",
+        "statement": "The unqualified name search has no decisive recorded control.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare complete lists with and without name using positive and negative controls.",
+        "subject": "filter",
+        "field": "name"
       }
     ],
     "clears": [

@@ -26,6 +26,50 @@
             "quote": "Get time entries for a user on a workspace"
           }
         ]
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.description",
+        "family": "effect",
+        "statement": "The unqualified description search has no decisive recorded control.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare complete lists with and without description using positive and negative controls.",
+        "subject": "filter",
+        "field": "description"
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.start",
+        "family": "effect",
+        "statement": "The unqualified start search has no decisive recorded control.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare complete lists with and without start using positive and negative controls.",
+        "subject": "filter",
+        "field": "start"
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.end",
+        "family": "effect",
+        "statement": "The unqualified end search has no decisive recorded control.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare complete lists with and without end using positive and negative controls.",
+        "subject": "filter",
+        "field": "end"
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdUserUserIdTimeEntries.filter.project",
+        "family": "effect",
+        "statement": "The unqualified project search has no decisive recorded control.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare complete lists with and without project using positive and negative controls.",
+        "subject": "filter",
+        "field": "project"
       }
     ],
     "clears": [

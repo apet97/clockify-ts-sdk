@@ -26,6 +26,101 @@
             "quote": "Add a new client"
           }
         ]
+      },
+      {
+        "family": "effect",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/225",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/226"
+            ]
+          }
+        ],
+        "id": "postWorkspacesWorkspaceIdClients.generated.id",
+        "subject": "generated",
+        "value": {
+          "rule": "generated",
+          "to": "id"
+        },
+        "statement": "A new identifier in the create response selected the same record on a later read."
+      },
+      {
+        "family": "effect",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "request": {
+            "body": {
+              "name": {
+                "$type": "string"
+              }
+            }
+          }
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/225",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/226"
+            ]
+          }
+        ],
+        "id": "postWorkspacesWorkspaceIdClients.echo.name",
+        "subject": "echo",
+        "value": {
+          "rule": "echo",
+          "from": "body.name",
+          "to": "name"
+        },
+        "statement": "The unmasked test name matched exactly on the create and the later read."
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.echo.archived",
+        "family": "effect",
+        "statement": "The match for archived is unverified.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Change only archived on a marked record, distinguishing a supplied value from the default. Read it back without masking.",
+        "subject": "echo",
+        "field": "archived"
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.echo.email",
+        "family": "effect",
+        "statement": "The match for email is unverified.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Change only email on a marked record, distinguishing a supplied value from the default. Read it back without masking.",
+        "subject": "echo",
+        "field": "email"
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.identity.rateHolder",
+        "family": "effect",
+        "statement": "No verified independent current rate holder for the client itself.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Check whether a rate is settable here and confirm its holder in an independent read.",
+        "subject": "identity",
+        "field": "rateHolder"
       }
     ],
     "clears": [
@@ -66,6 +161,17 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "postWorkspacesWorkspaceIdClients.refusal.applied",
+        "family": "errors",
+        "statement": "A refused create has no general non-application guarantee.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare complete baseline and later searches after a marked refusal.",
+        "subject": "applied",
+        "of": "postWorkspacesWorkspaceIdClients.errors"
       }
     ],
     "nullability": [

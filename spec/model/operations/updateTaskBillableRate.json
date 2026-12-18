@@ -26,6 +26,58 @@
             "quote": "Update a task's billable rate"
           }
         ]
+      },
+      {
+        "family": "effect",
+        "label": "observed",
+        "context": {
+          "role": "owner",
+          "plan": "TRIAL",
+          "tokenType": "apiKey",
+          "region": "global",
+          "environment": "production",
+          "state": {
+            "archived": false,
+            "visibility": "public",
+            "managed": true,
+            "taskStatus": "ACTIVE"
+          },
+          "request": {
+            "body": {
+              "since": {
+                "$exists": false
+              }
+            }
+          }
+        },
+        "value": {
+          "rule": "echo",
+          "from": "body.amount",
+          "to": "hourlyRate.amount"
+        },
+        "id": "updateTaskBillableRate.reply",
+        "subject": "echo",
+        "statement": "The write response showed the submitted amount in hourlyRate.amount.",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/757",
+              "spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-82-20261216043026323.json#rows/758"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "updateTaskBillableRate.identity.hourlyRate.amount",
+        "family": "effect",
+        "statement": "The task rate has no independent read after this update.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Read the task before and after setting a distinct current amount.",
+        "subject": "identity",
+        "field": "hourlyRate.amount"
       }
     ],
     "clears": [
