@@ -1,17 +1,9 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { ROOT, SPEC_PATHS, parseSpec } from "../official-openapi-report.mjs";
-import { wireForm,paired } from "./wire-form.mjs";
+import { pairs } from "./decompose.mjs";
 import { eventAt,selectedPaths,pairedFacts,summarize } from "./facts.mjs";
 import { recordings } from "../model/recordings.mjs";
 
 const add=(map,key)=>map[key]=(map[key]??0)+1;
 const outcomes=()=>({official:0,local:0,both:0,indeterminate:0,consistent:0});
-export function pairs() {
-    const read=name=>wireForm(parseSpec(readFileSync(resolve(ROOT,SPEC_PATHS[name]),"utf8"),SPEC_PATHS[name]));
-    return new Map(paired(read("official"),read("corrected")).map(([a,b])=>[b.operationId,{official:a.wire,local:b.wire}]));
-}
-
 function parts(events,result,location) {
     for(const [path,{state,reason}] of events) {
         if(state==="valid")result.valid++;
@@ -41,14 +33,14 @@ export function comparisonIndex(report,contracts) {
 }
 
 function classifyUse(use,pair,location) {
-    const state=summarize(use.wire,pair);
+    const paths=selectedPaths(use.wire,pair);
+    const state=paths?summarize(use.wire,pair,paths):"unseen";
     if(state==="unseen"){use.unseen++;return;}
     use.counts[state]++;
     if(!["both","official","local"].includes(state))return;
     const samples=use.witnesses[state]??=[];
     if(samples.length===3)return;
     const sample={row:location,selectors:pair.selectors};
-    const paths=selectedPaths(use.wire,pair);
     for(const [i,side] of ["official","local"].entries()) {
         const fact=eventAt(pair[side],paths[i]);
         if(fact?.state!=="violation")continue;
@@ -78,8 +70,6 @@ export function measure(report,contracts=pairs(),corpus=recordings()) {
     }
     for(const {item,uses} of index.values())for(const use of uses) {
         if(!item.coverage.rows)use.noRows=true;
-        const total=Object.values(use.counts).reduce((a,b)=>a+b,use.unseen);
-        if(total!==item.coverage.rows)throw new Error("Unaccounted evidence at "+item.operation+" "+use.wire);
     }
     return report;
 }

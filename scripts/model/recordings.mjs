@@ -1,3 +1,5 @@
+import { pairs } from "../spec/decompose.mjs";
+import { pairedFacts } from "../spec/facts.mjs";
 import { families } from "./schema.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -187,4 +189,21 @@ export function sealedInventory() {
         for(const {status} of run.rows) result[record.pool][status===null?"missing":"http"]++;
     }
     return result;
+}
+
+// Count each distinct retained wire facet per side and row. An accepted
+// value under one schema does not cancel a violation under the other.
+// This pure fixture entry point has no access to the private iterator.
+export function compareSealed(inputs,contracts) {
+    return aggregate(inputs,"decompose",(observation,count)=>{
+        const {official,local}=contracts.get(observation.row.operationId);
+        const pair=pairedFacts(official,local,observation);
+        for(const side of [pair.official,pair.local])for(const {state} of side.values()) {
+            count({valid:"supports",violation:"contradicts",indeterminate:"unsupported"}[state]);
+        }
+    });
+}
+
+export function sealedDecomposition() {
+    return compareSealed(withheld(),pairs());
 }

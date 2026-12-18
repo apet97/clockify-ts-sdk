@@ -114,8 +114,7 @@ export function selectedPaths(at,pair) {
     return eventAt(pair.official,at) || eventAt(pair.local,at)?[at,at]:undefined;
 }
 
-export function summarize(at,pair) {
-    const paths=selectedPaths(at,pair);
+export function summarize(at,pair,paths=selectedPaths(at,pair)) {
     if(!paths)return "unseen";
     const left=state(paths[0],pair.official);
     const right=state(paths[1],pair.local);

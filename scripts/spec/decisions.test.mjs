@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { decideAll,decide,tighter } from "./decisions.mjs";
+const base={wire:"/schema/nullable",from:{absent:true},to:{value:true},counts:{}};
+
+test("evidence, dependencies and direction decide all six actions",()=>{
+    const observed={...base,counts:{official:1}};
+    assert.equal(decide(observed),"observed-relaxation");
+    assert.equal(decide(base,{document:{quote:"Omit when absent."}}),"documented-correction");
+    assert.equal(decide({...base,counts:{both:1,official:3}}),"local-repair");
+    assert.equal(decide({...base,counts:{local:1}}),"local-repair");
+    const tight={...observed,wire:"/schema/required",to:{value:["id"]}};
+    assert.equal(decide(tight,{document:{}}),"regularity");
+    assert.equal(decide(base,{dependency:{file:"wrapper/iter.ts",line:42,wanted:"Check omission."}}),"deviation");
+    assert.equal(decide(base),"provisional-drop");
+    assert.equal(decide({...base,counts:{indeterminate:20}}),"provisional-drop");
+});
+test("a contraction cannot become an observed relaxation and annotations decide no row",()=>{
+    for(const [facet,a,b] of [["enum",[1,2],[1]],["minLength",0,3],["maximum",30,5],["required",["id"],["name","id"]],
+        ["type","number","integer"],["nullable",true,false],["additionalProperties",true,false]]) {
+        assert.equal(tighter({wire:"/"+facet,from:{value:a},to:{value:b}}),true,facet);
+    }
+    assert.equal(tighter({...base,wire:"/default"}),false);
+});
+test("each pointer is counted once at its least decided variant",()=>{
+    const change=()=>({pointer:"/p",uses:[{...base,counts:{both:1}},{...base,counts:{official:1}},{...base}]});
+    const a=decideAll({differences:[change()]});
+    assert.equal(a.undecided,1);
+    assert.equal(a.counts["provisional-drop"],1);
+    assert.equal(a.counts["local-repair"],0);
+    const mixed=change(); mixed.uses.pop();
+    assert.equal(decideAll({differences:[mixed]}).counts["local-repair"],1);
+    assert.throws(()=>decideAll({differences:[{pointer:"/lost",uses:[]}]}),/lost/);
+});
+test("a property name cannot be mistaken for a keyword and a replacement does not deprecate the original type",()=>{
+    for(const name of ["type","enum","required","default","nullable","additionalProperties"]) {
+        const wire="/schema/properties/"+name;
+        assert.equal(tighter({wire,from:{value:{type:"integer"}},to:{absent:true}}),true);
+        assert.equal(tighter({wire,from:{absent:true},to:{value:{type:"integer"}}}),false);
+    }
+    const use={wire:"/schema/type",from:{value:"object"},to:{value:"string"},counts:{official:2}};
+    decideAll({differences:[{pointer:"/p",uses:[use]}]});
+    assert.equal(use.scope,"widen-only");
+    assert.equal(use.action,"observed-relaxation");
+});
+test("the member list, not an opaque hash, decides long enum contractions",async()=>{
+    const {inventory}=await import("./decompose.mjs");
+    const values=Array.from({length:200},(_,i)=>"value "+i);
+    const doc=items=>({openapi:"3.0.0",paths:{"/":{get:{operationId:"get",responses:{200:{content:{
+        "application/json":{schema:{type:"string",enum:items}},
+    }}}}}}});
+    const use=inventory(doc(values),doc(values.slice(0,-1))).differences[0].uses[0];
+    assert.equal(tighter(use),true);
+});

@@ -129,3 +129,9 @@ test("renamed query keys are independent, including projection and ambiguous spe
     }}});
     assert.equal(early.find(u=>u.wire.endsWith(":page-size")).counts.indeterminate,2);
 });
+test("an ambiguous alternative is unavailable at its counterpart and unseen on either unselected branch",()=>{
+    const both={content:{...body.content,...media("number","application/x+json").content}};
+    const uses=compare({201:media("integer","*/*")},{201:both},[row]);
+    assert.equal(uses.find(u=>u.wire.endsWith("*~1*")).counts.indeterminate,1);
+    assert.deepEqual(uses.filter(u=>u.wire.includes("application~1")).map(u=>u.unseen),[1,1]);
+});

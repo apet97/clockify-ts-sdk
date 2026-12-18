@@ -8,7 +8,8 @@ import { wireForm, paired } from "./wire-form.mjs";
 const describe = value => {
     if (value === undefined) return { absent:true };
     const text=canonical(value);
-    return text.length>500 ? { sha256:sha256Hex(text), bytes:Buffer.byteLength(text) } : { value:JSON.parse(text) };
+    const choices=Array.isArray(value) && value.every(v=>v===null || typeof v!=="object");
+    return text.length>500 && !choices ? { sha256:sha256Hex(text), bytes:Buffer.byteLength(text) } : { value:JSON.parse(text) };
 };
 
 // Missing parameters are append operations. Assign a distinct would-be
@@ -53,6 +54,11 @@ export function inventory(official,corrected) {
         walk(a.wire,b.wire,"");
     }
     return {operations,differences:[...changes.keys()].sort().map(p=>changes.get(p))};
+}
+
+export function pairs() {
+    const read=name=>wireForm(parseSpec(readFileSync(resolve(ROOT,SPEC_PATHS[name]),"utf8"),SPEC_PATHS[name]));
+    return new Map(paired(read("official"),read("corrected")).map(([a,b])=>[b.operationId,{official:a.wire,local:b.wire}]));
 }
 
 export function comparison() {
