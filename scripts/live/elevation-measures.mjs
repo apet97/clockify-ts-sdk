@@ -332,6 +332,14 @@ function orderKeys(groups) {
     }));
 }
 
+const orderCandidates = ["idRank", "nameRank", "duration", "amount"].flatMap((key) => [[key, 1, "-asc"], [key, -1, "-desc"]]);
+
+function sortedBy(lists) {
+    return orderCandidates.filter(([key, sign]) => lists.every((groups) => groups.every((group, index) =>
+        Number.isFinite(group[key]) && (index === 0 || sign * (group[key] - groups[index - 1][key]) >= 0))))
+        .map(([key, , order]) => key + order);
+}
+
 function sameGroups(groups, expected, depth) {
     return Array.isArray(groups) && groups.length === expected.size &&
         new Set(groups.map((group) => group?._id)).size === groups.length &&
@@ -367,7 +375,7 @@ function checkComparison(kind, measure, result, reports) {
 }
 
 export function createComparisonMeasureProbe(mode = "comparison") {
-    const readOnly = mode === "amounts-readonly";
+    const readOnly = mode.endsWith("-readonly");
     const plan = readOnly ? [] : mode === "summary-order" ? orderPlan : samplePlan(mode === "rounded");
     const writers = new Set(plan.flatMap(({ entries }) => entries.map(({ role }) => role)));
     let active;
@@ -449,6 +457,25 @@ export function createComparisonMeasureProbe(mode = "comparison") {
         }
         await send("detailed", "empty-week", { ...emptyWeek, amountShown: "EARNED", ...page });
         return { reports, week };
+    }
+    async function readOnlyOrder(ctx, ws) {
+        const orders = {};
+        for (const groups of orderGroups) for (const measure of measures) {
+            const body = { ...pastRange, amountShown: measure, summaryFilter: summaryFilter(groups) };
+            const mark = "readonly-order-" + groups.join("-").toLowerCase() + "-" + measure.toLowerCase();
+            ctx.mark(mark);
+            const result = await exactReport(ctx, "summary", body, () => ws.reports.summary(structuredClone(body)));
+            const row = ctx.last();
+            if (result !== undefined) {
+                row.response = { groupOne: orderKeys(result.groupOne) };
+                const top = row.response.groupOne ?? [];
+                row.observed = (groups.length > 1 ? [[top], top.map((group) => group.children ?? [])] : [[top]])
+                    .map((lists) => sortedBy(lists).join("+") || "none").join("-children-");
+            }
+            orders[mark] = row.observed;
+            console.info("summary", groups.join(">"), measure, row.status, row.observed);
+        }
+        return orders;
     }
     async function summaryOrder(ctx, ws, fixtures) {
         const total = (items) => items.reduce((sum, { body }) => sum + (Date.parse(body.end) - Date.parse(body.start)) / 1000, 0);
@@ -546,7 +573,7 @@ export function createComparisonMeasureProbe(mode = "comparison") {
         if (!/^zz-sdk-test-\d{17}-$/.test(prefix)) throw new Error("invalid_measure_prefix");
         const scope = measureScope(ctx);
         const ws = ctx.clients.owner.workspace(scope);
-        if (readOnly) return readOnlyAmounts(ctx, ws);
+        if (readOnly) return (mode === "amounts-readonly" ? readOnlyAmounts : readOnlyOrder)(ctx, ws);
         mark("comparison-listeners");
         const hooks = await ws.webhooks.list();
         if (hooks.workspaceWebhookCount !== 0 || !Array.isArray(hooks.webhooks) || hooks.webhooks.length) {
@@ -805,7 +832,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const flags = process.argv.slice(2);
     if (!flags.length) {
         await runElevation("reports", "measures", probeMeasures).catch(failRun);
-    } else if (flags.length === 1 && ["--comparison", "--rounded", "--amounts", "--summary-order", "--amounts-readonly"].includes(flags[0])) {
+    } else if (flags.length === 1 && ["--comparison", "--rounded", "--amounts", "--summary-order", "--amounts-readonly",
+        "--summary-order-readonly"].includes(flags[0])) {
         const mode = flags[0].slice(2);
         const { execute, beforeRequest } = createComparisonMeasureProbe(mode);
         await runElevation("reports", "measures-" + mode, async (ctx) => {

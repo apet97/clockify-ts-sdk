@@ -809,3 +809,53 @@ test("the read-only lane records a refused report, needs costed billable time an
         assert.throws(() => beforeRequest(wire(role, name)), /unexpected_measure_(reader|request)/);
     }
 });
+
+const orderReply = (refuse) => ({ amountShown: measure, summaryFilter: { groups } }) => {
+    if (refuse && measure === "PROFIT" && groups.length > 1) return [400, { code: 501 }];
+    const amount = measure !== "HIDE_AMOUNT" && { EARNED: [20, 10, 30], COST: [5, 15, 10], PROFIT: [15, -5, 20] }[measure];
+    const users = [[["c".repeat(24), "Bob", 60], ["b".repeat(24), "Amy", 40]], [["c".repeat(24), "Bob", 10], ["b".repeat(24), "Amy", 90]]];
+    const group = (_id, name, duration, index, children) => ({ _id, name, duration, ...(amount && { amount: amount[index] }),
+        ...(children && { children }) });
+    const names = refuse ? ["Mid", "Zeta", "Alpha"] : ["Zeta", "Mid", "Alpha"];
+    return [200, { totals: [], groupOne: [["a".repeat(23) + "2", names[0], 100], ["a".repeat(23) + "0", names[1], 300],
+        ["a".repeat(23) + "1", names[2], 200]].map(([id, name, duration], index) => group(id, name, duration, index, groups.length > 1 &&
+            users[index % 2].map(([user, label, seconds]) => group(user, label, seconds, index))))
+    }];
+};
+
+test("the read-only summary order lane names every candidate key that the existing groups follow and keeps only ranks", async () => {
+    const { run, rows } = readOnlySandbox("summary-order-readonly", orderReply());
+    const both = "nameRank-desc-children-idRank-desc+nameRank-desc";
+    assert.deepEqual(await run(), {
+        "readonly-order-project-hide_amount": "nameRank-desc", "readonly-order-project-earned": "nameRank-desc",
+        "readonly-order-project-cost": "nameRank-desc", "readonly-order-project-profit": "nameRank-desc",
+        "readonly-order-project-user-hide_amount": both, "readonly-order-project-user-earned": both + "+amount-asc+amount-desc",
+        "readonly-order-project-user-cost": both + "+amount-asc+amount-desc", "readonly-order-project-user-profit": both + "+amount-asc+amount-desc",
+    });
+    const reports = rows.slice(1);
+    assert.deepEqual(reports.map(({ action, case: mark, request: { body } }) => [action, mark, body.dateRangeStart, body.dateRangeEnd,
+        body.amountShown, body.summaryFilter.groups]), ["project", "project-user"].flatMap((groups) =>
+        ["hide_amount", "earned", "cost", "profit"].map((measure) => ["reports.summary", "readonly-order-" + groups + "-" + measure,
+            "2026-01-01T00:00:00.000Z", "2026-11-30T23:59:59.999Z", measure.toUpperCase(), groups === "project" ? ["PROJECT"] : ["PROJECT", "USER"]])));
+    assert.ok(reports.every(({ request: { body } }) => !body.users && !body.projects && !body.summaryFilter.sortColumn));
+    const kept = ["groupOne", "rank", "nameRank", "idRank", "amount", "duration", "children"];
+    for (const { response } of reports) {
+        JSON.stringify(response, (key, value) => {
+            assert.ok(/^\d*$/.test(key) || kept.includes(key), key);
+            assert.notEqual(typeof value, "string");
+            return value;
+        });
+    }
+    assert.deepEqual(reports[1].response.groupOne.map(({ rank, nameRank, idRank, amount, duration }) =>
+        [rank, nameRank, idRank, amount, duration]), [[1, 3, 3, 20, 100], [2, 2, 1, 10, 300], [3, 1, 2, 30, 200]]);
+});
+
+test("a refused read-only summary keeps its status, the rest still run and an order that no key follows is named none", async () => {
+    const { run, rows } = readOnlySandbox("summary-order-readonly", orderReply(true));
+    const orders = await run();
+    assert.equal(Object.keys(orders).length, 8);
+    assert.equal(orders["readonly-order-project-earned"], "none");
+    assert.equal(orders["readonly-order-project-user-earned"], "none-children-idRank-desc+nameRank-desc+amount-asc+amount-desc");
+    assert.equal(orders["readonly-order-project-user-profit"], "http-400");
+    assert.deepEqual(rows.at(-1).response, { code: 501 });
+});
