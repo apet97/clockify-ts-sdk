@@ -235,7 +235,9 @@ input and output hashes, including the sealed pool counts. Reproduce each
 measurement by running the command at its recorded commit. The output hash
 covers the full JSON file including the final newline. Run
 `npm run twin:baseline:history` on the preparation branch to repeat the current
-measurement and compare its sealed and total counts with the latest entry. The original
+measurement and compare its full JSON digest, sealed and total counts with the
+latest entry. Add an entry after two identical runs at the commit that changed
+the report. Verification leaves the tracked history unchanged. The original
 decision used the first measurement. Later measurements excluded context
 supplied by the reply itself, then bodies selected using probe fixtures.
 The denominator includes historical HTTP statuses that lack concrete requests.

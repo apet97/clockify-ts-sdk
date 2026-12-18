@@ -7,7 +7,7 @@
 - Report all unsealed shape differences and split pure extra-field mismatches by recorder date. Identify missing numeric error codes as missing fields. Correct the first JSON artifact hash and retain the original summary hash.
 
 - Require cited pre-send input for credit on a probe-rewritten request.
-- Check the last measured counts with `npm run twin:baseline:history`.
+- Check the last measured counts and exact report digest with `npm run twin:baseline:history`.
 
 - Show per-group ceilings and disagreement counts in Markdown. Detect measurement failures when the entry point is accessed through a symlink.
 

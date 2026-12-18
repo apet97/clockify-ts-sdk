@@ -224,3 +224,11 @@ test("count files without extended keys once, inspecting selected rows only", as
         rows:[row,source===records.get("templates")?{...row,response:[{entries:[]}]}:{...stub,response:{projectsAndTasks:[]}}]})});
     assert.deepEqual(data.extensions,{"elevation-templates:18":{selected:2,withoutKeys:1}});
 });
+
+test("the history digest covers every row and the final newline",async()=>{
+    const {checkReportDigest}=await import("./history.mjs");
+    // Independent SHA-256 of the bytes {}, LF.
+    const expected={twinBaselineJsonSha256:"ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"};
+    checkReportDigest({},expected);
+    assert.throws(()=>checkReportDigest({rows:[]},expected),/report digest/);
+});
