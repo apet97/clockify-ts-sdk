@@ -5,8 +5,9 @@ import { isBinary } from "../twin/score.mjs";
 // Latest key-set expansion. Earlier retained values can be positive evidence,
 // but missing keys then tell us nothing about the original response.
 export const recorderChange=Date.parse("2026-12-14T12:45:16Z");
+// projectEvidence pads each synthetic ordinal to 24 decimal digits.
 export const masked=value=>typeof value==="string" &&
-    (value==="redacted" || value==="Example" || /^0{20}\d{4}$/.test(value));
+    (value==="redacted" || value==="Example" || /^\d{24}$/.test(value));
 
 export function retained({record,run,row}) {
     const status=row.status, ok=status>=200 && status<300;

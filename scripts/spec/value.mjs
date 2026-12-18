@@ -2,6 +2,11 @@ import { isDeepStrictEqual } from "node:util";
 import { absence, masked } from "../model/retained.mjs";
 import { object, segment } from "./schema.mjs";
 
+const customList=field=>field==="customFields" || field==="customFieldValues";
+function partialList(value,path) {
+    return value.some(v=>masked(v) || Array.isArray(v) || object(v) || v===null && customList(path.at(-1)));
+}
+
 function format(name,v) {
     switch(name) {
         case "int32": return Number.isInteger(v)&&v>=-(2**31)&&v<2**31;
@@ -62,8 +67,7 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         }
     }
     if(value===null) {
-        const custom=["customFields","customFieldValues"].includes(path.at(-1)) ||
-            (typeof path.at(-1)==="number" && ["customFields","customFieldValues"].includes(path.at(-2)));
+        const custom=customList(path.at(-1)) || (typeof path.at(-1)==="number" && customList(path.at(-2)));
         if(custom)check("nullable",undefined,"projected-null");
         else if(schema.type || nullable)check("nullable",nullable);
         if(schema.enum)check("enum",custom?undefined:schema.enum.includes(null),custom?"projected-null":"enum");
@@ -78,7 +82,7 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     if(schema.enum) {
         // Projection can discard an object member even if all surviving
         // members are unmasked. Only compare intact scalar lists.
-        if(object(value) || Array.isArray(value) && value.some(v=>masked(v)||object(v)||Array.isArray(v))) {
+        if(object(value) || Array.isArray(value) && partialList(value,path)) {
             check("enum",undefined,"incomplete-projection");
         } else text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
     }
@@ -107,8 +111,7 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         if(schema.minItems!==undefined)check("minItems",value.length>=schema.minItems);
         if(schema.maxItems!==undefined)check("maxItems",value.length<=schema.maxItems);
         if(schema.uniqueItems) {
-            const incomplete=value.some(v=>masked(v)||Array.isArray(v)||object(v));
-            check("uniqueItems",incomplete?undefined:new Set(value).size===value.length);
+            check("uniqueItems",partialList(value,path)?undefined:new Set(value).size===value.length);
         }
         if(schema.items)value.forEach((v,i)=>child(schema.items,v,i,"items"));
     } else if(type==="object") {

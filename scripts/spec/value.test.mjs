@@ -114,3 +114,34 @@ test("a projected object, a masked array member and a projected custom null cann
     assert.equal(measure({enum:[[1,2]]},[1,2]).get("/enum")[0],"valid");
     assert.equal(measure({enum:[[1,2]]},[1,3]).get("/enum")[0],"violation");
 });
+
+import {projectEvidence} from "../../testkit/cassettes.mjs";
+
+test("projected custom-field nulls retain array length but cannot decide equality",()=>{
+    const {clean}=projectEvidence("aaaaaaaaaaaaaaaaaaaaaaaa");
+    for(const field of ["customFields","customFieldValues"]) {
+        const project=raw=>clean({[field]:raw})[field];
+        const value=project(["a","b"]);
+        assert.deepEqual(value,project(["a","a"]));
+        const schema={type:"array",minItems:2,maxItems:1,uniqueItems:true,enum:[[null,null]]};
+        const facts=measure(schema,value,{path:[field]});
+        assert.equal(facts.get("/minItems")[0],"valid");
+        assert.equal(facts.get("/maxItems")[0],"violation");
+        for(const key of ["enum","uniqueItems"])assert.equal(facts.get("/"+key)[0],"indeterminate");
+        const complete=measure(schema,[null,null],{path:["other"]});
+        assert.equal(complete.get("/enum")[0],"valid");
+        assert.equal(complete.get("/uniqueItems")[0],"violation");
+    }
+});
+
+test("a new synthetic identifier remains masked past ordinal 9999",()=>{
+    const {clean}=projectEvidence("aaaaaaaaaaaaaaaaaaaaaaaa");
+    for(let i=2;i<=10000;i++) {
+        const value=clean({id:i.toString(16).padStart(24,"0")}).id;
+        if(i<9999)continue;
+        assert.equal(value,String(i).padStart(24,"0"));
+        const result=measure({type:"string",enum:["actual"],format:"date",pattern:"^A"},value);
+        assert.equal(result.get("/type")[0],"valid");
+        for(const key of ["enum","format","pattern"])assert.deepEqual(result.get("/"+key),["indeterminate","masked"]);
+    }
+});
