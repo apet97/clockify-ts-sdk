@@ -95,9 +95,17 @@ and a string in a [later read](../spec/evidence/cassettes/elevation/capabilities
 In an unrecorded check on 2026-12-18, two entries created without a description on a private project answered 201
 with `description: null`, and every later read returned `""`.
 
+With an add-on installation token, a read of an ID that never existed gets 400 with code 501 wherever the
+[scope recording](../spec/evidence/recordings/addon-scopes.json) shows that answer: one client, tag, project, task,
+invoice, expense or time entry, a missing project's task list, custom fields or scheduling totals, and a missing
+invoice's export or payments. A task read needs both IDs missing, as recorded. A missing scope still answers 401 first.
+The recording keeps no message, so the emulator sends "Record doesn't belong to Workspace", as the
+[API behavior guide](./api-behavior.md#errors-and-limits) describes for a wrong ID. No capture reads a deleted record.
+
 These requests also return the local unknown result:
 
-- A read of a project or task ID that does not exist.
+- A read of a project or task ID that does not exist with an API key, or of a missing task in an existing project with
+  an add-on token.
 - The task list of a private project for a team manager, project manager or member who joined it. A member who did
   not join the `hidden` fixture project gets the recorded 403.
 - A detailed report whose `projects` filter has a `status` key. The
@@ -183,7 +191,7 @@ assert.equal(local.state.expenses.length, 0);
 
 On the default profile the owner can create an expense for a member. That member can read and delete it, but receives 403 when creating or editing it. See the [shared workspace tests](../testkit/test/emulator-expenses.test.mjs) for the difference between the caller and the user on the expense.
 
-An add-on installation token that reads an expense ID that never existed gets 400 with code 501, as the [scope recording](../spec/evidence/recordings/addon-scopes.json) shows. The recording keeps no message, so the emulator sends "Record doesn't belong to Workspace", as the [API behavior guide](./api-behavior.md#errors-and-limits) describes for a wrong ID. An expense created in the emulator reads 200 with the token. No capture reads a deleted expense or reads a missing ID with an API key, so both return the local unknown result.
+An expense created in the emulator reads 200 with an add-on token. No capture reads a deleted expense or reads a missing expense ID with an API key, so both return the local unknown result.
 
 The emulator returns the entered amount as `quantity` and omits the computed total. Receipt uploads, receipt bytes, successful expense list bodies and expenses in locked workspaces remain unmodeled. The [agreement benchmark](./emulator-agreement.md) checks retained fields on individual reads. Recordings omit notes and file contents, so the transport skips expense POSTs and PUTs. The permission comparison still uses the available request facts.
 

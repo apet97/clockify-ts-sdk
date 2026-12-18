@@ -11,6 +11,7 @@ import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 import { decodeWebhookPayload } from "@apet97/clockify115-sdk/webhook-codecs";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import { workspaceProfile } from "@apet97/clockify115-sdk/workspace-profile";
+import scopeRecording from "../../spec/evidence/recordings/addon-scopes.json" with { type: "json" };
 import scopeMap from "../../spec/surface/addon-scopes.json" with { type: "json" };
 import { emulateAddon } from "../addon.mjs";
 import { createClockifyEmulator } from "../emulator.mjs";
@@ -285,6 +286,22 @@ test("an installation reads a never-stored entry or expense as the recorded 400,
         assert.match((await removed.json()).message, /deleted/, base);
         const plain = await local.fetch(local.backendUrl + root(local) + base + "/64b7f0c0000000000000dead");
         assert.equal(plain.status, 501, base);
+    }
+});
+
+test("every recorded add-on read of a missing ID answers 400 with code 501 once its scope check passes", async () => {
+    const recorded = scopeRecording.answers.filter(({ method, granted }) => method === "GET" &&
+        granted?.status === 400 && granted.code === "501");
+    assert.equal(recorded.length, 12);
+    const granted = emulateAddon({ manifest: { key, scopes: recorded.map(({ finding }) => finding.scope) } });
+    const bare = emulateAddon({ manifest: { key } });
+    for (const { operation, path } of recorded) {
+        const read = local => local.fetch(local.backendUrl + path.replace("{workspaceId}", local.workspaceId)
+            .replace(/\{\w+\}/g, "64b7f0c0000000000000dead"), { headers: auth(local.authToken) });
+        assert.equal((await read(bare)).status, 401, operation);
+        const answer = await read(granted);
+        assert.equal(answer.status, 400, operation);
+        assert.equal((await answer.json()).code, 501, operation);
     }
 });
 
