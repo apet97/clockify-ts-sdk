@@ -95,6 +95,15 @@ and a string in a [later read](../spec/evidence/cassettes/elevation/capabilities
 In an unrecorded check on 2026-12-18, two entries created without a description on a private project answered 201
 with `description: null`, and every later read returned `""`.
 
+These requests have no recording either and return the local unknown result:
+
+- A read of a project or task ID that does not exist.
+- The task list of a private project for a team manager, project manager or member who joined it. A member who did
+  not join the `hidden` fixture project gets the recorded 403.
+- A detailed report whose `projects` filter has a `status` key. The
+  [report rules](../testkit/README.md#detailed-reports) take `status` only in the `users` filter. The message names
+  `projects` but not the `status` key.
+
 ### Filter local lists
 
 The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator through

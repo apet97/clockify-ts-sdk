@@ -209,8 +209,8 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
   expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
 - In an unrecorded live run on 2026-12-18, `GET /entities/updated?type=APPROVAL_REQUESTS` answered 500 for six
-  windows that held approvals, withdrawn approvals or a withdrawn submission, and 200 with no rows for the two that
-  held only a rejection. It listed no rejected request and no withdrawn submission.
+  windows that held approvals, withdrawn approvals or a withdrawn submission, and 200 with no rows for the two
+  windows around a rejection. It listed no rejected request and no withdrawn submission.
 - The approval list ignores a user and a date window, and the expense
   list ignores `start` and `end`. `listExpensesFiltered` filters the
   rows and says when it could not read them all.
@@ -427,8 +427,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - In an unrecorded live run on 2026-12-18, withdrawing a pending request through the API deleted it. The member's
   DELETE of their own request and the owner's DELETE of the member's or their own request answered 200. Each request
   was then missing from every request search tried and appeared in `GET /entities/deleted?type=TIME_OFF_REQUEST`
-  as a record with its `id`, `deletedAt` and `userId`. The DELETE of an APPROVED request answered 400 with "Approved
-  time off requests cannot be withdrawn", for the member and for the owner.
+  as a record with its own `id`, a `deletedAt` and a `document` that holds the request's `_id` and `userId`. The
+  DELETE of an APPROVED request answered 400 with "Approved time off requests cannot be withdrawn", for the member
+  and for the owner.
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`.
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` replaces.
