@@ -60,6 +60,8 @@ export interface SeedWorkspaceOptions {
     userId?: SeedId<"user">;
     /** Additional wire-shaped records to clone and append. Omitted IDs are generated deterministically. */
     seed?: WorkspaceSeed;
+    /** IANA time zone of the primary user's profile. Defaults to UTC, or America/Los_Angeles with the dst scenario. */
+    timeZone?: string;
 }
 
 export interface SeededWorkspace extends MockClockifyServer {

@@ -143,10 +143,34 @@ function uniqueIds(state) {
     };
 }
 
+/** Make code the workspace default currency and relabel the seeded amounts in the previous default. Amounts keep their values. */
+function defaultCurrency(workspace, state, code) {
+    if (typeof code !== "string" || !/^[A-Z]{3}$/.test(code)) throw new TypeError("Use a three-letter ISO currency code such as EUR.");
+    const current = workspace.currencies.find(item => item.isDefault) ?? workspace.currencies[0];
+    const previous = current.code;
+    if (previous === code) return;
+    if (workspace.currencies.some(item => item !== current && item.code === code)) {
+        throw new TypeError("The workspace already has this currency as a non-default currency.");
+    }
+    current.code = code;
+    const relabel = (value) => {
+        if (Array.isArray(value)) value.forEach(relabel);
+        else if (value && typeof value === "object") {
+            for (const [key, item] of Object.entries(value)) {
+                if (key === "currency" && item === previous) value[key] = code;
+                else relabel(item);
+            }
+        }
+    };
+    relabel(workspace.hourlyRate);
+    relabel(workspace.costRate);
+    relabel(state);
+}
+
 /** Offline transport and optional loopback server backed by one isolated workspace. */
 export function createClockifyEmulator(options = {}, addon) {
     const { role = "owner", plan = "TRIAL", region = "global", tokenType = "apiKey",
-        now = "2026-12-16T12:00:00Z", seed = {}, scenarios = [], lockSchedule, customFieldType } = options;
+        now = "2026-12-16T12:00:00Z", seed = {}, scenarios = [], lockSchedule, customFieldType, timeZone, currency } = options;
     if (!Array.isArray(scenarios) || scenarios.some((item) => !["locked", "approved", "archived", "required-custom-fields"].includes(item))) {
         throw new TypeError("Choose an emulator scenario or use seedWorkspace for historical fixtures.");
     }
@@ -156,7 +180,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const combined = role === "team_manager+project_manager";
     const mock = seedWorkspace({
         role: role === "admin" ? "owner" : combined ? "team_manager" : role, now, workspaceId: options.workspaceId, userId: options.userId, seed: base,
-        scenarios, lockSchedule, customFieldType,
+        scenarios, lockSchedule, customFieldType, timeZone,
     }, listener(dispatch));
     const { workspaceId, userId, workspace, requests } = mock;
     const caller = mock.state.users.find(user => user.id === userId);
@@ -171,6 +195,7 @@ export function createClockifyEmulator(options = {}, addon) {
     workspace.workspaceSettings = settings;
     workspace.featureSubscriptionType = plan;
     const state = dataTables(mock, extra, scenarios);
+    if (currency !== undefined) defaultCurrency(workspace, state, currency);
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
     for (const entry of state.entries) if (blank.has(entry.id)) entry.description = null;
     const entryReceipts = new Map();
