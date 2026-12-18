@@ -218,7 +218,10 @@ test("an owner's detailed report filters, sorts and pages the seeded entries wit
     local.inject({ kind: "repeat-page", operation: "reports.detailed", page: 2, remaining: 1 });
     const repeated = await report(local, { detailedFilter: { page: 2, pageSize: 1 } }, 200, "synthetic");
     assert.deepEqual(repeated, { page: "false", body: { totals: [hidden], timeentries: [rows.unpaid] } });
-    assert.deepEqual((await report(local, { dateRangeEnd: "2026-11-30T23:59:59.999Z" })).body, { totals: [null], timeentries: [] });
+    for (const amountShown of ["HIDE_AMOUNT", "EARNED", undefined]) {
+        const empty = (await report(local, { amountShown, dateRangeEnd: "2026-11-30T23:59:59.999Z" })).body;
+        assert.deepEqual(empty, { totals: [null], timeentries: [] });
+    }
     assert.match(local.requests.at(-1).source, /^spec\/evidence\/cassettes\/elevation\/.+#rows\/\d+$/);
 });
 
@@ -330,7 +333,8 @@ test("report requests and entries outside the recordings stay unknown and name t
         [{ timeZone: undefined }, [], /timeZone/],
         [{ timeZone: "Mars/Olympus" }, [], /timeZone/],
         [{ dateRangeStart: "2026-12-06T00:00:00Z" }, [], /dateRange/],
-        [{ amountShown: "EARNED", dateRangeEnd: "2026-11-30T23:59:59.999Z" }, [], /empty/],
+        [{ amountShown: "COST", dateRangeEnd: "2026-11-30T23:59:59.999Z" }, [], /empty/],
+        [{ amountShown: "PROFIT", dateRangeEnd: "2026-11-30T23:59:59.999Z" }, [], /empty/],
         [{ projects: { ids: [project], contains: "DOES_NOT_CONTAIN" } }, [], /projects/],
         [{ amountShown: "EARNED", amounts: ["EARNED"] }, [], /amounts/],
         [{}, [{ ...paid, id: "a".repeat(24), timeInterval: { ...paid.timeInterval, end: null } }], /running/],

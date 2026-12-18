@@ -236,7 +236,9 @@ function detailedReport(body, page, ctx) {
         return "Two entries start at the same instant; recorded reports show no order for them.";
     }
     const totals = reportTotals(rows, request.measure);
-    if (!totals && request.measure !== "HIDE_AMOUNT") return "An empty report is recorded only with HIDE_AMOUNT.";
+    if (!totals && !["HIDE_AMOUNT", "EARNED"].includes(request.measure)) {
+        return "An empty detailed report is recorded only with HIDE_AMOUNT and EARNED.";
+    }
     if (rows.length ? (number - 1) * pageSize >= rows.length : number !== 1) return "No recording shows a page past the last entry.";
     return { totals: [totals], timeentries: page(rows.map((row) => row.detail), false, filter, maxReportPageSize) };
 }
