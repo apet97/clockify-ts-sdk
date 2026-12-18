@@ -279,3 +279,20 @@ test("MCP review and demo ceilings differ, and the probe bounds only the forward
     assert.ok(find("paging.toolCap").usedBy.includes("MCP period review"));
     assert.equal(find("retry.mcpBudget").value,10000);
 });
+
+test("weekly work, entry rechecks and webhook redelivery have distinct add-on decisions",()=>{
+    for(const [id,unit,value,file,line] of [
+        ["addon.weeklyBuildAttempts","attempts",24,"examples/weekly-report/src/lib/store.ts",123],
+        ["addon.entryRechecks","requests",10,"examples/client-approval/src/handlers/webhooks.entries.ts",5],
+        ["addon.releaseOnRetry","enabled",true,"addon-sdk/src/clockify/clockify-webhook-idempotency.ts",209],
+    ]) {
+        const p=data.policies.find(x=>x.id===id);
+        assert.ok(p,id);
+        assert.deepEqual([p.unit,p.value],[unit,value]);
+        assert.ok(p.source.every(s=>s.repo==="A"));
+        assert.ok(p.source.some(s=>s.file===file && s.line===line));
+    }
+    const release=data.policies.find(x=>x.id==="addon.releaseOnRetry");
+    assert.deepEqual(release.respondsTo,["delivery.overlap"]);
+    assert.ok(!release.respondsTo.includes("rate.addon.applied"));
+});

@@ -5013,6 +5013,132 @@
           "hash": "bf3bbbeed34ebdf35b05a35a04834eea58c03dccc68b89175996ecedae5ae3fb"
         }
       ]
+    },
+    {
+      "id": "addon.weeklyBuildAttempts",
+      "unit": "attempts",
+      "value": 24,
+      "usedBy": [
+        "weekly report"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Retry a failed report for the same week only below this attempt count. The check is independent of paging and destination sends.",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/weekly-report/src/lib/store.ts",
+          "line": 123,
+          "hash": "f6f2512b085de99656d9c0faf48fe1be3d87d572bb48b65c2d6d7c8a39f0e452"
+        },
+        {
+          "repo": "A",
+          "file": "examples/weekly-report/src/handlers/jobs.report.ts",
+          "line": 81,
+          "hash": "b2e1001390f53876a18dc19b91a96dc71e04b9b178b39e484fb6925793fdc28e"
+        },
+        {
+          "repo": "A",
+          "file": "examples/weekly-report/src/handlers/jobs.report.ts",
+          "line": 82,
+          "hash": "99feeaf8f207869185e22c6694fce3b9ed039b9627c635f6a1d38b682f8353f1"
+        },
+        {
+          "repo": "A",
+          "file": "examples/weekly-report/src/handlers/jobs.report.ts",
+          "line": 83,
+          "hash": "849bb5de44d736ab54fe8e4dbe5305c2e14135daab7fb7644514c327a5993649"
+        },
+        {
+          "repo": "A",
+          "file": "examples/weekly-report/src/handlers/jobs.report.ts",
+          "line": 86,
+          "hash": "d29e54093b09a7a7b7798f4a6a99ac7574fcd2bcf68fa96bc2c1a235b49e4db2"
+        }
+      ]
+    },
+    {
+      "id": "addon.entryRechecks",
+      "unit": "requests",
+      "value": 10,
+      "usedBy": [
+        "client approval entry webhook"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Recheck up to this many distinct decided approval requests for one owner after an entry event. Each recheck can read several API pages.",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/client-approval/src/handlers/webhooks.entries.ts",
+          "line": 5,
+          "hash": "631a3c6e1e936e84ffd15ebd7f07f75dbd13d868a9e42b8b733514ad56a9baef"
+        },
+        {
+          "repo": "A",
+          "file": "examples/client-approval/src/handlers/webhooks.entries.ts",
+          "line": 11,
+          "hash": "678740427c0d2a4516159b49ea6b59163882d08d4bdcbeb3f6ff75af9fd66356"
+        },
+        {
+          "repo": "A",
+          "file": "examples/client-approval/src/handlers/webhooks.entries.ts",
+          "line": 15,
+          "hash": "096a7661f93ce03c66b2059d93471e48cee850a330065c86af1912b8c8c99568"
+        },
+        {
+          "repo": "A",
+          "file": "examples/client-approval/src/lib/reviews.ts",
+          "line": 285,
+          "hash": "8bf98041525b0baf6329b71505002ff4aef96a15b79c92857f2f9cdc90935a49"
+        }
+      ]
+    },
+    {
+      "id": "addon.releaseOnRetry",
+      "unit": "enabled",
+      "value": true,
+      "usedBy": [
+        "once-mode webhook handler"
+      ],
+      "respondsTo": [
+        "delivery.overlap"
+      ],
+      "reason": "Release the inbound delivery lease on a handler response of 429 or at least 500. Redelivery does not establish that an outbound write was refused.",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/define/webhooks.ts",
+          "line": 119,
+          "hash": "1777a41e3ac9cf4a63a511876a4ddf692f750561586e3dee5c719f8f89b5d681"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/define/webhooks.ts",
+          "line": 120,
+          "hash": "a401907c055088c797c8015e3ce5247633a4a9df9b4d750ddc7f31996393f8e3"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify/clockify-webhook-idempotency.ts",
+          "line": 209,
+          "hash": "ffb358ad709c5d1583c269a390acf4b5631cca16eb76192a258d1bd15957a7ea"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify/clockify-webhook-idempotency.ts",
+          "line": 236,
+          "hash": "1c6f27764d2c94250f58c3af847103cd92d0b21a9c68f5a8005f1365dc0cec35"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify/clockify-webhook-idempotency.ts",
+          "line": 238,
+          "hash": "3335f786b2dc5eeda83f9f9ff682d76261651cc67fedefe186c8328d7a9b9d63"
+        }
+      ]
     }
   ]
 }

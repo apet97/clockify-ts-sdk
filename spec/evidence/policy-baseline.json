@@ -173,6 +173,9 @@
     "paging.demoSize": "c6a652efc12e9b71f77c87329aa1d12849f07aa662dca971c8b670517cc3897a",
     "deadlines.mcpProbe": "825578ed7d728765425c5827db3ef292b4db3309227b64a88ed5df97bca3eb31",
     "retry.mcpForwardMin": "120140126d74cfb0bb25a49d3f2b24e1d22a65fe30c8feafd5436a5e5c16a9dd",
-    "retry.mcpForwardMax": "cc4d79e313756dc26f0acbcb74585a8e5cb892241d1ed3a11514a01cdd552e34"
+    "retry.mcpForwardMax": "cc4d79e313756dc26f0acbcb74585a8e5cb892241d1ed3a11514a01cdd552e34",
+    "addon.weeklyBuildAttempts": "9f0579126ca291bde1f085b8fed1bf271ad588da023982e0262c1275b41efc45",
+    "addon.entryRechecks": "f28ef6467e6d30278f97a2d61b6bf3ebd5879f4c47fbb5283218431994cfc4c7",
+    "addon.releaseOnRetry": "6d161e98f2542c7e868c8c01610af9dace37f3b7bc97f86321d4753a910d7a07"
   }
 }
