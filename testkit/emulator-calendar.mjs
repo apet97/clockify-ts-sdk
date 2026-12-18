@@ -6,6 +6,7 @@ const approve = { requiresApproval: false, teamManagers: false, specificMembers:
 const policy = { allowHalfDay: false, allowNegativeBalance: false, archived: false, approve };
 const assignments = "balanceAssignment.getBalanceAssignmentsForUserAndPolicy";
 const balances = "balances.listForPolicy";
+const holidayUpdateNameMaxLength = 50;
 
 export function calendarAction(action) {
     return action === balances || action === assignments ||
@@ -62,6 +63,7 @@ function control(action, params, { query = {}, body }, { seed, userId, role }) {
         !equal(current, saved(current.id, current.name, workspaceId, groupId, holiday, archived)))) return;
     if (create || verb === "update") {
         if (!key(body?.name) || !equal(body, input(body.name, groupId, holiday, create)) ||
+            (holiday && !create && body.name.length > holidayUpdateNameMaxLength) ||
             rows?.some(item => item.name?.toLowerCase?.() === body.name.toLowerCase())) return;
     } else if (verb === "updateStatus") {
         if (!equal(body, { status: "ARCHIVED" })) return;

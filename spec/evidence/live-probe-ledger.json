@@ -6992,6 +6992,14 @@
         "calls": 1
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json",
+        "sha256": "cfbfa95b29f311f465e4d062f89d540b66f724697182a8a8d047f5f66210ce12",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "lists",
+        "recordedAt": "2026-12-18T02:11:47.869Z",
+        "calls": 28
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/plan-mixed-20261213030408880.json",
         "sha256": "c10f585e2ed15da27a29abf6f132d1a46138239fec26a1d0e482483262c206c0",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",

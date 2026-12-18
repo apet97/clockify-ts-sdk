@@ -48,7 +48,9 @@ test("the list-window rule is labelled inferred in the spec, the provenance and 
     const page = readFileSync(new URL("../docs/api-behavior.md", import.meta.url), "utf8");
     const section = page.slice(page.indexOf("## Dates and time zones"), page.indexOf("## Reports")).replace(/\s+/g, " ");
     assert.match(section, /inferred from seven `Z`-suffixed windows/);
-    assert.match(section, /numeric offset[^.]*not measured/);
+    assert.match(section, /A bound with a numeric offset follows the same rule after it is turned into UTC/);
+    assert.match(section, /\]\(\.\.\/spec\/evidence\/cassettes\/elevation\/lists-readonly-\d{17}\.json\) entries that way/);
+    assert.match(section, /Other users and other zones were not measured/);
     assert.doesNotMatch(section, /ignores `Z` or an offset|one day more|back to the member's local midnight/);
 });
 

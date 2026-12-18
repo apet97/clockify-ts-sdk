@@ -327,8 +327,7 @@ export function createClockifyEmulator(options = {}, addon) {
             case "clockify-429": return finish(quota(fault.retryAfter));
             case "proxy-429": return finish(json(429, { message: "Rate exceeded" }, {}, "synthetic"));
             case "before-write": return finish(failure());
-            case "not-visible": return finish(fault.status === 400 ? invisible() :
-                json(404, { code: 404, message: "Not found." }, {}, "synthetic"));
+            case "not-visible": return finish(fault.status === 400 ? invisible() : json(404, null, {}, "synthetic"));
             case "stale-rates": return finish(json(http, staleRates(prepared, fault.target.previous), headers, "synthetic"));
             case "skip-page":
             case "repeat-page": {

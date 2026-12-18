@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "inputSha256": "02ccc02a494f89da7f04bd5bc59b4534414f0b84bf95d285af833b5f63dbda24",
+  "inputSha256": "86faaff29884cbf131e60552da5b2091999d17b86583e5a1a307a708c33ca9d6",
   "modelSources": 290,
   "supplemental": {
     "manifest": {
@@ -283,15 +283,15 @@
     "spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214090046077.json"
   ],
   "totals": {
-    "rows": 209097,
-    "responses": 209063,
+    "rows": 209125,
+    "responses": 209091,
     "http": {
-      "compared": 185715,
-      "matched": 185664
+      "compared": 185722,
+      "matched": 185671
     },
     "support": {
-      "compared": 184766,
-      "matched": 184766
+      "compared": 184773,
+      "matched": 184773
     },
     "code": {
       "compared": 33315,
@@ -428,15 +428,15 @@
       }
     },
     "other": {
-      "rows": 2040,
-      "responses": 2039,
+      "rows": 2068,
+      "responses": 2067,
       "http": {
-        "compared": 997,
-        "matched": 997
+        "compared": 1004,
+        "matched": 1004
       },
       "support": {
-        "compared": 1202,
-        "matched": 1202
+        "compared": 1209,
+        "matched": 1209
       },
       "code": {
         "compared": 0,
@@ -639,8 +639,8 @@
       }
     },
     "workspaces.get": {
-      "rows": 3437,
-      "responses": 3437,
+      "rows": 3438,
+      "responses": 3438,
       "http": {
         "compared": 2471,
         "matched": 2471
@@ -663,15 +663,15 @@
       }
     },
     "projects.list": {
-      "rows": 2249,
-      "responses": 2249,
+      "rows": 2253,
+      "responses": 2253,
       "http": {
-        "compared": 2229,
-        "matched": 2229
+        "compared": 2231,
+        "matched": 2231
       },
       "support": {
-        "compared": 2229,
-        "matched": 2229
+        "compared": 2231,
+        "matched": 2231
       },
       "code": {
         "compared": 0,
@@ -879,15 +879,15 @@
       }
     },
     "tags.list": {
-      "rows": 773,
-      "responses": 773,
+      "rows": 777,
+      "responses": 777,
       "http": {
-        "compared": 753,
-        "matched": 753
+        "compared": 755,
+        "matched": 755
       },
       "support": {
-        "compared": 753,
-        "matched": 753
+        "compared": 755,
+        "matched": 755
       },
       "code": {
         "compared": 0,
@@ -927,15 +927,15 @@
       }
     },
     "clients.list": {
-      "rows": 941,
-      "responses": 941,
+      "rows": 945,
+      "responses": 945,
       "http": {
-        "compared": 921,
-        "matched": 921
+        "compared": 923,
+        "matched": 923
       },
       "support": {
-        "compared": 921,
-        "matched": 921
+        "compared": 923,
+        "matched": 923
       },
       "code": {
         "compared": 0,
@@ -1071,8 +1071,8 @@
       }
     },
     "timeEntries.listForUser": {
-      "rows": 17105,
-      "responses": 17105,
+      "rows": 17119,
+      "responses": 17119,
       "http": {
         "compared": 15800,
         "matched": 15800
@@ -1551,15 +1551,15 @@
       }
     },
     "users.list": {
-      "rows": 2418,
-      "responses": 2418,
+      "rows": 2419,
+      "responses": 2419,
       "http": {
-        "compared": 2398,
-        "matched": 2398
+        "compared": 2399,
+        "matched": 2399
       },
       "support": {
-        "compared": 2398,
-        "matched": 2398
+        "compared": 2399,
+        "matched": 2399
       },
       "code": {
         "compared": 6,
@@ -4697,15 +4697,15 @@
       }
     },
     "request": {
-      "rows": 124943,
-      "responses": 124939,
+      "rows": 124971,
+      "responses": 124967,
       "http": {
-        "compared": 103367,
-        "matched": 103324
+        "compared": 103374,
+        "matched": 103331
       },
       "support": {
-        "compared": 103748,
-        "matched": 103748
+        "compared": 103755,
+        "matched": 103755
       },
       "code": {
         "compared": 1,
@@ -4747,15 +4747,15 @@
   },
   "byRole": {
     "owner": {
-      "rows": 135153,
-      "responses": 135142,
+      "rows": 135181,
+      "responses": 135170,
       "http": {
-        "compared": 114608,
-        "matched": 114561
+        "compared": 114615,
+        "matched": 114568
       },
       "support": {
-        "compared": 114442,
-        "matched": 114442
+        "compared": 114449,
+        "matched": 114449
       },
       "code": {
         "compared": 773,
@@ -4906,7 +4906,7 @@
         "example": "spec/evidence/role-access-matrix.json#rows/179"
       },
       "no-prior-workspace-snapshot": {
-        "count": 907,
+        "count": 908,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-matching-context": {
@@ -4914,7 +4914,7 @@
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json#rows/44"
       },
       "unmodeled-request-or-target": {
-        "count": 9647,
+        "count": 9667,
         "example": "spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json#rows/3"
       },
       "unconfirmed-owner-delete": {
@@ -4940,7 +4940,7 @@
     },
     "support": {
       "ambiguous-observation": {
-        "count": 2260,
+        "count": 2262,
         "example": "spec/evidence/role-access-matrix.json#rows/18"
       },
       "prerequisite-missing": {
@@ -4948,11 +4948,11 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 907,
+        "count": 908,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-support-prediction": {
-        "count": 21113,
+        "count": 21131,
         "example": "spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json#rows/3"
       },
       "no-response": {
@@ -4966,11 +4966,11 @@
     },
     "code": {
       "no-observed-code": {
-        "count": 173921,
+        "count": 173946,
         "example": "spec/evidence/role-access-matrix.json#rows/0"
       },
       "no-code-prediction": {
-        "count": 903,
+        "count": 905,
         "example": "spec/evidence/role-access-matrix.json#rows/18"
       },
       "prerequisite-missing": {
@@ -4978,7 +4978,7 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 907,
+        "count": 908,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-response": {
@@ -5000,11 +5000,11 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 907,
+        "count": 908,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "actor-not-established": {
-        "count": 6485,
+        "count": 6512,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
       },
       "transport-abstained": {
@@ -5034,11 +5034,11 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 907,
+        "count": 908,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "actor-not-established": {
-        "count": 6485,
+        "count": 6512,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/1"
       },
       "no-comparable-write-fields": {
@@ -7434,6 +7434,7 @@
     ["spec/evidence/cassettes/elevation/intent-normal-20261213024322531.json","other",36,36,27,27,27,27,0,0,18,18,8,8],
     ["spec/evidence/cassettes/elevation/intent-restore-20261213025029462.json","other",1,1,0,0,0,0,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/intent-restore-20261213025053454.json","other",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json","other",28,28,7,7,7,7,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/plan-mixed-20261213030408880.json","other",19,19,18,18,18,18,0,0,17,17,3,3],
     ["spec/evidence/cassettes/elevation/plan-resume-20261213030117276.json","other",111,111,110,110,110,110,0,0,109,109,52,52],
     ["spec/evidence/cassettes/elevation/reports-after-20261213040036600.json","training",1,1,0,0,0,0,0,0,0,0,0,0],

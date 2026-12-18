@@ -113,7 +113,7 @@ Both emulators accept `faults` at creation or `local.inject({ kind: "after-write
 
 | Kind | Effect |
 | --- | --- |
-| `not-visible` | Set `resource` to `clients`, `projects`, `tags`, `tasks` or `timeEntries`. Detail reads of the next written ID return 404. Set `status: 400` for the workspace error. |
+| `not-visible` | Set `resource` to `clients`, `projects`, `tags`, `tasks` or `timeEntries`. Detail reads of the next written ID return 404 with an empty body. Set `status: 400` for the workspace error. |
 | `stale-rates` | The owner's next project or project-member rate edit changes state immediately. Project detail reads return the previous rates until the count runs out. |
 | `clockify-429` | Return Clockify's 429 body. Set `retryAfter` in seconds to include `Retry-After`. |
 | `proxy-429` | Return 429 with `{"message":"Rate exceeded"}`. |

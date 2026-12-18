@@ -508,7 +508,8 @@ completed archive or task status update and identifies the object to verify.
 
 In the windows measured (seven with a `Z` suffix, one user, one zone), Clockify read a
 time-entry list window as a **wall clock in the account's time zone**, not as the UTC
-instant the `Z` suffix denotes; numeric offsets were not measured. On time-entry lists the start is
+instant the `Z` suffix denotes. Later windows with a numeric offset were turned into UTC
+first and then read the same way ([API behavior](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#dates-and-time-zones)). On time-entry lists the start is
 inclusive, the end is exclusive, and both are truncated to whole seconds. Three
 consequences:
 

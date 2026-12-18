@@ -87,6 +87,10 @@ The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation
 
 The owner, and an admin by the owner's rule, reads a running entry with a null `end` and `duration`, as recorded. Other roles get the local unknown result for a running entry. An add-on installation token that reads an ID that never existed gets 400 with code 501, as the [scope recording](../spec/evidence/recordings/addon-scopes.json) shows. No capture reads a deleted entry or reads a missing ID with an API key, so both return the local unknown result.
 
+An entry created without a description keeps `description: null` in local reads. Clockify returns `null` in the
+[create response](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L32)
+and a string in a [later read](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L50).
+
 ### Filter local lists
 
 The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator through
@@ -110,6 +114,8 @@ The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator t
 A query requiring absent data, an ambiguous case comparison, repeated scalar
 parameters, multiple tags, hydration or an unmodeled sort returns an unknown response.
 An unknown local response uses HTTP 501 and does not consume the simulated request budget.
+A `page-size` above 200 gets one too, although Clockify [answered larger pages](./api-behavior.md#lists)
+from the time-entry, project, client and tag lists.
 For example, a successful basic project GET does not establish the hydrated response.
 The emulator declines unsupported detail query options. It also leaves linked records
 intact when it cannot model the effects of deleting a parent, such as a task with saved time.

@@ -95,8 +95,10 @@ Five operations are `unverified`. Their answers left the scope requirement open.
 
 ## Errors and limits
 
-- The code in the body is a JSON number and says little: 501 is any failed validation, 3000 any malformed request,
-  including a route that does not exist. Read the status and the message too.
+- The code in the body is a JSON number and says little. Code 501 comes with failed validations, unknown records and
+  [refused roles](../spec/evidence/cassettes/elevation/capabilities-policy-20261213053538541.json#L243), and the
+  owner's time-off policy create [in the same run](../spec/evidence/cassettes/elevation/capabilities-policy-20261213053538541.json#L215)
+  answered 400 with code 400. Read the status and the message too.
 - A wrong id, a deleted record and a record of another workspace all answer 400 with code 501 and "doesn't belong to
   Workspace", not 404. `classifyClockifyError` says `not_found`.
 - An endpoint that the plan does not include can answer 401 or 403 with `Wrong subscription plan` instead of 402.
@@ -193,9 +195,11 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
 
 ## Lists
 
-- `page-size` is clamped to 200 without an error. Most lists answer `Last-Page: true` or `false`, and that header
-  decides: a full last page and a short middle page both occur.
-  `iterAll` follows it.
+- `page-size` is not clamped to 200. In a [read-only check](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json),
+  `timeEntries.listForUser`, `projects.list`, `clients.list` and `tags.list`, with 205 to 207 rows each, returned 201
+  rows for `page-size=201` and every row with `Last-Page: true` for `page-size=1000`. The limit of 200 in `iterAll`
+  and `iterPages` is the SDK's own. Most lists answer `Last-Page: true` or `false`, and that header decides: a full
+  last page and a short middle page both occur. `iterAll` follows it.
 - Page numbers start at 1, with two exceptions that start at 0: the entity changes and a webhook's delivery log. The
   page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
   reports. The web app reads the first rows of the log as page 0. `undeliveredWebhookEvents` and
@@ -305,6 +309,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - Custom fields are read as `customFieldValues` and written as `customFields`. A write under the read name succeeds and
   stores nothing.
 - A create without `start` starts a timer at the server's time.
+- An entry created without a description has `description: null` in the
+  [create response](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L32)
+  and a string in a [later read](../spec/evidence/cassettes/elevation/capabilities-sweep-reference-duplicates-20261214003724148.json#L50).
 - An entry can be created on an archived project.
 - A project total can disagree with its entries. In a [duplicate comparison](./workspace-evidence.md#visibility-after-a-write)
   all 16 deletions returned 204, but the project went from four minutes to minus four minutes.
@@ -329,16 +336,19 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Dates and time zones
 
 - The time-entry list, `GET /workspaces/{workspaceId}/user/{userId}/time-entries`, reads `start` and `end` as wall
-  clock in the user's own time zone and ignores the `Z`. The rule is inferred from seven `Z`-suffixed windows
-  measured on 2026-12-10 for one user in America/Los_Angeles: `00:00Z` to `23:59:59Z` listed an entry at 10:00Z and
-  not one at 03:00Z, and a start of 10:30Z left out the 10:00Z entry. Other users, other zones and bounds with a
-  numeric offset such as `+02:00` were not measured. A report from elsewhere, rows missing from a window that starts
-  at `00:00Z`, fits the same rule. The recipe: zones run from UTC-12 to UTC+14, so `entryListBounds`
-  (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on each side and `entryStartsIn` keeps the entries that
-  start in the window, whichever way Clockify reads the bounds; `startOfDayIn` gives the instant a day starts in a
-  zone. `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day review reads up
-  to 52 hours of entries to keep 24, a week 196 to keep 168. The page tools, `clockify_entries_list` and
-  `clk115 entries list`, send the bounds as given.
+  clock in the user's own time zone and ignores the `Z`. The rule is inferred from seven `Z`-suffixed windows measured
+  on 2026-12-10 for one user in America/Los_Angeles: `00:00Z` to `23:59:59Z` listed an entry at 10:00Z and not one at
+  03:00Z, and a start of 10:30Z left out the 10:00Z entry. A bound with a numeric offset follows the same rule after
+  it is turned into UTC: `00:00+02:00` is read as 22:00 the day before on the user's clock. For the owner, day windows
+  ending in `+02:00` and in the owner's own offset, `-08:00` in January and `-07:00` in July,
+  [listed](../spec/evidence/cassettes/elevation/lists-readonly-20261218021147869.json) entries that way, and bounds
+  without a zone answered 400. Other users and other zones were not measured. A report from elsewhere, rows missing
+  from a window that starts at `00:00Z`, fits the same rule. The recipe: zones run from UTC-12 to UTC+14, so
+  `entryListBounds` (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on each side and `entryStartsIn` keeps
+  the entries that start in the window, whichever way Clockify reads the bounds; `startOfDayIn` gives the instant a
+  day starts in a zone. `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day
+  review reads up to 52 hours of entries to keep 24, a week 196 to keep 168. The page tools, `clockify_entries_list`
+  and `clk115 entries list`, send the bounds as given.
 - The reports host reads `dateRangeStart` and `dateRangeEnd` as wall clock in the request's `timeZone` and answers in it.
   With `timeZone: "UTC"`, `Z` means what it says.
 - Invoices and expenses refuse a date without a time. Send midnight UTC.

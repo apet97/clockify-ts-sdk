@@ -450,6 +450,7 @@ test("read lag follows the next stored ID through exactly N detail reads", async
             const result = await read();
             assert.equal(result.status, status);
             if (status === 400) assert.deepEqual(await result.json(), { code: 501, message: "Client doesn't belong to Workspace" });
+            else assert.equal(await result.text(), "");
         }
         assert.equal((await (await read()).json()).id, id);
     }

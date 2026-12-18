@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Return `emulator_unknown` for a holiday update whose name is longer than 50 characters, the update limit in the API behavior guide, instead of saving it. A `not-visible` fault answers 404 with an empty body, without the code 404 that the recorded 404 after a create did not have.
 - Name what is unrecorded when a report request sends `amounts`. The read-only recordings keep only its totals, so rows, groups and per-currency amounts are unknown and every such request still returns `emulator_unknown`. The README states the recorded totals rules.
 - Order several summary groups at one level by descending name, as recorded over four projects and four users. On that data, descending project IDs give the same project order. Two groups with one name at one level return `emulator_unknown`.
 - Answer an empty `EARNED` detailed report, also with the default measure, as `{ totals: [null], timeentries: [] }`, as recorded. An empty `COST` or `PROFIT` report still returns `emulator_unknown`.

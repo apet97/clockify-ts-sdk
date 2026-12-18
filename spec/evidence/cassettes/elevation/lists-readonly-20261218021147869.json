@@ -1,0 +1,870 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+  "feature": "lists",
+  "recordedAt": "2026-12-18T02:11:47.869Z",
+  "settings": {
+    "profile-2cbdc586c4b5": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": false,
+      "lockTimeEntries": null,
+      "lockTimeZone": "America/Los_Angeles",
+      "forceProjects": false,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": true,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "SUNDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "EVERYONE",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000003",
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000004",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000005",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000006",
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000007",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000008",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000009",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000010",
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000011",
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": false,
+          "lockTimeEntries": null,
+          "lockTimeZone": "America/Los_Angeles",
+          "forceProjects": false,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": true,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "SUNDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "EVERYONE",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "TRIAL",
+        "currencies": [
+          {
+            "id": "000000000000000000000012",
+            "code": "USD"
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "findWorkspaceUsers",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/users",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/users",
+        "query": {
+          "page-size": "200",
+          "include-roles": "true"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 10
+      },
+      "case": "lists-roster",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 200
+      },
+      "case": "page-walk-timeentries",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false,
+      "observed": "rows-200"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "page": "2",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 5
+      },
+      "case": "page-walk-timeentries",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-5"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "page": "1",
+          "page-size": "201"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 201
+      },
+      "case": "page-size-timeentries",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false,
+      "observed": "rows-201"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "page": "1",
+          "page-size": "1000"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 205
+      },
+      "case": "page-size-timeentries",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-205-all"
+    },
+    {
+      "operationId": "getWorkspaceProjects",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 200
+      },
+      "case": "page-walk-projects",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false,
+      "observed": "rows-200"
+    },
+    {
+      "operationId": "getWorkspaceProjects",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {
+          "page": "2",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 7
+      },
+      "case": "page-walk-projects",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-7"
+    },
+    {
+      "operationId": "getWorkspaceProjects",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {
+          "page": "1",
+          "page-size": "201"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 201
+      },
+      "case": "page-size-projects",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false,
+      "observed": "rows-201"
+    },
+    {
+      "operationId": "getWorkspaceProjects",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/projects",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/projects",
+        "query": {
+          "page": "1",
+          "page-size": "1000"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 207
+      },
+      "case": "page-size-projects",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-207-all"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 200
+      },
+      "case": "page-walk-clients",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false,
+      "observed": "rows-200"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {
+          "page": "2",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 5
+      },
+      "case": "page-walk-clients",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-5"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {
+          "page": "1",
+          "page-size": "201"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 201
+      },
+      "case": "page-size-clients",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false,
+      "observed": "rows-201"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/clients",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/clients",
+        "query": {
+          "page": "1",
+          "page-size": "1000"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 205
+      },
+      "case": "page-size-clients",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-205-all"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {
+          "page": "1",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 200
+      },
+      "case": "page-walk-tags",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false,
+      "observed": "rows-200"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {
+          "page": "2",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 5
+      },
+      "case": "page-walk-tags",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-5"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {
+          "page": "1",
+          "page-size": "201"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 201
+      },
+      "case": "page-size-tags",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": false,
+      "observed": "rows-201"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdTags",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/tags",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/tags",
+        "query": {
+          "page": "1",
+          "page-size": "1000"
+        }
+      },
+      "status": 200,
+      "response": {
+        "length": 205
+      },
+      "case": "page-size-tags",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-205-all"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "2025-01-13T00:00:00Z",
+          "end": "2025-01-17T23:59:59Z",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "starts": [
+          "2025-01-14T23:30:00Z",
+          "2025-01-15T00:15:00Z",
+          "2025-01-15T07:30:00Z",
+          "2025-01-15T08:15:00Z",
+          "2025-01-15T22:30:00Z",
+          "2025-01-15T23:15:00Z",
+          "2025-01-16T07:45:00Z",
+          "2025-01-16T08:05:00Z"
+        ]
+      },
+      "case": "bounds-reference",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-8"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "2025-01-15T00:00:00Z",
+          "end": "2025-01-15T23:59:59Z",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "starts": [
+          "2025-01-15T08:15:00Z",
+          "2025-01-15T22:30:00Z",
+          "2025-01-15T23:15:00Z",
+          "2025-01-16T07:45:00Z"
+        ]
+      },
+      "case": "bounds-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "wall-clock-of-utc"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "2025-01-15T00:00:00+02:00",
+          "end": "2025-01-15T23:59:59+02:00",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "starts": [
+          "2025-01-15T07:30:00Z",
+          "2025-01-15T08:15:00Z",
+          "2025-01-15T22:30:00Z",
+          "2025-01-15T23:15:00Z"
+        ]
+      },
+      "case": "bounds-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "wall-clock-of-utc"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "2025-01-15T00:00:00-08:00",
+          "end": "2025-01-15T23:59:59-08:00",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "starts": [
+          "2025-01-15T22:30:00Z",
+          "2025-01-15T23:15:00Z",
+          "2025-01-16T07:45:00Z",
+          "2025-01-16T08:05:00Z"
+        ]
+      },
+      "case": "bounds-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "wall-clock-of-utc"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "redacted",
+          "end": "redacted",
+          "page-size": "200"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "bounds-zoneless",
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "http-400"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "2025-07-14T00:00:00Z",
+          "end": "2025-07-18T23:59:59Z",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "starts": [
+          "2025-07-15T23:30:00Z",
+          "2025-07-16T00:15:00Z",
+          "2025-07-16T06:30:00Z",
+          "2025-07-16T07:15:00Z",
+          "2025-07-16T22:30:00Z",
+          "2025-07-16T23:15:00Z",
+          "2025-07-17T06:45:00Z",
+          "2025-07-17T07:05:00Z"
+        ]
+      },
+      "case": "bounds-reference",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "rows-8"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "2025-07-16T00:00:00Z",
+          "end": "2025-07-16T23:59:59Z",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "starts": [
+          "2025-07-16T07:15:00Z",
+          "2025-07-16T22:30:00Z",
+          "2025-07-16T23:15:00Z",
+          "2025-07-17T06:45:00Z"
+        ]
+      },
+      "case": "bounds-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "wall-clock-of-utc"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "2025-07-16T00:00:00+02:00",
+          "end": "2025-07-16T23:59:59+02:00",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "starts": [
+          "2025-07-16T06:30:00Z",
+          "2025-07-16T07:15:00Z",
+          "2025-07-16T22:30:00Z",
+          "2025-07-16T23:15:00Z"
+        ]
+      },
+      "case": "bounds-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "wall-clock-of-utc"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "2025-07-16T00:00:00-07:00",
+          "end": "2025-07-16T23:59:59-07:00",
+          "page-size": "200"
+        }
+      },
+      "status": 200,
+      "response": {
+        "starts": [
+          "2025-07-16T22:30:00Z",
+          "2025-07-16T23:15:00Z",
+          "2025-07-17T06:45:00Z",
+          "2025-07-17T07:05:00Z"
+        ]
+      },
+      "case": "bounds-window",
+      "region": "global",
+      "tokenType": "apiKey",
+      "lastPage": true,
+      "observed": "wall-clock-of-utc"
+    },
+    {
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "role": "owner",
+      "plan": "TRIAL",
+      "settings": "profile-2cbdc586c4b5",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/user/000000000000000000000002/time-entries",
+        "query": {
+          "start": "redacted",
+          "end": "redacted",
+          "page-size": "200"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "bounds-zoneless",
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501,
+      "observed": "http-400"
+    }
+  ]
+}

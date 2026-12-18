@@ -87,6 +87,15 @@ test("a single holiday keeps its empty audience and never creates a time entry",
     await send(200, "DELETE", groups + "/" + group.id);
 });
 
+test("a holiday rename longer than 50 characters is not an observed write", async () => {
+    const { send, holiday } = await setup();
+    const saved = await send(200, "POST", holidays, holiday);
+    const path = holidays + "/" + saved.id;
+    await send(501, "PUT", path, { ...holiday, name: "h".repeat(51) });
+    const name = "h".repeat(50);
+    assert.deepEqual(await send(200, "PUT", path, { ...holiday, name }), { ...saved, name });
+});
+
 test("missing, changed and populated audiences never become observed writes", async () => {
     const { local, group, send, policy, holiday } = await setup();
     const initial = structuredClone(local.state.policies);

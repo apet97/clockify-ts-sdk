@@ -361,7 +361,7 @@ All 175 generated SDK operations are listed in
 ## Pagination
 
 Clockify list endpoints accept `page` (1-based, default 1) and
-`page-size` (default 50, max 200). Responses are bare JSON
+`page-size` (default 50). Responses are bare JSON
 arrays. Most paginated endpoints emit a `Last-Page` header the wrapper
 consumes as an authoritative end-of-pages signal.
 
@@ -383,6 +383,9 @@ for await (const project of ws.iterProjects({})) {
 
 `iterAll(fetcher, baseRequest, options?)` follows `Last-Page`. Without a valid header,
 a full page triggers another request. `pageSize` defaults to 50 and `startPage` to 1.
+A `pageSize` above 200 throws a `RangeError`. That limit is the SDK's: Clockify
+[answered larger pages](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md#lists)
+on the time-entry, project, client and tag lists.
 Every walk has a 5,000-request safety limit (`MAX_WALK_PAGES`).
 If another page is needed, the walk throws `IncompletePagesError`. A `maxPages` of 5,000 or less
 permits truncation and calls `onTruncated` when more pages remain.
