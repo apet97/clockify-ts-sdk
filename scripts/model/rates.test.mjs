@@ -51,6 +51,19 @@ test("a documented 429 is rejected because the official text has no status at th
     Object.assign(get("addon.status"),{label:"documented",value:{status:429},evidence:get("addon.message").evidence});
     assert.throws(()=>checkRates(claims,docs),
         /^Error: Unsupported rate claim rate\.addon\.status: labelled documented, but the official \/info\/description has no value at this pointer, so it stays unknown$/);
+    const valued=rateClaims(docs);
+    valued.find(c=>c.id==="rate.apiKey.status").value={status:429};
+    assert.throws(()=>checkRates(valued,docs),
+        /^Error: Unsupported rate claim rate\.apiKey\.status: carries the value \{"status":429\}, but the official \/info\/description has no value at this pointer, so it stays unknown$/);
+    for(const [change,reason] of [
+        [get=>get("addon.limit").value.limit=51,/: value \{"limit":51,"seconds":1,"scope":"addon-workspace"\} differs from the documented \{"limit":50,/],
+        [get=>get("addon.message").of="rate.apiKey.status",/: field of differs from the one derived from the official \/info\/description$/],
+        [get=>Object.assign(get("addon.cause"),{label:"unknown"}),/: labelled unknown, but the official \/info\/description documents it$/],
+    ]) {
+        const claims=rateClaims(docs);
+        change(key=>claims.find(c=>c.id==="rate."+key));
+        assert.throws(()=>checkRates(claims,docs),reason);
+    }
     const missing=rateClaims(docs).filter(c=>c.id!=="rate.addon.applied");
     assert.throws(()=>checkRates(missing,docs),/^Error: Missing rate claim rate\.addon\.applied$/);
 });

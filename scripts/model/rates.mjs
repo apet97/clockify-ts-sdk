@@ -58,13 +58,16 @@ export function rateClaims(docs) {
 
 // Name the first difference, so a rejected claim says why the official text does not support it.
 function rateMismatch(got,want) {
+    const absent="the official "+pointer+" has no value at this pointer, so it stays unknown";
     if(got.label!==want.label) {
-        return want.label==="unknown"?"labelled "+got.label+", but the official /info/description has no value at this pointer, so it stays unknown":
-            "labelled "+got.label+", but the official /info/description documents it";
+        return "labelled "+got.label+", but "+(want.label==="unknown"?absent:"the official "+pointer+" documents it");
     }
-    if(!equal(got.value,want.value))return "value "+JSON.stringify(got.value)+" differs from the documented "+JSON.stringify(want.value);
+    if(!equal(got.value,want.value)) {
+        return want.value===undefined?"carries the value "+JSON.stringify(got.value)+", but "+absent:
+            "value "+JSON.stringify(got.value)+" differs from the documented "+JSON.stringify(want.value);
+    }
     const key=[...new Set([...Object.keys(got),...Object.keys(want)])].find(k=>!equal(got[k],want[k]));
-    return "field "+key+" differs from the one derived from the official /info/description";
+    return "field "+key+" differs from the one derived from the official "+pointer;
 }
 
 export function checkRates(claims,docs) {
