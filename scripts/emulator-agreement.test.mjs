@@ -1579,3 +1579,14 @@ test("missing, forged and unknown ledger pools cannot select a cohort",async()=>
         assert.throws(()=>recordingInventory(()=>Buffer.from(JSON.stringify(tampered))),/pool/);
     }
 });
+
+test("recomputing the assignment hash cannot authorize an edited ledger",async()=>{
+    const {recordingInventory}=await import("./emulator-agreement.mjs");
+    const {assignmentHash}=await import("./model/pools.mjs");
+    const ledger=JSON.parse(readFileSync(new URL("../spec/evidence/live-probe-ledger.json",import.meta.url)));
+    ledger.elevation.runs.find(r=>r.pool==="heldOut").pool="derive";
+    ledger.elevation.assignmentsSha256=assignmentHash(ledger.elevation.runs);
+    const edited=Buffer.from(JSON.stringify(ledger,null,2)+"\n");
+    assert.throws(()=>recordingInventory(path=>path.endsWith("live-probe-ledger.json")?edited:
+        readFileSync(new URL("../"+path,import.meta.url))),/ledger digest/);
+});

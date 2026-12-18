@@ -81,3 +81,15 @@ test("a citation cannot change the row that a subsequent caller sees",()=>{
     assert.throws(()=>{row.request.path="wrong"},TypeError);
     assert.equal(sources.cite(location,"single").row.status,status);
 });
+
+test("a new supplemental kind needs its own purpose",async()=>{
+    const {checkPurpose}=await import("./recordings.mjs");
+    for(const purpose of ["webhook","addon-outcome",undefined]) {
+        assert.throws(()=>checkPurpose({pool:"supplemental",feature:"unregistered"},purpose),/purpose/);
+    }
+    const original={cassette:"a"};
+    const {checkMembership}=await import("./recordings.mjs");
+    const record=checkMembership([original],["a"]).get("a");
+    assert.equal(Object.isFrozen(original),false);
+    assert.equal(Object.isFrozen(record),true);
+});

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { checkLedger } from "./model/recordings.mjs";
 import { verifyPools } from "./model/pools.mjs";
 import { registeredCapabilities } from "./generate-capabilities.mjs";
 import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
@@ -243,18 +244,20 @@ function auxiliary(index, oldRows) {
 
 export function recordingInventory(readInput = read) {
     const inputs = createHash("sha256");
-    const index = (path) => {
-        const bytes = readInput(path);
+    const index = (path,bytes=readInput(path)) => {
         inputs.update(path + "\n" + sha256(bytes) + "\n");
         return JSON.parse(bytes);
     };
-    const registry = index(ledger);
+    const snapshot=readInput(ledger);
+    const registry = index(ledger,snapshot);
     verifyPools(registry.elevation);
+    checkLedger(snapshot);
     const catalog = index("spec/surface/operation-parity.json");
-    const legacy = index(matrix);
+    const matrixBytes=readInput(matrix);
+    const legacy = index(matrix,matrixBytes);
     const historical = registry.additional.find(entry => entry.cassette === matrix);
     requireThat(historical?.pool === "historical" && historical.calls === legacy.rows.length &&
-        historical.sha256 === sha256(read(matrix)), "unregistered or changed historical matrix");
+        historical.sha256 === sha256(matrixBytes), "unregistered or changed historical matrix");
     const records = new Map([[matrix, historical]]);
     const files = new Set(list(captures));
     for (const entry of registry.elevation.runs) {

@@ -1,3 +1,4 @@
+import { families } from "./schema.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import pinned from "../twin/baseline-inputs.json" with {type:"json"};
@@ -15,8 +16,12 @@ const route=row=>{
     return op.operationId;
 };
 
-export function registry(bytes=read(path)) {
+export function checkLedger(bytes) {
     if(digest(bytes)!==pinned[path]) throw new Error("Unexpected recording ledger digest");
+}
+
+export function registry(bytes=read(path)) {
+    checkLedger(bytes);
     const {elevation,additional}=JSON.parse(bytes);
     verifyPools(elevation);
     const files=new Set();
@@ -37,7 +42,7 @@ export function checkMembership(records,paths) {
     for (const record of records) {
         if(all.has(record.cassette)) throw new Error("Duplicate ledger source");
         if(!files.delete(record.cassette)) throw new Error("Missing ledger source");
-        all.set(record.cassette,Object.freeze(record));
+        all.set(record.cassette,Object.freeze({...record}));
     }
     if(files.size) throw new Error("Unregistered source outside ledger");
     return all;
@@ -81,7 +86,7 @@ function immutable(input) {
 
 const supplemental=new Map([["scopes","addon-outcome"],["delivery","webhook"]]);
 const purposes=["outcome","presence","single","sequence"];
-function checkPurpose(record,purpose) {
+export function checkPurpose(record,purpose) {
     const {pool,feature}=record;
     if (pool==="supplemental") {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
@@ -122,4 +127,51 @@ export function recordings() {
         return {record,index,run,row:run.rows[index]};
     }
     return {runs,cite};
+}
+
+// Scoring is separate from derivation. The pure reducer also accepts planted
+// cases. No caller-provided function receives registered sealed evidence.
+function* withheld() {
+    for(const record of registry().values()) {
+        if(!["heldOut","other","synthetic"].includes(record.pool)) continue;
+        let run;
+        try { run=decode(record,read(record.cassette)); }
+        catch { throw new Error("Invalid sealed input ("+record.pool+")"); }
+        if(record.pool!=="synthetic") yield {record,run};
+    }
+}
+
+export function aggregate(inputs,mode,compare) {
+    if(mode!=="audit" && mode!=="decompose") throw new Error("Unknown sealed comparison");
+    const counts=()=>({supports:0,contradicts:0,unsupported:0});
+    const blank=()=>mode==="audit"?Object.fromEntries(families.map(f=>[f,counts()])):counts();
+    const output={heldOut:blank(),other:blank()};
+    for(const {record,run} of inputs) {
+        const {pool}=record;
+        if(!Object.hasOwn(output,pool)) throw new Error("Invalid sealed pool");
+        try {
+            const count=(kind,family)=>{
+                const group=mode==="audit"?output[pool][family]:output[pool];
+                if((mode==="audit" && !families.includes(family)) || !Object.hasOwn(group,kind)) {
+                    throw new Error("Unknown classification");
+                }
+                group[kind]++;
+            };
+            for(const [index,row] of run.rows.entries()) {
+                compare({record,row,index,run},count);
+            }
+        } catch {
+            // Never propagate a comparison error, path, key, ID or row.
+            throw new Error("Invalid sealed input ("+pool+")");
+        }
+    }
+    return output;
+}
+
+export function sealedInventory() {
+    const result={heldOut:{http:0,missing:0},other:{http:0,missing:0}};
+    for(const {record,run} of withheld()) {
+        for(const {status} of run.rows) result[record.pool][status===null?"missing":"http"]++;
+    }
+    return result;
 }
