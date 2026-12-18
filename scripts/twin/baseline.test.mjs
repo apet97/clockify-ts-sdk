@@ -106,3 +106,39 @@ test("a broken measurement exits 2 and prints the source fault", async t=>{
     assert.equal(r.status,2);
     assert.match(r.stderr,/invalid corpus/);
 });
+
+test("the summary renders sorted pool and family evidence including zero status agreements", async () => {
+    const {summary}=await import("./baseline.mjs");
+    const result=await measure(fixture);
+    const lines=summary({...result,projectionHashes:{}}).split("\n");
+    assert.ok(lines.includes("| Group | Rows | HTTP | Matched | Mismatched | Not comparable | Ceiling | Same status | Code differences | Last-Page differences |"));
+    assert.ok(lines.includes("| training | 3 | 2 | 1 | 1 | 1 | 2 | 1 | 0 | 0 |"));
+    assert.ok(lines.includes("| historical | 2 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |"));
+    assert.ok(lines.includes("| tags | 5 | 3 | 1 | 1 | 3 | 2 | 1 | 0 | 0 |"));
+    assert.ok(lines.findIndex(s=>s.startsWith("- historical —")) < lines.findIndex(s=>s.startsWith("- training —")));
+});
+
+test("a stored successful probe body contributes no possible credit across all buckets", async()=>{
+    const captured={...training,cassette:"capabilities-profile-field-001.json",calls:1};
+    const data=await measure({...fixture,records:new Map([["one",captured]]),load(){
+        return {...fixture.load(captured),rows:[{...stub,operationId:"updateMemberProfile"}]};
+    }});
+    for(const bucket of [data.totals,data.pools.training,data.families.tags,data.pools.training.families.tags]){
+        assert.equal(bucket.ceiling,0);
+        assert.equal(bucket.reasons["body-written-by-probe"],1);
+    }
+});
+
+test("changing any recorded pool count fails the history check",async()=>{
+    const {checkHistory}=await import("./history.mjs");
+    const {default:history}=await import("../../docs/twin-baseline-history.json",{with:{type:"json"}});
+    const last=history.runs.at(-1);
+    const group=key=>Object.fromEntries(history.columns.map((name,i)=>[name,last[key][i]]));
+    const report={fingerprint:last.input,totals:group("total"),pools:{heldOut:group("heldOut"),other:group("other")}};
+    checkHistory(report);
+    for(const key of ["heldOut","other","total"]){
+        const wrong=structuredClone(last);
+        wrong[key][2]++;
+        assert.throws(()=>checkHistory(report,wrong),new RegExp(key));
+    }
+});

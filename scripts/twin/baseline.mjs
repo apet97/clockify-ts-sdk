@@ -86,7 +86,7 @@ export async function measure(sources) {
     };
 }
 
-function summary({ fingerprint, projectionHashes, includingOwnContext, score, totals, pools, families, supplemental }) {
+export function summary({ fingerprint, projectionHashes, includingOwnContext, score, totals, pools, families, supplemental }) {
     const sent = totals.http - pools.historical.http;
     const table = groups => ["| Group | Rows | HTTP | Matched | Mismatched | Not comparable | Ceiling | Same status | Code differences | Last-Page differences |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
@@ -141,7 +141,15 @@ export function checkPools({ totals, pools }) {
     if (totals.rows !== 209125 || totals.http !== 209091) throw new Error("Baseline inventory changed");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+function invoked() {
+    try {
+        return !!process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+    } catch {
+        return false; // An import may have arbitrary command-line arguments.
+    }
+}
+
+if (invoked()) {
     try {
         const report = await measure(baselineSources());
         checkPools(report);

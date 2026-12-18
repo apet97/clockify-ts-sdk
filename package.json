@@ -48,7 +48,8 @@
     "verify:testkit": "make testkit-check",
     "verify:formal": "make formal-verify",
     "twin:baseline:test": "node --test scripts/twin/*.test.mjs",
-    "twin:baseline": "node scripts/twin/baseline.mjs"
+    "twin:baseline": "node scripts/twin/baseline.mjs",
+    "twin:baseline:history": "node --input-type=module -e \"import {verifyHistory} from './scripts/twin/history.mjs'; await verifyHistory()\""
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",
@@ -58,6 +59,7 @@
     "test:codegen": "Test SDK generation and atomic sync.",
     "test": "Run all four workspace test suites.",
     "twin:baseline:test": "Check recorded input integrity, delivery replay and response comparison.",
-    "twin:baseline": "Measure strict HTTP status and projected shape agreement over the frozen recordings."
+    "twin:baseline": "Measure strict HTTP status and projected shape agreement over the frozen recordings.",
+    "twin:baseline:history": "Replay and compare current sealed and overall counts with the last recorded baseline."
   }
 }

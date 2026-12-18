@@ -76,3 +76,12 @@ test("summary labels are exact and malformed summaries fail the soundness check"
         assert.throws(()=>checkRetained("audit", {...op,status:200,response},mode),/audit/);
     }
 });
+
+test("the summary contract also applies to non-200 successful statuses",()=>{
+    for(const status of [201,202]){
+        const row={status,operationId:"generateSummaryReport",response:{groupOne:[{rank:"invalid"}]}};
+        assert.throws(()=>checkRetained("malformed",row,{order:true}),/malformed/);
+        assert.throws(()=>checkRetained("malformed",{...row,response:{length:"wrong"}},{list:true}),/malformed/);
+        checkRetained("valid",{...row,response:{length:3}},{list:true});
+    }
+});

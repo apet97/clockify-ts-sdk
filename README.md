@@ -221,7 +221,10 @@ Exit zero means measurement finished. Exit 2 means a measurement error. The resu
 The ceiling counts rows with independent evidence for status and shape.
 [Baseline history](docs/twin-baseline-history.json) records the measurements,
 input and output hashes, including the sealed pool counts. Reproduce each
-measurement by running the command at its recorded commit. The original
+measurement by running the command at its recorded commit. The output hash
+covers the full JSON file including the final newline. Run
+`npm run twin:baseline:history` on the preparation branch to repeat the current
+measurement and compare its sealed and total counts with the latest entry. The original
 decision used the first measurement. Later measurements excluded context
 supplied by the reply itself, then bodies selected using probe fixtures.
 The denominator includes historical HTTP statuses that lack concrete requests.
