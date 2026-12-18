@@ -36,7 +36,7 @@ test("missing, empty and rewritten bodies are not equivalent",()=>{
     assert.equal(fields({}, {requestBody:"omitted"}).get("/requestBody/required")[0],"violation");
     assert.equal(fields({request:{...row.request,body:{}}}).get("/requestBody/required")[0],"valid");
     const probe=fields({}, {mode:{uncited:true},requestBody:"probe"});
-    assert.deepEqual(probe.get("/requestBody"),["indeterminate","probe"]);
+    assert.deepEqual(probe.get("/request"),["indeterminate","uncited"]);
     assert.equal(fields({}, {responseBody:"binary"}).get("/responses/200")[0],"indeterminate");
     assert.equal(fields({request:{...row.request,query:{}}}).get("/parameters/query:page-size/required")[0],"violation");
 });
@@ -61,7 +61,7 @@ test("an untyped or ambiguous URL schema cannot decide the wire type",()=>{
 });
 test("even a cited rewrite cannot supply an original URL or credential",()=>{
     const f=fields({}, {mode:{rewritten:true},requestBody:"probe"});
-    assert.deepEqual(f.get("/requestBody"),["indeterminate","probe"]);
+    assert.deepEqual(f.get("/request"),["indeterminate","rewritten"]);
     assert.equal([...f.keys()].some(k=>k.startsWith("/parameters/")||k==="/security"),false);
     assert.equal(f.get("/responses/200/status")[0],"valid");
 });
@@ -88,4 +88,18 @@ test("simple path arrays use commas even with explode and absent contracts have 
     assert.equal(f.get("/parameters/path:0/schema/items/type")[0],"valid");
     assert.equal(f.has("/requestBody/required"),false);
     assert.equal(fields({}, {requestBody:"omitted"},rest).has("/requestBody/required"),false);
+});
+
+test("decoding URL text without a unique interpretation stays separate from violations",()=>{
+    for(const [type,text,result] of [["integer","+5","indeterminate"],["integer","","indeterminate"],
+        ["number","1e2","valid"],["number","007","indeterminate"],["boolean","TRUE","indeterminate"],
+        ["boolean","false","valid"],["number","-1.5","valid"]]) {
+        const params={"query:page-size":{schema:{type}}};
+        const f=fields({request:{...row.request,query:{"page-size":text}}},{},{...wire,parameters:params});
+        const key="/parameters/query:page-size";
+        assert.equal((f.get(key)??f.get(key+"/schema/type"))[0],result,type+" "+text);
+    }
+    const {requestBody,...bare}=wire;
+    assert.deepEqual(fields({}, {},bare).get("/request"),["indeterminate","no-schema"]);
+    assert.deepEqual(fields({}, {mode:{rewritten:true},requestBody:"probe"},bare).get("/request"),["indeterminate","rewritten"]);
 });

@@ -29,26 +29,30 @@ function combination(key,options,value,ctx,stack) {
 // For each independent facet emit its normalized wire pointer, outcome and
 // reason. The tri-state return is for oneOf, not and other nested constraints.
 export function inspectValue(schema,value,ctx,visit,parents=[]) {
-    const {view,side,wire="",path=[]}=ctx;
+    const {view,side,path=[]}=ctx;
+    let wire=ctx.wire??"";
     if(schema.$cycle) {
         const index=parents.length-schema.$cycle;
         if(index<0)throw new Error("Unresolved schema cycle");
-        schema=parents[index];
+        ({schema,wire}=parents[index]);
         parents=parents.slice(0,index);
     }
-    const stack=[...parents,schema];
+    const stack=[...parents,{schema,wire}];
     let result=true;
     const merge=outcome=>{
         if(outcome===false || result===true) result=outcome;
     };
-    const check=(key,ok,reason=key)=>{
-        visit(wire+"/"+key,ok===undefined?"indeterminate":ok?"valid":"violation",reason);
+    const check=(key,ok,reason=key,member)=>{
+        visit(wire+"/"+key,ok===undefined?"indeterminate":ok?"valid":"violation",reason,member);
         merge(ok);
     };
     const child=(node,v,key,edge)=>merge(inspectValue(node,v,
         {view,side,path:[...path,key],wire:wire+"/"+edge},visit,stack));
     for(const key of ["oneOf","allOf","anyOf","not"]) {
-        if(schema[key])check(key,combination(key,key==="not"?[schema.not]:schema[key],value,ctx,stack));
+        if(schema[key]) {
+            const outcome=combination(key,key==="not"?[schema.not]:schema[key],value,ctx,stack);
+            check(key,outcome,outcome===undefined?"unresolved-alternative":key);
+        }
     }
     if(value===null) {
         const custom=["customFields","customFieldValues"].includes(path.at(-1)) ||
@@ -66,7 +70,11 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     }
     const text=(key,fn)=>masked(value)?check(key,undefined,"masked"):check(key,fn());
     if(schema.enum)text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
-    if(schema.format)text("format",()=>format(schema.format,value));
+    if(schema.format) {
+        const ok=masked(value)?undefined:format(schema.format,value);
+        check("format",ok,masked(value)?"masked":ok!==undefined?"format":
+            schema.format==="int64"?"unsafe-integer":"unsupported-format");
+    }
     if(type==="string") {
         if(schema.pattern!==undefined)text("pattern",()=>new RegExp(schema.pattern).test(value));
         if(schema.minLength!==undefined)text("minLength",()=>[...value].length>=schema.minLength);
@@ -91,17 +99,19 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         for(const name of schema.required??[]) {
             const prop=schema.properties?.[name];
             if(side==="response"?prop?.writeOnly:prop?.readOnly)continue;
-            if(Object.hasOwn(value,name))check("required",true);
-            else if(absence(view,side,[...path,name],value))check("required",false,"missing-key");
-            else check("required",undefined,"incomplete-projection");
+            if(Object.hasOwn(value,name))check("required",true,"required",name);
+            else if(absence(view,side,[...path,name],value))check("required",false,"missing-key",name);
+            else check("required",undefined,"incomplete-projection",name);
         }
         const keys=Object.keys(value);
-        if(schema.minProperties!==undefined)check("minProperties",keys.length>=schema.minProperties?true:undefined);
-        if(schema.maxProperties!==undefined)check("maxProperties",keys.length>schema.maxProperties?false:undefined);
+        if(schema.minProperties!==undefined)check("minProperties",keys.length>=schema.minProperties?true:undefined,
+            keys.length>=schema.minProperties?"minProperties":"incomplete-projection");
+        if(schema.maxProperties!==undefined)check("maxProperties",keys.length>schema.maxProperties?false:undefined,
+            keys.length>schema.maxProperties?"maxProperties":"incomplete-projection");
         for(const key of keys) {
             if(schema.properties && Object.hasOwn(schema.properties,key)) {
                 child(schema.properties[key],value[key],key,"properties/"+segment(key));
-            } else if(schema.additionalProperties===false)check("additionalProperties",false);
+            } else if(schema.additionalProperties===false)check("additionalProperties",false,"unexpected-key",key);
             else if(object(schema.additionalProperties))child(schema.additionalProperties,value[key],key,"additionalProperties");
         }
     }

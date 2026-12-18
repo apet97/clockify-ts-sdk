@@ -45,5 +45,39 @@ test("compositions do not convert indeterminate alternatives into violations",()
     assert.equal(measure(s,"no").get("/oneOf")[0],"violation");
     assert.equal(measure({allOf:[{type:"string"},{minLength:5}]},"a").get("/allOf")[0],"violation");
     const recursive={type:"object",properties:{next:{$cycle:1}}};
-    assert.equal(measure(recursive,{next:{next:1}}).get("/properties/next/properties/next/type")[0],"violation");
+    assert.equal(measure(recursive,{next:{next:1}}).get("/type")[0],"violation");
+});
+
+test("a valid sibling cannot conceal a missing required key",()=>{
+    const fields=[];
+    inspectValue({required:["archived","name"],additionalProperties:false,properties:{name:{type:"string"}}},
+        {name:"Example",billable:true},{view,side:"response"},(at,state,why,key)=>{if(key)fields.push([at,state,key])});
+    assert.deepEqual(fields,[["/required","violation","archived"],["/required","valid","name"],
+        ["/additionalProperties","violation","billable"]]);
+});
+test("recursive references count again at the original schema facet",()=>{
+    const schema={type:"object",properties:{children:{type:"array",items:{$cycle:2}}}};
+    const pointers=[];
+    inspectValue(schema,{children:[{}]},{view,side:"response"},at=>pointers.push(at));
+    assert.deepEqual(pointers,["/type","/properties/children/type","/type"]);
+});
+test("each format in the pinned normalized schemas has an explicit disposition",async()=>{
+    const {wireForm}=await import("./wire-form.mjs");
+    const {loadSpecFile,SPEC_PATHS}=await import("../official-openapi-report.mjs");
+    const formats=new Set();
+    function visit(node) {
+        if(!node || typeof node!=="object")return;
+        if(typeof node.format==="string")formats.add(node.format);
+        if(typeof node.pattern==="string")assert.doesNotThrow(()=>new RegExp(node.pattern));
+        for(const child of Object.values(node))visit(child);
+    }
+    for(const path of Object.values(SPEC_PATHS)) {
+        const {operations}=wireForm(loadSpecFile(path));
+        for(const {wire} of operations.values())visit(wire);
+    }
+    const values={int32:0,int64:1,double:1.5,date:"2026-12-18","date-time":"2026-12-18T01:23:45Z",
+        uri:"https://example.org",byte:"QQ==",email:"a@example.org"};
+    assert.deepEqual([...formats].sort(),[...Object.keys(values),"binary"].sort());
+    for(const [format,value] of Object.entries(values))assert.equal(measure({format},value).get("/format")[0],"valid",format);
+    assert.deepEqual(measure({format:"binary"},"a").get("/format"),["indeterminate","unsupported-format"]);
 });

@@ -7,14 +7,14 @@ function scalar(schema,value) {
     if(!schema?.type || ["object","array"].includes(schema.type))return undefined;
     if(typeof value!=="string")return value;
     if(masked(value) && schema?.type!=="string")return undefined;
-    if(schema?.type==="boolean" && /^(true|false)$/.test(value))return value==="true";
-    if(["integer","number"].includes(schema?.type) && /^-?\d+(\.\d+)?([Ee][-+]?\d+)?$/.test(value)) {
-        // URL spelling alone cannot establish how the server parses an
-        // integral numeric exponent, decimal or legacy leading zero.
-        if(schema.type==="integer" && !/^-?(0|[1-9]\d*)$/.test(value))return undefined;
-        const n=Number(value);
-        if(!Number.isFinite(n) || Math.abs(n)>Number.MAX_SAFE_INTEGER)return undefined;
-        return n;
+    if(schema.type==="boolean")return /^(true|false)$/.test(value)?value==="true":undefined;
+    if(schema.type==="integer" || schema.type==="number") {
+        // Exact decimal integers, or JSON number spelling for real-valued
+        // parameters. Other URL spellings have no unambiguous decoded type.
+        const grammar=schema.type==="integer"?/^-?(0|[1-9]\d*)$/:/^-?(0|[1-9]\d*)(\.\d+)?([Ee][-+]?\d+)?$/;
+        if(!grammar.test(value))return undefined;
+        const number=Number(value);
+        return Number.isFinite(number)&&Math.abs(number)<=Number.MAX_SAFE_INTEGER?number:undefined;
     }
     return value;
 }
@@ -46,7 +46,8 @@ function body(node,data,reason,view,side,wire,emit) {
 
 function request(wire,row,view,emit) {
     const req=row.request;
-    if(!req || view.mode.uncited || view.mode.rewritten)return emit("/requestBody","indeterminate",req?"probe":"not-retained");
+    if(!req || view.mode.uncited || view.mode.rewritten)return emit("/request","indeterminate",
+        !req?"not-retained":view.mode.uncited?"uncited":"rewritten");
     if(wire.security?.length) {
         const header={apiKey:"x-api-key",addon:"x-addon-token"}[row.tokenType];
         const known=wire.security.some(alternative=>alternative.every(([where,name])=>where==="header"&&name===header));
@@ -72,7 +73,7 @@ function request(wire,row,view,emit) {
         else inspectValue(p.schema,value,{view,side:where,wire:at+"/schema"},emit);
     }
     if(!wire.requestBody) {
-        if(view.requestBody!=="omitted")emit("/requestBody","indeterminate","no-schema");
+        if(view.requestBody!=="omitted")emit("/request","indeterminate","no-schema");
         return;
     }
     if(view.requestBody==="omitted") {
