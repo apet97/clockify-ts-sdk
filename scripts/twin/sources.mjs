@@ -1,0 +1,69 @@
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+
+import { compareTagDelivery, compareTimeEntryDelivery, loadRecording, recordingInventory } from "../emulator-agreement.mjs";
+import pinned from "./baseline-inputs.json" with { type: "json" };
+
+const hash = data => createHash("sha256").update(data).digest("hex");
+const root = new URL("../../", import.meta.url);
+const read = path => readFileSync(new URL(path, root));
+const scopeFile = "spec/evidence/recordings/addon-scopes.json";
+const matrix = "spec/evidence/role-access-matrix.json";
+
+export function checkInputs(expected, actual) {
+    const remaining = new Map(expected);
+    for (const [file, digest] of actual) {
+        if (!remaining.has(file) || remaining.get(file) !== digest) {
+            throw new Error("Duplicate, changed or unregistered baseline input: " + file);
+        }
+        remaining.delete(file);
+    }
+    if (remaining.size) throw new Error("Missing baseline input: " + remaining.keys().next().value);
+}
+
+// The ledger pins all elevation inputs. Pin the ledger itself and the additional
+// files here so the before and after scores always refer to the same evidence.
+export function baselineSources() {
+    const { records, legacy, actionFor, deliveries } = recordingInventory();
+    const paths = [matrix, "spec/evidence/live-probe-ledger.json"];
+    for (const dir of ["spec/evidence/recordings/", "spec/evidence/fixtures/",
+        "spec/evidence/cassettes/", "wrapper/tests/fixtures/webhook-events/"]) {
+        for (const name of readdirSync(new URL(dir, root))) {
+            if (dir + name !== "spec/evidence/cassettes/elevation") paths.push(dir + name);
+        }
+    }
+    const actual = paths.sort().map(file => [file, hash(read(file))]);
+    checkInputs(Object.entries(pinned), actual);
+    const synthetic = paths.filter(path => ![scopeFile, matrix, "spec/evidence/live-probe-ledger.json"].includes(path)
+        && !Object.hasOwn(deliveries, path));
+    const scopes = [];
+    const { answers } = JSON.parse(read(scopeFile));
+    for (const [index, { operation, withoutScopes, granted }] of answers.entries()) {
+        for (const [mode, item] of Object.entries({ withoutScopes, granted })) {
+            if (!item) continue;
+            if (!Number.isInteger(item.status)) throw new Error("Missing developer status at " + index);
+            scopes.push({ file: scopeFile, index, operation, mode, status: item.status });
+        }
+    }
+    const { operations } = JSON.parse(read("spec/surface/operation-parity.json"));
+    for (const [sdk, operationId] of [["client.expenses.downloadReceipt", "downloadExpenseReceipt"],
+        ["client.invoices.export", "exportInvoice"]]) {
+        if (operations.find(op => op.sdk === sdk)?.operationId !== operationId) {
+            throw new Error("Check the binary response projection for " + sdk);
+        }
+    }
+    const fingerprint = hash(JSON.stringify(actual));
+    return { fingerprint, records, actionFor, scopes, synthetic, deliveries,
+        load: record => loadRecording(record, legacy) };
+}
+
+export async function measureDeliveries(deliveries) {
+    const results = [];
+    for (const [file, fixture] of Object.entries(deliveries)) {
+        const { checks, matched } = file.endsWith("/new-tag.json")
+            ? await compareTagDelivery(await import("../../testkit/emulator.mjs"), fixture)
+            : await compareTimeEntryDelivery(await import("../../testkit/addon.mjs"), fixture);
+        results.push({ file, checks, matched });
+    }
+    return results;
+}

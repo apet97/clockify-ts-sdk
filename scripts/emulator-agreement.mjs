@@ -240,7 +240,7 @@ function auxiliary(index, oldRows) {
     };
 }
 
-function inventory() {
+export function recordingInventory() {
     const inputs = createHash("sha256");
     const index = (path) => {
         const bytes = read(path);
@@ -268,7 +268,7 @@ function inventory() {
         deliveries: recordedDeliveries(index), supplemental: auxiliary(index, registry.rows), inputSha256: inputs.digest("hex") };
 }
 
-function load(record, legacy) {
+export function loadRecording(record, legacy) {
     if (record.cassette === matrix) return legacy;
     const bytes = read(record.cassette);
     requireThat(sha256(bytes) === record.sha256, "changed elevation recording");
@@ -378,7 +378,7 @@ export function scorecard() {
 }
 
 async function benchmark(model, selected) {
-    const { records, legacy, policyFiles, settingSources, actionFor, deliveries, supplemental, inputSha256 } = inventory();
+    const { records, legacy, policyFiles, settingSources, actionFor, deliveries, supplemental, inputSha256 } = recordingInventory();
     const evidence = model.emulatorEvidence();
     const validate = checkProvenance(records, evidence, policyFiles, settingSources);
     const card = scorecard();
@@ -389,7 +389,7 @@ async function benchmark(model, selected) {
     requireThat(!selected || records.has(selected), "expected a registered recording path");
     for (const [file, record] of records) {
         if (selected && selected !== file) continue;
-        const run = load(record, legacy);
+        const run = loadRecording(record, legacy);
         const counter = card.recording(record);
         const times = run.feature === "testkit-timing" ? await visibilityTrial(model, run, actionFor) : undefined;
         if (times) recordVisibility(visibility, times);

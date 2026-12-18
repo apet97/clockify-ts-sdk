@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Bind the replay baseline to one inventory of recorded inputs. Check the captured webhook deliveries separately from HTTP responses.
+
 - Check the offline fidelity measurement with `npm run twin:baseline:test` at the workspace root. It compares projected JSON shapes recursively and gives no credit for missing bodies or unsupported calls.
 
 - List repository checks with `npm run proofs` and run the testkit checks with `npm run verify:testkit` from the repository root.

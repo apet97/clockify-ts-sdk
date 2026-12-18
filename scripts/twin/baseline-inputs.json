@@ -1,0 +1,18 @@
+{
+  "spec/evidence/cassettes/invoice.get.json": "c8943589e42cb1be7afc5d762440818452ab2d2b6bc6f4d3716662cac6ff3249",
+  "spec/evidence/cassettes/projects.list.json": "17173a9104a221c63089e916ba8bee0664052a2e03eaa4f36b8e00fd1cca0dbb",
+  "spec/evidence/cassettes/timeoff.requests.search.json": "4ba25c8ca265e6914da0439cfb4d58eeba91f94cb0cdca0be0e2500faf27c6a5",
+  "spec/evidence/fixtures/invoice-item.unitprice.json": "374843a9bf10f313d7fb4427db1c7baf8e823577e5dc34d1f19192a08d8982fa",
+  "spec/evidence/fixtures/invoice.get.json": "a6a509ff6064318b7d7540b78a6f81f9d171c5539a6f35d1b93aebc536e335cc",
+  "spec/evidence/fixtures/projects.list.json": "b5f3ae269e1190214c949e6039493479465527a1de265d767d2fa8109439e23d",
+  "spec/evidence/fixtures/shared-report.data.json": "2f7ce8e213703fb55bd6418d81ba3ae1c146f1d1875d3e363863f3fa97ed4c50",
+  "spec/evidence/fixtures/timeoff.requests.search.json": "5462b2ec5385a44c0eb6a5484c5b52767563cc9553cfc5ce09ef27b9e2648518",
+  "spec/evidence/live-probe-ledger.json": "e7565c64718d504f3d998b65f01980ed6220016a0616ab04f26bc57c538e4543",
+  "spec/evidence/recordings/addon-scopes.json": "645f6f4200315be54afc6a5869aa70cbd0032ab914942bbf59147a463bf25f45",
+  "spec/evidence/role-access-matrix.json": "a7c5e8dd8a4c738c1b4a69f0641a9b3a2ab8142f3a7e01a9704d819f81074e13",
+  "wrapper/tests/fixtures/webhook-events/approval-request-status-updated.json": "138a29e7cacbeabebdb2d0a9274081c1450fd49bc108465b2db48770aadbe9ab",
+  "wrapper/tests/fixtures/webhook-events/new-project.json": "c3b85465408e49f13cf9044646114b793e2ffac8de41d9e5911dfe687a6eb7d0",
+  "wrapper/tests/fixtures/webhook-events/new-tag.json": "1f05545cbc87307f2bd0d69e0af28ecfc92a8744c81038b8b38f1cbf3f404f05",
+  "wrapper/tests/fixtures/webhook-events/new-time-entry.json": "cbc2459dadf5bd7468cc7e3a8a15810280a9060836a464a750718fb67aa3ee04",
+  "wrapper/tests/fixtures/webhook-events/timer-stopped.json": "9e6f568d0371198a2a530b12cc3bf558fcec6f6c07035c70966ba5d6a05d14ed"
+}

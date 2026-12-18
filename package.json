@@ -56,6 +56,6 @@
     "verify:formal": "Run the bounded verification models.",
     "test:codegen": "Test SDK generation and atomic sync.",
     "test": "Run all four workspace test suites.",
-    "twin:baseline:test": "Check the offline replay measurement and failure controls."
+    "twin:baseline:test": "Check recorded input integrity, delivery replay and response comparison."
   }
 }
