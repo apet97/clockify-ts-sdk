@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT, SPEC_PATHS, parseSpec } from "../official-openapi-report.mjs";
 import { wireForm,paired } from "./wire-form.mjs";
-import { counterpart,pairedFacts,summarize } from "./facts.mjs";
+import { eventAt,selectedPaths,pairedFacts,summarize } from "./facts.mjs";
 import { recordings } from "../model/recordings.mjs";
 
 const add=(map,key)=>map[key]=(map[key]??0)+1;
@@ -32,6 +32,7 @@ export function comparisonIndex(report,contracts) {
         ops.set(op,{item,uses:[],pair:contracts.get(op)});
     }
     for(const {uses} of report.differences)for(const use of uses) {
+        use.unseen=0;
         use.counts=outcomes();
         use.witnesses={};
         ops.get(use.operation).uses.push(use);
@@ -41,17 +42,18 @@ export function comparisonIndex(report,contracts) {
 
 function classifyUse(use,pair,location) {
     const state=summarize(use.wire,pair);
-    if(state==="unseen")return;
+    if(state==="unseen"){use.unseen++;return;}
     use.counts[state]++;
     if(!["both","official","local"].includes(state))return;
     const samples=use.witnesses[state]??=[];
     if(samples.length===3)return;
-    const sample={row:location};
-    for(const side of ["official","local"]) {
-        const fact=pair[side].get(counterpart(use.wire,pair,side));
+    const sample={row:location,selectors:pair.selectors};
+    const paths=selectedPaths(use.wire,pair);
+    for(const [i,side] of ["official","local"].entries()) {
+        const fact=eventAt(pair[side],paths[i]);
         if(fact?.state!=="violation")continue;
         const keys=[...fact.members??[]].filter(([,item])=>item.state==="violation").map(([key])=>key).sort();
-        sample[side]={reason:fact.reason,...(keys.length?{keys}:{})};
+        sample[side]={at:fact.at,reason:fact.reason,...(keys.length?{keys}:{})};
     }
     samples.push(sample);
 }
@@ -73,6 +75,11 @@ export function measure(report,contracts=pairs(),corpus=recordings()) {
             for(const side of ["official","local"])parts(pair[side],coverage[side],location);
             for(const use of op.uses)classifyUse(use,pair,location);
         }
+    }
+    for(const {item,uses} of index.values())for(const use of uses) {
+        if(!item.coverage.rows)use.noRows=true;
+        const total=Object.values(use.counts).reduce((a,b)=>a+b,use.unseen);
+        if(total!==item.coverage.rows)throw new Error("Unaccounted evidence at "+item.operation+" "+use.wire);
     }
     return report;
 }

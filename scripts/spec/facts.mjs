@@ -56,10 +56,34 @@ function historical(wire,row,view,emit) {
     }
 }
 
+// Inventory stops at the first missing member (for example a media
+// selector). Compare that entire subtree, retaining the exact offending
+// facet. Keep raw events separate so a sibling cannot taint a leaf via
+// the ancestor check below.
+const summaries=new WeakMap();
+export function eventAt(events,at) {
+    let paths=summaries.get(events);
+    if(!paths) {
+        paths=new Map();
+        for(const [path,fact] of events) {
+            let key=path;
+            const evidence={...fact,at:path};
+            while(key) {
+                const found=paths.get(key);
+                if(found && priority[found.state]>=priority[fact.state])break;
+                paths.set(key,evidence);
+                key=key.slice(0,key.lastIndexOf("/"));
+            }
+        }
+        summaries.set(events,paths);
+    }
+    return paths.get(at);
+}
+
 // Constraints absent on one side (e.g. an added enum) are unconstrained,
 // provided there is no withheld ancestor on that side.
 function state(path,map) {
-    const event=map.get(path);
+    const event=eventAt(map,path);
     if(event)return event.state;
     while(path.includes("/")) {
         path=path.slice(0,path.lastIndexOf("/"));
@@ -69,19 +93,32 @@ function state(path,map) {
     return "unseen";
 }
 
-export function counterpart(at,pair,side) {
-    const {status,response,request}=pair.selectors[side];
-    if(at.startsWith("/responses/")) {
-        const path=at.replace(/^\/responses\/[^/]+/,"/responses/"+status);
-        return response?path.replace(/^(\/responses\/[^/]+\/content\/)[^/]+/,(_,base)=>base+segment(response)):path;
+// A changed selector replaces a whole subtree. The common default may
+// still have leaf differences, but those are reachable only on a row
+// that actually used that default on both sides.
+export function selectedPaths(at,pair) {
+    const {official:a,local:b}=pair.selectors;
+    const response=at.startsWith("/responses/");
+    if(response && a.status!==b.status) {
+        const left="/responses/"+a.status,right="/responses/"+b.status;
+        return at===left || at===right ? [left,right] : undefined;
     }
-    return request?at.replace(/^\/requestBody\/content\/[^/]+/,"/requestBody/content/"+segment(request)):at;
+    const root=response?"/responses/"+a.status+"/content/":"/requestBody/content/";
+    if(at.startsWith(root)) {
+        const key=response?"response":"request";
+        const left=a[key] && root+segment(a[key]),right=b[key] && root+segment(b[key]);
+        if(left && right && left!==right)return at===left || at===right?[left,right]:undefined;
+        // An unretained body can be indeterminate at the parent alone.
+        if(at===left || at===right)return [at,at];
+    }
+    return eventAt(pair.official,at) || eventAt(pair.local,at)?[at,at]:undefined;
 }
 
 export function summarize(at,pair) {
-    if(!pair.official.has(at) && !pair.local.has(at))return "unseen";
-    const left=state(counterpart(at,pair,"official"),pair.official);
-    const right=state(counterpart(at,pair,"local"),pair.local);
+    const paths=selectedPaths(at,pair);
+    if(!paths)return "unseen";
+    const left=state(paths[0],pair.official);
+    const right=state(paths[1],pair.local);
     // Repair a demonstrated local defect even if the official side cannot
     // be checked. Never propose a relaxation without a usable local side.
     if(right==="violation")return left==="violation"?"both":"local";

@@ -72,7 +72,8 @@ test("response range and exact selectors compare the same value",()=>{
     b.responses={201:invalid};
     const pair=pairedFacts(a,b,observed);
     for(const key of ["201","2XX"]) {
-        assert.equal(summarize("/responses/"+key+"/content/application~1json/schema/type",pair),"both");
+        assert.equal(summarize("/responses/"+key,pair),"both");
+        assert.equal(summarize("/responses/"+key+"/content/application~1json/schema/type",pair),"unseen");
     }
 });
 test("local violations still need repair when the other side cannot decide",()=>{
@@ -99,7 +100,8 @@ test("historical outcomes select wildcards but never derive shape from an unrela
     assert.equal(Object.hasOwn(a.view,"historical"),false);
     assert.equal(a.view.responseBody,"retained");
     for(const name of ["*~1*","application~1json"]) {
-        assert.equal(summarize("/responses/403/content/"+name+"/schema/properties/code/type",a),"both");
+        assert.equal(summarize("/responses/403/content/"+name,a),"both");
+        assert.equal(summarize("/responses/403/content/"+name+"/schema/properties/code/type",a),"unseen");
     }
     const b=pairedFacts(doc("text/plain"),doc("application/vnd.app+json"),h);
     assert.equal(b.official.get("/responses/403").reason,"media-type");
@@ -113,19 +115,21 @@ test("pair the media and status actually selected on each side for both directio
     for(const [k,media] of [["2XX","*/*"],["default","application/vnd.test+json"]]){
         const pair=pairedFacts(doc(k,media),doc(201,"application/json"),observed);
         for(const [at,prefix] of [[media.replace("/","~1"),"/responses/"+k],["application~1json","/responses/201"]]){
-            for(const stem of [prefix,"/requestBody"]) {
-                assert.equal(summarize(stem+"/content/"+at+"/schema/type",pair),"both");
-            }
+            assert.equal(summarize(prefix,pair),"both");
+            assert.equal(summarize("/requestBody/content/"+at,pair),"both");
+            assert.equal(summarize(prefix+"/content/"+at+"/schema/type",pair),"unseen");
         }
     }
 });
-test("a missing response is indeterminate for every facet below a range or default",()=>{
+test("a missing response belongs to the replaced selector, never an unrelated deep use",()=>{
     const none={...wire("integer"),responses:{}};
     for(const sel of ["2XX","default"]){
         const range={...wire("integer"),responses:{[sel]:wire("integer").responses[201]}};
         const at="/responses/"+sel+"/content/application~1json/schema/properties/name/type";
-        assert.equal(summarize(at,pairedFacts(none,range,observed)),"indeterminate");
+        assert.equal(summarize(at,pairedFacts(none,range,observed)),"unseen");
+        assert.equal(summarize("/responses/"+sel,pairedFacts(none,range,observed)),"official");
         range.responses[sel].content["application/json"].schema.properties.name.type="integer";
-        assert.equal(summarize(at,pairedFacts(range,none,observed)),"indeterminate");
+        assert.equal(summarize(at,pairedFacts(range,none,observed)),"unseen");
+        assert.equal(summarize("/responses/"+sel,pairedFacts(range,none,observed)),"both");
     }
 });
