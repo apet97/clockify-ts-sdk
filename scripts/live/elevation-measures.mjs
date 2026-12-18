@@ -55,6 +55,17 @@ const reportRange = {
     dateRangeStart: period.from + "T00:00:00.000Z", dateRangeEnd: period.through + "T23:59:59.999Z",
     timeZone: period.timeZone, rounding: false,
 };
+const pastRange = { ...reportRange, dateRangeStart: "2026-01-01T00:00:00.000Z", dateRangeEnd: "2026-11-30T23:59:59.999Z" };
+const emptyWeek = { ...reportRange, dateRangeStart: "2019-01-07T00:00:00.000Z", dateRangeEnd: "2019-01-13T23:59:59.999Z" };
+const readOnlyShapes = [
+    { amountShown: "EARNED" }, { amountShown: "COST" }, { amountShown: "PROFIT" }, { amountShown: "HIDE_AMOUNT" },
+    { amounts: ["EARNED", "COST"] }, { amounts: ["COST", "EARNED"] }, { amounts: ["COST"] }, { amounts: ["PROFIT"] },
+    { amounts: ["EARNED", "COST", "PROFIT"] }, { amountShown: "COST", amounts: ["EARNED", "COST"] },
+];
+const groupedShapes = [{ amountShown: "COST" }, { amounts: ["COST"] }, { amounts: ["EARNED", "COST"] }];
+const readOnlyOperations = new Set(["workspaces.get", "reports.detailed", "reports.summary", "reports.weekly"]);
+const shapeLabel = (shape) => Object.entries(shape).flat(2).join("-").toLowerCase();
+const day = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 const numeric = (amount) => Number.isFinite(amount) ? amount : null;
 const usd = (rate) => rate?.currency === "USD" ? numeric(rate.amount) : null;
@@ -295,7 +306,7 @@ function reportBody(kind, measure, fixture) {
     };
 }
 
-const each = (items, pick) => Array.isArray(items) ? items.map((item) => pick(item ?? {})) : undefined;
+const each = (items, pick) => Array.isArray(items) ? items.map((item) => item === null ? null : pick(item)) : undefined;
 
 function amountTotals(response) {
     return { totals: each(response?.totals, ({ totalTime, totalBillableTime, entriesCount, amounts, totalAmount }) => ({
@@ -356,13 +367,15 @@ function checkComparison(kind, measure, result, reports) {
 }
 
 export function createComparisonMeasureProbe(mode = "comparison") {
-    const plan = mode === "summary-order" ? orderPlan : samplePlan(mode === "rounded");
+    const readOnly = mode === "amounts-readonly";
+    const plan = readOnly ? [] : mode === "summary-order" ? orderPlan : samplePlan(mode === "rounded");
     const writers = new Set(plan.flatMap(({ entries }) => entries.map(({ role }) => role)));
     let active;
     function beforeRequest(wire) {
         if (wire.role !== "owner" && (!writers.has(wire.role) || wire.op.name !== "timeEntries.create")) {
             throw new Error("unexpected_measure_reader");
         }
+        if (readOnly && !readOnlyOperations.has(wire.op.name)) throw new Error("unexpected_measure_request");
         if (active) active(wire);
         else if (wire.op.name.startsWith("reports.")) throw new Error("unexpected_measure_request");
     }
@@ -400,13 +413,42 @@ export function createComparisonMeasureProbe(mode = "comparison") {
     async function amountColumns(ctx, ws, fixture) {
         for (const shape of amountShapes) {
             const body = { ...reportBody("detailed", undefined, fixture), ...shape };
-            ctx.mark("detailed-" + Object.entries(shape).flat(2).join("-").toLowerCase());
+            ctx.mark("detailed-" + shapeLabel(shape));
             const result = await exactReport(ctx, "detailed", body, () => ws.reports.detailed(structuredClone(body)));
             const row = ctx.last();
             if (result !== undefined) row.response = amountTotals(row.response);
             console.info("detailed", JSON.stringify(shape), row.status, JSON.stringify(row.response));
         }
         return { reports: amountShapes.length, entries: 2, seconds: 7200, billableSeconds: 3600 };
+    }
+    async function readOnlyAmounts(ctx, ws) {
+        let reports = 0, week;
+        async function send(kind, label, body) {
+            ctx.mark("readonly-" + kind + "-" + label);
+            const result = await exactReport(ctx, kind, body, () => ws.reports[kind](structuredClone(body)));
+            const row = ctx.last();
+            if (result !== undefined) row.response = amountTotals(row.response);
+            console.info(kind, label, row.status, JSON.stringify(row.response));
+            reports++;
+            return result;
+        }
+        const page = { detailedFilter: detailedFilter({ page: 1, pageSize: 50 }) };
+        for (const shape of readOnlyShapes) {
+            const result = await send("detailed", shapeLabel(shape), { ...pastRange, ...shape, ...page });
+            if (week) continue;
+            const start = Date.parse(detailedEntries(result ?? {}).find((row) => row.billable === true && row.costRate > 0)
+                ?.timeInterval?.start);
+            if (!Number.isFinite(start) || !(result.totals?.[0]?.totalBillableTime > 0)) throw new Error("unconfirmed_readonly_range");
+            week = { dateRangeStart: day(start - 6 * 86400000) + "T00:00:00.000Z", dateRangeEnd: day(start) + "T23:59:59.999Z" };
+        }
+        for (const shape of groupedShapes) {
+            await send("summary", shapeLabel(shape), { ...pastRange, ...shape, summaryFilter: summaryFilter(["PROJECT"]) });
+        }
+        for (const shape of groupedShapes) {
+            await send("weekly", shapeLabel(shape), { ...pastRange, ...week, ...shape, weeklyFilter: weeklyFilter("USER") });
+        }
+        await send("detailed", "empty-week", { ...emptyWeek, amountShown: "EARNED", ...page });
+        return { reports, week };
     }
     async function summaryOrder(ctx, ws, fixtures) {
         const total = (items) => items.reduce((sum, { body }) => sum + (Date.parse(body.end) - Date.parse(body.start)) / 1000, 0);
@@ -504,6 +546,7 @@ export function createComparisonMeasureProbe(mode = "comparison") {
         if (!/^zz-sdk-test-\d{17}-$/.test(prefix)) throw new Error("invalid_measure_prefix");
         const scope = measureScope(ctx);
         const ws = ctx.clients.owner.workspace(scope);
+        if (readOnly) return readOnlyAmounts(ctx, ws);
         mark("comparison-listeners");
         const hooks = await ws.webhooks.list();
         if (hooks.workspaceWebhookCount !== 0 || !Array.isArray(hooks.webhooks) || hooks.webhooks.length) {
@@ -762,7 +805,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const flags = process.argv.slice(2);
     if (!flags.length) {
         await runElevation("reports", "measures", probeMeasures).catch(failRun);
-    } else if (flags.length === 1 && ["--comparison", "--rounded", "--amounts", "--summary-order"].includes(flags[0])) {
+    } else if (flags.length === 1 && ["--comparison", "--rounded", "--amounts", "--summary-order", "--amounts-readonly"].includes(flags[0])) {
         const mode = flags[0].slice(2);
         const { execute, beforeRequest } = createComparisonMeasureProbe(mode);
         await runElevation("reports", "measures-" + mode, async (ctx) => {

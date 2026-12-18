@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
+import { operations } from "@apet97/clockify115-sdk/operations";
 
 import { createComparisonMeasureProbe, createSubjectMeasureProbe } from "./elevation-measures.mjs";
 import { elevationRoute, projectEvidence, roleNames } from "./elevation.mjs";
@@ -714,4 +715,97 @@ test("ID ranks follow the returned IDs when they differ from the creation order"
     await run();
     assert.deepEqual(rows.find((row) => row.case === "order-project-hide_amount").response.groupOne.map((g) => g.idRank), [1, 4, 3, 2]);
     clean();
+});
+
+function readOnlySandbox(probe, reply) {
+    const { execute, beforeRequest } = createComparisonMeasureProbe(probe);
+    const projection = projectEvidence(workspaceId, { reports: true });
+    const rows = [{ case: "workspace" }];
+    let marker;
+    const fetch = workspaceOnlyFetch(workspaceId, async (request) => {
+        const { op, url, path } = elevationRoute(request, projection.path);
+        const dataSent = await scopedRequestBody(request, workspaceId);
+        beforeRequest({ op, role: "owner", url: new URL(url), dataSent: structuredClone(dataSent) });
+        const row = { ...marker, role: "owner", operationId: op.operationId, action: op.name,
+            request: { path, query: projection.query(url.searchParams), body: projection.clean(dataSent) } };
+        rows.push(row);
+        const [status, value] = reply(dataSent);
+        row.status = status;
+        row.response = status < 300 ? projection.clean(value) : { code: row.code = value.code };
+        return Response.json(value, { status });
+    });
+    const workspace = {
+        id: workspaceId, featureSubscriptionType: "TRIAL", currencies: [{ code: "USD", isDefault: true }],
+        workspaceSettings: { ...structuredClone(profile), round: { round: "Round to nearest", minutes: "15" } },
+    };
+    const owner = createClockifyClient({ apiKey: "mock", fetch, retryPolicy: false, maxRetries: 0 });
+    const run = () => execute({
+        workspaceId, prefix: "zz-sdk-test-20261218000000000-", workspace, clients: { owner }, project: projection.clean,
+        mark(name) { marker = { case: name }; }, calls: () => rows.length, last: () => rows.at(-1),
+    });
+    return { run, rows, beforeRequest };
+}
+
+const amountsReply = (mode) => (body) => {
+    if (mode === "refused" && body.amounts?.[0] === "PROFIT") return [400, { code: 501 }];
+    if (body.dateRangeStart.startsWith("2019")) return [200, { totals: [null], timeentries: [] }];
+    const shown = body.amounts ?? [body.amountShown];
+    const amounts = shown.filter((type) => type !== "HIDE_AMOUNT").map((type) => ({
+        type, value: 1, amountByCurrency: [{ currency: "USD", amount: 1, currencyId: "e".repeat(24) }],
+    }));
+    const billable = shown.includes("EARNED") && mode !== "zero-total" ? 3600 : 0;
+    return [200, {
+        totals: [{ _id: "redacted", totalTime: 7200, totalBillableTime: billable, entriesCount: 2, amounts, totalAmount: 1 }],
+        timeentries: [{ _id: "d".repeat(24), billable: true, costRate: mode === "no-cost" ? 0 : 4800, rate: 7200,
+            timeInterval: { start: "2026-11-20T10:00:00Z", end: "2026-11-20T11:00:00Z", duration: 3600 } }],
+        groupOne: [],
+    }];
+};
+
+test("the read-only amounts lane reads 17 reports of existing entries and keeps only their totals", async () => {
+    const { run, rows } = readOnlySandbox("amounts-readonly", amountsReply());
+    const week = { dateRangeStart: "2026-11-14T00:00:00.000Z", dateRangeEnd: "2026-11-20T23:59:59.999Z" };
+    assert.deepEqual(await run(), { reports: 17, week });
+    const reports = rows.slice(1);
+    const page = { page: 1, pageSize: 50 }, past = ["2026-01-01T00:00:00.000Z", "2026-11-30T23:59:59.999Z"];
+    const grouped = [["COST"], [undefined, ["COST"]], [undefined, ["EARNED", "COST"]]];
+    assert.deepEqual(reports.map(({ action, request: { body } }) => [action, body.dateRangeStart, body.dateRangeEnd,
+        body.amountShown, body.amounts, body.detailedFilter ?? body.summaryFilter ?? body.weeklyFilter]), [
+        ...[["EARNED"], ["COST"], ["PROFIT"], ["HIDE_AMOUNT"], [undefined, ["EARNED", "COST"]], [undefined, ["COST", "EARNED"]],
+            [undefined, ["COST"]], [undefined, ["PROFIT"]], [undefined, ["EARNED", "COST", "PROFIT"]], ["COST", ["EARNED", "COST"]],
+        ].map(([shown, list]) => ["reports.detailed", ...past, shown, list, page]),
+        ...grouped.map(([shown, list]) => ["reports.summary", ...past, shown, list, { groups: ["PROJECT"] }]),
+        ...grouped.map(([shown, list]) => ["reports.weekly", ...Object.values(week), shown, list, { group: "USER", subgroup: "TIME" }]),
+        ["reports.detailed", "2019-01-07T00:00:00.000Z", "2019-01-13T23:59:59.999Z", "EARNED", undefined, page],
+    ]);
+    assert.ok(reports.every(({ request: { body } }) => !body.users && !body.projects && body.rounding === false && body.timeZone === "UTC"));
+    const kept = ["totals", "totalTime", "totalBillableTime", "entriesCount", "amounts", "type", "value",
+        "amountByCurrency", "currency", "amount", "totalAmount"];
+    for (const { response } of reports) {
+        assert.doesNotMatch(JSON.stringify(response, (key, value) => {
+            assert.ok(/^\d*$/.test(key) || kept.includes(key), key);
+            return value;
+        }), /[0-9a-f]{24}/);
+    }
+    assert.deepEqual(reports.at(-1).response, { totals: [null] });
+});
+
+test("the read-only lane records a refused report, needs costed billable time and refuses any other request", async () => {
+    const refused = readOnlySandbox("amounts-readonly", amountsReply("refused"));
+    assert.equal((await refused.run()).reports, 17);
+    assert.deepEqual(refused.rows.slice(1).filter((row) => row.status !== 200).map((row) => [row.request.body.amounts, row.observed]),
+        [[["PROFIT"], "http-400"]]);
+    for (const mode of ["no-cost", "zero-total"]) {
+        const unconfirmed = readOnlySandbox("amounts-readonly", amountsReply(mode));
+        await assert.rejects(unconfirmed.run(), /unconfirmed_readonly_range/);
+        assert.equal(unconfirmed.rows.length, 2);
+    }
+    const { beforeRequest } = refused;
+    const url = new URL("https://api.clockify.me/api/v1/workspaces/" + workspaceId);
+    const wire = (role, name) => ({ role, op: operations().get(name), url, dataSent: undefined });
+    beforeRequest(wire("owner", "workspaces.get"));
+    for (const [role, name] of [["owner", "timeEntries.create"], ["owner", "webhooks.list"], ["owner", "projects.list"],
+        ["owner", "reports.attendance"], ["owner", "reports.detailed"], ["member", "workspaces.get"]]) {
+        assert.throws(() => beforeRequest(wire(role, name)), /unexpected_measure_(reader|request)/);
+    }
 });
