@@ -32,3 +32,24 @@ test("all eight request rewrites are traced to input fixed before the send",()=>
         assert.equal(r.source,r.citation?.sha256,r.file);
     }
 });
+
+test("a change to the template empty-array helper removes credit from its stored request",async t=>{
+    const {mkdtempSync,readFileSync,writeFileSync,rmSync,mkdirSync}=await import("node:fs");
+    const {tmpdir}=await import("node:os");
+    const {join}=await import("node:path");
+    const {pathToFileURL}=await import("node:url");
+    const dir=mkdtempSync(join(tmpdir(),"request-source-"));
+    t.after(()=>rmSync(dir,{recursive:true,force:true}));
+    for(const sub of ["live","twin"])mkdirSync(join(dir,sub));
+    for(const rule of rules.filter(r=>r.kind==="request")){
+        const file=rule.file+".mjs";
+        const source=readFileSync(new URL("../live/"+file,import.meta.url),"utf8");
+        const copy=rule.file==="elevation-templates"?source.replace("items.length === 0","items.length >= 0"):source;
+        writeFileSync(join(dir,"live",file),copy);
+    }
+    const module=join(dir,"twin/probe-writes.mjs");
+    writeFileSync(module,readFileSync(new URL("./probe-writes.mjs",import.meta.url)));
+    const {probeKinds}=await import(pathToFileURL(module).href);
+    assert.equal(probeKinds("capabilities/templates",{operationId:"createMany",request:{}}).has("uncited"),true);
+    assert.equal(probeKinds("capabilities/audit-owner",{operationId:"searchAuditLogs",request:{}}).has("uncited"),false);
+});
