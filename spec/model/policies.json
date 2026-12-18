@@ -696,14 +696,15 @@
         "SDK transport",
         "composed fetch",
         "CLI batch",
-        "write outcomes"
+        "write outcomes",
+        "plan journal"
       ],
       "respondsTo": [
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
       "reason": "A rate response does not establish that the server ignored a write.",
-      "migration": "In 1.2 remove opt-in PUT and DELETE repeats on a message match. Update error promotion, both fetch layers and CLI batch including resume. Require separate repeat or application evidence before sending again.",
+      "migration": "In 1.2 remove opt-in PUT and DELETE repeats on a message match. Apply the rule to both fetch layers, error promotion, CLI batch and plan journal resume. Keep an ambiguous create unresolved after restart.",
       "stage": "target"
     },
     {
@@ -3885,7 +3886,8 @@
       "usedBy": [
         "typed client",
         "raw fetch",
-        "composed fetch"
+        "composed fetch",
+        "MCP rate budget"
       ],
       "respondsTo": [
         "rest.transient",
@@ -3928,6 +3930,12 @@
           "file": "wrapper/composed-fetch.ts",
           "line": 249,
           "hash": "73679cbd1cabc70fcaa003f6e0299e3a4aa69857509ad642ff21290b1fb2f387"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/rate-limit-budget.ts",
+          "line": 15,
+          "hash": "37e8743de9279e8c38cc88f1d6f6863f582f4bc83eb2d80244fc386ae9a91bf1"
         }
       ]
     },
@@ -3941,7 +3949,8 @@
       "usedBy": [
         "typed client",
         "raw fetch",
-        "composed fetch"
+        "composed fetch",
+        "plan transport"
       ],
       "respondsTo": [
         "rate.apiKey.applied",
@@ -4057,13 +4066,25 @@
       "respondsTo": [
         "rest.transient"
       ],
-      "reason": "Disable inner retries when retryPolicy is supplied, including false, to avoid multiplying attempts.",
+      "reason": "An explicit retry policy, including false, sets the inner client default to zero. A per-request retry count takes precedence and can multiply outer attempts.",
       "source": [
         {
           "repo": "C",
           "file": "wrapper/create-client.ts",
           "line": 279,
           "hash": "7a05474f270f13f4246da95f4077be4a056b4d7f45c530f94d620bf81c02276b"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 214,
+          "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 931,
+          "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
         }
       ]
     },
@@ -4078,7 +4099,7 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "Dispatch one request for a reserved mutation. The journal owns recovery.",
+      "reason": "Disable the inner client's mutation retries for a reservation. An independently configured outer transport can still repeat a PUT or DELETE after a matched 429.",
       "source": [
         {
           "repo": "C",
@@ -4465,6 +4486,156 @@
           "file": "examples/required-fields-audit-pg/src/lib/entries.ts",
           "line": 77,
           "hash": "5c9330ff50462e8b58d664c18fedda747f0fe30eb786f12dd057a8d1cfa9638e"
+        }
+      ]
+    },
+    {
+      "id": "retry.planReapply429",
+      "unit": "enabled",
+      "value": true,
+      "usedBy": [
+        "plan journal"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "After a matched 429 with no earlier ambiguity the client records failure. Applying the same plan can reserve that item again, even on create. An unmatched 429 requires reconciliation.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 285,
+          "hash": "95920aaf302a10a0919cf2a77348d8a5969d082ba13cc1e8bcc290689d8e4cf5"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/plan-engine.ts",
+          "line": 127,
+          "hash": "a69ecda69e5d4bed8dce92863179fca0831a4942a24be2beb2233c00ce4f555a"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/plan-engine.ts",
+          "line": 150,
+          "hash": "2171035df78e686e4ede20b95cddad6d36c30a21f23eec1fbf7b84b47390b849"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/plan-journal.ts",
+          "line": 122,
+          "hash": "32c9d0c0fcfa873dcd85f690731a70137b50d964d5cf12e3afd8e0c2b8db86d2"
+        }
+      ]
+    },
+    {
+      "id": "deadlines.mcpBoundedRefusal",
+      "unit": "enabled",
+      "value": false,
+      "usedBy": [
+        "MCP rate budget"
+      ],
+      "respondsTo": [
+        "rest.bytes"
+      ],
+      "reason": "The MCP budget reads the full JSON response when a read would exceed its wait budget. The generated transport's smaller inspection limit does not apply here.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/rate-limit-budget.ts",
+          "line": 80,
+          "hash": "0ac92ae4010f26be5d0458b92481fbaf1f44e7e1c8a025a11bee5438bbe21f1b"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/rate-limit-budget.ts",
+          "line": 84,
+          "hash": "8caed89d332fef720765fe7fdf0ca0e15e1667f84323beadb939ffdeb451c8e4"
+        }
+      ]
+    },
+    {
+      "id": "retry.fractionalHint",
+      "unit": "enabled",
+      "value": true,
+      "usedBy": [
+        "SDK transport",
+        "rate errors",
+        "MCP rate budget"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Allow nonnegative decimal seconds in Retry-After and round up to a whole millisecond before applying the caller's wait limit.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 147,
+          "hash": "c7e35804cc7c2afe20021959ed19c9cf159b561da057fcebcb6b93648f3710fc"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 149,
+          "hash": "bbfeb45e19292204121afad5a261f1354148d9ea2cfd77eff482f2c6801106da"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 808,
+          "hash": "08ea7a2caeede3832c6fe4e68148bbf4d45a8f31f2b91eff2b96bb6168e970bf"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 471,
+          "hash": "08ea7a2caeede3832c6fe4e68148bbf4d45a8f31f2b91eff2b96bb6168e970bf"
+        }
+      ]
+    },
+    {
+      "id": "addon.fractionalHint",
+      "unit": "enabled",
+      "value": false,
+      "usedBy": [
+        "standalone add-on client",
+        "fenced reads"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Accept whole seconds or an HTTP date in Retry-After. Otherwise try a reset hint, then the caller's fallback.",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/shared/retry.ts",
+          "line": 8,
+          "hash": "1d731eaedf6a683613835f21bb24fbc3f2dd76f02d58d5693ce69d97ff682789"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/shared/retry.ts",
+          "line": 9,
+          "hash": "2acdb7dbaac1ce7320c0490044194cbd1cf68a1f021fdc630461270136885978"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/shared/retry.ts",
+          "line": 15,
+          "hash": "6a44fd0925c41430a44ab921289fb507b82ea98a87fb2d9a7fa24e1d3ede42ad"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 97,
+          "hash": "7c7438fae0f62585ddccb9b830f1d490584a8aea768d847f20f54dda84ff2a54"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 315,
+          "hash": "3d2a4416382dd93a93235b448cb21c968ec8619a3ea4268e0c4ffb06369927e1"
         }
       ]
     }

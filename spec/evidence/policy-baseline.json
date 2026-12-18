@@ -7,7 +7,7 @@
     "errors.match": "dd51a20a1e2900a66049d2e1ac110fc7db4453dd272e89d04fa74580bcd37821",
     "errors.rateStatus": "0939badebb17500cfa1d6671a86548183c201595391e1fdb5e456183eb4c0009",
     "addon.replayAfter429": "af05a5c08418ecbe9d1fa4e8b305e87b84769421ca525dc6874389ce361ed786",
-    "retry.after429": "616e9c31899cafc2af2d63d58c072e5648cb0d070d3107539bf0444c91edd25c",
+    "retry.after429": "c0ed3189f5749158cb082b93a45b5bb53de74aa3bed666d2e01dc1c519b6e7f4",
     "lag.notFoundPause": "afc9a8ed15c53b2c69e8b39e66911b67e39d804605e470ed755f922cf13950d3",
     "lag.notFoundRepeats": "3c71498c9fdbabea1f5b498f926fa2f48f15f9fb7099d5a1bf3f1cb567910ba8",
     "lag.newEntry": "67dd756d4e3ea93415349eed36ed86991428a31b1c07c28ced9d65f036ad696d",
@@ -139,12 +139,12 @@
     "addon.weeklyPages": "3f71b76124143a47b89b834df28d8ff9bd660d28557043a0ee88955b6853485b",
     "addon.weeklyRows": "c464ef771333d1be78d8b694728aeecf87ca574c67b54174b5f68cbb3a9d33d8",
     "addon.eventPrecedence": "a51a9a6ed6abb00ce374ae2305f201140a06f610edeb6c1fde74cb6dc1ccfb46",
-    "retry.readMethods": "d1f0644063c166f12241576fc7f0cb85f23fc2998e1abc1a2e6ae9b82d60a569",
-    "retry.optInMethods": "127d71697569062ae9bc14a8bdbec365922c5b6f5e393a663c0b2742e7478967",
+    "retry.readMethods": "e0b4928bd79656db216cf0f8b9fcae3c3e7b894ec270d9da757986e12725caf8",
+    "retry.optInMethods": "49a74fab0a7ca185064c91b3d6dd47c6ab7c1378597d1d0abbbb53d9fadd0c62",
     "retry.mutationDefault": "008095fe3ed11d42ed1d20f4d2f5f1cf81349cf0501d0f3ca4a5cea66b86e231",
     "retry.composedDefault": "836f39af84ce4cd89303b947260c734472b20c4cd0fb08b7e77f71f3c1aadfa9",
-    "retry.composedInner": "f4a2ed4490dec4c9cd5e3e7bd816035ad1b544ee5eaca94c3c46ce1c054b3e5d",
-    "retry.plan": "6525e17bc74e0a0fea99b538693b660e735fce9b51d05ca028a935de25db2de2",
+    "retry.composedInner": "2167454508174fd48ed13326459afc394bc1c39a10536dea4e9c363ab7b40153",
+    "retry.plan": "893154421c409b7a7c4486a83a4dfb993ba07722b3dee8916a6700e9b0eb57c2",
     "retry.batchWrite429": "b99ed071f624b6b0394624233ac05d1a4701e3f0d43a7fcaf1777ce81cd6662b",
     "addon.readMethods": "e6a5f12c43e957a48c48b2248fb9128c3989b87238c4e7651e5b352213ac7f7b",
     "addon.nonRead429": "7ad1fd6616c28d6379af42db382547859d9065f98c7f260da52209b7acc2d471",
@@ -157,6 +157,10 @@
     "paging.toolPublish": "0a66fa932c5dc918b50f732b8321b3587ab221a79ea8d28e49acc57fca5a8c1d",
     "paging.toolRoles": "8f8e537fafcd9154b65939ab9508cb633d397317545ac51379f98fc51194682e",
     "addon.approverPages": "a26bf9c92b466df7a478eaab58f576d35fa56d9de6826e06a1e1d5890af06dee",
-    "addon.auditPrecedence": "cfe1c9c2fd24de3a6f464e5e7e9f0f790a7a6ad53a9a36bbb91825458d801e87"
+    "addon.auditPrecedence": "cfe1c9c2fd24de3a6f464e5e7e9f0f790a7a6ad53a9a36bbb91825458d801e87",
+    "retry.planReapply429": "9216685451e68cd7bba0e13681ea79fc2918c6a98e0d8bd70fb721fdc28f1192",
+    "deadlines.mcpBoundedRefusal": "974337b990747b7f3ca35c43fde2c596bfcd74748cff6384f1191f28728bc2e5",
+    "retry.fractionalHint": "6f0ee2991ce61835e6e40673f09e27df6c80a064b2f1be2fcb9d52a6d40de704",
+    "addon.fractionalHint": "61cc3b9d92119c30198ab8e20832af61fd0adbc7bd5f4a1e83a8f8388bc79cde"
   }
 }

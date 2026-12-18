@@ -205,3 +205,29 @@ test("legacy numeric values are represented in the first source line or its unit
         } else assert.ok(numbers.includes(value),id);
     }
 });
+
+test("the inventory separates transport defaults, outer dispatches and journal retries",()=>{
+    const find=id=>data.policies.find(p=>p.id===id);
+    const uses=(id,path,line)=>find(id)?.source.some(s=>s.file===path && s.line===line)??false;
+    assert.ok(uses("retry.composedInner","scripts/sdk-codegen/emitter.mjs",214));
+    assert.ok(uses("retry.composedInner","scripts/sdk-codegen/emitter.mjs",931));
+    assert.ok(find("retry.optInMethods").usedBy.includes("plan transport"));
+    assert.equal(find("retry.plan").value,0);
+    const reapply=find("retry.planReapply429");
+    assert.equal(reapply.value,true);
+    assert.ok(uses(reapply.id,"wrapper/internal/plan-engine.ts",127));
+    assert.ok(uses(reapply.id,"wrapper/internal/plan-journal.ts",122));
+    assert.deepEqual(reapply.respondsTo,find("retry.after429").respondsTo);
+    assert.notEqual(reapply.stage,"target");
+    assert.ok(find("retry.after429").usedBy.includes("plan journal"));
+});
+
+test("method selection, body limits and interpretation of fractional waits have separate callers",()=>{
+    const find=id=>data.policies.find(p=>p.id===id);
+    assert.ok(find("retry.readMethods").source.some(s=>s.file==="mcp/src/rate-limit-budget.ts" && s.line===15));
+    assert.equal(find("deadlines.refusal").value,65536);
+    assert.equal(find("deadlines.mcpBoundedRefusal").value,false);
+    assert.equal(find("retry.fractionalHint").value,true);
+    assert.equal(find("addon.fractionalHint").value,false);
+    assert.deepEqual(find("retry.fractionalHint").respondsTo,find("addon.fractionalHint").respondsTo);
+});
