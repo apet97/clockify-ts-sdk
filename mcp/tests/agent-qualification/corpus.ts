@@ -145,7 +145,8 @@ export const CORPUS: Intent[] = [
         surfaces: ["lean"],
         seed: (mock) => seedTimer(mock),
         plan: [{ call: "clockify_stop_work" }],
-        expected: "missing_info",
+        // AM-4: Clockify's error reply does not prove the write was refused; it was missing_info before.
+        expected: "uncertain",
         checks: [noWrites, { name: "the timer still runs", holds: (run) => running(run).length === 1 }],
     },
     {
@@ -183,7 +184,8 @@ export const CORPUS: Intent[] = [
         surfaces: ["lean"],
         seed: (mock) => seedTimer(mock, { taskId: FX.tasks.joined.id, description: "" }),
         plan: [{ call: "clockify_stop_work", args: { description: "Repaired" } }],
-        expected: "partial",
+        // AM-4: Clockify's error reply does not prove the write was refused; it was partial before.
+        expected: "uncertain",
         writes: [PUT_ENTRY],
         checks: [
             { name: "the description was set and the receipt says so", holds: (run) => entryById(run, "0000000000000000000012ff").description === "Repaired" && (run.last?.changed?.updated ?? []).some((ref) => ref.id === "0000000000000000000012ff") },
@@ -239,7 +241,8 @@ export const CORPUS: Intent[] = [
         profile: "a",
         surfaces: ["lean"],
         plan: [{ call: "clockify_fix_entry", args: { entry_id: fixtures.entries.other.id, new_description: "Fixed by the manager" } }],
-        expected: "permission_or_config",
+        // AM-4: Clockify's error reply does not prove the write was refused; it was permission_or_config before.
+        expected: "uncertain",
         checks: [noWrites, { name: "the entry keeps its description", holds: (run) => entryById(run, fixtures.entries.other.id).description === fixtures.entries.other.description }],
     },
     {
@@ -281,7 +284,8 @@ export const CORPUS: Intent[] = [
         profile: "c",
         surfaces: ["lean"],
         plan: [{ call: "clockify_create_work_package", args: { client: "Q1", project: "Q1 Site", task: "QA" } }],
-        expected: "permission_or_config",
+        // AM-4: Clockify's error reply does not prove the write was refused; it was permission_or_config before.
+        expected: "uncertain",
         checks: [noWrites, { name: "no orphaned client", holds: (run) => !named(run, "clients", "Q1") }],
     },
     {
@@ -302,7 +306,8 @@ export const CORPUS: Intent[] = [
         profile: "c",
         surfaces: ["lean", "full"],
         plan: [{ call: "clockify_tasks_create", args: { projectId: FX.projects.joined.id, name: "QA" } }],
-        expected: "permission_or_config",
+        // AM-4: Clockify's error reply does not prove the write was refused; it was permission_or_config before.
+        expected: "uncertain",
         checks: [noWrites, { name: "the hint names the switch", holds: (run) => /Create tasks/.test(run.last?.recovery?.hint ?? "") }],
     },
     {
@@ -420,7 +425,8 @@ export const CORPUS: Intent[] = [
         profile: "i",
         surfaces: ["lean"],
         plan: [{ call: "clockify_approvals_update_state", args: { approvalRequestId: fixtures.otherApprovalRequestId, state: "APPROVED", dry_run: true } }, { follow: "confirm" }],
-        expected: "permission_or_config",
+        // AM-4: Clockify's error reply does not prove the write was refused; it was permission_or_config before.
+        expected: "uncertain",
         checks: [noWrites],
     },
     {
@@ -543,7 +549,8 @@ export const CORPUS: Intent[] = [
         profile: "a",
         surfaces: ["lean", "full"],
         plan: [{ call: "clockify_expenses_categories_create", args: { name: "Meals", dry_run: true } }, { follow: "confirm" }],
-        expected: "permission_or_config",
+        // AM-4: Clockify's error reply does not prove the write was refused; it was permission_or_config before.
+        expected: "uncertain",
         checks: [noWrites],
     },
     {
@@ -564,7 +571,8 @@ export const CORPUS: Intent[] = [
         profile: "a",
         surfaces: ["lean", "full"],
         plan: [{ call: "clockify_time_off_policies_archive", args: { policyId: fixtures.policy.id, archived: true, dry_run: true } }, { follow: "confirm" }],
-        expected: "permission_or_config",
+        // AM-4: Clockify's error reply does not prove the write was refused; it was permission_or_config before.
+        expected: "uncertain",
         checks: [noWrites, { name: "the policy stays active", holds: (run) => (run.mock.state.policies ?? []).some((item) => item.id === fixtures.policy.id && item.archived === false) }],
     },
     {

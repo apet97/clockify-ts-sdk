@@ -25,7 +25,7 @@ const parity = JSON.parse(readFileSync(new URL("../../spec/surface/operation-par
     operations: { operationId: string; sdk: string; method: string; path: string }[];
 };
 
-function sample(schema: OperationSchema, full: boolean): unknown {
+function sample(schema: OperationSchema, full: boolean, required = false): unknown {
     const { type } = schema;
     if (schema.format === "binary") return new Blob(["bytes"]);
     if (schema.anyOf) return sample(schema.anyOf[0]!, full);
@@ -34,10 +34,10 @@ function sample(schema: OperationSchema, full: boolean): unknown {
         const own = Object.entries(schema.properties ?? {}).filter(
             ([name]) => full || schema.required?.includes(name),
         );
-        return Object.fromEntries(own.map(([name, child]) => [name, sample(child, full)]));
+        return Object.fromEntries(own.map(([name, child]) => [name, sample(child, full, schema.required?.includes(name) === true)]));
     }
     if (type === "array") {
-        const length = Math.max(schema.minItems ?? 0, full ? 1 : 0);
+        const length = Math.max(schema.minItems ?? 0, full || required ? 1 : 0); // a required list needs one value
         return Array.from({ length }, () => sample(schema.items ?? {}, full));
     }
     if (type === "boolean") return false;

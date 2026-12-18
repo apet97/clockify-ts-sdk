@@ -1,10 +1,17 @@
-import { ClockifyApiError } from "@apet97/clockify115-sdk";
+import { ClockifyApiTimeoutError } from "@apet97/clockify115-sdk";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
 import { registerSchedulingCommand } from "../src/commands/scheduling.js";
 
 import { lastJson, makeProgram } from "./read-commands.helpers.js";
+
+/** A publish that provably never left the SDK. Only such a failure is definite (AM-4); a 403 reply is not. */
+function notSent(message: string): ClockifyApiTimeoutError {
+    const error = new ClockifyApiTimeoutError(message);
+    Object.defineProperty(error, Symbol.for("@apet97/clockify115-sdk.notSent"), { value: true });
+    return error;
+}
 
 const CREATE_START = "2026-06-01T09:00:00.123456+02:30";
 const CREATE_END = "2026-06-07T17:00:00.5+02:30";
@@ -167,7 +174,7 @@ describe("scheduling read and create commands", () => {
                 },
                 publish: async (req: Record<string, unknown>) => {
                     publishes.push(req);
-                    throw new ClockifyApiError({ statusCode: 403, message: "permission denied" });
+                    throw notSent("permission denied");
                 },
             },
         };
@@ -228,7 +235,7 @@ describe("scheduling read and create commands", () => {
             scheduling: {
                 createRecurring: async () => [{ id: "a-partial" }],
                 publish: async () => {
-                    throw new ClockifyApiError({ statusCode: 403, message: "permission denied" });
+                    throw notSent("permission denied");
                 },
             },
         };

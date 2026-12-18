@@ -231,7 +231,7 @@ function rateLimitRefusal(): Response {
 
 describe("composedFetch — retry policy", () => {
     it.each(["PUT", "DELETE"] as const)(
-        "replays a fresh %s Request with identical bytes after Clockify's 429",
+        "sends a %s once after Clockify's 429, with its bytes (AM-4)",
         async (method) => {
             const requests: Request[] = [];
             const bodies: string[] = [];
@@ -254,10 +254,9 @@ describe("composedFetch — retry policy", () => {
 
             await expect(
                 f("https://example.test/x", { method, body: "replay me" }),
-            ).resolves.toHaveProperty("status", 204);
-            expect(requests).toHaveLength(2);
-            expect(new Set(requests).size).toBe(2);
-            expect(bodies).toEqual(["replay me", "replay me"]);
+            ).resolves.toHaveProperty("status", 429);
+            expect(requests).toHaveLength(1);
+            expect(bodies).toEqual(["replay me"]);
         },
     );
 
@@ -299,7 +298,7 @@ describe("composedFetch — retry policy", () => {
     });
 
     it.each(["used", "locked"] as const)(
-        "replays the replacement for a %s Request body after Clockify's 429",
+        "sends the replacement for a %s Request body once after Clockify's 429 (AM-4)",
         async (state) => {
             const input = new Request("https://example.test/x", {
                 method: "PUT",
@@ -331,11 +330,10 @@ describe("composedFetch — retry policy", () => {
             try {
                 await expect(f(input, { body: "fresh replacement body" })).resolves.toHaveProperty(
                     "status",
-                    204,
+                    429,
                 );
-                expect(requests).toHaveLength(2);
-                expect(new Set(requests).size).toBe(2);
-                expect(bodies).toEqual(["fresh replacement body", "fresh replacement body"]);
+                expect(requests).toHaveLength(1);
+                expect(bodies).toEqual(["fresh replacement body"]);
             } finally {
                 reader?.releaseLock();
             }
@@ -1000,7 +998,7 @@ describe("composedFetch — default retry policy (no override of the internals)"
         }
     });
 
-    it("recognises lowercase put when Clockify refuses the write for its rate limit", async () => {
+    it("sends a lowercase-configured PUT once after Clockify's 429 (AM-4)", async () => {
         let calls = 0;
         const f = composedFetch({
             fetch: (async () => {
@@ -1015,7 +1013,7 @@ describe("composedFetch — default retry policy (no override of the internals)"
             },
         });
         await f("https://example.test/x", { method: "PUT" });
-        expect(calls).toBe(3);
+        expect(calls).toBe(1);
     });
 
     it("only retries the default status codes (408/429/5xx); a 404 is returned immediately", async () => {
@@ -2478,7 +2476,7 @@ describe("standalone composedFetch deadlines", () => {
         for (const request of seen) expect(request).toMatchObject({ method: "GET", redirect: "follow" });
     });
 
-    it.each(["beforeRequest", "afterResponse", "onError", "onRetry", "onMetric", "dispatch", "refusal"])(
+    it.each(["beforeRequest", "afterResponse", "onError", "onRetry", "onMetric", "dispatch"])(
         "bounds a stalled %s with the same deadline as the dispatch", async stage => {
             vi.useFakeTimers();
             const cancel = vi.fn();

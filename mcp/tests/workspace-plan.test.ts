@@ -207,7 +207,8 @@ describe("SDK permission and plan workflows", () => {
         expect(state.requests).toEqual([]);
     });
 
-    it.each([["rejected", "failed"], ["lost", "reconcile"]])("surfaces %s writes without retrying", async (failure, status) => {
+    // AM-4: a Clockify error reply does not prove that the create was refused, so both stay unresolved.
+    it.each([["rejected", "reconcile"], ["lost", "reconcile"]])("surfaces %s writes without retrying", async (failure, status) => {
         const { state, call, preview } = await setup();
         const changes = [tag, next, { ...tag, key: "last", body: { name: "Unsent" } }];
         const args = await preview(changes);

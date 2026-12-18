@@ -413,7 +413,8 @@ describe("archiveThenDelete when the delete fails after the archive", () => {
             id: "x_1",
             applied: ["archive"],
             failed: "delete",
-            failedOutcome: "not-applied",
+            // AM-4: a 400 reply does not prove that the delete was not applied.
+            failedOutcome: "unknown",
         });
         expect((failure as Error).cause).toBe(original);
         expect((failure as BadRequestError).statusCode).toBe(400);

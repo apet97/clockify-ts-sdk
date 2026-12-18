@@ -6,61 +6,61 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 480,
+          "line": 548,
           "hash": "c7031140694a55a7d136d378cdc39446fa29524bc5c02d8eee68b37c6fe67b21"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 527,
+          "line": 528,
           "hash": "d5080c2093e56d260f559919a9e996e15eeb0d11f633c7b92ece1d718be974c1"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 413,
+          "line": 414,
           "hash": "32c193318201653aa415a37eb622da861fc8134aaa277f075f056d70e93242b6"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 414,
+          "line": 415,
           "hash": "a36011f0bc4fa4157bc3ab576c2a7a750375efad09fa4ce1fecc0c8dedc95a2f"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 394,
+          "line": 395,
           "hash": "1e922606ab3c797bbc3037883420628dd3df1f6abb5ce762d1f999176fab82c2"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 352,
+          "line": 353,
           "hash": "736456e0dd1375301b76533fc2267740c010fd90d719fa778f4306dcfb6d19cb"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 400,
+          "line": 401,
           "hash": "edf3bd3a26a9c479c7ebc85bdd354d9066e6c1ce05849f0f1ee0d5bfa35a6751"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 357,
+          "line": 358,
           "hash": "9665aa30f58b7a2b8bb8cb2544af2fdb2aab7dcffc1e5e677e828462c8690d98"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 404,
+          "line": 405,
           "hash": "fdf1dabb18074055fc31b7de7f167cb65af612ba4bfbf2cf1496c0bee5c98ae8"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 408,
+          "line": 409,
           "hash": "bbb636bda6a4c81a6ba85065b6e14c6c4551b48dc488d0877430ce6a9a6f2ea4"
         },
         {
@@ -144,25 +144,25 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
-          "line": 52,
+          "line": 53,
           "hash": "73f2e5ffc82c3ad807bb850b28c8ef3cc75158c517396a07d92ee3dcd9d3cb62"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
-          "line": 70,
+          "line": 71,
           "hash": "3131646d3e144481ef68299df15fcd161fecce3601a53405650235ce615ada6e"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
-          "line": 85,
+          "line": 86,
           "hash": "b03f3cfb4cfafdd683943928f262379c351b0f64f85f8b3aebeccad01c148993"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
-          "line": 90,
+          "line": 91,
           "hash": "a561c3988a792e7716680ce6d8ac68c0ab3a9b2d20aeb84153fdaba03bd81ccc"
         }
       ],
@@ -576,7 +576,7 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 465,
+          "line": 533,
           "hash": "a8c8b5b939da7f373b2859e203665972018edbe3f22cc2eadc2d1fdf098d8cfc"
         },
         {
@@ -588,14 +588,14 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 291,
-          "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
+          "line": 301,
+          "hash": "b9b0f61702e9b1e166439a04e34f86f141dc3ead47c14815b4376004daa9a743"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 311,
-          "hash": "b8b1dfd6a049eb90ec0324c48a687b6963233259f0c6ff586ac778ff546860e0"
+          "line": 349,
+          "hash": "83186c059753240fa3424ebd146a4ab3bcb4690283570d22f6ba55561c594d55"
         }
       ],
       "value": [
@@ -618,39 +618,39 @@
       "source": [
         {
           "repo": "A",
-          "file": "addon-sdk/src/client/index.ts",
-          "line": 291,
-          "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
-        },
-        {
-          "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 56,
-          "hash": "0bbbba13f46b5bdb97a42118a5c6123b741a43da3a037be5245dc57d44e07471"
-        },
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 25,
+          "line": 27,
           "hash": "a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 246,
+          "line": 274,
           "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 638,
-          "hash": "61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d"
+          "line": 712,
+          "hash": "d35c1d5adbe3ad09e66743276c184f974600a8d770796c747ec9be21bd8ab633"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 123,
+          "hash": "c800d6604b853ffd32316721809cc4d8bd39fdc9f4107a0871693feb1afa5bbb"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 63,
+          "hash": "602c060141c2b50eb6455b1ea6f227da110abc701de478be43720d2d2e98efc6"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 311,
-          "hash": "b8b1dfd6a049eb90ec0324c48a687b6963233259f0c6ff586ac778ff546860e0"
+          "line": 349,
+          "hash": "83186c059753240fa3424ebd146a4ab3bcb4690283570d22f6ba55561c594d55"
         }
       ],
       "value": "reads-only",
@@ -675,32 +675,32 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 638,
-          "hash": "61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d"
-        },
-        {
-          "repo": "C",
-          "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 480,
+          "line": 548,
           "hash": "c7031140694a55a7d136d378cdc39446fa29524bc5c02d8eee68b37c6fe67b21"
         },
         {
           "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 712,
+          "hash": "d35c1d5adbe3ad09e66743276c184f974600a8d770796c747ec9be21bd8ab633"
+        },
+        {
+          "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 250,
-          "hash": "a6d1569aa6d2a87be9291c5cbe909ec1724bf8c7c8a89ce43dbf81cfc1900b8c"
+          "line": 259,
+          "hash": "6a370a3a1324d2470baaf055b478684217c87025b4f079aea4070b8da06afeeb"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
           "line": 114,
-          "hash": "ef3bdd0c6d15fc50ab2a6b99d3a62da4069ddc75f2ccd003251ec7508f399de9"
+          "hash": "cb9250fed3ea65f8567496619dfa210b61f39adb8f737e77673929c9226afe37"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 285,
-          "hash": "95920aaf302a10a0919cf2a77348d8a5969d082ba13cc1e8bcc290689d8e4cf5"
+          "line": 286,
+          "hash": "61cbf4ef9b1e4f28df5f7c9fb052270b7fbd51f38e80298c406c113c648e7415"
         }
       ],
       "value": "reads-only",
@@ -806,32 +806,32 @@
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "line": 145,
+          "line": 138,
           "hash": "41a48115ab8dbff2df1e92468ecaddabc65ebd2fc4155096f6180db67ffd198a"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 82,
+          "line": 113,
           "hash": "db8a59d8c767ca18e262d2608eab3e0f75f840c0158b6ac809efe8f14ff6725e"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 92,
-          "hash": "0f13df080618459b37bd80f40c255dccdb31e1c54d3e4fa0e961ce1f45d1af72"
-        },
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 107,
-          "hash": "21057e4dfcbbdc9ccfa2e85186482b660454efaac70adf0fe3739f9a70c8641f"
-        },
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 109,
+          "line": 145,
           "hash": "dfa5a8143e75a709d97c2faa8d10d4196db413affb6cee5466151016dfd4dd68"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 35,
+          "hash": "46568a0d13343441421d19b447320e6ea4b14b988fa18f9b879ecaa0fe2d850b"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 144,
+          "hash": "142d3466b59fbd14ec2e265f15f4728c7fdc772e49f2b1e39534d6223b9d5a6f"
         }
       ],
       "value": 5000,
@@ -857,14 +857,8 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 92,
-          "hash": "0f13df080618459b37bd80f40c255dccdb31e1c54d3e4fa0e961ce1f45d1af72"
-        },
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 108,
-          "hash": "8e8817e5d5f17d57e4f70dc9118c08bcfafe32d9784a4850660efbef07bb9b2c"
+          "line": 35,
+          "hash": "46568a0d13343441421d19b447320e6ea4b14b988fa18f9b879ecaa0fe2d850b"
         }
       ],
       "value": 30000,
@@ -984,13 +978,13 @@
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "line": 148,
+          "line": 141,
           "hash": "ad7e6bdd2fa9808762720b937f45b26b54043cf5bf76642462c2ef5182ff0b44"
         },
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "line": 151,
+          "line": 144,
           "hash": "36b811e8d15ab03af75307d50792da651c58de60006552e3dbedc312f68a7376"
         }
       ],
@@ -1010,13 +1004,13 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 211,
+          "line": 262,
           "hash": "2498acae2796277553e7d1e849d0f46c912b2efd56cf4d9aaaf4d7e1bfa8b898"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 214,
+          "line": 265,
           "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
         }
       ],
@@ -1037,13 +1031,13 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 465,
+          "line": 533,
           "hash": "a8c8b5b939da7f373b2859e203665972018edbe3f22cc2eadc2d1fdf098d8cfc"
         },
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 179,
+          "line": 183,
           "hash": "f6720ddb2155592087f011c93fdcc7d2e403170335a7e484bcc8b523fadf2b46"
         }
       ],
@@ -1073,7 +1067,7 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 796,
+          "line": 878,
           "hash": "35805a921cdd2fc17b1114b315fe6c316ec3cba5202e4920b125fa771b498953"
         }
       ],
@@ -1093,13 +1087,13 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 797,
+          "line": 879,
           "hash": "0b5dc1a3e8f2ecf172b366cb5d5a02bb6f55481e3c1edeae4858a6a756ce7f55"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 802,
+          "line": 884,
           "hash": "7cea591992f0ce2fc3fa17ea76d12fd14608099207c8e793cc8eab76bd8b0b59"
         }
       ],
@@ -1119,13 +1113,13 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 798,
+          "line": 880,
           "hash": "af03bd997b14f75cb9c6c8a252c07f0631cf59261337b5dce4d83bcb25daa6e1"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 801,
+          "line": 883,
           "hash": "1655e079d5f9b71a2602c637b7ebad63a14162e8acc3327f68e23023c95b7c04"
         }
       ],
@@ -1145,7 +1139,7 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 178,
+          "line": 182,
           "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1"
         }
       ],
@@ -1165,7 +1159,7 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 178,
+          "line": 182,
           "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1"
         }
       ],
@@ -1185,19 +1179,19 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 178,
+          "line": 182,
           "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1"
         },
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 323,
+          "line": 335,
           "hash": "0b61753b8bb09129468c1a3cea6426b26bae329723d66e780576b7b858ab4198"
         },
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 324,
+          "line": 336,
           "hash": "f95b50148a9ce78c375ba20ba8da4f568d980a582487de2ab362d7de85b9f96f"
         }
       ],
@@ -1217,7 +1211,7 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 178,
+          "line": 182,
           "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1"
         }
       ],
@@ -1517,13 +1511,13 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 485,
+          "line": 553,
           "hash": "8dab82f484f85fbfe42ca84ae743c09ccffd40eb6bc214975290f8832141cd82"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 637,
+          "line": 713,
           "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c"
         }
       ],
@@ -1543,19 +1537,19 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 486,
+          "line": 554,
           "hash": "4e4e6ae607d31ce67504991960bf08e188423cba0a1a0b0bcdc4b9d0a19eebce"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 637,
+          "line": 713,
           "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c"
         },
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "line": 177,
+          "line": 170,
           "hash": "45bf0b125d2a62d31c8c10e07341b22660b48dbe5be9f448b4468da8f37129e6"
         }
       ],
@@ -1576,7 +1570,7 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 740,
+          "line": 822,
           "hash": "3dd10e03b3223e070a65bf05db1e68b5526c04c2542c232c59ea3cac686039a3"
         }
       ],
@@ -1596,7 +1590,7 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 484,
+          "line": 552,
           "hash": "447cb40655ad4f4915523bac042749e6d76bad958de39b7c09c14c5d7ae925c7"
         },
         {
@@ -1623,7 +1617,7 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 483,
+          "line": 551,
           "hash": "dc8229e5c3b6b90fa792adf8668dc52f7d41ea0ddf6cda238abb7655dbd95f64"
         },
         {
@@ -2874,19 +2868,19 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 311,
-          "hash": "b8b1dfd6a049eb90ec0324c48a687b6963233259f0c6ff586ac778ff546860e0"
+          "line": 316,
+          "hash": "2f1376afc875f5b3b873207dc6738bba8782be3c1b1a19a7bb4bd60c87446d29"
         }
       ],
       "value": 5,
-      "unit": "waits",
+      "unit": "retries",
       "usedBy": [
         "bridge guard"
       ],
       "respondsTo": [
         "rate.addon.status"
       ],
-      "reason": "Allow up to five waits per guard invocation. A retry in the full client can start another invocation."
+      "reason": "A job's read may repeat five times when the call sets no maxRetries. The guard and the SDK's retry loop spend one budget per call, so a per-call maxRetries fixes it and nothing restarts it."
     },
     {
       "id": "addon.fallback",
@@ -2894,7 +2888,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 313,
+          "line": 354,
           "hash": "d136217d24622912be4a984b62ec0f45babac361d2c800df707f18a70be99d75"
         }
       ],
@@ -2935,56 +2929,56 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 165,
-          "hash": "16188319a6a04befb332d2e0f999d779ab97659e32961c9991b747327cfb1c86"
-        },
-        {
-          "repo": "A",
-          "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 233,
+          "line": 261,
           "hash": "d9dd3ee17cc2c8447282c369bf748b1f639341d1eea207cbaffebaa787267da9"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/define/context.ts",
-          "line": 161,
+          "line": 170,
           "hash": "800e8c223bcc0e7eecad1f72d09afa64514a3160403b9d3830db931e68e404b4"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 246,
+          "line": 274,
           "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 214,
+          "line": 265,
           "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 931,
+          "line": 1013,
           "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 659,
+          "line": 741,
           "hash": "7e206290aea79b59e56230de129ec9400598b86176104015bf19e0be3f7ebc82"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 662,
-          "hash": "4dc1faa902c7b74a80a79250dad780772981df24b07e63a10fd78199362fde3d"
+          "line": 745,
+          "hash": "65b1f33a1d7180d97e4be8ff3b89c743de2fcb62a961d782d7aec3d045bebc69"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 663,
-          "hash": "65b1f33a1d7180d97e4be8ff3b89c743de2fcb62a961d782d7aec3d045bebc69"
+          "line": 744,
+          "hash": "8adaa8f6a4aab3943e1daf2a9e8af6279129f5de79fdcad64769eaaf7a677dc5"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/index.ts",
+          "line": 166,
+          "hash": "067b15a8742f7626de36a2cb6998dae51a6be73de49774dd40d64f88e7352079"
         }
       ],
       "value": 0,
@@ -2996,7 +2990,7 @@
       "respondsTo": [
         "rest.transient"
       ],
-      "reason": "Bound workspace calls force zero retries. For the full client and its raw fetch, maxRetries overrides the default. A GET can be sent again even after a rejected repeat check."
+      "reason": "Bound workspace calls take the client's zero retries and ignore a caller's maxRetries. In a job the guard raises the call's one budget for reads. For the full client and its raw fetch, maxRetries overrides the default and fixes the budget. A failed repeat check ends the call."
     },
     {
       "id": "addon.fencedMethods",
@@ -3004,26 +2998,32 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 299,
+          "line": 314,
           "hash": "56d6ba23b25237640fb26029e10f9f16a911db23a8cfb576ad4f85d84efce65b"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 246,
+          "line": 261,
           "hash": "e16b2ba06b466863111a95a2cb55ee44256dee6a1e87389d547e5f3f81e1803c"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 314,
+          "line": 319,
           "hash": "f718c6dd30f889d4f1cd4522b36d7823e4357b9992add205518fc671c999589e"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/define/context.ts",
-          "line": 159,
+          "line": 168,
           "hash": "f91b73165932b1ba0a58fc3c476af31a2ed7484e7f5dd0aeffc9c85f0ca38702"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 349,
+          "hash": "83186c059753240fa3424ebd146a4ab3bcb4690283570d22f6ba55561c594d55"
         }
       ],
       "value": "reads-only",
@@ -3034,7 +3034,7 @@
       "respondsTo": [
         "rate.addon.applied"
       ],
-      "reason": "Within the guard, only a read with a repeat check can continue after a 429. This includes a report POST. The full client can retry outside this loop."
+      "reason": "Only a read with a repeat check can be sent again in a job, after a 429 by the guard or after a transient failure by the SDK's loop, with the check before each repeat. This includes a report POST. Both spend one budget per call."
     },
     {
       "id": "addon.deadline",
@@ -3042,7 +3042,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 184,
+          "line": 193,
           "hash": "6f562b7b46112ff2d869ee9ae8f1b198f7781b06bf288fc729b5fbb0a4a2e38b"
         }
       ],
@@ -3062,7 +3062,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 185,
+          "line": 194,
           "hash": "4e6e74bc3ebf02352667ade7a34a1db804b5e8e5d66f1b76222f00f2bbc89eca"
         },
         {
@@ -3089,7 +3089,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 189,
+          "line": 198,
           "hash": "254a7352c3d1c87c75a0f5fe9c3a798b5193148b7fe8395a961582e823a1f5d6"
         }
       ],
@@ -3115,8 +3115,8 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 292,
-          "hash": "699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df"
+          "line": 301,
+          "hash": "b9b0f61702e9b1e166439a04e34f86f141dc3ead47c14815b4376004daa9a743"
         }
       ],
       "value": [
@@ -3147,7 +3147,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 319,
+          "line": 328,
           "hash": "13cc92ae5c040d3a8690a80bb1958f4916c074326faf044a93e02f19f740036d"
         }
       ],
@@ -3173,7 +3173,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 319,
+          "line": 328,
           "hash": "13cc92ae5c040d3a8690a80bb1958f4916c074326faf044a93e02f19f740036d"
         }
       ],
@@ -3193,7 +3193,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 300,
+          "line": 309,
           "hash": "dfd1b9903929ac0a6902481f541caabe689f37ae3532aa03fe5df469e4cebd0f"
         }
       ],
@@ -3213,7 +3213,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/ledger.ts",
-          "line": 159,
+          "line": 160,
           "hash": "a91bfe2cc53935e16be6ff647293433e9f4ddc6eb2151314e85fc313829bae5b"
         }
       ],
@@ -3337,7 +3337,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/runner.ts",
-          "line": 154,
+          "line": 164,
           "hash": "cfe8a93d73a48b7f502d1385d9374c50c587c7145d452b414a46a332d292a6fd"
         }
       ],
@@ -3457,26 +3457,20 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 25,
+          "line": 27,
           "hash": "a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 115,
-          "hash": "cdf4efaa6306f27f092721b6397d8adceb5adc3cc14a5092ae269a7854ca41ba"
+          "line": 150,
+          "hash": "b9b4c859c9c5eb56418d07705d8e1bf902896f02996ba4da1f5fa42f8cd7307a"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 117,
-          "hash": "55677951ea3f149cfd112c967b93c4109f06c19b7de6377615d0dd82e34a4c81"
-        },
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 126,
-          "hash": "ee7bc2caf8e343cd78e40befad44d6abe614e53fac1f5b3a8213af3845533300"
+          "line": 157,
+          "hash": "029409f468a69f9b1e2260ce57f6498130f0bde44c5e2a5ba193ae64316c7afd"
         }
       ],
       "value": 3,
@@ -3491,81 +3485,12 @@
       "migration": "In 1.2 do not reopen an ambiguous write from absence alone."
     },
     {
-      "id": "addon.csvWaits",
-      "source": [
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 26,
-          "hash": "28c92cdd9f5c86f35f6c03170ee27f4e1097160d0a24b514e735f295558ff10c"
-        },
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 57,
-          "hash": "6c63b51c6459ae95ebd70a353fec7ed15255c91d3c8326444d8177c13642f35d"
-        }
-      ],
-      "value": 5,
-      "unit": "waits",
-      "usedBy": [
-        "CSV import"
-      ],
-      "respondsTo": [
-        "rate.addon.applied"
-      ],
-      "reason": "Current rate-response loop before a terminal row decision.",
-      "migration": "In 1.2 remove this loop for writes. A 429 alone cannot establish refusal."
-    },
-    {
-      "id": "addon.csvFallback",
-      "source": [
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 27,
-          "hash": "467c83e40947a8ba56ac30427c6b00360766704cd8ab49da41ceeb8fab8f5a90"
-        }
-      ],
-      "value": 1000,
-      "unit": "milliseconds",
-      "usedBy": [
-        "CSV import"
-      ],
-      "respondsTo": [
-        "rate.addon.status"
-      ],
-      "reason": "Current fallback delay for a rate response.",
-      "migration": "Remove automatic write replay in 1.2."
-    },
-    {
-      "id": "addon.csvMaxHint",
-      "source": [
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 28,
-          "hash": "ce77e0de5c5d6171bca137a0699f7a16b6c3c878e999262d383c8640421d24ba"
-        }
-      ],
-      "value": 30000,
-      "unit": "milliseconds",
-      "usedBy": [
-        "CSV import"
-      ],
-      "respondsTo": [
-        "rest.retry-hint"
-      ],
-      "reason": "Limit the current rate-response pause.",
-      "migration": "Remove automatic write replay in 1.2."
-    },
-    {
       "id": "addon.csvTick",
       "source": [
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 30,
+          "line": 29,
           "hash": "e5c807cd076e523ce6cfd14e4cd478a65ee892d03b9fd308f4616fa83539a19f"
         }
       ],
@@ -3585,25 +3510,25 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 31,
+          "line": 33,
           "hash": "608d6390ce47f8b315e3f88230f039655a62ac7d98df3d2af18d8b9aa027b4cc"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 29,
+          "line": 28,
           "hash": "2dcf4c0bbe775d958d215fca811a430fc8af8fe90d9399680c7eeba8810f1405"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 155,
+          "line": 196,
           "hash": "a9522487bdc748673b439922474f6fdda2d9ed0e8686383425720eec92ab77b7"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 178,
+          "line": 240,
           "hash": "73db2647fea819d1a87343c931c33bb0417aead8971ee98df85352705c93fc20"
         }
       ],
@@ -3623,7 +3548,7 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/lib/clockify.ts",
-          "line": 181,
+          "line": 183,
           "hash": "d2222fe6d5e9274b74eed8b7c6130c4153f21b589bf969ee848f92ebdfedb325"
         }
       ],
@@ -3790,7 +3715,7 @@
         {
           "repo": "A",
           "file": "examples/client-approval/src/lib/requests.ts",
-          "line": 15,
+          "line": 12,
           "hash": "90c495ec4e606d169012f3a26e96c765b0b5cc37c5dedc6acdb23ef9be8e6ec1"
         },
         {
@@ -3817,7 +3742,7 @@
         {
           "repo": "A",
           "file": "examples/client-approval/src/lib/requests.ts",
-          "line": 17,
+          "line": 14,
           "hash": "10707bcfd4c73946f7c5f0b8019255b4919334dbd9cfb8a92f88aeebd29b3b8d"
         }
       ],
@@ -3942,49 +3867,49 @@
         "rest.transient",
         "rest.deadline"
       ],
-      "reason": "Select the read deadline and default retryable methods by HTTP verb. A report POST still uses the write deadline.",
+      "reason": "Select the read deadline and default retryable methods by the operation's declared effect, so an identified report POST is a read. A call without an operation, such as raw fetch, falls back to these HTTP methods.",
       "source": [
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 466,
+          "line": 534,
           "hash": "d3d42976dde81e78273f98cfe2762b9c64e7091f1c0a9a410619fa22b5799f7e"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 469,
+          "line": 537,
           "hash": "e9781efe6af18167e4c773cf87d6e0c8c75420e80aa3e771fc7925e46a672ee8"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 636,
-          "hash": "3746a7e7966af00539b49626863fe93785a65b66ed922f56987c180c04dc286b"
-        },
-        {
-          "repo": "C",
-          "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 637,
+          "line": 713,
           "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c"
         },
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 168,
+          "line": 172,
           "hash": "19ee81e9545eed5ec6134c05a3c19c172827795d540163c8a108479a4def52af"
-        },
-        {
-          "repo": "C",
-          "file": "wrapper/composed-fetch.ts",
-          "line": 249,
-          "hash": "73679cbd1cabc70fcaa003f6e0299e3a4aa69857509ad642ff21290b1fb2f387"
         },
         {
           "repo": "C",
           "file": "mcp/src/rate-limit-budget.ts",
           "line": 15,
           "hash": "37e8743de9279e8c38cc88f1d6f6863f582f4bc83eb2d80244fc386ae9a91bf1"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 711,
+          "hash": "67b73546897d5731bb38eb320a00911b7141c5f04bf14f2795b5d4f582a449ac"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 256,
+          "hash": "5285de521edadb0d5d9af064dafb4047018ee21f4106bf6c7443e1916c4e6de5"
         }
       ]
     },
@@ -4006,67 +3931,43 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "With a retry budget and retryMutationMethods enabled, the full bridge client and other typed and raw callers can repeat these writes after a 429 with a recognized message. Composed fetch also checks its configured method list.",
+      "reason": "With a retry budget and retryMutationMethods enabled, the typed client may repeat a PUT or DELETE only when the model has observed evidence, for that operation and the caller's token type, that repeating it is harmless (AM-4). No operation has such evidence, so no write repeats today; raw fetch never repeats a write. Composed fetch also checks its configured method list.",
       "source": [
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 473,
+          "line": 541,
           "hash": "1119064997a2e045e2117b9cafeadb0fcb49c35c518a9804757d2674685e136e"
-        },
-        {
-          "repo": "C",
-          "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 534,
-          "hash": "0b641bdb20b8174da8d8768478daf10676ecd9806594c55c09b286fa80b22f5c"
-        },
-        {
-          "repo": "C",
-          "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 536,
-          "hash": "ca814c2913312a0d86867e99870fc172092c79fe395c37302efe7acc5f42f8b2"
-        },
-        {
-          "repo": "C",
-          "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 638,
-          "hash": "61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d"
-        },
-        {
-          "repo": "C",
-          "file": "wrapper/composed-fetch.ts",
-          "line": 250,
-          "hash": "a6d1569aa6d2a87be9291c5cbe909ec1724bf8c7c8a89ce43dbf81cfc1900b8c"
-        },
-        {
-          "repo": "C",
-          "file": "wrapper/composed-fetch.ts",
-          "line": 251,
-          "hash": "68993da99425cb4003b675b9491f0199cf6b21721a0e5b49891b3b1907a9295d"
-        },
-        {
-          "repo": "C",
-          "file": "wrapper/composed-fetch.ts",
-          "line": 265,
-          "hash": "6a6d5e29c70fc91fac555b0790f162bccc6cc002912bfcfca706a50458fe990a"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 246,
+          "line": 274,
           "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 216,
+          "line": 267,
           "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 933,
+          "line": 1015,
           "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 712,
+          "hash": "d35c1d5adbe3ad09e66743276c184f974600a8d770796c747ec9be21bd8ab633"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 259,
+          "hash": "6a370a3a1324d2470baaf055b478684217c87025b4f079aea4070b8da06afeeb"
         }
       ]
     },
@@ -4087,13 +3988,13 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 216,
+          "line": 267,
           "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 933,
+          "line": 1015,
           "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759"
         }
       ]
@@ -4113,13 +4014,13 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 96,
+          "line": 100,
           "hash": "afa20e774dff221c62b15fa865b32dbf431613b26566e34dbb698498016fbe20"
         },
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 123,
+          "line": 127,
           "hash": "f7030eaaf5f8d1eebd1be8415f9d6321240f17d3fb52b23a6933d029d2cc2275"
         }
       ]
@@ -4145,13 +4046,13 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 214,
+          "line": 265,
           "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 931,
+          "line": 1013,
           "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
         }
       ]
@@ -4180,7 +4081,7 @@
     {
       "id": "retry.batchWrite429",
       "unit": "enabled",
-      "value": true,
+      "value": false,
       "usedBy": [
         "CLI batch"
       ],
@@ -4188,25 +4089,19 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "Today a rate error classified as definitely failed can repeat a write within the count and wait budgets.",
+      "reason": "Only a read waits out a 429 and is sent again within the count and wait budgets. A write answered with any 429 has an unknown outcome and stops the batch (AM-4).",
       "source": [
-        {
-          "repo": "C",
-          "file": "cli/src/commands/batch.ts",
-          "line": 113,
-          "hash": "df6d22304a0b549776f913f1e2190af77cb8252abe4bb844679902c8b9eed226"
-        },
-        {
-          "repo": "C",
-          "file": "cli/src/commands/batch.ts",
-          "line": 114,
-          "hash": "ef3bdd0c6d15fc50ab2a6b99d3a62da4069ddc75f2ccd003251ec7508f399de9"
-        },
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
           "line": 116,
           "hash": "7754baf32b726f35cb68eafc05a48701fe5c4cac93ca88bfeb942e15b945da8f"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 114,
+          "hash": "cb9250fed3ea65f8567496619dfa210b61f39adb8f737e77673929c9226afe37"
         }
       ]
     },
@@ -4229,52 +4124,52 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 235,
-          "hash": "5a86fb75f09cee6c101eff9217e7624d207e84392ab2673d9d22d933c73e570a"
-        },
-        {
-          "repo": "A",
-          "file": "addon-sdk/src/client/index.ts",
-          "line": 292,
-          "hash": "699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df"
-        },
-        {
-          "repo": "A",
-          "file": "addon-sdk/src/client/index.ts",
-          "line": 314,
+          "line": 323,
           "hash": "d0dbf67ff99c78399a151640e237430377f9d40e1b0db8301bbf5b532d3d43f8"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 244,
+          "hash": "7d5f9b5a11fd8757212b9f0f687a72412a3934e29bfd347996616f60c1425c5b"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 301,
+          "hash": "b9b0f61702e9b1e166439a04e34f86f141dc3ead47c14815b4376004daa9a743"
         }
       ]
     },
     {
       "id": "addon.nonRead429",
       "unit": "enabled",
-      "value": true,
+      "value": false,
       "usedBy": [
         "standalone add-on client"
       ],
       "respondsTo": [
         "rate.addon.applied"
       ],
-      "reason": "Today a replayable request can repeat on status 429 alone even for a create, within the attempt budget.",
+      "reason": "A mutation is never sent again after a 429, whatever its body (AM-4).",
       "source": [
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 290,
+          "line": 300,
           "hash": "03cefed348faa21f5291ca93ec585da08d975fa30f8968a2c74d96c088ccc784"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 291,
-          "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
+          "line": 302,
+          "hash": "8bf6343b527d02d545fcf60d1649189907b7d06e2cd535d2387bda6272e92868"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 293,
-          "hash": "8bf6343b527d02d545fcf60d1649189907b7d06e2cd535d2387bda6272e92868"
+          "line": 299,
+          "hash": "eb56cf062f307a655738314b02c65c4588971d8c0c8f7ea00fef4d58a836bffb"
         }
       ]
     },
@@ -4560,7 +4455,7 @@
     {
       "id": "retry.planReapply429",
       "unit": "enabled",
-      "value": true,
+      "value": false,
       "usedBy": [
         "plan journal"
       ],
@@ -4568,14 +4463,8 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "After a matched 429 with no earlier ambiguity the client records failure. Applying the same plan can reserve that item again, even on create. An unmatched 429 requires reconciliation.",
+      "reason": "Any 429, with or without Clockify's message, and any other error reply leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart.",
       "source": [
-        {
-          "repo": "C",
-          "file": "wrapper/errors.ts",
-          "line": 285,
-          "hash": "95920aaf302a10a0919cf2a77348d8a5969d082ba13cc1e8bcc290689d8e4cf5"
-        },
         {
           "repo": "C",
           "file": "wrapper/internal/plan-engine.ts",
@@ -4593,6 +4482,12 @@
           "file": "wrapper/internal/plan-journal.ts",
           "line": 122,
           "hash": "32c9d0c0fcfa873dcd85f690731a70137b50d964d5cf12e3afd8e0c2b8db86d2"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 286,
+          "hash": "61cbf4ef9b1e4f28df5f7c9fb052270b7fbd51f38e80298c406c113c648e7415"
         }
       ]
     },
@@ -4639,25 +4534,25 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 147,
+          "line": 149,
           "hash": "c7e35804cc7c2afe20021959ed19c9cf159b561da057fcebcb6b93648f3710fc"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 149,
+          "line": 151,
           "hash": "bbfeb45e19292204121afad5a261f1354148d9ea2cfd77eff482f2c6801106da"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 808,
+          "line": 890,
           "hash": "08ea7a2caeede3832c6fe4e68148bbf4d45a8f31f2b91eff2b96bb6168e970bf"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 471,
+          "line": 472,
           "hash": "08ea7a2caeede3832c6fe4e68148bbf4d45a8f31f2b91eff2b96bb6168e970bf"
         }
       ]
@@ -4702,7 +4597,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 313,
+          "line": 354,
           "hash": "d136217d24622912be4a984b62ec0f45babac361d2c800df707f18a70be99d75"
         }
       ]
@@ -5096,25 +4991,25 @@
         {
           "repo": "A",
           "file": "examples/weekly-report/src/handlers/jobs.report.ts",
-          "line": 81,
+          "line": 90,
           "hash": "b2e1001390f53876a18dc19b91a96dc71e04b9b178b39e484fb6925793fdc28e"
         },
         {
           "repo": "A",
           "file": "examples/weekly-report/src/handlers/jobs.report.ts",
-          "line": 82,
+          "line": 91,
           "hash": "99feeaf8f207869185e22c6694fce3b9ed039b9627c635f6a1d38b682f8353f1"
         },
         {
           "repo": "A",
           "file": "examples/weekly-report/src/handlers/jobs.report.ts",
-          "line": 83,
+          "line": 92,
           "hash": "849bb5de44d736ab54fe8e4dbe5305c2e14135daab7fb7644514c327a5993649"
         },
         {
           "repo": "A",
           "file": "examples/weekly-report/src/handlers/jobs.report.ts",
-          "line": 86,
+          "line": 95,
           "hash": "d29e54093b09a7a7b7798f4a6a99ac7574fcd2bcf68fa96bc2c1a235b49e4db2"
         }
       ]

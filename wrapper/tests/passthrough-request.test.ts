@@ -1152,7 +1152,7 @@ describe("ClockifyApiClient.fetch", () => {
             });
         });
 
-        it("replays identical PUT body bytes with a fresh Request per attempt (retryMutationMethods opt-in)", async () => {
+        it("sends a raw PUT once with its body even with retryMutationMethods (AM-4)", async () => {
             await withFakeTimers(async () => {
                 const inputs: Parameters<typeof fetch>[0][] = [];
                 const inits: Array<Parameters<typeof fetch>[1]> = [];
@@ -1181,16 +1181,15 @@ describe("ClockifyApiClient.fetch", () => {
                 const expectedBody = new TextEncoder().encode("same bytes on every attempt");
                 const settled = await outcome;
                 expect(settled.status).toBe("fulfilled");
-                expect(settled.status === "fulfilled" && settled.value.status).toBe(204);
-                expect(inputs).toHaveLength(3);
+                expect(settled.status === "fulfilled" && settled.value.status).toBe(429);
+                expect(inputs).toHaveLength(1);
                 expect(inputs.every((input) => input instanceof Request)).toBe(true);
-                expect(inits).toEqual([undefined, undefined, undefined]);
-                expect(bodies).toEqual([expectedBody, expectedBody, expectedBody]);
-                expect(new Set(inputs).size).toBe(3);
+                expect(inits).toEqual([undefined]);
+                expect(bodies).toEqual([expectedBody]);
             });
         });
 
-        it("retries a valid cloneable PUT Request body (retryMutationMethods opt-in)", async () => {
+        it("sends a valid cloneable PUT Request body once (retryMutationMethods opt-in, AM-4)", async () => {
             await withFakeTimers(async () => {
                 const bodyText = "cloneable Request body";
                 const input = new Request("https://api.clockify.me/api/v1/users", {
@@ -1220,16 +1219,15 @@ describe("ClockifyApiClient.fetch", () => {
                 const expectedBody = new TextEncoder().encode(bodyText);
                 const settled = await outcome;
                 expect(settled.status).toBe("fulfilled");
-                expect(settled.status === "fulfilled" && settled.value.status).toBe(204);
-                expect(inputs).toHaveLength(2);
+                expect(settled.status === "fulfilled" && settled.value.status).toBe(429);
+                expect(inputs).toHaveLength(1);
                 expect(inputs.every((request) => request instanceof Request)).toBe(true);
-                expect(new Set(inputs).size).toBe(2);
-                expect(bodies).toEqual([expectedBody, expectedBody]);
+                expect(bodies).toEqual([expectedBody]);
             });
         });
 
         it.each(["used", "locked"] as const)(
-            "replaces a %s original Request body before replay preflight (retryMutationMethods opt-in)",
+            "replaces a %s original Request body and sends the PUT once (retryMutationMethods opt-in, AM-4)",
             async (state) => {
                 await withFakeTimers(async () => {
                     const input = new Request("https://api.clockify.me/api/v1/users", {
@@ -1263,12 +1261,8 @@ describe("ClockifyApiClient.fetch", () => {
                         const settled = await outcome;
 
                         expect(settled.status).toBe("fulfilled");
-                        expect(requests).toHaveLength(2);
-                        expect(new Set(requests).size).toBe(2);
-                        expect(bodies).toEqual([
-                            "fresh replacement body",
-                            "fresh replacement body",
-                        ]);
+                        expect(requests).toHaveLength(1);
+                        expect(bodies).toEqual(["fresh replacement body"]);
                     } finally {
                         reader?.releaseLock();
                     }
@@ -1552,7 +1546,7 @@ describe("ClockifyApiClient.fetch", () => {
         );
 
         it.each(["PUT", "DELETE"] as const)(
-            "retries a verified Clockify 429 for %s when retryMutationMethods is explicitly true",
+            "sends %s once after Clockify's 429 even when retryMutationMethods is explicitly true (AM-4)",
             async (method) => {
                 await withFakeTimers(async () => {
                     const dispatch = vi
@@ -1571,13 +1565,13 @@ describe("ClockifyApiClient.fetch", () => {
 
                     const settled = await outcome;
                     expect(settled.status).toBe("fulfilled");
-                    expect(settled.status === "fulfilled" && settled.value.status).toBe(204);
-                    expect(dispatch).toHaveBeenCalledTimes(2);
+                    expect(settled.status === "fulfilled" && settled.value.status).toBe(429);
+                    expect(dispatch).toHaveBeenCalledTimes(1);
                 });
             },
         );
 
-        it("honors client-level retryMutationMethods for raw fetch", async () => {
+        it("sends a raw PUT once with client-level retryMutationMethods (AM-4)", async () => {
             await withFakeTimers(async () => {
                 const dispatch = vi
                     .fn<typeof fetch>()
@@ -1595,8 +1589,8 @@ describe("ClockifyApiClient.fetch", () => {
 
                 const settled = await outcome;
                 expect(settled.status).toBe("fulfilled");
-                expect(settled.status === "fulfilled" && settled.value.status).toBe(204);
-                expect(dispatch).toHaveBeenCalledTimes(2);
+                expect(settled.status === "fulfilled" && settled.value.status).toBe(429);
+                expect(dispatch).toHaveBeenCalledTimes(1);
             });
         });
 

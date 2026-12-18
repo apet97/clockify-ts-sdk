@@ -107,15 +107,15 @@ export const errors = /* @__PURE__ */ deepFreeze({
 export const addon = /* @__PURE__ */ deepFreeze({
     /** A replayable body is not proof that replay is harmless. Unit: methods. Policy `addon.replayAfter429`. */
     "replayAfter429": "reads-only",
-    /** Allow up to five waits per guard invocation. A retry in the full client can start another invocation. Unit: waits. Policy `addon.waits`. */
+    /** A job's read may repeat five times when the call sets no maxRetries. The guard and the SDK's retry loop spend one budget per call, so a per-call maxRetries fixes it and nothing restarts it. Unit: retries. Policy `addon.waits`. */
     "waits": 5,
     /** Give an eligible read a delay when no hint is available. Unit: milliseconds. Policy `addon.fallback`. */
     "fallback": 1000,
     /** Limit a server-directed pause. Unit: milliseconds. Policy `addon.hintCap`. */
     "hintCap": 30000,
-    /** Bound workspace calls force zero retries. For the full client and its raw fetch, maxRetries overrides the default. A GET can be sent again even after a rejected repeat check. Unit: retries. Policy `addon.peerRetries`. */
+    /** Bound workspace calls take the client's zero retries and ignore a caller's maxRetries. In a job the guard raises the call's one budget for reads. For the full client and its raw fetch, maxRetries overrides the default and fixes the budget. A failed repeat check ends the call. Unit: retries. Policy `addon.peerRetries`. */
     "peerRetries": 0,
-    /** Within the guard, only a read with a repeat check can continue after a 429. This includes a report POST. The full client can retry outside this loop. Unit: methods. Policy `addon.fencedMethods`. */
+    /** Only a read with a repeat check can be sent again in a job, after a 429 by the guard or after a transient failure by the SDK's loop, with the check before each repeat. This includes a report POST. Both spend one budget per call. Unit: methods. Policy `addon.fencedMethods`. */
     "fencedMethods": "reads-only",
     /** Limit an individual attempt. Unit: milliseconds. Policy `addon.deadline`. */
     "deadline": 15000,
@@ -155,12 +155,6 @@ export const addon = /* @__PURE__ */ deepFreeze({
     "queue": 1024,
     /** Limit new attempts after an absent result. Rate and dispatch stops can return a row to pending before this check. Unit: attempts. Policy `addon.csvAttempts`. */
     "csvAttempts": 3,
-    /** Current rate-response loop before a terminal row decision. Unit: waits. Policy `addon.csvWaits`. */
-    "csvWaits": 5,
-    /** Current fallback delay for a rate response. Unit: milliseconds. Policy `addon.csvFallback`. */
-    "csvFallback": 1000,
-    /** Limit the current rate-response pause. Unit: milliseconds. Policy `addon.csvMaxHint`. */
-    "csvMaxHint": 30000,
     /** Check cancellation during settlement. Unit: milliseconds. Policy `addon.csvTick`. */
     "csvTick": 250,
     /** Allow extra settlement steps on top of the page allowance. Only an iteration with no pending work sleeps. Unit: attempts. Policy `addon.csvTicks`. */
@@ -189,8 +183,8 @@ export const addon = /* @__PURE__ */ deepFreeze({
     "eventPrecedence": 900000,
     /** Safe verbs are eligible for transient responses and transport failures. The operation-aware bridge has a separate rule. Unit: http-methods. Policy `addon.readMethods`. */
     "readMethods": ["GET","HEAD","OPTIONS"],
-    /** Today a replayable request can repeat on status 429 alone even for a create, within the attempt budget. Unit: enabled. Policy `addon.nonRead429`. */
-    "nonRead429": true,
+    /** A mutation is never sent again after a 429, whatever its body (AM-4). Unit: enabled. Policy `addon.nonRead429`. */
+    "nonRead429": false,
     /** Limit the client search independently of approval status pages. Unit: pages. Policy `addon.approverPages`. */
     "approverPages": 4,
     /** Keep recent signed changes when a report read may be behind the delivery. Unit: milliseconds. Policy `addon.auditPrecedence`. */
@@ -250,9 +244,9 @@ export const retry = /* @__PURE__ */ deepFreeze({
     "changes": 3,
     /** Space full scans in follow mode; only a successful full scan sets the next due time. A failed scan started by iteration ends the feed, and a failed reconcile() rejects to its caller without scheduling anything, so no transient REST answer reaches this interval. Unit: milliseconds. Policy `retry.changeInterval`. */
     "changeInterval": 900000,
-    /** Select the read deadline and default retryable methods by HTTP verb. A report POST still uses the write deadline. Unit: http-methods. Policy `retry.readMethods`. */
+    /** Select the read deadline and default retryable methods by the operation's declared effect, so an identified report POST is a read. A call without an operation, such as raw fetch, falls back to these HTTP methods. Unit: http-methods. Policy `retry.readMethods`. */
     "readMethods": ["GET","HEAD","OPTIONS"],
-    /** With a retry budget and retryMutationMethods enabled, the full bridge client and other typed and raw callers can repeat these writes after a 429 with a recognized message. Composed fetch also checks its configured method list. Unit: http-methods. Policy `retry.optInMethods`. */
+    /** With a retry budget and retryMutationMethods enabled, the typed client may repeat a PUT or DELETE only when the model has observed evidence, for that operation and the caller's token type, that repeating it is harmless (AM-4). No operation has such evidence, so no write repeats today; raw fetch never repeats a write. Composed fetch also checks its configured method list. Unit: http-methods. Policy `retry.optInMethods`. */
     "optInMethods": ["PUT","DELETE"],
     /** Require explicit opt-in before retrying eligible writes on the inner transport. Unit: enabled. Policy `retry.mutationDefault`. */
     "mutationDefault": false,
@@ -262,10 +256,10 @@ export const retry = /* @__PURE__ */ deepFreeze({
     "composedInner": 0,
     /** Disable the inner client's mutation retries for a reservation. An independently configured outer transport can still repeat a PUT or DELETE after a matched 429. Unit: retries. Policy `retry.plan`. */
     "plan": 0,
-    /** Today a rate error classified as definitely failed can repeat a write within the count and wait budgets. Unit: enabled. Policy `retry.batchWrite429`. */
-    "batchWrite429": true,
-    /** After a matched 429 with no earlier ambiguity the client records failure. Applying the same plan can reserve that item again, even on create. An unmatched 429 requires reconciliation. Unit: enabled. Policy `retry.planReapply429`. */
-    "planReapply429": true,
+    /** Only a read waits out a 429 and is sent again within the count and wait budgets. A write answered with any 429 has an unknown outcome and stops the batch (AM-4). Unit: enabled. Policy `retry.batchWrite429`. */
+    "batchWrite429": false,
+    /** Any 429, with or without Clockify's message, and any other error reply leave a plan item to reconcile (AM-4). Applying the same plan never reserves it again, so an ambiguous create stays unresolved after restart. Unit: enabled. Policy `retry.planReapply429`. */
+    "planReapply429": false,
     /** Allow nonnegative decimal seconds in Retry-After and round up to a whole millisecond before applying the caller's wait limit. Unit: enabled. Policy `retry.fractionalHint`. */
     "fractionalHint": true,
     /** Forward at least one second, also used when the wait is missing. This path does not issue a retry. Unit: seconds. Policy `retry.mcpForwardMin`. */

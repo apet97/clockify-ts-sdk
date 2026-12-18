@@ -150,7 +150,7 @@ describe("toOperationErrorReceipt for a write", () => {
     });
 
     it.each([
-        ["a refused write (400)", 400, true],
+        ["a refused write (400)", 400, false],
         ["a proxy refusal (429)", 429, false],
         ["an ambiguous 503", 503, false],
         ["an unreadable success", 201, false],
@@ -165,11 +165,12 @@ describe("toOperationErrorReceipt for a write", () => {
         expect(READ_BACK.test(receipt.recovery.join(" "))).toBe(!safe);
     });
 
-    it("permits replay after Clockify's own 429", async () => {
-        const { error } = await createTag(() => Response.json({ message: "Too many requests!" }, { status: 429 }));
+    it.each(["Too many requests!", "Too many requests"])("never permits replay after Clockify's 429 (%s)", async (message) => {
+        const { error } = await createTag(() => Response.json({ message }, { status: 429 }));
         const receipt = toOperationErrorReceipt("tags.create", error, [], { write: true });
 
-        expect(receipt).toMatchObject({ status: 429, retryable: true, replaySafe: true });
+        expect(receipt).toMatchObject({ status: 429, retryable: false, replaySafe: false });
+        expect(receipt.recovery).toEqual([expect.stringMatching(READ_BACK)]);
     });
 
     it("keeps the caller's recovery lines behind the read-back instruction", () => {

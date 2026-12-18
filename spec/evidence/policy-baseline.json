@@ -5,9 +5,9 @@
   },
   "decisions": {
     "errors.match": "dd51a20a1e2900a66049d2e1ac110fc7db4453dd272e89d04fa74580bcd37821",
-    "errors.rateStatus": "0939badebb17500cfa1d6671a86548183c201595391e1fdb5e456183eb4c0009",
-    "addon.replayAfter429": "b21e0a32579fab29229af02ffec741db42b0326a4be8d7a0e3a6a9d7b4ea2cab",
-    "retry.after429": "c0ed3189f5749158cb082b93a45b5bb53de74aa3bed666d2e01dc1c519b6e7f4",
+    "errors.rateStatus": "ddf8227b9c3b3f80e7b5bdb59045edf31f86b6d5f1b51a285b5f94953c8077a4",
+    "addon.replayAfter429": "c101beada798d120bd440b146dd6fd3dcbee0a5c030d0737c08a0cdd06200694",
+    "retry.after429": "889156e5391bc23a0f6130c4789e5f6f7998e71fbfa70b92e3f16ed166b41b5b",
     "lag.notFoundPause": "afc9a8ed15c53b2c69e8b39e66911b67e39d804605e470ed755f922cf13950d3",
     "lag.notFoundRepeats": "3c71498c9fdbabea1f5b498f926fa2f48f15f9fb7099d5a1bf3f1cb567910ba8",
     "lag.newEntry": "67dd756d4e3ea93415349eed36ed86991428a31b1c07c28ced9d65f036ad696d",
@@ -99,15 +99,15 @@
     "batch.concurrency": "7d10f30db9f0dcae6883de22e52f466d73f5ee6007594cd5a9304e9b8fb96f90",
     "batch.cap": "a791e9d0c17c9a5f6c053e30530be9d2985e73f943f03a2eca44bdb7ffca8985",
     "batch.rows": "5535ec40793f15a5eaa9d34ed904fec7d207342e82dcbd6643ac2492c3cc10de",
-    "addon.waits": "c12b087ad60ab9d43b4752dbc9f551227d8c2aaa2632c774fa4f5edee9cedfcd",
+    "addon.waits": "3d9e664a2edf77d5c9947559c481251f0de073e95b483d5315a22c81513343ed",
     "addon.fallback": "49555861b4535fd3b589e4e77db92d0cd71e01122e700c10a75d6c86140edaac",
     "addon.hintCap": "21c1ad8478df410ebf4e3cc79bf518c7c5b2c7ca37b0601780d8e97b3239acc0",
-    "addon.peerRetries": "4b5e3a2c53dbb468d1c1b15915a5cb34a6e9d594179a697e799fab1a7d3ee5ad",
-    "addon.fencedMethods": "20196ad4f82f3657056314e1502391e957e916f6d58c4f3af8b3d4afe9249209",
+    "addon.peerRetries": "7abd40060e0c0daf95d0afee94753b477803388c8ac3a2d06f84e5d6a9d8e7f0",
+    "addon.fencedMethods": "18a0d5e5a7506ad021945aee565570608d2bc542c727fcfc1ea4ce98491ac374",
     "addon.deadline": "b4008cbbec58dbfa869d58cc42b0f5fafe5e29d9d6c41662ecc2d7b8d887db68",
     "addon.deadlineCap": "d2277e2bfaa348071aa3edfeb7c8f4a1593764716921333ed6a50da48f36369d",
     "addon.attempts": "325a22d6c61ab4a6a42778ff4601f364bb9540079c839b87173dc959abe3b368",
-    "addon.transientReads": "f62389b379ff97af5054908bdef386039e826c80d2857ff878313a40abb664e8",
+    "addon.transientReads": "c36ed753938b8cefa0ff2d532eef99fc5c5664c4eb22b1f522ef8bffbd454cc5",
     "addon.base": "77a458eae6d3bf063ef703949c4cf001e8f48fbdc1a79095ad71d9fded406cb2",
     "addon.cap": "481685f8e2d87971aa9543847cc777d4d4c1910e3ab8d51770c1c411a8001118",
     "addon.errorBytes": "175113afa42b392047bd47b3662f9ad1cdd31f5fb288df1ef83cce4830b912a0",
@@ -123,9 +123,6 @@
     "addon.maxRows": "404ce58bafead6f5fe0ae1b3c8fa590a3c6a564c81db78dbbacfe8c0c259d099",
     "addon.queue": "3529c164725b40bdb47ee61345b14d30eedb80330b660ab327315fdad275d423",
     "addon.csvAttempts": "6ca853d8ff2165641fa6a168e725af9b0cb994f740dac4560303089a32a9497a",
-    "addon.csvWaits": "1d2143c5d57ae08a683a9b2ce78da5ee1a30727afa27db7151c226d35b476e35",
-    "addon.csvFallback": "1084f1bcba3daafa00e811e1a83c6fe27efbc058bf02a67ad11f6ea8dab43311",
-    "addon.csvMaxHint": "974031f5c394d0a954c50df16b7d4c4bd4307620d09d2832f8af5dd588abcc12",
     "addon.csvTick": "1dd647d084b6bc1dc80604c29926eed6f2b3d539a561572b6ce89a68f1bc91fd",
     "addon.csvTicks": "687c57d55466aecd6d8a63ec666b6684ebc0717e967f136044b9a7d844f21338",
     "addon.csvWindow": "ce662f210a9bed150940d5cbd916f4d10470b6cc0bb08d977253e41c07a84f53",
@@ -139,15 +136,15 @@
     "addon.weeklyPages": "3f71b76124143a47b89b834df28d8ff9bd660d28557043a0ee88955b6853485b",
     "addon.weeklyRows": "c464ef771333d1be78d8b694728aeecf87ca574c67b54174b5f68cbb3a9d33d8",
     "addon.eventPrecedence": "a51a9a6ed6abb00ce374ae2305f201140a06f610edeb6c1fde74cb6dc1ccfb46",
-    "retry.readMethods": "e0b4928bd79656db216cf0f8b9fcae3c3e7b894ec270d9da757986e12725caf8",
-    "retry.optInMethods": "151964527b4e006edf2df4149bf30a7b3e69c5b5848c3261c054e64634dd3c4e",
+    "retry.readMethods": "a981c214cbc5ec6141e419933cccb2b8fbe7ce9d85bbaa9d5aa1206fcb83f577",
+    "retry.optInMethods": "a78657bcf25bcb4d4e49ff884620fc363996a238f857b5f74ff49723fd3cc9a7",
     "retry.mutationDefault": "008095fe3ed11d42ed1d20f4d2f5f1cf81349cf0501d0f3ca4a5cea66b86e231",
     "retry.composedDefault": "836f39af84ce4cd89303b947260c734472b20c4cd0fb08b7e77f71f3c1aadfa9",
     "retry.composedInner": "2167454508174fd48ed13326459afc394bc1c39a10536dea4e9c363ab7b40153",
     "retry.plan": "893154421c409b7a7c4486a83a4dfb993ba07722b3dee8916a6700e9b0eb57c2",
-    "retry.batchWrite429": "b99ed071f624b6b0394624233ac05d1a4701e3f0d43a7fcaf1777ce81cd6662b",
-    "addon.readMethods": "e6a5f12c43e957a48c48b2248fb9128c3989b87238c4e7651e5b352213ac7f7b",
-    "addon.nonRead429": "7ad1fd6616c28d6379af42db382547859d9065f98c7f260da52209b7acc2d471",
+    "retry.batchWrite429": "5b71d1ae167471f93659ce5800dfa70dc92c2c6f9f1978c038ad168f04174e87",
+    "addon.readMethods": "056279159fc3fe3bce8ecaa16973c2e4746dbe07ffac05a3dfbc11d8b014595d",
+    "addon.nonRead429": "a091cf2eaa3806fa5589ad711255fe7a36d1b315aed2455595f6a0434b8e9d8d",
     "deadlines.cliBody": "e400567a29daa1466a25f19ba719d9e0740e1d56eedc14659e43b540023f2f42",
     "paging.cliStart": "f848909e1900360fff555cc983f44473bc1d691975166306e2c9dc694f81cf8c",
     "paging.cliShortPage": "daf237c72bf06ba804c34104c3be6c340fe054d400b06d4bde5083ce7fa4063f",
@@ -158,7 +155,7 @@
     "paging.toolRoles": "8f8e537fafcd9154b65939ab9508cb633d397317545ac51379f98fc51194682e",
     "addon.approverPages": "a26bf9c92b466df7a478eaab58f576d35fa56d9de6826e06a1e1d5890af06dee",
     "addon.auditPrecedence": "cfe1c9c2fd24de3a6f464e5e7e9f0f790a7a6ad53a9a36bbb91825458d801e87",
-    "retry.planReapply429": "9216685451e68cd7bba0e13681ea79fc2918c6a98e0d8bd70fb721fdc28f1192",
+    "retry.planReapply429": "0d9a576914e7c90779256921671b7b2a3fb1d56dffd63ac57bb360481d56b669",
     "deadlines.mcpBoundedRefusal": "974337b990747b7f3ca35c43fde2c596bfcd74748cff6384f1191f28728bc2e5",
     "retry.fractionalHint": "6f0ee2991ce61835e6e40673f09e27df6c80a064b2f1be2fcb9d52a6d40de704",
     "addon.fractionalHint": "61cc3b9d92119c30198ab8e20832af61fd0adbc7bd5f4a1e83a8f8388bc79cde",
@@ -274,11 +271,11 @@
     "batch.concurrency": "98b55d76026d105797b7d2fdaef49065da31444027c8b93934294e11c8cb942a",
     "batch.cap": "1fb6d05c5f60025686bf4a230b6e99c882f3e019e56a4d036d85de80eadd57c5",
     "batch.rows": "6b702f99a75ae50d00d2e8d4d4299aa672bb0049a0471f5ad7f479911d55ddef",
-    "addon.waits": "a5ac071c2c7a5adff264a5f5a2617fdda941db1c56a7cdea3cc262346bc8aad7",
+    "addon.waits": "d0f5596ce1217b9c7274288e7d0405984f9563aa1049629e7b2588f2aee38f18",
     "addon.fallback": "56c4bd78b78974f83a6899ec07dd9e7512cd5859036b61fc24652da8c73807f1",
     "addon.hintCap": "390e0c852f5e59501d5833db58eb0f9e3b3f26677562ebfc9adaf8806f5037c4",
-    "addon.peerRetries": "2dd0a91f9a8011861f0d472e42b79afc4b11e0716adbd98fbb4ff390ffb8055f",
-    "addon.fencedMethods": "ccbff8ffb7ec42cd2a63df9b0eccb0d8deb3923b63a6ef86299c360ac3640d84",
+    "addon.peerRetries": "c491e9db91a2814a16f156380b87a2c316419d61cfc35ba0eab1d3e7bd9cda36",
+    "addon.fencedMethods": "bc11c5fd1cca774ccfeebea1a62118e02fa7e502dab4a58714379011d67f6fbb",
     "addon.deadline": "bb8fac358ec96da19a4e70d9908e7e8d617e225778e4d3f433b6e399703d1a7f",
     "addon.deadlineCap": "ca809bf211603972fd0fc9d895922ec0441a6bef72b7716ccf6365a46e1161b6",
     "addon.attempts": "c474edc64a1f9832c1756fcf3a14f584aa1ef1369b02f505f7a1fe5195299ba3",
@@ -298,9 +295,6 @@
     "addon.maxRows": "09faaf32963c317071683d3e5a3693ffc08141453a9f05ec6a571df8c7f66597",
     "addon.queue": "9893d32f105e9922fb5487c3a534275d86c751c964c68e9f302199df771d5d54",
     "addon.csvAttempts": "cdd766415fb0b377d27d9e5aca14668e11be1ef046148317a7d987b823288d1d",
-    "addon.csvWaits": "38443bd7a1b107ef4bd1b2465ea1765036d16295119a4ad2562b7f63b25fbb18",
-    "addon.csvFallback": "ebfe7f797a6f680cd49db1c661fc8019c60865d25b7f34acdf5ba5dcbb8900e4",
-    "addon.csvMaxHint": "c797a1f24f807f1c0f5a3a30537874b361102d40b3fd4f9020459e8b79ec9343",
     "addon.csvTick": "5761aa424a87657b43b6fd44f560ac4a17980c9191bbe101a8bce7052578a46b",
     "addon.csvTicks": "0ddac6804d9b56998eb2399280537f7c9e61423d91d5a5e7912710a0b042dc82",
     "addon.csvWindow": "48bd0217ed3d568452339d301d1f1ac33e4b4ba70504dd0c0b7c7543b6b2ed47",
@@ -314,15 +308,15 @@
     "addon.weeklyPages": "bc8794780b3df1beaa82efed422043f9cde0ffd6221dff868cdf618f42c76f04",
     "addon.weeklyRows": "baa900f3651be0dd8cf857226727fa0da069f692af582d095858dcdd6db419db",
     "addon.eventPrecedence": "9d55b1fe5a0b5d7ef97bb5627c81b09ed2f15e6d8a2dc004ed8f2d10dcabdf8f",
-    "retry.readMethods": "55ed60962630424efe125cb6c3c91a66c35b91eac3b9387bf511d439638f3cb6",
-    "retry.optInMethods": "dec23f8b43fbc3e403e43085ef228490732513e0a2826f37b3598d78cd952217",
+    "retry.readMethods": "85231300f9c2e64be58c4eb04188e05df636c244f163de9d31a368b96fd93f63",
+    "retry.optInMethods": "baa2ea2369de38b4bee90ea8d9cdd49b9b8b834f921f4e17e9925148f41e5ca5",
     "retry.mutationDefault": "9422b7199d87336619c05c62dcca0f278d72cd1c0f813b925ab0176871e58120",
     "retry.composedDefault": "1ca7824b0b1d38316a49fc477fc2a1b83169fe9bafe2ea2ac104366ad231dfa4",
     "retry.composedInner": "06f182cd64264569796e55a322be03d3f692b9552671095756299f95ac9f42c1",
     "retry.plan": "fe5bba4d66b5fd8af8974cc6bd8f3205ee08d159df3273cee862ae16f366df78",
-    "retry.batchWrite429": "f2c95c3086d636ce9ab0fdf4e4c469100cc8b22ec42a15b125bc51fc84435fb4",
+    "retry.batchWrite429": "3adf0c48aa9e9f9cf56d9bc42853680d6806267749c74ad8e935f2df28e42364",
     "addon.readMethods": "f5d73e9743503468a76cd2b47d0804b17700b9c682cc9bdcafa4752230e8db30",
-    "addon.nonRead429": "cea9dbcd474f780d897c1a34cc226bae0adafaa61a99f0e123b68faaf220ae88",
+    "addon.nonRead429": "68cd44eb1755f6844c71d2e75f95b61690165b43224fec5406abba66dcd4a104",
     "deadlines.cliBody": "bdf1cdadcdc881bb6e105b0c171405303218503f385073e12fb82c2dbc9b0079",
     "paging.cliStart": "89e5a8555e57fd211640c79aef03a0d68f63914644b63a0b3f3b289fe33d0dae",
     "paging.cliShortPage": "08d527db857a6a97af7a72403e9de943219876888a13e7f12557ee79720c13d5",
@@ -333,7 +327,7 @@
     "paging.toolRoles": "b22b2d55724607fc669737f68d0403aba6f67ad0ff2e9184be85d5ce7cc7dd4e",
     "addon.approverPages": "8293ebb476416c6c2f9a2dd822ce2000f965dfedcf69f839a0386629995964f9",
     "addon.auditPrecedence": "768a958abcf4aea09ece99eb0113f27085d6ebc62b44d8ead1d2e6533fde647e",
-    "retry.planReapply429": "0a72d6ce2563073f01ee16a82e821b63988f943b2f3ccce72df5166f0e243fda",
+    "retry.planReapply429": "9784fec030a37aa8f2088600fc7624a8ff69bc4570cc47969fb4030a78fa8ad1",
     "deadlines.mcpBoundedRefusal": "ac7279895a5ae7634baa06893c4ca45b9c676fb71b767b2c667ff85cfc2cfb24",
     "retry.fractionalHint": "bb0f87a2d0d85d8af7e782ded3ff5fa0c65b7c5cf701f8c7af21224fe5c4aef4",
     "addon.fractionalHint": "4fd0e038819e98e1f1be770b3a9ebfd75ad82028ded02144b3dab11867854885",
@@ -384,24 +378,35 @@
       "C/wrapper/timer.ts#1e38355bb3c098b538f0c968d2110d4c8572563490e9c0fad368188aded13604"
     ],
     "errors.rateStatus": [
+      "A/addon-sdk/src/client/index.ts#b9b0f61702e9b1e166439a04e34f86f141dc3ead47c14815b4376004daa9a743",
       "A/addon-sdk/src/client/index.ts#c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07",
       "A/addon-sdk/src/clockify115/guard.ts#79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720",
+      "A/addon-sdk/src/clockify115/guard.ts#d0457d0ae601a4e37c1733a41ab0368fb31ff0a734b6ed34795e94e12abf9c8e",
       "C/cli/src/commands/api.ts#299575a6f1b81c46d2d8db1925f4cace991e226eb132b5d162493cf7a2814f03",
       "C/scripts/sdk-codegen/emitter.mjs#a8c8b5b939da7f373b2859e203665972018edbe3f22cc2eadc2d1fdf098d8cfc"
     ],
     "addon.replayAfter429": [
       "A/addon-sdk/src/client/index.ts#c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07",
+      "A/addon-sdk/src/client/index.ts#c800d6604b853ffd32316721809cc4d8bd39fdc9f4107a0871693feb1afa5bbb",
       "A/addon-sdk/src/clockify115/guard.ts#79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720",
+      "A/addon-sdk/src/clockify115/guard.ts#d0457d0ae601a4e37c1733a41ab0368fb31ff0a734b6ed34795e94e12abf9c8e",
       "A/addon-sdk/src/clockify115/index.ts#cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0",
       "A/examples/csv-time-import/src/handlers/jobs.import.ts#0bbbba13f46b5bdb97a42118a5c6123b741a43da3a037be5245dc57d44e07471",
+      "A/examples/csv-time-import/src/handlers/jobs.import.ts#602c060141c2b50eb6455b1ea6f227da110abc701de478be43720d2d2e98efc6",
+      "A/examples/csv-time-import/src/handlers/jobs.import.ts#79e27da575267218af73066e387ac94da8c2dc202c53377c5770a541df4dcf68",
       "A/examples/csv-time-import/src/handlers/jobs.import.ts#a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8",
-      "C/scripts/sdk-codegen/emitter.mjs#61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d"
+      "C/scripts/sdk-codegen/emitter.mjs#61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d",
+      "C/scripts/sdk-codegen/emitter.mjs#d35c1d5adbe3ad09e66743276c184f974600a8d770796c747ec9be21bd8ab633"
     ],
     "retry.after429": [
+      "C/cli/src/commands/batch.ts#cb9250fed3ea65f8567496619dfa210b61f39adb8f737e77673929c9226afe37",
       "C/cli/src/commands/batch.ts#ef3bdd0c6d15fc50ab2a6b99d3a62da4069ddc75f2ccd003251ec7508f399de9",
       "C/scripts/sdk-codegen/emitter.mjs#61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d",
       "C/scripts/sdk-codegen/emitter.mjs#c7031140694a55a7d136d378cdc39446fa29524bc5c02d8eee68b37c6fe67b21",
+      "C/scripts/sdk-codegen/emitter.mjs#d35c1d5adbe3ad09e66743276c184f974600a8d770796c747ec9be21bd8ab633",
+      "C/wrapper/composed-fetch.ts#6a370a3a1324d2470baaf055b478684217c87025b4f079aea4070b8da06afeeb",
       "C/wrapper/composed-fetch.ts#a6d1569aa6d2a87be9291c5cbe909ec1724bf8c7c8a89ce43dbf81cfc1900b8c",
+      "C/wrapper/errors.ts#61cbf4ef9b1e4f28df5f7c9fb052270b7fbd51f38e80298c406c113c648e7415",
       "C/wrapper/errors.ts#95920aaf302a10a0919cf2a77348d8a5969d082ba13cc1e8bcc290689d8e4cf5"
     ],
     "lag.notFoundPause": [
@@ -727,7 +732,9 @@
       "C/cli/src/commands/batch.ts#b60f656a820fc9e22719f4a899f517623965d6dff1561293069fb30fcc2bd602"
     ],
     "addon.waits": [
+      "A/addon-sdk/src/clockify115/guard.ts#49b93c76e7751a4cd2f2eac42529c54eeed7c6b5a01f23f591fe4b9a57adefaf",
       "A/addon-sdk/src/clockify115/guard.ts#79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720",
+      "A/addon-sdk/src/clockify115/guard.ts#7f0ff69287a5b890fc763960ae1f9ae5783ad55fffea45a6d1ab2188176cb860",
       "A/addon-sdk/src/clockify115/guard.ts#85426dd51c35fb57f2d83d71fab4b5a2ab126003805d2a024b6e1c9ae3bd6c26"
     ],
     "addon.fallback": [
@@ -738,6 +745,7 @@
       "A/addon-sdk/src/shared/retry.ts#ce77e0de5c5d6171bca137a0699f7a16b6c3c878e999262d383c8640421d24ba"
     ],
     "addon.peerRetries": [
+      "A/addon-sdk/src/clockify115/index.ts#067b15a8742f7626de36a2cb6998dae51a6be73de49774dd40d64f88e7352079",
       "A/addon-sdk/src/clockify115/index.ts#16188319a6a04befb332d2e0f999d779ab97659e32961c9991b747327cfb1c86",
       "A/addon-sdk/src/clockify115/index.ts#cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0",
       "A/addon-sdk/src/clockify115/index.ts#d9dd3ee17cc2c8447282c369bf748b1f639341d1eea207cbaffebaa787267da9",
@@ -745,11 +753,13 @@
       "C/scripts/sdk-codegen/emitter.mjs#4dc1faa902c7b74a80a79250dad780772981df24b07e63a10fd78199362fde3d",
       "C/scripts/sdk-codegen/emitter.mjs#65b1f33a1d7180d97e4be8ff3b89c743de2fcb62a961d782d7aec3d045bebc69",
       "C/scripts/sdk-codegen/emitter.mjs#7e206290aea79b59e56230de129ec9400598b86176104015bf19e0be3f7ebc82",
+      "C/scripts/sdk-codegen/emitter.mjs#8adaa8f6a4aab3943e1daf2a9e8af6279129f5de79fdcad64769eaaf7a677dc5",
       "C/scripts/sdk-codegen/emitter.mjs#ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
     ],
     "addon.fencedMethods": [
       "A/addon-sdk/src/clockify115/guard.ts#56d6ba23b25237640fb26029e10f9f16a911db23a8cfb576ad4f85d84efce65b",
       "A/addon-sdk/src/clockify115/guard.ts#79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720",
+      "A/addon-sdk/src/clockify115/guard.ts#d0457d0ae601a4e37c1733a41ab0368fb31ff0a734b6ed34795e94e12abf9c8e",
       "A/addon-sdk/src/clockify115/guard.ts#e16b2ba06b466863111a95a2cb55ee44256dee6a1e87389d547e5f3f81e1803c",
       "A/addon-sdk/src/clockify115/guard.ts#f718c6dd30f889d4f1cd4522b36d7823e4357b9992add205518fc671c999589e",
       "A/addon-sdk/src/define/context.ts#f91b73165932b1ba0a58fc3c476af31a2ed7484e7f5dd0aeffc9c85f0ca38702"
@@ -766,7 +776,8 @@
     ],
     "addon.transientReads": [
       "A/addon-sdk/src/client/index.ts#37455538a7689c87893a16bd6ce0d572d183ead457aedb1fa2701ab60b8101d0",
-      "A/addon-sdk/src/client/index.ts#699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df"
+      "A/addon-sdk/src/client/index.ts#699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df",
+      "A/addon-sdk/src/client/index.ts#b9b0f61702e9b1e166439a04e34f86f141dc3ead47c14815b4376004daa9a743"
     ],
     "addon.base": [
       "A/addon-sdk/src/client/index.ts#13cc92ae5c040d3a8690a80bb1958f4916c074326faf044a93e02f19f740036d",
@@ -817,20 +828,12 @@
       "A/addon-sdk/src/jobs/options.ts#24b47afec4d1c9abcf9a2feba1eca29d416b01f75454c4c1a513554c1006d3f2"
     ],
     "addon.csvAttempts": [
+      "A/examples/csv-time-import/src/handlers/jobs.import.ts#029409f468a69f9b1e2260ce57f6498130f0bde44c5e2a5ba193ae64316c7afd",
       "A/examples/csv-time-import/src/handlers/jobs.import.ts#55677951ea3f149cfd112c967b93c4109f06c19b7de6377615d0dd82e34a4c81",
       "A/examples/csv-time-import/src/handlers/jobs.import.ts#a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8",
+      "A/examples/csv-time-import/src/handlers/jobs.import.ts#b9b4c859c9c5eb56418d07705d8e1bf902896f02996ba4da1f5fa42f8cd7307a",
       "A/examples/csv-time-import/src/handlers/jobs.import.ts#cdf4efaa6306f27f092721b6397d8adceb5adc3cc14a5092ae269a7854ca41ba",
       "A/examples/csv-time-import/src/handlers/jobs.import.ts#ee7bc2caf8e343cd78e40befad44d6abe614e53fac1f5b3a8213af3845533300"
-    ],
-    "addon.csvWaits": [
-      "A/examples/csv-time-import/src/handlers/jobs.import.ts#28c92cdd9f5c86f35f6c03170ee27f4e1097160d0a24b514e735f295558ff10c",
-      "A/examples/csv-time-import/src/handlers/jobs.import.ts#6c63b51c6459ae95ebd70a353fec7ed15255c91d3c8326444d8177c13642f35d"
-    ],
-    "addon.csvFallback": [
-      "A/examples/csv-time-import/src/handlers/jobs.import.ts#467c83e40947a8ba56ac30427c6b00360766704cd8ab49da41ceeb8fab8f5a90"
-    ],
-    "addon.csvMaxHint": [
-      "A/examples/csv-time-import/src/handlers/jobs.import.ts#ce77e0de5c5d6171bca137a0699f7a16b6c3c878e999262d383c8640421d24ba"
     ],
     "addon.csvTick": [
       "A/examples/csv-time-import/src/handlers/jobs.import.ts#e5c807cd076e523ce6cfd14e4cd478a65ee892d03b9fd308f4616fa83539a19f"
@@ -891,9 +894,11 @@
       "C/mcp/src/rate-limit-budget.ts#37e8743de9279e8c38cc88f1d6f6863f582f4bc83eb2d80244fc386ae9a91bf1",
       "C/scripts/sdk-codegen/emitter.mjs#12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c",
       "C/scripts/sdk-codegen/emitter.mjs#3746a7e7966af00539b49626863fe93785a65b66ed922f56987c180c04dc286b",
+      "C/scripts/sdk-codegen/emitter.mjs#67b73546897d5731bb38eb320a00911b7141c5f04bf14f2795b5d4f582a449ac",
       "C/scripts/sdk-codegen/emitter.mjs#d3d42976dde81e78273f98cfe2762b9c64e7091f1c0a9a410619fa22b5799f7e",
       "C/scripts/sdk-codegen/emitter.mjs#e9781efe6af18167e4c773cf87d6e0c8c75420e80aa3e771fc7925e46a672ee8",
       "C/wrapper/composed-fetch.ts#19ee81e9545eed5ec6134c05a3c19c172827795d540163c8a108479a4def52af",
+      "C/wrapper/composed-fetch.ts#5285de521edadb0d5d9af064dafb4047018ee21f4106bf6c7443e1916c4e6de5",
       "C/wrapper/composed-fetch.ts#73679cbd1cabc70fcaa003f6e0299e3a4aa69857509ad642ff21290b1fb2f387"
     ],
     "retry.optInMethods": [
@@ -903,7 +908,9 @@
       "C/scripts/sdk-codegen/emitter.mjs#61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d",
       "C/scripts/sdk-codegen/emitter.mjs#8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759",
       "C/scripts/sdk-codegen/emitter.mjs#ca814c2913312a0d86867e99870fc172092c79fe395c37302efe7acc5f42f8b2",
+      "C/scripts/sdk-codegen/emitter.mjs#d35c1d5adbe3ad09e66743276c184f974600a8d770796c747ec9be21bd8ab633",
       "C/wrapper/composed-fetch.ts#68993da99425cb4003b675b9491f0199cf6b21721a0e5b49891b3b1907a9295d",
+      "C/wrapper/composed-fetch.ts#6a370a3a1324d2470baaf055b478684217c87025b4f079aea4070b8da06afeeb",
       "C/wrapper/composed-fetch.ts#6a6d5e29c70fc91fac555b0790f162bccc6cc002912bfcfca706a50458fe990a",
       "C/wrapper/composed-fetch.ts#a6d1569aa6d2a87be9291c5cbe909ec1724bf8c7c8a89ce43dbf81cfc1900b8c"
     ],
@@ -923,18 +930,22 @@
     ],
     "retry.batchWrite429": [
       "C/cli/src/commands/batch.ts#7754baf32b726f35cb68eafc05a48701fe5c4cac93ca88bfeb942e15b945da8f",
+      "C/cli/src/commands/batch.ts#cb9250fed3ea65f8567496619dfa210b61f39adb8f737e77673929c9226afe37",
       "C/cli/src/commands/batch.ts#df6d22304a0b549776f913f1e2190af77cb8252abe4bb844679902c8b9eed226",
       "C/cli/src/commands/batch.ts#ef3bdd0c6d15fc50ab2a6b99d3a62da4069ddc75f2ccd003251ec7508f399de9"
     ],
     "addon.readMethods": [
       "A/addon-sdk/src/client/index.ts#5a86fb75f09cee6c101eff9217e7624d207e84392ab2673d9d22d933c73e570a",
       "A/addon-sdk/src/client/index.ts#699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df",
+      "A/addon-sdk/src/client/index.ts#7d5f9b5a11fd8757212b9f0f687a72412a3934e29bfd347996616f60c1425c5b",
+      "A/addon-sdk/src/client/index.ts#b9b0f61702e9b1e166439a04e34f86f141dc3ead47c14815b4376004daa9a743",
       "A/addon-sdk/src/client/index.ts#d0dbf67ff99c78399a151640e237430377f9d40e1b0db8301bbf5b532d3d43f8"
     ],
     "addon.nonRead429": [
       "A/addon-sdk/src/client/index.ts#03cefed348faa21f5291ca93ec585da08d975fa30f8968a2c74d96c088ccc784",
       "A/addon-sdk/src/client/index.ts#8bf6343b527d02d545fcf60d1649189907b7d06e2cd535d2387bda6272e92868",
-      "A/addon-sdk/src/client/index.ts#c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
+      "A/addon-sdk/src/client/index.ts#c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07",
+      "A/addon-sdk/src/client/index.ts#eb56cf062f307a655738314b02c65c4588971d8c0c8f7ea00fef4d58a836bffb"
     ],
     "deadlines.cliBody": [
       "C/cli/src/commands/api.ts#0ce11b17a8d04cbf9ee8be6b2426379926f022b7283abd2586c516d6a6896b64",
@@ -980,6 +991,7 @@
       "A/examples/required-fields-audit/src/lib/entries.ts#68a564d18492ade3edb19c5a73479b5e4705e51c01c55adff9e88ab162573c19"
     ],
     "retry.planReapply429": [
+      "C/wrapper/errors.ts#61cbf4ef9b1e4f28df5f7c9fb052270b7fbd51f38e80298c406c113c648e7415",
       "C/wrapper/errors.ts#95920aaf302a10a0919cf2a77348d8a5969d082ba13cc1e8bcc290689d8e4cf5",
       "C/wrapper/internal/plan-engine.ts#2171035df78e686e4ede20b95cddad6d36c30a21f23eec1fbf7b84b47390b849",
       "C/wrapper/internal/plan-engine.ts#a69ecda69e5d4bed8dce92863179fca0831a4942a24be2beb2233c00ce4f555a",

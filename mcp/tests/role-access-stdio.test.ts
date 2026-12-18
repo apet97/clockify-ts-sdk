@@ -60,7 +60,9 @@ describe("a script working as a member where task lists are closed and a task is
         const refused = await call("clockify_stop_work");
         expect(refused.ok).toBe(false);
         expect(refused.error?.code).toBe("invalid_request");
-        expect(refused.recovery?.tool).toBe("clockify_fix_entry");
+        // AM-4: the 400 does not prove the timer still runs, so the hint asks for a read-back and names no write tool.
+        expect(refused.recovery?.hint).toMatch(/^The write may already have been applied\..*clockify_fix_entry/s);
+        expect(refused.recovery?.tool).toBeUndefined();
 
         const stopped = await call("clockify_stop_work", { task: FX.tasks.joined.name });
         expect(stopped.error).toBeUndefined();
