@@ -267,19 +267,25 @@ test("an add-on token with REPORTS_READ reads a detailed report computed from th
     assert.deepEqual([total.totalTime, total.entriesCount, total.amounts], [7200, 2, []]);
 });
 
-test("an installation reads a never-stored entry as the recorded 400, and a deleted entry abstains", async () => {
-    const local = emulateAddon({ manifest: { key, scopes: ["TIME_ENTRY_READ", "TIME_ENTRY_WRITE"] } });
-    const absent = await call(local, "/time-entries/64b7f0c0000000000000dead");
-    assert.equal(absent.status, 400);
-    assert.equal((await absent.json()).code, 501);
-    const body = { start: "2026-12-15T09:00:00Z", end: "2026-12-15T10:00:00Z", description: "Removed" };
-    const entry = await (await call(local, "/time-entries", write(body))).json();
-    assert.equal((await call(local, "/time-entries/" + entry.id, { method: "DELETE" })).status, 204);
-    const removed = await call(local, "/time-entries/" + entry.id);
-    assert.equal(removed.status, 501);
-    assert.match((await removed.json()).message, /deleted time entry/);
-    const plain = await local.fetch(local.backendUrl + root(local) + "/time-entries/64b7f0c0000000000000dead");
-    assert.equal(plain.status, 501);
+test("an installation reads a never-stored entry or expense as the recorded 400, and a deleted one abstains", async () => {
+    const local = emulateAddon({ manifest: { key, scopes: ["TIME_ENTRY_READ", "TIME_ENTRY_WRITE", "EXPENSE_READ", "EXPENSE_WRITE"] } });
+    const expense = new globalThis.FormData();
+    for (const [name, value] of Object.entries({ amount: 1, billable: false, userId: local.userId,
+        categoryId: local.state.expenseCategories[0].id, date: "2026-12-16T11:50:00Z", notes: "Removed" })) expense.append(name, value);
+    const entry = write({ start: "2026-12-15T09:00:00Z", end: "2026-12-15T10:00:00Z", description: "Removed" });
+    for (const [base, init, deleted] of [["/time-entries", entry, 204], ["/expenses", { method: "POST", body: expense }, 200]]) {
+        const absent = await call(local, base + "/64b7f0c0000000000000dead");
+        assert.equal(absent.status, 400, base);
+        assert.equal((await absent.json()).code, 501, base);
+        const path = base + "/" + (await (await call(local, base, init)).json()).id;
+        assert.equal((await call(local, path)).status, 200, base);
+        assert.equal((await call(local, path, { method: "DELETE" })).status, deleted, base);
+        const removed = await call(local, path);
+        assert.equal(removed.status, 501, base);
+        assert.match((await removed.json()).message, /deleted/, base);
+        const plain = await local.fetch(local.backendUrl + root(local) + base + "/64b7f0c0000000000000dead");
+        assert.equal(plain.status, 501, base);
+    }
 });
 
 test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {

@@ -103,10 +103,8 @@ These requests also return the local unknown result:
 - A detailed report whose `projects` filter has a `status` key. The
   [report rules](../testkit/README.md#detailed-reports) take `status` only in the `users` filter. The message names
   the `status` key.
-- With an add-on token, an expense list and a get of an expense ID that never existed. The
-  [scope recording](../spec/evidence/recordings/addon-scopes.json) keeps only their status and code: 200 for the
-  list, and 400 with code 501 for the get. [Successful expense list bodies](#expenses) are unmodeled for every
-  caller. An expense created in the emulator reads 200 with the token.
+- An expense list with an add-on token. The [scope recording](../spec/evidence/recordings/addon-scopes.json) keeps
+  only its status, 200. [Successful expense list bodies](#expenses) are unmodeled for every caller.
 
 ### Filter local lists
 
@@ -184,6 +182,8 @@ assert.equal(local.state.expenses.length, 0);
 ```
 
 On the default profile the owner can create an expense for a member. That member can read and delete it, but receives 403 when creating or editing it. See the [shared workspace tests](../testkit/test/emulator-expenses.test.mjs) for the difference between the caller and the user on the expense.
+
+An add-on installation token that reads an expense ID that never existed gets 400 with code 501, as the [scope recording](../spec/evidence/recordings/addon-scopes.json) shows. The recording keeps no message, so the emulator sends "Record doesn't belong to Workspace", as the [API behavior guide](./api-behavior.md#errors-and-limits) describes for a wrong ID. An expense created in the emulator reads 200 with the token. No capture reads a deleted expense or reads a missing ID with an API key, so both return the local unknown result.
 
 The emulator returns the entered amount as `quantity` and omits the computed total. Receipt uploads, receipt bytes, successful expense list bodies and expenses in locked workspaces remain unmodeled. The [agreement benchmark](./emulator-agreement.md) checks retained fields on individual reads. Recordings omit notes and file contents, so the transport skips expense POSTs and PUTs. The permission comparison still uses the available request facts.
 

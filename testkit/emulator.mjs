@@ -22,6 +22,7 @@ const notVisible = Symbol("not visible yet");
 const maxBodyBytes = 1_048_576;
 const maxRequests = 10_000;
 const maxId = Number.MAX_SAFE_INTEGER;
+const heldReads = { "timeEntries.get": ["entries", "timeEntryId"], "expenses.get": ["expenses", "expenseId"] };
 
 class ConnectionClosed extends TypeError {
     code = "ECONNRESET";
@@ -169,7 +170,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
     for (const entry of state.entries) if (blank.has(entry.id)) entry.description = null;
     const entryReceipts = new Map();
-    const removedEntries = new Set();
+    const removedIds = new Set();
     if (options.entryReceipt?.entry?.id) {
         entryReceipts.set(options.entryReceipt.entry.id, structuredClone(options.entryReceipt));
     }
@@ -299,10 +300,10 @@ export function createClockifyEmulator(options = {}, addon) {
         const prediction = self || rate ? { status: "supported", http: 200 } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
         const { http, status, reason, code } = prediction;
-        const absent = route.action === "timeEntries.get" && addon?.installation(token) &&
-            !state.entries.some(row => row.id === route.params.timeEntryId);
-        if (absent && removedEntries.has(route.params.timeEntryId)) {
-            return finish(unknown("No recording shows a read of a deleted time entry."), prediction);
+        const [table, key] = heldReads[route.action] ?? [];
+        const absent = table && addon?.installation(token) && !state[table].some(row => row.id === route.params[key]);
+        if (absent && removedIds.has(route.params[key])) {
+            return finish(unknown("No recording shows a read of a deleted time entry or expense."), prediction);
         }
         if (http === null && !absent) return finish(unknown(reason), prediction);
         const headers = {};
@@ -349,9 +350,10 @@ export function createClockifyEmulator(options = {}, addon) {
                 for (const id of touched) if (id) other.entryReceipts.delete(id);
             }
             if (route.action === "timeEntries.delete" || route.action === "timeEntries.deleteMany") {
-                for (const id of touched) removedEntries.add(id);
+                for (const id of touched) removedIds.add(id);
             }
         }
+        if (route.action === "expenses.delete") removedIds.add(route.params.expenseId);
         if (fault.kind === "none") {
             rememberEntryReceipt(entryReceipts, route.action, method, http, response, route.params);
             if (entryReceipts.size && !actor.receiptSettings) actor.receiptSettings = structuredClone(settings);
