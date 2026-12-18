@@ -266,14 +266,30 @@ test("an owner's summary groups one project, or one project and user, with the d
     assert.deepEqual([total.totalTime, total.totalBillableTime, total.totalAmount], [1349, 1349, 2698]);
     assert.deepEqual((await report(local, { ...groups("PROJECT"), dateRangeEnd: "2026-11-30T23:59:59.999Z" })).body,
         { totals: [], groupOne: [] });
-    assert.match((await report(local, groups("PROJECT", "USER"), 501)).body.message, /order of several/);
-    assert.match((await report(seeded(), groups("PROJECT"), 501)).body.message, /order of several/);
     const loose = seeded({}, [{ ...paid, projectId: null, tagIds: null }]);
     assert.match((await report(loose, groups("PROJECT"), 501)).body.message, /without a project/);
     assert.match((await report(local, { ...groups("PROJECT"), amountShown: "EARNED", amounts: ["EARNED"] }, 501)).body.message, /amounts/);
     for (const filter of [{ groups: ["USER"] }, { groups: ["PROJECT"], sortColumn: "GROUP" }]) {
         assert.match((await report(local, { summaryFilter: filter }, 501)).body.message, /summaryFilter/);
     }
+});
+
+test("a summary orders projects and users by descending name and refuses two groups with one name", { skip: !measured }, async () => {
+    const local = seeded({}, [paid, unpaid, { ...unpaid, projectId: project, id: "a".repeat(24) }]);
+    const owner = rows.paid.userId, named = (table, id, name) => { local.state[table].find((row) => row.id === id).name = name; };
+    const order = async (status) => {
+        const { body } = await report(local, { summaryFilter: { groups: ["PROJECT", "USER"] } }, status);
+        return status ? body.message : body.groupOne.map(({ _id, duration, children }) =>
+            [_id, duration, children.map((child) => [child._id, child.duration])]);
+    };
+    named("projects", project, "Zeta");
+    named("users", other, "Adam");
+    assert.deepEqual(await order(), [[project, 3150, [[owner, 1349], [other, 1801]]], [internal, 1801, [[other, 1801]]]]);
+    named("users", other, "Mock User");
+    assert.match(await order(501), /share a name/);
+    named("users", other, "Adam");
+    named("projects", internal, "Zeta");
+    assert.match(await order(501), /share a name/);
 });
 
 test("a report reads entries through the time entry visibility delay", { skip: !measured }, async () => {

@@ -254,17 +254,26 @@ function summaryReport(body, ctx) {
     if (typeof rows === "string") return rows;
     const { measure } = request, totals = reportTotals(rows, measure);
     if (!totals) return measure === "HIDE_AMOUNT" ? { totals: [], groupOne: [] } : "An empty report is recorded only with HIDE_AMOUNT.";
-    const [projectId, ...projects] = new Set(rows.map((row) => row.detail.projectId));
-    const [userId, ...users] = new Set(rows.map((row) => row.detail.userId));
-    if (projects.length || (groups.length > 1 && users.length)) {
-        return "No recording of a one-currency workspace shows the order of several groups at one summary level.";
+    if (rows.some((row) => row.detail.projectId === null)) {
+        return "No computed recording shows the summary group of entries without a project.";
     }
-    if (projectId === null) return "No computed recording shows the summary group of entries without a project.";
-    const { name } = ctx.view.read("projects").find((project) => project.id === projectId);
-    const group = { currency: "USD", ...reportGroup(rows, measure), _id: projectId, name };
-    if (groups.length === 1) return { totals: [totals], groupOne: [group] };
-    const user = ctx.state.users.find((row) => row.id === userId);
-    return { totals: [totals], groupOne: [{ ...group, children: [{ ...reportGroup(rows, measure), _id: userId, name: user.name }] }] };
+    const projects = byName(rows, "projectId", ctx.view.read("projects"));
+    const groupOne = projects?.map(({ id, name, items }) => {
+        const group = { currency: "USD", ...reportGroup(items, measure), _id: id, name };
+        if (groups.length === 1) return group;
+        const children = byName(items, "userId", ctx.state.users)?.map((user) =>
+            ({ ...reportGroup(user.items, measure), _id: user.id, name: user.name }));
+        return children && { ...group, children };
+    });
+    if (!groupOne?.every(Boolean)) return "Two summary groups share a name; no recording shows their order.";
+    return { totals: [totals], groupOne };
+}
+
+function byName(rows, key, records) {
+    const groups = [...Map.groupBy(rows, (row) => row.detail[key])].map(([id, items]) =>
+        ({ id, name: records.find((record) => record.id === id).name, items }));
+    groups.sort((a, b) => (a.name < b.name) - (a.name > b.name));
+    return groups.some((group, index) => index > 0 && group.name === groups[index - 1].name) ? null : groups;
 }
 
 /** Answer a recorded one-minute control, or compute a general report from local state. A string names the missing fact. */
