@@ -1,0 +1,109 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import pinned from "../twin/baseline-inputs.json" with {type:"json"};
+import catalog from "../../spec/surface/operation-parity.json" with {type:"json"};
+import { verifyPools } from "./pools.mjs";
+
+const root=new URL("../../",import.meta.url);
+const read=path=>readFileSync(new URL(path,root));
+const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
+const path="spec/evidence/live-probe-ledger.json";
+const routes=new Map(catalog.operations.map(op=>[op.method+" "+op.path,op]));
+const route=row=>{
+    const op=routes.get(row.method+" "+(row.route??row.path).split("?")[0]);
+    if(!op || (row.operation && row.operation!==op.sdk.slice(7))) throw new Error("Invalid recorded route");
+    return op.operationId;
+};
+
+export function registry(bytes=read(path)) {
+    if(digest(bytes)!==pinned[path]) throw new Error("Unexpected recording ledger digest");
+    const {elevation,additional}=JSON.parse(bytes);
+    verifyPools(elevation);
+    const files=new Set();
+    for(const folder of ["spec/evidence/cassettes/elevation/","spec/evidence/recordings/","spec/evidence/cassettes/",
+        "spec/evidence/fixtures/","wrapper/tests/fixtures/webhook-events/"]) {
+        for(const item of readdirSync(new URL(folder,root),{withFileTypes:true})) {
+            if(folder+item.name==="spec/evidence/cassettes/elevation" && item.isDirectory()) continue;
+            if(!item.isFile()) throw new Error("Unexpected entry in recording folder");
+            files.add(folder+item.name);
+        }
+    }
+    files.add("spec/evidence/role-access-matrix.json");
+    const all=new Map();
+    for (const record of [...elevation.runs,...additional]) {
+        if(!files.delete(record.cassette)) throw new Error("Missing or duplicate ledger source");
+        all.set(record.cassette,Object.freeze(record));
+    }
+    if(files.size) throw new Error("Unregistered source outside ledger");
+    return all;
+}
+
+function supplement(feature,data) {
+    if(feature==="control") return [];
+    if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
+        operationId:route({method,route:path}),role,plan,code,status,
+    }));
+    if(feature==="delivery") return [{payload:data.payload}];
+    if(feature!=="scopes" || data.environment!=="developer") throw new Error("Invalid supplemental recording");
+    return data.answers.flatMap(answer=>["withoutScopes","granted"].filter(mode=>answer[mode]).map(mode=>{
+        const {status,code,message}=answer[mode];
+        if(!Number.isInteger(status)) throw new Error("Invalid supplemental outcome");
+        return {operationId:route(answer),mode,status,environment:"developer",tokenType:"addon",
+            ...(/^\d+$/.test(code)?{code:Number(code)}:{}),message};
+    }));
+}
+
+export function decode(record,bytes) {
+    if(digest(bytes)!==record.sha256) throw new Error("Recording digest mismatch");
+    const data=JSON.parse(bytes);
+    const extra=["supplemental","historical","synthetic"].includes(record.pool);
+    if(!extra && (data.schemaVersion!==1 ||
+        ["feature","recordedAt","workspaceIdSha256"].some(k=>data[k]!==record[k]))) throw new Error("Recording metadata mismatch");
+    const run=extra?{recordedAt:data.recordedAt,rows:supplement(record.feature,data)}:data;
+    if(!Array.isArray(run.rows) || run.rows.length!==record.calls) throw new Error("Recording count mismatch");
+    return run;
+}
+
+const purposes=["outcome","presence","single","sequence"];
+function checkPurpose(record,purpose) {
+    const {pool,feature}=record;
+    if (pool==="supplemental") {
+        if(purpose!==(feature==="scopes"?"addon-outcome":"webhook")) throw new Error("Invalid supplemental purpose");
+    } else {
+        if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");
+        if(pool==="interrupted" && purpose==="sequence") throw new Error("No interrupted sequences");
+        if(!purposes.includes(purpose)) throw new Error("Invalid REST citation purpose");
+    }
+}
+
+export const derivationPools=Object.freeze(["derive","timing","interrupted","historical","supplemental"]);
+function citable(pool) {
+    if(!derivationPools.includes(pool)) throw new Error("Pool is not citable");
+}
+
+// No file path from a claim reaches the filesystem. Select a verified entry
+// before reading, including when a caller supplies a list of pools.
+export function recordings() {
+    const all=registry(),cache=new Map();
+    function load(record) {
+        citable(record.pool);
+        if(!cache.has(record)) cache.set(record,decode(record,read(record.cassette)));
+        return cache.get(record);
+    }
+    function* runs(pools=derivationPools) {
+        for(const pool of pools) citable(pool);
+        for(const record of all.values()) if(pools.includes(record.pool)) yield {record,run:load(record)};
+    }
+    function cite(location,purpose) {
+        const parts=/^([^#]+)#rows\/(0|[1-9]\d*)$/.exec(location);
+        const record=parts && all.get(parts[1]);
+        if(!record) throw new Error("Unregistered recording reference");
+        citable(record.pool);
+        checkPurpose(record,purpose);
+        const index=Number(parts[2]);
+        if(index>=record.calls) throw new Error("Invalid recording row");
+        const run=load(record);
+        return {record,index,run,row:run.rows[index]};
+    }
+    return {runs,cite};
+}
