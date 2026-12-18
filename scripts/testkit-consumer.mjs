@@ -17,6 +17,8 @@ const files = [
     "dist/entry-shapes.mjs", "dist/entry-shapes.cjs", "dist/report-rows.mjs", "dist/report-rows.cjs",
     ...[...new Set(Object.values(entryPoints))].flatMap((base) => ["mjs", "cjs", "d.mts", "d.cts"].map((ext) => `dist/${base}.${ext}`)),
 ].sort();
+assert.equal(readFileSync(join(root, "testkit/.packsnapshot"), "utf8").replaceAll("\r\n", "\n"), files.join("\n") + "\n",
+    "Stale testkit/.packsnapshot. Rebuild the testkit and compare the expected package files.");
 const temp = realpathSync(tmpdir());
 const insideRepository = temp === root || temp.startsWith(root + sep);
 const project = mkdtempSync(join(temp, "clockify-testkit-consumer-"));

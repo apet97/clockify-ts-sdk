@@ -21,6 +21,8 @@ dist/mock-clockify-server.cjs
 dist/mock-clockify-server.d.cts
 dist/mock-clockify-server.d.mts
 dist/mock-clockify-server.mjs
+dist/report-rows.cjs
+dist/report-rows.mjs
 dist/scenarios.cjs
 dist/scenarios.d.cts
 dist/scenarios.d.mts
