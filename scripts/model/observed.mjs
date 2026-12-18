@@ -79,6 +79,10 @@ export function verifyFact(c,expected,model) {
         const obs=corpus.cite(refs[0],purpose);
         checkContext(c.context,names,obs);
         constrained(c,alternative.value,v=>single(expected.operation,c,obs,v));
+        if(c.subject==="message") {
+            const changed={...obs,row:{...obs.row,message:obs.row.message+" (changed)"}};
+            if(single(expected.operation,c,changed,alternative.value))throw new Error("Message not constrained "+c.id);
+        }
     }
     if(!equal(c,expected.claim))throw new Error(c.id+" disagrees with the independent scan");
     return expected;
