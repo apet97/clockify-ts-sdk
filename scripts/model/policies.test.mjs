@@ -79,8 +79,8 @@ test("the published retry policies rest on unresolved write outcomes and preserv
     assert.ok(find("lag.uncertainCreate").usedBy.includes("write outcome"));
     for(const [id,file,line] of [
         ["retry.mcpInitial","mcp/src/rate-limit-budget.ts",79],
-        ["addon.csvAttempts","examples/csv-time-import/src/handlers/jobs.import.ts",129],
-        ["addon.csvTicks","examples/csv-time-import/src/handlers/jobs.import.ts",158],
+        ["addon.csvAttempts","examples/csv-time-import/src/handlers/jobs.import.ts",112],
+        ["addon.csvTicks","examples/csv-time-import/src/handlers/jobs.import.ts",141],
         ["addon.jobRenewal","addon-sdk/src/jobs/runner.ts",154],
     ]) {
         assert.ok(find(id).source.some(s=>s.file===file && s.line===line),id);
@@ -106,7 +106,7 @@ test("method eligibility distinguishes live clients, migration targets and expli
     assert.equal(find("retry.composedInner").value,0);
     assert.equal(find("retry.plan").value,0);
     assert.equal(find("retry.batchWrite429").value,false);
-    assert.equal(find("addon.nonRead429").value,true);
+    assert.equal(find("addon.nonRead429").value,false);
     assert.equal(find("addon.fencedMethods").value,"reads-only");
     assert.throws(()=>validate("policy",{...find("retry.mutationDefault"),value:1}),/policy/);
 });

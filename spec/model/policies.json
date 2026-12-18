@@ -588,14 +588,14 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 291,
-          "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
+          "line": 301,
+          "hash": "b9b0f61702e9b1e166439a04e34f86f141dc3ead47c14815b4376004daa9a743"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 313,
-          "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720"
+          "line": 342,
+          "hash": "d0457d0ae601a4e37c1733a41ab0368fb31ff0a734b6ed34795e94e12abf9c8e"
         }
       ],
       "value": [
@@ -618,21 +618,9 @@
       "source": [
         {
           "repo": "A",
-          "file": "addon-sdk/src/client/index.ts",
-          "line": 291,
-          "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
-        },
-        {
-          "repo": "A",
-          "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 313,
-          "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720"
-        },
-        {
-          "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 59,
-          "hash": "0bbbba13f46b5bdb97a42118a5c6123b741a43da3a037be5245dc57d44e07471"
+          "line": 48,
+          "hash": "79e27da575267218af73066e387ac94da8c2dc202c53377c5770a541df4dcf68"
         },
         {
           "repo": "A",
@@ -643,7 +631,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 246,
+          "line": 247,
           "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
         },
         {
@@ -651,6 +639,18 @@
           "file": "scripts/sdk-codegen/emitter.mjs",
           "line": 712,
           "hash": "d35c1d5adbe3ad09e66743276c184f974600a8d770796c747ec9be21bd8ab633"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 123,
+          "hash": "c800d6604b853ffd32316721809cc4d8bd39fdc9f4107a0871693feb1afa5bbb"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 342,
+          "hash": "d0457d0ae601a4e37c1733a41ab0368fb31ff0a734b6ed34795e94e12abf9c8e"
         }
       ],
       "value": "reads-only",
@@ -818,25 +818,25 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 85,
+          "line": 68,
           "hash": "3376b181503cc1883bc05d996d6f730091b34c0e49e9edd6619a01b122d57efc"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 95,
+          "line": 78,
           "hash": "f91be36670445bb89fe9eb617e0a89b6a428691f5b25b8c90ecdbe2df6adfad1"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 110,
+          "line": 93,
           "hash": "a89df99c0967927a69479b9df1753ce8a4721a9e36f56ce4cb151de5f148789c"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 112,
+          "line": 95,
           "hash": "249de4eb4e356a8e7cada6b04163303f6ebe8f9eba6225678870321958d8509d"
         }
       ],
@@ -863,13 +863,13 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 95,
+          "line": 78,
           "hash": "f91be36670445bb89fe9eb617e0a89b6a428691f5b25b8c90ecdbe2df6adfad1"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 111,
+          "line": 94,
           "hash": "bf73e6df7ab1beef5b6d9e7e20915b07456be90f9472f364a8fab00686fe574d"
         }
       ],
@@ -2881,24 +2881,24 @@
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
           "line": 14,
-          "hash": "85426dd51c35fb57f2d83d71fab4b5a2ab126003805d2a024b6e1c9ae3bd6c26"
+          "hash": "49b93c76e7751a4cd2f2eac42529c54eeed7c6b5a01f23f591fe4b9a57adefaf"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 313,
-          "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720"
+          "line": 318,
+          "hash": "7f0ff69287a5b890fc763960ae1f9ae5783ad55fffea45a6d1ab2188176cb860"
         }
       ],
       "value": 5,
-      "unit": "waits",
+      "unit": "retries",
       "usedBy": [
         "bridge guard"
       ],
       "respondsTo": [
         "rate.addon.status"
       ],
-      "reason": "Allow up to five waits per guard invocation. A retry in the full client can start another invocation."
+      "reason": "A job's read may repeat five times when the call sets no maxRetries. The guard and the SDK's retry loop spend one budget per call, so a per-call maxRetries fixes it and nothing restarts it."
     },
     {
       "id": "addon.fallback",
@@ -2912,7 +2912,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 315,
+          "line": 344,
           "hash": "3d2a4416382dd93a93235b448cb21c968ec8619a3ea4268e0c4ffb06369927e1"
         }
       ],
@@ -2953,13 +2953,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 165,
-          "hash": "16188319a6a04befb332d2e0f999d779ab97659e32961c9991b747327cfb1c86"
-        },
-        {
-          "repo": "A",
-          "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 233,
+          "line": 234,
           "hash": "d9dd3ee17cc2c8447282c369bf748b1f639341d1eea207cbaffebaa787267da9"
         },
         {
@@ -2971,7 +2965,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 246,
+          "line": 247,
           "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
         },
         {
@@ -3003,6 +2997,12 @@
           "file": "scripts/sdk-codegen/emitter.mjs",
           "line": 744,
           "hash": "8adaa8f6a4aab3943e1daf2a9e8af6279129f5de79fdcad64769eaaf7a677dc5"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/index.ts",
+          "line": 166,
+          "hash": "067b15a8742f7626de36a2cb6998dae51a6be73de49774dd40d64f88e7352079"
         }
       ],
       "value": 0,
@@ -3014,7 +3014,7 @@
       "respondsTo": [
         "rest.transient"
       ],
-      "reason": "Bound workspace calls force zero retries. For the full client and its raw fetch, maxRetries overrides the default. A GET can be sent again even after a rejected repeat check."
+      "reason": "Bound workspace calls take the client's zero retries and ignore a caller's maxRetries. In a job the guard raises the call's one budget for reads. For the full client and its raw fetch, maxRetries overrides the default and fixes the budget. A failed repeat check ends the call."
     },
     {
       "id": "addon.fencedMethods",
@@ -3022,25 +3022,19 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 301,
+          "line": 316,
           "hash": "56d6ba23b25237640fb26029e10f9f16a911db23a8cfb576ad4f85d84efce65b"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 313,
-          "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720"
-        },
-        {
-          "repo": "A",
-          "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 248,
+          "line": 263,
           "hash": "e16b2ba06b466863111a95a2cb55ee44256dee6a1e87389d547e5f3f81e1803c"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 316,
+          "line": 321,
           "hash": "f718c6dd30f889d4f1cd4522b36d7823e4357b9992add205518fc671c999589e"
         },
         {
@@ -3048,6 +3042,12 @@
           "file": "addon-sdk/src/define/context.ts",
           "line": 159,
           "hash": "f91b73165932b1ba0a58fc3c476af31a2ed7484e7f5dd0aeffc9c85f0ca38702"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 342,
+          "hash": "d0457d0ae601a4e37c1733a41ab0368fb31ff0a734b6ed34795e94e12abf9c8e"
         }
       ],
       "value": "reads-only",
@@ -3058,7 +3058,7 @@
       "respondsTo": [
         "rate.addon.applied"
       ],
-      "reason": "Within the guard, only a read with a repeat check can continue after a 429. This includes a report POST. The full client can retry outside this loop."
+      "reason": "Only a read with a repeat check can be sent again in a job, after a 429 by the guard or after a transient failure by the SDK's loop, with the check before each repeat. This includes a report POST. Both spend one budget per call."
     },
     {
       "id": "addon.deadline",
@@ -3066,7 +3066,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 184,
+          "line": 193,
           "hash": "6f562b7b46112ff2d869ee9ae8f1b198f7781b06bf288fc729b5fbb0a4a2e38b"
         }
       ],
@@ -3086,7 +3086,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 185,
+          "line": 194,
           "hash": "4e6e74bc3ebf02352667ade7a34a1db804b5e8e5d66f1b76222f00f2bbc89eca"
         },
         {
@@ -3113,7 +3113,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 189,
+          "line": 198,
           "hash": "254a7352c3d1c87c75a0f5fe9c3a798b5193148b7fe8395a961582e823a1f5d6"
         }
       ],
@@ -3139,8 +3139,8 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 292,
-          "hash": "699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df"
+          "line": 301,
+          "hash": "b9b0f61702e9b1e166439a04e34f86f141dc3ead47c14815b4376004daa9a743"
         }
       ],
       "value": [
@@ -3171,7 +3171,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 319,
+          "line": 328,
           "hash": "13cc92ae5c040d3a8690a80bb1958f4916c074326faf044a93e02f19f740036d"
         }
       ],
@@ -3197,7 +3197,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 319,
+          "line": 328,
           "hash": "13cc92ae5c040d3a8690a80bb1958f4916c074326faf044a93e02f19f740036d"
         }
       ],
@@ -3217,7 +3217,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 300,
+          "line": 309,
           "hash": "dfd1b9903929ac0a6902481f541caabe689f37ae3532aa03fe5df469e4cebd0f"
         }
       ],
@@ -3487,19 +3487,19 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 118,
+          "line": 101,
           "hash": "cdf4efaa6306f27f092721b6397d8adceb5adc3cc14a5092ae269a7854ca41ba"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 120,
+          "line": 113,
           "hash": "55677951ea3f149cfd112c967b93c4109f06c19b7de6377615d0dd82e34a4c81"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 129,
+          "line": 112,
           "hash": "ee7bc2caf8e343cd78e40befad44d6abe614e53fac1f5b3a8213af3845533300"
         }
       ],
@@ -3515,81 +3515,12 @@
       "migration": "In 1.2 do not reopen an ambiguous write from absence alone."
     },
     {
-      "id": "addon.csvWaits",
-      "source": [
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 29,
-          "hash": "28c92cdd9f5c86f35f6c03170ee27f4e1097160d0a24b514e735f295558ff10c"
-        },
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 60,
-          "hash": "6c63b51c6459ae95ebd70a353fec7ed15255c91d3c8326444d8177c13642f35d"
-        }
-      ],
-      "value": 5,
-      "unit": "waits",
-      "usedBy": [
-        "CSV import"
-      ],
-      "respondsTo": [
-        "rate.addon.applied"
-      ],
-      "reason": "Current rate-response loop before a terminal row decision.",
-      "migration": "In 1.2 remove this loop for writes. A 429 alone cannot establish refusal."
-    },
-    {
-      "id": "addon.csvFallback",
-      "source": [
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 30,
-          "hash": "467c83e40947a8ba56ac30427c6b00360766704cd8ab49da41ceeb8fab8f5a90"
-        }
-      ],
-      "value": 1000,
-      "unit": "milliseconds",
-      "usedBy": [
-        "CSV import"
-      ],
-      "respondsTo": [
-        "rate.addon.status"
-      ],
-      "reason": "Current fallback delay for a rate response.",
-      "migration": "Remove automatic write replay in 1.2."
-    },
-    {
-      "id": "addon.csvMaxHint",
-      "source": [
-        {
-          "repo": "A",
-          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 31,
-          "hash": "ce77e0de5c5d6171bca137a0699f7a16b6c3c878e999262d383c8640421d24ba"
-        }
-      ],
-      "value": 30000,
-      "unit": "milliseconds",
-      "usedBy": [
-        "CSV import"
-      ],
-      "respondsTo": [
-        "rest.retry-hint"
-      ],
-      "reason": "Limit the current rate-response pause.",
-      "migration": "Remove automatic write replay in 1.2."
-    },
-    {
       "id": "addon.csvTick",
       "source": [
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 33,
+          "line": 30,
           "hash": "e5c807cd076e523ce6cfd14e4cd478a65ee892d03b9fd308f4616fa83539a19f"
         }
       ],
@@ -3609,25 +3540,25 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 34,
+          "line": 31,
           "hash": "608d6390ce47f8b315e3f88230f039655a62ac7d98df3d2af18d8b9aa027b4cc"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 32,
+          "line": 29,
           "hash": "2dcf4c0bbe775d958d215fca811a430fc8af8fe90d9399680c7eeba8810f1405"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 158,
+          "line": 141,
           "hash": "a9522487bdc748673b439922474f6fdda2d9ed0e8686383425720eec92ab77b7"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 181,
+          "line": 164,
           "hash": "73db2647fea819d1a87343c931c33bb0417aead8971ee98df85352705c93fc20"
         }
       ],
@@ -4041,7 +3972,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 246,
+          "line": 247,
           "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
         },
         {
@@ -4229,52 +4160,52 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 235,
-          "hash": "5a86fb75f09cee6c101eff9217e7624d207e84392ab2673d9d22d933c73e570a"
-        },
-        {
-          "repo": "A",
-          "file": "addon-sdk/src/client/index.ts",
-          "line": 292,
-          "hash": "699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df"
-        },
-        {
-          "repo": "A",
-          "file": "addon-sdk/src/client/index.ts",
-          "line": 314,
+          "line": 323,
           "hash": "d0dbf67ff99c78399a151640e237430377f9d40e1b0db8301bbf5b532d3d43f8"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 244,
+          "hash": "7d5f9b5a11fd8757212b9f0f687a72412a3934e29bfd347996616f60c1425c5b"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 301,
+          "hash": "b9b0f61702e9b1e166439a04e34f86f141dc3ead47c14815b4376004daa9a743"
         }
       ]
     },
     {
       "id": "addon.nonRead429",
       "unit": "enabled",
-      "value": true,
+      "value": false,
       "usedBy": [
         "standalone add-on client"
       ],
       "respondsTo": [
         "rate.addon.applied"
       ],
-      "reason": "Today a replayable request can repeat on status 429 alone even for a create, within the attempt budget.",
+      "reason": "A mutation is never sent again after a 429, whatever its body (AM-4).",
       "source": [
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 290,
+          "line": 300,
           "hash": "03cefed348faa21f5291ca93ec585da08d975fa30f8968a2c74d96c088ccc784"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 291,
-          "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
+          "line": 302,
+          "hash": "8bf6343b527d02d545fcf60d1649189907b7d06e2cd535d2387bda6272e92868"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 293,
-          "hash": "8bf6343b527d02d545fcf60d1649189907b7d06e2cd535d2387bda6272e92868"
+          "line": 299,
+          "hash": "eb56cf062f307a655738314b02c65c4588971d8c0c8f7ea00fef4d58a836bffb"
         }
       ]
     },
@@ -4702,7 +4633,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 315,
+          "line": 344,
           "hash": "3d2a4416382dd93a93235b448cb21c968ec8619a3ea4268e0c4ffb06369927e1"
         }
       ]
