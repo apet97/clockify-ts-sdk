@@ -1,0 +1,85 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {check} from "./check.mjs";
+import {publicAudit} from "./audit.mjs";
+import {explain} from "./explain.mjs";
+
+const model=check(),audit=publicAudit(model);
+const show=q=>explain(model,audit,q);
+
+test("each named uncertainty has an explanation and a way to check it",()=>{
+    const debts=`webhook-status evidence-currency approval-withdraw approval-resubmit approval-authorization
+        approval-changes description-on-read missing-task receipt-404 profile-404 timeoff-policy-404 amounts
+        empty-cost empty-profit tied-names running-other-role deleted-entries non-project-rates entry-webhook
+        page-size plan-context start-optionality`.split(/\s+/);
+    assert.equal(debts.length,22);
+    for(const name of debts) {
+        const id="debt."+name,c=model.index.get(id).claim,text=show(id);
+        assert.ok(text.includes(id) && text.includes(c.statement),id);
+        assert.match(text,/unknown/);
+        assert.ok(text.includes(c.wanted),id);
+        assert.doesNotMatch(text,/heldOut|sealed|other pool/i);
+    }
+    const receipt=show("debt.receipt-404");
+    for(const part of ["developer","granted","404","501","#rows/"])assert.ok(receipt.includes(part),part);
+    assert.throws(()=>show("projets.create"),/Unknown operation or claim.*projects.create/);
+});
+
+test("the reader names every match and filter alongside a specific limitation for all five resources",()=>{
+    for(const [resource,action] of [
+        ["project","projects.create"],["tag","tags.create"],["client","clients.create"],
+        ["timeEntry","timeEntries.create"],["task","tasks.create"],
+    ]) {
+        const file=model.resources.get(resource),out=show(action);
+        assert.equal(out,show(file.operations.create));
+        assert.ok(out.includes(file.search.operation));
+        for(const [key,ids] of [["match",file.match],["search",file.search.filters],["applied",file.applied]]) {
+            for(const id of ids) {
+                const c=model.index.get(id).claim;
+                const row=out.split("\n").find(s=>s.includes("["+c.label+"] "+id+" "));
+                assert.ok(row,id);
+                if(c.label==="unknown")assert.ok(row.includes(file.limitations[key]),row);
+            }
+        }
+    }
+});
+
+test("operation aliases retain the context of each alternative, counted scans and the policy inventory",()=>{
+    const out=show("createNewProject");
+    assert.equal(out,show("projects.create"));
+    const ids=new Set(out.split("\n").filter(line=>line.startsWith("[")).map(line=>line.split(" ")[1]));
+    for(const [id,entry] of model.index)if(entry.op?.operationId==="createProject")assert.ok(ids.has(id),id);
+    const focused=show("createProject.outcome.1dba05b603506f2a6d2a");
+    for(const part of ["TRIAL","project_manager","teamManagerCreation","false","403","501","201",
+        "#rows/38","#rows/41","conflict","2 rows","2 files","1 day","1 context"])assert.ok(focused.includes(part),part);
+    assert.doesNotMatch(focused,/retry\.transport|createProject\.echo/);
+    const derived=show("createProject.nullable.response.archived");
+    assert.match(derived,/2540 rows/);
+    assert.match(derived,/createProject\.outcome\.1fc5f92bbea3b92eb97b/);
+    assert.match(derived,/no-counter-example/);
+    assert.match(show("rate.apiKey.FREE"),/30 requests per hour/);
+    assert.doesNotMatch(out,/heldOut|sealed/i);
+    for(const {id,source,usedBy,unit,reason,migration} of model.policies.policies) {
+        assert.ok(ids.has(id),id);
+        for(const s of source)assert.ok(out.includes(s.repo+"/"+s.file+":"+s.line),id);
+        for(const x of [unit,reason,...usedBy,migration].filter(Boolean))assert.ok(out.includes(x),id);
+    }
+});
+
+test("current verb gates distinguish read effects, opt-ins and future 429 policy",()=>{
+    const read=show("projects.get"),report=show("generateDetailedReportV1");
+    assert.match(read,/GET .+projects/);
+    assert.match(read,/retry.readMethods includes GET/);
+    assert.match(report,/POST .+reports/);
+    assert.match(report,/retry.readMethods excludes POST/);
+    assert.match(report,/addon.readMethods excludes POST/);
+    assert.match(report,/"kind":"read"/);
+    assert.match(show("updateProject"),/retry.optInMethods includes PUT/);
+    assert.match(report,/\[target\] retry.after429 .*reads-only/);
+    assert.match(report,/\[target\] addon.replayAfter429 .*reads-only/);
+    assert.match(report,/\[current\] addon.nonRead429 .*true/);
+    assert.match(report,/\[unknown\] rate.addon.applied/);
+    assert.match(report,/application after a 429 is unknown/i);
+    assert.match(report,/Do not assume/);
+    assert.throws(()=>show("__proto__"),/Unknown operation or claim/);
+});

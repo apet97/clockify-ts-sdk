@@ -55,7 +55,8 @@
     "spec:decompose": "node scripts/spec/run.mjs",
     "spec:decompose:check": "node scripts/spec/run.mjs --check",
     "model:check": "node scripts/model/check.mjs",
-    "model:evidence": "node scripts/model/audit.mjs"
+    "model:evidence": "node scripts/model/audit.mjs",
+    "model:explain": "node scripts/model/explain.mjs"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",
@@ -71,6 +72,7 @@
     "spec:decompose": "Compare the pinned API contracts with citable recordings by official pointer.",
     "spec:decompose:check": "Recompute the wire comparison and check its digests and evidence totals.",
     "model:check": "Resolve all model routes, claim families, policy links and recording-derived groups.",
-    "model:evidence": "Verify behaviour witnesses and scans, then write the audit or compare it with --check."
+    "model:evidence": "Verify behaviour witnesses and scans, then write the audit or compare it with --check.",
+    "model:explain": "Explain a Clockify operation or claim with its evidence, caller choices and open questions."
   }
 }
