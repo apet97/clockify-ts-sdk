@@ -14,7 +14,7 @@ test("closed evidence labels and strict claim shapes, including unknown",()=>{
     valid({...bare,label:"unknown",evidence:[],wanted:"Repeat on the same plan."});
     for(const broken of [bare,{...outcome,label:"reported"},{...outcome,label:"unknown"},
         {...outcome,evidence:[]},{...outcome,response:{id:5}},{...outcome,value:{status:"403"}},
-        {...outcome,context:{role:"administrator"}},{...outcome,context:{settings:"profile-abc"}},
+        {...outcome,context:{role:"administrator"}},{...outcome,context:{settings:"unstructured"}},
         {...outcome,value:{status:403,body:{code:501}}}]) invalid(broken);
 });
 test("facts are typed per family, with no executable rules",()=>{
@@ -66,4 +66,30 @@ test("all eight fill and selection rules have distinct, closed values",()=>{
     }
     invalid({...outcome,context:{role:"owner",state:{undocumentedSelector:true}}});
     invalid({...outcome,context:{request:{query:{name:{$eval:"script"}}}}});
+});
+
+test("conditions, split outcomes and alternative evidence have bounded shapes",()=>{
+    for(const [family,value] of [
+        ["effect",{kind:"create",returns:"new-id"}],["effect",{kind:"note",pattern:{status:200}}],
+        ...["clears","lag","pageSize"].map(f=>[f,{applicable:false}]),
+        ["errors",{template:"Missing {field}"}],["errors",{bodyCode:"number"}],["errors",{applied:"no"}],
+        ["errors",{limit:50,seconds:1,scope:"addon-workspace"}],
+        ["nullability",{field:"title",presence:"sometimes",when:{request:{query:{show:true}}}}],
+    ]) {
+        valid({...outcome,family,value});
+        invalid({...outcome,family,value:{...value,script:"eval"}});
+    }
+    for(const value of [{method:"GET"},{header:"anything"},{idPattern:".*"}]) invalid({...outcome,family:"effect",value});
+    invalid({...outcome,family:"nullability",value:{field:"title",presence:"sometimes",when:{request:{}}}});
+    for(const item of [
+        {kind:"document",source:"openapi",pointer:"/info",quote:"example"},
+        {kind:"scan",operation:"getProjects"},{kind:"report",source:"review",date:"2026-12-11",detail:"Not reproduced."},
+        {kind:"recording",rows:["wrapper/tests/fixtures/webhook-events/new-time-entry.json#rows/0"]},
+    ]) {
+        valid({...outcome,evidence:[item]});
+        invalid({...outcome,evidence:[{...item,body:{}}]});
+    }
+    for (const path of ["/foo","spec/evidence/../foo","spec/evidence//foo","files/other"]) {
+        invalid({...outcome,evidence:[{kind:"recording",rows:[path+".json#rows/1"]}]});
+    }
 });

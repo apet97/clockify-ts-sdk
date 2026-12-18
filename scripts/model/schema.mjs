@@ -11,7 +11,8 @@ export function validate(kind, value) {
     const check=ajv.getSchema(schema.$id+"#/$defs/"+kind);
     if (!check) throw new Error("Missing schema definition "+kind);
     if (!check(value)) {
-        const message=ajv.errorsText(check.errors.slice(0,4),{dataVar:""});
+        const sorted=check.errors.toSorted((a,b)=>b.instancePath.length-a.instancePath.length);
+        const message=ajv.errorsText(sorted.slice(0,4),{dataVar:""});
         throw new Error("Invalid "+kind+" "+(value?.id??"")+" "+message);
     }
     return value;

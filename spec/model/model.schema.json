@@ -46,7 +46,8 @@
           "type": "object",
           "properties": {"body":{"$ref":"#/$defs/pattern"},"query":{"$ref":"#/$defs/pattern"}},
           "required": [],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "minProperties": 1
         },
         "state": {
           "type": "object",
@@ -119,7 +120,11 @@
             "kind": {"const":"recording"},
             "rows": {
               "type": "array",
-              "items": {"type":"string","minLength":1,"pattern":"^[A-Za-z0-9_./-]+\\.json#rows/[0-9]+$"},
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?:spec/evidence/|wrapper/tests/fixtures/webhook-events/)(?:[A-Za-z0-9_-][A-Za-z0-9_.$-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.$-]*\\.json#rows/(?:0|[1-9][0-9]*)$"
+              },
               "minItems": 1,
               "uniqueItems": true
             }
@@ -254,24 +259,6 @@
           "type": "object",
           "properties": {"kind":{"enum":["field-alias","ignored-input","implicit-effect","note"]},"pattern":{"$ref":"#/$defs/pattern"}},
           "required": ["kind","pattern"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {"header":{"type":"string","minLength":1}},
-          "required": ["header"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {"idPattern":{"type":"string","minLength":1}},
-          "required": ["idPattern"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {"method":{"enum":["GET","POST","PUT","PATCH","DELETE","HEAD","OPTIONS"]}},
-          "required": ["method"],
           "additionalProperties": false
         }
       ]
