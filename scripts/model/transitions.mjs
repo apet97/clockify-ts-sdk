@@ -57,14 +57,15 @@ function lookup(obj,path) {
 }
 
 export function echo(add,after,{from,to},resource) {
-    if(!creation(add,after,resource))return false;
+    if(!creation(add,after,resource))return;
     const sent=lookup(add.row.request,from);
-    if(typeof sent!=="string" || !sent.trim() || masked(sent) || identifier(sent))return false;
+    if(typeof sent!=="string" || !sent.trim() || masked(sent) || identifier(sent))return;
     const values=[add,after].map(obs=>lookup(obs.row.response,to));
+    if(values.some(v=>v===undefined || masked(v)))return;
     if(["body.name","body.description"].includes(from) && from==="body."+to) {
         return values.every(v=>v===sent);
     }
-    if(!["body.start","body.end"].includes(from) || to!=="timeInterval."+from.slice(5))return false;
+    if(!["body.start","body.end"].includes(from) || to!=="timeInterval."+from.slice(5))return;
     return [sent,...values].every(v=>typeof v==="string" && /T.*Z$/.test(v) && Date.parse(v)===Date.parse(sent));
 }
 
@@ -74,10 +75,11 @@ export function clearance(before,update,after,rule,resource) {
     if(row.operationId!==resource.operations.update || row.method!=="PUT" || !success(row) ||
         !path?.endsWith("/"+id) || !ordered(before,update,id) || !ordered(update,after,id) ||
         !read(before,id,path,resource) || !read(after,id,path,resource) ||
-        !absence(retained(update),"body",[field],row.request.body))return false;
+        !absence(retained(update),"body",[field],row.request.body))return;
     const a=before.row.response[field],b=after.row.response[field];
-    if(a==null || b===undefined || masked(a) || masked(b))return false;
+    if(a==null || b===undefined || masked(a) || masked(b))return;
     if(onOmit==="kept")return equal(a,b);
     if(onOmit==="cleared")return b===null;
-    return onOmit==="reset" && !equal(a,b) && equal(rule.to,b);
+    if(onOmit!=="reset" || equal(a,b) && equal(rule.to,b))return;
+    return equal(rule.to,b);
 }
