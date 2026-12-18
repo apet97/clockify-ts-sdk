@@ -34,8 +34,7 @@ export function structure({docs,catalog,ops,derived,resources,policies,shared},n
     for(const resource of resources.values())checkResource(resource,ops,index);
     checkDebts(index);
     checkRates(shared.claims,docs);
-    const {unknownOnly}=checkPolicies(policies,index);
-    return {index,unknownOnly};
+    return {index,...checkPolicies(policies,index)};
 }
 
 // Recompute from the authored operation inventory and registered inputs.

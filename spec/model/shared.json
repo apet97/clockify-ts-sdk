@@ -988,6 +988,24 @@
       "label": "unknown",
       "evidence": [],
       "wanted": "Compare the documented path and retained types for this segment. Stable redactions are not format evidence."
+    },
+    {
+      "id": "rest.page-origin",
+      "family": "pageSize",
+      "statement": "Page numbering can vary by operation. The accepted first index is unverified.",
+      "wanted": "Compare pages zero and one with a fixed stable ordering and enough distinct records.",
+      "label": "unknown",
+      "context": {},
+      "evidence": []
+    },
+    {
+      "id": "delivery.overlap",
+      "family": "effect",
+      "statement": "The overlap, repetition and ordering of deliveries during active processing is unknown.",
+      "wanted": "Record signed delivery identifiers and ordering around a controlled change and a retried delivery.",
+      "label": "unknown",
+      "context": {},
+      "evidence": []
     }
   ]
 }

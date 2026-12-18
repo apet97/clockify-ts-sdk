@@ -691,7 +691,8 @@
         "value": true,
         "unit": {"type":"string","minLength":1},
         "usedBy": {"type":"array","items":{"type":"string","minLength":1},"minItems":1},
-        "respondsTo": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":1,"uniqueItems":true},
+        "respondsTo": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":0,"uniqueItems":true},
+        "localOnly": {"const":true},
         "reason": {"type":"string","minLength":1},
         "migration": {"type":"string","minLength":1},
         "stage": {"const":"target"}
@@ -777,6 +778,13 @@
         }
       ],
       "allOf": [
+        {
+          "if": {"properties":{"id":{"enum":["retry.sync","retry.changes","paging.feed","addon.csvRows","addon.csvBatch"]}}},
+          "then": {"required":["localOnly"],"properties":{"respondsTo":{"type":"array","maxItems":0}}},
+          "else": {
+            "properties": {"localOnly":false,"respondsTo":{"type":"array","items":{"$ref":"#/$defs/id"},"minItems":1,"uniqueItems":true}}
+          }
+        },
         {
           "if": {"properties":{"id":{"enum":["retry.after429","addon.replayAfter429"]}}},
           "then": {"properties":{"value":{"const":"reads-only"},"unit":{"const":"methods"}}}

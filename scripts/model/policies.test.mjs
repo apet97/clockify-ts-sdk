@@ -110,3 +110,27 @@ test("method eligibility distinguishes live clients, migration targets and expli
     assert.equal(find("addon.fencedMethods").value,"reads-only");
     assert.throws(()=>validate("policy",{...find("retry.mutationDefault"),value:1}),/policy/);
 });
+
+test("a local storage or UI choice has no implicit server predicate and is outside unknown-only counts",()=>{
+    const index=new Map(shared.claims.map(claim=>[claim.id,{claim}]));
+    const file=structuredClone(data);
+    const find=id=>file.policies.find(p=>p.id===id);
+    const {unknownOnly}=checkPolicies(file,index);
+    const local=["retry.sync","retry.changes","paging.feed","addon.csvRows","addon.csvBatch"];
+    for(const id of local) {
+        assert.equal(find(id).localOnly,true,id);
+        assert.deepEqual(find(id).respondsTo,[]);
+        assert.ok(!unknownOnly.includes(id));
+    }
+    assert.deepEqual(find("paging.deliveryStart").respondsTo,["rest.page-origin"]);
+    assert.deepEqual(find("addon.webhookLease").respondsTo,["delivery.overlap"]);
+    assert.deepEqual(find("addon.webhookReconcile").respondsTo,["delivery.overlap"]);
+    for(const change of [
+        p=>delete p("retry.sync").localOnly,p=>p("retry.sync").respondsTo=["rest.transient"],
+        p=>p("retry.transport").respondsTo=[],p=>Object.assign(p("retry.after429"),{respondsTo:[],localOnly:true}),
+    ]) {
+        const copy=structuredClone(file);
+        change(id=>copy.policies.find(p=>p.id===id));
+        assert.throws(()=>checkPolicies(copy,index),/policy|policies/i);
+    }
+});

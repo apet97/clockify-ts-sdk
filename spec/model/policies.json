@@ -1461,10 +1461,9 @@
       "usedBy": [
         "sync"
       ],
-      "respondsTo": [
-        "rest.transient"
-      ],
-      "reason": "Bound whole-scan attempts."
+      "respondsTo": [],
+      "reason": "Bound attempts after a concurrent local sync revision changes.",
+      "localOnly": true
     },
     {
       "id": "retry.changes",
@@ -1481,10 +1480,9 @@
       "usedBy": [
         "change feed"
       ],
-      "respondsTo": [
-        "rest.transient"
-      ],
-      "reason": "Bound attempts to establish a consistent scan."
+      "respondsTo": [],
+      "reason": "Retry a scan when the stored feed revision changed concurrently.",
+      "localOnly": true
     },
     {
       "id": "retry.changeInterval",
@@ -1804,7 +1802,7 @@
         "iterPages"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "rest.page-origin"
       ],
       "reason": "Begin ordinary list walks on page one."
     },
@@ -1951,7 +1949,7 @@
         "expense list"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "rest.page-origin"
       ],
       "reason": "Start the expense cursor on page one."
     },
@@ -2194,9 +2192,9 @@
         "undelivered webhooks"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "rest.page-origin"
       ],
-      "reason": "Use the delivery status endpoint’s zero-based convention."
+      "reason": "Request page zero first for webhook delivery history. Verify the endpoint before generalizing this choice."
     },
     {
       "id": "paging.deliveryDefault",
@@ -2274,7 +2272,7 @@
         "reportPages"
       ],
       "respondsTo": [
-        "debt.page-size"
+        "rest.page-origin"
       ],
       "reason": "Start detailed report iteration at the first page."
     },
@@ -2406,10 +2404,9 @@
       "usedBy": [
         "change feed"
       ],
-      "respondsTo": [
-        "debt.page-size"
-      ],
-      "reason": "Read changes in bounded batches."
+      "respondsTo": [],
+      "reason": "Limit a local change-feed read. This limit says nothing about upstream page sizes.",
+      "localOnly": true
     },
     {
       "id": "paging.cliDefault",
@@ -3202,6 +3199,18 @@
           "file": "addon-sdk/src/define/webhooks.ts",
           "line": 68,
           "hash": "0adb45709fe32a0a15ece7f413ac3c2f4b7f2fbcebf68c4cae100554a50db4bb"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/define/webhooks.ts",
+          "line": 122,
+          "hash": "334088e945c417a04d54d71583e7b3358222a56ae371d3f252c3876087466013"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/define/webhooks.ts",
+          "line": 128,
+          "hash": "61649768903fb08a8f2862e22dd419af7d2be29121a8c72921bbb021499e040a"
         }
       ],
       "value": 60000,
@@ -3210,7 +3219,7 @@
         "webhook handlers"
       ],
       "respondsTo": [
-        "debt.entry-webhook"
+        "delivery.overlap"
       ],
       "reason": "Limit the ownership interval of a delivery."
     },
@@ -3222,6 +3231,12 @@
           "file": "addon-sdk/src/define/webhooks.ts",
           "line": 23,
           "hash": "8cc31a2cb0a10a1c114371ea6dbaa1aff9268306627e2f80b1b77132fe7e55d7"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/define/webhooks.ts",
+          "line": 48,
+          "hash": "03fc713e8eaf210e66985f1f69fb59bfb19e465d807eefb5a501adca937e0be1"
         }
       ],
       "value": 3,
@@ -3230,7 +3245,7 @@
         "webhook handlers"
       ],
       "respondsTo": [
-        "debt.entry-webhook"
+        "delivery.overlap"
       ],
       "reason": "Bound follow-up processing when another event arrives."
     },
@@ -3582,10 +3597,9 @@
       "usedBy": [
         "CSV import"
       ],
-      "respondsTo": [
-        "debt.page-size"
-      ],
-      "reason": "Fit all rows in a single input table."
+      "respondsTo": [],
+      "reason": "Fit the submitted rows in one input table.",
+      "localOnly": true
     },
     {
       "id": "addon.csvBatch",
@@ -3602,10 +3616,9 @@
       "usedBy": [
         "CSV import"
       ],
-      "respondsTo": [
-        "rate.addon.applied"
-      ],
-      "reason": "Checkpoint between bounded groups of rows."
+      "respondsTo": [],
+      "reason": "Checkpoint the import between bounded groups of rows.",
+      "localOnly": true
     },
     {
       "id": "addon.directorySize",

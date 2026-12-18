@@ -10,7 +10,7 @@ const labels=()=>blank(schema.$defs.claim.properties.label.enum);
 // The judge chooses an additional sample independently. This list is the
 // mandatory set, including every POST even when its documented purpose is
 // reading a report. Targets retain their operation and wire location.
-export function reviewList({index,ops,resources,unknownOnly},sources=bindings,expected=receipt.counts.deviation) {
+export function reviewList({index,ops,resources,unknownOnly,localOnly=[]},sources=bindings,expected=receipt.counts.deviation) {
     const deviations=sources.filter(x=>x.dependency).flatMap(x=>x.targets);
     if(new Set(deviations.map(x=>x.pointer)).size!==expected ||
         new Set(deviations.map(canonical)).size!==deviations.length)throw new Error("Inconsistent deviation list");
@@ -33,5 +33,6 @@ export function reviewList({index,ops,resources,unknownOnly},sources=bindings,ex
         if(c.family==="effect" && (c.subject==="note" || c.value?.kind==="note"))judge.effectNotes.push(id);
         if(c.evidence.some(e=>e.kind==="report"))judge.reports.push({id,wanted:c.wanted});
     }
-    return {totals,unknown,conflicts,unknownOnlyOperations:[...unresolved].sort(),unknownOnlyPolicies:unknownOnly,judge};
+    return {totals,unknown,conflicts,unknownOnlyOperations:[...unresolved].sort(),
+        unknownOnlyPolicies:unknownOnly,localOnlyPolicies:localOnly,judge};
 }

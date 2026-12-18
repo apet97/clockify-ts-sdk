@@ -36,14 +36,15 @@ function checkMatches(policy,index,need) {
 
 export function checkPolicies(file,index,read=source) {
     const {policies}=validate("policies",file);
-    const ids=new Set(),unknownOnly=[],sources=new Map();
+    const ids=new Set(),unknownOnly=[],localOnly=[],sources=new Map();
     for(const policy of policies) {
         const {id,respondsTo}=policy;
         const need=(ok,reason)=>{if(!ok)throw new Error("Invalid policy "+id+" — "+reason);};
         need(!ids.has(id),"duplicate ID");
         ids.add(id);
         for(const key of respondsTo)need(index.has(key),"missing claim "+key);
-        if(respondsTo.every(key=>index.get(key).claim.label==="unknown"))unknownOnly.push(id);
+        if(policy.localOnly)localOnly.push(id);
+        else if(respondsTo.every(key=>index.get(key).claim.label==="unknown"))unknownOnly.push(id);
         for(const {repo,file,line,hash} of policy.source) {
             need(/^(?:[\w-]+\/)+[\w.-]+\.(?:ts|mjs)$/.test(file),"source path");
             const key=repo+"/"+file;
@@ -67,5 +68,5 @@ export function checkPolicies(file,index,read=source) {
     for(const id of ["errors.match","errors.rateStatus","retry.after429","addon.replayAfter429"]) {
         if(!ids.has(id))throw new Error("Missing policy "+id);
     }
-    return {unknownOnly:unknownOnly.sort()};
+    return {unknownOnly:unknownOnly.sort(),localOnly:localOnly.sort()};
 }

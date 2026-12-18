@@ -11,13 +11,13 @@
       "observed": 4785,
       "inferred": 2785,
       "documented": 194,
-      "unknown": 6365
+      "unknown": 6367
     },
     "families": {
-      "effect": 272,
+      "effect": 273,
       "clears": 176,
       "lag": 179,
-      "pageSize": 176,
+      "pageSize": 177,
       "errors": 9735,
       "nullability": 3416,
       "repeatSafe": 175
@@ -27,7 +27,7 @@
         "observed": 18,
         "inferred": 0,
         "documented": 185,
-        "unknown": 69
+        "unknown": 70
       },
       "clears": {
         "observed": 1,
@@ -45,7 +45,7 @@
         "observed": 0,
         "inferred": 0,
         "documented": 0,
-        "unknown": 176
+        "unknown": 177
       },
       "errors": {
         "observed": 4569,
@@ -1329,6 +1329,7 @@
     "delete_1.outcome.0904d8cbcb3517e54333.applied",
     "delete_1.pageSize",
     "delete_1.repeatSafe",
+    "delivery.overlap",
     "downloadExpenseReceipt.errors",
     "downloadExpenseReceipt.nullability",
     "downloadExpenseReceipt.outcome.0904d8cbcb3517e54333.applied",
@@ -5410,6 +5411,7 @@
     "rest.calendar",
     "rest.deadline",
     "rest.failure",
+    "rest.page-origin",
     "rest.retry-hint",
     "rest.transient",
     "rest.visibility",
@@ -7028,10 +7030,8 @@
     "addon.base",
     "addon.cap",
     "addon.csvAttempts",
-    "addon.csvBatch",
     "addon.csvFallback",
     "addon.csvMaxHint",
-    "addon.csvRows",
     "addon.csvTick",
     "addon.csvTicks",
     "addon.csvWaits",
@@ -7116,7 +7116,6 @@
     "paging.expenseMaxPages",
     "paging.expensePages",
     "paging.expenseStart",
-    "paging.feed",
     "paging.hydrate",
     "paging.lookupPages",
     "paging.lookupSize",
@@ -7139,7 +7138,6 @@
     "retry.batchWrite429",
     "retry.cap",
     "retry.changeInterval",
-    "retry.changes",
     "retry.composedBase",
     "retry.composedCap",
     "retry.composedCount",
@@ -7158,8 +7156,14 @@
     "retry.readMethods",
     "retry.spread",
     "retry.statuses",
-    "retry.sync",
     "retry.transport"
+  ],
+  "localOnlyPolicies": [
+    "addon.csvBatch",
+    "addon.csvRows",
+    "paging.feed",
+    "retry.changes",
+    "retry.sync"
   ],
   "judge": {
     "families": [
@@ -24555,6 +24559,7 @@
     "delete_1.presence.response.weekStart":{"label":"inferred","family":"nullability","rule":"no-counter-example","result":"verified","scan":474,"witnesses":[],"parents":["delete_1.outcome.964d743071d9d76b2a33"],"counts":{"parents":198,"present":198,"absent":0,"incomplete":0,"retained":18,"nulls":198,"projectedNulls":0}},
     "delete_1.presence.response.workspaceId":{"label":"inferred","family":"nullability","rule":"no-counter-example","result":"verified","scan":474,"witnesses":[],"parents":["delete_1.outcome.964d743071d9d76b2a33"],"counts":{"parents":198,"present":198,"absent":0,"incomplete":0,"retained":18,"nulls":0,"projectedNulls":0}},
     "delete_1.repeatSafe":{"label":"unknown","family":"repeatSafe","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
+    "delivery.overlap":{"label":"unknown","family":"effect","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "downloadExpenseReceipt.clears":{"label":"inferred","family":"clears","rule":"not-applicable","result":"verified","scan":0,"witnesses":[],"parents":["downloadExpenseReceipt.effect"]},
     "downloadExpenseReceipt.effect":{"label":"documented","family":"effect","rule":"quotation","result":"verified","scan":0,"witnesses":[]},
     "downloadExpenseReceipt.errors":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
@@ -33398,6 +33403,7 @@
     "rest.deadline":{"label":"unknown","family":"lag","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "rest.error.numeric-code":{"label":"observed","family":"errors","rule":"code","result":"verified","scan":2587,"witnesses":[{"row":"spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/101","result":"matches"}]},
     "rest.failure":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
+    "rest.page-origin":{"label":"unknown","family":"pageSize","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "rest.retry-hint":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "rest.transient":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "rest.visibility":{"label":"unknown","family":"lag","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
@@ -36015,5 +36021,5 @@
     "uploadImage.pageSize":{"label":"unknown","family":"pageSize","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]},
     "uploadImage.repeatSafe":{"label":"unknown","family":"repeatSafe","rule":"unknown","result":"unresolved","scan":0,"witnesses":[]}
   },
-  "sealed":{"heldOut":{"effect":{"supports":18,"contradicts":0,"unsupported":254},"clears":{"supports":1,"contradicts":0,"unsupported":175},"lag":{"supports":0,"contradicts":0,"unsupported":179},"pageSize":{"supports":0,"contradicts":0,"unsupported":176},"errors":{"supports":2314,"contradicts":13,"unsupported":7408},"nullability":{"supports":2625,"contradicts":1,"unsupported":790},"repeatSafe":{"supports":0,"contradicts":0,"unsupported":175}},"other":{"effect":{"supports":4,"contradicts":0,"unsupported":268},"clears":{"supports":0,"contradicts":0,"unsupported":176},"lag":{"supports":0,"contradicts":0,"unsupported":179},"pageSize":{"supports":0,"contradicts":0,"unsupported":176},"errors":{"supports":206,"contradicts":3,"unsupported":9526},"nullability":{"supports":997,"contradicts":2,"unsupported":2417},"repeatSafe":{"supports":0,"contradicts":0,"unsupported":175}}}
+  "sealed":{"heldOut":{"effect":{"supports":18,"contradicts":0,"unsupported":255},"clears":{"supports":1,"contradicts":0,"unsupported":175},"lag":{"supports":0,"contradicts":0,"unsupported":179},"pageSize":{"supports":0,"contradicts":0,"unsupported":177},"errors":{"supports":2314,"contradicts":13,"unsupported":7408},"nullability":{"supports":2625,"contradicts":1,"unsupported":790},"repeatSafe":{"supports":0,"contradicts":0,"unsupported":175}},"other":{"effect":{"supports":4,"contradicts":0,"unsupported":269},"clears":{"supports":0,"contradicts":0,"unsupported":176},"lag":{"supports":0,"contradicts":0,"unsupported":179},"pageSize":{"supports":0,"contradicts":0,"unsupported":177},"errors":{"supports":206,"contradicts":3,"unsupported":9526},"nullability":{"supports":997,"contradicts":2,"unsupported":2417},"repeatSafe":{"supports":0,"contradicts":0,"unsupported":175}}}
 }
