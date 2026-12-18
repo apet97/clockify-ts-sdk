@@ -41,7 +41,7 @@ function inference({op,claim:c},parents) {
 }
 
 const subjects={
-    effect:["echo","filter","generated","default","note","aggregation","identity"],
+    effect:["echo","filter","generated","default","fromContext","note","aggregation","identity"],
     nullability:["presence","nullable"],
     errors:["message","applied","outcome","status","cause","code","limit","scope"],
 };

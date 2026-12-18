@@ -12,7 +12,7 @@
   ],
   "match": [
     "postWorkspacesWorkspaceIdClients.echo.name",
-    "postWorkspacesWorkspaceIdClients.echo.archived",
+    "postWorkspacesWorkspaceIdClients.default.archived",
     "postWorkspacesWorkspaceIdClients.echo.email"
   ],
   "search": {

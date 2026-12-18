@@ -208,14 +208,14 @@
         "statement": "The supplied end instant matched the stored instant in UTC."
       },
       {
-        "id": "postWorkspacesWorkspaceIdTimeEntries.echo.userId",
+        "id": "postWorkspacesWorkspaceIdTimeEntries.fromContext.userId",
         "family": "effect",
-        "statement": "The match for userId is unverified.",
+        "statement": "Whether a new time entry takes userId from the caller is unverified.",
         "context": {},
         "label": "unknown",
         "evidence": [],
-        "wanted": "Change only userId on a marked record, distinguishing a supplied value from the default. Read it back without masking.",
-        "subject": "echo",
+        "wanted": "Create marked time entries as two different callers without userId and read each back without masking; compare userId with the caller.",
+        "subject": "fromContext",
         "field": "userId"
       },
       {

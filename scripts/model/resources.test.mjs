@@ -48,3 +48,27 @@ test("a controlled refusal for another user does not resolve this create",()=>{
     checkResource(valid,entries,data);
     assert.throws(()=>checkResource({...valid,applied:["otherRefusal"]},entries,data),/resource.*applied/);
 });
+
+test("a match field may come from the body, a default or the caller and path, and must name its rule",()=>{
+    const extra=new Map([...index,
+        claim("create","archived","effect","default"),claim("create","owner","effect","fromContext"),
+        claim("create","started","effect","default","observed",{rule:"default",to:"archived",default:false}),
+        claim("create","wrongRule","effect","default","observed",{rule:"echo",from:"body.x",to:"x"}),
+        claim("create","listFilter","effect","filter"),
+    ]);
+    checkResource({...map,match:["name","client","archived","owner","started"]},ops,extra);
+    for(const id of ["wrongRule","listFilter"]) {
+        assert.throws(()=>checkResource({...map,match:["name",id]},ops,extra),/resource/,id);
+    }
+});
+
+test("the five resources carry no echo that their create request cannot send",async()=>{
+    const {check}=await import("./check.mjs");
+    const model=check(),subjects=new Map();
+    for(const file of model.resources.values())for(const id of file.match)subjects.set(id,model.index.get(id).claim.subject);
+    assert.equal(subjects.get("postWorkspacesWorkspaceIdTimeEntries.fromContext.userId"),"fromContext");
+    assert.equal(subjects.get("addTaskOnProject.fromContext.projectId"),"fromContext");
+    for(const op of ["postWorkspacesWorkspaceIdTags","createProject","postWorkspacesWorkspaceIdClients"]) {
+        assert.equal(subjects.get(op+".default.archived"),"default",op);
+    }
+});

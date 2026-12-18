@@ -123,14 +123,14 @@
         "field": "public"
       },
       {
-        "id": "createProject.echo.archived",
+        "id": "createProject.default.archived",
         "family": "effect",
-        "statement": "The match for archived is unverified.",
+        "statement": "Whether a new project starts with archived false is unverified.",
         "context": {},
         "label": "unknown",
         "evidence": [],
-        "wanted": "Change only archived on a marked record, distinguishing a supplied value from the default. Read it back without masking.",
-        "subject": "echo",
+        "wanted": "Create a marked project without archived and read it back without masking.",
+        "subject": "default",
         "field": "archived"
       },
       {

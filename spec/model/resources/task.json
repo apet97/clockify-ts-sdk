@@ -12,7 +12,7 @@
   ],
   "match": [
     "addTaskOnProject.echo.name",
-    "addTaskOnProject.echo.projectId",
+    "addTaskOnProject.fromContext.projectId",
     "addTaskOnProject.echo.status",
     "addTaskOnProject.echo.billable"
   ],

@@ -3,9 +3,11 @@ import {validate} from "./schema.mjs";
 const actions={project:"projects",client:"clients",task:"tasks",tag:"tags",timeEntry:"timeEntries"};
 export const resourceNames=Object.freeze(Object.keys(actions));
 const rules={
-    identity:["effect","generated"],generated:["effect","generated"],match:["effect","echo"],
+    identity:["effect","generated"],generated:["effect","generated"],match:["effect"],
     filters:["effect","filter"],omission:["clears"],applied:["errors","applied"],rates:["effect"],
 };
+
+const matchSubjects=["echo","default","fromContext"];
 
 export function checkResource(file,ops,index) {
     const {resource,operations,search}=validate("resource",file);
@@ -38,7 +40,9 @@ export function checkResource(file,ops,index) {
             } else if(kind==="omission")need(op.operationId===operations.update,id);
             else {
                 need(op.operationId===(kind==="filters"?operations.list:operations.create),id);
-                if(!unknown)need(claim.value?.rule===subject,id);
+                // A create can set a match field from its body, a default, or the caller or path.
+                if(kind==="match")need(matchSubjects.includes(claim.subject),id);
+                if(!unknown)need(claim.value?.rule===(kind==="match"?claim.subject:subject),id);
                 else if(kind==="filters" || kind==="match")need(claim.field,id);
             }
         }

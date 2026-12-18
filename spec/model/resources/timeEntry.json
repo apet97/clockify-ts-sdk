@@ -14,7 +14,7 @@
     "postWorkspacesWorkspaceIdTimeEntries.echo.description",
     "postWorkspacesWorkspaceIdTimeEntries.echo.start",
     "postWorkspacesWorkspaceIdTimeEntries.echo.end",
-    "postWorkspacesWorkspaceIdTimeEntries.echo.userId",
+    "postWorkspacesWorkspaceIdTimeEntries.fromContext.userId",
     "postWorkspacesWorkspaceIdTimeEntries.echo.projectId",
     "postWorkspacesWorkspaceIdTimeEntries.echo.taskId",
     "postWorkspacesWorkspaceIdTimeEntries.echo.tagIds",

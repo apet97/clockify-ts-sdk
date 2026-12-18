@@ -454,6 +454,7 @@
             "filter",
             "generated",
             "default",
+            "fromContext",
             "note",
             "limit",
             "scope",

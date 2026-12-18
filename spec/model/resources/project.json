@@ -15,7 +15,7 @@
     "createProject.echo.clientId",
     "createProject.echo.billable",
     "createProject.echo.public",
-    "createProject.echo.archived"
+    "createProject.default.archived"
   ],
   "search": {
     "operation": "getWorkspaceProjects",

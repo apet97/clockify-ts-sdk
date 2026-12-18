@@ -12,7 +12,7 @@
   ],
   "match": [
     "postWorkspacesWorkspaceIdTags.echo.name",
-    "postWorkspacesWorkspaceIdTags.echo.archived"
+    "postWorkspacesWorkspaceIdTags.default.archived"
   ],
   "search": {
     "operation": "getWorkspacesWorkspaceIdTags",
