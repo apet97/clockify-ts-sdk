@@ -1,5 +1,8 @@
 {
   "version": 1,
+  "notes": [
+    "The pre-mission capability compiler (scripts/generate-capabilities.mjs at 9440e8fd) read the capabilities-spot-check recordings, now sealed in the other pool; this model's derivation does not, and rules that relied on them are at most inferred."
+  ],
   "refusalScan": {
     "eligible": 178,
     "incomplete": 172,

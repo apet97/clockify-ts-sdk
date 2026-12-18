@@ -46,3 +46,11 @@ test("a true quotation cannot document a status, value, scope or punctuation it 
         assert.throws(()=>checkRates(claims,docs),/rate\./);
     }
 });
+test("a documented 429 is rejected because the official text has no status at that pointer",()=>{
+    const claims=rateClaims(docs),get=key=>claims.find(c=>c.id==="rate."+key);
+    Object.assign(get("addon.status"),{label:"documented",value:{status:429},evidence:get("addon.message").evidence});
+    assert.throws(()=>checkRates(claims,docs),
+        /^Error: Unsupported rate claim rate\.addon\.status: labelled documented, but the official \/info\/description has no value at this pointer, so it stays unknown$/);
+    const missing=rateClaims(docs).filter(c=>c.id!=="rate.addon.applied");
+    assert.throws(()=>checkRates(missing,docs),/^Error: Missing rate claim rate\.addon\.applied$/);
+});

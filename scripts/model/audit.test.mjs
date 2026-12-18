@@ -82,3 +82,11 @@ test("one recording can support multiple claims, but an unresolved scan does not
     }};
     assert.deepEqual(singleFileSupport(report),{observed:2,inferred:1});
 });
+
+test("the committed audit records that the pre-mission compiler read the spot checks",async()=>{
+    const {AUDIT_NOTES}=await import("./audit.mjs");
+    const committed=JSON.parse(readFileSync(new URL("../../spec/model/audit.json",import.meta.url),"utf8"));
+    assert.deepEqual(committed.notes,AUDIT_NOTES);
+    assert.equal(AUDIT_NOTES.length,1);
+    assert.match(AUDIT_NOTES[0],/generate-capabilities\.mjs at 9440e8fd\) read the capabilities-spot-check recordings/);
+});

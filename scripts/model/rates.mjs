@@ -56,10 +56,23 @@ export function rateClaims(docs) {
     return claims;
 }
 
+// Name the first difference, so a rejected claim says why the official text does not support it.
+function rateMismatch(got,want) {
+    if(got.label!==want.label) {
+        return want.label==="unknown"?"labelled "+got.label+", but the official /info/description has no value at this pointer, so it stays unknown":
+            "labelled "+got.label+", but the official /info/description documents it";
+    }
+    if(!equal(got.value,want.value))return "value "+JSON.stringify(got.value)+" differs from the documented "+JSON.stringify(want.value);
+    const key=[...new Set([...Object.keys(got),...Object.keys(want)])].find(k=>!equal(got[k],want[k]));
+    return "field "+key+" differs from the one derived from the official /info/description";
+}
+
 export function checkRates(claims,docs) {
     const actual=new Map(claims.filter(c=>c.id.startsWith("rate.")).map(c=>[c.id,c]));
     for(const claim of rateClaims(docs)) {
-        if(!equal(actual.get(claim.id),claim))throw new Error("Unsupported rate claim "+claim.id);
+        const got=actual.get(claim.id);
+        if(!got)throw new Error("Missing rate claim "+claim.id);
+        if(!equal(got,claim))throw new Error("Unsupported rate claim "+claim.id+": "+rateMismatch(got,claim));
         actual.delete(claim.id);
     }
     if(actual.size)throw new Error("Unexpected rate claim "+actual.keys().next().value);

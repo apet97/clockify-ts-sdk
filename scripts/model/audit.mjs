@@ -9,9 +9,14 @@ import {families} from "./schema.mjs";
 import {sealedAudit} from "./recordings.mjs";
 import {writeFileAtomic} from "../live/live-evidence-attestation.mjs";
 
+// Provenance the model's own inputs cannot show. Sprint 1.1, contract review 01 (E3).
+export const AUDIT_NOTES=[
+    "The pre-mission capability compiler (scripts/generate-capabilities.mjs at 9440e8fd) read the capabilities-spot-check recordings, now sealed in the other pool; this model's derivation does not, and rules that relied on them are at most inferred."
+];
+
 export function publicAudit(model) {
     const proofs=verify(model);
-    return {version:1,refusalScan:model.refusals,...reviewList(model),...summarize(model.index,proofs)};
+    return {version:1,notes:AUDIT_NOTES,refusalScan:model.refusals,...reviewList(model),...summarize(model.index,proofs)};
 }
 
 function exact(group,keys) {
