@@ -9,7 +9,7 @@ test("evidence, dependencies and direction decide all six actions",()=>{
     assert.equal(decide(base,{document:{quote:"Omit when absent."}}),"documented-correction");
     assert.equal(decide({...base,counts:{both:1,official:3}}),"local-repair");
     assert.equal(decide({...base,counts:{local:1}}),"local-repair");
-    const tight={...observed,wire:"/schema/required",to:{value:["id"]}};
+    const tight={...base,counts:{consistent:1},wire:"/schema/required",to:{value:["id"]}};
     assert.equal(decide(tight,{document:{}}),"regularity");
     assert.equal(decide(base,{dependency:{file:"wrapper/iter.ts",line:42,wanted:"Check omission."}}),"deviation");
     assert.equal(decide(base),"provisional-drop");
@@ -18,7 +18,7 @@ test("evidence, dependencies and direction decide all six actions",()=>{
 test("a contraction cannot become an observed relaxation and annotations decide no row",()=>{
     for(const [facet,a,b] of [["enum",[1,2],[1]],["minLength",0,3],["maximum",30,5],["required",["id"],["name","id"]],
         ["type","number","integer"],["nullable",true,false],["additionalProperties",true,false]]) {
-        assert.equal(tighter({wire:"/"+facet,from:{value:a},to:{value:b}}),true,facet);
+        assert.equal(tighter({wire:"/schema/"+facet,from:{value:a},to:{value:b}}),true,facet);
     }
     assert.equal(tighter({...base,wire:"/default"}),false);
 });
@@ -35,7 +35,7 @@ test("each pointer is counted once at its least decided variant",()=>{
 test("a property name cannot be mistaken for a keyword and a replacement does not deprecate the original type",()=>{
     for(const name of ["type","enum","required","default","nullable","additionalProperties"]) {
         const wire="/schema/properties/"+name;
-        assert.equal(tighter({wire,from:{value:{type:"integer"}},to:{absent:true}}),true);
+        assert.equal(tighter({wire,from:{value:{type:"integer"}},to:{absent:true}}),false);
         assert.equal(tighter({wire,from:{absent:true},to:{value:{type:"integer"}}}),false);
     }
     const use={wire:"/schema/type",from:{value:"object"},to:{value:"string"},counts:{official:2}};
@@ -51,4 +51,32 @@ test("the member list, not an opaque hash, decides long enum contractions",async
     }}}}}}});
     const use=inventory(doc(values),doc(values.slice(0,-1))).differences[0].uses[0];
     assert.equal(tighter(use),true);
+});
+
+test("a regularity requires at least one usable comparison and no counterexample",()=>{
+    const use={wire:"/schema/required",from:{absent:true},to:{value:["id"]}};
+    for(const counts of [{},{indeterminate:397},{official:1},{official:1,consistent:5}]) {
+        const x={...use,counts};
+        assert.equal(decide(x),"provisional-drop");
+        assert.equal(decide(x,{document:{}}),"provisional-drop");
+        assert.equal(decide(x,{dependency:{}}),"deviation");
+    }
+    assert.equal(decide({...use,counts:{consistent:1,indeterminate:4}}),"regularity");
+    assert.equal(decide({...use,counts:{consistent:9,local:1}}),"local-repair");
+});
+test("key names and changes of constraint need the right direction",()=>{
+    for(const key of ["type","format","enum","minimum","required","pattern","additionalProperties"]) {
+        assert.equal(tighter({wire:"/responses/200/headers/"+key,from:{absent:true},to:{value:true}}),false);
+    }
+    for (const [key,a,b] of [["exclusiveMinimum",false,true],["exclusiveMaximum",false,true],
+        ["format","date","date-time"],["pattern","a","b"],["additionalProperties",true,{type:"string"}]]) {
+        const use={wire:"/schema/"+key,from:{value:a},to:{value:b},counts:{official:1}};
+        assert.equal(tighter(use),true,key);
+        assert.equal(decide(use),"provisional-drop",key);
+    }
+    const gone={wire:"/schema/properties/oldKey",from:{value:{type:"integer"}},to:{absent:true},counts:{consistent:1}};
+    assert.equal(decide(gone),"provisional-drop");
+    assert.equal(tighter({...gone,wire:"/schema/format",from:{value:"int32"},to:{value:"int64"}}),false);
+    assert.equal(tighter({...gone,wire:"/schema/additionalProperties",from:{absent:true},to:{value:{type:"string"}}}),true);
+    assert.equal(tighter({...gone,wire:"/requestBody/required",from:{value:false},to:{value:true}}),true);
 });

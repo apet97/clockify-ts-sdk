@@ -37,6 +37,7 @@ function classifyUse(use,pair,location) {
     const state=paths?summarize(use.wire,pair,paths):"unseen";
     if(state==="unseen"){use.unseen++;return;}
     use.counts[state]++;
+    if(state==="consistent")use.witnesses.consistent??=[{row:location}];
     if(!["both","official","local"].includes(state))return;
     const samples=use.witnesses[state]??=[];
     if(samples.length===3)return;

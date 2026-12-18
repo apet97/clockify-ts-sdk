@@ -135,3 +135,10 @@ test("an ambiguous alternative is unavailable at its counterpart and unseen on e
     assert.equal(uses.find(u=>u.wire.endsWith("*~1*")).counts.indeterminate,1);
     assert.deepEqual(uses.filter(u=>u.wire.includes("application~1")).map(u=>u.unseen),[1,1]);
 });
+test("retain the first consistent row so a regularity has a checkable example",()=>{
+    const use=compare({201:body},{201:{content:{"application/json":{schema:{
+        type:"object",required:["billable"],properties:{billable:{type:"boolean"}},
+    }}}}},[{...row,status:500},row,row]).find(u=>u.wire.endsWith("/required"));
+    assert.equal(use.counts.consistent,2);
+    assert.deepEqual(use.witnesses.consistent,[{row:"example.json#rows/1"}]);
+});
