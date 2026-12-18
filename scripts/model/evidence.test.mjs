@@ -9,6 +9,13 @@ test("every recorded or authored observation can reject an alternative on the sa
     const proofs=verify(model);
     assert.equal(proofs.size,model.index.size);
     assert.equal(proofs.get("updateProject.omit.billable").scan.rows,59);
+    const refused=[...proofs.values()].filter(x=>x.claim.value?.applied==="no");
+    assert.deepEqual(refused.map(x=>x.counts.eligible).sort((a,b)=>a-b),[5,5,46,51]);
+    for(const {counts,scan} of refused) {
+        assert.equal(counts.absent,1);
+        assert.equal(counts.absent,scan.rows);
+        assert.equal(counts.eligible,counts.incomplete+1);
+    }
     assert.ok(proofs.get("createProject.echo.name").scan.rows>0);
     const transitions=transitionIndex(model.corpus,model.resources.values());
     const challenge=(id,change,error)=>{

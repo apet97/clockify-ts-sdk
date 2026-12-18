@@ -26,6 +26,20 @@ test("a complete and controlled search of the same user can support an inference
     assert.equal(support.rows,1);
     assert.deepEqual(evidence.rows,[0,1,2,3,4].map(i=>"spec/evidence/example.json#rows/"+i));
 });
+test("a missing page contributes only to the denominator of its own context",()=>{
+    const yes=fixture(),same=fixture(),other=fixture();
+    same.rows[4].lastPage=false;
+    other.rows[3].role="admin";
+    const corpus={*runs(pools){for(const data of [yes,same,other])yield* data.runs(pools);}};
+    const {counts,groups}=refusals(corpus,op);
+    assert.deepEqual(counts,{eligible:3,incomplete:1,absent:2,contradictions:0});
+    assert.equal(groups.size,2);
+    const [one,two]=groups.values();
+    assert.deepEqual(one.counts,{eligible:2,incomplete:1,absent:1,contradictions:0});
+    assert.deepEqual(two.counts,{eligible:1,incomplete:0,absent:1,contradictions:0});
+    other.rows.push({...other.rows[4],response:[{description:prefix+"new-123"}]});
+    assert.equal(refusals(corpus,op).groups.size,0);
+});
 test("a changed area, unverified filter, partial page, invisible target or unregistered projection never proves absence",()=>{
     for(const change of [
         r=>r[4].lastPage=false,r=>r[4].request.query.page="2",r=>r[4].request.query.start="2026-12-01",

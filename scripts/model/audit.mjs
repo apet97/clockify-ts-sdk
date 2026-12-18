@@ -12,7 +12,7 @@ import {writeFileAtomic} from "../live/live-evidence-attestation.mjs";
 
 export function publicAudit(model) {
     const proofs=verify(model);
-    return {version:1,...reviewList(model),...summarize(model.index,proofs)};
+    return {version:1,refusalScan:model.refusals,...reviewList(model),...summarize(model.index,proofs)};
 }
 
 function exact(group,keys) {

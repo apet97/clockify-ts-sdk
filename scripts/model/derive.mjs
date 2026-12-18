@@ -36,7 +36,7 @@ export function derive(routes,corpus) {
         for(const [i,claim] of claims.entries()) {
             const group=refused?.groups.get(claim.of);
             const applied=applyAbsence(claims[0],claim,group);
-            if(applied)add({operation,claim:applied,scan:group.scan,counts:refused.counts});
+            if(applied)add({operation,claim:applied,scan:group.scan,counts:group.counts});
             else add({operation,claim,scan:i===0?scan:messages(claim,corpus),proof});
         }
     }

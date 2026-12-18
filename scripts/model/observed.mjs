@@ -56,7 +56,8 @@ export function checkScan(c,{scan,counts}) {
     const {presence,nullable,applied}=c.value;
     if(presence==="always" && counts.retained>0 && counts.present>0 && counts.incomplete===0 && counts.absent===0)return;
     if(nullable==="no" && counts.retained>0 && counts.present>0 && counts.nulls===0 && counts.projectedNulls===0)return;
-    if(applied==="no" && counts.absent>0 && counts.contradictions===0)return;
+    if(applied==="no" && counts.absent===scan.rows && counts.eligible===counts.absent+counts.incomplete &&
+        counts.contradictions===0)return;
     throw new Error(c.id+" incomplete scan or counterexample");
 }
 

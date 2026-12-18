@@ -67,24 +67,26 @@ export function refusalDecision(event,op) {
 }
 
 export function refusals(corpus,op) {
-    const groups=new Map(),counts={eligible:0,incomplete:0,absent:0,contradictions:0};
+    const blank=()=>({eligible:0,incomplete:0,absent:0,contradictions:0});
+    const groups=new Map(),counts=blank();
     for(const event of observations(corpus,["derive","timing"])) {
         const {row}=event;
         if(!eligible(row,op))continue;
-        counts.eligible++;
+        const id=outcomeId(row.operationId,contextOf(event));
+        if(!groups.has(id))groups.set(id,{operation:row.operationId,scan:support(),counts:blank()});
+        const group=groups.get(id);
         const result=classify(event,op);
-        if(!result)counts.incomplete++;
-        else if(result==="contradiction")counts.contradictions++;
-        else {
-            counts.absent++;
-            const id=outcomeId(row.operationId,contextOf(event));
-            if(!groups.has(id))groups.set(id,{operation:row.operationId,scan:support(),evidence:result});
-            const group=groups.get(id);
+        const kind=!result?"incomplete":result==="contradiction"?"contradictions":"absent";
+        for(const bucket of [counts,group.counts]) {
+            bucket.eligible++;
+            bucket[kind]++;
+        }
+        if(kind==="absent") {
             if(!group.scan.first || event.location<group.scan.first)group.evidence=result;
             observe(group.scan,event);
         }
     }
-    if(counts.contradictions)groups.clear();
+    for(const [id,group] of groups)if(!group.scan.rows || counts.contradictions)groups.delete(id);
     return {groups,counts};
 }
 
