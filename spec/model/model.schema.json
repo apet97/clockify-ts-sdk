@@ -781,7 +781,7 @@
         {
           "if": {
             "required": ["id"],
-            "properties": {"id":{"enum":["retry.sync","retry.changes","paging.feed","paging.recoverRows","addon.csvRows","addon.csvBatch"]}}
+            "properties": {"id":{"enum":["retry.sync","retry.changes","retry.changeInterval","paging.feed","paging.recoverRows","addon.csvRows","addon.csvBatch"]}}
           },
           "then": {"required":["localOnly"],"properties":{"respondsTo":{"type":"array","maxItems":0}}},
           "else": {

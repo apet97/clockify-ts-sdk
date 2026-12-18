@@ -7164,7 +7164,6 @@
     "retry.batchWaits",
     "retry.batchWrite429",
     "retry.cap",
-    "retry.changeInterval",
     "retry.composedBase",
     "retry.composedCap",
     "retry.composedCount",
@@ -7194,6 +7193,7 @@
     "addon.csvRows",
     "paging.feed",
     "paging.recoverRows",
+    "retry.changeInterval",
     "retry.changes",
     "retry.sync"
   ],

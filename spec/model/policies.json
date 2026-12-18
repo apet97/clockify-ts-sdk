@@ -1513,10 +1513,9 @@
       "usedBy": [
         "change feed"
       ],
-      "respondsTo": [
-        "rest.transient"
-      ],
-      "reason": "Space successive scans in follow mode."
+      "respondsTo": [],
+      "reason": "Space successive scans in follow mode. A failed scan ends the feed, so no transient REST answer reaches this interval.",
+      "localOnly": true
     },
     {
       "id": "deadlines.read",

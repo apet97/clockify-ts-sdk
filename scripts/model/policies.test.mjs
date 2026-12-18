@@ -116,7 +116,7 @@ test("a local storage or UI choice has no implicit server predicate and is outsi
     const file=structuredClone(data);
     const find=id=>file.policies.find(p=>p.id===id);
     const {unknownOnly}=checkPolicies(file,index);
-    const local=["retry.sync","retry.changes","paging.feed","paging.recoverRows","addon.csvRows","addon.csvBatch"];
+    const local=["retry.sync","retry.changes","retry.changeInterval","paging.feed","paging.recoverRows","addon.csvRows","addon.csvBatch"];
     for(const id of local) {
         assert.equal(find(id).localOnly,true,id);
         assert.deepEqual(find(id).respondsTo,[]);
@@ -127,6 +127,7 @@ test("a local storage or UI choice has no implicit server predicate and is outsi
     assert.deepEqual(find("addon.webhookReconcile").respondsTo,["delivery.overlap"]);
     for(const change of [
         p=>delete p("retry.sync").localOnly,p=>p("retry.sync").respondsTo=["rest.transient"],
+        p=>p("retry.changeInterval").respondsTo=["rest.transient"],
         p=>p("retry.transport").respondsTo=[],p=>Object.assign(p("retry.after429"),{respondsTo:[],localOnly:true}),
     ]) {
         const copy=structuredClone(file);
