@@ -188,6 +188,7 @@ testkit-check:
 	node scripts/testkit-consumer.mjs
 	node --test scripts/emulator-agreement.test.mjs
 	node scripts/emulator-agreement.mjs --check
+	npm run twin:baseline:test
 
 mock-contract:
 	node --import tsx --test scripts/behavior-parity/behavior-parity.test.mjs

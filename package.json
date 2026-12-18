@@ -47,7 +47,8 @@
     "verify:contracts": "make contract-gates",
     "verify:testkit": "make testkit-check",
     "verify:formal": "make formal-verify",
-    "twin:baseline:test": "node --test scripts/twin/*.test.mjs"
+    "twin:baseline:test": "node --test scripts/twin/*.test.mjs",
+    "twin:baseline": "node scripts/twin/baseline.mjs"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",
@@ -56,6 +57,7 @@
     "verify:formal": "Run the bounded verification models.",
     "test:codegen": "Test SDK generation and atomic sync.",
     "test": "Run all four workspace test suites.",
-    "twin:baseline:test": "Check recorded input integrity, delivery replay and response comparison."
+    "twin:baseline:test": "Check recorded input integrity, delivery replay and response comparison.",
+    "twin:baseline": "Measure strict HTTP status and projected shape agreement over the frozen recordings."
   }
 }

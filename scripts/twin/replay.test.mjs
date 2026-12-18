@@ -63,3 +63,14 @@ test("a recording cannot turn a refused create into local data or remap its id",
     assert.equal(seen.score.result, "mismatched");
     assert.notEqual(seen.reply.data?.name, tag.name);
 });
+
+test("the only influence of a changed create identity is the translation of later identifiers", async () => {
+    const other = "000000000000000000000523";
+    const changed = { ...create, response: { ...tag, id: other } };
+    const [first, seen, translated] = await trace([changed, read, {
+        ...read, request:{...read.request, path:tags + "/" + other},
+    }]);
+    assert.equal(seen.input.request.path, tags + "/" + id);
+    assert.equal(translated.input.request.path, tags + "/" + first.reply.data.id);
+    assert.equal(translated.reply.data.name, "Test label");
+});

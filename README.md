@@ -206,6 +206,20 @@ list lengths and report totals retain less evidence than full responses. An
 unexpected field in the vocabulary counts as a difference, even when the probe
 may have discarded that field. This makes the baseline conservative.
 
+Run `npm run twin:baseline` to measure the emulator against the pinned corpus.
+This offline command writes `output/twin-baseline.json` and a Markdown summary.
+Exit zero means measurement finished. The result always has `fidelityPass: false`.
+The denominator includes historical HTTP statuses that lack concrete requests.
+The row index is zero-based within each file. Each result names the status and
+shape comparison, any withheld evidence, the emulator's evidence label and the
+number of keys dropped from its response. No request or response bodies are saved.
+
+Only a successful local POST returning 201 and a top-level ID can translate
+a recorded ID in later calls. Profiles and roles change caller context on the
+same workspace. Unsupported switches, including a changed primary owner profile,
+count as mismatches. Default emulator fixtures can affect the starting state.
+No recorded outcome supplies missing state after a mismatch.
+
 ## License
 
 [MIT](./LICENSE)

@@ -52,7 +52,7 @@ export function baselineSources() {
             throw new Error("Check the binary response projection for " + sdk);
         }
     }
-    const fingerprint = hash(JSON.stringify(actual));
+    const fingerprint = hash(JSON.stringify([...actual, ["operations", hash(read("spec/surface/operation-parity.json"))]]));
     return { fingerprint, records, actionFor, scopes, synthetic, deliveries,
         load: record => loadRecording(record, legacy) };
 }
@@ -60,9 +60,11 @@ export function baselineSources() {
 export async function measureDeliveries(deliveries) {
     const results = [];
     for (const [file, fixture] of Object.entries(deliveries)) {
-        const { checks, matched } = file.endsWith("/new-tag.json")
-            ? await compareTagDelivery(await import("../../testkit/emulator.mjs"), fixture)
-            : await compareTimeEntryDelivery(await import("../../testkit/addon.mjs"), fixture);
+        let comparison;
+        if (file.endsWith("/new-tag.json")) comparison = await compareTagDelivery(await import("../../testkit/emulator.mjs"), fixture);
+        else if (file.endsWith("/new-time-entry.json")) comparison = await compareTimeEntryDelivery(await import("../../testkit/addon.mjs"), fixture);
+        else throw new Error("Unhandled delivery fixture");
+        const { checks, matched } = comparison;
         results.push({ file, checks, matched });
     }
     return results;

@@ -10,6 +10,8 @@ node_modules
 **/coverage/
 **/*.tsbuildinfo
 
+/output/twin-baseline.json
+/output/twin-baseline.md
 /output/ts-sdk/
 /output/agent-qualification/
 /output/model-eval/
