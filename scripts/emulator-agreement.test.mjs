@@ -1561,3 +1561,8 @@ test("a derived refusal needs its rule and every anchor, and never supplies HTTP
         assert.throws(() => check({ ...derived, ...changed }), /derived refusal/);
     }
 });
+
+test("the agreement tool uses the registered pool and retains its training label",()=>{
+    assert.equal(partition({feature:"testkit",cassette:"x.json",pool:"heldOut"}),"heldOut");
+    assert.equal(partition({feature:"other",cassette:"x.json",pool:"derive"}),"training");
+});

@@ -2,6 +2,7 @@ import { realpathSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { projection, checkRetained, showsExtension } from "./projection.mjs";
+import { replayPools } from "../model/pools.mjs";
 import { replay } from "./replay.mjs";
 
 const counts = () => ({rows:0, http:0, ceiling:0, matched:0, mismatched:0, "not-comparable":0,
@@ -36,7 +37,7 @@ export async function measure(sources) {
     for (const record of sources.records.values()) {
         const run = sources.load(record);
         const {pool} = record;
-        if (!["derive","historical","heldOut","other","timing","interrupted"].includes(pool)) {
+        if (!replayPools.includes(pool)) {
             throw new Error("Missing or unsupported recording pool");
         }
         const sealed = pool === "heldOut" || pool === "other";

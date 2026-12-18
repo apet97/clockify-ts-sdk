@@ -38,6 +38,7 @@ export function checkMigration(previous, next) {
         }
         if(!Number.isSafeInteger(entry.repeats) || entry.repeats<2) throw new Error("Need two identical baseline runs");
     }
+    if(previous.commit===next.commit || previous.input===next.input) throw new Error("Expected distinct migration inputs and commits");
     for(const pool of ["total","heldOut","other"]) {
         if (!Array.isArray(next[pool]) || next[pool].length!==history.columns.length ||
             !next[pool].every(n=>Number.isSafeInteger(n)&&n>=0) || !isDeepStrictEqual(next[pool],previous[pool])) {

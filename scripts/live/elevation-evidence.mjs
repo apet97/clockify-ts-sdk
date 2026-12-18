@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 import { scanForSecretLikeData, sha256Hex, validateApprovalReceipt, writeFileAtomic } from "./live-evidence-attestation.mjs";
-import { assignmentHash, verifyPools } from "../model/pools.mjs";
+import { assignmentHash, registrationPool, verifyPools } from "../model/pools.mjs";
 import { ROLES } from "./role-access-probe.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -162,6 +162,7 @@ export function checkElevationEvidence({ dir = evidenceDir, register = false, po
     const ledger = parse(read("live-probe-ledger.json"));
     const approval = historicalApproval(read);
     const existing = ledger.elevation?.runs ?? [];
+    if (register) registrationPool(pool);
     if (ledger.elevation) verifyPools(ledger.elevation);
     const assignments = new Map(existing.map(entry => [entry.cassette,entry.pool]));
     const runs = [];

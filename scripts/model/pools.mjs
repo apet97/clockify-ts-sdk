@@ -1,11 +1,17 @@
 import { createHash } from "node:crypto";
-const choices=["derive","heldOut","timing","other","interrupted","fresh"];
+const choices=["derive","heldOut","timing","other","interrupted"];
+export const replayPools=Object.freeze([...choices,"historical"]);
+
+export function registrationPool(pool) {
+    if (!choices.includes(pool)) throw new Error("Expected an explicit recording pool from "+choices.join(", "));
+    return pool;
+}
 
 export function assignmentHash(runs) {
     const hash=createHash("sha256"),seen=new Set();
     for (const {cassette,pool} of runs) {
         if (seen.has(cassette)) throw new Error("Repeated file in recording pool");
-        if (!choices.includes(pool)) throw new Error("Expected an explicit recording pool from "+choices.join(", "));
+        registrationPool(pool);
         seen.add(cassette);
         hash.update(JSON.stringify([cassette,pool])+"\n");
     }

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { verifyPools } from "./model/pools.mjs";
 import { registeredCapabilities } from "./generate-capabilities.mjs";
 import { compareRecording, metrics, operationIndex, partition } from "./emulator-agreement-recordings.mjs";
 import { recordTotalVisibility, recordVisibility, totalVisibilityTrial, visibilityTrial } from "./emulator-agreement-timing.mjs";
@@ -248,6 +249,7 @@ export function recordingInventory() {
         return JSON.parse(bytes);
     };
     const registry = index(ledger);
+    verifyPools(registry.elevation);
     const catalog = index("spec/surface/operation-parity.json");
     const legacy = index(matrix);
     const historical = registry.additional.find(entry => entry.cassette === matrix);

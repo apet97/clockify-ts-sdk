@@ -18,7 +18,9 @@ const compactKeys = Object.keys(lockProfile);
 const compact = (settings) => record(settings) && Object.keys(settings).length === compactKeys.length &&
     compactKeys.every(key => Object.hasOwn(settings, key));
 
-export function partition({ cassette, feature }) {
+export function partition({ cassette, feature, pool }) {
+    if (pool !== undefined) return pool==="derive" ? "training" : pool;
+    // Older synthetic scorecard tests have no registry.
     if (cassette === "spec/evidence/role-access-matrix.json") return "historical";
     if (feature.includes("validation") || /-holdout-|\/(?:capabilities-validation-|reports-measures-subjects-verify-)/.test(cassette)) {
         return "heldOut";

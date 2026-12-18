@@ -98,7 +98,7 @@ test("a broken measurement exits 2 and prints the source fault", async t=>{
     mkdirSync(child);
     copyFileSync(new URL("baseline.mjs",import.meta.url),join(child,"baseline.mjs"));
     for(const name of ["projection.mjs","replay.mjs"])symlinkSync(new URL(name,import.meta.url),join(child,name));
-    symlinkSync(new URL("../emulator-agreement-recordings.mjs",import.meta.url),join(dir,"emulator-agreement-recordings.mjs"));
+    symlinkSync(new URL("../model/",import.meta.url),join(dir,"model"),"dir");
     writeFileSync(join(child,"sources.mjs"),'export function baselineSources(){throw new Error("invalid corpus")} export function measureDeliveries(){}');
     // Exercise the entry point through an alias, as on macOS /var.
     symlinkSync(child,join(dir,"alias"),"dir");
@@ -235,12 +235,16 @@ test("the history digest covers every row and the final newline",async()=>{
 
 test("pool migrations preserve every baseline count and identify both measurements",async()=>{
     const {checkMigration}=await import("./history.mjs");
-    const {default:history}=await import("../../docs/twin-baseline-history.json",{with:{type:"json"}});
-    const old=history.runs.at(-1);
+    const old={commit:"d".repeat(40),input:"e".repeat(64),twinBaselineJsonSha256:"f".repeat(64),repeats:2,
+        total:[10,9,3,5,2],heldOut:[3,2,0,1,2],other:[2,2,1,1,0]};
     const next={...old,commit:"a".repeat(40),input:"b".repeat(64),twinBaselineJsonSha256:"c".repeat(64)};
     checkMigration(old,next);
+    for(const key of ["commit","input"]) assert.throws(()=>checkMigration(old,{...next,[key]:old[key]}),/distinct/);
+    assert.throws(()=>checkMigration({...old,input:1},next),/Invalid baseline/);
+    assert.throws(()=>checkMigration({...old,repeats:1},next),/two/);
     const {checkMigrations}=await import("./history.mjs");
     checkMigrations([old,{...next,migrationFrom:old.commit}]);
+    assert.throws(()=>checkMigrations([{...old,migrationFrom:old.commit}]),/predecessor/);
     assert.throws(()=>checkMigrations([old,{...next,migrationFrom:"wrong"}]),/predecessor/);
     assert.throws(()=>checkMigrations([old,next]),/predecessor/);
     checkMigrations();

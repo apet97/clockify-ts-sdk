@@ -103,6 +103,7 @@ test("registration preserves prior proof and counts every attempt, including tra
     writeFileSync(second, JSON.stringify({ ...run, rows: [failure, row] }));
     assert.deepEqual(register(), { runs: 2, calls: 3 });
     const registered = readFileSync(ledger);
+    for (const pool of [undefined,"bogus","fresh"]) assert.throws(()=>checkElevationEvidence({dir,register:true,pool}),/pool/);
     const tampered = JSON.parse(registered);
     tampered.elevation.runs[0].pool = "other";
     writeFileSync(ledger,JSON.stringify(tampered));
