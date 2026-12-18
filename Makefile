@@ -394,6 +394,7 @@ mutation-ci:
 		scripts/lib/mutation-score.test.mjs scripts/lib/mutation-score-contract.test.mjs
 
 size: sdk-wrapper-build
+	npm run build -w @apet97/clockify115-testkit
 	$(MAKE) --no-print-directory size-run
 
 size-run:

@@ -4,8 +4,8 @@ Each row gives a reason that the code alone does not show.
 
 | Part | Decision and evidence |
 | --- | --- |
-| `bulk.ts` `PullState` | 0: no pull runs. 1: the `next()` of the input is pending. 2: `next()` has answered, and the pull still holds what it read. The states are numbers because string names add 20 bytes to the bulk subpath, which then goes past its 1.25 kB brotli limit in `.size-limit.json`. |
-| `bulk.ts` default concurrency | The default of 4 stays a literal in `positiveConcurrency` and `mapBounded`. A named constant made the `bulk` entry 1,264 B, over its 1,250 B limit in `.size-limit.json`. With the literal, the entry is 1,242 B. |
+| `bulk.ts` `PullState` | 0: no pull runs. 1: the `next()` of the input is pending. 2: `next()` has answered, and the pull still holds what it read. The states are numbers because string names add 20 bytes to the bulk subpath, which then went past the 1.25 kB brotli limit of the former per-file size check. |
+| `bulk.ts` default concurrency | The default of 4 stays a literal in `positiveConcurrency` and `mapBounded`. A named constant made the `bulk` entry 1,264 B, over the 1,250 B limit of the former per-file size check. With the literal, the entry is 1,242 B. |
 | `changes.ts` `Projected` | The sync recording keeps names and status. It omits user email, project color and the project template flag. These fields stay optional in change values, and replay never makes them up. |
 | `changes.ts` `ReplaceFields` | `Workspace` has an index signature, so `Omit` would erase its known properties. A mapped replacement keeps the known properties and their optionality. |
 | `changes.ts` `CreationRule` | A workspace read can return a creation policy as its name alone. The type also keeps the documented object form with its optional list of creators. |

@@ -529,14 +529,12 @@
     "test:watch": "node ../scripts/generate-package-versions.mjs && vitest",
     "test:types": "node ../scripts/generate-package-versions.mjs && vitest --typecheck.only --run",
     "type-check:breaking": "tsc -p tsconfig.types-bundler.json && tsc -p tsconfig.types-public-package.json",
-    "size": "size-limit",
+    "size": "node ../scripts/check-entry-sizes.mjs",
     "prepublishOnly": "npm run sync && npm run type-check && npm test && npm run clean && npm run build && npm run build:smoke && node ../scripts/pack-consumer-smoke.mjs --package=wrapper"
   },
   "devDependencies": {
-    "@size-limit/file": "^12.1.0",
     "expect-type": "^1.4.0",
     "fast-check": "^4.9.0",
-    "size-limit": "^12.1.0",
     "typedoc": "^0.28.20",
     "typescript": "^7.0.2"
   }

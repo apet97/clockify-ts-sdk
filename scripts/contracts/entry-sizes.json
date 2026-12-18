@@ -1,0 +1,83 @@
+{
+  "description": "Gzip bytes of each public ESM entry, bundled and minified by esbuild with its packages external. A baseline is the 1.4.0-era size, or the size when the entry was added. An entry fails above 5 % over its baseline; an exception's accepted bytes do not count toward the 5 %.",
+  "zlib": "1.2.12",
+  "packages": {
+    "wrapper": {
+      "baselines": {
+        ".": 304561,
+        "./create-client": 286365,
+        "./composed-fetch": 3984,
+        "./iter": 1716,
+        "./expense-list": 2388,
+        "./webhooks": 4806,
+        "./webhook-events": 387,
+        "./paginated-list": 1695,
+        "./otel-hooks": 872,
+        "./with-response": 401,
+        "./errors": 7586,
+        "./scoped-client": 266294,
+        "./health": 495,
+        "./rate-limit": 1176,
+        "./diagnostics": 3604,
+        "./request-options": 295,
+        "./operation-receipt": 7562,
+        "./money": 814,
+        "./invoice-body": 1162,
+        "./dates": 2617,
+        "./resolve": 1900,
+        "./ensure": 3356,
+        "./requests": 645,
+        "./reports": 514,
+        "./bulk": 1006,
+        "./compose": 3113,
+        "./error-codes": 4067,
+        "./lookup": 2047,
+        "./timer": 2215,
+        "./updates": 7192,
+        "./operations": 35933,
+        "./addon-scopes": 3220,
+        "./workspace-access": 1973,
+        "./capabilities": 197693,
+        "./intents": 4012,
+        "./plan": 46447,
+        "./sync": 6295,
+        "./sync-sqlite": 2129,
+        "./sync-postgres": 2218,
+        "./changes": 7008,
+        "./report-query": 9255,
+        "./domain": 2308,
+        "./bounded-fetch": 1722,
+        "./lag": 2653,
+        "./write-outcome": 9322,
+        "./workspace-profile": 1919,
+        "./webhook-codecs": 2244
+      },
+      "exceptions": {
+        "./iter": {
+          "acceptedBytes": 90,
+          "cause": "Page integrity: the bounded page digests in internal/page-fingerprint.js and internal/response-page.js, and the page errors' own registry-key brand. The minified size falls by 401 bytes, but gzip rises by 90."
+        },
+        "./sync": {
+          "acceptedBytes": 350,
+          "cause": "The webhook body decoder (internal/webhook-body.js), part of the generated request runtime and the page integrity helpers."
+        }
+      }
+    },
+    "testkit": {
+      "baselines": {
+        ".": 359598,
+        "./server": 20960,
+        "./scenarios": 30817,
+        "./emulator": 353046,
+        "./addon": 382367,
+        "./cassettes": 6837
+      },
+      "exceptions": {
+        ".": {
+          "acceptedBytes": 22732,
+          "cause": "Add-on emulation: index.mjs adds emulateAddon, and the emulator adds computed reports, entry reads and rates."
+        }
+      }
+    }
+  }
+}
