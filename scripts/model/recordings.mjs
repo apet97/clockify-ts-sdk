@@ -1,3 +1,5 @@
+import {counter} from "./counter.mjs";
+import {readSet} from "./files.mjs";
 import { pairs } from "../spec/decompose.mjs";
 import { pairedFacts } from "../spec/facts.mjs";
 import { families } from "./schema.mjs";
@@ -206,4 +208,13 @@ export function compareSealed(inputs,contracts) {
 
 export function sealedDecomposition() {
     return compareSealed(withheld(),pairs());
+}
+
+// Accept no external selectors, predicates or sinks for real reserved data.
+// Tests pass only their own synthetic rows to aggregate().
+export function sealedAudit() {
+    const ids=catalog.operations.map(op=>op.operationId);
+    const operations=readSet("operation",ids),derived=readSet("derived",ids);
+    const claims=ids.map(id=>[id,[...Object.values(operations.get(id).claims).flat(),...derived.get(id).claims]]);
+    return aggregate(withheld(),"audit",counter(new Map(claims)));
 }
