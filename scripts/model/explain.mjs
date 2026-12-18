@@ -13,7 +13,7 @@ const advice={
     repeatSafe:"Do not retry automatically without separate evidence.",
 };
 
-function describe(c,audit,shown) {
+function describe(c,audit,shown,focused) {
     const a=audit.claims[c.id],s=audit.scans[a.scan];
     const lines=["["+c.label+"] "+c.id+" ("+c.family+", "+a.rule+", "+a.result+")",
         "  "+c.statement,"  Context "+json(c.context)];
@@ -29,7 +29,7 @@ function describe(c,audit,shown) {
     const count=(n,label)=>n+" "+label+(n===1?"":"s");
     lines.push("  Scan "+a.scan+" — "+[count(s.rows,"row"),count(s.fileCount,"file"),count(s.dayCount,"day"),
         count(s.contexts.length,"context"),json(s.pools)].join(", "));
-    if(c.rule==="no-counter-example") {
+    if(c.rule==="no-counter-example" || (focused && s.contexts.length)) {
         lines.push("  Scanned contexts "+s.contexts.join(", "));
         for(const i of s.contexts)if(!shown.has(i)) {
             lines.push("  Scanned context "+i+" "+json(audit.contexts[i]));
@@ -132,6 +132,11 @@ export function explain(model,audit,query) {
     }
     const relevant=single?policies.filter(p=>p.respondsTo.some(id=>ids.has(id))):policies;
     lines.push("\nScan numbers refer to spec/model/audit.json. An empty context gives no evidence about untested settings.");
+    if(!single)lines.push("Use a claim ID to see its scanned contexts.");
+    if([...ids].some(id=>audit.claims[id].witnesses.some(w=>w.result==="contrast"))) {
+        lines.push("A contrast compares statuses for the same retained request shape at two values of one setting.",
+            "Masking can hide differences in the original requests. A contrast does not establish a cause.");
+    }
     let shared=false;
     const shown=new Set();
     for(const id of ids) {
@@ -140,7 +145,7 @@ export function explain(model,audit,query) {
             lines.push("\nShared evidence and open questions across callers. Check the context and scope.");
             shared=true;
         }
-        lines.push(describe(entry.claim,audit,shown));
+        lines.push(describe(entry.claim,audit,shown,id===query));
     }
     return [...lines,...policyLines(relevant,model.unknownOnly),...sources(model,audit,ids)].join("\n");
 }

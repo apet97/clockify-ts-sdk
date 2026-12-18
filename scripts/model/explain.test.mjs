@@ -118,3 +118,51 @@ test("the reader shows the actual roles and states behind a scan, including mult
         assert.doesNotMatch(out,/heldOut|sealed|profile-[a-f0-9]{8}/i);
     }
 });
+
+test("only the HTTP outcome inherits the setting contrast",()=>{
+    const parent="deleteExpenseCategory.outcome.03f0eec5922e3ac4e858";
+    for(const suffix of ["message","applied"]) {
+        const id=parent+"."+suffix;
+        const part=audit.claims[id];
+        assert.equal(part.result,"unresolved");
+        assert.equal(audit.scans[part.scan].rows,0);
+        assert.deepEqual(part.witnesses,[]);
+        const out=show(id);
+        const split=out.indexOf("[observed] "+parent+" ");
+        assert.ok(split>0);
+        const child=out.slice(0,split);
+        assert.ok(child.includes("Part of "+parent));
+        assert.doesNotMatch(child,/#rows\//);
+        assert.equal(out.slice(split).match(/contrast .+#rows\//g)?.length,2);
+    }
+    for(const [id,c] of Object.entries(audit.claims)) {
+        const pairs=c.witnesses.filter(w=>w.result==="contrast");
+        if(!pairs.length)continue;
+        assert.equal(c.label,"observed",id);
+        assert.equal(model.index.get(id).claim.subject,"outcome",id);
+        assert.equal(pairs.length,2,id);
+    }
+});
+
+test("a setting contrast compares retained request shapes without assigning a cause",()=>{
+    const text=show("deleteExpenseCategory.outcome.03f0eec5922e3ac4e858");
+    assert.match(text,/retained request shape/i);
+    assert.match(text,/mask/i);
+    assert.match(text,/does not establish (?:a |the )?cause/i);
+});
+
+test("an empty selector on an observed claim shows exactly the supported contexts when requested",()=>{
+    const claim="addInvoiceItem.nullable.response.paid",text=show(claim);
+    const base={role:"owner",plan:"TRIAL",tokenType:"apiKey",region:"global",environment:"production"};
+    const expected=[base,{...base,state:{invoiceStatus:"UNSENT"}}];
+    const found=text.split("\n").filter(line=>line.includes("Scanned context ")).map(line=>JSON.parse(line.slice(line.indexOf("{"))));
+    assert.equal(found.length,expected.length);
+    for(const item of expected)assert.ok(found.some(c=>isDeepStrictEqual(c,item)));
+    assert.doesNotMatch(text,/heldOut|sealed|profile-[a-f0-9]{8}/i);
+    const shared=show("rest.error.numeric-code");
+    assert.match(shared,/Scanned context \d+ .*"plan":"TRIAL"/);
+    const op=show("addInvoiceItem");
+    assert.match(op,/claim ID.*scanned contexts/i);
+    const section=op.split("[observed] rest.error.numeric-code ")[1].split("\n[")[0];
+    assert.doesNotMatch(section,/Scanned context \d+ /);
+});

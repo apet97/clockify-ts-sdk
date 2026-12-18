@@ -31,9 +31,12 @@ on a later read. Other fields, including the client ID, still need checks.
 Search by name alone cannot establish that another matching project is absent.
 Use an individual claim ID from the output to isolate that question.
 
-For an inference based on finding no counterexample, check the scanned
-contexts. Each number refers to one combination of the recorded role, plan
-and other conditions. The command prints that combination on its first use.
+Request a claim by ID to see its scanned contexts. An empty `context`
+selector does not imply that the evidence covers every role or plan.
+Each number refers to one combination of the recorded role, plan and other
+conditions. The command prints that combination on its first use.
+For an inference based on finding no counterexample, the operation view
+also shows the scanned contexts.
 Evidence for one role on a trial plan cannot establish the same result for
 another plan.
 
@@ -106,6 +109,14 @@ sequences and values discarded by a recorder cannot prove absence.
 The command counts claims whose supporting rows all come from a single
 file. Several claims can share the same recording. An unresolved scan
 provides no support, even when it covers many rows.
+
+Two rows marked `contrast` show different HTTP statuses when one recorded
+setting changed. Their retained request shapes match. Masking can hide
+differences in names and identifiers, so the pair alone cannot establish
+why a request failed. Read all alternatives for the relevant context.
+The message and whether a write took effect each need separate evidence.
+The scan counts rows in the displayed context. The second row of a
+contrast comes from another context and can be in a different file.
 
 A presence scan counts each reply containing the parent object once, even
 if the field is missing. The counts underneath it describe individual

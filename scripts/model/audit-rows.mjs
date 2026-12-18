@@ -45,7 +45,11 @@ function checks(c,proof) {
             for(const row of item.rows)witnesses.push({...(c.conflict?{alternative}:{}),row,result});
         }
     }
-    if(proof.proof)for(const row of proof.proof)witnesses.push({row,result:"contrast"});
+    // The pair verifies the setting on every part. Only the observed
+    // HTTP outcome can cite it as evidence for its value.
+    if(c.subject==="outcome" && c.label==="observed") {
+        for(const row of proof.proof??[])witnesses.push({row,result:"contrast"});
+    }
     return witnesses;
 }
 
