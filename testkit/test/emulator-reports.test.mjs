@@ -352,6 +352,7 @@ test("report requests and entries outside the recordings stay unknown and name t
         [{ amountShown: "COST", dateRangeEnd: "2026-11-30T23:59:59.999Z" }, [], /empty/],
         [{ amountShown: "PROFIT", dateRangeEnd: "2026-11-30T23:59:59.999Z" }, [], /empty/],
         [{ projects: { ids: [project], contains: "DOES_NOT_CONTAIN" } }, [], /projects/],
+        [{ projects: { ids: [project], contains: "CONTAINS", status: "ACTIVE" } }, [], /status key of the projects filter/],
         ...[{ amountShown: "EARNED", amounts: ["EARNED"] }, { amounts: ["COST", "EARNED"] }].map((change) => [change, [], /group and per-currency/]),
         [{}, [{ ...paid, id: "a".repeat(24), timeInterval: { ...paid.timeInterval, end: null } }], /running/],
         [{}, [{ ...paid, id: "a".repeat(24), timeInterval: { start: "2026-11-28T23:00:00Z", end: "2026-11-29T01:00:00Z" } }], /range/],

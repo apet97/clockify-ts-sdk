@@ -132,11 +132,14 @@ function knownZone(timeZone) {
     }
 }
 
-function idFilter(name, filter) {
+function filterReason(name, filter) {
     const keys = name === "users" ? ["ids", "contains", "status"] : ["ids", "contains"];
-    return filter === undefined || (Array.isArray(filter?.ids) && filter.ids.length > 0 && filter.ids.every(text) &&
-        filter.contains === "CONTAINS" && (filter.status === undefined || filter.status === "ALL") &&
-        Object.keys(filter).every((key) => keys.includes(key)));
+    const extra = Array.isArray(filter?.ids) && Object.keys(filter).find((key) => !keys.includes(key));
+    if (extra) return "No recording covers the " + extra + " key of the " + name + " filter.";
+    if (filter !== undefined && !(Array.isArray(filter?.ids) && filter.ids.length > 0 && filter.ids.every(text) &&
+        filter.contains === "CONTAINS" && (filter.status === undefined || filter.status === "ALL"))) {
+        return name + " needs nonempty ids with contains CONTAINS" + (name === "users" ? " and an optional status ALL." : ".");
+    }
 }
 
 function generalRequest(verb, body, { workspace, userId, role }) {
@@ -158,8 +161,8 @@ function generalRequest(verb, body, { workspace, userId, role }) {
     if (typeof rounding !== "boolean" || (rounding && (!round || settings.timeRoundingInReports !== false))) {
         return "rounding is recorded only with timeRoundingInReports false and the round rules nearest 10, nearest 15, up 15 and down 15 minutes.";
     }
-    const invalid = filters.find((name) => !idFilter(name, body[name]));
-    if (invalid) return invalid + " needs nonempty ids with contains CONTAINS" + (invalid === "users" ? " and an optional status ALL." : ".");
+    const invalid = filters.map((name) => filterReason(name, body[name])).find(Boolean);
+    if (invalid) return invalid;
     const [currency, ...others] = workspace.currencies ?? [];
     if (others.length || currency?.code !== "USD" || currency.isDefault !== true) {
         return "General reports are recorded only for a workspace with one default USD currency.";

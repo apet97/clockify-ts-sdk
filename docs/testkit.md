@@ -102,7 +102,7 @@ These requests also return the local unknown result:
   not join the `hidden` fixture project gets the recorded 403.
 - A detailed report whose `projects` filter has a `status` key. The
   [report rules](../testkit/README.md#detailed-reports) take `status` only in the `users` filter. The message names
-  `projects` but not the `status` key.
+  the `status` key.
 - With an add-on token, an expense list and a get of an expense ID that never existed. The
   [scope recording](../spec/evidence/recordings/addon-scopes.json) keeps only their status and code: 200 for the
   list, and 400 with code 501 for the get. [Successful expense list bodies](#expenses) are unmodeled for every
