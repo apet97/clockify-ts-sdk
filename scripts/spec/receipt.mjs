@@ -24,7 +24,7 @@ function check(use,rows) {
     assert((rows===0)===!!use.noRows,where);
     for(const key of kinds) {
         const expected=Math.min(key==="consistent"?1:3,counts[key]);
-        assert((witnesses[key]?.length??0)===expected,where+" "+key);
+        if(expected)assert(Array.isArray(witnesses[key]) && witnesses[key].length===expected,where+" witnesses "+key);
     }
     assert(action===decide(use,use),where+" decision");
     assert((action==="deviation")===!!use.dependency && (action==="documented-correction")===!!use.document,where+" source");
@@ -34,12 +34,19 @@ function check(use,rows) {
 
 export function receipt(data) {
     const {sealed,...publicData}=data;
-    const rows=new Map(data.operations.map(op=>[op.operation,op.coverage.rows]));
+    assert(Array.isArray(data.operations),"operations");
+    assert(Array.isArray(data.differences),"differences");
+    const rows=new Map(data.operations.map(op=>{
+        assert(typeof op?.operation==="string" && op.operation,"operations");
+        assert(integer(op.coverage?.rows),"coverage");
+        return [op.operation,op.coverage.rows];
+    }));
+    assert(rows.size===data.operations.length,"operations");
     const counts=Object.fromEntries(actions.map(key=>[key,0]));
     const seen=new Set();
     let uses=0,citations=0;
     for(const change of data.differences) {
-        assert(!seen.has(change.pointer) && change.uses.length>0,change.pointer);
+        assert(change?.pointer && !seen.has(change.pointer) && Array.isArray(change.uses) && change.uses.length>0,"differences");
         seen.add(change.pointer);
         for(const use of change.uses) {
             check(use,rows.get(use.operation));

@@ -16,21 +16,29 @@ function sample() {
         sealed:{heldOut:{...sealed},other:{...sealed}}});
 }
 test("reject changed totals, an unaccounted row, a missing witness and malformed sealed counts",()=>{
-    for(const corrupt of [
-        d=>delete d.sealed,
-        d=>delete d.differences[0].uses[0].witnesses,
-        d=>d.differences[0].uses[0].witnesses.unrelated=[],
-        d=>d.differences[0].uses[0].witnesses.both=[],
-        d=>d.counts.regularity++,
-        d=>d.differences[0].uses[0].unseen--,
-        d=>d.differences[0].uses[0].witnesses={},
-        d=>d.sealed.other.key=1,
-        d=>d.sealed.other.supports=-1,
-        d=>d.sealed.example={},
+    for(const [cause,corrupt] of [
+        [/operations/,d=>delete d.operations],
+        [/operations/,d=>d.operations.push(d.operations[0])],
+        [/operations/,d=>delete d.operations[0].operation],
+        [/differences/,d=>delete d.differences[0].uses],
+        [/coverage/,d=>delete d.operations[0].coverage],
+        [/differences/,d=>delete d.differences],
+        [/sealed pools/,d=>delete d.sealed],
+        [/witnesses/,d=>delete d.differences[0].uses[0].witnesses],
+        [/witnesses/,d=>d.differences[0].uses[0].witnesses.unrelated=[]],
+        [/witnesses/,d=>d.differences[0].uses[0].witnesses.both=[]],
+        [/witnesses/,d=>d.differences[0].uses[0].witnesses.consistent="x"],
+        [/outcomes/,d=>delete d.differences[0].uses[0].counts.local],
+        [/totals/,d=>d.counts.regularity++],
+        [/one .+type|one .+enum/,d=>d.differences[0].uses[0].unseen--],
+        [/witnesses/,d=>d.differences[0].uses[0].witnesses={}],
+        [/sealed counts/,d=>d.sealed.other.key=1],
+        [/sealed counts/,d=>d.sealed.other.supports=-1],
+        [/sealed pools/,d=>d.sealed.example={}],
     ]) {
         const value=sample();
         corrupt(value);
-        assert.throws(()=>receipt(value),/comparison failed/);
+        assert.throws(()=>receipt(value),cause);
     }
 });
 test("check recomputation and any retained output independently of the digest file",t=>{
