@@ -7,25 +7,25 @@ The [offline benchmark](../scripts/emulator-agreement.mjs) scores the [testkit e
 | Recording pool | Rows | HTTP coverage | Exact HTTP | Support or restriction | Numeric error code |
 |---|---:|---:|---:|---:|---:|
 | Historical role matrix | 1,211 | 1,125/1,211 (92.90%) | 1,125/1,125 (100.00%) | 1,125/1,125 (100.00%) | 365/365 (100.00%) |
-| Training pool | 115,143 | 104,704/115,143 (90.93%) | 104,696/104,704 (99.99%) | 104,381/104,381 (100.00%) | 20,587/20,587 (100.00%) |
+| Training pool | 115,170 | 104,726/115,170 (90.93%) | 104,718/104,726 (99.99%) | 104,403/104,403 (100.00%) | 20,587/20,587 (100.00%) |
 | Interrupted training runs | 28,064 | 25,608/28,064 (91.25%) | 25,589/25,608 (99.93%) | 25,549/25,549 (100.00%) | 5,691/5,691 (100.00%) |
 | Held-out recordings | 61,829 | 52,479/61,829 (84.88%) | 52,457/52,479 (99.96%) | 51,709/51,709 (100.00%) | 6,672/6,672 (100.00%) |
 | Timing experiments | 783 | 780/783 (99.62%) | 778/780 (99.74%) | 778/778 (100.00%) | — |
 | Other recordings | 2,040 | 997/2,040 (48.87%) | 997/997 (100.00%) | 1,202/1,202 (100.00%) | — |
-| **All rows** | 209,070 | 185,693/209,070 (88.82%) | 185,642/185,693 (99.97%) | 184,744/184,744 (100.00%) | 33,315/33,315 (100.00%) |
+| **All rows** | 209,097 | 185,715/209,097 (88.82%) | 185,664/185,715 (99.97%) | 184,766/184,766 (100.00%) | 33,315/33,315 (100.00%) |
 
-Across all rows, the model matched HTTP on **185,642/209,070 (88.79%)**. Support was comparable on 184,744/209,070 (88.36%).
+Across all rows, the model matched HTTP on **185,664/209,097 (88.79%)**. Support was comparable on 184,766/209,097 (88.36%).
 
-Of 209,036 recorded HTTP replies, 23,343 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
+Of 209,063 recorded HTTP replies, 23,348 had no HTTP prediction. A further 34 rows had no reply or a missing prerequisite.
 
 The table includes every unscored HTTP row. It identifies one gap per request. More evidence may still be needed after that gap is filled.
 
 | Missing evidence or response | Rows | Example |
 |---|---:|---|
-| Request or target outside the model | 9,644 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
+| Request or target outside the model | 9,647 | [Row 3](../spec/evidence/cassettes/elevation/capabilities-approved-20261213051250912.json) |
 | Owner deletion without a current owner read or edit of the entry | 6,993 | [Row 15](../spec/evidence/cassettes/elevation/capabilities-baseline-20261213022250935.json) |
 | No matching role, settings and target | 5,003 | [Row 44](../spec/evidence/cassettes/elevation/capabilities-access-20261213082625980.json) |
-| No earlier workspace read | 905 | [Row 0](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
+| No earlier workspace read | 907 | [Row 0](../spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json) |
 | No established HTTP status | 691 | [Row 179](../spec/evidence/role-access-matrix.json) |
 | Historical case without a measured outcome | 58 | [Row 18](../spec/evidence/role-access-matrix.json) |
 | Missing prerequisite | 27 | [Row 107](../spec/evidence/role-access-matrix.json) |
@@ -89,12 +89,12 @@ Each line groups requests that differed in the same way. The example links to th
 | In-memory fetch | HTTP coverage | Exact HTTP | Response fields |
 |---|---:|---:|---:|
 | Historical role matrix | 0/1,211 (0.00%) | — | — |
-| Training pool | 88,103/115,143 (76.52%) | 88,096/88,103 (99.99%) | 36,848/36,867 (99.95%) |
+| Training pool | 88,103/115,170 (76.50%) | 88,096/88,103 (99.99%) | 36,848/36,867 (99.95%) |
 | Interrupted training runs | 22,431/28,064 (79.93%) | 22,413/22,431 (99.92%) | 9,828/9,841 (99.87%) |
 | Held-out recordings | 45,272/61,829 (73.22%) | 45,250/45,272 (99.95%) | 16,417/17,042 (96.33%) |
 | Timing experiments | 710/783 (90.68%) | 708/710 (99.72%) | 274/274 (100.00%) |
 | Other recordings | 818/2,040 (40.10%) | 818/818 (100.00%) | 251/254 (98.82%) |
-| **All rows** | 157,334/209,070 (75.25%) | 157,285/157,334 (99.97%) | 63,618/64,278 (98.97%) |
+| **All rows** | 157,334/209,097 (75.24%) | 157,285/157,334 (99.97%) | 63,618/64,278 (98.97%) |
 
 The response comparisons above include these report checks. Weekly reports come from the one-minute controls. Summary and detailed reports also include reports computed from local entries.
 
@@ -199,9 +199,9 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `projects.updateUserCostRate` | 301 | 291/301 (96.68%) | 291/291 (100.00%) | 294/294 (100.00%) | 137/301 (45.51%) | 137/137 (100.00%) | — |
 | `projects.updateUserHourlyRate` | 299 | 291/299 (97.32%) | 291/291 (100.00%) | 292/292 (100.00%) | 136/299 (45.48%) | 136/136 (100.00%) | — |
 | `reports.attendance` | 318 | 318/318 (100.00%) | 318/318 (100.00%) | 318/318 (100.00%) | 3/318 (0.94%) | 3/3 (100.00%) | — |
-| `reports.detailed` | 5,425 | 5,347/5,425 (98.56%) | 5,347/5,347 (100.00%) | 5,290/5,290 (100.00%) | 5,035/5,425 (92.81%) | 5,035/5,035 (100.00%) | 2,357/2,357 (100.00%) |
-| `reports.summary` | 5,272 | 5,191/5,272 (98.46%) | 5,191/5,191 (100.00%) | 5,137/5,137 (100.00%) | 4,977/5,272 (94.40%) | 4,977/4,977 (100.00%) | 2,299/2,299 (100.00%) |
-| `reports.weekly` | 5,249 | 5,144/5,249 (98.00%) | 5,144/5,144 (100.00%) | 5,104/5,104 (100.00%) | 4,863/5,249 (92.65%) | 4,863/4,863 (100.00%) | 2,185/2,185 (100.00%) |
+| `reports.detailed` | 5,436 | 5,358/5,436 (98.57%) | 5,358/5,358 (100.00%) | 5,301/5,301 (100.00%) | 5,035/5,436 (92.62%) | 5,035/5,035 (100.00%) | 2,357/2,357 (100.00%) |
+| `reports.summary` | 5,283 | 5,202/5,283 (98.47%) | 5,202/5,202 (100.00%) | 5,148/5,148 (100.00%) | 4,977/5,283 (94.21%) | 4,977/4,977 (100.00%) | 2,299/2,299 (100.00%) |
+| `reports.weekly` | 5,252 | 5,144/5,252 (97.94%) | 5,144/5,144 (100.00%) | 5,104/5,104 (100.00%) | 4,863/5,252 (92.59%) | 4,863/4,863 (100.00%) | 2,185/2,185 (100.00%) |
 | `scheduling.changeRecurringPeriod` | 229 | 223/229 (97.38%) | 223/223 (100.00%) | 222/222 (100.00%) | 0/229 (0.00%) | — | — |
 | `scheduling.copy` | 231 | 223/231 (96.54%) | 223/223 (100.00%) | 224/224 (100.00%) | 0/231 (0.00%) | — | — |
 | `scheduling.createRecurring` | 422 | 224/422 (53.08%) | 224/224 (100.00%) | 222/222 (100.00%) | 0/422 (0.00%) | — | — |
@@ -282,7 +282,7 @@ Coverage counts predictions against every recorded attempt for that operation. A
 | `webhooks.searchLogs` | 698 | 698/698 (100.00%) | 698/698 (100.00%) | 698/698 (100.00%) | 694/698 (99.43%) | 694/694 (100.00%) | — |
 | `webhooks.update` | 234 | 234/234 (100.00%) | 234/234 (100.00%) | 234/234 (100.00%) | 157/234 (67.09%) | 157/157 (100.00%) | — |
 | `webhooks.updateToken` | 231 | 225/231 (97.40%) | 225/225 (100.00%) | 222/222 (100.00%) | 219/231 (94.81%) | 219/219 (100.00%) | 67/67 (100.00%) |
-| `workspaces.get` | 3,435 | 2,471/3,435 (71.94%) | 2,471/2,471 (100.00%) | 2,471/2,471 (100.00%) | 1,964/3,435 (57.18%) | 1,964/1,964 (100.00%) | — |
+| `workspaces.get` | 3,437 | 2,471/3,437 (71.89%) | 2,471/2,471 (100.00%) | 2,471/2,471 (100.00%) | 1,964/3,437 (57.14%) | 1,964/1,964 (100.00%) | — |
 | `workspaces.list` | 16 | 16/16 (100.00%) | 16/16 (100.00%) | 16/16 (100.00%) | 0/16 (0.00%) | — | — |
 | `workspaces.updateBillableRate` | 114 | 90/114 (78.95%) | 90/90 (100.00%) | 90/90 (100.00%) | 0/114 (0.00%) | — | — |
 | `workspaces.updateCostRate` | 114 | 90/114 (78.95%) | 90/90 (100.00%) | 90/90 (100.00%) | 0/114 (0.00%) | — | — |
