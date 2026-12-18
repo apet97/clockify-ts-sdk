@@ -34,7 +34,7 @@ export function fieldClaims(item,corpus) {
             wanted:"Capture this key with the input cleared and inspect its original JSON kind."};
     }
     return [
-        {operation,claim:presence,counts,scan:item.seen},
+        {operation,claim:presence,counts,scan:item.presence},
         {operation,claim:nullable,counts,scan:nulls?item.nullable:item.seen},
     ];
 }

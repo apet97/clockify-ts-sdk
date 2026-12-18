@@ -21,8 +21,8 @@ function visit(value,path,trail,fn) {
     }
 }
 
-function fresh(operation,path,key) {
-    return {operation,field:path+"."+key,key,parents:0,present:0,absent:0,incomplete:0,
+function fresh(operation,path,key,presence) {
+    return {operation,field:path+"."+key,key,presence,parents:0,present:0,absent:0,incomplete:0,
         retained:0,nulls:0,projectedNulls:0,seen:support(),nullable:support(),complete:support(),comparable:support()};
 }
 
@@ -72,14 +72,17 @@ export function fieldScans(corpus) {
         const context=discovery?undefined:contextOf(obs);
         visit(row.response,"response",[],(parent,path,trail)=>{
             const address=row.operationId+":"+path;
-            if(!locations.has(address))locations.set(address,new Map());
-            const fields=locations.get(address);
+            if(!locations.has(address))locations.set(address,{fields:new Map(),presence:support()});
+            const {fields,presence}=locations.get(address);
             if(discovery) {
-                for(const key of Object.keys(parent))if(!fields.has(key))fields.set(key,fresh(row.operationId,path,key));
+                for(const key of Object.keys(parent))if(!fields.has(key))fields.set(key,fresh(row.operationId,path,key,presence));
             } else {
+                // All keys under this path share the same population of parents,
+                // including replies where none of the keys survived projection.
+                include(presence,obs,context);
                 for(const field of fields.values())observeParent(field,parent,trail,obs,view,context);
             }
         });
     }
-    return [...locations.values()].flatMap(fields=>[...fields.values()]);
+    return [...locations.values()].flatMap(({fields})=>[...fields.values()]);
 }

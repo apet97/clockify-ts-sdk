@@ -103,6 +103,12 @@ there index `files` and `contexts`. All indexes are zero-based, including
 Count neither rows nor repeated values as independent days. Incomplete
 sequences and values discarded by a recorder cannot prove absence.
 
+A presence scan counts each reply containing the parent object once, even
+if the field is missing. The counts underneath it describe individual
+objects, so a list can contribute several objects to one row. An unresolved
+scan distinguishes a verified absence from a field the recorder may have
+dropped. Nullability uses only retained values.
+
 The audit lists unresolved questions and conflicts. Reserved recordings
 can change aggregate counts by pool and family. They cannot support a claim
 or identify a specific counterexample in the report.

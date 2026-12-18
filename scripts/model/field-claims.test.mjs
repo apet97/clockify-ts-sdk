@@ -51,3 +51,29 @@ test("only a retained HTTP error object proves the shared error shape",()=>{
         assert.equal(sharedError(data).claim.label,"unknown");
     }
 });
+
+test("presence checks count every reply with a parent once, including a reply with no key",()=>{
+    const later=corpusOf([
+        read([{id:"Example"},{}]),
+        {...read([{id:"Example",name:null},{name:"Example"}]),role:"owner"},
+        read([]),read(null),read([null]),
+    ]);
+    const early=corpusOf([{...read([{}]),role:"member"}],12);
+    const corpus={cite:later.cite,*runs(pools){
+        for(const {record,run} of early.runs(pools)) {
+            yield {record:{...record,cassette:"spec/evidence/older.json"},run};
+        }
+        yield* later.runs(pools);
+    }};
+    const name=fieldScans(corpus).find(item=>item.field==="response[].name");
+    const [presence,nullable]=fieldClaims(name,corpus);
+    assert.equal(presence.claim.label,"unknown");
+    assert.deepEqual(presence.counts,{parents:5,present:2,absent:2,incomplete:1,retained:4,nulls:1,projectedNulls:0});
+    assert.equal(presence.scan.rows,3);
+    assert.equal(presence.scan.files.size,2);
+    assert.equal(presence.scan.days.size,2);
+    assert.deepEqual([...presence.scan.contexts.values()].map(c=>c.role).sort(),["admin","member","owner"]);
+    assert.equal(nullable.scan.rows,1);
+    assert.equal(nullable.claim.value.nullable,"yes");
+    assert.deepEqual([...nullable.scan.contexts.values()].map(c=>c.role),["owner"]);
+});
