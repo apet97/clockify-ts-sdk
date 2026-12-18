@@ -15,9 +15,13 @@ function verifyHelper({file,line,anchor,wanted}) {
         line<1 || !text(anchor) || !text(wanted))throw new Error("Invalid dependency or missing wanted probe");
     if(!/[a-zA-Z_]{3}/.test(anchor))throw new Error("Missing dependency anchor");
     const path=resolve(ROOT,file);
-    if(!existsSync(path) || realpathSync(path)!==path || !readFileSync(path,"utf8").split("\n")[line-1]?.includes(anchor)) {
-        throw new Error("Changed dependency "+file+" line "+line);
-    }
+    const error="Changed dependency "+file+" line "+line;
+    if(!existsSync(path) || realpathSync(path)!==path)throw new Error(error);
+    const body=readFileSync(path,"utf8").replaceAll("\r\n","\n");
+    const at=body.indexOf(anchor);
+    if(at<0)throw new Error(error);
+    if(body.lastIndexOf(anchor)!==at)throw new Error("Ambiguous dependency "+file+" line "+line);
+    if(body.slice(0,at).split("\n").length!==line)throw new Error(error);
 }
 
 // Each citation addresses an actual difference, optionally restricted to

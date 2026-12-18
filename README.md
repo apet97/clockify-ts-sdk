@@ -261,12 +261,29 @@ pairs the 175 operations in the pinned documents and writes
 `output/spec-decompose.json` with both hashes, operation names and wire
 differences grouped by official JSON pointer. A use records the local pointer
 and the path in the normalized operation. A new parameter gets an append slot
-after the existing parameters. Large values are identified by canonical JSON
-hash and byte length. The structural stage alone establishes no correction.
+after the existing parameters. Large objects are identified by canonical JSON
+hash and byte length. Scalar choices stay explicit for set comparisons. The structural stage alone establishes no correction.
 Each operation lists checked facets, unavailable reasons and violations for
 both documents. Evidence for a change includes up to three recorded row
 references per outcome. Counts cover all occurrences by row, including cases
 where both documents failed. Historical rows only check status or code.
+After the citable comparison, a separate scan counts checked facets on
+each side per reserved row. Only aggregate counts for the two pools leave
+the scan. A successful check under one contract never cancels a violation
+under the other.
+
+For each variant, `unseen` counts rows that did not exercise the changed
+part. `noRows` marks an operation with no citable recordings. A regularity
+requires at least one applicable row, with no counterexample. It is not a
+server requirement. An example can support allowing a new representation
+without making it the only valid one. Each local exception identifies the
+helper or test and the missing probe in `spec/evidence/wire-sources.json`.
+Provisional drops still require regeneration and consumer checks.
+
+Run `npm run spec:decompose:check` to compare a freshly computed report
+with the totals and digests in `spec/evidence/wire-counts.json`. It also
+checks a previous output file when present. The citable digest excludes
+the reserved totals. Inspect the complete report before changing a pin.
 Use `npm run model:test` for the offline comparison tests.
 
 ## License

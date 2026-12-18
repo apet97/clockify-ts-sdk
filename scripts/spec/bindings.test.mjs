@@ -1,5 +1,7 @@
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { ROOT } from "../official-openapi-report.mjs";
 import assert from "node:assert/strict";
 import { documents,dereference,quotation } from "../model/sources.mjs";
 import { bindings } from "./bindings.mjs";
@@ -10,7 +12,7 @@ const docs=documents();
 const cite={source:"rest",pointer:"/components/schemas/ApplyTaxes/example",quote:"TAX1TAX2",
     reason:"The example is a scalar, excluded by type object."};
 const file="wrapper/tests/wire-shape.test.ts";
-const line=readFileSync(file,"utf8").split("\n").findIndex(l=>l.includes('UpdateHolidayRequest, "occursAnnually"'))+1;
+const line=readFileSync(resolve(ROOT,file),"utf8").split("\n").findIndex(l=>l.includes('UpdateHolidayRequest, "occursAnnually"'))+1;
 const dep={file,line,anchor:"occursAnnually",wanted:"Update with recurrence omitted."};
 const pointer="/components/schemas/ApplyTaxes/type";
 const fresh=()=>({differences:[{pointer,uses:["a","b"].map(operation=>({operation,counts:{},wire:"/type",
@@ -54,4 +56,12 @@ test("reject accidental fan-out and circular citations, keep bindings after a JS
     assert.throws(()=>bindings(fresh(),[{targets:a.targets,dependency:{...dep,anchor:"<"}}],docs),/anchor/);
     assert.throws(()=>bindings(fresh(),[{targets:a.targets,dependency:{...dep,file:"wrapper/nothing.ts"}}],docs),/dependency/);
     assert.throws(()=>documents(sources,()=>Buffer.from("changed")),/hash changed/);
+});
+test("a repeated snippet needs unique surrounding context",()=>{
+    const file="wrapper/updates.ts";
+    const lines=readFileSync(resolve(ROOT,file),"utf8").split("\n");
+    const index=lines.findIndex(s=>s.trim()==="timeUnit,");
+    const check=dependency=>bindings(fresh(),[{targets:[{pointer,operation:"a"}],dependency}],docs);
+    assert.throws(()=>check({...dep,file,line:index+1,anchor:"timeUnit,"}),/Ambiguous dependency/);
+    check({...dep,file,line:index,anchor:lines.slice(index-1,index+1).join("\n").trim()});
 });

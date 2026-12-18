@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "official": {
+      "file": "spec/official/clockify.official.openapi.yaml",
+      "sha256": "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9"
+    },
+    "corrected": {
+      "file": "spec/corrected/clockify.corrected.openapi.yaml",
+      "sha256": "b36157a9b55b481e76c03d05f5bac5163ed32cca70d37801bb692b882688d707"
+    }
+  },
+  "operations": 175,
+  "pointers": 2166,
+  "uses": 5719,
+  "citations": 245,
+  "counts": {
+    "deviation": 95,
+    "provisional-drop": 1935,
+    "local-repair": 14,
+    "regularity": 70,
+    "documented-correction": 33,
+    "observed-relaxation": 19
+  },
+  "citableSHA256": "d039a20442e904625407aadc53d3d4f96e2029fc2e76ad2614717709ebb8ef05",
+  "reportSHA256": "27c46a7091f5c3cc81feace31ce8c69c215e3423b0227478e3a99aa7e0a4296a"
+}

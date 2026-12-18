@@ -879,8 +879,8 @@
     ],
     "dependency": {
       "file": "wrapper/updates.ts",
-      "line": 471,
-      "anchor": "timeUnit,",
+      "line": 470,
+      "anchor": "period,\n                timeUnit,",
       "wanted": "Create an isolated policy, then PUT the same accrual with unit omitted and with a unit distinct from the policy default. Compare read-back units and amounts."
     }
   },
@@ -919,8 +919,8 @@
     ],
     "dependency": {
       "file": "wrapper/updates.ts",
-      "line": 496,
-      "anchor": "timeUnit,",
+      "line": 495,
+      "anchor": "shouldReset: flag,\n                timeUnit,",
       "wanted": "PUT a negative allowance with unit omitted, then with DAYS and HOURS on equivalent test policies. Check accepted units and read-back amount."
     }
   },
@@ -934,8 +934,8 @@
     ],
     "dependency": {
       "file": "cli/src/commands/expenses.ts",
-      "line": 210,
-      "anchor": "if (opts.project) fields.projectId = opts.project;",
+      "line": 209,
+      "anchor": "};\n            if (opts.project) fields.projectId = opts.project;",
       "wanted": "With project requirements disabled, compare a complete multipart expense with one omitting only file, one omitting only projectId and one omitting both. Read back created expenses."
     }
   },
@@ -1754,8 +1754,8 @@
     ],
     "dependency": {
       "file": "mcp/src/tools/customFields.ts",
-      "line": 194,
-      "anchor": "\"page-size\": args.pageSize ?? DEFAULT_PAGE_SIZE,",
+      "line": 192,
+      "anchor": "projectId: args.projectId,\n                page: args.page ?? 1,\n                \"page-size\": args.pageSize ?? DEFAULT_PAGE_SIZE,",
       "wanted": "Repeat the paging comparison on a single project with multiple associations. Detect ignored parameters by repeated IDs."
     }
   },
@@ -1784,8 +1784,8 @@
     ],
     "dependency": {
       "file": "wrapper/updates.ts",
-      "line": 381,
-      "anchor": "nullable: true,",
+      "line": 380,
+      "anchor": "value === null || isText(value) || isBoolean(value) || isNumber(value) || isTexts(value) || isRecord(value),\n            nullable: true,",
       "wanted": "On a disposable field with a nonempty default compare omitted, explicit null and unchanged value. Read back the value after each."
     }
   },
@@ -1859,8 +1859,8 @@
     ],
     "dependency": {
       "file": "cli/src/commands/shared-report-body.ts",
-      "line": 60,
-      "anchor": "sortColumn: nonEmptyStringSchema.optional(),",
+      "line": 59,
+      "anchor": "pageSize: z.number().int(INT_MESSAGE).optional(),\n        sortColumn: nonEmptyStringSchema.optional(),",
       "wanted": "Compare a listed column with a candidate outside the enum for each report kind. Verify sorting, rejection or ignored input before widening."
     }
   },
@@ -1875,7 +1875,7 @@
     "dependency": {
       "file": "mcp/src/tools/sharedReports.ts",
       "line": 182,
-      "anchor": "filter: sharedReportFilterSchema.describe(",
+      "anchor": "filter: sharedReportFilterSchema.describe(\n                    \"The report filter object (full replace).\",",
       "wanted": "Change only the date range of a private report and inspect the rendered interval on a fresh read. Compare a name-only control."
     }
   },
