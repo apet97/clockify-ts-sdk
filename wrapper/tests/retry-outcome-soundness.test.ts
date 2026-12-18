@@ -150,7 +150,7 @@ describe("an uncertain write ends both retry loops", () => {
         expect(classifyWriteOutcome(error)).toBe("possibly-committed");
     });
 
-    it("keeps a single-attempt 404 definitely-failed", async () => {
+    it("keeps a single-attempt 404 uncertain: no applied claim proves non-application (AM-4)", async () => {
         const fetchImpl = scripted(json(404, { message: "Tag not found", code: 404 }));
         const client = createClockifyClient({ apiKey: "k", fetch: fetchImpl as typeof fetch });
 
@@ -159,10 +159,10 @@ describe("an uncertain write ends both retry loops", () => {
         );
 
         expect(fetchImpl).toHaveBeenCalledTimes(1);
-        expect(classifyWriteOutcome(error)).toBe("definitely-failed");
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
     });
 
-    it("keeps a GET retried 502 then 404 definitely-failed (reads are not writes)", async () => {
+    it("repeats a GET after a 502 and ends with the 404 reply (reads are not writes)", async () => {
         vi.useFakeTimers();
         const fetchImpl = scripted(json(502), json(404, { message: "Tag not found", code: 404 }));
         const client = createClockifyClient({ apiKey: "k", fetch: fetchImpl as typeof fetch });
@@ -172,7 +172,7 @@ describe("an uncertain write ends both retry loops", () => {
         const error = await settled;
 
         expect(fetchImpl).toHaveBeenCalledTimes(2);
-        expect(classifyWriteOutcome(error)).toBe("definitely-failed");
+        expect(error).toMatchObject({ statusCode: 404 });
     });
 });
 
@@ -184,9 +184,10 @@ it.each([false, true])("preserves the DELETE outcome through add-on mapping (ret
     const settled = rejection(client.tags.delete({ workspaceId: WORKSPACE, tagId: TAG }, { retryMutationMethods: true }));
     await vi.runAllTimersAsync();
     const mapped = mapAddonTokenRestriction(await settled, { authScheme: "addonToken" });
-    expect(mapped).toMatchObject({ name: "AddonTokenRestrictionError", statusCode: 401 });
-    expect(fetchImpl).toHaveBeenCalledTimes(retry ? 2 : 1);
-    expect(classifyWriteOutcome(mapped)).toBe("definitely-failed");
+    // AM-4: the 429 ends the DELETE. It is never sent again to reach the 401.
+    expect(mapped).toMatchObject(retry ? { statusCode: 429 } : { name: "AddonTokenRestrictionError", statusCode: 401 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(classifyWriteOutcome(mapped)).toBe("possibly-committed");
 });
 
 it("keeps a raw DELETE 502 and never requests the next response", async () => {
@@ -220,7 +221,7 @@ describe("an error built from a raw response that a hook froze", () => {
         expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
     });
 
-    it.each(Object.keys(layers))("stays definitely failed for a 404 on the first attempt, with %s", async (layer) => {
+    it.each(Object.keys(layers))("stays possibly committed for a 404 on the first attempt, with %s", async (layer) => {
         const fetch = scripted(json(404));
         const client = createClockifyClient({ apiKey: crypto.randomUUID(), fetch, hooks, ...layers[layer] } as Parameters<typeof createClockifyClient>[0]);
         const response = await client.fetch("/example", { method: "DELETE" });
@@ -228,8 +229,8 @@ describe("an error built from a raw response that a hook froze", () => {
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(Object.isFrozen(response)).toBe(true);
-        expect(classifyWriteOutcome(error)).toBe("definitely-failed");
-        expect(classifyWriteOutcome(promoteApiError(error))).toBe("definitely-failed");
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+        expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
     });
 });
 
@@ -268,9 +269,9 @@ describe("the latches composed-fetch leaves for the generated loop", () => {
         expect(markedAmbiguous(response)).toBe(false);
     });
 
-    it.each(["PUT", "DELETE"])("keeps a %s refused twice unambiguous", async (method) => {
+    it.each(["PUT", "DELETE"])("sends a raw %s once after Clockify's 429 and leaves the reply unmarked", async (method) => {
         const response = await retrying(json(429, { message: "Too many requests!" }), json(404))(url, { method });
-        expect(response.status).toBe(404);
+        expect(response.status).toBe(429);
         expect(markedAmbiguous(response)).toBe(false);
     });
 

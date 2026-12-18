@@ -8,7 +8,8 @@ const HOST_TO_SERVICE = {
     "auditlog-api.api.clockify.me": "audit",
 };
 
-export function buildModel(doc) {
+/** repeatFacts: the declared effect and repeat claims per operation ID, from loadRepeatFacts. */
+export function buildModel(doc, { repeatFacts } = {}) {
     const defaultServer = doc.servers?.[0]?.url;
     const operations = [];
     for (const [rawPath, pathItem] of Object.entries(doc.paths ?? {})) {
@@ -25,6 +26,10 @@ export function buildModel(doc) {
             const requestBody = getRequestBody(deref(operation.requestBody, { doc }));
             const pathParams = parameters.filter((parameter) => parameter.in === "path");
             const queryParams = parameters.filter((parameter) => parameter.in === "query");
+            // A required list of IDs or types must keep at least one non-blank item after request options merge.
+            const requiredLists = queryParams
+                .filter((parameter) => parameter.required === true && deref(parameter.schema, { doc })?.type === "array")
+                .map((parameter) => parameter.name);
             const requestType = getRequestType({
                 methodName,
                 resource,
@@ -43,6 +48,8 @@ export function buildModel(doc) {
             const operationServer = (operation.servers ?? pathItem.servers)?.[0]?.url;
             const baseUrl = operationServer && operationServer !== defaultServer ? operationServer : undefined;
             const service = deriveService(operationServer ?? defaultServer, operation.operationId ?? methodName);
+            const facts = repeatFacts?.get(operation.operationId);
+            const repeat = facts?.method === method.toUpperCase() ? facts : undefined;
             operations.push({
                 httpMethod: method.toUpperCase(),
                 path: rawPath,
@@ -52,6 +59,7 @@ export function buildModel(doc) {
                 methodName,
                 pathParams,
                 queryParams,
+                requiredLists,
                 requestBody,
                 requestType,
                 response,
@@ -59,6 +67,8 @@ export function buildModel(doc) {
                 emptyNotFoundIsAmbiguous: operation["x-clockify-empty-not-found-is-ambiguous"] === true,
                 baseUrl,
                 service,
+                ...(repeat?.effect ? { effect: repeat.effect } : {}),
+                ...(repeat?.repeatEvidence ? { repeatEvidence: repeat.repeatEvidence } : {}),
             });
         }
     }

@@ -292,19 +292,16 @@ describe("plan and apply", () => {
 });
 
 describe("durable progress", () => {
-    it("distinguishes an initial rejection from a lost confirmation after a reservation", async () => {
-        const { state, plan, apply, writes, failures } = session();
+    it("keeps a create answered with 400 unresolved across a restart and never sends it again (AM-4)", async () => {
+        const { plan, apply, writes, failures } = session();
         const reviewed = await plan([create("one")]);
         failures.set(1, Response.json({ message: "rejected" }, { status: 400 }));
         const first = await apply(reviewed);
-        expect(JSON.parse(first.err)).toMatchObject({ stage: "dispatched_rejected", code: "failed", retryable: false });
-        state.damageClaim = true;
+        expect(JSON.parse(first.err)).toMatchObject({ stage: "dispatched_unknown", code: "reconcile", retryable: false });
         const second = await apply(reviewed);
         expect(second.code).toBe(1);
-        expect(JSON.parse(second.err)).toMatchObject({
-            code: "storage", stage: "dispatched_unknown", replaySafe: false, recovery: expect.stringContaining("Clockify"),
-        });
-        expect(writes).toHaveLength(2);
+        expect(JSON.parse(second.err)).toMatchObject({ code: "reconcile", retryable: false, replaySafe: false });
+        expect(writes).toHaveLength(1);
     });
 
     it("never tries a pending change left by a different process", async () => {
@@ -336,26 +333,22 @@ describe("durable progress", () => {
         expect(writes).toEqual([]);
     });
 
-    it("retries a definite rejection only on explicit resume, with the full original budget", async () => {
+    it("keeps a 400 reply unresolved on resume and never sends that create again (AM-4)", async () => {
         const { plan, apply, writes, failures } = session();
         const reviewed = await plan([create("first"), create("second"), create("third")]);
         failures.set(2, Response.json({ message: "private failure body" }, { status: 400 }));
         const first = await apply(reviewed);
         expect(first.code).toBe(1);
         expect(JSON.parse(first.out)).toMatchObject({
-            complete: false, applied: 1, results: [{ status: "applied" }, { status: "failed", error: { status: 400 } }],
+            complete: false, applied: 1, results: [{ status: "applied" }, { status: "reconcile", error: { status: 400 } }],
         });
         expect(first.out + first.err).not.toContain("private failure body");
-        expect(JSON.parse(first.err)).toMatchObject({ code: "failed", retryable: false, replaySafe: false });
-        const capped = await apply(reviewed, 2);
-        expect(JSON.parse(capped.err)).toMatchObject({ code: "budget", recovery: expect.stringContaining("3 mutations") });
-        expect(writes).toHaveLength(2);
+        expect(JSON.parse(first.err)).toMatchObject({ code: "reconcile", retryable: false, replaySafe: false });
         const resumed = await apply(reviewed);
-        expect(resumed.code, resumed.err).toBe(0);
-        expect(JSON.parse(resumed.out)).toMatchObject({ complete: true, applied: 2, skipped: 1 });
+        expect(resumed.code).toBe(1);
+        expect(JSON.parse(resumed.err)).toMatchObject({ code: "reconcile", retryable: false, replaySafe: false });
         expect(writes.map(({ body }) => body)).toEqual([
             { name: "first-private-name" }, { name: "second-private-name" },
-            { name: "second-private-name" }, { name: "third-private-name" },
         ]);
         expect(readFileSync(journal).includes("private-name")).toBe(false);
         if (process.platform !== "win32") expect(statSync(journal).mode & 0o777).toBe(0o600);

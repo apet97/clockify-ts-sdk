@@ -19,7 +19,11 @@ export interface RetryPolicy {
     maxDelayMs?: number;
     jitter?: number;
     retryableStatusCodes?: readonly number[];
-    /** PUT and DELETE retry only when Clockify's own 429 proves it refused the write. */
+    /**
+     * PUT and DELETE repeat only for a client call whose operation has observed evidence that a
+     * repeat is harmless for the token type (AM-4). A raw write is never repeated: no status,
+     * rate-limit message or method proves that a write was not applied.
+     */
     retryableMethods?: readonly string[];
     computeDelay?: (attempt: number, response: Response | undefined) => number;
 }
@@ -246,12 +250,20 @@ async function runWithRetries(
     hooks: ComposedFetchHooks | undefined,
     base: Omit<RequestContext, "attempt">,
 ): Promise<Response> {
-    const read = transport.isReadOnlyMethod(template.method);
-    const eligible = read || transport.isRetryableMutation(template.method);
-    const maxRetries = eligible && policy.retryableMethods.includes(template.method) ? policy.maxRetries : 0;
+    // A client call carries its repeat class and the call's one budget. An unidentified request
+    // is a read only for GET, HEAD and OPTIONS, and any other method is never repeated.
+    const shared = transport.repeatBudget(input);
+    const repeat = shared?.repeat ?? (transport.isReadOnlyMethod(template.method) ? "read" : "write");
+    const read = repeat === "read";
+    // An identified read, such as a report POST, follows the policy's choice for GET.
+    const repeatable = policy.retryableMethods.includes(shared && read ? "GET" : template.method) &&
+        (read || repeat === "harmless-write");
+    const budget = shared ?? { repeat, fixed: true, limit: repeatable ? policy.maxRetries : 0, spent: 0 };
+    if (repeatable && !budget.fixed) budget.limit = Math.max(budget.limit, policy.maxRetries);
     const readAhead = read && input instanceof Request && Reflect.get(input, transport.READS_WHOLE_BODY) === true;
 
-    return transport.runAttempts<Response>(template, maxRetries, (attempt, canRetry, nextRequest) => timedAttempt(template.method, template.signal, async signal => {
+    return transport.runAttempts<Response>(template, budget, (attempt, mayRetry, nextRequest) => timedAttempt(template.method, template.signal, async signal => {
+        const canRetry = repeatable && mayRetry();
         const send = async (): Promise<Response> => {
             const sent = nextRequest(signal);
             const response = requireResponse(await baseFetch(sent));
@@ -262,7 +274,7 @@ async function runWithRetries(
         let response: Response | undefined;
         try {
             response = await dispatch(input, template.redirect, ctx, hooks, send, signal, canRetry && readAhead);
-            if (!canRetry || !await transport.shouldRetryResponse(response, signal, read, policy.retryableStatusCodes)) {
+            if (!canRetry || !transport.shouldRetryResponse(response, repeatable, policy.retryableStatusCodes)) {
                 return { kind: "complete", value: response };
             }
             void transport.discardBody(response);
@@ -271,7 +283,7 @@ async function runWithRetries(
         } catch (error) {
             if (error instanceof RedirectNotAllowedError) throw error;
             signal.throwIfAborted();
-            if (!canRetry || !read || transport.isTerminalTransportError(error)) {
+            if (!canRetry || transport.isTerminalTransportError(error)) {
                 throw error instanceof Error ? error : new Error(String(error), { cause: error });
             }
             cause = { error };

@@ -110,8 +110,8 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
             return { ...described(row), outcome: "ok" as Outcome, data: data ?? null };
         } catch (err) {
             const promoted = sdk.promoteApiError(err);
-            if (promoted instanceof sdk.RateLimitError &&
-                (row.operation.effect === "read" || sdk.classifyWriteOutcome(promoted) === "definitely-failed")) {
+            // AM-4: only a read waits and repeats. A write answered with any 429 has an unknown outcome.
+            if (promoted instanceof sdk.RateLimitError && row.operation.effect === "read") {
                 const wait = promoted.retryAfterMs ?? FIRST_WAIT_MS * 2 ** waits;
                 if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) {
                     await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined);
@@ -166,9 +166,10 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 '  $ echo \'{"operation":"tags.create","body":{"name":"focus"}}\' | clk115 batch --dry-run\n' +
                 "  $ clk115 batch @rows.ndjson --on-error continue > results.ndjson\n" +
                 "\nA row is {operation, path?, query?, body?, id?}. A result is {index, id?, operation, outcome, data | error}.\n" +
-                "Outcomes: ok, rejected (nothing changed), unknown (read back first), failed (a read), skipped (not sent).\n" +
-                "Only a 429 can trigger a retry. A write also needs Clockify's rate limit message. The batch waits up to\n" +
-                "a minute each time and retries at most three times. Interrupting the\n" +
+                "Outcomes: ok, rejected (never sent), unknown (read back first), failed (a read), skipped (not sent).\n" +
+                "Only a read answered with 429 is retried. A write answered with any 429 has an unknown outcome, so it is\n" +
+                "never sent again and the batch stops. A read waits up to a minute each time and is retried at most three\n" +
+                "times. Interrupting the\n" +
                 "batch lets the requests in flight finish; interrupting it again gives them up. Every row is reported either\n" +
                 "way. Exit code 1 means that at least one row is not ok, 2 that nothing was sent, and 128 plus the signal\n" +
                 "number that an interrupt cut the batch short.\n",

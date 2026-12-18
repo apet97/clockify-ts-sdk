@@ -215,9 +215,10 @@ describe("Reports App canonical paging integration", () => {
                 expect(result.isError).toBeFalsy();
                 expect(result.structuredContent).toMatchObject({ data: original });
                 expect(result._meta?.[REPORTS_APP_MODEL_META_KEY]).toBeUndefined();
-                expect(mock.requests).toHaveLength(2);
+                // A report POST is a read, so the transport repeats the failed refetch within its budget.
+                expect(mock.requests).toHaveLength(4);
                 expectPagingRequest(mock.requests[0], tool.name, 2, 10);
-                expectPagingRequest(mock.requests[1], tool.name, 1, 50);
+                for (const refetch of mock.requests.slice(1)) expectPagingRequest(refetch, tool.name, 1, 50);
             });
 
             it("propagates cancellation from the canonical App refetch", async () => {
