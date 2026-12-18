@@ -75,7 +75,7 @@ test("reject invalid shapes before dispatch and flag a rewritten request in the 
     assert.equal(result.recordings[0].rows[0][result.columns.indexOf("requestRewrittenByProbe")],true);
 });
 
-test("the ceiling excludes owner reads and withheld bodies and includes a recorded 204", async () => {
+test("the ceiling excludes owner reads and null bodies and includes a recorded 204", async () => {
     const record={...training, calls:4};
     const source={...fixture, records:new Map([["run",record]]), load() {
         return {...fixture.load(record),rows:[stub,
@@ -105,6 +105,15 @@ test("a broken measurement exits 2 and prints the source fault", async t=>{
     const r=spawnSync(process.execPath,[join(dir,"alias","baseline.mjs")],{encoding:"utf8"});
     assert.equal(r.status,2);
     assert.match(r.stderr,/invalid corpus/);
+    const { pathToFileURL }=await import("node:url");
+    const { existsSync }=await import("node:fs");
+    const imported=spawnSync(process.execPath,["--input-type=module","-e",
+        "await import(process.argv[2])","not-a-file",pathToFileURL(join(child,"baseline.mjs")).href],
+        {cwd:dir,encoding:"utf8"});
+    assert.equal(imported.status,0,imported.stderr);
+    assert.equal(imported.stderr,"");
+    assert.equal(imported.stdout,"");
+    assert.equal(existsSync(join(dir,"output")),false);
 });
 
 test("the summary renders sorted pool and family evidence including zero status agreements", async () => {
@@ -136,6 +145,7 @@ test("changing any recorded pool count fails the history check",async()=>{
     const group=key=>Object.fromEntries(history.columns.map((name,i)=>[name,last[key][i]]));
     const report={fingerprint:last.input,totals:group("total"),pools:{heldOut:group("heldOut"),other:group("other")}};
     checkHistory(report);
+    assert.throws(()=>checkHistory({...report,fingerprint:"changed"}),/fingerprint/);
     for(const key of ["heldOut","other","total"]){
         const wrong=structuredClone(last);
         wrong[key][2]++;

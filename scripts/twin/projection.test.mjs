@@ -77,11 +77,24 @@ test("summary labels are exact and malformed summaries fail the soundness check"
     }
 });
 
-test("the summary contract also applies to non-200 successful statuses",()=>{
-    for(const status of [201,202]){
-        const row={status,operationId:"generateSummaryReport",response:{groupOne:[{rank:"invalid"}]}};
-        assert.throws(()=>checkRetained("malformed",row,{order:true}),/malformed/);
+test("every 2xx summary validates its values even if their projected types are unchanged",()=>{
+    const group={rank:1,nameRank:1,idRank:1,amount:null,duration:null};
+    const order={order:true}, amounts={amounts:true,reports:true};
+    for(const status of [200,201,202]){
+        const row={status,operationId:"generateSummaryReport"};
+        checkRetained("order",{...row,response:{groupOne:[group]}},order);
+        checkRetained("amounts",{...row,response:{totals:[{totalTime:1,entriesCount:1,totalAmount:2,
+            amounts:[{type:"EARNED",value:3}]}]}},amounts);
+        for(const [mode,response] of [
+            [order,{groupOne:[{...group,rank:1.5}]}],
+            [order,{groupOne:[{...group,children:[{...group,idRank:1.5}]}]}],
+            [order,{}], [amounts,{totals:[{totalAmount:"1"}]}], [amounts,{}]
+        ]){
+            assert.equal(shapeDifference(response,project(response,status,mode).body),undefined);
+            assert.throws(()=>checkRetained("malformed",{...row,response},mode),/malformed/);
+        }
         assert.throws(()=>checkRetained("malformed",{...row,response:{length:"wrong"}},{list:true}),/malformed/);
         checkRetained("valid",{...row,response:{length:3}},{list:true});
     }
+    checkRetained("error",{status:400,response:{code:501}},{...order,...amounts});
 });
