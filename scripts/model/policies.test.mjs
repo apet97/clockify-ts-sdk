@@ -16,7 +16,7 @@ function fixture(){
     ];
     const index=new Map(claims.map(claim=>[claim.id,{claim}]));
     const base={source,usedBy:["client"],reason:"Bound waiting."};
-    const replay={...base,unit:"methods",value:"reads-only",migration:"Remove write retries."};
+    const replay={...base,unit:"methods",value:"reads-only",stage:"target",migration:"Remove write retries."};
     const value=["apiKey","addon"].map((token,n)=>({pattern:"^Too many requests"+(n?"":"!") + "$",sample:"Too many requests"+(n?"":"!"),
         flags:"",id:"limit."+token,input:"ownMessage",source:0,statuses:[429],claim:"rate."+token+".message"}));
     const policies=[{...replay,id:"retry.after429",respondsTo:["rate.apiKey.applied"]},
@@ -47,7 +47,7 @@ test("policy references resolve to exact source lines and message samples, inclu
         p=>p[3].value[0].pattern="^(?:Too many requests!|Rate exceeded)$",
         p=>p[3].value[1].flags="m",
         p=>p[0].source[0].line=1,p=>p[0].source[0].file="../private",
-        p=>p[0].source[0].hash="a".repeat(64),p=>delete p[0].migration,
+        p=>p[0].source[0].hash="a".repeat(64),p=>delete p[0].migration,p=>delete p[0].stage,p=>p[2].stage="target",
     ]) {
         const x=fixture();
         change(x.policies);
@@ -87,4 +87,26 @@ test("the published retry policies rest on unresolved write outcomes and preserv
     }
     assert.ok(find("retry.composedCap").source.some(s=>s.file==="wrapper/composed-fetch.ts" &&
         s.hash===sourceHash(": Math.min(hint * (1 + offset), maxDelayMs);")));
+});
+
+test("method eligibility distinguishes live clients, migration targets and explicit single sends",()=>{
+    const find=id=>data.policies.find(p=>p.id===id);
+    for(const id of ["retry.after429","addon.replayAfter429"])assert.equal(find(id).stage,"target");
+    for(const id of ["retry.readMethods","addon.readMethods"]) {
+        const p=find(id);
+        assert.equal(p.unit,"http-methods");
+        assert.deepEqual(p.value,["GET","HEAD","OPTIONS"]);
+        for(const methods of [["GET","GET"],["POST"],["get"],[]]) {
+            assert.throws(()=>validate("policy",{...p,value:methods}),/policy/);
+        }
+    }
+    assert.deepEqual(find("retry.optInMethods").value,["PUT","DELETE"]);
+    assert.equal(find("retry.mutationDefault").value,false);
+    assert.equal(find("retry.composedDefault").value,false);
+    assert.equal(find("retry.composedInner").value,0);
+    assert.equal(find("retry.plan").value,0);
+    assert.equal(find("retry.batchWrite429").value,true);
+    assert.equal(find("addon.nonRead429").value,true);
+    assert.equal(find("addon.fencedMethods").value,"reads-only");
+    assert.throws(()=>validate("policy",{...find("retry.mutationDefault"),value:1}),/policy/);
 });

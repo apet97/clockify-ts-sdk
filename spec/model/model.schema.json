@@ -693,7 +693,8 @@
         "usedBy": {"type":"array","items":{"type":"string","minLength":1},"minItems":1},
         "respondsTo": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":1,"uniqueItems":true},
         "reason": {"type":"string","minLength":1},
-        "migration": {"type":"string","minLength":1}
+        "migration": {"type":"string","minLength":1},
+        "stage": {"const":"target"}
       },
       "required": ["id","value","source","unit","usedBy","respondsTo","reason"],
       "additionalProperties": false,
@@ -750,6 +751,21 @@
               },
               "minItems": 1
             }
+          }
+        },
+        {"properties":{"unit":{"const":"enabled"},"value":{"type":"boolean"}}},
+        {
+          "properties": {
+            "unit": {"const":"http-methods"},
+            "id": {"enum":["retry.readMethods","addon.readMethods"]},
+            "value": {"type":"array","items":{"enum":["GET","HEAD","OPTIONS"]},"minItems":1,"uniqueItems":true}
+          }
+        },
+        {
+          "properties": {
+            "unit": {"const":"http-methods"},
+            "id": {"const":"retry.optInMethods"},
+            "value": {"type":"array","items":{"enum":["PUT","DELETE"]},"minItems":1,"uniqueItems":true}
           }
         },
         {"properties":{"unit":{"const":"methods"},"value":{"enum":["reads-only","none"]}}},

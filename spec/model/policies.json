@@ -653,7 +653,8 @@
         "rate.apiKey.applied"
       ],
       "reason": "A replayable body is not proof that replay is harmless.",
-      "migration": "In 1.2 stop repeating writes in the standalone client and CSV importer, including new ledger attempts based on an empty list. Keep fenced reads and update the formal client cases."
+      "migration": "In 1.2 stop repeating writes in the standalone client and CSV importer, including new ledger attempts based on an empty list. Keep fenced reads and update the formal client cases.",
+      "stage": "target"
     },
     {
       "id": "retry.after429",
@@ -702,7 +703,8 @@
         "rate.addon.applied"
       ],
       "reason": "A rate response does not establish that the server ignored a write.",
-      "migration": "In 1.2 remove opt-in PUT and DELETE repeats on a message match. Update error promotion, both fetch layers and CLI batch including resume. Require separate repeat or application evidence before sending again."
+      "migration": "In 1.2 remove opt-in PUT and DELETE repeats on a message match. Update error promotion, both fetch layers and CLI batch including resume. Require separate repeat or application evidence before sending again.",
+      "stage": "target"
     },
     {
       "id": "lag.notFoundPause",
@@ -2963,6 +2965,12 @@
           "file": "addon-sdk/src/clockify115/guard.ts",
           "line": 313,
           "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 248,
+          "hash": "e16b2ba06b466863111a95a2cb55ee44256dee6a1e87389d547e5f3f81e1803c"
         }
       ],
       "value": "reads-only",
@@ -3839,6 +3847,321 @@
         "rest.visibility"
       ],
       "reason": "Preserve recent webhook state during a reconciliation scan."
+    },
+    {
+      "id": "retry.readMethods",
+      "unit": "http-methods",
+      "value": [
+        "GET",
+        "HEAD",
+        "OPTIONS"
+      ],
+      "usedBy": [
+        "typed client",
+        "raw fetch",
+        "composed fetch"
+      ],
+      "respondsTo": [
+        "rest.transient",
+        "rest.deadline"
+      ],
+      "reason": "Select the read deadline and default retryable methods by HTTP verb. A report POST still uses the write deadline.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 466,
+          "hash": "d3d42976dde81e78273f98cfe2762b9c64e7091f1c0a9a410619fa22b5799f7e"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 469,
+          "hash": "e9781efe6af18167e4c773cf87d6e0c8c75420e80aa3e771fc7925e46a672ee8"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 636,
+          "hash": "3746a7e7966af00539b49626863fe93785a65b66ed922f56987c180c04dc286b"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 637,
+          "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 168,
+          "hash": "19ee81e9545eed5ec6134c05a3c19c172827795d540163c8a108479a4def52af"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 249,
+          "hash": "73679cbd1cabc70fcaa003f6e0299e3a4aa69857509ad642ff21290b1fb2f387"
+        }
+      ]
+    },
+    {
+      "id": "retry.optInMethods",
+      "unit": "http-methods",
+      "value": [
+        "PUT",
+        "DELETE"
+      ],
+      "usedBy": [
+        "typed client",
+        "raw fetch",
+        "composed fetch"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "Current write retry options allow these methods after a 429 with a recognized message. Composed fetch also checks its configured method list.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 473,
+          "hash": "1119064997a2e045e2117b9cafeadb0fcb49c35c518a9804757d2674685e136e"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 534,
+          "hash": "0b641bdb20b8174da8d8768478daf10676ecd9806594c55c09b286fa80b22f5c"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 536,
+          "hash": "ca814c2913312a0d86867e99870fc172092c79fe395c37302efe7acc5f42f8b2"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 638,
+          "hash": "61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 250,
+          "hash": "a6d1569aa6d2a87be9291c5cbe909ec1724bf8c7c8a89ce43dbf81cfc1900b8c"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 251,
+          "hash": "68993da99425cb4003b675b9491f0199cf6b21721a0e5b49891b3b1907a9295d"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 265,
+          "hash": "6a6d5e29c70fc91fac555b0790f162bccc6cc002912bfcfca706a50458fe990a"
+        }
+      ]
+    },
+    {
+      "id": "retry.mutationDefault",
+      "unit": "enabled",
+      "value": false,
+      "usedBy": [
+        "typed client",
+        "raw fetch"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "Require explicit opt-in before retrying eligible writes on the inner transport.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 216,
+          "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 933,
+          "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759"
+        }
+      ]
+    },
+    {
+      "id": "retry.composedDefault",
+      "unit": "enabled",
+      "value": false,
+      "usedBy": [
+        "composed fetch"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "The outer transport only runs its retry loop with an explicit policy.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 96,
+          "hash": "afa20e774dff221c62b15fa865b32dbf431613b26566e34dbb698498016fbe20"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 123,
+          "hash": "f7030eaaf5f8d1eebd1be8415f9d6321240f17d3fb52b23a6933d029d2cc2275"
+        }
+      ]
+    },
+    {
+      "id": "retry.composedInner",
+      "unit": "retries",
+      "value": 0,
+      "usedBy": [
+        "createClockifyClient"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Disable inner retries when retryPolicy is supplied, including false, to avoid multiplying attempts.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/create-client.ts",
+          "line": 279,
+          "hash": "7a05474f270f13f4246da95f4077be4a056b4d7f45c530f94d620bf81c02276b"
+        }
+      ]
+    },
+    {
+      "id": "retry.plan",
+      "unit": "retries",
+      "value": 0,
+      "usedBy": [
+        "plan engine"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "Dispatch one request for a reserved mutation. The journal owns recovery.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/plan-engine.ts",
+          "line": 124,
+          "hash": "fccb79a8155b071c41a4f5a363b923c2f9199a7493786ab58932ba970fb1daf4"
+        }
+      ]
+    },
+    {
+      "id": "retry.batchWrite429",
+      "unit": "enabled",
+      "value": true,
+      "usedBy": [
+        "CLI batch"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "Today a rate error classified as definitely failed can repeat a write within the count and wait budgets.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 113,
+          "hash": "df6d22304a0b549776f913f1e2190af77cb8252abe4bb844679902c8b9eed226"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 114,
+          "hash": "ef3bdd0c6d15fc50ab2a6b99d3a62da4069ddc75f2ccd003251ec7508f399de9"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 116,
+          "hash": "7754baf32b726f35cb68eafc05a48701fe5c4cac93ca88bfeb942e15b945da8f"
+        }
+      ]
+    },
+    {
+      "id": "addon.readMethods",
+      "unit": "http-methods",
+      "value": [
+        "GET",
+        "HEAD",
+        "OPTIONS"
+      ],
+      "usedBy": [
+        "standalone add-on client"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Safe verbs are eligible for transient responses and transport failures. The operation-aware bridge has a separate rule.",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 235,
+          "hash": "5a86fb75f09cee6c101eff9217e7624d207e84392ab2673d9d22d933c73e570a"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 292,
+          "hash": "699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 314,
+          "hash": "d0dbf67ff99c78399a151640e237430377f9d40e1b0db8301bbf5b532d3d43f8"
+        }
+      ]
+    },
+    {
+      "id": "addon.nonRead429",
+      "unit": "enabled",
+      "value": true,
+      "usedBy": [
+        "standalone add-on client"
+      ],
+      "respondsTo": [
+        "rate.addon.applied"
+      ],
+      "reason": "Today a replayable request can repeat on status 429 alone even for a create, within the attempt budget.",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 290,
+          "hash": "03cefed348faa21f5291ca93ec585da08d975fa30f8968a2c74d96c088ccc784"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 291,
+          "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 293,
+          "hash": "8bf6343b527d02d545fcf60d1649189907b7d06e2cd535d2387bda6272e92868"
+        }
+      ]
     }
   ]
 }

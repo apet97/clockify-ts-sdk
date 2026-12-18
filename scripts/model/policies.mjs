@@ -57,7 +57,9 @@ export function checkPolicies(file,index,read=source) {
         if(id==="errors.match")checkMatches(policy,index,need);
         if(id==="errors.rateStatus")need(policy.unit==="statuses" && policy.value.length===1 &&
             policy.value[0]===429 && ["apiKey","addon"].every(t=>respondsTo.includes("rate."+t+".status")),"status");
-        if(["retry.after429","addon.replayAfter429"].includes(id)) {
+        const target=["retry.after429","addon.replayAfter429"].includes(id);
+        need(target===(policy.stage==="target"),"migration stage");
+        if(target) {
             const token=id==="retry.after429"?"apiKey":"addon";
             need(respondsTo.includes("rate."+token+".applied") && policy.migration?.trim(),"retry migration");
         }
