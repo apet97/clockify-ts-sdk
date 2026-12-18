@@ -4,7 +4,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { exactOperationName } from "./lib/exact-operation-name.mjs";
 import { clientPath, explicitlyNamed, namingProblems } from "./lib/operation-parity-contract.mjs";
-import { withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
+import { isDeepStrictEqual } from "node:util";
+import { writeFileAtomic } from "./live/live-evidence-attestation.mjs";
+import { goMcpSource, withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import { candidateTools } from "./lib/operation-parity-aliases.mjs";
 import { scanCliLeafCallSites, cliLeafByClientPath } from "./lib/operation-parity-cli.mjs";
 
@@ -26,57 +28,12 @@ function readTsMcpTools() {
     return new Set((manifest.tools ?? []).map((tool) => tool.name).filter(Boolean));
 }
 
-function readExistingGoMcpByOperation() {
-    if (!fs.existsSync(jsonPath)) return new Map();
-    const current = readJson(jsonPath);
-    return new Map(
-        (current.operations ?? [])
-            .filter((op) => op.operationId && op.goMcp)
-            .map((op) => [op.operationId, op.goMcp]),
-    );
-}
-
-function readExistingGoMcpVerifiedAt() {
-    if (!fs.existsSync(jsonPath)) return null;
-    const current = readJson(jsonPath);
-    const existing = current.sources?.goMcp;
-    if (existing && typeof existing === "object" && typeof existing.carriedFromVerifiedAt === "string") {
-        return existing.carriedFromVerifiedAt;
-    }
-    return null;
-}
-
-function readGoMcpSurface() {
-    const catalogPresent = fs.existsSync(goCatalogPath);
-    if (!catalogPresent) {
-        const byOperation = readExistingGoMcpByOperation();
-        const verifiedAt = readExistingGoMcpVerifiedAt();
-        if (verifiedAt) {
-            const ageDays = Math.floor((Date.now() - Date.parse(`${verifiedAt}T00:00:00Z`)) / 86_400_000);
-            console.warn(
-                `generate-operation-parity: GOCLMCP sibling not present; carrying forward existing goMcp ` +
-                    `values (last verified ${verifiedAt}, ${ageDays} day(s) ago).`,
-            );
-        } else {
-            console.warn(
-                "generate-operation-parity: GOCLMCP sibling not present; carrying forward existing goMcp " +
-                    "values (verification date unknown -- never stamped by a sibling-present run).",
-            );
-        }
-        return {
-            tools: new Set(byOperation.values()),
-            byOperation,
-            catalogPresent: false,
-            verifiedAt,
-        };
-    }
-    const catalog = readJson(goCatalogPath);
-    return {
-        tools: new Set((catalog.tools ?? []).map((tool) => tool.name).filter(Boolean)),
-        byOperation: new Map(),
-        catalogPresent: true,
-        verifiedAt: new Date().toISOString().slice(0, 10),
-    };
+const goRecord = path.join(root, "spec", "surface", "go-mcp-verification.json");
+const pin = readJson(goRecord);
+const catalog = fs.existsSync(goCatalogPath) ? readJson(goCatalogPath) : undefined;
+const goSurface = goMcpSource(pin, catalog, args.has("--write"));
+if (!goSurface.catalogPresent) {
+    console.warn("GOCLMCP sibling absent. Using the tool selection verified " + goSurface.verifiedAt + ".");
 }
 
 function readOverrides() {
@@ -99,7 +56,6 @@ function exactOnlyReason(override, tsMcp, exactOperation) {
 
 function build({ inventory, receipt }) {
     const tsTools = readTsMcpTools();
-    const goSurface = readGoMcpSurface();
     const overrides = readOverrides();
     const cliLeafExclusions = readCliLeafExclusions();
     const cliRows = scanCliLeafCallSites({ root });
@@ -119,14 +75,10 @@ function build({ inventory, receipt }) {
         const candidates = candidateTools(op);
         const override = overrides.get(op.operationId) ?? {};
         const inferredTsMcp = candidates.find((name) => tsTools.has(name)) ?? null;
-        const inferredGoMcp =
-            goSurface.byOperation.get(op.operationId) ??
-            candidates.find((name) => goSurface.tools.has(name)) ??
-            null;
         const sdk = sdkByOperation.get(op.operationId);
         const exactOperation = exactOperationName(sdk);
         const tsMcp = Object.prototype.hasOwnProperty.call(override, "tsMcp") ? override.tsMcp : inferredTsMcp;
-        const goMcp = Object.prototype.hasOwnProperty.call(override, "goMcp") ? override.goMcp : inferredGoMcp;
+        const goMcp = goSurface.lookup(op.operationId, candidates, override.goMcp);
         const inferredCli = cliByClientPath.get(sdk) ?? null;
         const cli = Object.prototype.hasOwnProperty.call(override, "cli") ? override.cli : inferredCli;
         return {
@@ -199,8 +151,18 @@ if (problems.length > 0) {
 const parity = build({ inventory, receipt });
 const expectedJson = jsonFor(parity);
 
+const selection = {
+    verifiedAt: goSurface.verifiedAt,
+    byOperation: Object.fromEntries(parity.operations.filter(op => op.goMcp).map(op => [op.operationId, op.goMcp])),
+};
+if (args.has("--write") && goSurface.catalogPresent) {
+    writeFileAtomic(goRecord, jsonFor(selection));
+} else if (!isDeepStrictEqual(selection, pin)) {
+    throw new Error("Go tool selection changed. Run make operation-parity with the current GOCLMCP catalog.");
+}
+
 if (args.has("--write")) {
-    fs.writeFileSync(jsonPath, expectedJson);
+    writeFileAtomic(jsonPath, expectedJson);
     console.log("wrote spec/surface/operation-parity.json");
     process.exit(0);
 }
