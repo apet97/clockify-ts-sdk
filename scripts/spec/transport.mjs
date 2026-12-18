@@ -4,10 +4,14 @@ import { absence, masked } from "../model/retained.mjs";
 
 // Request body values were JSON. URL parameter values are decoded text.
 function scalar(schema,value) {
+    if(!schema?.type || ["object","array"].includes(schema.type))return undefined;
     if(typeof value!=="string")return value;
     if(masked(value) && schema?.type!=="string")return undefined;
     if(schema?.type==="boolean" && /^(true|false)$/.test(value))return value==="true";
     if(["integer","number"].includes(schema?.type) && /^-?\d+(\.\d+)?([Ee][-+]?\d+)?$/.test(value)) {
+        // URL spelling alone cannot establish how the server parses an
+        // integral numeric exponent, decimal or legacy leading zero.
+        if(schema.type==="integer" && !/^-?(0|[1-9]\d*)$/.test(value))return undefined;
         const n=Number(value);
         if(!Number.isFinite(n) || Math.abs(n)>Number.MAX_SAFE_INTEGER)return undefined;
         return n;
@@ -15,10 +19,10 @@ function scalar(schema,value) {
     return value;
 }
 function deserialize(p,value) {
-    if(!p.schema || p.schema.type==="object")return undefined;
+    if(!p.schema?.type || p.schema.type==="object" || ["label","matrix","deepObject"].includes(p.style))return undefined;
     if(p.schema.type!=="array")return Array.isArray(value)?undefined:scalar(p.schema,value);
     let items;
-    if(p.explode!==false)items=Array.isArray(value)?value:[value];
+    if(p.style!=="simple" && p.explode!==false)items=Array.isArray(value)?value:[value];
     else {
         const delimiter={form:",",simple:",",spaceDelimited:" ",pipeDelimited:"|"}[p.style];
         if(!delimiter || typeof value!=="string" || masked(value))return undefined;
@@ -42,7 +46,7 @@ function body(node,data,reason,view,side,wire,emit) {
 
 function request(wire,row,view,emit) {
     const req=row.request;
-    if(!req || view.mode.uncited)return emit("/requestBody","indeterminate",req?"probe":"not-retained");
+    if(!req || view.mode.uncited || view.mode.rewritten)return emit("/requestBody","indeterminate",req?"probe":"not-retained");
     if(wire.security?.length) {
         const header={apiKey:"x-api-key",addon:"x-addon-token"}[row.tokenType];
         const known=wire.security.some(alternative=>alternative.every(([where,name])=>where==="header"&&name===header));
@@ -66,6 +70,10 @@ function request(wire,row,view,emit) {
         const value=deserialize(p,raw);
         if(value===undefined)emit(at,"indeterminate","encoding");
         else inspectValue(p.schema,value,{view,side:where,wire:at+"/schema"},emit);
+    }
+    if(!wire.requestBody) {
+        if(view.requestBody!=="omitted")emit("/requestBody","indeterminate","no-schema");
+        return;
     }
     if(view.requestBody==="omitted") {
         emit("/requestBody/required",wire.requestBody?.required&&!view.current?"indeterminate":

@@ -49,3 +49,43 @@ test("recorded Last-Page and range responses select only their own branch",()=>{
     const early=fields({}, {requestBody:"omitted",current:false});
     assert.equal(early.get("/requestBody/required")[0],"indeterminate");
 });
+
+test("an untyped or ambiguous URL schema cannot decide the wire type",()=>{
+    const at="/parameters/query:page-size";
+    for(const schema of [{allOf:[{type:"integer"}]},{anyOf:[{type:"number"}]},
+        {oneOf:[{type:"integer"},{type:"boolean"}]},{type:"array",items:{allOf:[{type:"integer"}]}}]) {
+        const f=fields({},{},{...wire,parameters:{"query:page-size":{schema}}});
+        assert.deepEqual(f.get(at),["indeterminate","encoding"]);
+        assert.equal([...f.keys()].some(k=>k.startsWith(at+"/schema")),false);
+    }
+});
+test("even a cited rewrite cannot supply an original URL or credential",()=>{
+    const f=fields({}, {mode:{rewritten:true},requestBody:"probe"});
+    assert.deepEqual(f.get("/requestBody"),["indeterminate","probe"]);
+    assert.equal([...f.keys()].some(k=>k.startsWith("/parameters/")||k==="/security"),false);
+    assert.equal(f.get("/responses/200/status")[0],"valid");
+});
+test("multiple compatible media and incompatible media are unavailable",()=>{
+    for (const names of [["application/json","application/example+json"],["text/plain"]]) {
+        const content=Object.fromEntries(names.map(name=>[name,{schema:{type:"integer"}}]));
+        const f=fields({}, {}, {...wire, responses:{200:{content}}});
+        assert.deepEqual(f.get("/responses/200"),["indeterminate","media-type"]);
+    }
+});
+test("int query decoding only treats unambiguous integer text as numeric",()=>{
+    for(const value of ["redacted","1e2","007","25.0",["1","2"]]){
+        const f=fields({request:{...row.request,query:{"page-size":value}}});
+        assert.deepEqual(f.get("/parameters/query:page-size"),["indeterminate","encoding"]);
+    }
+    const f=fields({}, {}, {...wire,parameters:{"query:page-size":{schema:{type:"array",items:{type:"integer"}},explode:false,style:"unknown"}}});
+    assert.deepEqual(f.get("/parameters/query:page-size"),["indeterminate","encoding"]);
+});
+test("simple path arrays use commas even with explode and absent contracts have no body requirement",()=>{
+    const {requestBody,...rest}=wire;
+    const parameters={"path:0":{schema:{type:"array",items:{type:"integer"},maxItems:1},style:"simple",explode:true}};
+    const f=fields({request:{...row.request,path:"/w/1,2"}},{},{...rest,parameters});
+    assert.equal(f.get("/parameters/path:0/schema/maxItems")[0],"violation");
+    assert.equal(f.get("/parameters/path:0/schema/items/type")[0],"valid");
+    assert.equal(f.has("/requestBody/required"),false);
+    assert.equal(fields({}, {requestBody:"omitted"},rest).has("/requestBody/required"),false);
+});
