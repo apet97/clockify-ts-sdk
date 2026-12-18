@@ -1,6 +1,7 @@
 import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
-import {check} from "./check.mjs";
+import {check,claimEntries,readModel} from "./check.mjs";
+import inventory from "../../spec/model/sources.json" with {type:"json"};
 import {publicAudit} from "./audit.mjs";
 
 const json=JSON.stringify;
@@ -17,8 +18,8 @@ const advice={
 function describe(c,audit) {
     const a=audit.claims[c.id],s=audit.scans[a.scan];
     const lines=["["+c.label+"] "+c.id+" ("+c.family+", "+a.rule+", "+a.result+")",
-        "  Context "+json(c.context)];
-    if(c.label==="unknown")lines.push("  "+c.statement,"  "+advice[c.family]);
+        "  "+c.statement,"  Context "+json(c.context)];
+    if(c.label==="unknown")lines.push("  "+advice[c.family]);
     if(c.wanted)lines.push("  To check — "+c.wanted);
     if(c.of)lines.push("  Part of "+c.of);
     if(c.derivedFrom)lines.push("  Based on "+c.derivedFrom.join(", "));
@@ -34,10 +35,10 @@ function describe(c,audit) {
     return lines.join("\n");
 }
 
-function resourceSummary(file,index,ids) {
+function resourceSummary(file,index,ids,focus) {
     const lines=["\n"+file.resource+" — search with "+file.search.operation];
     for(const key of ["identity","match","search","generated","omission","rates","applied"]) {
-        const list=key==="search"?file.search.filters:file[key];
+        const list=(key==="search"?file.search.filters:file[key]).filter(id=>!focus || focus===id);
         if(!list.length)continue;
         lines.push(key);
         for(const id of list) {
@@ -47,7 +48,23 @@ function resourceSummary(file,index,ids) {
             lines.push("  - ["+c.label+"] "+id+" "+note);
         }
     }
-    return lines.join("\n");
+    return lines.length>1?lines.join("\n"):"";
+}
+
+function sources(model,audit,ids) {
+    const citations=new Set(),files=new Set(),lines=[];
+    for(const id of ids) {
+        const c=model.index.get(id).claim;
+        for(const part of c.conflict??[c])for(const item of part.evidence)if(item.kind==="document")citations.add(item.source);
+        for(const w of audit.claims[id].witnesses)files.add(w.row.split("#")[0]);
+    }
+    for(const s of inventory.sources)if(citations.has(s.id)) {
+        lines.push(s.id+" "+s.url+" captured "+s.captured+" "+s.file+" SHA-256 "+s.sha256);
+    }
+    if(files.size)for(const {record:r,run} of model.corpus.runs())if(files.has(r.cassette)) {
+        lines.push(r.cassette+" "+(run.recordedAt??r.recordedAt??"undated")+" SHA-256 "+r.sha256);
+    }
+    return lines.length?["\nSources for quotations and witnesses",...lines]:[];
 }
 
 function policyLines(policies,unknownOnly) {
@@ -78,7 +95,13 @@ export function explain(model,audit,query) {
     const {index,ops,resources,policies:{policies}}=model;
     const lines=[],ids=new Set();
     const single=index.has(query);
-    if(single)ids.add(query);
+    if(single) {
+        ids.add(query);
+        for(const file of resources.values()) {
+            const note=resourceSummary(file,index,ids,query);
+            if(note)lines.push(note);
+        }
+    }
     else {
         const op=lookup(ops,query),{method,path}=op.official;
         lines.push(op.action+" ("+op.operationId+") "+method+" "+path,
@@ -113,14 +136,16 @@ export function explain(model,audit,query) {
         }
         lines.push(describe(entry.claim,audit));
     }
-    return [...lines,...policyLines(relevant,model.unknownOnly)].join("\n");
+    return [...lines,...policyLines(relevant,model.unknownOnly),...sources(model,audit,ids)].join("\n");
 }
 
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
     try {
         if(process.argv.length!==3)throw new Error("Usage: npm run model:explain -- <operation or claim>");
-        const model=check();
-        console.log(explain(model,publicAudit(model),process.argv[2]));
+        const query=process.argv[2],input=readModel();
+        if(!claimEntries(input).some(({claim})=>claim.id===query))lookup(input.ops,query);
+        const model=check(input);
+        console.log(explain(model,publicAudit(model),query));
     } catch(error) {
         console.error(error.message);
         process.exitCode=1;

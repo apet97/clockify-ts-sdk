@@ -83,3 +83,18 @@ test("current verb gates distinguish read effects, opt-ins and future 429 policy
     assert.match(report,/Do not assume/);
     assert.throws(()=>show("__proto__"),/Unknown operation or claim/);
 });
+
+test("single claims show verified prose, witness date and digest, applicable resource guidance and source capture",()=>{
+    const text=show("updateProject.omit.billable");
+    assert.match(text,/omitting billable reset it to false/);
+    assert.match(text,/2026-12-16T04:30:26.323Z/);
+    assert.match(text,/3defcd44aea4841078bafb7afa5c4acd9dc8a358def12085b801907ad0b3bd5f/);
+    assert.doesNotMatch(text,/createProject.echo.name|debt.profile/);
+    assert.match(show("createProject.echo.clientId"),/Use manual read-back/);
+    assert.match(show("createProject.refusal.applied"),/Do not resend/);
+    assert.match(show("rate.addon.message"),/https:\/\/docs\.clockify\.me\/openapi\.json.*2026-11-29/);
+    assert.match(show("getWorkspaceProjects.filter.name"),/Check every relevant page/);
+    const alias={...model,ops:new Map(model.ops)};
+    alias.ops.set("extra",{...alias.ops.get("getProjectById"),action:"projects.create"});
+    assert.throws(()=>explain(alias,audit,"projects.create"),/Ambiguous/);
+});

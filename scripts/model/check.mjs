@@ -22,15 +22,20 @@ export function readModel() {
         shared:readDocument(join(modelRoot,"shared.json"),"shared")};
 }
 
-export function structure({docs,catalog,ops,derived,resources,policies,shared},names) {
+export function claimEntries({catalog,ops,derived,shared}) {
     const entries=shared.claims.map(claim=>({claim}));
     for(const route of catalog) {
         const op=ops.get(route.operationId);
-        checkOperation(op,route,docs);
         for(const claim of Object.values(op.claims).flat())entries.push({op,claim});
         for(const claim of derived.get(op.operationId).claims)entries.push({op,claim});
     }
-    const index=graph(entries,names);
+    return entries;
+}
+
+export function structure(model,names) {
+    const {docs,catalog,ops,resources,policies,shared}=model;
+    for(const route of catalog)checkOperation(ops.get(route.operationId),route,docs);
+    const index=graph(claimEntries(model),names);
     for(const resource of resources.values())checkResource(resource,ops,index);
     checkDebts(index);
     checkRates(shared.claims,docs);
@@ -40,8 +45,8 @@ export function structure({docs,catalog,ops,derived,resources,policies,shared},n
 // Recompute from the authored operation inventory and registered inputs.
 // Comparing before graph resolution names a lost nested field even when
 // the deletion also breaks a later inference.
-export function check() {
-    const model=readModel(),corpus=recordings(),names=new Set();
+export function check(model=readModel()) {
+    const corpus=recordings(),names=new Set();
     for(const obs of observations(corpus))for(const key of Object.keys(settings(obs)))names.add(key);
     const {files,shared,facts,refusals}=derive([...model.ops.values()],corpus);
     compareDerived(model.derived,files);
