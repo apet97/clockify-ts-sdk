@@ -90,3 +90,42 @@ test("an uncertain member remains uncertain after a fitting instance",()=>{
     assert.equal(summarize(path,pair),"indeterminate");
     assert.deepEqual(pair.official.get(path).members.get("archived"),{state:"indeterminate",reason:"incomplete-projection"});
 });
+
+test("historical outcomes select wildcards but never derive shape from an unrelated payload",()=>{
+    const h={record:{pool:"historical",feature:"matrix",cassette:"entry.json"},run:{},row:{...observed.row,status:403,code:501}};
+    const bad={schema:{properties:{code:{type:"string"}}}};
+    const doc=key=>({responses:{403:{content:{[key]:bad}}}});
+    const a=pairedFacts(doc("*/*"),doc("application/json"),h);
+    assert.equal(Object.hasOwn(a.view,"historical"),false);
+    assert.equal(a.view.responseBody,"retained");
+    for(const name of ["*~1*","application~1json"]) {
+        assert.equal(summarize("/responses/403/content/"+name+"/schema/properties/code/type",a),"both");
+    }
+    const b=pairedFacts(doc("text/plain"),doc("application/vnd.app+json"),h);
+    assert.equal(b.official.get("/responses/403").reason,"media-type");
+    assert.equal(b.local.size,2);
+    const c=pairedFacts({responses:{403:{}}},doc("application/json"),h);
+    assert.equal(c.official.get("/responses/403").reason,"no-schema");
+});
+test("pair the media and status actually selected on each side for both directions",()=>{
+    const doc=(status,media)=>({parameters:{},requestBody:{content:{[media]:{schema:{type:"boolean"}}}},
+        responses:{[status]:{content:{[media]:{schema:{type:"boolean"}}}}}});
+    for(const [k,media] of [["2XX","*/*"],["default","application/vnd.test+json"]]){
+        const pair=pairedFacts(doc(k,media),doc(201,"application/json"),observed);
+        for(const [at,prefix] of [[media.replace("/","~1"),"/responses/"+k],["application~1json","/responses/201"]]){
+            for(const stem of [prefix,"/requestBody"]) {
+                assert.equal(summarize(stem+"/content/"+at+"/schema/type",pair),"both");
+            }
+        }
+    }
+});
+test("a missing response is indeterminate for every facet below a range or default",()=>{
+    const none={...wire("integer"),responses:{}};
+    for(const sel of ["2XX","default"]){
+        const range={...wire("integer"),responses:{[sel]:wire("integer").responses[201]}};
+        const at="/responses/"+sel+"/content/application~1json/schema/properties/name/type";
+        assert.equal(summarize(at,pairedFacts(none,range,observed)),"indeterminate");
+        range.responses[sel].content["application/json"].schema.properties.name.type="integer";
+        assert.equal(summarize(at,pairedFacts(range,none,observed)),"indeterminate");
+    }
+});

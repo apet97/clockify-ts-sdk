@@ -52,7 +52,7 @@
     "twin:baseline": "node scripts/twin/baseline.mjs",
     "twin:baseline:history": "node --input-type=module -e \"import {verifyHistory} from './scripts/twin/history.mjs'; await verifyHistory()\"",
     "model:test": "node --test scripts/spec/*.test.mjs scripts/model/*.test.mjs scripts/live/elevation-evidence.test.mjs",
-    "spec:decompose": "node --input-type=module -e \"import {comparison,save} from './scripts/spec/decompose.mjs'; save({stage:'structure',...comparison()})\""
+    "spec:decompose": "node scripts/spec/run.mjs"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",
@@ -65,6 +65,6 @@
     "twin:baseline": "Measure strict HTTP status and projected shape agreement over the frozen recordings.",
     "twin:baseline:history": "Verify registry migrations and compare the full replay digest and counts with the last baseline.",
     "model:test": "Check wire contract comparisons and behaviour model evidence rules offline.",
-    "spec:decompose": "Compare the pinned API contracts by official pointer, before classifying evidence."
+    "spec:decompose": "Compare the pinned API contracts with citable recordings by official pointer."
   }
 }

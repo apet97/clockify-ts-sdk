@@ -263,6 +263,10 @@ differences grouped by official JSON pointer. A use records the local pointer
 and the path in the normalized operation. A new parameter gets an append slot
 after the existing parameters. Large values are identified by canonical JSON
 hash and byte length. The structural stage alone establishes no correction.
+Each operation lists checked facets, unavailable reasons and violations for
+both documents. Evidence for a change includes up to three recorded row
+references per outcome. Counts cover all occurrences by row, including cases
+where both documents failed. Historical rows only check status or code.
 Use `npm run model:test` for the offline comparison tests.
 
 ## License

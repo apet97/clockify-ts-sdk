@@ -1,3 +1,4 @@
+import { segment } from "./schema.mjs";
 import { retained } from "../model/retained.mjs";
 import { inspectValue } from "./value.mjs";
 import { inspectWire, responseKey, jsonMedia } from "./transport.mjs";
@@ -27,8 +28,13 @@ export function pairedFacts(official,corrected,observation) {
     const view=retained(observation);
     const matrix=observation.record.pool==="historical";
     const {row}=observation;
+    function selected(wire) {
+        // Even an undeclared status emitted a violation at the numeric path.
+        const status=responseKey(wire,row.status)??String(row.status);
+        return {status,response:jsonMedia(wire.responses[status]),request:jsonMedia(wire.requestBody)};
+    }
     return {official:facts(official,row,view,matrix),local:facts(corrected,row,view,matrix),view,
-        selectors:{official:responseKey(official,row.status),local:responseKey(corrected,row.status)}};
+        selectors:{official:selected(official),local:selected(corrected)}};
 }
 
 // Matrix rows predate the recorder. An isolated numeric code is available,
@@ -42,9 +48,9 @@ function historical(wire,row,view,emit) {
     if(typeof row.code==="number") {
         const response=wire.responses[status];
         const key=jsonMedia(response);
-        if(!key)return emit(pointer,"indeterminate","no-schema");
+        if(!key)return emit(pointer,"indeterminate",Object.keys(response.content??{}).length?"media-type":"no-schema");
         const schema=response.content[key].schema?.properties?.code;
-        const at=pointer+"/content/"+key.replaceAll("/","~1")+"/schema/properties/code";
+        const at=pointer+"/content/"+segment(key)+"/schema/properties/code";
         if(schema)inspectValue(schema,row.code,{view,side:"response",wire:at},emit);
         else emit(at,"indeterminate","no-schema");
     }
@@ -64,8 +70,12 @@ function state(path,map) {
 }
 
 export function counterpart(at,pair,side) {
-    const key=pair.selectors[side];
-    return key && at.startsWith("/responses/")?at.replace(/^\/responses\/[^/]+(?=\/)/,"/responses/"+key):at;
+    const {status,response,request}=pair.selectors[side];
+    if(at.startsWith("/responses/")) {
+        const path=at.replace(/^\/responses\/[^/]+/,"/responses/"+status);
+        return response?path.replace(/^(\/responses\/[^/]+\/content\/)[^/]+/,(_,base)=>base+segment(response)):path;
+    }
+    return request?at.replace(/^\/requestBody\/content\/[^/]+/,"/requestBody/content/"+segment(request)):at;
 }
 
 export function summarize(at,pair) {
