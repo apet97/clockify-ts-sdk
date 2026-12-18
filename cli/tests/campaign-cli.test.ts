@@ -317,9 +317,10 @@ it("CLI-16 rejects a binary-only Accept header with JSON before sending the writ
     expect(JSON.parse(err[0]!)).toMatchObject({ stage: "before_dispatch", replaySafe: true });
 });
 
-it("CLI-13 keeps a definitive write rejection distinct from an ambiguous write", async () => {
+it("CLI-13 reports a raw DELETE answered with any 429 as dispatched and unknown, never safe to replay (AM-4)", async () => {
     for (const [status, body, stage, retryable] of [
-        [429, { code: 429, message: "Too many requests!" }, "dispatched_rejected", true],
+        [429, { code: 429, message: "Too many requests!" }, "dispatched_unknown", false],
+        [429, { code: 429, message: "Too many requests" }, "dispatched_unknown", false],
         [429, null, "dispatched_unknown", false],
         [429, { message: "Rate exceeded" }, "dispatched_unknown", false],
         [503, null, "dispatched_unknown", false],
@@ -378,7 +379,8 @@ it("CLI-13 carries the known create into the receipt when scheduling publish fai
             },
         ),
     ).toBe(1);
-    expect(fetch).toHaveBeenCalledTimes(2);
+    // AM-4: the 403 does not prove that nothing was published, so the CLI reads the window back. It never resends.
+    expect(fetch.mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["POST", "PUT", "GET"]);
     expect(JSON.parse(out[0]!)).toMatchObject({
         stage: "partially_applied",
         status: 403,
@@ -452,7 +454,7 @@ it("CLI-16 retains an injected SDK decode failure's successful HTTP status", asy
 
 it.each([
     ["a lost response", () => { throw new TypeError("response lost"); }, "dispatched_unknown", false],
-    ["a refusal", () => Response.json({ code: 501, message: "No" }, { status: 400 }), "dispatched_rejected", true],
+    ["a 400 reply, which proves nothing about the write (AM-4)", () => Response.json({ code: 501, message: "No" }, { status: 400 }), "dispatched_unknown", false],
     ["an undecodable success", () => new Response("{", { status: 201, headers: { "content-length": "1", "content-type": "application/json" } }), undefined, undefined],
 ] as const)("the built-in transport reports %s of a write", async (_name, answer, stage, replaySafe) => {
     const sent = vi.spyOn(globalThis, "fetch").mockImplementation(async () => answer());
@@ -540,7 +542,7 @@ describe.each(["projects", "clients"])("CLI-25 %s delete", (resource) => {
 
     it.each([
         [false, ["GET", "PUT", "DELETE"], "archived_by_call", "partially_applied", "Completed: archived by this call."],
-        [true, ["GET", "DELETE"], "already_archived", "dispatched_rejected", "Completed: archived before this call."],
+        [true, ["GET", "DELETE"], "already_archived", "dispatched_unknown", "Completed: archived before this call."],
     ] as const)("says who archived it (archived before: %s)", async (archived, methods, archiveAction, stage, line) => {
         expect(await failedDelete(archived, "json")).toEqual({ exit: 1, methods });
         expect(JSON.parse(err.pop()!)).toMatchObject({ completedStage: "archived", archiveAction, stage });
@@ -638,7 +640,7 @@ describe("CLI-28 raw HTTP failure whose body cannot be read", () => {
         const body = JSON.stringify({ message: "Too many requests!" }).padEnd(bytes);
         const fetch = vi.fn(async () => new Response(body, { status: 429 }));
         expect(await run(["--json", "api", "POST", "/sample", "--include-headers"], { fetch })).toBe(1);
-        expect(JSON.parse(out[0]!)).toMatchObject({ status: 429, replaySafe: bytes === 65_536, retryable: bytes === 65_536 });
+        expect(JSON.parse(out[0]!)).toMatchObject({ status: 429, stage: "dispatched_unknown", replaySafe: false, retryable: false });
         expect(fetch).toHaveBeenCalledOnce();
     });
 

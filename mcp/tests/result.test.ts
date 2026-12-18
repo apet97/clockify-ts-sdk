@@ -610,12 +610,25 @@ describe("write verification guidance", () => {
         return (result.structuredContent as { recovery: { hint: string } }).recovery.hint;
     }
 
-    it("asks for a read-back unless Clockify refused the write", async () => {
+    it("asks for a read-back after any answered write, keeping the advice of a Clockify error reply (AM-4)", async () => {
         const lost = new ClockifyConnectionError({ message: "socket closed", cause: new Error("EPIPE") });
         const refused = new ClockifyApiError({ statusCode: 400, body: { message: "Bad value" } });
+        const unavailable = new ClockifyApiError({ statusCode: 503, body: { message: "Down" } });
 
         expect(await hintAfter("clockify_tags_create", lost)).toContain(verify);
-        expect(await hintAfter("clockify_tags_create", refused)).not.toContain(verify);
+        const afterReply = await hintAfter("clockify_tags_create", refused);
+        expect(afterReply.startsWith(verify)).toBe(true);
+        expect(afterReply.length).toBeGreaterThan(verify.length + 100);
+        expect(await hintAfter("clockify_tags_create", unavailable)).toBe(
+            "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.",
+        );
+    });
+
+    it("asks for no read-back after a write that never left the SDK", async () => {
+        const notSent = new ClockifyApiTimeoutError("timed out before sending");
+        Object.defineProperty(notSent, Symbol.for("@apet97/clockify115-sdk.notSent"), { value: true });
+
+        expect(await hintAfter("clockify_tags_create", notSent)).not.toContain(verify);
     });
 
     it("does not ask for one after a tool that only reads", async () => {

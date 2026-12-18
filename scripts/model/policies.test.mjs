@@ -105,7 +105,7 @@ test("method eligibility distinguishes live clients, migration targets and expli
     assert.equal(find("retry.composedDefault").value,false);
     assert.equal(find("retry.composedInner").value,0);
     assert.equal(find("retry.plan").value,0);
-    assert.equal(find("retry.batchWrite429").value,true);
+    assert.equal(find("retry.batchWrite429").value,false);
     assert.equal(find("addon.nonRead429").value,true);
     assert.equal(find("addon.fencedMethods").value,"reads-only");
     assert.throws(()=>validate("policy",{...find("retry.mutationDefault"),value:1}),/policy/);
@@ -214,12 +214,14 @@ test("legacy numeric values are represented in the first source line or its unit
 test("the inventory separates transport defaults, outer dispatches and journal retries",()=>{
     const find=id=>data.policies.find(p=>p.id===id);
     const uses=(id,path,line)=>find(id)?.source.some(s=>s.file===path && s.line===line)??false;
-    assert.ok(uses("retry.composedInner","scripts/sdk-codegen/emitter.mjs",214));
-    assert.ok(uses("retry.composedInner","scripts/sdk-codegen/emitter.mjs",931));
+    const emitter=readFileSync("scripts/sdk-codegen/emitter.mjs","utf8").split("\n");
+    const outer=find("retry.composedInner").source.filter(s=>s.file==="scripts/sdk-codegen/emitter.mjs" &&
+        emitter[s.line-1]?.includes("validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries"));
+    assert.equal(outer.length,2);
     assert.ok(find("retry.optInMethods").usedBy.includes("plan transport"));
     assert.equal(find("retry.plan").value,0);
     const reapply=find("retry.planReapply429");
-    assert.equal(reapply.value,true);
+    assert.equal(reapply.value,false);
     assert.ok(uses(reapply.id,"wrapper/internal/plan-engine.ts",127));
     assert.ok(uses(reapply.id,"wrapper/internal/plan-journal.ts",122));
     assert.deepEqual(reapply.respondsTo,find("retry.after429").respondsTo);

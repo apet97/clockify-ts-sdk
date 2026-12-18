@@ -92,7 +92,8 @@ it("classifies errors across the installed module formats", async () => {
         expect(consumer.isClockifyApiError(failure)).toBe(true);
         expect(consumer.isRateLimitError(failure)).toBe(true);
         expect(consumer.getStableErrorCode(failure)).toBe("rate_limited");
-        expect(consumer.classifyWriteOutcome(failure)).toBe("definitely-failed");
+        // AM-4: Clockify's rate-limit message does not prove that the request was refused.
+        expect(consumer.classifyWriteOutcome(failure)).toBe("possibly-committed");
         const empty = new producer.ClockifyApiClient({
             apiKey: crypto.randomUUID(), maxRetries: 0, fetch: async () => new Response(null, { status: 429 }),
         });

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { ClockifyApiError } from "@apet97/clockify115-sdk";
+import { ClockifyApiError, ClockifyApiTimeoutError } from "@apet97/clockify115-sdk";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,13 @@ import { buildProgram, main } from "../src/index.js";
 import { dispatchedWrite } from "../src/write-outcome.js";
 
 import { clientRecord, taskRecord } from "./records.js";
+
+/** A publish that provably never left the SDK. Only such a failure is definite (AM-4); a 403 reply is not. */
+function notSent(message: string): ClockifyApiTimeoutError {
+    const error = new ClockifyApiTimeoutError(message);
+    Object.defineProperty(error, Symbol.for("@apet97/clockify115-sdk.notSent"), { value: true });
+    return error;
+}
 
 let logged: string[];
 let errored: string[];
@@ -176,7 +183,7 @@ describe("CLI exit and JSON error contract", () => {
             scheduling: {
                 createRecurring: async () => [{ id: "assignment-1" }],
                 publish: async () => {
-                    throw new ClockifyApiError({ statusCode: 403, message: "publication rejected" });
+                    throw notSent("publication rejected");
                 },
             },
         } as unknown as ClockifyClient;

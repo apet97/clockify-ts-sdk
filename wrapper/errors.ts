@@ -216,6 +216,7 @@ export function getStableErrorCode(err: unknown): ClockifyErrorCode | undefined 
     return classifyClockifyError(err)?.code;
 }
 
+/** definitely-failed: the write provably never left the SDK. possibly-committed: it was sent and any answer or failure followed. */
 export type WriteOutcomeClassification = "possibly-committed" | "definitely-failed" | "unknown";
 
 /** What a multi-step operation completed before one of its steps failed. */
@@ -262,7 +263,7 @@ export class PartialOperationError extends Error {
 const PARTIAL_OPERATION_BRAND = Symbol.for("@apet97/clockify115-sdk.errors.PartialOperationError");
 brandErrorClass(PartialOperationError, "PartialOperationError");
 
-/** Identifies a confirmed refusal, an uncertain write or an unrecognized error. */
+/** Identifies a write that never left the SDK, an uncertain write or an unrecognized error. */
 export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (hadAmbiguousAttempt(err)) return "possibly-committed";
     if (err instanceof Error && err.name === "RedirectNotAllowedError" && "status" in err) {
@@ -281,9 +282,9 @@ export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (promoted instanceof ClockifyConnectionError) {
         return status == null && failedToConnect(promoted.cause) ? "definitely-failed" : "possibly-committed";
     }
-    if (promoted.rawResponse && Reflect.get(promoted.rawResponse, BODY_READ_FAILED) === true) return "possibly-committed";
-    if (status === 429) return isClockifyRateLimitBody(promoted.body) ? "definitely-failed" : "possibly-committed";
-    if (status != null && status >= 400 && status < 500) return "definitely-failed";
+    // AM-4: a reply proves non-application only with an applied claim of "no" for that operation,
+    // status and token type. The model has none, so every answered write is uncertain, including
+    // a 429 with either Clockify rate-limit message and any other error reply.
     return "possibly-committed";
 }
 

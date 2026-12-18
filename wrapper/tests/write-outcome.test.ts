@@ -73,33 +73,33 @@ describe("runWrite", () => {
     });
 
     it.each([
-        [400, "validation", "invalid_request"],
-        [401, "auth", "auth_or_permission"],
-        [403, "auth", "auth_or_permission"],
-        [404, "not-found", "not_found"],
-        [409, "conflict", "conflict"],
-    ] as const)("retains the SDK code and Clockify's reason after HTTP %i", async (statusCode, kind, code) => {
-        const { waits, lag, write, readBack } = markerSearch();
+        [400, "invalid_request"],
+        [401, "auth_or_permission"],
+        [403, "auth_or_permission"],
+        [404, "not_found"],
+        [409, "conflict"],
+    ] as const)("keeps the SDK code and Clockify's reason after HTTP %i, but no proof of non-application (AM-4)", async (statusCode, code) => {
         const error = new ClockifyApiError({ statusCode, body: { code: 501, message: "refused" } });
-        write.mockRejectedValue(error);
-        const outcome = await runWrite(write, { lag, readBack });
-        expect(outcome).toEqual({ status: "refused", statusCode, reason: { kind, code, serverCode: "501" }, error });
-        expect(readBack).not.toHaveBeenCalled();
-        expect(waits).toEqual([]);
-        expect(write).toHaveBeenCalledOnce();
+        const write = vi.fn<() => Promise<typeof tag>>().mockRejectedValue(error);
+        await expect(runWrite(write)).resolves.toEqual({
+            status: "possibly-committed", cause: "error-reply", statusCode, code, serverCode: "501", error,
+        });
+        const { waits, lag, readBack } = markerSearch();
+        readBack.mockResolvedValue({ status: "absent" });
+        await expect(runWrite(write, { lag, readBack })).resolves.toEqual({ status: "absent" });
+        expect(readBack).toHaveBeenCalled();
+        expect(waits.length).toBeGreaterThan(0);
+        expect(write).toHaveBeenCalledTimes(2);
     });
 
-    it.each(["Too many requests!", "Too many requests"])("keeps Clockify's 429 and delay (%s)", async (message) => {
+    it.each(["Too many requests!", "Too many requests"])("keeps Clockify's 429 and delay (%s) as uncertain", async (message) => {
         const error = new RateLimitError({
             statusCode: 429, body: { message }, rawResponse: new Response(null, { headers: { "Retry-After": "3" } }),
         });
-        const { waits, lag, write, readBack } = markerSearch();
-        write.mockRejectedValue(error);
-        await expect(runWrite(write, { lag, readBack })).resolves.toEqual({
-            status: "refused", reason: { kind: "rate-limited", retryAfterMs: 3000 }, statusCode: 429, error,
+        const write = vi.fn<() => Promise<typeof tag>>().mockRejectedValue(error);
+        await expect(runWrite(write)).resolves.toEqual({
+            status: "possibly-committed", cause: "rate-limited", retryAfterMs: 3000, statusCode: 429, error,
         });
-        expect(waits).toEqual([]);
-        expect(readBack).not.toHaveBeenCalled();
         expect(write).toHaveBeenCalledOnce();
     });
 
@@ -119,8 +119,8 @@ describe("runWrite", () => {
         [RedirectNotAllowedError.blockedResponse(307), "redirect", 307],
         [new ClockifyApiError({ statusCode: 302 }), "redirect", 302],
         [new ResponseTooLargeError(20), "body-too-large", undefined],
-        [new ClockifyApiError({ statusCode: 429, body: { message: "Proxy" } }), "proxy-rate-limit", 429],
-        [new RateLimitError({ statusCode: 429 }), "proxy-rate-limit", 429],
+        [new ClockifyApiError({ statusCode: 429, body: { message: "Proxy" } }), "rate-limited", 429],
+        [new RateLimitError({ statusCode: 429 }), "rate-limited", 429],
         [new ClockifyResponseDecodeError({ statusCode: 201 }), "unreadable-response", 201],
     ] as const)("returns the original error (%s) as %s without replay", async (error, cause, statusCode) => {
         const write = vi.fn<() => Promise<typeof tag>>().mockRejectedValue(error);
@@ -283,22 +283,23 @@ describe("response evidence for a write", () => {
         expect(fetch).toHaveBeenCalledTimes(2);
     });
 
-    it("keeps ordinary empty 404s and explicit limited user refusals definite", async () => {
+    it("keeps ordinary empty 404s and explicit limited user refusals uncertain, as error replies", async () => {
         const fetch = vi.fn<typeof globalThis.fetch>()
             .mockResolvedValueOnce(new Response(null, { status: 404 }))
             .mockResolvedValueOnce(Response.json({ message: "Workspace missing" }, { status: 404 }));
         const client = createClockifyClient({ apiKey: "k", fetch });
-        await expect(runWrite(() => client.tags.create(request))).resolves.toMatchObject({ status: "refused" });
+        await expect(runWrite(() => client.tags.create(request))).resolves.toMatchObject({ status: "possibly-committed", cause: "error-reply" });
         await expect(runWrite(() => client.workspaces.addLimitedUsersWithInfo({ workspaceId: "w", users: [] })))
-            .resolves.toMatchObject({ status: "refused" });
+            .resolves.toMatchObject({ status: "possibly-committed", cause: "error-reply" });
+        expect(fetch).toHaveBeenCalledTimes(2);
     });
 
     it.each([
         [503, "busy", "possibly-committed"],
         [429, '{"message":"proxy"}', "possibly-committed"],
         [429, '{"message":"Too many requests!"}'.padEnd(65_537), "possibly-committed"],
-        [429, '{"message":"Too many requests!"}', "refused"],
-        [400, "invalid", "refused"],
+        [429, '{"message":"Too many requests!"}', "possibly-committed"],
+        [400, "invalid", "possibly-committed"],
     ] as const)("classifies a raw HTTP %i using bounded evidence", async (status, body, expected) => {
         const response = new Response(body, { status });
         const client = createClockifyClient({ apiKey: "k", fetch: async () => response });

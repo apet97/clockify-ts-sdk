@@ -5,6 +5,7 @@ import { composedFetch, isClockifyRateLimitBody, type RetryPolicy } from "../com
 import { createClockifyClient } from "../create-client.js";
 import { classifyWriteOutcome } from "../errors.js";
 import { ClockifyApiError } from "../src/errors/index.js";
+import { request, repeatClass, type OperationSpec, type RepeatEvidence } from "../src/core/request.js";
 import { ClockifyApiClient } from "../src/index.js";
 import { runWrite } from "../write-outcome.js";
 
@@ -53,34 +54,22 @@ describe("isClockifyRateLimitBody", () => {
     });
 });
 
-describe("a write that a retry policy includes", () => {
-    it.each(["PUT", "DELETE"])("sends a %s again after Clockify refused it for the rate limit", async (method) => {
+describe("a raw write under a retry policy that names its method (AM-4)", () => {
+    it.each([
+        ["PUT", CLOCKIFY_REFUSAL],
+        ["PUT", { message: "Too many requests" }],
+        ["DELETE", CLOCKIFY_REFUSAL],
+        ["DELETE", { message: "Too many requests" }],
+    ] as const)("sends a %s once after Clockify's own 429 %j", async (method, body) => {
         const fetch = vi.fn<typeof globalThis.fetch>()
-            .mockResolvedValueOnce(reply(429, CLOCKIFY_REFUSAL))
+            .mockResolvedValueOnce(reply(429, body))
             .mockResolvedValueOnce(reply(200));
 
-        await expect(retrying(fetch)(URL_UNDER_TEST, { method })).resolves.toHaveProperty("status", 200);
-        expect(fetch).toHaveBeenCalledTimes(2);
-    });
-
-    it("stops at the retry limit when Clockify keeps refusing it", async () => {
-        const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => reply(429, CLOCKIFY_REFUSAL));
-
-        const response = await retrying(fetch)(URL_UNDER_TEST, { method: "PUT" });
-
-        expect(fetch).toHaveBeenCalledTimes(3);
-        await expect(response.json()).resolves.toEqual(CLOCKIFY_REFUSAL);
-    });
-
-    it("is refused, not uncertain, when a 404 follows Clockify's own 429", async () => {
-        const fetch = vi.fn<typeof globalThis.fetch>()
-            .mockResolvedValueOnce(reply(429, CLOCKIFY_REFUSAL))
-            .mockResolvedValueOnce(reply(404));
-
-        const response = await retrying(fetch)(URL_UNDER_TEST, { method: "DELETE" });
-
-        expect(classifyWriteOutcome(new ClockifyApiError({ statusCode: response.status, rawResponse: response })))
-            .toBe("definitely-failed");
+        const response = await retrying(fetch)(URL_UNDER_TEST, { method });
+        expect(response.status).toBe(429);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(classifyWriteOutcome(new ClockifyApiError({ statusCode: response.status, rawResponse: response, body })))
+            .toBe("possibly-committed");
     });
 
     it.each([
@@ -110,18 +99,6 @@ describe("a write that a retry policy includes", () => {
         expect(fetch).toHaveBeenCalledTimes(1);
     });
 
-    it("sends it once when a hook consumed the 429 body, because the refusal cannot be proved", async () => {
-        const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => reply(429, CLOCKIFY_REFUSAL));
-        const send = composedFetch({
-            fetch,
-            retryPolicy: { maxRetries: 1, initialDelayMs: 0, retryableMethods: ["PUT"] },
-            hooks: { afterResponse: async ({ response }) => { await response.text(); } },
-        });
-
-        await expect(send(URL_UNDER_TEST, { method: "PUT" })).resolves.toHaveProperty("status", 429);
-        expect(fetch).toHaveBeenCalledTimes(1);
-    });
-
     it.each([201, 409, 503])("a custom status list cannot enable a PUT retry on HTTP %i", async (status) => {
         const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => reply(status, CLOCKIFY_REFUSAL));
         const send = retrying(fetch, { retryableStatusCodes: [status] });
@@ -129,115 +106,36 @@ describe("a write that a retry policy includes", () => {
         expect(fetch).toHaveBeenCalledOnce();
     });
 
-    it("obeys retryableStatusCodes without 429", async () => {
-        const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => reply(429, CLOCKIFY_REFUSAL));
-
-        await retrying(fetch, { retryableStatusCodes: [503] })(URL_UNDER_TEST, { method: "PUT" });
-
-        expect(fetch).toHaveBeenCalledTimes(1);
-    });
-
-    it("stops on an abort while the 429 body is still open", async () => {
-        const controller = new AbortController();
-        vi.useFakeTimers();
-        const reason = new Error("stop");
-        const cancel = vi.fn();
+    it("returns the 429 untouched without reading its body", async () => {
+        let pulls = 0;
         const original = new Response(new ReadableStream({
-            start(stream) { stream.enqueue(new TextEncoder().encode('{"message":')); },
-            cancel,
+            pull(stream) { pulls++; stream.enqueue(new TextEncoder().encode(" ")); },
         }), { status: 429 });
-        const cancelReader = vi.spyOn(ReadableStreamDefaultReader.prototype, "cancel");
         const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(original);
-        const response = retrying(fetch)(URL_UNDER_TEST, { method: "PUT", signal: controller.signal });
-        await vi.advanceTimersByTimeAsync(0);
-        controller.abort(reason);
-
-        await expect(response).rejects.toBe(reason);
-        await vi.advanceTimersByTimeAsync(0);
-        expect(cancelReader).toHaveBeenCalledWith(reason);
-        expect(cancel).toHaveBeenCalledExactlyOnceWith([reason, reason]);
-        expect(fetch).toHaveBeenCalledTimes(1);
+        const response = await retrying(fetch)(URL_UNDER_TEST, { method: "PUT" });
+        expect(response).toBe(original);
+        expect(response.bodyUsed).toBe(false);
+        expect(pulls).toBeLessThanOrEqual(1);
+        expect(fetch).toHaveBeenCalledOnce();
+        await response.body?.cancel();
     });
 });
 
-describe.each(["generated", "composed"])("%s refusal inspection", (layer) => {
+describe.each(["generated", "composed"])("%s layer and a raw write's 429 body", (layer) => {
     const send = (fetch: typeof globalThis.fetch) => layer === "composed"
         ? retrying(fetch)(URL_UNDER_TEST, { method: "PUT" })
         : new ClockifyApiClient({ apiKey: "test", baseUrl: "https://api.clockify.me/api/v1", fetch, ...mutationOptions })
             .fetch("/tags/t", { method: "PUT" });
-    const limit = 65_536;
-    const overflow = { name: "ResponseTooLargeError", maxResponseBytes: limit, statusCode: 429 };
 
-    it("cancels the inspection of an endless 429 and leaves the first chunk for the caller", async () => {
-        const cancel = vi.fn();
-        let chunks = 0;
-        const bytes = new Uint8Array(8192).fill(32);
-        const original = new Response(new ReadableStream({
-            pull(stream) {
-                if (++chunks > 14) throw new Error("Read past the refusal limit");
-                stream.enqueue(bytes);
-            },
-            cancel,
-        }), { status: 429 });
-        const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(original);
+    it("never resends a 64 KiB 429 that names Clockify's refusal, and keeps its bytes", async () => {
+        const prefix = '{"extra":"';
+        const bytes = new TextEncoder().encode((prefix + '€","message":"Too many requests!"}').padEnd(65_534));
+        const original = new Response(bytes, { status: 429, headers: { "Retry-After": "0" } });
+        const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(original).mockResolvedValueOnce(reply(200));
         const response = await send(fetch);
-        expect(response).toBe(original);
-        expect(response.bodyUsed).toBe(false);
-        expect(chunks).toBeLessThan(14);
-        const reader = response.body!.getReader();
-        expect((await reader.read()).value).toEqual(bytes);
-        const reason = new Error("caller finished");
-        await reader.cancel(reason);
-        expect(cancel).toHaveBeenCalledExactlyOnceWith([reason, expect.objectContaining(overflow)]);
-        expect(fetch).toHaveBeenCalledOnce();
-    });
-
-    it("never resends an oversized 429 even if the full JSON names Clockify's refusal", async () => {
-        const body = JSON.stringify({ ...CLOCKIFY_REFUSAL, detail: "€".repeat(22_000) });
-        const bytes = new TextEncoder().encode(body);
-        const cancel = vi.spyOn(ReadableStreamDefaultReader.prototype, "cancel");
-        const original = new Response(new ReadableStream({
-            start(stream) {
-                stream.enqueue(bytes.subarray(0, limit));
-                stream.enqueue(bytes.subarray(limit));
-                stream.close();
-            },
-        }), { status: 429 });
-        const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(original);
-        const response = await send(fetch);
-        expect(cancel).toHaveBeenCalledWith(expect.objectContaining(overflow));
-        expect(response).toBe(original);
-        await expect(response.text()).resolves.toBe(body);
-        expect(fetch).toHaveBeenCalledOnce();
-    });
-
-    it("cancels a clone on invalid UTF-8 and preserves the original bytes", async () => {
-        const prefix = new TextEncoder().encode('{"message":"Too many requests!","more":"');
-        const bytes = Uint8Array.of(...prefix, 255, 34, 125);
-        const cancel = vi.spyOn(ReadableStreamDefaultReader.prototype, "cancel");
-        const original = new Response(bytes, { status: 429 });
-        const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(original);
-        const response = await send(fetch);
-        expect(cancel).toHaveBeenCalledWith(expect.any(TypeError));
         expect(response).toBe(original);
         expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
         expect(fetch).toHaveBeenCalledOnce();
-    });
-
-    it("recognizes a complete 64 KiB refusal split within a UTF-8 character", async () => {
-        const prefix = '{"extra":"';
-        const bytes = new TextEncoder().encode((prefix + '€","message":"Too many requests!"}').padEnd(limit - 2));
-        const original = new Response(new ReadableStream({
-            start(controller) {
-                controller.enqueue(bytes.slice(0, prefix.length + 1));
-                controller.enqueue(bytes.slice(prefix.length + 1));
-                controller.close();
-            },
-        }), { status: 429, headers: { "Retry-After": "0" } });
-        const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(original).mockResolvedValueOnce(reply(200));
-        expect(bytes).toHaveLength(limit);
-        expect((await send(fetch)).status).toBe(200);
-        expect(fetch).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -260,17 +158,83 @@ function refused() {
     return Response.json(CLOCKIFY_REFUSAL, { status: 429, headers: { "Retry-After": "0" } });
 }
 
+/** An isolated operation with observed evidence that repeating it is harmless for API keys. Not a model claim. */
+function harmlessPut(evidence: Partial<RepeatEvidence> & { operationId?: string | undefined } = {}): OperationSpec {
+    const { operationId, ...claim } = "operationId" in evidence ? evidence : { ...evidence, operationId: "isolatedHarmlessPut" };
+    return {
+        method: "PUT",
+        path: "/workspaces/{workspaceId}/tags/{tagId}",
+        pathParams: { workspaceId: "w", tagId: "t" },
+        body: { name: "same bytes" },
+        responseType: "json",
+        ...(operationId === undefined ? {} : { operationId }),
+        effect: "update",
+        repeatEvidence: [{ repeat: "safe", label: "observed", tokenType: "apiKey", ...claim }],
+    };
+}
+
+describe("repeatClass", () => {
+    it.each([
+        [{ method: "GET" }, "apiKey", "read"],
+        [{ method: "POST", operationId: "generateDetailedReport", effect: "read" }, "apiKey", "read"],
+        [{ method: "POST", operationId: "generateDetailedReport", effect: "read" }, undefined, "read"],
+        [{ method: "PUT" }, "apiKey", "write"],
+        [{ method: "PUT", operationId: "updateTag", effect: "update" }, "apiKey", "write"],
+        [harmlessPut(), "apiKey", "harmless-write"],
+        [harmlessPut(), "addon", "write"],
+        [harmlessPut(), undefined, "write"],
+        [harmlessPut({ operationId: undefined }), "apiKey", "write"],
+        [harmlessPut({ label: "inferred", rule: "same-route-family", from: "observed" }), "apiKey", "harmless-write"],
+        [harmlessPut({ label: "inferred", rule: "same-route-family", from: "other" }), "apiKey", "write"],
+        [harmlessPut({ label: "inferred", rule: "http-method", from: "observed" }), "apiKey", "write"],
+        [harmlessPut({ repeat: "unsafe" }), "apiKey", "write"],
+        [{ ...harmlessPut(), repeatEvidence: [...harmlessPut().repeatEvidence!, { repeat: "unsafe", label: "observed", tokenType: "apiKey" }] }, "apiKey", "write"],
+        [{ ...harmlessPut(), repeatEvidence: [...harmlessPut().repeatEvidence!, { repeat: "unsafe", label: "observed", tokenType: "addon" }] }, "apiKey", "harmless-write"],
+    ] as const)("classifies %j with %s as %s", (operation, token, expected) => {
+        expect(repeatClass(operation, token)).toBe(expected);
+    });
+});
+
 describe("the generated retry loop", () => {
-    it.each(["PUT", "DELETE"])("honours a verified 429 for %s and preserves the final refusal", async (method) => {
+    it.each(["PUT", "DELETE"])("sends an opted-in raw %s once on Clockify's 429 and keeps the reply", async (method) => {
         const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => refused());
         const client = new ClockifyApiClient({ apiKey: "k", fetch, ...mutationOptions });
         const response = await client.fetch("/example", { method, body: "same bytes" });
-        expect(fetch).toHaveBeenCalledTimes(1 + mutationOptions.maxRetries);
+        expect(fetch).toHaveBeenCalledOnce();
         expect(response.status).toBe(429);
         await expect(response.json()).resolves.toEqual(CLOCKIFY_REFUSAL);
     });
 
-    it.each(["POST", "PATCH", "PROPFIND"])("never retries %s, even after a verified refusal", async (method) => {
+    it("sends an opted-in typed PUT once with the current model evidence", async () => {
+        const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => refused());
+        const client = new ClockifyApiClient({ apiKey: "k", fetch, ...mutationOptions });
+        const outcome = await runWrite(() => client.tags.update(update));
+        expect(outcome).toMatchObject({ status: "possibly-committed", cause: "rate-limited", statusCode: 429, retryAfterMs: 0 });
+        expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    it("sends an isolated observed-safe PUT twice with the matching token, once with any other", async () => {
+        const sent = async (token: "apiKey" | "addon", spec: OperationSpec, optIn = true) => {
+            const bodies: string[] = [];
+            const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
+                bodies.push(await (input as Request).text());
+                return bodies.length === 1 ? refused() : reply(200, { id: "t" });
+            });
+            const options = { baseUrl: "https://api.clockify.me/api/v1", fetch, ...(token === "apiKey" ? { apiKey: "k" } : { addonToken: "a" }) };
+            const client = new ClockifyApiClient(options);
+            await request(Reflect.get(client, "_options"), spec, { retryMutationMethods: optIn, maxRetries: 2 }).catch(() => undefined);
+            expect(new Set(bodies).size).toBe(1);
+            return fetch.mock.calls.length;
+        };
+        expect(await sent("apiKey", harmlessPut())).toBe(2);
+        expect(await sent("apiKey", harmlessPut(), false)).toBe(1);
+        expect(await sent("addon", harmlessPut())).toBe(1);
+        expect(await sent("apiKey", harmlessPut({ operationId: undefined }))).toBe(1);
+        expect(await sent("apiKey", harmlessPut({ repeat: "unsafe" }))).toBe(1);
+        expect(await sent("apiKey", { ...harmlessPut(), method: "POST", effect: "create" })).toBe(1);
+    });
+
+    it.each(["POST", "PATCH", "PROPFIND"])("never retries %s after a rate-limit reply", async (method) => {
         const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => refused());
         const client = new ClockifyApiClient({ apiKey: "k", fetch, ...mutationOptions });
         expect((await client.fetch("/example", { method })).status).toBe(429);
@@ -297,17 +261,17 @@ describe("the generated retry loop", () => {
         await expect(response.text()).resolves.toBe(await answer().text());
     });
 
-    it("keeps a 429 JSON refusal classifiable without a content-type", async () => {
+    it("keeps a 429 JSON reply classifiable without a content-type, as uncertain", async () => {
         const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(JSON.stringify(CLOCKIFY_REFUSAL), { status: 429 }));
         const client = new ClockifyApiClient({ apiKey: "k", fetch, maxRetries: 0 });
         const outcome = await runWrite(() => client.tags.update(update));
-        expect(outcome).toMatchObject({ status: "refused", reason: { kind: "rate-limited" } });
+        expect(outcome).toMatchObject({ status: "possibly-committed", cause: "rate-limited", statusCode: 429 });
         expect(fetch).toHaveBeenCalledOnce();
     });
 });
 
 describe("nested generated and composed budgets", () => {
-    it("uses both retry budgets only for verified refusals and preserves the bytes", async () => {
+    it("sends an opted-in write once under both loops and keeps the bytes", async () => {
         const bodies: string[] = [];
         const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
             if (!(input instanceof Request)) throw new Error("Expected a Request");
@@ -316,24 +280,43 @@ describe("nested generated and composed budgets", () => {
         });
         const client = createClockifyClient({ apiKey: "k", fetch, retryPolicy: policy });
         const outcome = await runWrite(() => client.tags.update(update, mutationOptions));
-        expect(outcome).toMatchObject({ status: "refused", statusCode: 429, reason: { kind: "rate-limited" } });
-        expect(fetch).toHaveBeenCalledTimes((mutationOptions.maxRetries + 1) * (policy.maxRetries + 1));
-        expect(new Set(bodies).size).toBe(1);
+        expect(outcome).toMatchObject({ status: "possibly-committed", statusCode: 429, cause: "rate-limited" });
+        expect(fetch).toHaveBeenCalledOnce();
         expect(bodies[0]).toContain(update.name);
     });
 
     it.each([
+        [{ maxRetries: 1 }, { maxRetries: 1 }, 2],
+        [{ maxRetries: 3 }, { maxRetries: 1 }, 2],
+        [{ maxRetries: 1 }, {}, 2],
+        [{ maxRetries: 3 }, {}, 4],
+        [{ maxRetries: 0 }, { maxRetries: 0 }, 1],
+    ] as const)("spends one budget for a read: inner %j, per call %j", async (inner, call, sends) => {
+        const fetch = vi.fn<typeof globalThis.fetch>(async () => reply(503));
+        const client = createClockifyClient({ apiKey: "k", fetch, retryPolicy: { ...policy, retryableMethods: ["GET"], ...inner } });
+        await expect(client.tags.list({ workspaceId: "w" }, call)).rejects.toMatchObject({ statusCode: 503 });
+        expect(fetch).toHaveBeenCalledTimes(sends);
+    });
+
+    it("spends one budget for a report POST, which is a read", async () => {
+        const fetch = vi.fn<typeof globalThis.fetch>(async () => refused());
+        const client = createClockifyClient({ apiKey: "k", fetch, retryPolicy: { ...policy, retryableMethods: ["GET"], maxRetries: 1 } });
+        await expect(client.reports.detailed({ workspaceId: "w", dateRangeStart: "2026-01-01T00:00:00Z", dateRangeEnd: "2026-01-02T00:00:00Z" } as never, { maxRetries: 1 }))
+            .rejects.toMatchObject({ statusCode: 429 });
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
         ["a server error", async () => reply(503), "server-error"],
-        ["a proxy limit", async () => reply(429, "proxy"), "proxy-rate-limit"],
+        ["a proxy limit", async () => reply(429, "proxy"), "rate-limited"],
         ["a network error", async () => { throw new TypeError("lost"); }, "io"],
         ["a redirect", async () => new Response(null, { status: 307 }), "redirect"],
-    ] as const)("stops on %s after one safe retry", async (_, last, cause) => {
-        const fetch = vi.fn<typeof globalThis.fetch>()
-            .mockResolvedValueOnce(refused()).mockImplementationOnce(last).mockResolvedValueOnce(reply(200));
+    ] as const)("sends a write once when %s is the only answer", async (_, last, cause) => {
+        const fetch = vi.fn<typeof globalThis.fetch>().mockImplementationOnce(last).mockResolvedValueOnce(reply(200));
         const client = createClockifyClient({ apiKey: "k", fetch, retryPolicy: policy });
         const result = await runWrite(() => client.tags.update(update, mutationOptions));
         expect(result).toMatchObject({ status: "possibly-committed", cause });
-        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch).toHaveBeenCalledOnce();
     });
 
     it.each(["headers", "rate limit body"] as const)("ends a write that times out waiting for %s", async (stage) => {

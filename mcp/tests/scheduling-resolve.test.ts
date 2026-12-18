@@ -1,10 +1,17 @@
-import { ClockifyApiError } from "@apet97/clockify115-sdk";
+import { ClockifyApiError, ClockifyApiTimeoutError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
 
 import { callGuarded } from "./guarded-call.js";
 import { connectEach } from "./harness.js";
+
+/** A failure that provably never left the SDK. Only such a failure is definite (AM-4). */
+function notSent(message: string): ClockifyApiTimeoutError {
+    const error = new ClockifyApiTimeoutError(message);
+    Object.defineProperty(error, Symbol.for("@apet97/clockify115-sdk.notSent"), { value: true });
+    return error;
+}
 
 const connect = connectEach();
 
@@ -332,7 +339,7 @@ describe("scheduling assignments resolve NAME -> id", () => {
         (
             ctx.client as unknown as { scheduling: { publish: () => Promise<void> } }
         ).scheduling.publish = async () => {
-            throw new ClockifyApiError({ statusCode: 403, body: { message: "publish exploded" } });
+            throw notSent("publish exploded");
         };
         const client = await connect(ctx);
         const res = await callGuarded(client, {

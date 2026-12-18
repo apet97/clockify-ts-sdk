@@ -154,7 +154,7 @@ describe("createClockifyClient", () => {
         },
     );
 
-    it("replays an opted-in typed PUT with a fresh Request after Clockify's 429", async () => {
+    it("sends an opted-in typed PUT once after Clockify's 429 (AM-4)", async () => {
         vi.useFakeTimers();
         try {
             const requests: Request[] = [];
@@ -180,15 +180,12 @@ describe("createClockifyClient", () => {
                 name: "same body",
                 archived: false,
             });
+            const settled = outcome.then(() => undefined, (error: unknown) => error);
             await vi.runAllTimersAsync();
-            await expect(outcome).resolves.toMatchObject({ id: "tag" });
+            await expect(settled).resolves.toMatchObject({ statusCode: 429 });
 
-            expect(requests).toHaveLength(2);
-            expect(new Set(requests).size).toBe(2);
-            expect(bodies).toEqual([
-                JSON.stringify({ archived: false, name: "same body" }),
-                JSON.stringify({ archived: false, name: "same body" }),
-            ]);
+            expect(requests).toHaveLength(1);
+            expect(bodies).toEqual([JSON.stringify({ archived: false, name: "same body" })]);
             expect(dispatch.mock.calls.every(([, init]) => init === undefined)).toBe(true);
         } finally {
             vi.clearAllTimers();
@@ -1709,7 +1706,7 @@ describe("generated retry defaults (RETRY-001/P02-09)", () => {
         expect(calls).toEqual(["POST"]);
     });
 
-    it("retries a PUT on Clockify's 429 when retryMutationMethods is explicitly true", async () => {
+    it("sends a PUT once on Clockify's 429 even when retryMutationMethods is explicitly true (AM-4)", async () => {
         vi.useFakeTimers();
         try {
             const { dispatch, calls } = unstableDispatch(rateLimitRefusal);
@@ -1726,17 +1723,18 @@ describe("generated retry defaults (RETRY-001/P02-09)", () => {
                 name: "x",
                 archived: false,
             });
+            const settled = outcome.then(() => undefined, (error: unknown) => error);
             await vi.runAllTimersAsync();
-            await outcome;
+            await expect(settled).resolves.toMatchObject({ statusCode: 429 });
 
-            expect(calls).toEqual(["PUT", "PUT"]);
+            expect(calls).toEqual(["PUT"]);
         } finally {
             vi.clearAllTimers();
             vi.useRealTimers();
         }
     });
 
-    it("retries a DELETE on Clockify's 429 when retryMutationMethods is set per-request", async () => {
+    it("sends a DELETE once on Clockify's 429 when retryMutationMethods is set per-request (AM-4)", async () => {
         vi.useFakeTimers();
         try {
             const { dispatch, calls } = unstableDispatch(rateLimitRefusal);
@@ -1746,10 +1744,11 @@ describe("generated retry defaults (RETRY-001/P02-09)", () => {
                 { workspaceId: "workspace", tagId: "tag" },
                 { retryMutationMethods: true },
             );
+            const settled = outcome.then(() => undefined, (error: unknown) => error);
             await vi.runAllTimersAsync();
-            await outcome;
+            await expect(settled).resolves.toMatchObject({ statusCode: 429 });
 
-            expect(calls).toEqual(["DELETE", "DELETE"]);
+            expect(calls).toEqual(["DELETE"]);
         } finally {
             vi.clearAllTimers();
             vi.useRealTimers();

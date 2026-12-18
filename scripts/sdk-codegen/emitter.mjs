@@ -65,9 +65,10 @@ export type BaseClientCommonOptions = {
     headers?: Record<string, string | core.Supplier<string | null | undefined> | null | undefined>;
     timeoutInSeconds?: number;
     maxRetries?: number;
-    /** Permit PUT and DELETE retries only after a verified Clockify 429.
+    /** Permit repeating a PUT or DELETE only when the behaviour model has observed evidence,
+     * for this operation and token type, that repeating it is harmless (AM-4).
      * Off by default. A per-request setting overrides the client setting.
-     * A timeout or 5xx can follow an applied write. Never retry POST or PATCH. */
+     * A 429, its message, a timeout or a 5xx never proves that a write was not applied. */
     retryMutationMethods?: boolean;
     fetch?: typeof fetch;
     logging?: core.logging.LogConfig | core.logging.Logger;
@@ -83,9 +84,10 @@ export interface BaseRequestOptions {
     jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
-    /** Permit PUT and DELETE retries only after a verified Clockify 429.
+    /** Permit repeating a PUT or DELETE only when the behaviour model has observed evidence,
+     * for this operation and token type, that repeating it is harmless (AM-4).
      * Off by default. A per-request setting overrides the client setting.
-     * A timeout or 5xx can follow an applied write. Never retry POST or PATCH. */
+     * A 429, its message, a timeout or a 5xx never proves that a write was not applied. */
     retryMutationMethods?: boolean;
     abortSignal?: AbortSignal;
     addonToken?: string;
@@ -186,12 +188,61 @@ export interface OperationSpec {
     service?: "regular" | "reports" | "audit";
     pathParams?: Record<string, unknown>;
     queryParams?: Record<string, unknown>;
+    /** Query lists that must keep at least one non-blank value after request options merge. */
+    requiredLists?: readonly string[];
     body?: unknown;
     contentType?: string;
     multipart?: boolean;
     expectsId?: true;
     emptyNotFoundIsAmbiguous?: true;
     responseType?: "json" | "binary" | "mixed" | "void";
+    /** The Clockify operation this call sends. Without it the call is unidentified. */
+    operationId?: string;
+    /** The declared effect from the behaviour model. A report POST can be a read. */
+    effect?: OperationEffect;
+    /** Model claims about repeating this write, with their label and token type. */
+    repeatEvidence?: readonly RepeatEvidence[];
+}
+
+export type OperationEffect = "read" | "create" | "update" | "delete" | "action";
+
+export interface RepeatEvidence {
+    readonly repeat: "safe" | "unsafe";
+    readonly label: "observed" | "inferred";
+    /** For an inferred claim: the rule and the label of the claim it was derived from. */
+    readonly rule?: string;
+    readonly from?: string;
+    readonly tokenType?: "apiKey" | "addon";
+}
+
+/** read: may repeat within the budget. harmless-write: may repeat only when the caller opts in. write: never sent again automatically. */
+export type RepeatClass = "read" | "harmless-write" | "write";
+
+/**
+ * AM-4. The one decision whether this SDK may send a call again after a reply or a failure.
+ * It reads the declared operation effect and the repeat evidence for the caller's token type.
+ * A method, a reusable body, a status, a rate-limit message or an empty search is no evidence.
+ * An unidentified call is a read only for GET, HEAD and OPTIONS. Any other unidentified call,
+ * a missing or different token type, and conflicting evidence take the safe path: no repeat.
+ */
+export function repeatClass(
+    operation: Pick<OperationSpec, "method" | "operationId" | "effect" | "repeatEvidence">,
+    tokenType: "apiKey" | "addon" | undefined,
+): RepeatClass {
+    const effect = operation.effect ?? (isReadOnlyMethod(operation.method.toUpperCase()) ? "read" : undefined);
+    if (effect === "read") return "read";
+    if (operation.operationId === undefined || effect === undefined || tokenType === undefined) return "write";
+    const own = (operation.repeatEvidence ?? []).filter((claim) => claim.tokenType === tokenType);
+    if (own.some((claim) => claim.repeat !== "safe")) return "write";
+    return own.some((claim) => claim.label === "observed" ||
+        (claim.label === "inferred" && claim.rule === "same-route-family" && claim.from === "observed"))
+        ? "harmless-write" : "write";
+}
+
+/** The token type a client authenticates with, or undefined for custom authentication. */
+function clientTokenType(clientOptions: any, requestOptions: RequestOptionsShape | undefined): "apiKey" | "addon" | undefined {
+    if (requestOptions?.addonToken != null || clientOptions.addonToken != null) return "addon";
+    return clientOptions.apiKey != null ? "apiKey" : undefined;
 }
 
 export namespace PassthroughRequest { export type RequestOptions = RequestOptionsShape; }
@@ -200,7 +251,7 @@ export interface RequestOptionsShape {
     jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
-    /** Retry PUT and DELETE only after Clockify's own 429. Off by default. */
+    /** Repeat a write only when the model has observed evidence that repeating it is harmless for this token type. Off by default. */
     retryMutationMethods?: boolean;
     abortSignal?: AbortSignal;
     queryParams?: Record<string, unknown>;
@@ -223,7 +274,9 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         pathname = pathname.replace(new RegExp("\\{" + key + "\\}", "g"), () => segment);
     }
     const requestUrl = new URL(url.join(String(baseUrl), pathname));
-    for (const [key, value] of Object.entries({ ...(operation.queryParams ?? {}), ...(requestOptions?.queryParams ?? {}) })) {
+    const query: Record<string, unknown> = { ...(operation.queryParams ?? {}), ...(requestOptions?.queryParams ?? {}) };
+    for (const key of operation.requiredLists ?? []) requireList(key, query[key]);
+    for (const [key, value] of Object.entries(query)) {
         if (value == null) continue;
         if (Array.isArray(value)) {
             for (const item of value) if (item != null) requestUrl.searchParams.append(key, queryValue(key, item));
@@ -266,7 +319,14 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         return await executeRequest(
             clientOptions.fetch ?? fetch,
             template,
-            { maxRetries, timeoutInSeconds, retryMutationMethods, readsWholeBody },
+            {
+                maxRetries,
+                explicitRetries: requestOptions?.maxRetries !== undefined,
+                timeoutInSeconds,
+                retryMutationMethods,
+                readsWholeBody,
+                repeat: repeatClass(operation, clientTokenType(clientOptions, requestOptions)),
+            },
             async (response, signal) => {
                 const rawResponse = toRawResponse(response);
                 if (!response.ok) {
@@ -375,6 +435,14 @@ function pathSegment(name: string, value: unknown): string {
     return url.encodePathParam(text);
 }
 
+/** A required list, after request options merge, holds only non-blank strings and at least one. Checked before any dispatch. */
+function requireList(name: string, value: unknown): void {
+    const items = Array.isArray(value) ? value : value == null ? [] : [value];
+    if (items.length === 0 || items.some((item) => typeof item !== "string" || item.trim() === "")) {
+        throw new TypeError("ClockifyApiClient: query parameter " + JSON.stringify(name) + " needs at least one value, and none may be blank");
+    }
+}
+
 function queryValue(name: string, value: unknown): string {
     if (value instanceof Date) {
         if (Number.isNaN(value.getTime())) {
@@ -473,7 +541,7 @@ function isRetryableMutation(method: string): boolean {
     return method === "PUT" || method === "DELETE";
 }
 
-/** Only these two messages prove that Clockify refused a request before handling it. */
+/** Clockify's two rate-limit messages. A match names the cause. It does not prove that a write was refused. */
 export function isClockifyRateLimitBody(body: unknown): boolean {
     if (typeof body !== "object" || body === null || !Object.hasOwn(body, "message")) return false;
     const message: unknown = Reflect.get(body, "message");
@@ -523,31 +591,37 @@ export async function readResponse(response: Response, signal: AbortSignal, deco
     }
 }
 
-export async function shouldRetryResponse(
-    response: Response,
-    signal: AbortSignal,
-    read: boolean,
-    statuses: readonly number[],
-): Promise<boolean> {
-    if (!statuses.includes(response.status)) return false;
-    if (read) return true;
-    if (response.status !== 429) return false;
-    try {
-        return isClockifyRateLimitBody(JSON.parse(await readResponse(response.clone(), signal)));
-    } catch {
-        if (signal.aborted) {
-            void discardBody(response, signal.reason);
-            throw signal.reason;
-        }
-        return false;
-    }
+/** Only a call that may repeat is repeated, and only on these statuses. The body is never evidence. */
+export function shouldRetryResponse(response: Response, repeatable: boolean, statuses: readonly number[]): boolean {
+    return repeatable && statuses.includes(response.status);
+}
+
+/**
+ * One repeat budget for a call, shared by the client loop and a composed fetch loop below it.
+ * Each loop spends from it, so a nested transport cannot multiply attempts. A per-call
+ * maxRetries fixes the limit. Otherwise the larger of the two configured limits applies.
+ */
+export interface RepeatBudget {
+    readonly repeat: RepeatClass;
+    readonly fixed: boolean;
+    limit: number;
+    spent: number;
+}
+
+const REPEAT_BUDGET = Symbol.for("@apet97/clockify115-sdk.repeatBudget");
+
+function repeatBudget(target: unknown): RepeatBudget | undefined {
+    const budget = latched(target, REPEAT_BUDGET);
+    return typeof budget === "object" && budget !== null ? budget as RepeatBudget : undefined;
 }
 
 interface ExecuteRequestOptions {
     maxRetries: number;
+    explicitRetries: boolean;
     timeoutInSeconds: number | undefined;
     retryMutationMethods: boolean;
     readsWholeBody: boolean;
+    repeat: RepeatClass;
 }
 
 type ExecuteOutcome<T> =
@@ -588,9 +662,10 @@ type NextRequest = (signal: AbortSignal) => Request;
 
 async function runAttempts<T>(
     template: Request,
-    maxRetries: number,
-    run: (attempt: number, canRetry: boolean, nextRequest: NextRequest) => Promise<ExecuteOutcome<T>>,
+    budget: RepeatBudget,
+    run: (attempt: number, canRetry: () => boolean, nextRequest: NextRequest) => Promise<ExecuteOutcome<T>>,
 ): Promise<T> {
+    const canRetry = (): boolean => budget.spent < budget.limit;
     let latestClone: Request | undefined;
     let pending: Request | undefined;
     const cancelUpload = (request: Request | undefined) => {
@@ -605,20 +680,21 @@ async function runAttempts<T>(
     };
 
     try {
-        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        for (let attempt = 0; ; attempt++) {
             assertNotAborted(template.signal);
-            const preflight = maxRetries > 0 ? cloneForAttempt() : undefined;
-            const outcome = await run(attempt, attempt < maxRetries, (signal) => {
+            const preflight = canRetry() ? cloneForAttempt() : undefined;
+            const outcome = await run(attempt, canRetry, (signal) => {
                 const copy = preflight ?? cloneForAttempt();
                 pending = new Request(copy, { ...preservedRequestInit(copy), headers: copy.headers, signal });
                 return pending;
             });
             if (outcome.kind === "complete") return outcome.value;
+            if (!canRetry()) throw new RangeError("Retry limit exceeded");
+            budget.spent++;
             cancelUpload(pending);
             pending = undefined;
             await abortableDelay(outcome.delayMs, template.signal);
         }
-        throw new RangeError("Retry limit exceeded");
     } finally {
         cancelUpload(pending);
         cancelUpload(latestClone);
@@ -632,19 +708,25 @@ async function executeRequest<T>(
     options: ExecuteRequestOptions,
     consume: (response: Response, signal: AbortSignal) => T | PromiseLike<T>,
 ): Promise<T> {
-    const method = template.method.toUpperCase();
-    const read = isReadOnlyMethod(method);
+    const read = options.repeat === "read";
+    const repeatable = read || (options.repeat === "harmless-write" && options.retryMutationMethods && isRetryableMutation(template.method));
     const deadline = options.timeoutInSeconds ?? (read ? READ_DEADLINE_MS : WRITE_DEADLINE_MS) / 1000;
-    const maxRetries = read || (options.retryMutationMethods && isRetryableMutation(method)) ? options.maxRetries : 0;
+    const budget: RepeatBudget = {
+        repeat: options.repeat,
+        fixed: options.explicitRetries,
+        limit: repeatable ? options.maxRetries : 0,
+        spent: 0,
+    };
     const send = (attempt: Request): Promise<Response> => {
         if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true);
+        latch(attempt, REPEAT_BUDGET, budget);
         return fetchFn(attempt);
     };
 
-    return runAttempts<T>(template, maxRetries, async (attempt, canRetry, nextRequest) => {
+    return runAttempts<T>(template, budget, async (attempt, canRetry, nextRequest) => {
         try {
             return await dispatchTemplate(send, template, nextRequest, deadline, async (response, signal): Promise<ExecuteOutcome<T>> => {
-                if (canRetry && await shouldRetryResponse(response, signal, read, RETRYABLE_STATUS_CODES)) {
+                if (canRetry() && shouldRetryResponse(response, repeatable, RETRYABLE_STATUS_CODES)) {
                     void discardBody(response);
                     return { kind: "retry", delayMs: retryDelayMs(response, attempt) };
                 }
@@ -659,7 +741,7 @@ async function executeRequest<T>(
             if (cause instanceof FinalResponseError || isBlockedRedirectError(cause) || isTerminalTransportError(cause)) throw cause;
             if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;
             assertNotAborted(template.signal);
-            if (!read || !canRetry) throw cause;
+            if (!repeatable || !canRetry()) throw cause;
             return { kind: "retry", delayMs: retryDelayMs(undefined, attempt) };
         }
     });
@@ -833,7 +915,7 @@ async function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
 
 export {
     READ_ONLY_METHODS, RETRYABLE_STATUS_CODES, MAX_TIMER_MS, BLOCKED_REDIRECT, READS_WHOLE_BODY, ANSWERED_2XX,
-    isReadOnlyMethod, isRetryableMutation,
+    isReadOnlyMethod, repeatBudget,
     isTerminalTransportError, abortable, abortableDelay, discardBody, latch, keepAbortable,
     preservedRequestInit, runAttempts, retryHintMs,
 };
@@ -981,7 +1063,14 @@ export async function makePassthroughRequest(input: Request | string | URL, init
     return await executeRequest(
         clientOptions.fetch ?? fetch,
         template,
-        { maxRetries, timeoutInSeconds, retryMutationMethods, readsWholeBody: false },
+        {
+            maxRetries,
+            explicitRetries: requestOptions?.maxRetries !== undefined,
+            timeoutInSeconds,
+            retryMutationMethods,
+            readsWholeBody: false,
+            repeat: repeatClass({ method }, clientTokenType(clientOptions, requestOptions)),
+        },
         (response) => keepAbortable(response, propertyRequest, ...(input instanceof Request ? [input] : [])),
     );
 }
@@ -1165,11 +1254,15 @@ function operationSpecSource(operation, requestVar) {
         "{",
         `    method: "${operation.httpMethod}",`,
         `    path: "${operation.path}",`,
+        `    operationId: ${JSON.stringify(operation.operationId)},`,
     ];
+    if (operation.effect) lines.push(`    effect: ${JSON.stringify(operation.effect)},`);
+    if (operation.repeatEvidence) lines.push(`    repeatEvidence: ${JSON.stringify(operation.repeatEvidence)},`);
     if (operation.baseUrl) lines.push(`    baseUrl: ${JSON.stringify(operation.baseUrl)},`);
     lines.push(`    service: ${JSON.stringify(operation.service)},`);
     if (Object.keys(pathParams).length > 0) lines.push(`    pathParams: ${objectExpression(pathParams)},`);
     if (Object.keys(queryParams).length > 0) lines.push(`    queryParams: ${objectExpression(queryParams)},`);
+    if (operation.requiredLists?.length > 0) lines.push(`    requiredLists: ${JSON.stringify(operation.requiredLists)},`);
     if (operation.requestBody) {
         if (bodyKeys.length > 0) lines.push(`    body: core.bodyFromRequest(${requestVar} as unknown as Record<string, unknown>, ${JSON.stringify(bodyKeys)}),`);
         else lines.push(`    body: (${requestVar} as { body?: unknown }).body,`);

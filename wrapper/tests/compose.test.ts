@@ -7,6 +7,13 @@ function throwValue(value: unknown): never {
     throw value;
 }
 
+/** A write that provably never left the SDK. Only such a failure is definite (AM-4). */
+function notSent(message: string): ClockifyApiTimeoutError {
+    const error = new ClockifyApiTimeoutError(message);
+    Object.defineProperty(error, Symbol.for("@apet97/clockify115-sdk.notSent"), { value: true });
+    return error;
+}
+
 describe("runComposition", () => {
     it("runs all steps and reports ok, accumulating created + reused", async () => {
         const steps: CompositionStep[] = [
@@ -21,7 +28,7 @@ describe("runComposition", () => {
 
     it("rolls back created entities in REVERSE order when a required step fails", async () => {
         const undone: string[] = [];
-        const boom = new ClockifyApiError({ message: "tasks.create 400", statusCode: 400 });
+        const boom = notSent("tasks.create 400");
         const steps: CompositionStep[] = [
             {
                 label: "client",
@@ -50,7 +57,7 @@ describe("runComposition", () => {
     it("warns that a create with no undo could not be rolled back", async () => {
         const steps: CompositionStep[] = [
             { label: "project", required: false, run: async () => ({ kind: "done", created: [{ type: "project", id: "p1", name: "Launch" }] }) },
-            { label: "task", required: true, run: async () => { throw new ClockifyApiError({ message: "tasks.create 400", statusCode: 400 }); } },
+            { label: "task", required: true, run: async () => { throw notSent("tasks.create 400"); } },
         ];
         const outcome = await runComposition(steps);
         expect(outcome.status.kind).toBe("failed");
@@ -99,7 +106,7 @@ describe("runComposition", () => {
                 required: false,
                 run: async () => ({ kind: "done", created: [{ type: "project", id: "p1", name: "Launch" }], undo: async () => { throw new Error("delete 400"); } }),
             },
-            { label: "task", required: true, run: async () => { throw new ClockifyApiError({ message: "nope", statusCode: 400 }); } },
+            { label: "task", required: true, run: async () => { throw notSent("nope"); } },
         ];
         const outcome = await runComposition(steps);
         expect(outcome.status.kind).toBe("failed");
@@ -199,6 +206,14 @@ describe("runComposition with non-stringifiable thrown values (security-deep-aud
 
 describe("runComposition never calls a possibly-committed failure clean (F3)", () => {
     const rejected400 = () => new ClockifyApiError({ statusCode: 400, body: { message: "bad name" } });
+    const refusedBeforeDispatch = () => notSent("bad name");
+
+    it("treats a 400 reply as possibly committed: no claim proves it was not applied (AM-4)", async () => {
+        const outcome = await runComposition([
+            { label: "project", required: true, run: async () => { throw rejected400(); } },
+        ]);
+        expect(outcome.status.kind === "failed" && outcome.status.rollbackWarnings.map((w) => w.code)).toEqual(["possibly_committed"]);
+    });
 
     it("warns when a required step's own create timed out after it may have applied", async () => {
         const outcome = await runComposition([
@@ -218,7 +233,7 @@ describe("runComposition never calls a possibly-committed failure clean (F3)", (
     it("remembers a best-effort create that failed ambiguously when a later required step fails 4xx", async () => {
         const outcome = await runComposition([
             { label: "client", required: false, run: async () => { throw new ClockifyApiError({ statusCode: 502, body: "Bad Gateway" }); } },
-            { label: "project", required: true, run: async () => { throw rejected400(); } },
+            { label: "project", required: true, run: async () => { throw refusedBeforeDispatch(); } },
         ]);
         expect(outcome.status.kind).toBe("failed");
         if (outcome.status.kind === "failed") {
@@ -238,10 +253,10 @@ describe("runComposition never calls a possibly-committed failure clean (F3)", (
         }
     });
 
-    it("keeps the clean note for a definite 4xx rejection", async () => {
+    it("keeps the clean note for failures before dispatch", async () => {
         const outcome = await runComposition([
-            { label: "client", required: false, run: async () => { throw rejected400(); } },
-            { label: "project", required: true, run: async () => { throw rejected400(); } },
+            { label: "client", required: false, run: async () => { throw refusedBeforeDispatch(); } },
+            { label: "project", required: true, run: async () => { throw refusedBeforeDispatch(); } },
         ]);
         expect(outcome.status.kind === "failed" && leftBehindNote(outcome.status.rollbackWarnings)).toBe("Nothing partial was left behind.");
     });
@@ -260,7 +275,7 @@ describe("runComposition never calls a possibly-committed failure clean (F3)", (
 
     it("keeps a definite best-effort failure as a plain step_failed on the ok path", async () => {
         const outcome = await runComposition([
-            { label: "client", required: false, run: async () => { throw rejected400(); } },
+            { label: "client", required: false, run: async () => { throw refusedBeforeDispatch(); } },
             { label: "project", required: true, run: async () => ({ kind: "done" }) },
         ]);
         expect(outcome.status.kind).toBe("ok");

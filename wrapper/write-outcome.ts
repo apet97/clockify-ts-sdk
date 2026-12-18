@@ -16,24 +16,15 @@ import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js
 import type { ResponseAwarePromise } from "./with-response.js";
 
 const CURRENT_RUN_SETTLE_DEADLINES = 2;
+const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 
-type ProviderRefusal<Kind extends string> = {
-    readonly kind: Kind;
-    readonly code: ClockifyErrorCode;
-    readonly serverCode?: string;
-};
+/** A write is refused only when it provably never left the SDK. A reply from Clockify is never proof (AM-4). */
+export type WriteRefusalReason = { readonly kind: "not-sent" };
 
-export type WriteRefusalReason =
-    | { readonly kind: "not-sent" }
-    | { readonly kind: "rate-limited"; readonly retryAfterMs?: number }
-    | ProviderRefusal<"auth">
-    | ProviderRefusal<"not-found">
-    | ProviderRefusal<"conflict">
-    | ProviderRefusal<"validation">;
-
+/** rate-limited: any 429, whatever its message. error-reply: another 4xx answer. Neither proves the write was not applied. */
 export type PossiblyCommittedCause =
     | "timeout" | "io" | "server-error" | "redirect" | "body-too-large"
-    | "proxy-rate-limit" | "missing-id" | "unreadable-response";
+    | "rate-limited" | "error-reply" | "missing-id" | "unreadable-response";
 
 type Created<T> = { readonly status: "created"; readonly value: T };
 type Refused = {
@@ -46,6 +37,11 @@ type Uncertain = {
     readonly status: "possibly-committed";
     readonly cause: PossiblyCommittedCause;
     readonly statusCode?: number;
+    /** For an error reply: the classified code of the answer. It describes the reply, not the stored state. */
+    readonly code?: ClockifyErrorCode;
+    readonly serverCode?: string;
+    /** For a 429: the wait the reply asked for. */
+    readonly retryAfterMs?: number;
     readonly error: unknown;
 };
 
@@ -81,19 +77,7 @@ function failure(error: unknown): Refused | Uncertain {
     const classification = classifyClockifyError(promoted);
     const status = classification?.statusCode;
     if (classifyWriteOutcome(promoted) === "definitely-failed") {
-        let reason: WriteRefusalReason;
-        if (!classification || status === undefined) {
-            reason = { kind: "not-sent" };
-        } else if (status === 429 && promoted instanceof RateLimitError) {
-            const { retryAfterMs } = promoted;
-            reason = { kind: "rate-limited", ...(retryAfterMs === undefined ? {} : { retryAfterMs }) };
-        } else {
-            const { code, serverCode } = classification;
-            const kind = status === 401 || status === 403 ? "auth" :
-                code === "not_found" ? "not-found" : code === "conflict" ? "conflict" : "validation";
-            reason = { kind, code, ...(serverCode === undefined ? {} : { serverCode }) };
-        }
-        return { status: "refused", reason, statusCode: status ?? 0, error };
+        return { status: "refused", reason: { kind: "not-sent" }, statusCode: 0, error };
     }
 
     const cause = error instanceof Error ? error.cause : undefined;
@@ -107,7 +91,16 @@ function failure(error: unknown): Refused | Uncertain {
         (error instanceof Error && error.name === "TimeoutError") || (cause instanceof Error && cause.name === "TimeoutError")) {
         return uncertain("timeout", error, status);
     }
-    if (status === 429) return uncertain("proxy-rate-limit", error, status);
+    if (status === 429) {
+        const retryAfterMs = promoted instanceof RateLimitError ? promoted.retryAfterMs : undefined;
+        return { ...uncertain("rate-limited", error, status), ...(retryAfterMs === undefined ? {} : { retryAfterMs }) };
+    }
+    const bodyLost = promoted instanceof ClockifyApiError && promoted.rawResponse !== undefined &&
+        Reflect.get(promoted.rawResponse, BODY_READ_FAILED) === true;
+    if (classification && !bodyLost && status !== undefined && status >= 400 && status < 500) {
+        const { code, serverCode } = classification;
+        return { ...uncertain("error-reply", error, status), code, ...(serverCode === undefined ? {} : { serverCode }) };
+    }
     if (status !== undefined && status >= 500) return uncertain("server-error", error, status);
     if (status !== undefined && status >= 300 && status < 400) return uncertain("redirect", error, status);
     return uncertain("io", error, status);

@@ -11,6 +11,13 @@ import { createWorkPackage } from "../src/tools/workflows/resolve.js";
 
 import { entryRecord } from "./records.js";
 
+/** A failure that provably never left the SDK. Only such a failure is definite (AM-4). */
+function notSent(message: string): ClockifyApiTimeoutError {
+    const error = new ClockifyApiTimeoutError(message);
+    Object.defineProperty(error, Symbol.for("@apet97/clockify115-sdk.notSent"), { value: true });
+    return error;
+}
+
 const fakeUser = { id: "user-1", email: "alice@example.com", name: "Alice Example" };
 
 function throwValue(value: unknown): never {
@@ -2468,7 +2475,7 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
                 note: "",
                 ccEmails: null,
             });
-            throw new ClockifyApiError({ message: "tasks.create 400 boom", statusCode: 400 });
+            throw notSent("tasks.create boom");
         };
         const client = await connect(ctx);
         const res = await client.callTool({

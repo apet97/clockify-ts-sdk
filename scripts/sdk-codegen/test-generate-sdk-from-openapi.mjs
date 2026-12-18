@@ -296,7 +296,9 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         assert.match(requestRuntime, /new TextDecoder\("utf-8", \{ fatal: true \}\)/);
         assert.match(requestRuntime, /if \(bytes > limit\) break;/);
         assert.match(requestRuntime, /throw markBodyError\(response, new ResponseTooLargeError\(limit, response\.status\)\)/);
-        assert.match(requestRuntime, /isClockifyRateLimitBody\(JSON\.parse\(await readResponse\(response\.clone\(\), signal\)\)\)/);
+        // AM-4: the retry decision never reads a 429 body; a rate-limit message does not prove a write was refused.
+        assert.doesNotMatch(requestRuntime, /isClockifyRateLimitBody\(JSON\.parse/);
+        assert.match(requestRuntime, /export function repeatClass\(/);
         assert.doesNotMatch(requestRuntime, /response\.text\(\)|copy\.json\(\)/);
         assert.match(requestRuntime, /validateMaxRetries\(/);
         assert.match(requestRuntime, /if \(!response\.ok\) \{\s*let body: unknown;\s*try \{\s*body = await parseBody\(response, signal, "json"\);/);
@@ -307,7 +309,7 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         );
         assert.match(requestRuntime, /isTerminalTransportError\(cause\)\) throw cause;/);
         assert.match(requestRuntime, /cause instanceof ResponseTooLargeError \|\| .*cause\.name === "AbortError"/);
-        assert.match(requestRuntime, /if \(!read \|\| !canRetry\) throw cause;/);
+        assert.match(requestRuntime, /if \(!repeatable \|\| !canRetry\(\)\) throw cause;/);
         assert.equal(requestRuntime.match(/applyAuthenticationHeaders\(/g)?.length, 3);
         assert.match(requestRuntime, /const addonToken = requestOptions\?\.addonToken;/);
         assert.match(
