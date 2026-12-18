@@ -47,3 +47,18 @@ test("another operation cannot use the same retained amount as a rate write",()=
     y.rows.splice(2,0,{...y.rows[1]});
     assert.throws(()=>rateCheck(y,op,get,base),/rate/);
 });
+
+import {aggregate} from "./recordings.mjs";
+import {counter} from "./counter.mjs";
+test("a reserved rate comparison cannot use the reply as independent proof of a holder",()=>{
+    const check=({run})=>aggregate([{run,record:{pool:"other",feature:"reports",cassette:"secret"}}],
+        "audit",counter(new Map([["setHour",[base]]]),[
+            {operations:{get:"get"},rates:[base.id]},
+        ])).other.effect;
+    assert.deepEqual(check(fixture()),{supports:1,contradicts:0,unsupported:2});
+    const x=fixture();
+    x.rows[2].response.memberships[0].hourlyRate.amount=998;
+    assert.equal(check(x).contradicts,1);
+    x.rows.pop();
+    assert.equal(check(x).unsupported,2);
+});

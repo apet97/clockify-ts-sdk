@@ -1,4 +1,5 @@
 import {counter} from "./counter.mjs";
+import {resourceNames} from "./resources.mjs";
 import {readSet} from "./files.mjs";
 import { pairs } from "../spec/decompose.mjs";
 import { pairedFacts } from "../spec/facts.mjs";
@@ -216,5 +217,6 @@ export function sealedAudit() {
     const ids=catalog.operations.map(op=>op.operationId);
     const operations=readSet("operation",ids),derived=readSet("derived",ids);
     const claims=ids.map(id=>[id,[...Object.values(operations.get(id).claims).flat(),...derived.get(id).claims]]);
-    return aggregate(withheld(),"audit",counter(new Map(claims)));
+    const resources=readSet("resource",resourceNames);
+    return aggregate(withheld(),"audit",counter(new Map(claims),[...resources.values()]));
 }

@@ -53,3 +53,25 @@ test("the real counter classifies every reserved record once per family without 
     }
     assert.ok(data.heldOut.errors.supports>0);
 });
+test("reserved write transitions require a real read and report only aggregate family results",()=>{
+    const id="000000000000000000000005";
+    const add={operationId:"add",method:"POST",request:{path:"/projects",body:{name:"zz-sdk-test-name"}},
+        response:{id,name:"zz-sdk-test-name"},status:201};
+    const read={operationId:"get",method:"GET",request:{path:"/projects/"+id},response:{...add.response},status:200};
+    const update={operationId:"edit",method:"PUT",request:{path:"/projects/"+id,body:{name:"zz-sdk-test-name"}},
+        response:{id,billable:false},status:200};
+    const resource={operations:{create:"add",update:"edit",get:"get"},rates:[]};
+    const claims=new Map([
+        ["add",[{label:"observed",family:"effect",context:{},value:{rule:"echo",from:"body.name",to:"name"}}]],
+        ["edit",[{label:"observed",family:"clears",context:{},value:{field:"billable",onOmit:"reset",to:false}}]],
+    ]);
+    const check=rows=>aggregate([{record,run:{...run,rows}}],"audit",counter(claims,[resource])).heldOut;
+    assert.equal(check([add]).effect.unsupported,1);
+    assert.equal(check([add,read]).effect.supports,1);
+    assert.equal(check([add,{...read,response:{id,name:"another"}}]).effect.contradicts,1);
+    const before={...read,response:{id,billable:true}};
+    assert.equal(check([before,update,before]).clears.contradicts,1);
+    assert.equal(check([before,update,{...read,response:{id,billable:false}}]).clears.supports,1);
+    assert.equal(check([before,update]).clears.supports,0);
+    assert.deepEqual(add.response,{id,name:"zz-sdk-test-name"});
+});

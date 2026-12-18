@@ -20,9 +20,11 @@ function newlySeen({run,index},id) {
 
 // A synthetic ID relates two rows inside one file only. It cannot
 // establish an echo of a particular unmasked request value.
-function ordered(first,last,id) {
+const reserved=Symbol("counter");
+function ordered(first,last,id,mode) {
     const {record,run,row,index}=first;
-    if(record!==last.record || run!==last.run || !["derive","timing"].includes(record.pool) ||
+    const allowed=mode===reserved?["heldOut","other"]:["derive","timing"];
+    if(record!==last.record || run!==last.run || !allowed.includes(record.pool) ||
         !identifier(id) || index>=last.index || run.rows[index]!==row || run.rows[last.index]!==last.row)return false;
     for(const key of ["settings","role","plan","tokenType","region"])if(row[key]!==last.row[key])return false;
     for(let i=index+1;i<last.index;i++) {
@@ -40,11 +42,11 @@ function read(obs,id,path,resource) {
         !view.mode.uncited && !view.mode.rewritten;
 }
 
-export function creation(add,after,resource) {
+export function creation(add,after,resource,mode) {
     const {row}=add,id=row.response?.id,view=retained(add);
     if(row.operationId!==resource.operations.create || row.method!=="POST" || !success(row) ||
         view.responseBody!=="retained" || !absence(view,"body",["id"],row.request?.body) ||
-        !ordered(add,after,id) || mentions(row.request,id) || !newlySeen(add,id))return false;
+        !ordered(add,after,id,mode) || mentions(row.request,id) || !newlySeen(add,id))return false;
     return read(after,id,row.request.path+"/"+id,resource);
 }
 
@@ -56,8 +58,8 @@ function lookup(obj,path) {
     return obj;
 }
 
-export function echo(add,after,{from,to},resource) {
-    if(!creation(add,after,resource))return;
+export function echo(add,after,{from,to},resource,mode) {
+    if(!creation(add,after,resource,mode))return;
     const sent=lookup(add.row.request,from);
     if(typeof sent!=="string" || !sent.trim() || masked(sent) || identifier(sent))return;
     const values=[add,after].map(obs=>lookup(obs.row.response,to));
@@ -69,11 +71,11 @@ export function echo(add,after,{from,to},resource) {
     return [sent,...values].every(v=>typeof v==="string" && /T.*Z$/.test(v) && Date.parse(v)===Date.parse(sent));
 }
 
-export function clearance(before,update,after,rule,resource) {
+export function clearance(before,update,after,rule,resource,mode) {
     const {row}=update,id=before.row.response?.id,path=row.request?.path;
     const {field,onOmit}=rule;
     if(row.operationId!==resource.operations.update || row.method!=="PUT" || !success(row) ||
-        !path?.endsWith("/"+id) || !ordered(before,update,id) || !ordered(update,after,id) ||
+        !path?.endsWith("/"+id) || !ordered(before,update,id,mode) || !ordered(update,after,id,mode) ||
         !read(before,id,path,resource) || !read(after,id,path,resource) ||
         !absence(retained(update),"body",[field],row.request.body))return;
     const a=before.row.response[field],b=after.row.response[field];
@@ -82,4 +84,13 @@ export function clearance(before,update,after,rule,resource) {
     if(onOmit==="cleared")return b===null;
     if(onOmit!=="reset" || equal(a,b) && equal(rule.to,b))return;
     return equal(rule.to,b);
+}
+
+export function decision(claim,{before,write,after},resource,audit=false) {
+    const mode=audit?reserved:undefined,value=claim.value;
+    if(claim.family==="clears" && before)return clearance(before,write,after,value,resource,mode);
+    if(claim.family==="effect" && !before) {
+        if(value.rule==="generated" && value.to==="id")return creation(write,after,resource,mode)||undefined;
+        if(value.rule==="echo")return echo(write,after,value,resource,mode);
+    }
 }

@@ -57,6 +57,13 @@ function witness(event,get,field,member,independent) {
     return recording(...indices.map(i=>record.cassette+"#rows/"+i));
 }
 
+export function rateDecision(event,resource,claim) {
+    const field=claim.value.to.includes("hourlyRate")?"hourlyRate":"costRate";
+    const proof=witness(event,{operationId:resource.operations.get},field,
+        claim.value.to.startsWith("memberships"),claim.subject==="identity");
+    return proof===undefined?undefined:Boolean(proof);
+}
+
 export function rateCheck(corpus,op,get,claim) {
     const member=op.action.startsWith("projects.");
     const field=op.action.endsWith("CostRate")?"costRate":"hourlyRate";
