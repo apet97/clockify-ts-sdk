@@ -12,6 +12,7 @@ function check(name, text) {
         ts.isElementAccessExpression(n) ? n.argumentExpression.text : undefined;
     function stored(n) {
         if (ts.isIdentifier(n)) return aliases.has(n.text);
+        if (ts.isConditionalExpression(n)) return stored(n.whenTrue) || stored(n.whenFalse);
         if (ts.isParenthesizedExpression(n)) return stored(n.expression);
         if (!ts.isPropertyAccessExpression(n) && !ts.isElementAccessExpression(n)) return false;
         if (field(n) === "response" || (field(n) === "body" && field(n.expression) === "request")) return true;
@@ -25,6 +26,8 @@ function check(name, text) {
             return stored(n.left) || field(n.left) === "request";
         }
         if (ts.isDeleteExpression(n)) return stored(n.expression);
+        if ((ts.isPrefixUnaryExpression(n) || ts.isPostfixUnaryExpression(n)) &&
+            [ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(n.operator)) return stored(n.operand);
         if (!ts.isCallExpression(n)) return false;
         const method = n.expression;
         if (method.getText(source) === "Object.assign") {
@@ -41,7 +44,12 @@ function check(name, text) {
             if (n.initializer && stored(n.initializer)) aliases.add(n.name.text);
             else aliases.delete(n.name.text);
         }
-        if (writes(n)) {
+        if (ts.isVariableDeclaration(n) && ts.isObjectBindingPattern(n.name)) {
+            for (const item of n.name.elements) if ((item.propertyName ?? item.name).text === "response") aliases.add(item.name.text);
+        }
+        if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(n.left) &&
+            stored(n.right)) aliases.add(n.left.text);
+        if (writes(n) && !(ts.isBinaryExpression(n) && ts.isIdentifier(n.left))) {
             const line = source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1;
             assert.ok(lines.delete(line), "Unregistered probe write " + name + ":" + line);
             if (exclusions[name]?.includes(line) && name !== "elevation") {
@@ -79,7 +87,9 @@ test("a probe exception requires the right file, operation and request", () => {
 
 test("a probe may rewrite a body through an alias, a bracket or a method", () => {
     for (const statement of ['r.request["body"] = 5', 'r["request"].body = 3', 'row.request = {}',
-        'Object.assign(row, {response})', 'last().response.push(x)', 'const p=r.response; p.x = 2']) {
+        'Object.assign(row, {response})', 'last().response.push(x)', 'const p=r.response; p.x = 2',
+        'let p; p=r.response; p.x=1','const {response} = row; response.a=1','r.response.n++',
+        'const p=c?r.response:x; p.x=1']) {
         assert.throws(() => check("scratch", statement), /Unregistered probe write scratch:1/);
     }
 });

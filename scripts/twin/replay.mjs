@@ -82,7 +82,7 @@ export async function replay(record, run, accept) {
                 typeof row.response?.id === "string") {
                 known.set(row.response.id, reply.data.id);
             }
-            accept({ input, reply, score, options: engine.options });
+            accept({ input, reply, score, rewritten:mode.rewritten, options: engine.options });
         }
         if (engine.calls() !== run.rows.length) throw new Error("Incomplete dispatch");
         return engine.calls();

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { projection, project } from "./projection.mjs";
+import { projection, project, checkRetained } from "./projection.mjs";
 import { compare, projectedReply, shapeDifference } from "./score.mjs";
 import { baselineSources } from "./sources.mjs";
 
@@ -24,13 +24,13 @@ test("modes are chosen before seeing the reply and do not take field names from 
 });
 
 test("probe fields come from actual data and a missing retained key remains a difference", () => {
-    const mode = {operationId:"getInvoiceById"};
-    const raw = { items: [{ order: 1, quantity: 2, unitPrice: 30, privateNote: "remove" }] };
+    const mode = projection({feature:"capabilities",cassette:"capabilities-templates-001.json"},
+        {operationId:"getTemplate",request:{query:{}}});
+    const raw = { entries: [], privateNote: "remove" };
     const { body, dropped } = project(raw, 200, mode);
-    assert.deepEqual(body, { items: [{ order: 1, quantity: 2, unitPrice: 30 }] });
+    assert.deepEqual(body, { entries: [] });
     assert.equal(dropped, 1);
-    delete raw.items[0].unitPrice;
-    assert.equal(shapeDifference(body, project(raw, 200, mode).body), "missing-key");
+    assert.equal(shapeDifference(body, project({}, 200, mode).body), "missing-key");
     assert.deepEqual(project([{timeInterval:{start:"a"}}], 200, {list:true,starts:true}).body, {starts:["a"]});
 });
 
@@ -39,16 +39,30 @@ test("the recorder vocabulary retains every recorded shape, including probe-spec
     for (const record of inputs.records.values()) {
         if (record.feature === "matrix") continue;
         const run = inputs.load(record);
-        for (const [index, row] of run.rows.entries()) {
-            const mode = projection(record, row, run.settings);
-            if (row.response == null) continue;
-            let raw = row.response;
-            if (mode.list && row.status === 200) {
-                raw = mode.starts ? raw.starts.map(start => ({ timeInterval: {start} }))
-                    : Array.from({length:raw.length}, () => ({}));
-            }
-            const again = project(raw, row.status, mode);
-            assert.equal(shapeDifference(row.response, again.body), undefined, record.cassette + "#" + index);
+        for (const row of run.rows) {
+            checkRetained(record.cassette, row, projection(record, row, run.settings));
         }
     }
+});
+
+test("uncertain probe fixtures cannot earn credit or hide a status mismatch", () => {
+    const run = {feature:"capabilities",cassette:"capabilities-profile-field-001.json"};
+    const row = {operationId:"getMemberProfile",request:{query:{}},status:200,response:{id:"x"}};
+    const mode = projection(run,row);
+    assert.equal(mode.withhold,true);
+    const reply={status:200,provenance:"observed",...project({id:"x"},200,mode)};
+    assert.equal(compare(row,reply).reason,"body-written-by-probe");
+    assert.equal(compare(row,{...reply,status:403}).reason,"status");
+    const plain = projection({...run,cassette:"capabilities-control-001.json"},row);
+    assert.equal(plain.withhold,false);
+    for(const response of [{},{billable:true},[],null])assert.deepEqual(projection(run,{...row,response}),mode);
+});
+
+test("a malformed list and a new retained key are detected independently", async () => {
+    assert.equal(project([null],200,{list:true,starts:true}).invalidList,true);
+    const row={status:200,operationId:"getMemberProfile",response:{missingFromVocabulary:42}};
+    assert.throws(()=>checkRetained("file.json",row,{}),/file.json.*getMemberProfile/);
+    const body=project({id:"x",billable:true,color:"unretained"},200,{});
+    assert.equal(body.dropped,1);
+    assert.equal(compare({status:200,response:{id:"x"}},{status:200,provenance:"observed",...body}).reason,"extra-key");
 });

@@ -4,10 +4,13 @@
 const sweep = "capabilities(?:-validation)?/sweep-";
 const invoice = "capabilities/sweep-targets-invoicing";
 const profile = "(?:capabilities(?:-validation)?/profile-field|" + sweep + ")";
-const calendar = "(?:capabilities/calendar-|" + sweep + ")";
+const calendar = "(?:capabilities/calendar-|capabilities/private-check|capabilities-validation/private-report|" + sweep + ")";
 const templates = "(?:capabilities/templates|" + sweep + ")";
-const finance = "(?:capabilities(?:-validation)?/finance-empty|" + sweep + ")";
+const finance = "(?:capabilities(?:-validation)?/finance-empty|capabilities-validation/empty-draft|" + sweep + ")";
 const calendarWrites = "createHoliday updateHoliday postWorkspacesWorkspaceIdSharedReports putWorkspacesWorkspaceIdSharedReportsSharedReportId";
+// Legacy CLI labels were free-form. The matching operation and request
+// selectors are conservative even on those runs (no credit for the body).
+const expenses = "(?:capabilities/sweep-targets-expenses|capabilities-validation/(?:expense-control|sweep-clean-category))";
 const entries = "getWorkspacesWorkspaceIdUserUserIdTimeEntries";
 function rule(file, lines, kind, pattern, ops, predicate = () => true) {
     return { file, lines, kind, matches: new RegExp("^" + pattern), ops:ops.split(" "), predicate };
@@ -15,12 +18,17 @@ function rule(file, lines, kind, pattern, ops, predicate = () => true) {
 const expenseScan = ({ query }) => query["user-id"] != null && +query["page-size"] === 200;
 const page = size => ({body}) => !!body?.clients && +body.pageSize === size;
 
+function zoned({ query }) {
+    return /(?:Z|[+-]\d\d:\d\d)$/.test(query.start);
+}
 export const rules = [
-    rule("elevation-lists", [53,84,93,100,116], "summary", "lists/readonly",
-        entries + " findWorkspaceUsers getWorkspaceProjects getWorkspacesWorkspaceIdClients getWorkspacesWorkspaceIdTags"),
-    rule("elevation-measures", [427,438], "summary", "reports/measures-amounts",
+    rule("elevation-lists", [53,100,116], "length", "lists/readonly",
+        entries + " findWorkspaceUsers getWorkspaceProjects getWorkspacesWorkspaceIdClients getWorkspacesWorkspaceIdTags",
+        request => !zoned(request)),
+    rule("elevation-lists", [84,93], "starts", "lists/readonly", entries, zoned),
+    rule("elevation-measures", [427,438], "amounts", "reports/measures-amounts",
         "generateDetailedReport generateSummaryReport generateWeeklyReport"),
-    rule("elevation-measures", [470,497], "summary", "reports/measures-summary-order", "generateSummaryReport"),
+    rule("elevation-measures", [470,497], "order", "reports/measures-summary-order", "generateSummaryReport"),
     rule("elevation-profile-field", [49,124,127,182,186], "withhold", profile,
         "getMemberProfile updateMemberProfile updateUserCustomFieldValue"),
     rule("elevation-profile-field", [173], "request", profile, "updateMemberProfile updateUserCustomFieldValue"),
@@ -32,20 +40,22 @@ export const rules = [
     rule("elevation-templates", [18], "extend", templates, "createMany getTemplates getTemplate update delete_1"),
     rule("elevation-templates", [18], "request", templates, "createMany"),
     rule("elevation-policy", [116,118], "withhold",
-        "(?:capabilities(?:-validation)?/approved|" + sweep + ".*-approved)",
+        "(?:capabilities(?:-validation)?/approved|capabilities-validation/approval-control|" + sweep + ".*-approved)",
         "getApprovalRequests getWorkspacesWorkspaceIdTimeEntriesTimeEntryId"),
     rule("elevation-changes", [169,188], "withhold", "capabilities/changes-combined-(?:fixture|deleted)",
         "getCreatedEntityInfo getUpdatedEntityInfo getDeletedEntityInfo"),
     rule("elevation-finance", [447], "withhold", finance, "getInvoiceById importInvoiceItems"),
     rule("elevation-finance", [508], "request", finance, "filterInvoices", page(1)),
+    // Earlier empty-draft captures omit the request body altogether.
+    rule("elevation-finance", [509], "withhold", "capabilities-validation/empty-draft-", "filterInvoices"),
     rule("elevation-finance", [509], "withhold", finance, "filterInvoices", page(1)),
     rule("capability-disabled-invoicing", [67], "withhold", invoice,
         "getInvoiceById duplicateInvoice updateInvoice addInvoiceItem deleteInvoiceItem importInvoiceItems"),
     rule("capability-disabled-invoicing", [176], "request", invoice, "filterInvoices", page(50)),
     rule("capability-disabled-invoicing", [181], "withhold", invoice, "filterInvoices", page(50)),
-    rule("capability-disabled-expenses", [139], "withhold", "capabilities/sweep-targets-expenses",
+    rule("capability-disabled-expenses", [139], "withhold", expenses,
         "getExpenseCategories", ({query}) => +query["page-size"] === 200 && query.name != null),
-    rule("capability-disabled-expenses", [157], "withhold", "capabilities/sweep-targets-expenses",
+    rule("capability-disabled-expenses", [157], "withhold", expenses,
         "getWorkspaceExpenses", expenseScan),
     rule("capability-disabled-scheduling", [121], "withhold", "capabilities/sweep-targets-scheduling",
         "getAllSchedulingAssignments", ({query}) => +query.page === 1 && +query["page-size"] === 50),

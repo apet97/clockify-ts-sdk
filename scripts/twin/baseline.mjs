@@ -2,6 +2,7 @@ import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { partition } from "../emulator-agreement-recordings.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
+import { projection, checkRetained } from "./projection.mjs";
 import { replay } from "./replay.mjs";
 
 const counts = () => ({rows:0, http:0, matched:0, mismatched:0, "not-comparable":0,
@@ -36,7 +37,7 @@ export async function measure(sources) {
         const rows = [];
         let dispatched = 0;
         if (run.rows.length !== record.calls) throw new Error("Unexpected recording row count");
-        const add = (score, localStatus = null) => {
+        const add = (score, localStatus = null, rewritten = false) => {
             const index = dispatched++;
             const row = run.rows[index];
             const action = sources.actionFor(row);
@@ -45,7 +46,7 @@ export async function measure(sources) {
                 count(group, row.status, score);
             }
             if (!sealed) rows.push([index, action, row.status, localStatus, score.status, score.shape,
-                score.result, score.reason, score.provenance, score.dropped, score.codeDiffers ?? null, score.lastPageDiffers ?? null]);
+                score.result, score.reason, score.provenance, score.dropped, score.codeDiffers ?? null, score.lastPageDiffers ?? null, rewritten]);
         };
         if (pool === "historical") {
             for (const row of run.rows) {
@@ -53,7 +54,8 @@ export async function measure(sources) {
                 add({ result:"not-comparable", reason, status:reason, shape:"unavailable", provenance:"none", dropped:0 });
             }
         } else {
-            await replay(record, run, ({ score, reply }) => add(score, reply.status));
+            for (const row of run.rows) checkRetained(record.cassette,row,projection(record,row,run.settings));
+            await replay(record, run, ({ score, reply, rewritten }) => add(score, reply.status, rewritten));
         }
         if (dispatched !== record.calls) throw new Error("Incomplete recording");
         if (!sealed) recordings.push({ file:record.cassette, sha256:record.sha256, pool, rows });
@@ -68,7 +70,7 @@ export async function measure(sources) {
             webhooks:{ result:"not-comparable", reason:"non-REST", checks:await measureDeliveries(sources.deliveries) },
             synthetic:sources.synthetic,
         },
-        columns:["index","action","recordedStatus","localStatus","status","shape","result","reason","provenance","droppedKeys","codeDiffers","lastPageDiffers"],
+        columns:["index","action","recordedStatus","localStatus","status","shape","result","reason","provenance","droppedKeys","codeDiffers","lastPageDiffers","requestRewrittenByProbe"],
         recordings,
     };
 }

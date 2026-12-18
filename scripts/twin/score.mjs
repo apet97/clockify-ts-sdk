@@ -57,7 +57,8 @@ export function compare(row, reply) {
     else if (row.status === 204) shape = !reply ? "unavailable" : reply.empty ? "same" : "nonempty";
     else if (row.response == null) {
         shape = binary.has(row.operationId) && row.status >= 200 && row.status < 300 ? "binary" : "status-only";
-    } else shape = reply ? shapeDifference(row.response, reply.body) ?? "same" : "unavailable";
+    } else if (reply?.withheld && row.status >= 200 && row.status < 300) shape = "body-written-by-probe";
+    else shape = reply ? shapeDifference(row.response, reply.body) ?? "same" : "unavailable";
 
     if (reply?.invalidList && row.response != null) shape = "type";
     if (shape === "same" && type(row.response) === "object" && Object.hasOwn(row.response, "length") &&
@@ -76,7 +77,7 @@ export function compare(row, reply) {
         codeDiffers: Number(typeof code === "number" && code !== reply?.body?.code),
         lastPageDiffers: Number(typeof row.lastPage === "boolean" && row.lastPage !== reply?.lastPage) };
     if (row.status == null) return { ...fields, result: "not-comparable", reason: "no-http" };
-    if (reason === "binary" || reason === "status-only") return { ...fields, result: "not-comparable", reason };
+    if (reason === "binary" || reason === "status-only" || reason === "body-written-by-probe") return { ...fields, result: "not-comparable", reason };
     // The recorder derived the caller's settings and plan from this very reply.
     if (!reason && row.operationId === "getWorkspaceInfo" && row.role === "owner") {
         return { ...fields, result: "not-comparable", reason: "context-from-own-reply" };

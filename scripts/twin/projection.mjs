@@ -1,40 +1,23 @@
 import { projectEvidence } from "../../testkit/cassettes.mjs";
 import { listLength, listStarts } from "../live/elevation-lists.mjs";
 import { amountTotals, orderKeys } from "../live/elevation-measures.mjs";
-import { keyCount, projectedReply } from "./score.mjs";
+import { probeKinds } from "./probe-writes.mjs";
+import { keyCount, projectedReply, shapeDifference } from "./score.mjs";
 
-// Additional fields explicitly retained by probes after runElevation's narrow projection.
-// They extend the vocabulary by operation, independent of which fields a reply contains.
-const extra = new Map();
-function retain(operations, names) {
-    const fields = new Set(names.split(" "));
-    for (const operation of operations.split(" ")) extra.set(operation, fields);
-}
-retain("getMemberProfile updateMemberProfile updateUserCustomFieldValue", "userCustomFieldValues value");
-retain("getWorkspaceHolidays createHoliday updateHoliday", "datePeriod startDate endDate occursAnnually");
-retain("getWorkspacesWorkspaceIdSharedReports postWorkspacesWorkspaceIdSharedReports " +
-    "putWorkspacesWorkspaceIdSharedReportsSharedReportId", "reports count visibleToUsers visibleToUserGroups");
-retain("getInvoiceById importInvoiceItems", "items order quantity unitPrice");
-retain("filterInvoices", "invoices total");
-retain("getWorkspaceExpenses", "expenses");
-retain("getExpenseCategories", "categories count");
-retain("createMany getTemplate update delete_1", "entries");
-retain("getApprovalRequests", "entries approvalRequest owner state");
-retain("getDeletedEntityInfo", "documentCode");
+const templateFields = new Set(["entries", "projectsAndTasks"]);
 
 export function projection(record, row, settings = {}) {
-    const { operationId, request } = row;
-    const feature = record.feature.replace(/-incomplete$/, "");
+    const { operationId } = row;
+    const feature = record.feature.replace(/-(?:incomplete|mismatch)$/, "");
     const label = record.cassette.split("/").at(-1).slice(feature.length + 1).replace(/-\d+\.json$/, "");
     const reports = label.startsWith("sweep-") || ["reports", "domain"].includes(feature) ||
         ["access", "access-public-entry"].includes(label);
     const fullWorkspace = operationId === "getWorkspaceInfo" &&
         Object.hasOwn(settings[row.settings] ?? {}, "auditLogSettings");
-    const list = feature === "lists" && operationId !== "getWorkspaceInfo";
-    const starts = list && /(?:Z|[+-]\d\d:\d\d)$/.test(request.query?.start);
-    const order = label === "measures-summary-order-readonly" && operationId === "generateSummaryReport";
-    const amounts = label === "measures-amounts-readonly" && /^generate\w+Report$/.test(operationId);
-    return { operationId, reports, fullWorkspace, list, starts, order, amounts };
+    const kinds = probeKinds(feature + "/" + label, row);
+    return { operationId, reports, fullWorkspace, withhold:kinds.has("withhold"), rewritten:kinds.has("request"),
+        list:kinds.has("length") || kinds.has("starts"), starts:kinds.has("starts"), order:kinds.has("order"),
+        amounts:kinds.has("amounts"), extend:kinds.has("extend") };
 }
 
 function extend(raw, body, fields, clean) {
@@ -50,21 +33,36 @@ function extend(raw, body, fields, clean) {
 
 export function project(data, status, mode) {
     const projected = projectedReply(data, status, mode);
-    if (status < 200 || status >= 300 || !data) return projected;
-    const { operationId, reports, list, starts, order, amounts } = mode;
+    if (status < 200 || status >= 300) return projected;
+    if (mode.withhold) return { ...projected, withheld:true };
+    if (!data) return projected;
+    const { reports, list, starts, order, amounts } = mode;
     let { body } = projected;
     if (list) {
-        if (Array.isArray(data)) body = starts ? listStarts(data) : listLength(data);
+        if (Array.isArray(data) && data.every(item => item && typeof item === "object" && !Array.isArray(item))) body = starts ? listStarts(data) : listLength(data);
         else return { ...projected, invalidList: true };
     } else if (order && Array.isArray(data.groupOne)) {
         body = { groupOne: orderKeys(data.groupOne) };
     } else if (amounts && Array.isArray(body.totals)) {
         body = JSON.parse(JSON.stringify(amountTotals(body)));
-    } else if (extra.has(operationId)) {
+    } else if (mode.extend) {
         const { clean } = projectEvidence("000000000000000000000001", { reports });
-        extend(data, body, extra.get(operationId), clean);
+        extend(data, body, templateFields, clean);
     } else return projected;
     // A list summary retains no original object keys.
     const retained = list && Array.isArray(data) ? 0 : keyCount(body);
     return { body, dropped: Math.max(0, keyCount(data) - retained) };
+}
+
+// This reads the recording only to reject an invalid measurement, never to
+// select how a reply is projected. Summary inputs already have the reduced form.
+export function checkRetained(file,row,mode) {
+    const raw = row.response;
+    if (raw == null || (mode.withhold && row.status >= 200 && row.status < 300)) return;
+    if (mode.list && row.status === 200) {
+        if (Object.keys(raw).length === 1 && (mode.starts
+            ? Array.isArray(raw.starts) && raw.starts.every(item => typeof item === "string" || item === null)
+            : Number.isSafeInteger(raw.length) && raw.length >= 0)) return;
+    } else if (!shapeDifference(raw,project(raw,row.status,mode).body)) return;
+    throw new Error("Unrecognised retained shape in " + file + " for " + row.operationId);
 }

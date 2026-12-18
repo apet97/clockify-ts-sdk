@@ -14,7 +14,7 @@ const fixture = { records: new Map([["one", training],["two", historical]]), fin
     deliveries: {}, scopes: [], synthetic: [], actionFor: () => "tags.create",
     load: source => source === historical ? {rows: [{status:200}, {status:null}]} : {
         recordedAt:"2026-12-01T00:00:00Z",settings:{first:emulatorSettings()},
-        rows:[stub, { ...stub, status:509 }, { ...stub, status:null, response:null }],
+        rows:[stub, { ...stub, status:202 }, { ...stub, status:null, response:null }],
     } };
 test("every pool, family and row is counted without outputting the raw reply or request", async () => {
     const result = await measure(fixture);

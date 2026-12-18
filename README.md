@@ -205,6 +205,10 @@ recorder and operation determine the field vocabulary. Probe summaries such as
 list lengths and report totals retain less evidence than full responses. An
 unexpected field in the vocabulary counts as a difference, even when the probe
 may have discarded that field. This makes the baseline conservative.
+When a probe selected its own fixtures or the projection cannot be distinguished
+from a fixture-specific one, the report marks that body as withheld. The status
+still counts. A changed stored request is sent as recorded and flagged in the report.
+A recording outside the declared vocabulary stops the measurement.
 
 When editing probes in `scripts/live`, check `scripts/twin/probe-writes.mjs`.
 The baseline tests check its source locations for assignments to stored responses
