@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Check the receipt-specific fields retained by the original probes. Reject a changed list length even when the recorder saved only a length.
+
 - Bind the replay baseline to one inventory of recorded inputs. Check the captured webhook deliveries separately from HTTP responses.
 
 - Check the offline fidelity measurement with `npm run twin:baseline:test` at the workspace root. It compares projected JSON shapes recursively and gives no credit for missing bodies or unsupported calls.

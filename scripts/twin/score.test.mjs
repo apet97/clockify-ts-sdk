@@ -27,8 +27,9 @@ test("exact nested JSON shape includes nulls and each item, independent of value
 
 test("an unknown, unsupported context or absent dispatch cannot score as a matching error", () => {
     const error = record({ code: 123 }, 501);
-    for (const reply of [actual(error.response, 501, "unknown"), undefined,
-        { ...actual(error.response, 501), unsupported: true }]) {
+    for (const [reply, reason] of [[actual(error.response, 501, "unknown"), "unknown"],
+        [undefined, "missing-dispatch"], [{ ...actual(error.response, 501), unsupported: true }, "context-not-representable"]]) {
+        assert.equal(compare(error, reply).reason, reason);
         assert.equal(compare(error, reply).result, "mismatched");
     }
     assert.throws(() => compare(error, actual(error.response, 501, "invalid")), /provenance/);
@@ -46,6 +47,8 @@ test("missing evidence never earns a match, and a status difference still counts
     }
     assert.equal(compare(record(null, 204), actual(undefined, 204, "synthetic")).result, "matched");
     assert.equal(compare(record(null, 204), actual([], 204)).reason, "nonempty");
+    assert.equal(compare(record(null, 204), actual([], 200)).reason, "status");
+    assert.equal(compare(record(null), actual(null, 200, "unknown")).reason, "unknown");
     assert.equal(compare(record(null, null), actual({})).reason, "no-http");
     assert.equal(compare({ ...record(null), operationId: "exportInvoice" }, actual(null)).reason, "binary");
 });

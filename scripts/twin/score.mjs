@@ -23,7 +23,7 @@ export function shapeDifference(expected, actual) {
     }
 }
 
-function keyCount(value) {
+export function keyCount(value) {
     if (!value || typeof value !== "object") return 0;
     let count = Array.isArray(value) ? 0 : Object.keys(value).length;
     for (const child of Object.values(value)) count += keyCount(child);
@@ -58,6 +58,9 @@ export function compare(row, reply) {
     else if (row.response == null) {
         shape = binary.has(row.operationId) && row.status >= 200 && row.status < 300 ? "binary" : "status-only";
     } else shape = reply ? shapeDifference(row.response, reply.body) ?? "same" : "unavailable";
+
+    if (shape === "same" && typeof row.response?.length === "number" && !Array.isArray(row.response) &&
+        row.response.length !== reply.body.length) shape = "array-length";
 
     let reason;
     if (!reply) reason = "missing-dispatch";

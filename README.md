@@ -200,7 +200,11 @@ the list only. Run `npm run verify:testkit` for the emulator and
 Run `npm run twin:baseline:test` to check how recorded responses are scored.
 A match requires the same HTTP status and retained response shape, including array
 lengths and the type of every item. A missing recorded body earns no credit except
-for a confirmed 204. A score describes the recorded fields only.
+for a confirmed 204. A score describes the recorded fields only. The
+recorder and operation determine the field vocabulary. Probe summaries such as
+list lengths and report totals retain less evidence than full responses. An
+unexpected field in the vocabulary counts as a difference, even when the probe
+may have discarded that field. This makes the baseline conservative.
 
 ## License
 

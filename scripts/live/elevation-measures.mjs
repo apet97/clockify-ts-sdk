@@ -308,7 +308,7 @@ function reportBody(kind, measure, fixture) {
 
 const each = (items, pick) => Array.isArray(items) ? items.map((item) => item === null ? null : pick(item)) : undefined;
 
-function amountTotals(response) {
+export function amountTotals(response) {
     return { totals: each(response?.totals, ({ totalTime, totalBillableTime, entriesCount, amounts, totalAmount }) => ({
         totalTime, totalBillableTime, entriesCount,
         amounts: each(amounts, ({ type, value, amountByCurrency }) => ({
@@ -318,7 +318,7 @@ function amountTotals(response) {
     })) };
 }
 
-function orderKeys(groups) {
+export function orderKeys(groups) {
     if (!Array.isArray(groups)) return undefined;
     const ranks = (key) => {
         const sorted = groups.map((group) => group?.[key]).sort();
