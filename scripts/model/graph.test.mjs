@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { graph } from "./graph.mjs";
+
+const record={kind:"recording",rows:["spec/evidence/sample.json#rows/1"]};
+const base={id:"effect",label:"observed",family:"effect",value:{kind:"read"},statement:"Read.",context:{},evidence:[record]};
+const unknown={id:"unknown",label:"unknown",family:"lag",statement:"Unmeasured.",context:{},evidence:[]};
+const repeat={...base,id:"repeat",label:"inferred",family:"repeatSafe",rule:"http-method",value:{repeat:"safe"},
+    derivedFrom:["effect"],evidence:[]};
+const get={operationId:"get",official:{method:"GET",path:"/projects/{projectId}"}};
+const check=(claims,op=get)=>graph(claims.map(claim=>({claim,op})),new Set(["forceTasks"]));
+
+test("every parent exists, reaches evidence and terminates, including of links",()=>{
+    check([repeat,base]);
+    assert.throws(()=>check([repeat]),/Missing.*effect/);
+    assert.throws(()=>check([base,base]),/Duplicate/);
+    assert.throws(()=>check([repeat,{...unknown,id:"effect"}]),/unknown parent/);
+    assert.throws(()=>check([repeat,{...repeat,id:"effect",derivedFrom:["repeat"]}]),/cycle/);
+    assert.throws(()=>check([{...unknown,of:"other"},{...unknown,id:"other",of:"unknown"}]),/cycle/);
+});
+test("method-based repeats apply only to reads and route analogies require a common collection",()=>{
+    assert.throws(()=>check([base,repeat],{...get,official:{...get.official,method:"POST"}}),/http-method/);
+    assert.throws(()=>check([{...base,value:{kind:"create"}},repeat]),/http-method/);
+    const same={...repeat,id:"related",rule:"same-route-family",derivedFrom:["repeat"]};
+    const run=path=>graph([{op:get,claim:base},{op:get,claim:repeat},
+        {op:{operationId:"list",official:{method:"GET",path}},claim:same}],new Set());
+    run("/projects");
+    for(const path of ["/clients","/projects/{id}/tasks"])assert.throws(()=>run(path),/route/);
+    check([base,{...repeat,family:"lag",rule:"not-applicable",value:{applicable:false}}]);
+});
+test("inference cannot supply an unsupported message, applied state or absence",()=>{
+    const cause={...repeat,family:"errors",value:{cause:"missing-scope"},rule:"message-text"};
+    assert.throws(()=>check([base,cause]),/message-text/);
+    const status={...base,family:"errors",value:{status:403},subject:"outcome"};
+    assert.throws(()=>check([status,{...base,id:"child",family:"errors",of:"effect",value:{applied:"no"}}]),/applied/);
+    assert.throws(()=>check([status,{...repeat,family:"errors",of:"effect",rule:"no-counter-example",value:{applied:"no"}}]),/scan/);
+    assert.throws(()=>check([status,{...status,id:"m",subject:"message",value:{template:"busy"}}]),/of/);
+    assert.throws(()=>check([{...base,evidence:[{kind:"document",source:"rest",pointer:"/a",quote:"test"}]}]),/recording/);
+});
+test("inconsistent subjects, conflict membership and hidden profiles fail before scoring",()=>{
+    assert.throws(()=>check([{...unknown,context:{state:{subject:"profile-2"}}}]),/identifier/);
+    const {value,...seen}=base;
+    const conflict=[{value,evidence:[record]},{value,evidence:[record]}];
+    assert.throws(()=>check([{...seen,conflict}]),/Repeated alternative/);
+    assert.throws(()=>check([{...base,family:"nullability",subject:"presence",field:"x",value:{presence:"always",field:"y"}}]),/field/);
+    assert.throws(()=>check([{...base,family:"nullability",value:{presence:"always",field:"x"}}]),/universal/);
+});
+test("a shared family cannot carry safety from a GET to a write or into another operation's scan",()=>{
+    const post={operationId:"add",official:{method:"POST",path:"/projects"}};
+    const related={...repeat,id:"copy",rule:"same-route-family",derivedFrom:["repeat"]};
+    assert.throws(()=>graph([{claim:base,op:get},{claim:repeat,op:get},{claim:related,op:post}],new Set()),/route/);
+    const negative={...repeat,family:"nullability",rule:"no-counter-example",value:{field:"id",presence:"always"},
+        evidence:[{kind:"scan",operation:"add",field:"id"}]};
+    assert.throws(()=>graph([{claim:base,op:get},{claim:negative,op:post}],new Set()),/scan/);
+    assert.throws(()=>check([{...base,family:"errors",value:{status:403},subject:"message"}]),/subject/);
+    const {value,...rest}=base;
+    const actual=[{value:{kind:"read"},evidence:[record]},{value:{kind:"create"},evidence:[record]}];
+    assert.throws(()=>check([{...rest,conflict:actual,evidence:[]}]),/citation/);
+});
