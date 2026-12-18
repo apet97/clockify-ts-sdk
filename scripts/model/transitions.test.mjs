@@ -66,7 +66,12 @@ test("omission requires a read, update without the key and later read, with no s
     delete update.row.request.body.billable;
     before.row.response.billable=false;
     assert.ok(!check());
-    assert.ok(check({field:"billable",onOmit:"kept"}));
+    // false before and after fits "kept" and a reset to false equally, so neither is decided.
+    assert.equal(check({field:"billable",onOmit:"kept"}),undefined);
+    before.row.response.billable=after.row.response.billable=true;
+    assert.equal(check({field:"billable",onOmit:"kept"}),true);
+    after.row.response.billable=false;
+    assert.equal(check({field:"billable",onOmit:"kept"}),false);
     before.row.response.billable=true;
     after.row.response.id="another";
     assert.ok(!check());
