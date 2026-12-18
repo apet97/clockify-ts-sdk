@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Report the measurable ceiling, file and family counts by pool, status agreement and projection hashes. A failed baseline measurement exits 2.
+
 - Exclude fixture-dependent response bodies from replay credit and identify rewritten requests. Preserve wrong status and unsupported context as mismatches.
 
 - Check the probe rewrite inventory against assignments in the live scripts during `npm run twin:baseline:test`.

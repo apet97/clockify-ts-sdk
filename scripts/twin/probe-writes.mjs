@@ -22,13 +22,13 @@ function zoned({ query }) {
     return /(?:Z|[+-]\d\d:\d\d)$/.test(query.start);
 }
 export const rules = [
-    rule("elevation-lists", [53,100,116], "length", "lists/readonly",
+    rule("elevation-lists", [53,100,116], "length", "lists/readonly$",
         entries + " findWorkspaceUsers getWorkspaceProjects getWorkspacesWorkspaceIdClients getWorkspacesWorkspaceIdTags",
         request => !zoned(request)),
-    rule("elevation-lists", [84,93], "starts", "lists/readonly", entries, zoned),
-    rule("elevation-measures", [427,438], "amounts", "reports/measures-amounts",
+    rule("elevation-lists", [84,93], "starts", "lists/readonly$", entries, zoned),
+    rule("elevation-measures", [427,438], "amounts", "reports/measures-amounts(?:-readonly)?$",
         "generateDetailedReport generateSummaryReport generateWeeklyReport"),
-    rule("elevation-measures", [470,497], "order", "reports/measures-summary-order", "generateSummaryReport"),
+    rule("elevation-measures", [470,497], "order", "reports/measures-summary-order(?:-readonly)?$", "generateSummaryReport"),
     rule("elevation-profile-field", [49,124,127,182,186], "withhold", profile,
         "getMemberProfile updateMemberProfile updateUserCustomFieldValue"),
     rule("elevation-profile-field", [173], "request", profile, "updateMemberProfile updateUserCustomFieldValue"),

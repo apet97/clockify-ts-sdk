@@ -66,3 +66,13 @@ test("a malformed list and a new retained key are detected independently", async
     assert.equal(body.dropped,1);
     assert.equal(compare({status:200,response:{id:"x"}},{status:200,provenance:"observed",...body}).reason,"extra-key");
 });
+
+test("summary labels are exact and malformed summaries fail the soundness check",()=>{
+    const op = {operationId:"generateSummaryReport",request:{query:{}}};
+    const context = {feature:"reports",cassette:"reports-measures-amounts-readonly-new-001.json"};
+    assert.equal(projection(context,op).amounts,false);
+    for(const [mode,response] of [[{order:true},{groupOne:[{rank:"wrong"}]}],
+        [{amounts:true},{totals:[{totalAmount:"1"}]}],[{order:true},{}],[{amounts:true},{}]]){
+        assert.throws(()=>checkRetained("audit", {...op,status:200,response},mode),/audit/);
+    }
+});

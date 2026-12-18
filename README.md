@@ -217,7 +217,8 @@ or record why the regular projection still applies.
 
 Run `npm run twin:baseline` to measure the emulator against the pinned corpus.
 This offline command writes `output/twin-baseline.json` and a Markdown summary.
-Exit zero means measurement finished. The result always has `fidelityPass: false`.
+Exit zero means measurement finished. Exit 2 means a measurement error. The result always has `fidelityPass: false`.
+The ceiling counts rows with independent evidence for status and shape.
 The denominator includes historical HTTP statuses that lack concrete requests.
 Owner workspace reads supply their own context and cannot earn credit. The
 summary also shows how many would match including those reads, along with

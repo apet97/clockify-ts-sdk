@@ -5,7 +5,7 @@ import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { projection, checkRetained } from "./projection.mjs";
 import { replay } from "./replay.mjs";
 
-const counts = () => ({rows:0, http:0, matched:0, mismatched:0, "not-comparable":0,
+const counts = () => ({rows:0, http:0, ceiling:0, matched:0, mismatched:0, "not-comparable":0,
     reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0, codeDiffers:0, lastPageDiffers:0});
 const increment = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
 function count(group, observed, score) {
@@ -34,7 +34,10 @@ export async function measure(sources) {
         const run = sources.load(record);
         const pool = partition(record);
         const sealed = pool === "heldOut" || pool === "other";
-        const rows = [];
+        const group = pools[pool] ??= { ...counts(), sealed, files:0, families:{},
+            citation:sealed ? "no" : pool === "interrupted" ? "single-row" : pool === "historical" ? "status-code" : "yes" };
+        group.files++;
+        const rows = [], possible = [];
         let dispatched = 0;
         if (run.rows.length !== record.calls) throw new Error("Unexpected recording row count");
         const add = (score, localStatus = null, rewritten = false) => {
@@ -42,8 +45,9 @@ export async function measure(sources) {
             const row = run.rows[index];
             const action = sources.actionFor(row);
             const family = action.split(".")[0];
-            for (const group of [totals, pools[pool] ??= { ...counts(), sealed }, families[family] ??= counts()]) {
-                count(group, row.status, score);
+            for (const bucket of [totals, group, families[family] ??= counts(), group.families[family] ??= counts()]) {
+                count(bucket, row.status, score);
+                if (possible[index]) bucket.ceiling++;
             }
             if (!sealed) rows.push([index, action, row.status, localStatus, score.status, score.shape,
                 score.result, score.reason, score.provenance, score.dropped, score.codeDiffers ?? null, score.lastPageDiffers ?? null, rewritten]);
@@ -54,15 +58,21 @@ export async function measure(sources) {
                 add({ result:"not-comparable", reason, status:reason, shape:"unavailable", provenance:"none", dropped:0 });
             }
         } else {
-            for (const row of run.rows) checkRetained(record.cassette,row,projection(record,row,run.settings));
+            for (const row of run.rows) {
+                const mode = projection(record,row,run.settings);
+                checkRetained(record.cassette,row,mode);
+                possible.push(row.status != null && !(row.operationId === "getWorkspaceInfo" && row.role === "owner") &&
+                    (row.status === 204 || (row.response != null && !(mode.withhold && row.status >= 200 && row.status < 300))));
+            }
             await replay(record, run, ({ score, reply, rewritten }) => add(score, reply.status, rewritten));
         }
         if (dispatched !== record.calls) throw new Error("Incomplete recording");
         if (!sealed) recordings.push({ file:record.cassette, sha256:record.sha256, pool, rows });
     }
     for (const group of [totals, ...Object.values(pools), ...Object.values(families)]) rowsAccounted(group);
+    for (const pool of Object.values(pools)) for (const family of Object.values(pool.families)) rowsAccounted(family);
     return {
-        fidelityPass:false, fingerprint:sources.fingerprint,
+        fidelityPass:false, fingerprint:sources.fingerprint, projectionHashes:sources.projectionHashes,
         includingOwnContext:totals.matched + (totals.reasons["context-from-own-reply"] ?? 0),
         score:totals.http ? totals.matched / totals.http : null, totals, pools, families,
         supplemental:{
@@ -75,7 +85,8 @@ export async function measure(sources) {
     };
 }
 
-function summary({ fingerprint, includingOwnContext, score, totals, pools, families, supplemental }) {
+function summary({ fingerprint, projectionHashes, includingOwnContext, score, totals, pools, families, supplemental }) {
+    const sent = totals.http - pools.historical.http;
     const table = groups => ["| Group | Rows | HTTP | Matched | Mismatched | Not comparable |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
         ...Object.entries(groups).sort(([a],[b]) => a.localeCompare(b, "en")).map(([name, data]) =>
@@ -84,18 +95,20 @@ function summary({ fingerprint, includingOwnContext, score, totals, pools, famil
         "# Replay baseline", "",
         `${totals.matched} of ${totals.http} recorded HTTP replies matched status and retained shape (${(100*score).toFixed(3)}%).`,
         `There are ${totals.rows - totals.http} rows without an HTTP outcome. They stay in the inventory.`,
+        String(totals.status.same) + " statuses agree out of " + sent + " dispatched requests with a recorded status.",
+        "At most " + totals.ceiling + " rows can earn credit from this evidence.",
         "This measures the baseline only. It cannot establish the twin fidelity gate.", "",
         `Counting the owner reads that supplied their own context gives ${includingOwnContext} matches.`,
         `Error code differs on ${totals.codeDiffers} rows. Last-Page differs on ${totals.lastPageDiffers}.`,
-        includingOwnContext * 2 < totals.http
-            ? "Below the 50% threshold, split the fidelity work by operation family."
-            : "At least 50% matched, keep the fidelity work together.", "",
+        "The first measurement at 50ef239e was 45,157 of 209,091 (21.597%). Below 50%, split the work by family.", "",
         "An unknown local answer counts as a mismatch. A matching status alone earns no credit.",
         "A recorded 204 must be empty. Other null bodies lack comparable shape.",
         "The comparison covers the recorder vocabulary only. Held-out and unclassified pools show counts only.", "",
         `Input SHA-256 is ${fingerprint}.`, "", "## Recording pools", "", ...table({...pools, total:totals}), "",
+        ...Object.entries(pools).map(([k,v]) => "- " + k + " — " + v.files + " files, citation policy " + v.citation), "",
         "## Operation families", "", ...table(families), "",
         "## Results by reason", "", ...Object.entries(totals.reasons).sort(([a],[b]) => a.localeCompare(b,"en")).map(([k,v]) => `- ${k} — ${v}`), "",
+        "## Projection files and SHA-256", "", ...Object.entries(projectionHashes).map(([name,id]) => "- " + name + " — " + id), "",
         "## Separate evidence", "",
         `The ${supplemental.scopes.rows.length} developer scope replies have no complete requests.`,
         `The ${supplemental.synthetic.length} synthetic controls are outside the score.`,
@@ -115,10 +128,11 @@ function write(file, data) {
 }
 
 export function checkPools({ totals, pools }) {
-    const expected = { historical:[1211,27], heldOut:[61829,1], other:[2068,1], timing:[783,0],
-        training:[115170,2], interrupted:[28064,3] };
-    for (const [pool, [rows, missing]] of Object.entries(expected)) {
-        if (pools[pool]?.rows !== rows || pools[pool].http !== rows - missing) {
+    const expected = { historical:[1211,27,1], heldOut:[61829,1,441], other:[2068,1,36], timing:[783,0,3],
+        training:[115170,2,384], interrupted:[28064,3,43] };
+    if (Object.keys(pools).length !== Object.keys(expected).length) throw new Error("Baseline pool inventory changed");
+    for (const [pool, [rows, missing, files]] of Object.entries(expected)) {
+        if (pools[pool]?.rows !== rows || pools[pool].files !== files || pools[pool].http !== rows - missing) {
             throw new Error("Baseline inventory changed in " + pool);
         }
     }
@@ -126,12 +140,17 @@ export function checkPools({ totals, pools }) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const report = await measure(baselineSources());
-    checkPools(report);
-    const markdown = summary(report);
-    const out = fileURLToPath(new URL("../../output/", import.meta.url));
-    mkdirSync(out, {recursive:true});
-    write(out + "twin-baseline.json", JSON.stringify(report) + "\n");
-    write(out + "twin-baseline.md", markdown);
-    console.log(markdown.split("\n").slice(2,5).join("\n"));
+    try {
+        const report = await measure(baselineSources());
+        checkPools(report);
+        const markdown = summary(report);
+        const out = fileURLToPath(new URL("../../output/", import.meta.url));
+        mkdirSync(out, {recursive:true});
+        write(out + "twin-baseline.json", JSON.stringify(report) + "\n");
+        write(out + "twin-baseline.md", markdown);
+        console.log(markdown.split("\n").slice(2,5).join("\n"));
+    } catch (error) {
+        console.error(error.message);
+        process.exitCode = 2;
+    }
 }

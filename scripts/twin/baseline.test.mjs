@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { measure, rowsAccounted } from "./baseline.mjs";
+import { checkPools, measure, rowsAccounted } from "./baseline.mjs";
 import { emulatorSettings } from "../../testkit/emulator.mjs";
 
 const stub = { role: "owner", plan: "TRIAL", region: "global", tokenType: "apiKey", settings: "first",
@@ -14,6 +14,7 @@ const fixture = { records: new Map([["one", training],["two", historical]]), fin
     deliveries: {}, scopes: [], synthetic: [], actionFor: () => "tags.create",
     load: source => source === historical ? {rows: [{status:200}, {status:null}]} : {
         recordedAt:"2026-12-01T00:00:00Z",settings:{first:emulatorSettings()},
+        // A second success status retains the same vocabulary while testing a status mismatch.
         rows:[stub, { ...stub, status:202 }, { ...stub, status:null, response:null }],
     } };
 test("every pool, family and row is counted without outputting the raw reply or request", async () => {
@@ -47,4 +48,29 @@ test("sealed pools reveal aggregate counts only, even when there is a mismatch",
         assert.equal(result.recordings.length,0);
         assert.equal(JSON.stringify(result).includes("sealed-ref"),false);
     }
+});
+
+test("count the potential ceiling, pin pool sizes and reject unknown groups", async () => {
+    const result=await measure(fixture);
+    assert.equal(result.totals.ceiling,2);
+    assert.equal(result.pools.training.files,1);
+    assert.equal(result.pools.training.families.tags.rows,3);
+    assert.throws(()=>checkPools(result),/inventory/);
+    const counts={historical:[1211,27,1],heldOut:[61829,1,441],other:[2068,1,36],timing:[783,0,3],
+        training:[115170,2,384],interrupted:[28064,3,43]};
+    const pools=Object.fromEntries(Object.entries(counts).map(([p,[rows,missing,files]])=>[p,{rows,http:rows-missing,files}]));
+    const report={pools,totals:{rows:209125,http:209091}};
+    checkPools(report);
+    assert.throws(()=>checkPools({...report,pools:{...pools,external:{rows:0}}}),/inventory/);
+    pools.heldOut.rows++;
+    assert.throws(()=>checkPools(report),/heldOut/);
+});
+
+test("reject invalid shapes before dispatch and flag a rewritten request in the measured report",async()=>{
+    const record={...training,cassette:"capabilities-audit-owner-001.json",calls:1};
+    const sample={ ...fixture,records:new Map([["audit",record]]) };
+    const rows=(row)=>({...sample,load:()=>({...fixture.load(record),rows:[row]})});
+    await assert.rejects(measure(rows({...stub,response:{outsideVocabulary:42}})),/audit-owner.*createTag/);
+    const result=await measure(rows({...stub,operationId:"searchAuditLogs"}));
+    assert.equal(result.recordings[0].rows[0][result.columns.indexOf("requestRewrittenByProbe")],true);
 });

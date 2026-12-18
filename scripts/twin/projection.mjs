@@ -54,6 +54,31 @@ export function project(data, status, mode) {
     return { body, dropped: Math.max(0, keyCount(data) - retained) };
 }
 
+// Validate the reduced data shape too. Running a filter twice can preserve
+// malformed values as well as valid ones.
+function groups(items) {
+    return Array.isArray(items) && items.every(g => g && Number.isInteger(g.rank) &&
+        Number.isInteger(g.nameRank) && Number.isInteger(g.idRank) &&
+        (g.amount === null || Number.isFinite(g.amount)) && (g.duration === null || Number.isFinite(g.duration)) &&
+        (!Object.hasOwn(g,"children") || groups(g.children)));
+}
+
+function amount(m) {
+    if (!m || typeof m.type !== "string" || !Number.isFinite(m.value)) return false;
+    if (m.amountByCurrency === undefined) return true;
+    return Array.isArray(m.amountByCurrency) &&
+        m.amountByCurrency.every(b => b && typeof b.currency === "string" && Number.isFinite(b.amount));
+}
+
+function totals(items) {
+    return Array.isArray(items) && items.every(t => {
+        if (t === null) return true;
+        if (!t || typeof t !== "object" || Array.isArray(t)) return false;
+        if (t.amounts !== undefined && !(Array.isArray(t.amounts) && t.amounts.every(amount))) return false;
+        return [t.totalTime,t.totalBillableTime,t.entriesCount,t.totalAmount].every(x => x === undefined || Number.isFinite(x));
+    });
+}
+
 // This reads the recording only to reject an invalid measurement, never to
 // select how a reply is projected. Summary inputs already have the reduced form.
 export function checkRetained(file,row,mode) {
@@ -63,6 +88,7 @@ export function checkRetained(file,row,mode) {
         if (Object.keys(raw).length === 1 && (mode.starts
             ? Array.isArray(raw.starts) && raw.starts.every(item => typeof item === "string" || item === null)
             : Number.isSafeInteger(raw.length) && raw.length >= 0)) return;
-    } else if (!shapeDifference(raw,project(raw,row.status,mode).body)) return;
+    } else if (!shapeDifference(raw,project(raw,row.status,mode).body) &&
+        (row.status !== 200 || ((!mode.order || groups(raw.groupOne)) && (!mode.amounts || totals(raw.totals))))) return;
     throw new Error("Unrecognised retained shape in " + file + " for " + row.operationId);
 }
