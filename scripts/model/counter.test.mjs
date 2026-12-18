@@ -105,3 +105,14 @@ test("pool totals score a claim once and a contrary reply outweighs any number o
     assert.equal(mixed.other.nullability.unsupported,1);
     assert.doesNotMatch(JSON.stringify(mixed),/private|hidden|secret|name|member|403/);
 });
+
+test("a sealed redaction under extended workspace settings cannot support non-null",()=>{
+    const field="response.workspaceSettings.defaultBillableProjects";
+    const claim={...claims[1],field,subject:"nullable",value:{field,nullable:"no"}};
+    const operationId="getWorkspaceInfo";
+    const check=value=>aggregate([{record,run:{...run,settings:{current:{auditLogSettings:{}}},rows:[
+        {...row,operationId,settings:"current",response:{workspaceSettings:{forceProjects:false,defaultBillableProjects:value}}}
+    ]}}],"audit",counter(new Map([[operationId,[claim]]]))).heldOut.nullability;
+    assert.equal(check("redacted").unsupported,1);
+    assert.equal(check(false).supports,1);
+});

@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { absence, masked, customList } from "../model/retained.mjs";
+import { absence, masked, customList, redactedSetting } from "../model/retained.mjs";
 import { object, segment } from "./schema.mjs";
 
 function partialList(value,path) {
@@ -38,6 +38,10 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     let wire=ctx.wire??"";
     if(value===undefined) {
         visit(wire,"indeterminate","encoding");
+        return;
+    }
+    if(side==="response" && redactedSetting(view,path,value)) {
+        visit(wire,"indeterminate","projected-setting");
         return;
     }
     const nullableAt=wire, nullable=!!schema.nullable;

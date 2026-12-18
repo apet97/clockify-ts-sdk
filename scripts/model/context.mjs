@@ -66,7 +66,8 @@ export function applies(context,observation) {
             if(!Object.entries(value).every(([side,p])=>matches(p,row.request[side],view,side,[],undefined)))return false;
         } else if(key==="settings" || key==="state") {
             const actual=key==="settings"?settings(observation):seen.state??{};
-            if(!Object.entries(value).every(([k,v])=>Object.hasOwn(actual,k) && equal(v,actual[k])))return false;
+            if(!Object.entries(value).every(([k,v])=>Object.hasOwn(actual,k) &&
+                (key!=="settings" || !masked(actual[k])) && equal(v,actual[k])))return false;
         } else if(!Object.hasOwn(seen,key) || !equal(value,seen[key]))return false;
     }
     return true;

@@ -99,3 +99,8 @@ test("a projected custom-field null proves the key was supplied, not its value o
     assert.ok(applies({request:{body:{tags:null}}},recorded));
     assert.ok(applies({request:{body:{tags:{$type:"null"}}}},recorded));
 });
+
+test("a redaction marker is not a retained setting value",()=>{
+    const item={...recorded,run:{settings:{[settingsKey]:{forceProjects:"redacted"}}}};
+    assert.equal(applies({settings:{forceProjects:"redacted"}},item),false);
+});

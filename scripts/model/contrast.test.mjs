@@ -57,3 +57,10 @@ test("pinned recordings reproduce every isolated switch and contain no profile k
     }
     assert.deepEqual([pairs.size,n,switches.size],[87,194,17]);
 });
+
+test("a projected setting cannot be the named cause of a different status",()=>{
+    const base=make("a",false),other=make("b","redacted",403);
+    assert.equal(contrast(base,other),undefined);
+    assert.equal(contrast(other,base),undefined);
+    assert.equal(contrasts(corpus(base,other)).size,0);
+});

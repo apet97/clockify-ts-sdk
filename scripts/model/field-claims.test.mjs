@@ -5,9 +5,9 @@ import {fieldClaims,sharedError} from "./field-claims.mjs";
 import {validate} from "./schema.mjs";
 import {outcomeId} from "./outcomes.mjs";
 
-function corpusOf(rows,day=16,pool="derive") {
+function corpusOf(rows,day=16,pool="derive",settings={}) {
     const record={pool,feature:"testkit",cassette:"spec/evidence/test.json"};
-    const run={rows,settings:{},recordedAt:"2026-12-"+day+"T00:00:00Z"};
+    const run={rows,settings,recordedAt:"2026-12-"+day+"T00:00:00Z"};
     return {*runs(pools){if(pools.includes(record.pool))yield {record,run};},cite(ref,purpose){
         assert.equal(purpose,"presence");
         return {record,run,row:rows[Number(ref.split("/").at(-1))]};
@@ -76,4 +76,18 @@ test("presence checks count every reply with a parent once, including a reply wi
     assert.equal(nullable.scan.rows,1);
     assert.equal(nullable.claim.value.nullable,"yes");
     assert.deepEqual([...nullable.scan.contexts.values()].map(c=>c.role),["owner"]);
+});
+
+test("an expanded setting can prove presence even when its original kind is unknown",()=>{
+    const settings={full:{auditLogSettings:{}}};
+    function classify(first) {
+        const rows=[first,false].map(value=>({...read({workspaceSettings:{forceProjects:false,defaultBillableProjects:value}}),
+            operationId:"getWorkspaceInfo",settings:"full"}));
+        return members(corpusOf(rows,16,"derive",settings));
+    }
+    const key="response.workspaceSettings.defaultBillableProjects";
+    const lost=classify("redacted");
+    assert.equal(lost["getWorkspaceInfo.presence."+key].value.presence,"always");
+    assert.equal(lost["getWorkspaceInfo.nullable."+key].label,"unknown");
+    assert.equal(classify(true)["getWorkspaceInfo.nullable."+key].value.nullable,"no");
 });

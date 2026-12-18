@@ -1,7 +1,7 @@
 import { observations } from "./contrast.mjs";
 import { contextOf } from "./context.mjs";
 import { observe,support } from "./outcomes.mjs";
-import { absence,retained,customList } from "./retained.mjs";
+import { absence,retained,customList,redactedSetting } from "./retained.mjs";
 
 const accepted=["derive","timing","interrupted"];
 
@@ -51,10 +51,9 @@ function observeParent(item,parent,trail,obs,view,context) {
     item.present++;
     include(item.seen,obs,context);
     if(comparable)include(item.comparable,obs,context);
-    if(parent[key]!==null)return;
-    if(customList(key)) {
+    if(redactedSetting(view,trail,parent[key]) || parent[key]===null && customList(key)) {
         item.projectedNulls++;
-    } else {
+    } else if(parent[key]===null) {
         item.nulls++;
         include(item.nullable,obs,context);
     }

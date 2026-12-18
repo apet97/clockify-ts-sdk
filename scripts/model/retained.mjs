@@ -11,6 +11,10 @@ export const masked=value=>typeof value==="string" &&
 // projectEvidence replaces every non-array under these keys with null.
 // Only key presence survives that projection.
 export const customList=key=>key==="customFields" || key==="customFieldValues";
+// workspaceProjection uses this marker for invalid settings of several
+// kinds, including null. In ordinary fields it represents masked text.
+export const redactedSetting=(view,path,value)=>value==="redacted" &&
+    view.mode.fullWorkspace && path[0]==="workspaceSettings";
 
 export function retained({record,run,row}) {
     const status=row.status, ok=status>=200 && status<300;

@@ -145,3 +145,19 @@ test("a new synthetic identifier remains masked past ordinal 9999",()=>{
         for(const key of ["enum","format","pattern"])assert.deepEqual(result.get("/"+key),["indeterminate","masked"]);
     }
 });
+
+test("redacted extended workspace settings lose their original JSON kind",async()=>{
+    const {workspaceProjection}=await import("../live/capability-workspace.mjs");
+    const {clean}=projectEvidence("aaaaaaaaaaaaaaaaaaaaaaaa");
+    const options={view:{...view,mode:{fullWorkspace:true}}};
+    for(const [key,type] of [["defaultBillableProjects","boolean"],["workCapacity","string"],["workingDays","array"]]) {
+        const settings=workspaceProjection({forceProjects:false,[key]:null},clean);
+        assert.equal(settings[key],"redacted");
+        const facts=measure({type,nullable:true},settings[key],{...options,path:["workspaceSettings",key]});
+        assert.deepEqual([...facts.values()],[["indeterminate","projected-setting"]]);
+    }
+    const regular=measure({type:"string"},"redacted",{...options,path:["name"]});
+    assert.equal(regular.get("/type")[0],"valid");
+    const retained=measure({type:"boolean"},false,{...options,path:["workspaceSettings","defaultBillableProjects"]});
+    assert.equal(retained.get("/type")[0],"valid");
+});

@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as equal } from "node:util";
 import { canonical } from "../spec/schema.mjs";
-import { retained } from "./retained.mjs";
+import { retained,masked } from "./retained.mjs";
 import { settings,contextOf } from "./context.mjs";
 
 export function* observations(corpus,pools) {
@@ -18,7 +18,7 @@ function onlyDifference(a,b) {
     for (const key of Object.keys(a)) {
         if(!Object.hasOwn(b,key))return;
         if(equal(a[key],b[key]))continue;
-        if(name || [a[key],b[key]].some(v=>typeof v==="object" && v!==null))return;
+        if(name || [a[key],b[key]].some(v=>masked(v) || typeof v==="object" && v!==null))return;
         name=key;
     }
     return name;
