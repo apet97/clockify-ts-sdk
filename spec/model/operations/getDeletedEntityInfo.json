@@ -26,6 +26,15 @@
             "quote": "Deleted entities (Experimental)"
           }
         ]
+      },
+      {
+        "id": "debt.deleted-entries",
+        "family": "effect",
+        "statement": "When deleted time entries disappear from reads and appear in the change feed.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Read by ID, list and feed around a timed deletion of a marked entry."
       }
     ],
     "clears": [

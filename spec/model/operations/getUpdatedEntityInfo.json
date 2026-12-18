@@ -80,6 +80,15 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "debt.approval-changes",
+        "family": "errors",
+        "statement": "Whether the reported updated-entity feed failure accompanies approval changes.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare bounded feed reads before and after one approval update with the same token."
       }
     ],
     "nullability": [

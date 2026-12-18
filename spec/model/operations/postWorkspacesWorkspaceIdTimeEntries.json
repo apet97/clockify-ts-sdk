@@ -272,6 +272,15 @@
         "wanted": "Check whether a rate is settable here and confirm its holder in an independent read.",
         "subject": "identity",
         "field": "rateHolder"
+      },
+      {
+        "id": "debt.start-optionality",
+        "family": "effect",
+        "statement": "Which creation variants permit omission of start, including older Go usage.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare explicit and omitted starts for manual entries and timers under the same settings."
       }
     ],
     "clears": [
@@ -333,6 +342,15 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "debt.description-on-read",
+        "family": "nullability",
+        "statement": "Q12 reported a null create description and text on a later read.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Capture the supplied marker, create response and a later independent read with unchanged input."
       }
     ],
     "repeatSafe": [

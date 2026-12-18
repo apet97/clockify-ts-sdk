@@ -26,6 +26,15 @@
             "quote": "Generate a detailed report"
           }
         ]
+      },
+      {
+        "id": "debt.amounts",
+        "family": "effect",
+        "statement": "Amount units and currency selection on report rows.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare known non-round amounts in two currencies with the same entries."
       }
     ],
     "clears": [

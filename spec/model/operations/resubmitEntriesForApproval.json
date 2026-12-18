@@ -26,6 +26,15 @@
             "quote": "Submit non pending/approved entries/expenses for approval to an existing approval request"
           }
         ]
+      },
+      {
+        "id": "debt.approval-resubmit",
+        "family": "effect",
+        "statement": "The approval type retained on resubmission.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Read the type and items before and after resubmitting a rejected approval."
       }
     ],
     "clears": [

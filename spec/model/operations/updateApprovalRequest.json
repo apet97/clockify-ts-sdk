@@ -26,6 +26,15 @@
             "quote": "Update an approval request"
           }
         ]
+      },
+      {
+        "id": "debt.approval-withdraw",
+        "family": "effect",
+        "statement": "Whether withdrawal removes a pending request from the list.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Read the complete pending list before and after withdrawing a marked request."
       }
     ],
     "clears": [
@@ -66,6 +75,15 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "debt.approval-authorization",
+        "family": "errors",
+        "statement": "Which state and role control approval changes.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Vary the acting role against the same pending and decided states."
       }
     ],
     "nullability": [

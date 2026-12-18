@@ -425,6 +425,240 @@
         }
       ],
       "wanted": "An unprovoked 429 on a marked write, followed by a complete list in the same recording."
+    },
+    {
+      "id": "debt.evidence-currency",
+      "family": "effect",
+      "statement": "The incomplete campaign has no verified end date or transferable coverage.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Repeat the outstanding cases with dated, labelled contexts. Keep old runs separate."
+    },
+    {
+      "id": "debt.non-project-rates",
+      "family": "effect",
+      "statement": "Which records hold non-project rates and when they become visible.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Read each holder independently around an authorized current rate change."
+    },
+    {
+      "id": "debt.entry-webhook",
+      "family": "effect",
+      "statement": "The exact nested keys and JSON types in a new time-entry delivery.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare a signed NEW_TIME_ENTRY payload with an independent read of its marked entry."
+    },
+    {
+      "id": "debt.page-size",
+      "family": "pageSize",
+      "statement": "The maximum accepted page size is separate from the SDK cap.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare accepted, clamped and rejected page sizes with enough seeded rows to distinguish them."
+    },
+    {
+      "id": "debt.plan-context",
+      "family": "effect",
+      "statement": "Trial evidence does not determine behaviour on another plan.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Use a recording from the target plan if one becomes available."
+    },
+    {
+      "id": "data.amount-units",
+      "family": "effect",
+      "statement": "Amount units for each wire field.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare raw values on a project, entry and report with one known rate and duration."
+    },
+    {
+      "id": "data.entry-rate-null",
+      "family": "effect",
+      "statement": "The conditions for null versus missing entry rates.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Vary access and assigned rate separately while reading one entry."
+    },
+    {
+      "id": "data.report-shapes",
+      "family": "effect",
+      "statement": "The totals envelopes across report variants.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Record all report kinds against the same entries, including an empty interval."
+    },
+    {
+      "id": "data.currency-scalar",
+      "family": "effect",
+      "statement": "What a single total means across currencies.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare component totals with a mixed-currency summary and the underlying entries."
+    },
+    {
+      "id": "data.earned-time",
+      "family": "effect",
+      "statement": "Whether billable time requires the EARNED option.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Change only the requested amount mode in paired reports."
+    },
+    {
+      "id": "data.range-bounds",
+      "family": "effect",
+      "statement": "Whether report bounds are instants or workspace wall times.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Read entries straddling a bound with two reported zone offsets."
+    },
+    {
+      "id": "data.entry-rounding",
+      "family": "effect",
+      "statement": "Whether rounding occurs per entry before addition.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare two fractional entries separately and together against their report."
+    },
+    {
+      "id": "data.currency-count",
+      "family": "effect",
+      "statement": "Which currencies contribute to the reported count.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare an unused configured currency with one used on an entry."
+    },
+    {
+      "id": "data.range-crossing",
+      "family": "effect",
+      "statement": "How a report counts an entry crossing a boundary.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Place marked entries just across both ends of the reporting interval."
+    },
+    {
+      "id": "data.multi-tag",
+      "family": "effect",
+      "statement": "How an entry with multiple tags is grouped and counted.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare a two-tag entry by tag, in the total and on the records path."
+    },
+    {
+      "id": "data.rounding-ties",
+      "family": "effect",
+      "statement": "How exact halves, negative halves and fractional sums round.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare exact half cases with nearby decimal values in safe fixtures."
+    },
+    {
+      "id": "data.running-report",
+      "family": "effect",
+      "statement": "How a running entry contributes to a report.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Read during a timer and after stopping it using a fixed interval."
+    },
+    {
+      "id": "data.currency-format",
+      "family": "effect",
+      "statement": "Currency-code forms and minor-unit precision.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare trusted examples with distinct currency precisions."
+    },
+    {
+      "id": "data.mixed-rates",
+      "family": "effect",
+      "statement": "How profit combines cost and hourly rates in different currencies.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Check a supported mixed-rate configuration and report per currency."
+    },
+    {
+      "id": "data.zero-rate",
+      "family": "effect",
+      "statement": "Whether a returned zero is configured or inherited.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare a configured zero with an unset rate and check the holder."
+    },
+    {
+      "id": "data.feature-off",
+      "family": "effect",
+      "statement": "How a report behaves when cost access is unavailable.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare authorized roles with and without cost visibility on the same report."
+    },
+    {
+      "id": "data.historical-client",
+      "family": "effect",
+      "statement": "Whether the report uses the current or historical project client.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Reassign a test project after an entry and inspect the old report period."
+    },
+    {
+      "id": "data.rounding-modes",
+      "family": "effect",
+      "statement": "Rounding modes beyond the recorded cases.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Record the same short entries with each available rounding mode."
+    },
+    {
+      "id": "data.lag",
+      "family": "lag",
+      "statement": "Report visibility delay after an entry write.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Time repeated complete reads of a bounded report after a marked write."
+    },
+    {
+      "id": "data.entry-flags",
+      "family": "effect",
+      "statement": "Visibility of approved and invoiced flags across roles.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Read the same listed entry under each role before and after the state change."
+    },
+    {
+      "id": "data.feed-consumption",
+      "family": "effect",
+      "statement": "How downloaded feed rows are combined outside the SDK.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Verify the consuming integration preserves currency and availability before combining values."
     }
   ]
 }

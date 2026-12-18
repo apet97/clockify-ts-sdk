@@ -60,6 +60,15 @@
           "applicable": false
         },
         "statement": "A read does not initiate a write."
+      },
+      {
+        "id": "debt.webhook-status",
+        "family": "lag",
+        "statement": "Delay before a changed delivery status becomes visible.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Read status on a timed schedule after a controlled test delivery."
       }
     ],
     "pageSize": [

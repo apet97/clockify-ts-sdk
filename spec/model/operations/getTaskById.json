@@ -80,6 +80,23 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "debt.missing-task",
+        "family": "errors",
+        "statement": "Whether a missing task in an existing project caused this response.",
+        "context": {
+          "tokenType": "addon",
+          "environment": "developer",
+          "state": {
+            "mode": "granted"
+          }
+        },
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare a missing and existing task under the same readable project.",
+        "subject": "cause",
+        "of": "getTaskById.outcome.7ff7560b870a0ba77fa4"
       }
     ],
     "nullability": [

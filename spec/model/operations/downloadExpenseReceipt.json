@@ -80,6 +80,23 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "debt.receipt-404",
+        "family": "errors",
+        "statement": "The reason for a receipt download 404 with code 501.",
+        "context": {
+          "tokenType": "addon",
+          "environment": "developer",
+          "state": {
+            "mode": "granted"
+          }
+        },
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare an expense with a retained receipt, an absent file and an absent expense.",
+        "subject": "cause",
+        "of": "downloadExpenseReceipt.outcome.7ff7560b870a0ba77fa4"
       }
     ],
     "nullability": [

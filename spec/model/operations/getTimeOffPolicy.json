@@ -80,6 +80,23 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "debt.timeoff-policy-404",
+        "family": "errors",
+        "statement": "The reason for a policy 404 with code 501.",
+        "context": {
+          "tokenType": "addon",
+          "environment": "developer",
+          "state": {
+            "mode": "granted"
+          }
+        },
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare a known active policy and a nonexistent ID under the same reader.",
+        "subject": "cause",
+        "of": "getTimeOffPolicy.outcome.7ff7560b870a0ba77fa4"
       }
     ],
     "nullability": [

@@ -26,6 +26,15 @@
             "quote": "Get all in progress time entries on a workspace"
           }
         ]
+      },
+      {
+        "id": "debt.running-other-role",
+        "family": "effect",
+        "statement": "Which running entries are visible to another actor.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare owner, manager and member reads of one controlled running entry."
       }
     ],
     "clears": [

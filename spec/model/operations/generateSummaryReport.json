@@ -26,6 +26,33 @@
             "quote": "Generate a summary report"
           }
         ]
+      },
+      {
+        "id": "debt.empty-cost",
+        "family": "effect",
+        "statement": "The shape of an empty cost report.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Request COST for a known empty interval with cost access enabled."
+      },
+      {
+        "id": "debt.empty-profit",
+        "family": "effect",
+        "statement": "The shape of an empty profit report.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Request PROFIT for a known empty interval with cost access enabled."
+      },
+      {
+        "id": "debt.tied-names",
+        "family": "effect",
+        "statement": "The order of groups whose display names are equal.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "Compare repeated pages containing distinct IDs with identical display names."
       }
     ],
     "clears": [
