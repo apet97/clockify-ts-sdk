@@ -1,8 +1,11 @@
 import {isDeepStrictEqual as equal} from "node:util";
+import catalog from "../../spec/surface/operation-parity.json" with {type:"json"};
 import {observations} from "./contrast.mjs";
 import {contextOf} from "./context.mjs";
 import {observe,support,outcome,outcomeId,recording} from "./outcomes.mjs";
 import {retained,masked} from "./retained.mjs";
+
+const detailed=catalog.operations.find(op=>op.sdk==="client.reports.detailed").operationId;
 
 function sameScope(a,b) {
     return ["settings","tokenType","region","plan"].every(key=>a[key]===b[key]);
@@ -45,8 +48,12 @@ function classify(event,op) {
     if(!marker || masked(marker) || retained(event).requestBody!=="retained")return;
     for(let i=index+1;i<run.rows.length;i++) {
         const r=run.rows[i];
-        if(r.method!=="GET" || !(r.status>=200 && r.status<300))continue;
-        if([r.response].flat().some(item=>item?.description===marker))return "contradiction";
+        if(!(r.status>=200 && r.status<300))continue;
+        // The detailed report is a read sent by POST. A matching entry
+        // can disprove absence even when the report is incomplete.
+        const items=r.method==="GET"?[r.response].flat():
+            r.method==="POST" && r.operationId===detailed?r.response?.timeentries:undefined;
+        if(Array.isArray(items) && items.some(item=>item?.description===marker))return "contradiction";
     }
     // A metadata-only code can expose a contradiction, but cannot prove
     // that the refusal carried a Clockify error body.

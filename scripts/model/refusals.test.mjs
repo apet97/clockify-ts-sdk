@@ -143,3 +143,28 @@ test("only a retained numeric error body supports the inference, even when metad
     inconsistent.rows[3].response.code=0;
     assert.throws(()=>refusals(inconsistent,op),/Inconsistent recorded error code/);
 });
+
+test("a detailed report is a later read despite using POST, on both citable and reserved scans",()=>{
+    const x=fixture(),description=x.rows[3].request.body.description;
+    const item={_id:"entry",userId:"u",description,timeInterval:{start:"2026-01-01T00:00:00Z"}};
+    const report={operationId:"generateDetailedReport",method:"POST",status:200,
+        response:{timeentries:[{...item,description:"unrelated"},item]}};
+    x.rows.push(report);
+    const result=refusals(x,op);
+    assert.equal(result.counts.contradictions,1);
+    assert.equal(result.groups.size,0);
+    for(const change of [
+        {status:403},{operationId:"create"},{response:{timeentries:[{...item,description:"Example"}]}},
+        {response:{timeentries:null}},{response:{timeentries:[]}},
+    ]) {
+        x.rows[5]={...report,...change};
+        assert.equal(refusals(x,op).counts.absent,1);
+    }
+    x.rows[5]=report;
+    const claim={family:"errors",id:"no",subject:"applied",label:"inferred",value:{applied:"no"},
+        context:{role:"member",tokenType:"apiKey",region:"global",plan:"TRIAL",environment:"production"}};
+    const resource={resource:"timeEntry",operations:{create:"create",list:"list"},rates:[]};
+    const {compare,totals}=tally(new Map([["other",[claim]],["list",[]],[report.operationId,[]]]),[resource]);
+    aggregate([{record:{...x.record,pool:"other"},run:x.run}],"audit",compare);
+    assert.equal(totals().other.errors.contradicts,1);
+});
