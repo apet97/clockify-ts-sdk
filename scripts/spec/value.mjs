@@ -32,6 +32,7 @@ function combination(key,options,value,ctx,stack) {
 export function inspectValue(schema,value,ctx,visit,parents=[]) {
     const {view,side,path=[]}=ctx;
     let wire=ctx.wire??"";
+    const nullableAt=wire, nullable=!!schema.nullable;
     if(schema.$cycle) {
         const index=parents.length-schema.$cycle;
         if(index<0)throw new Error("Unresolved schema cycle");
@@ -48,7 +49,8 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         if(outcome===false || result===true) result=outcome;
     };
     const check=(key,ok,reason=key,member)=>{
-        visit(wire+"/"+key,ok===undefined?"indeterminate":ok?"valid":"violation",reason,member);
+        const pointer=key==="nullable"?nullableAt:wire;
+        visit(pointer+"/"+key,ok===undefined?"indeterminate":ok?"valid":"violation",reason,member);
         merge(ok);
     };
     const child=(node,v,key,edge)=>merge(inspectValue(node,v,
@@ -63,7 +65,7 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         const custom=["customFields","customFieldValues"].includes(path.at(-1)) ||
             (typeof path.at(-1)==="number" && ["customFields","customFieldValues"].includes(path.at(-2)));
         if(custom)check("nullable",undefined,"projected-null");
-        else if(schema.type || schema.nullable)check("nullable",!!schema.nullable);
+        else if(schema.type || nullable)check("nullable",nullable);
         if(schema.enum)check("enum",custom?undefined:schema.enum.includes(null),custom?"projected-null":"enum");
         return result;
     }
@@ -93,6 +95,10 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     } else if(type==="number") {
         if(schema.minimum!==undefined)check("minimum",schema.exclusiveMinimum?value>schema.minimum:value>=schema.minimum);
         if(schema.maximum!==undefined)check("maximum",schema.exclusiveMaximum?value<schema.maximum:value<=schema.maximum);
+        // Changing only the flag has its own wire pointer. Values outside
+        // even the inclusive interval are already excluded by the bound.
+        if(schema.exclusiveMinimum && value>=schema.minimum)check("exclusiveMinimum",value>schema.minimum);
+        if(schema.exclusiveMaximum && value<=schema.maximum)check("exclusiveMaximum",value<schema.maximum);
         if(schema.multipleOf!==undefined) {
             const ratio=value/schema.multipleOf;
             check("multipleOf",Number.isSafeInteger(ratio)?true:

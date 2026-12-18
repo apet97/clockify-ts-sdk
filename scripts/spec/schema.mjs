@@ -88,8 +88,12 @@ export class WireReader {
         const ancestor = parents.indexOf(node);
         const overrides = {};
         const result = this.mark({},node,overrides);
-        if (ancestor >= 0) result.$cycle = parents.length-ancestor;
-        else {
+        if (ancestor >= 0) {
+            result.$cycle = parents.length-ancestor;
+            // The ancestor may have been reached through a nullable alias.
+            // This reference starts with the definition's own null rule.
+            if (node.nullable) result.nullable=true;
+        } else {
             const child = x => this.schema(x,[...parents,node]);
             for (const [key,value] of Object.entries(node)) {
                 if (annotations.has(key) || key.startsWith("x-")) continue;

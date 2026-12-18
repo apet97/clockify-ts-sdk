@@ -133,3 +133,50 @@ test("a missing response belongs to the replaced selector, never an unrelated de
         assert.equal(summarize("/responses/"+sel,pairedFacts(range,none,observed)),"both");
     }
 });
+
+test("the changed exclusivity flag is checked at the numeric boundary",()=>{
+    for(const bound of ["minimum","maximum"]) {
+        const flag=bound==="minimum"?"exclusiveMinimum":"exclusiveMaximum";
+        const at="/requestBody/content/application~1json/schema/"+flag;
+        const base=wire("number");
+        const schema=base.requestBody.content["application/json"].schema;
+        schema[bound]=123;
+        const strict=structuredClone(base);
+        strict.requestBody.content["application/json"].schema[flag]=true;
+        assert.equal(summarize(at,pairedFacts(base,strict,observed)),"local",flag);
+        assert.equal(summarize(at,pairedFacts(strict,base,observed)),"official",flag);
+        const inside=bound==="minimum"?124:122;
+        const row={...observed.row,request:{...observed.row.request,body:inside}};
+        assert.equal(summarize(at,pairedFacts(base,strict,{...observed,row})),"consistent");
+        const outside=bound==="minimum"?122:124;
+        const bad={...row,request:{...row.request,body:outside}};
+        const pair=pairedFacts(base,strict,{...observed,row:bad});
+        assert.equal(summarize(at.slice(0,at.lastIndexOf("/")+1)+bound,pair),"both");
+    }
+});
+
+test("a recursive property's own null rule neither inherits nor changes a referring alias",async()=>{
+    const {WireReader}=await import("./schema.mjs");
+    const at="/responses/201/content/application~1json/schema/properties/parent/nullable";
+    function recursive(root,edge,alias) {
+        const ref={$ref:"#/node"};
+        const doc={node:{type:"object",nullable:root,properties:{parent:edge===null?ref:{...ref,nullable:edge}}}};
+        const out=wire("integer");
+        out.responses[201].content["application/json"].schema=new WireReader(doc).schema({...ref,nullable:alias});
+        return out;
+    }
+    for(const response of [{parent:null},{parent:{parent:null}}]){
+        const obs={...observed,row:{...observed.row,response}};
+        for(const root of [false,true])for(const alias of [false,true]){
+            const allowed=recursive(root,true,alias),denied=recursive(root,false,alias),inherited=recursive(root,null,alias);
+            assert.equal(summarize(at,pairedFacts(denied,allowed,obs)),"official");
+            assert.equal(summarize(at,pairedFacts(allowed,denied,obs)),"local");
+            assert.equal(summarize(at,pairedFacts(inherited,allowed,obs)),root?"consistent":"official");
+            assert.equal(summarize(at,pairedFacts(denied,inherited,obs)),root?"official":"both");
+        }
+    }
+    const top={...observed,row:{...observed.row,response:{parent:7}}};
+    const pair=pairedFacts(recursive(false,true,false),recursive(false,false,false),top);
+    assert.equal(summarize(at,pair),"unseen");
+    assert.equal(summarize("/responses/201/content/application~1json/schema/type",pair),"both");
+});
