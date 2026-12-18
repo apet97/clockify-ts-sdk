@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Check the probe rewrite inventory against assignments in the live scripts during `npm run twin:baseline:test`.
+
 - Show held-out and unclassified results only as counts. Separate owner reads that supplied their own settings and report code and pagination differences.
 
 - Measure the baseline with `npm run twin:baseline`. Its denominator includes status-only observations and historical cases without requests. The summary and JSON row results are local outputs.

@@ -206,6 +206,11 @@ list lengths and report totals retain less evidence than full responses. An
 unexpected field in the vocabulary counts as a difference, even when the probe
 may have discarded that field. This makes the baseline conservative.
 
+When editing probes in `scripts/live`, check `scripts/twin/probe-writes.mjs`.
+The baseline tests check its source locations for assignments to stored responses
+and request bodies. Register each new projection, including its request selector,
+or record why the regular projection still applies.
+
 Run `npm run twin:baseline` to measure the emulator against the pinned corpus.
 This offline command writes `output/twin-baseline.json` and a Markdown summary.
 Exit zero means measurement finished. The result always has `fidelityPass: false`.
