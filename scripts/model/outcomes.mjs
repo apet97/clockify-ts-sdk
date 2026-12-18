@@ -10,7 +10,7 @@ export const recording=(...rows)=>({kind:"recording",rows});
 export const outcome=row=>({status:row.status,...(Number.isInteger(row.code)?{code:row.code}:{})});
 
 export function support() {
-    return {files:new Set(),days:new Set(),contexts:new Map(),rows:0,first:undefined};
+    return {files:new Set(),days:new Set(),contexts:new Map(),pools:Object.create(null),rows:0,first:undefined};
 }
 
 export function observe(scan,obs,context=contextOf(obs)) {
@@ -19,6 +19,8 @@ export function observe(scan,obs,context=contextOf(obs)) {
     scan.files.add(obs.record.cassette);
     scan.contexts.set(canonical(context),context);
     if(!scan.first || obs.location<scan.first)scan.first=obs.location;
+    const pool=obs.record.pool;
+    scan.pools[pool]=(scan.pools[pool]??0)+1;
     scan.rows++;
 }
 
