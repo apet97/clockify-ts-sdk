@@ -226,6 +226,13 @@ describe("an invalid batch", () => {
         expect(err.join("\n")).toContain(`Unknown --fields ${field}. Provide any of: ${columns}.`);
     });
 
+    it.each([[[]], [[""]], [[" "]], [["3".repeat(24), ""]]])("is refused before any request when a required ID list is %j", async (ids) => {
+        const row = { operation: "timeEntries.deleteMany", path: { userId: "2".repeat(24) }, query: { "time-entry-ids": ids } };
+        const { code } = await batch([tag("a"), row]);
+        expect({ code, sent }).toEqual({ code: 2, sent: [] });
+        expect(err.join("\n")).toContain("query.time-entry-ids needs at least one value, and none may be blank");
+    });
+
     it("is refused when the source is neither a file nor stdin", async () => {
         expect(await main(["node", "clk115", "batch", "rows.ndjson"], services)).toBe(2);
         expect(err.join("\n")).toContain("as @file or - for stdin");

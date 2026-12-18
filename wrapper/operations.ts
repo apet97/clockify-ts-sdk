@@ -253,6 +253,19 @@ function partProblems({ input }: Operation, part: string, value: unknown): strin
     return missing.length > 0 ? missing : [`${part} is missing`];
 }
 
+/** A required query list needs at least one value, and none may be blank. The generated client checks it again after request options merge. */
+function requiredListProblems({ input }: Operation, query: unknown): string[] {
+    const schema = input.properties?.query;
+    if (schema === undefined || !isRecord(query)) return [];
+    return (schema.required ?? [])
+        .filter((name) => schema.properties?.[name]?.type === "array" && query[name] !== undefined)
+        .filter((name) => {
+            const items = [query[name]].flat();
+            return items.length === 0 || items.some((item) => typeof item !== "string" || item.trim() === "");
+        })
+        .map((name) => `query.${name} needs at least one value, and none may be blank`);
+}
+
 export function operationInputProblems(operation: Operation, input: OperationInput): string[] {
     const { workspaceId, query, body } = input;
     const path = input.path ?? {};
@@ -265,6 +278,7 @@ export function operationInputProblems(operation: Operation, input: OperationInp
         ...partProblems(operation, "path", path),
         ...Object.entries(path).flatMap(([name, value]) => segmentProblems(value, `path.${name}`)),
         ...partProblems(operation, "query", query),
+        ...requiredListProblems(operation, query),
         ...Object.entries(query ?? {})
             .filter(([, value]) => [value].flat().some(hasLoneSurrogate))
             .map(([name]) => `query.${name} must be well-formed Unicode`),
