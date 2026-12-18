@@ -197,6 +197,12 @@ with Node 22.13 or newer and Make. Run `npm run proofs` to see the checks and
 the list only. Run `npm run verify:testkit` for the emulator and
 `npm run verify:contracts` for all contract gates.
 
+To trace a behavior to a recording, run
+`npm run model:explain -- updateProject.omit.billable`. Pass an action
+such as `projects.create` for the wider view. The
+[behavior model guide](docs/behavior-model.md) explains the evidence labels,
+caller policies and limits on retrying a write.
+
 Run `npm run twin:baseline:test` to check how recorded responses are scored.
 A match requires the same HTTP status and retained response shape, including array
 lengths and the type of every item. A missing recorded body earns no credit except

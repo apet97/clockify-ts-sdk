@@ -1,0 +1,97 @@
+# Reading the Clockify behavior model
+
+Use the model to check what happened to a field, what a recording supports
+and what a caller should do when the evidence runs out. Run these commands
+from the repository root after `npm ci`. They work offline.
+
+## Start with the narrowest question
+
+To check an update, pass the claim ID.
+
+```sh
+npm run model:explain -- updateProject.omit.billable
+```
+
+The owner archived a public project on a Trial workspace. The request
+omitted `billable`. A later read showed that the flag had changed from true
+to false. The claim includes the request conditions, a sequence of three
+rows and counts for the wider scan. Preserve a field you intend to keep.
+Do not extend the observation to an untested workspace configuration.
+
+For a broader question, pass an SDK action such as `projects.create`,
+a local operation ID such as `createProject`, or an unambiguous official
+operation ID such as `createNewProject`.
+
+```sh
+npm run model:explain -- projects.create
+```
+
+Start with the HTTP method and resource summary. The project name matched
+on a later read. Other fields, including the client ID, still need checks.
+Search by name alone cannot establish that another matching project is absent.
+Use an individual claim ID from the output to isolate that question.
+
+The operation view includes shared questions and both SDKs' policy inventories.
+Read the caller and unit before using a value. For example, the SDK excludes
+POST from its read-method list even when a particular POST generates a report.
+A policy marked `target` describes a proposed migration. The current add-on
+client can repeat some writes after a 429. A response with that status or a
+matching message alone cannot establish whether a write took effect.
+
+## Separate a response from its cause and effect
+
+```sh
+npm run model:explain -- debt.receipt-404
+```
+
+The parent records HTTP 404 with code 501 for a developer add-on request with
+scopes granted. The cause remains unknown. Compare an existing receipt, an
+expense without a receipt and a missing expense before drawing a conclusion.
+
+```sh
+npm run model:explain -- postWorkspacesWorkspaceIdUserUserIdTimeEntries.outcome.0327819581bff15d0212.applied
+```
+
+A project manager creating an entry for another user received HTTP 403 with
+code 501. In this context, one follow-up search provided complete coverage
+and found no match. Forty-five other cases were incomplete. The model infers
+`applied: no` for this context. The read delay was unmeasured. Do not treat
+that inference as permission to resend a create.
+
+## Check the evidence
+
+| Label | How to interpret it |
+| --- | --- |
+| `documented` | The external snapshot has the quoted text at the indicated JSON pointer. |
+| `observed` | A cited recording satisfies the rule in the stated context. A conflict keeps every recorded alternative. |
+| `inferred` | The named rule connects the conclusion to other claims. Check the parents and the limits of any scan. |
+| `unknown` | There is no supported value. The output names the missing evidence or consequence. |
+
+Claims live in [spec/model](../spec/model). The operation files and
+`shared.json` supply authored claims. The files in `derived/` reflect the
+registered recordings. The maps in `resources/` refer to claims by ID.
+`policies.json` records choices made by the SDKs. A policy source beginning
+with `C/` is in this repository. `A/` means the sibling `addon-ts-sdk`
+checkout. Keep both present for the complete source-line check.
+
+```sh
+npm run model:check
+npm run model:evidence -- --check
+npm run model:test
+```
+
+The first command checks the schema and references and recomputes derived
+claims. The second verifies witnesses and compares a fresh audit with
+[the committed audit](../spec/model/audit.json). The tests include
+deliberately invalid evidence. To update the audit after reviewing changed
+inputs, run `npm run model:evidence`, inspect the diff and repeat the check.
+
+A claim's `scan` indexes `scans` in the audit. File and context references
+there index `files` and `contexts`. All indexes are zero-based, including
+`#rows/` references. A file may contain many rows from one recording day.
+Count neither rows nor repeated values as independent days. Incomplete
+sequences and values discarded by a recorder cannot prove absence.
+
+The audit lists unresolved questions and conflicts. Reserved recordings
+can change aggregate counts by pool and family. They cannot support a claim
+or identify a specific counterexample in the report.
