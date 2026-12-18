@@ -70,7 +70,7 @@ test("every public case preserves the shipped SDK context and links to its preci
     const observations = sdk.CAPABILITY_ROWS.flatMap(([action, role, entity, cases]) =>
         cases.map(([profile, status, file, row, , caller, policy]) =>
             [sdk.CAPABILITY_SOURCES[file] + "#" + row + "/" + (caller ?? "owner"),
-                { action, role, entity, profile: sdk.CAPABILITY_PROFILES[profile], status, policy }]));
+                { action, role, entity, profile: sdk.CAPABILITY_PROFILES[profile], status: sdk.OBSERVED_STATUSES[status], policy }]));
     const outstanding = new Map(observations);
     const used = new Set();
     let cases = 0;

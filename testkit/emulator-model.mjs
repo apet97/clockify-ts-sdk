@@ -21,7 +21,7 @@ export function loadEmulatorModel() {
     const { require: load } = createRequire(import.meta.url)("tsx/cjs/api");
     const { canPerform } = load("../wrapper/capabilities.ts", import.meta.url);
     const sdk = load("../wrapper/internal/capability-data.ts", import.meta.url);
-    const { CAPABILITY_SOURCES: files, CAPABILITY_ROWS: single, COMBINED_ROWS: combined, HISTORICAL_ROWS: historical } = sdk;
+    const { CAPABILITY_SOURCES: files, CAPABILITY_ROWS: single, COMBINED_ROWS: combined, HISTORICAL_ROWS: historical, OBSERVED_STATUSES: verdicts } = sdk;
     const ledger = JSON.parse(read("spec/evidence/live-probe-ledger.json"));
     const registered = new Map(ledger.elevation.runs.map((run) => [run.cassette, run]));
     const matrix = "spec/evidence/role-access-matrix.json";
@@ -32,7 +32,7 @@ export function loadEmulatorModel() {
     const routes = catalog.operations.map(({ method, path, sdk }) => [method, path, sdk.slice(7)]);
     const indices = files.map(() => []);
     for (const [action, role, , observations] of [...single, ...combined]) {
-        for (const [profile, verdict, file, offset] of observations) indices[file].push({ action, role, verdict, offset, profile });
+        for (const [profile, code, file, offset] of observations) indices[file].push({ action, role, verdict: verdicts[code], offset, profile });
     }
     const outcomes = files.map(() => []);
     const { exceptions, recordedExceptions } = JSON.parse(read("spec/evidence/capability-roles.json")).admin;

@@ -22,6 +22,7 @@ import {
     IRRELEVANT_SETTINGS,
     MANAGER_WRITES,
     MEDIATED_SETTINGS,
+    OBSERVED,
     RELEVANT_SETTINGS,
     PLAN_REQUIREMENTS,
     PLAN_SOURCES,
@@ -686,7 +687,7 @@ function observedResult(
     if (blocked.length) return unknownCapability("Missing or different settings prevent a match.", match);
     if (conflict) return unknownCapability("The matching observations disagree.", match);
     const source = CAPABILITY_SOURCES[nearest[2]]! + "#rows/" + String(nearest[3]);
-    return result(nearest[1] === "supported", source, {
+    return result(nearest[1] === OBSERVED.supported, source, {
         ...match, recordedCase: source, plan: recordedPlan(plan, CAPABILITY_PROFILES[nearest[0]]!.plan),
         ...(nearest[5] !== undefined && { callerSettingsSource: CAPABILITY_SOURCES[nearest[2]]! + "#rows/" + String(nearest[5]) }),
         ...(nearest[6] !== undefined && { ownerCreationPolicy: nearest[6] }),

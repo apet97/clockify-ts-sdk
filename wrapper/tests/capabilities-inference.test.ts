@@ -6,7 +6,8 @@ import { capabilityActions, canPerform, type Action, type Capability, type Capab
 import type { createClockifyClient } from "../create-client.js";
 import {
     CAPABILITY_PROFILES, CAPABILITY_ROLES, CAPABILITY_ROWS, CAPABILITY_SOURCES, DERIVED_EXCLUSIONS, DERIVED_FIELD_ANCHORS,
-    DERIVED_MODULE_RULES, DERIVED_MONOTONICITY, DERIVED_ROLE_ANCHORS, HISTORICAL_ROWS, MEDIATED_SETTINGS, SCOPED_IRRELEVANT_SETTINGS,
+    DERIVED_MODULE_RULES, DERIVED_MONOTONICITY, DERIVED_ROLE_ANCHORS, HISTORICAL_ROWS, MEDIATED_SETTINGS, OBSERVED, OBSERVED_STATUSES,
+    SCOPED_IRRELEVANT_SETTINGS,
 } from "../internal/capability-data.js";
 import { derivedCapability, emptyMatch, ownerForAdmin, planDetails, unionCapability } from "../internal/capability-result.js";
 import { operations } from "../operations.js";
@@ -175,7 +176,7 @@ describe("limits of derived refusals", () => {
 
     it("never replaces a recorded answer", () => {
         const cells = CAPABILITY_ROWS.flatMap(([action, role, entity, cases]) =>
-            cases.filter((item) => item[5] === undefined).map(([profile, status]) => ({ action, role, entity, profile, status })));
+            cases.filter((item) => item[5] === undefined).map(([profile, status]) => ({ action, role, entity, profile, status: OBSERVED_STATUSES[status] })));
         const sample = cells.filter((_, i) => i % 41 === 0);
         expect(sample.length).toBeGreaterThan(900);
         for (const { action, role, entity, profile, status } of sample) {
@@ -421,9 +422,9 @@ describe("recordings of an admin or a combination", () => {
         const profile = CAPABILITY_ROWS.find(([action, role]) => action === "webhooks.create" && role === "member")![3][0]![0];
         vi.doMock("../internal/capability-data.js", async (original) => ({
             ...await original<object>(),
-            CAPABILITY_ROWS: [...CAPABILITY_ROWS, ["users.removeRole", "admin", entity, [[profile, "supported", 0, 0]]],
-                ["projects.create", "admin", {}, [[profile, "restricted", 0, 1]]]],
-            COMBINED_ROWS: [["projects.create", "project_manager+team_manager", {}, [[profile, "restricted", 0, 2]]]],
+            CAPABILITY_ROWS: [...CAPABILITY_ROWS, ["users.removeRole", "admin", entity, [[profile, OBSERVED.supported, 0, 0]]],
+                ["projects.create", "admin", {}, [[profile, OBSERVED.restricted, 0, 1]]]],
+            COMBINED_ROWS: [["projects.create", "project_manager+team_manager", {}, [[profile, OBSERVED.restricted, 0, 2]]]],
         }));
         const { canPerform: lookup } = await import("../capabilities.js");
         const context = { ...CAPABILITY_PROFILES[profile]!, tokenType: "apiKey" } as const;
@@ -470,7 +471,7 @@ describe("lock dates", () => {
     const cutoff = "2031-05-01T00:00:00Z";
     const rows = CAPABILITY_ROWS.flatMap(([action, role, entity, cases]) => MEDIATED_SETTINGS[action] && typeof entity.locked === "boolean"
         ? cases.filter(([profile, , , , , caller]) => caller === undefined && typeof CAPABILITY_PROFILES[profile]!.settings["lockTimeEntries"] === "string")
-            .map(([profile, status]) => ({ action, role, entity, status, profile: CAPABILITY_PROFILES[profile]! })) : []);
+            .map(([profile, status]) => ({ action, role, entity, status: OBSERVED_STATUSES[status], profile: CAPABILITY_PROFILES[profile]! })) : []);
 
     it("requires a real instant with a timezone before using the entry's locked state", () => {
         const profile = CAPABILITY_PROFILES[2]!;
