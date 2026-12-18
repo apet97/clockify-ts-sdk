@@ -72,6 +72,6 @@ test("multi-type change-feed selectors are ordered",()=>{
     assert.ok(!applies({state:{changes:"TAGS"}},obs));
 });
 test("context values cannot smuggle a profile selector",()=>{
-    const keys=["profile.123","profile abc","cccc11111111","profile/123","profile123","profile=7","x-cccc11111111"];
+    const keys=["profileA","profileId","profile.123","profile abc","cccc11111111","profile/123","profile123","profile=7","x-cccc11111111"];
     for(const key of keys)assert.throws(()=>checkContext({state:{mode:key}},new Set()),/identifier/);
 });

@@ -23,16 +23,16 @@ function visit(value,path,trail,fn) {
 
 function fresh(operation,path,key) {
     return {operation,field:path+"."+key,key,parents:0,present:0,absent:0,incomplete:0,
-        retained:0,nulls:0,projectedNulls:0,seen:support(),nullable:support(),complete:support()};
+        retained:0,nulls:0,projectedNulls:0,seen:support(),nullable:support(),complete:support(),comparable:support()};
 }
 
 // Counts describe occurrences. Support is counted by row, so 100 items
 // in one reply never become 100 independent observations.
+const previous=new WeakMap();
 function include(bucket,obs,context) {
-    if(bucket.last===obs.location)return;
+    if(previous.get(bucket)===obs.location)return;
     observe(bucket,obs,context);
-    bucket.first??=obs.location;
-    bucket.last=obs.location;
+    previous.set(bucket,obs.location);
 }
 function observeParent(item,parent,trail,obs,view,context) {
     const {key}=item;
@@ -50,6 +50,7 @@ function observeParent(item,parent,trail,obs,view,context) {
     }
     item.present++;
     include(item.seen,obs,context);
+    if(comparable)include(item.comparable,obs,context);
     if(parent[key]!==null)return;
     if(["customFields","customFieldValues"].includes(key)) {
         item.projectedNulls++;

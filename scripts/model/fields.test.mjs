@@ -1,3 +1,4 @@
+import {recordings} from "./recordings.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldScans } from "./fields.mjs";
@@ -41,4 +42,22 @@ test("a non-report recording cannot prove an omitted member under a report-only 
     input.record.feature="testkit";
     const entry=fields(input)["response.tasks[].name"];
     assert.deepEqual([entry.absent,entry.incomplete],[0,1]);
+});
+test("all field witnesses survive reversing two source files",()=>{
+    const a=file([[{name:null}]],16),b=file([[{name:null}]],17);
+    for(const list of [[b,a],[a,b]]) {
+        const entry=fields(...list)["response[][].name"];
+        for(const group of [entry.seen,entry.nullable,entry.complete,entry.comparable]) {
+            assert.equal(group.first,"case-16.json#rows/0");
+            assert.equal(group.rows,2);
+        }
+    }
+});
+test("pinned field scan reconciles every occurrence with its parent",()=>{
+    const data=fieldScans(recordings());
+    const sum=k=>data.reduce((n,item)=>n+item[k],0);
+    assert.deepEqual([data.length,new Set(data.map(x=>x.operation)).size],[1620,113]);
+    assert.deepEqual([sum("parents"),sum("present"),sum("absent"),sum("incomplete"),sum("nulls")],
+        [1585419,1495787,2121,87511,143208]);
+    for(const x of data)assert.equal(x.parents,x.present+x.absent+x.incomplete);
 });

@@ -59,3 +59,12 @@ test("choose citations by location, with a foreign request visible as a conflict
     assert.deepEqual(restricted.claims[0].conflict.map(v=>v.value.status),[200,400]);
     assert.equal(restricted.proof[0],"spec/evidence/a.json#rows/0");
 });
+test("a conflicting status cannot borrow a developer message",()=>{
+    const data=[group("a",200,false),group("b",403,false,{message:"Missing scope."})];
+    for(const item of data) {
+        Object.assign(item.record,{pool:"supplemental",feature:"scopes"});
+        item.run.rows[0].mode="withoutScopes";
+    }
+    const [{claims}]=recordedOutcomes(corpus(...data),new Map());
+    assert.equal(claims.find(x=>x.subject==="message").label,"unknown");
+});
