@@ -64,3 +64,29 @@ test("a historical row emits status and numeric code only",()=>{
     assert.deepEqual([...p.official.keys()],["/responses/403/status","/responses/403/content/application~1json/schema/properties/code/type"]);
     assert.equal(summarize([...p.official.keys()][1],p),"official");
 });
+
+test("response range and exact selectors compare the same value",()=>{
+    const a=wire("integer"),b=wire("integer");
+    const invalid={content:{"application/json":{schema:{type:"boolean"}}}};
+    a.responses={"2XX":invalid};
+    b.responses={201:invalid};
+    const pair=pairedFacts(a,b,observed);
+    for(const key of ["201","2XX"]) {
+        assert.equal(summarize("/responses/"+key+"/content/application~1json/schema/type",pair),"both");
+    }
+});
+test("local violations still need repair when the other side cannot decide",()=>{
+    const b={...wire("string"),requestBody:{content:{"application/octet-stream":{}}}};
+    const pair=pairedFacts(b,wire("string"),observed);
+    assert.equal(summarize("/requestBody/content/application~1json/schema/type",pair),"local");
+});
+test("an uncertain member remains uncertain after a fitting instance",()=>{
+    const doc=wire("array");
+    doc.requestBody.content["application/json"].schema.items={type:"object",required:["archived"]};
+    const body=[{},{archived:true}];
+    const pair=pairedFacts(doc,wire("array"),{...observed,run:{...observed.run,recordedAt:"2026-10-01T00:00:00Z"},
+        row:{...observed.row,request:{...observed.row.request,body}}});
+    const path="/requestBody/content/application~1json/schema/items/required";
+    assert.equal(summarize(path,pair),"indeterminate");
+    assert.deepEqual(pair.official.get(path).members.get("archived"),{state:"indeterminate",reason:"incomplete-projection"});
+});

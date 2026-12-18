@@ -32,13 +32,18 @@ function deserialize(p,value) {
     return decoded.includes(undefined)?undefined:decoded;
 }
 
-function body(node,data,reason,view,side,wire,emit) {
-    if(reason!=="retained")return emit(wire,"indeterminate",reason);
+export function jsonMedia(node) {
     const types=Object.keys(node?.content??{});
     // No recorded Content-Type. Only a single compatible schema can be checked.
     const candidates=types.filter(key=>/^(application\/(.+\+)?json|\*\/\*)$/.test(key));
-    if(candidates.length!==1)return emit(wire,"indeterminate",types.length?"media-type":"no-schema");
-    const key=candidates[0],location=wire+"/content/"+segment(key)+"/schema";
+    return candidates.length===1?candidates[0]:undefined;
+}
+
+function body(node,data,reason,view,side,wire,emit) {
+    if(reason!=="retained")return emit(wire,"indeterminate",reason);
+    const key=jsonMedia(node);
+    if(!key)return emit(wire,"indeterminate",Object.keys(node?.content??{}).length?"media-type":"no-schema");
+    const location=wire+"/content/"+segment(key)+"/schema";
     const schema=node.content[key].schema;
     if(!schema)return emit(location,"indeterminate","no-schema");
     inspectValue(schema,data,{view,side,wire:location},emit);

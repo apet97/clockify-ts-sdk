@@ -35,10 +35,14 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     if(schema.$cycle) {
         const index=parents.length-schema.$cycle;
         if(index<0)throw new Error("Unresolved schema cycle");
+        // FeaturePlan.oneOf points back at FeaturePlan without consuming a
+        // child value. It cannot decide that alternative. A child record or
+        // array item, in contrast, can be checked against its ancestor.
+        if(parents[index].depth===path.length)return undefined;
         ({schema,wire}=parents[index]);
         parents=parents.slice(0,index);
     }
-    const stack=[...parents,{schema,wire}];
+    const stack=[...parents,{schema,wire,depth:path.length}];
     let result=true;
     const merge=outcome=>{
         if(outcome===false || result===true) result=outcome;

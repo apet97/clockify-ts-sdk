@@ -90,3 +90,17 @@ test("named reasons distinguish unconfirmed email and lost integer precision fro
     assert.equal(measure({pattern},"#00ccFF").get("/pattern")[0],"valid");
     assert.equal(measure({pattern},"#001").get("/pattern")[0],"violation");
 });
+
+test("a recursive composition cannot validate the same value against itself",async()=>{
+    const {loadSpecFile,SPEC_PATHS}=await import("../official-openapi-report.mjs");
+    const {WireReader}=await import("./schema.mjs");
+    const official=loadSpecFile(SPEC_PATHS.official);
+    const feature=new WireReader(official).schema(official.components.schemas.FeaturePlan);
+    assert.deepEqual(measure(feature,"TRIAL").get("/oneOf"),["indeterminate","unresolved-alternative"]);
+    assert.equal(measure(feature,"TRIAL").get("/type")[0],"violation");
+    assert.equal(measure(feature,{}).get("/oneOf")[0],"indeterminate");
+    for(const key of ["allOf","oneOf","not","anyOf"]) {
+        const nested={oneOf:[{[key]:key==="not"?{$cycle:2}:[{$cycle:2}]}]};
+        assert.equal(measure(nested,"value").get("/oneOf")[0],"indeterminate");
+    }
+});
