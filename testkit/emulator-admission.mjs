@@ -50,7 +50,8 @@ function model() {
         return { method, parts, action, literals: parts.filter((part) => !part.startsWith("{")).length };
     }).sort((a, b) => b.literals - a.literals);
     compiled = { canPerform, outcomes, routes, evidence: data.evidence, entryControls: data.entryControls,
-        profiles: data.profiles, projectBilling: data.projectBilling, manualPosts, ownerDeletes, fieldControls };
+        profiles: data.profiles, projectBilling: data.projectBilling, manualPosts, ownerDeletes, fieldControls,
+        runningRead: files[data.runningRead[0]] + "#rows/" + data.runningRead[1] };
     return compiled;
 }
 
@@ -722,6 +723,14 @@ export function predictClockifyRequest(request, options) {
     }
     if (conflictingCaller(seed.users, userId, role, workspaceId)) {
         return unknown("The caller conflicts with the local roster.", action);
+    }
+    const running = action === "timeEntries.get" && byId(seed, "entries", params.timeEntryId);
+    if (running?.timeInterval?.end === null) {
+        if (!administers(role) || plan !== "TRIAL" || tokenType !== "apiKey") {
+            return unknown("Only the owner's read of a running entry is recorded.", action);
+        }
+        const entity = { subject: subject(userId, running.userId), running: true };
+        return { action, entity, ...recordedReply(role, model().runningRead), status: "supported", http: 200, code: null };
     }
     if (action.startsWith("customFields.")) {
         const gate = predictClockifyResponse(action, { plan });

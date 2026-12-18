@@ -85,6 +85,8 @@ controls](./capabilities.md#timer-duration) are outside the measured exact write
 
 The catalog's `timeEntries.startTimer` is a [bulk PUT](../scripts/live/elevation-time.mjs). Its measured input edits one completed entry and omits tags. Use `timeEntries.create` without an end to start a running timer. The [paired operations](../scripts/live/elevation-batch.mjs) require two distinct, confirmed entries for the same person. The invoice PATCH receipts confirm acceptance or refusal. Follow-up reads did not expose an invoiced flag, so the emulator leaves that field absent.
 
+The owner, and an admin by the owner's rule, reads a running entry with a null `end` and `duration`, as recorded. Other roles get the local unknown result for a running entry. An add-on installation token that reads an ID that never existed gets 400 with code 501, as the [scope recording](../spec/evidence/recordings/addon-scopes.json) shows. No capture reads a deleted entry or reads a missing ID with an API key, so both return the local unknown result.
+
 ### Filter local lists
 
 The [list tests](../testkit/test/emulator-list.test.mjs) exercise the emulator through

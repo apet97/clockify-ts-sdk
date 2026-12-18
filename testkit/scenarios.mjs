@@ -1,5 +1,6 @@
 import { roleMatrix, lockProfile } from "./fixtures.mjs";
 import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, MOCK_ROLES } from "./mock-clockify-server.mjs";
+import { isoDuration } from "./entry-shapes.mjs";
 import { roundingProfiles } from "./report-rows.mjs";
 
 export const SCENARIO_NAMES = Object.freeze([
@@ -99,6 +100,8 @@ function appendSeed(mock, seed) {
             if (key !== "tasks") row.workspaceId = mock.workspaceId;
             if (key === "entries") {
                 if (!Number.isFinite(Date.parse(row.timeInterval?.start))) throw new TypeError("Seed entries need timeInterval.start.");
+                const { start, end, duration = end === null ? null : isoDuration(start, end), ...rest } = row.timeInterval;
+                if (end !== undefined) row.timeInterval = { start, end, duration, ...rest };
                 row.userId ??= mock.userId;
                 row.description ??= "";
             }

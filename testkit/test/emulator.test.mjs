@@ -270,6 +270,38 @@ test("an owner can create a nonbillable public project and its task inherits tha
     assert.equal(member.state.projects.length, before);
 });
 
+test("the owner and an admin read running entries with a null end and duration, other roles abstain", async () => {
+    const start = "2026-12-16T11:00:00Z";
+    for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) {
+        const other = { id: "e0000000000000000000a001", userId: "0000000000000000000000b2", timeInterval: { start, end: null } };
+        const seed = { entries: [other] };
+        const e = createClockifyEmulator({ role, seed });
+        const own = await json(submit(e, "/time-entries", { start, description: "Timer" }), 201);
+        for (const id of [own.id, other.id]) {
+            const read = get(e, "/time-entries/" + id);
+            if (role === "owner" || role === "admin") {
+                assert.deepEqual((await json(read, 200)).timeInterval, { start, end: null, duration: null });
+            } else assert.equal((await json(read, 501)).code, "emulator_unknown");
+        }
+    }
+});
+
+test("a seeded entry reads back with the recorded duration form", async () => {
+    const entries = [
+        { id: "e0000000000000000000a002", timeInterval: { start: "2026-12-14T09:00:00Z", end: "2026-12-14T10:30:00Z" } },
+        { id: "e0000000000000000000a003", timeInterval: { start: "2026-12-14T11:00:00Z", end: "2026-12-14T11:00:45Z" } },
+    ];
+    const e = createClockifyEmulator({ seed: { entries } });
+    const durations = [];
+    for (const { id } of entries) durations.push((await json(get(e, "/time-entries/" + id), 200)).timeInterval.duration);
+    assert.deepEqual(durations, ["PT1H30M", "PT45S"]);
+});
+
+test("an API-key read of a missing entry still abstains", async () => {
+    const e = createClockifyEmulator();
+    assert.equal((await json(get(e, "/time-entries/64b7f0c0000000000000dead"), 501)).code, "emulator_unknown");
+});
+
 test("an approved entry is readable, an unchanged replacement is refused and an unmeasured edit abstains", async () => {
     for (const role of ["owner", "team_manager", "project_manager", "member"]) {
         const e = createClockifyEmulator({ role, scenarios: ["approved"] });

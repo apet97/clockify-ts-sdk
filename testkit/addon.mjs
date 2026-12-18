@@ -298,6 +298,7 @@ export function emulateAddon(options) {
     let urls = services(options.serviceOrigin === undefined ? serviceOrigin(region, developer) : localServices(options));
     const local = createClockifyEmulator({ ...options, region: "global", tokenType: "apiKey" }, {
         operationPath, refusal, send,
+        installation: token => tokens.identify(token) === "installation",
         notifications: (...args) => notifications(local, ...args),
         snapshot({ action, params }) {
             if (action === "timeEntries.delete") return local.state.entries.find(row => row.id === params.timeEntryId);

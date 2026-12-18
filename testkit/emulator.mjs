@@ -163,6 +163,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const blank = new Set(entries?.filter(entry => entry.id && entry.description === null).map(entry => entry.id));
     for (const entry of state.entries) if (blank.has(entry.id)) entry.description = null;
     const entryReceipts = new Map();
+    const removedEntries = new Set();
     if (options.entryReceipt?.entry?.id) {
         entryReceipts.set(options.entryReceipt.entry.id, structuredClone(options.entryReceipt));
     }
@@ -249,7 +250,8 @@ export function createClockifyEmulator(options = {}, addon) {
                 ...(evidence?.entryReceiptSource && { entryReceiptSource: evidence.entryReceiptSource }) });
             return reply;
         }
-        const refusal = addon?.refusal(incoming.get("X-Addon-Token"), route?.action);
+        const token = incoming.get("X-Addon-Token");
+        const refusal = addon?.refusal(token, route?.action);
         if (refusal) return finish(json(refusal.status, refusal.body, {}, "synthetic"));
         const self = route?.action === "users.getCurrentUser" && method === "GET" &&
             !bytes.length && Object.keys(request.query).every(key => key === "include-memberships" &&
@@ -291,7 +293,12 @@ export function createClockifyEmulator(options = {}, addon) {
         const prediction = self || rate ? { status: "supported", http: 200 } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
         const { http, status, reason, code } = prediction;
-        if (http === null) return finish(unknown(reason), prediction);
+        const absent = route.action === "timeEntries.get" && addon?.installation(token) &&
+            !state.entries.some(row => row.id === route.params.timeEntryId);
+        if (absent && removedEntries.has(route.params.timeEntryId)) {
+            return finish(unknown("No recording shows a read of a deleted time entry."), prediction);
+        }
+        if (http === null && !absent) return finish(unknown(reason), prediction);
         const headers = {};
         let prepared;
         if (self) {
@@ -303,6 +310,7 @@ export function createClockifyEmulator(options = {}, addon) {
             if (typeof prepared === "string") return finish(unknown(prepared), prediction);
         }
         if (!budget.allow()) return finish(quota(), prediction);
+        if (absent) return finish(json(400, { code: 501, message: "Record doesn't belong to Workspace" }, {}, "observed"));
         if (status === "restricted") return finish(json(http, { code, message: reason }, {}, "observed"), prediction);
         const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? 1) : 0;
         const fault = faults.take(route.action, prepared, page, role);
@@ -334,6 +342,9 @@ export function createClockifyEmulator(options = {}, addon) {
             const touched = changedEntries(route.action, route.params, request, response);
             for (const other of users.values()) {
                 for (const id of touched) if (id) other.entryReceipts.delete(id);
+            }
+            if (route.action === "timeEntries.delete" || route.action === "timeEntries.deleteMany") {
+                for (const id of touched) removedEntries.add(id);
             }
         }
         if (fault.kind === "none") {

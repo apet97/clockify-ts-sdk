@@ -267,6 +267,21 @@ test("an add-on token with REPORTS_READ reads a detailed report computed from th
     assert.deepEqual([total.totalTime, total.entriesCount, total.amounts], [7200, 2, []]);
 });
 
+test("an installation reads a never-stored entry as the recorded 400, and a deleted entry abstains", async () => {
+    const local = emulateAddon({ manifest: { key, scopes: ["TIME_ENTRY_READ", "TIME_ENTRY_WRITE"] } });
+    const absent = await call(local, "/time-entries/64b7f0c0000000000000dead");
+    assert.equal(absent.status, 400);
+    assert.equal((await absent.json()).code, 501);
+    const body = { start: "2026-12-15T09:00:00Z", end: "2026-12-15T10:00:00Z", description: "Removed" };
+    const entry = await (await call(local, "/time-entries", write(body))).json();
+    assert.equal((await call(local, "/time-entries/" + entry.id, { method: "DELETE" })).status, 204);
+    const removed = await call(local, "/time-entries/" + entry.id);
+    assert.equal(removed.status, 501);
+    assert.match((await removed.json()).message, /deleted time entry/);
+    const plain = await local.fetch(local.backendUrl + root(local) + "/time-entries/64b7f0c0000000000000dead");
+    assert.equal(plain.status, 501);
+});
+
 test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {
     const local = emulateAddon({ manifest: { key }, rateLimit: false });
     const before = structuredClone(local.state);

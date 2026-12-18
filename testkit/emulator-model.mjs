@@ -50,6 +50,7 @@ export function loadEmulatorModel() {
     const verifiedPosts = new Map();
     const verifiedDeletes = new Map();
     const verifiedFields = new Map();
+    let runningRead;
     for (const [index, file] of files.entries()) {
         const run = registered.get(file);
         if (!run || partition(run) !== "training") {
@@ -60,6 +61,9 @@ export function loadEmulatorModel() {
         sources.push({ file, sha256: run.sha256 });
         const recording = JSON.parse(bytes);
         const { rows, settings } = recording;
+        const running = rows.findIndex(row => row.role === "owner" && row.operationId === actions["timeEntries.get"] &&
+            row.status === 200 && row.response?.timeInterval?.end === null && row.response.timeInterval.duration === null);
+        if (running >= 0) runningRead ??= [index, running];
         if (run.feature === "capabilities") {
             const bySettings = new Map();
             const profileOf = settings => {
@@ -158,6 +162,7 @@ export function loadEmulatorModel() {
     if (!profiles.compact || (sdk.ADDITIONAL_SETTINGS && !profiles.current)) {
         throw new Error("Missing recorded emulator settings.");
     }
+    if (!runningRead) throw new Error("Missing recorded read of a running entry.");
     const timing = [], totals = [];
     for (const { cassette: file, feature, sha256 } of registered.values()) {
         if (feature !== "testkit-timing" && feature !== "testkit-totals") continue;
@@ -173,5 +178,5 @@ export function loadEmulatorModel() {
     const ownerDeletes = [...verifiedDeletes.values()].filter(Boolean);
     const fieldControls = [...verifiedFields.values()].filter(Boolean);
     return { canPerform, files, workspaceProfiles: sdk.CAPABILITY_PROFILES,
-        data: { routes, outcomes, evidence, entryControls, profiles, projectBilling, manualPosts, ownerDeletes, fieldControls } };
+        data: { routes, outcomes, evidence, entryControls, profiles, projectBilling, manualPosts, ownerDeletes, fieldControls, runningRead } };
 }
