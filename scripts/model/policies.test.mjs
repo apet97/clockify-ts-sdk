@@ -116,7 +116,7 @@ test("a local storage or UI choice has no implicit server predicate and is outsi
     const file=structuredClone(data);
     const find=id=>file.policies.find(p=>p.id===id);
     const {unknownOnly}=checkPolicies(file,index);
-    const local=["retry.sync","retry.changes","paging.feed","addon.csvRows","addon.csvBatch"];
+    const local=["retry.sync","retry.changes","paging.feed","paging.recoverRows","addon.csvRows","addon.csvBatch"];
     for(const id of local) {
         assert.equal(find(id).localOnly,true,id);
         assert.deepEqual(find(id).respondsTo,[]);
@@ -195,6 +195,9 @@ test("legacy numeric values are represented in the first source line or its unit
         } else if(id==="deadlines.timer") {
             assert.match(line,/2 \*\* 31 - 1/);
             assert.equal(value,2**31-1);
+        } else if(id==="dates.fixOffset") {
+            assert.match(line,/\(14 \* 60 \* 60 \+ 1\) \* 1000/);
+            assert.equal(value,14*3_600_000+1_000);
         } else if(id==="addon.weeklyRows") {
             assert.match(line,/PAGESIZE \* REPORTPAGES/);
             assert.equal(value,find("addon.directorySize").value*find("addon.weeklyPages").value);
@@ -230,4 +233,30 @@ test("method selection, body limits and interpretation of fractional waits have 
     assert.equal(find("retry.fractionalHint").value,true);
     assert.equal(find("addon.fractionalHint").value,false);
     assert.deepEqual(find("retry.fractionalHint").respondsTo,find("addon.fractionalHint").respondsTo);
+});
+
+test("running, recovery, app and entry-selection limits stay distinct from upstream page sizes",()=>{
+    const check=(id,unit,value,file,line)=>{
+        const p=data.policies.find(x=>x.id===id);
+        assert.ok(p,id);
+        assert.deepEqual([p.unit,p.value],[unit,value],id);
+        assert.ok(p.source.some(s=>s.file===file && s.line===line),id);
+        return p;
+    };
+    const timer=check("paging.running","rows",1,"wrapper/timer.ts",67);
+    assert.ok(timer.source.some(s=>s.file==="cli/src/commands/status.ts" && s.line===86));
+    const recover=check("paging.recoverRows","rows",100,"cli/src/commands/webhook-delivery.ts",36);
+    assert.deepEqual(recover.respondsTo,[]);
+    assert.equal(recover.localOnly,true);
+    check("paging.reportApp","rows",50,"mcp/src/apps/report-app/paging.ts",1);
+    const resolve="mcp/src/tools/workflows/resolve.ts";
+    check("paging.fixSize","rows",200,resolve,417);
+    check("paging.fixEntries","rows",10000,resolve,369);
+    check("dates.fixOffset","milliseconds",50401000,resolve,368);
+});
+
+test("a matching digest of a closing brace cannot identify a policy choice",()=>{
+    const {policies,index}=fixture();
+    policies[0].source[0].hash=sourceHash("};");
+    assert.throws(()=>checkPolicyLinks({policies},index,()=>"// header\n};\n"),/source/);
 });

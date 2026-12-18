@@ -4638,6 +4638,188 @@
           "hash": "3d2a4416382dd93a93235b448cb21c968ec8619a3ea4268e0c4ffb06369927e1"
         }
       ]
+    },
+    {
+      "id": "paging.running",
+      "unit": "rows",
+      "value": 1,
+      "usedBy": [
+        "running timer",
+        "stop timer",
+        "CLI status"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Ask only for the first in-progress entry for this user. The server's limit on simultaneous timers is a separate question.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/timer.ts",
+          "line": 67,
+          "hash": "bc7ed0ffc9b403a70398612f76d9692c4156b0b815a7e97c9d77d1f53d625e7d"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/status.ts",
+          "line": 86,
+          "hash": "8bac68a3e7122344fecdd7711f048bab60cc5c19cfde929e0f45924313ee89f4"
+        }
+      ]
+    },
+    {
+      "id": "paging.recoverRows",
+      "unit": "rows",
+      "value": 100,
+      "usedBy": [
+        "CLI webhook recovery"
+      ],
+      "respondsTo": [],
+      "reason": "Stop displaying and forwarding deliveries after this many by default. Inspect one further result to decide whether to warn.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/webhook-delivery.ts",
+          "line": 36,
+          "hash": "177fcddd8f61344772687d4daf437558ceb2424fc802473177a5c12461b437b1"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/webhook-delivery.ts",
+          "line": 305,
+          "hash": "7056ebdf12a0f522592d0e069dc4ac48b75fb080ab6561aa6682ead384d766aa"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/webhook-delivery.ts",
+          "line": 343,
+          "hash": "cc5c483788da670bedcd0352c1f76611991756d30e66ed894467508825b7810f"
+        }
+      ],
+      "localOnly": true
+    },
+    {
+      "id": "paging.reportApp",
+      "unit": "rows",
+      "value": 50,
+      "usedBy": [
+        "MCP detailed report app"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Preserve the first visible offset when reloading a report for the app. A source page of 100 rows at page two maps to page three here.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/apps/report-app/paging.ts",
+          "line": 1,
+          "hash": "4f810196cff4bfdbc32ab6eca231d522a62f058f5397de93f9b677beb65d9b68"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/apps/report-app/paging.ts",
+          "line": 12,
+          "hash": "76ba1f41eec28f8c92f74bd7184d84b72e9171d8b77de8ce72403b811e774630"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/reports.ts",
+          "line": 332,
+          "hash": "1962b958cb23e4966da4e5b466fa6aa9dcf13a778f92cb0141b45cc2e6b66366"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/reports.ts",
+          "line": 337,
+          "hash": "c033587d77aa200a6fa673bb314d8aeb4ca21f346d56df6b66a2366bbddca6e3"
+        }
+      ]
+    },
+    {
+      "id": "paging.fixSize",
+      "unit": "rows",
+      "value": 200,
+      "usedBy": [
+        "MCP fix by description or time"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Read matching time entries in full pages when looking up an entry without its ID.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/resolve.ts",
+          "line": 417,
+          "hash": "fd5fb6d1916842cfb1342a84683a70b56a7e07d14a99f7a7ee35a570b76eb64f"
+        }
+      ]
+    },
+    {
+      "id": "paging.fixEntries",
+      "unit": "rows",
+      "value": 10000,
+      "usedBy": [
+        "MCP fix by description or time"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Require a unique result within the scan. If the iterator yields another entry, stop before considering it and ask for a narrower range or an ID.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/resolve.ts",
+          "line": 369,
+          "hash": "9e1dc85b7aa5371cddc09c7f86c865e9f1180a0083eaa7e466b9b08c38e1a75a"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/resolve.ts",
+          "line": 419,
+          "hash": "f3bc34ff4d267a37c5b10cd9f9e9621a926a7be3d0dd5b4104f203b5109e89db"
+        }
+      ]
+    },
+    {
+      "id": "dates.fixOffset",
+      "unit": "milliseconds",
+      "value": 50401000,
+      "usedBy": [
+        "MCP fix by description or time"
+      ],
+      "respondsTo": [
+        "rest.calendar",
+        "data.range-bounds"
+      ],
+      "reason": "Default the candidate window from the Unix epoch to fourteen hours and one second ahead. The entry list then widens its query before exact filtering.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/resolve.ts",
+          "line": 368,
+          "hash": "7859cf98808073de669a0d9f011a2de0a9449cb118492f8f224ba21afebd5cbe"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/resolve.ts",
+          "line": 398,
+          "hash": "b2b2cedd59e4db389dbb9be420b72a10dcc4f5581282590915a87a52c4e0b7d0"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/resolve.ts",
+          "line": 399,
+          "hash": "933879daffe9442e9ad20a72189bd9eb632ce2865f659c3b7c9da1fcaf4cd007"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/resolve.ts",
+          "line": 407,
+          "hash": "0ee7b9db3fda58376b61adc133401aa32f268b1251a814ac270e7168e1506520"
+        }
+      ]
     }
   ]
 }

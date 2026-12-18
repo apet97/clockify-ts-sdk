@@ -55,7 +55,7 @@ export function checkPolicyLinks(file,index,read=source) {
             // The add-on source check runs in the paired checkout.
             if(!lines && repo==="A")continue;
             const text=lines?.[line-1];
-            need(text?.trim() && hash===sourceHash(text),"source changed "+key+":"+line);
+            need(text && /\w/.test(text) && hash===sourceHash(text),"source changed "+key+":"+line);
         }
         if(id==="errors.match")checkMatches(policy,index,need);
         if(id==="errors.rateStatus")need(policy.unit==="statuses" && policy.value.length===1 &&
