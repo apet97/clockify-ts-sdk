@@ -889,6 +889,105 @@
       "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
       "of": "rest.failure",
       "subject": "message"
+    },
+    {
+      "id": "rest.visibility",
+      "family": "lag",
+      "statement": "Visibility after a write has no established universal upper bound.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Measure timed same-record reads for a named operation and workspace context."
+    },
+    {
+      "id": "rest.deadline",
+      "family": "lag",
+      "statement": "A safe network deadline is not known from server behaviour.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Record elapsed request times and distinguish caller cancellation from a server response."
+    },
+    {
+      "id": "rest.bytes",
+      "family": "effect",
+      "statement": "There is no verified universal byte limit for accepted payloads or responses.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Measure bounded requests separately by content type and operation."
+    },
+    {
+      "id": "rest.retry-hint",
+      "family": "errors",
+      "statement": "The conditions and units for retry hints are unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Retain retry headers from naturally occurring responses. Do not induce rate limiting."
+    },
+    {
+      "id": "rest.transient",
+      "family": "errors",
+      "statement": "The status alone cannot establish whether a later attempt will succeed.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare successive safe reads with identical inputs after transient failures."
+    },
+    {
+      "id": "rest.calendar",
+      "family": "effect",
+      "statement": "Workspace offsets and daylight saving transitions can change the covered window.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare entry and report windows at a DST boundary with a known zone."
+    },
+    {
+      "id": "format.entity",
+      "family": "effect",
+      "statement": "The add-on path check for 24 hexadecimal entity characters has no universal server guarantee.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare the documented path and retained types for this segment. Stable redactions are not format evidence."
+    },
+    {
+      "id": "format.payment",
+      "family": "effect",
+      "statement": "The add-on path check for 24 alphanumeric payment characters has no universal server guarantee.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare the documented path and retained types for this segment. Stable redactions are not format evidence."
+    },
+    {
+      "id": "format.receipt",
+      "family": "effect",
+      "statement": "The add-on path check for 39-character receipt identifiers with dot-separated parts has no universal server guarantee.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare the documented path and retained types for this segment. Stable redactions are not format evidence."
+    },
+    {
+      "id": "format.order",
+      "family": "effect",
+      "statement": "The add-on path check for positive order numbers of at most sixteen digits has no universal server guarantee.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare the documented path and retained types for this segment. Stable redactions are not format evidence."
+    },
+    {
+      "id": "format.approval",
+      "family": "effect",
+      "statement": "The add-on path check for the supported approval type path segments has no universal server guarantee.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Compare the documented path and retained types for this segment. Stable redactions are not format evidence."
     }
   ]
 }

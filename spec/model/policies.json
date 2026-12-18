@@ -703,6 +703,960 @@
       ],
       "reason": "A rate response does not establish that the server ignored a write.",
       "migration": "In 1.2 remove opt-in PUT and DELETE repeats on a message match. Update error promotion, both fetch layers and CLI batch including resume. Require separate repeat or application evidence before sending again."
+    },
+    {
+      "id": "lag.notFoundPause",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 6,
+          "hash": "0eae3b0a726c533b7ab811f3f50425c9c1ee923c5b249da8516c24dbf855fd64"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Start the backoff after a missing just-created record."
+    },
+    {
+      "id": "lag.notFoundRepeats",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 7,
+          "hash": "b920012d71c4c948a94b97a79bfb1c057185815073ba8c77d3231c7693ea29f7"
+        }
+      ],
+      "value": 4,
+      "unit": "retries",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Bound repeated reads when a new record is missing."
+    },
+    {
+      "id": "lag.newEntry",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 8,
+          "hash": "1be48a717f1e9d99cdd942aec33d129c255fad653721be34420cd2e4411295e2"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Allow a new entry to become visible."
+    },
+    {
+      "id": "lag.rateRecheck",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 9,
+          "hash": "24414042ae94f3c31ffcede9b4edb3d5964d2fd7bcb2ba643208b7baf99a56fd"
+        }
+      ],
+      "value": 2000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Delay rechecking a mismatched rate."
+    },
+    {
+      "id": "lag.uncertainCreate",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 10,
+          "hash": "ff92449252e401e72d9e765f4e9d51f8baf24640203b9eecca2233f2ef49dabb"
+        }
+      ],
+      "value": 5000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Wait before searching for an uncertain create."
+    },
+    {
+      "id": "lag.absence",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 11,
+          "hash": "b11d846a71f0fb5f98b3183875f2467943551ab15433a62480916dc69405b361"
+        }
+      ],
+      "value": 30000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Separate repeated absence checks."
+    },
+    {
+      "id": "lag.final",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 12,
+          "hash": "24fa37a991e7e4b674a143b6e2641ec60f73d18772f3c637ff5f7a66c98ae7b4"
+        }
+      ],
+      "value": 30000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Delay a final verification."
+    },
+    {
+      "id": "lag.deletion",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 13,
+          "hash": "b81ef44aa5a4a80738d46f985fe3a3105acb6b43f96e8b3b8377d58e872b1caa"
+        }
+      ],
+      "value": 10000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Wait before confirming a deletion."
+    },
+    {
+      "id": "lag.rates",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 14,
+          "hash": "53252a77522188ad4820fe0165962e66d27695aa804250da16b5b1724d81bfb4"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Pause between reads of a rate holder."
+    },
+    {
+      "id": "lag.rateReads",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 15,
+          "hash": "2c86ffe0c5621a06be93805c29d91ea67ad61b290fbb61005e6e9da610581a35"
+        }
+      ],
+      "value": 5,
+      "unit": "reads",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Bound membership rate reads."
+    },
+    {
+      "id": "lag.scale",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 42,
+          "hash": "94bd799d434268dcb6730bfa2021435a2900418464092aee98fa807312884750"
+        }
+      ],
+      "value": 1,
+      "unit": "multiplier",
+      "usedBy": [
+        "createClockifyLag"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Scale waits independently of the number of attempts."
+    },
+    {
+      "id": "lag.currentEntry",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "line": 18,
+          "hash": "100dd50aacdcc89e3658a2399fb4bce9eca1d2a593b9dbf1b9976fc875caa33c"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "line": 151,
+          "hash": "f151b93e075de04104b936c8b42a54dd66bfe8d4b49fd213eeba0f848bca5e5d"
+        }
+      ],
+      "value": 2,
+      "unit": "multiplier",
+      "usedBy": [
+        "runWrite"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Wait twice the write deadline from the current-run entry send time."
+    },
+    {
+      "id": "retry.transport",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 211,
+          "hash": "2498acae2796277553e7d1e849d0f46c912b2efd56cf4d9aaaf4d7e1bfa8b898"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 214,
+          "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409"
+        }
+      ],
+      "value": 2,
+      "unit": "retries",
+      "usedBy": [
+        "typed client",
+        "raw fetch"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Bound retries after the initial request."
+    },
+    {
+      "id": "retry.statuses",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 465,
+          "hash": "a8c8b5b939da7f373b2859e203665972018edbe3f22cc2eadc2d1fdf098d8cfc"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 179,
+          "hash": "f6720ddb2155592087f011c93fdcc7d2e403170335a7e484bcc8b523fadf2b46"
+        }
+      ],
+      "value": [
+        408,
+        429,
+        500,
+        502,
+        503,
+        504
+      ],
+      "unit": "statuses",
+      "usedBy": [
+        "typed client",
+        "composed fetch"
+      ],
+      "respondsTo": [
+        "rest.transient",
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Classify potentially transient read responses."
+    },
+    {
+      "id": "retry.initial",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 796,
+          "hash": "35805a921cdd2fc17b1114b315fe6c316ec3cba5202e4920b125fa771b498953"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "SDK retry"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Start exponential backoff without a valid server hint."
+    },
+    {
+      "id": "retry.cap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 797,
+          "hash": "0b5dc1a3e8f2ecf172b366cb5d5a02bb6f55481e3c1edeae4858a6a756ce7f55"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 802,
+          "hash": "7cea591992f0ce2fc3fa17ea76d12fd14608099207c8e793cc8eab76bd8b0b59"
+        }
+      ],
+      "value": 60000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "SDK retry"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Cap the resulting wait, including jitter or a server hint."
+    },
+    {
+      "id": "retry.spread",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 798,
+          "hash": "af03bd997b14f75cb9c6c8a252c07f0631cf59261337b5dce4d83bcb25daa6e1"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 801,
+          "hash": "1655e079d5f9b71a2602c637b7ebad63a14162e8acc3327f68e23023c95b7c04"
+        }
+      ],
+      "value": 40,
+      "unit": "percent",
+      "usedBy": [
+        "SDK retry"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Spread attempts across a total range of forty percent, twenty percent each way."
+    },
+    {
+      "id": "retry.composedCount",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 178,
+          "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1"
+        }
+      ],
+      "value": 2,
+      "unit": "retries",
+      "usedBy": [
+        "composedFetch"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Limit outer retry attempts independently of the inner client."
+    },
+    {
+      "id": "retry.composedBase",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 178,
+          "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "composedFetch"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Set the initial wait for a repeatable request."
+    },
+    {
+      "id": "retry.composedCap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 178,
+          "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1"
+        }
+      ],
+      "value": 60000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "composedFetch"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Cap the base wait before applying jitter."
+    },
+    {
+      "id": "retry.composedSpread",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 178,
+          "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1"
+        }
+      ],
+      "value": 20,
+      "unit": "percent",
+      "usedBy": [
+        "composedFetch"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Use a symmetric spread without a hint and a positive spread on a supplied wait."
+    },
+    {
+      "id": "retry.cooldown",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/rate-limit.ts",
+          "line": 86,
+          "hash": "ac50c15f4a06055482d72502259032176140c6f1f7832da3beefae2a022c4d98"
+        }
+      ],
+      "value": 30000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "paced fetch"
+      ],
+      "respondsTo": [
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Hold a lower start rate after a 429."
+    },
+    {
+      "id": "retry.queue",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/rate-limit.ts",
+          "line": 87,
+          "hash": "88f195650195a2dc462f0ef71649a18f20956efb7e2c82722dc907033fdcde92"
+        }
+      ],
+      "value": 5000,
+      "unit": "requests",
+      "usedBy": [
+        "paced fetch"
+      ],
+      "respondsTo": [
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Bound waiting requests per queue."
+    },
+    {
+      "id": "retry.rateDivisor",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/rate-limit.ts",
+          "line": 88,
+          "hash": "6745a9343ca25912766724ed75fd887a3ce6571978b066c13d2c091fca26449c"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/rate-limit.ts",
+          "line": 126,
+          "hash": "2272424f0339988d266930854658cfc11777474634a1f21ebe4e7720587d1ff4"
+        }
+      ],
+      "value": 2,
+      "unit": "multiplier",
+      "usedBy": [
+        "paced fetch"
+      ],
+      "respondsTo": [
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Divide the requested start rate during cooldown."
+    },
+    {
+      "id": "retry.batchWaits",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 32,
+          "hash": "a43941ea163c10b95cf8955272c19cced8b2d16cd6ecf68a6166bd7269424833"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 116,
+          "hash": "7754baf32b726f35cb68eafc05a48701fe5c4cac93ca88bfeb942e15b945da8f"
+        }
+      ],
+      "value": 3,
+      "unit": "waits",
+      "usedBy": [
+        "CLI batch"
+      ],
+      "respondsTo": [
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Stop the batch row after a bounded number of waits."
+    },
+    {
+      "id": "retry.batchBase",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 33,
+          "hash": "4133eb13a8ab7eb7cb2da00c2e1d8c3caba02bc5530b26fcdba7873911b06d20"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 115,
+          "hash": "3ce274adab5312ffad376ef5afbf33e12de92eadbc2b86d6c0dce9f23f3c7733"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "CLI batch"
+      ],
+      "respondsTo": [
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Start the exponential wait when no delay was supplied."
+    },
+    {
+      "id": "retry.batchCap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 34,
+          "hash": "90f2a55df17952bc46075bafbd2cc3bfbfb1c1efdb81a5bbfd25e863c2599da7"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 116,
+          "hash": "7754baf32b726f35cb68eafc05a48701fe5c4cac93ca88bfeb942e15b945da8f"
+        }
+      ],
+      "value": 60000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "CLI batch"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Stop rather than shorten a longer requested wait."
+    },
+    {
+      "id": "retry.batchInner",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 106,
+          "hash": "89717cd7ba2da3fb1ee1e50b81e39339fa4026269c20a3eb266c0461771a7568"
+        }
+      ],
+      "value": 0,
+      "unit": "retries",
+      "usedBy": [
+        "CLI batch"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Own the repeat budget in the batch loop."
+    },
+    {
+      "id": "retry.mcpBudget",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/rate-limit-budget.ts",
+          "line": 12,
+          "hash": "afe41efa01985593883a595a657947248aa275d2d12aa6c0cca8f02c4198a3c2"
+        }
+      ],
+      "value": 10000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "MCP tool calls"
+      ],
+      "respondsTo": [
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Bound cumulative estimated waiting per tool call."
+    },
+    {
+      "id": "retry.mcpInitial",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/rate-limit-budget.ts",
+          "line": 13,
+          "hash": "67b8a188cc0c160e8ad5fb7527c3bf816f3755fcdd72bec3a9aa07a2666653dc"
+        }
+      ],
+      "value": 1200,
+      "unit": "milliseconds",
+      "usedBy": [
+        "MCP tool calls"
+      ],
+      "respondsTo": [
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Start waiting for repeatable requests."
+    },
+    {
+      "id": "retry.sync",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/sync.ts",
+          "line": 99,
+          "hash": "bf8465a12cd3325084640f10e735e386f5090152e1432ad5d1de14f579412889"
+        }
+      ],
+      "value": 3,
+      "unit": "attempts",
+      "usedBy": [
+        "sync"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Bound whole-scan attempts."
+    },
+    {
+      "id": "retry.changes",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/change-feed.ts",
+          "line": 18,
+          "hash": "4a9f9ec42e640000cf15b1ceec5bd1b887235b3b8a1dd847d2e20f0421cfbb02"
+        }
+      ],
+      "value": 3,
+      "unit": "attempts",
+      "usedBy": [
+        "change feed"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Bound attempts to establish a consistent scan."
+    },
+    {
+      "id": "retry.changeInterval",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/change-feed.ts",
+          "line": 17,
+          "hash": "5f36f87d9ca5588361fb5823c76eb3523579d1f341aa778fd349662a1376f545"
+        }
+      ],
+      "value": 900000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "change feed"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Space successive scans in follow mode."
+    },
+    {
+      "id": "deadlines.read",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 485,
+          "hash": "8dab82f484f85fbfe42ca84ae743c09ccffd40eb6bc214975290f8832141cd82"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 637,
+          "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 15,
+          "hash": "4ecedea0cdeeba62ac6995d2c69dd82e5738989f978d71217547d676fe7a9683"
+        }
+      ],
+      "value": 180000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "SDK",
+        "CLI API"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Bound a read and its response body."
+    },
+    {
+      "id": "deadlines.write",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 486,
+          "hash": "4e4e6ae607d31ce67504991960bf08e188423cba0a1a0b0bcdc4b9d0a19eebce"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 637,
+          "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "line": 177,
+          "hash": "45bf0b125d2a62d31c8c10e07341b22660b48dbe5be9f448b4468da8f37129e6"
+        }
+      ],
+      "value": 30000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "SDK",
+        "runWrite"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Bound the attempt without treating expiration as a refusal."
+    },
+    {
+      "id": "deadlines.timer",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 740,
+          "hash": "3dd10e03b3223e070a65bf05db1e68b5526c04c2542c232c59ea3cac686039a3"
+        }
+      ],
+      "value": 2147483647,
+      "unit": "milliseconds",
+      "usedBy": [
+        "SDK transport"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Keep delays within the platform timer range."
+    },
+    {
+      "id": "deadlines.body",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 484,
+          "hash": "447cb40655ad4f4915523bac042749e6d76bad958de39b7c09c14c5d7ae925c7"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 13,
+          "hash": "7646ed4606bc708352d12c574ebd74a43fac6615dbdb4d97e2196c93036c76c7"
+        }
+      ],
+      "value": 33554432,
+      "unit": "bytes",
+      "usedBy": [
+        "SDK",
+        "CLI API"
+      ],
+      "respondsTo": [
+        "rest.bytes"
+      ],
+      "reason": "Bound a normal response before decoding."
+    },
+    {
+      "id": "deadlines.refusal",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 483,
+          "hash": "dc8229e5c3b6b90fa792adf8668dc52f7d41ea0ddf6cda238abb7655dbd95f64"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 14,
+          "hash": "6cd98b0a5ab4d5335f3428b9804781cae17729227cbb44f71608f5875a881b41"
+        }
+      ],
+      "value": 65536,
+      "unit": "bytes",
+      "usedBy": [
+        "SDK",
+        "CLI API"
+      ],
+      "respondsTo": [
+        "rest.bytes",
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Stop inspecting oversized rate-limit bodies."
+    },
+    {
+      "id": "deadlines.webhook",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/webhooks.ts",
+          "line": 22,
+          "hash": "6da4f7aabcb36dfc86c74570d55a911e4d96966458436e1825cdb16487aebf32"
+        }
+      ],
+      "value": 1048576,
+      "unit": "bytes",
+      "usedBy": [
+        "webhook ingestion"
+      ],
+      "respondsTo": [
+        "rest.bytes"
+      ],
+      "reason": "Bound input to signature checking and payload handling."
+    },
+    {
+      "id": "deadlines.mcpBody",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/http-limits.ts",
+          "line": 1,
+          "hash": "a12d92cd9c92a11875cdcd5b290915cd51cc661e21b3488789c4b1972e049a54"
+        }
+      ],
+      "value": 1048576,
+      "unit": "bytes",
+      "usedBy": [
+        "MCP HTTP transport"
+      ],
+      "respondsTo": [
+        "rest.bytes"
+      ],
+      "reason": "Bound incoming requests."
+    },
+    {
+      "id": "deadlines.mcpDefault",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/http-limits.ts",
+          "line": 10,
+          "hash": "50cf0d33c5e29027ab72424f674bbc77724f1ee52ef4c12582f299118f2296b7"
+        }
+      ],
+      "value": 180,
+      "unit": "seconds",
+      "usedBy": [
+        "MCP HTTP transport"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Set the Clockify request budget for one client call."
+    },
+    {
+      "id": "deadlines.mcpMax",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/http-limits.ts",
+          "line": 11,
+          "hash": "a6332c568a042bae6da2fb8157ea7112127c248d5f70534e4e524ab0e215e19a"
+        }
+      ],
+      "value": 600,
+      "unit": "seconds",
+      "usedBy": [
+        "MCP HTTP transport"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Limit the configurable timeout."
     }
   ]
 }
