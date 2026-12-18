@@ -195,7 +195,7 @@ test("the decision run refers to the JSON artifact, independently hashed before 
 });
 
 test("age of the recorder must be known before scoring a dispatched row", async () => {
-    for (const recordedAt of ["not a time","1","2026-02-30T12:00:00Z"]) {
+    for (const recordedAt of ["not a time","1","2026-02-14T00:00:00+00:00","2026-02-30T12:00:00Z"]) {
         await assert.rejects(measure({...fixture,load:r=>({...fixture.load(r),recordedAt})}),/recording date/);
     }
 });
@@ -232,3 +232,31 @@ test("the history digest covers every row and the final newline",async()=>{
     checkReportDigest({},expected);
     assert.throws(()=>checkReportDigest({rows:[]},expected),/report digest/);
 });
+
+test("pool migrations preserve every baseline count and identify both measurements",async()=>{
+    const {checkMigration}=await import("./history.mjs");
+    const {default:history}=await import("../../docs/twin-baseline-history.json",{with:{type:"json"}});
+    const old=history.runs.at(-1);
+    const next={...old,commit:"a".repeat(40),input:"b".repeat(64),twinBaselineJsonSha256:"c".repeat(64)};
+    checkMigration(old,next);
+    const {checkMigrations}=await import("./history.mjs");
+    checkMigrations([old,{...next,migrationFrom:old.commit}]);
+    assert.throws(()=>checkMigrations([old,{...next,migrationFrom:"wrong"}]),/predecessor/);
+    assert.throws(()=>checkMigrations([old,next]),/predecessor/);
+    checkMigrations();
+    assert.throws(()=>checkMigrations([old,{...next,migrationFrom:old.commit,total:[1]}]),/counts/);
+    for(const key of ["commit","input","twinBaselineJsonSha256"]) for(const value of ["?", "x".repeat(next[key].length), ""]) {
+        assert.throws(()=>checkMigration(old,{...next,[key]:value}),/Invalid baseline/);
+    }
+    for(const key of ["total","heldOut","other"]) for(const i of [0,1,2,3,4]){
+        const changed=structuredClone(next);
+        changed[key][i]++;
+        assert.throws(()=>checkMigration(old,changed),new RegExp("counts.*"+key));
+    }
+    assert.throws(()=>checkMigration(old,{...next,repeats:1}),/two/);
+});
+test("a null settings profile is invalid even when the label is registered",async()=>{
+    const source={...fixture,load:r=>({...fixture.load(r),settings:{first:null}})};
+    await assert.rejects(measure(source),/Unknown settings profile/);
+});
+

@@ -19,9 +19,39 @@ export function checkReportDigest(report, expected=history.runs.at(-1)) {
 }
 
 export async function verifyHistory() {
+    checkMigrations();
     const report=await measure(baselineSources());
     checkPools(report);
     checkHistory(report);
     console.log("Report SHA-256", checkReportDigest(report));
-    console.log("Overall and sealed counts match " + history.runs.at(-1).commit);
+    console.log("Full report digest, overall and sealed counts match " + history.runs.at(-1).commit);
 }
+
+// Apply across a registry migration only. A later implementation change
+// may improve the score and must have its own, separate history entry.
+export function checkMigration(previous, next) {
+    for(const entry of [previous,next]) {
+        for(const [field,n] of [["commit",40],["input",64],["twinBaselineJsonSha256",64]]) {
+            if (typeof entry[field]!=="string" || !new RegExp("^[a-f0-9]{"+n+"}$").test(entry[field])) {
+                throw new Error("Invalid baseline "+field);
+            }
+        }
+        if(!Number.isSafeInteger(entry.repeats) || entry.repeats<2) throw new Error("Need two identical baseline runs");
+    }
+    for(const pool of ["total","heldOut","other"]) {
+        if (!Array.isArray(next[pool]) || next[pool].length!==history.columns.length ||
+            !next[pool].every(n=>Number.isSafeInteger(n)&&n>=0) || !isDeepStrictEqual(next[pool],previous[pool])) {
+            throw new Error("Baseline migration changed counts for "+pool);
+        }
+    }
+}
+
+export function checkMigrations(runs=history.runs) {
+    for (const [index,entry] of runs.entries()) {
+        if (entry.migrationFrom !== undefined || (index && entry.input!==runs[index-1].input)) {
+            if (!index || entry.migrationFrom!==runs[index-1].commit) throw new Error("Invalid migration predecessor");
+            checkMigration(runs[index-1],entry);
+        }
+    }
+}
+
