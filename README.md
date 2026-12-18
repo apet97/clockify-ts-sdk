@@ -207,7 +207,12 @@ unexpected field in the vocabulary counts as a difference, even when the probe
 may have discarded that field. This makes the baseline conservative.
 The local report lists shape differences as reason and JSON pointer pairs for
 each unsealed reply. It splits pure extra-field mismatches at the last recorder
-vocabulary change. Neither count changes the result.
+vocabulary change. These rows must also agree on HTTP status and on any recorded
+code and Last-Page value. The summary lists files lacking extended keys as counts
+by probe. The tag `after-unknown-outcome` identifies later requests in a recording
+after a request without a recorded HTTP outcome. Neither diagnostic changes a score.
+A missing settings profile or invalid role makes the recording unusable and
+stops measurement. A valid context the emulator cannot represent is a mismatch.
 When a probe selected its own fixtures or the projection cannot be distinguished
 from a fixture-specific one, the report marks that body as withheld. The status
 still counts. A changed stored request is sent as recorded and flagged in the report.

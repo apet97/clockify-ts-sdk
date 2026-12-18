@@ -110,6 +110,7 @@ export function probeKinds(label, {operationId,request}) {
     for (const r of rules) {
         if (!r.ops.includes(operationId) || !r.matches.test(label) || !r.predicate(data)) continue;
         kinds.add(r.kind);
+        if (r.kind === "extend") kinds.add("extend:" + r.file + ":" + r.lines.join(","));
         if (r.kind === "request" && (!r.source || r.source !== r.citation?.sha256)) kinds.add("uncited");
     }
     return kinds;

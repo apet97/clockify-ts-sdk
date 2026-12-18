@@ -25,7 +25,7 @@ test("every pool, family and row is counted without outputting the raw reply or 
     assert.equal(result.totals.matched, 1);
     assert.equal(result.totals.mismatched, 1);
     assert.equal(result.totals["not-comparable"], 3);
-    assert.equal(result.pools.historical.reasons["no-request"], 1);
+    assert.equal(result.pools.historical.reasons["request-withheld"], 1);
     assert.equal(result.families.tags.rows, 5);
     assert.equal(result.recordings[0].rows.length, 3);
     assert.equal(JSON.stringify(result).includes("Never included"), false);
@@ -190,5 +190,33 @@ test("only pure extra fields count on the appropriate side of the recorder chang
 
 test("the decision run refers to the JSON artifact, independently hashed before sealing", async () => {
     const {default:history}=await import("../../docs/twin-baseline-history.json",{with:{type:"json"}});
+    // Independently measured at 50ef239e, mission/runs/W1-S0-baseline-sha-01.txt line 2.
     assert.equal(history.runs[0].twinBaselineJsonSha256,"9d610e53346a3371da8f35082be3b9f584042c90a9a4a47c00b8ba6a73ad597a");
+});
+
+test("age of the recorder must be known before scoring a dispatched row", async () => {
+    await assert.rejects(measure({...fixture,load:r=>({...fixture.load(r),recordedAt:"not a time"})}),/recording date/);
+});
+
+test("only subsequent dispatches carry an unknown-outcome tag, including in the counts", async () => {
+    const rows=[stub,{...stub,status:null,response:null},stub];
+    for (const feature of ["capabilities","lists"]) {
+        const data=await measure({...fixture,records:new Map([["run",{...training,feature}]]),
+            load:()=>({...fixture.load(training),rows})});
+        assert.equal(data.totals.afterUnknownOutcome,1);
+        if (feature === "lists") assert.deepEqual(data.recordings,[]);
+        else {
+            const column=data.columns.indexOf("tags");
+            assert.deepEqual(data.recordings[0].rows.map(r=>r[column]),[[],[],["after-unknown-outcome"]]);
+        }
+    }
+});
+
+test("count files without extended keys once, inspecting selected rows only", async () => {
+    const names=["templates","templates-more","other"];
+    const records=new Map(names.map(name=>[name,{...training,cassette:"capabilities-"+name+"-001.json",calls:2}]));
+    const row={...stub,operationId:"getTemplate",response:{id:"x"}};
+    const data=await measure({...fixture,records,load:source=>({...fixture.load(source),
+        rows:[row,source===records.get("templates")?{...row,response:[{entries:[]}]}:row]})});
+    assert.deepEqual(data.extensions,{"elevation-templates:18":{selected:2,withoutKeys:1}});
 });

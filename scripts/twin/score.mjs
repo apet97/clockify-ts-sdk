@@ -63,7 +63,7 @@ export function compare(row, reply, mode) {
     if (row.status == null) shape = "no-http";
     else if (row.status === 204) shape = !reply ? "unavailable" : reply.empty ? "same" : "nonempty";
     else if (row.response == null) {
-        shape = binary.has(row.operationId) && row.status >= 200 && row.status < 300 ? "binary" : "status-only";
+        shape = binary.has(row.operationId) && row.status >= 200 && row.status < 300 ? "binary" : "body-not-retained";
     } else if (reply?.withheld && row.status >= 200 && row.status < 300) shape = "body-written-by-probe";
     else if (!reply) shape = "unavailable";
     else {
@@ -94,7 +94,7 @@ export function compare(row, reply, mode) {
         codeDiffers: Number(typeof code === "number" && code !== reply?.body?.code),
         lastPageDiffers: Number(typeof row.lastPage === "boolean" && row.lastPage !== reply?.lastPage) };
     if (row.status == null) return { ...fields, result: "not-comparable", reason: "no-http" };
-    if (reason === "binary" || reason === "status-only" || reason === "body-written-by-probe") return { ...fields, result: "not-comparable", reason };
+    if (reason === "binary" || reason === "body-not-retained" || reason === "body-written-by-probe") return { ...fields, result: "not-comparable", reason };
     if (!reason && mode?.uncited) {
         return { ...fields, result:"not-comparable", reason:"request-rewritten-by-probe" };
     }

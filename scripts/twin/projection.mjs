@@ -17,7 +17,15 @@ export function projection(record, row, settings = {}) {
     const kinds = probeKinds(feature + "/" + label, row);
     return { operationId, reports, fullWorkspace, withhold:kinds.has("withhold"), rewritten:kinds.has("request"),
         uncited:kinds.has("uncited"), list:kinds.has("length") || kinds.has("starts"), starts:kinds.has("starts"), order:kinds.has("order"),
-        amounts:kinds.has("amounts"), extend:kinds.has("extend") };
+        amounts:kinds.has("amounts"), extend:kinds.has("extend"),
+        extensions:[...kinds].filter(k=>k.startsWith("extend:")).map(k=>k.slice(7)) };
+}
+
+// This is diagnostic only. Never use the keys found in recorded data to
+// choose how the local response is projected.
+export function showsExtension(value) {
+    return value !== null && typeof value === "object" &&
+        Object.entries(value).some(([key,child])=>templateFields.has(key) || showsExtension(child));
 }
 
 function extend(raw, body, fields, clean) {

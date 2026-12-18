@@ -76,13 +76,14 @@ export async function replay(record, run, accept) {
             const input = inputFor(row, known);
             const mode = projection(record, input, run.settings);
             const reply = await engine.dispatch(input);
-            const score = compare(row, { ...reply, ...project(reply.data, reply.status, mode) }, mode);
+            const projected = project(reply.data, reply.status, mode);
+            const score = compare(row, { ...reply, ...projected }, mode);
             if (input.method === "POST" && reply.status === 201 && !reply.unsupported &&
                 reply.provenance !== "unknown" && typeof reply.data?.id === "string" &&
                 typeof row.response?.id === "string") {
                 known.set(row.response.id, reply.data.id);
             }
-            accept({ input, reply, score, rewritten:mode.rewritten, options: engine.options });
+            accept({ input, reply, projected, score, rewritten:mode.rewritten, options: engine.options });
         }
         if (engine.calls() !== run.rows.length) throw new Error("Incomplete dispatch");
         return engine.calls();

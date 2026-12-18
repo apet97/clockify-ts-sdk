@@ -20,7 +20,7 @@ async function trace(rows) {
     const after = { ...before, onlyAdminsCreateTag: true };
     const run = { recordedAt: "2026-12-16T12:00:00Z", settings: {before, after}, rows };
     const results = [];
-    const count = await replay(fixture, run, ({ input, reply, score, options }) => results.push({input,reply,score,options}));
+    const count = await replay(fixture, run, ({ input, reply, projected, score, options }) => results.push({input,reply,projected,score,options}));
     assert.equal(count, rows.length);
     return results;
 }
@@ -73,4 +73,25 @@ test("the only influence of a changed create identity is the translation of late
     assert.equal(seen.input.request.path, tags + "/" + id);
     assert.equal(translated.input.request.path, tags + "/" + first.reply.data.id);
     assert.equal(translated.reply.data.name, "Test label");
+});
+
+test("changing retained keys, array length or withholding a body cannot select the projection", async () => {
+    const rows=[create,read,list,list];
+    const expected=await trace(rows);
+    const noArchive={id,workspaceId:"w",name:"Recorded label"};
+    for(const response of [[noArchive],[{...tag,billable:true}],[],null]) {
+        const actual=await trace(rows.with(2,{...list,response}));
+        assert.notEqual(actual[2].score.result,"matched");
+        actual[2].score=expected[2].score;
+        assert.equal(JSON.stringify(actual),JSON.stringify(expected));
+        assert.equal(actual[2].projected.body.length,expected[2].reply.data.length);
+    }
+});
+
+test("an absent HTTP outcome between calls changes no dispatch or local state",async()=>{
+    const normal=await trace([create,read,list]);
+    const missing=await trace([create,{...read,status:null,response:null},list]);
+    assert.equal(missing[1].score.reason,"no-http");
+    missing[1].score=normal[1].score;
+    assert.deepEqual(missing,normal);
 });

@@ -2,11 +2,11 @@ import { realpathSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { partition } from "../emulator-agreement-recordings.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
-import { projection, checkRetained } from "./projection.mjs";
+import { projection, checkRetained, showsExtension } from "./projection.mjs";
 import { replay } from "./replay.mjs";
 
 const counts = () => ({rows:0, http:0, ceiling:0, matched:0, mismatched:0, "not-comparable":0,
-    extraKeysOnly:{early:0,current:0}, reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0, codeDiffers:0, lastPageDiffers:0});
+    afterUnknownOutcome:0, extraKeysOnly:{early:0,current:0}, reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0, codeDiffers:0, lastPageDiffers:0});
 const increment = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
 export const recorderChange = Date.parse("2026-12-14T12:45:16Z");
 function count(group, observed, score, period) {
@@ -33,7 +33,7 @@ export function rowsAccounted(group) {
 }
 
 export async function measure(sources) {
-    const totals = counts(), pools = {}, families = {}, recordings = [];
+    const totals = counts(), pools = {}, families = {}, recordings = [], extensions = {};
     for (const record of sources.records.values()) {
         const run = sources.load(record);
         const pool = partition(record);
@@ -42,7 +42,10 @@ export async function measure(sources) {
             citation:sealed ? "no" : pool === "interrupted" ? "single-row" : pool === "historical" ? "status-code" : "yes" };
         group.files++;
         const rows = [], possible = [];
-        const period = Date.parse(run.recordedAt) < recorderChange ? "early" : "current";
+        const time = Date.parse(run.recordedAt);
+        if (pool !== "historical" && !Number.isFinite(time)) throw new Error("Invalid recording date");
+        const period = time < recorderChange ? "early" : "current";
+        let uncertain = false;
         let dispatched = 0;
         if (run.rows.length !== record.calls) throw new Error("Unexpected recording row count");
         const add = (score, localStatus = null, rewritten = false) => {
@@ -53,21 +56,31 @@ export async function measure(sources) {
             for (const bucket of [totals, group, families[family] ??= counts(), group.families[family] ??= counts()]) {
                 count(bucket, row.status, score, period);
                 if (possible[index]) bucket.ceiling++;
+                if (uncertain) bucket.afterUnknownOutcome++;
             }
             if (!sealed) rows.push([index, action, row.status, localStatus, score.status, score.shape,
-                score.result, score.reason, score.provenance, score.dropped, score.codeDiffers ?? null, score.lastPageDiffers ?? null, rewritten, score.differences ?? []]);
+                score.result, score.reason, score.provenance, score.dropped, score.codeDiffers ?? null, score.lastPageDiffers ?? null, rewritten, score.differences ?? [],
+                uncertain ? ["after-unknown-outcome"] : []]);
+            if (pool !== "historical" && row.status == null) uncertain = true;
         };
         if (pool === "historical") {
             for (const row of run.rows) {
-                const reason = row.status == null ? "no-http" : "no-request";
+                const reason = row.status == null ? "no-http" : "request-withheld";
                 add({ result:"not-comparable", reason, status:reason, shape:"unavailable", provenance:"none", dropped:0 });
             }
         } else {
+            const selected = new Map();
             for (const row of run.rows) {
                 const mode = projection(record,row,run.settings);
                 checkRetained(record.cassette,row,mode);
+                for (const id of mode.extensions) selected.set(id,selected.get(id) || showsExtension(row.response));
                 possible.push(row.status != null && !mode.uncited && !(row.operationId === "getWorkspaceInfo" && row.role === "owner") &&
                     (row.status === 204 || (row.response != null && !(mode.withhold && row.status >= 200 && row.status < 300))));
+            }
+            for (const [id,present] of selected) {
+                const counts = extensions[id] ??= {selected:0, withoutKeys:0};
+                counts.selected++;
+                if (!present) counts.withoutKeys++;
             }
             await replay(record, run, ({ score, reply, rewritten }) => add(score, reply.status, rewritten));
         }
@@ -77,20 +90,20 @@ export async function measure(sources) {
     for (const group of [totals, ...Object.values(pools), ...Object.values(families)]) rowsAccounted(group);
     for (const pool of Object.values(pools)) for (const family of Object.values(pool.families)) rowsAccounted(family);
     return {
-        fidelityPass:false, fingerprint:sources.fingerprint, projectionHashes:sources.projectionHashes,
+        fidelityPass:false, extensions, fingerprint:sources.fingerprint, projectionHashes:sources.projectionHashes,
         includingOwnContext:totals.matched + (totals.reasons["context-from-own-reply"] ?? 0),
         score:totals.http ? totals.matched / totals.http : null, totals, pools, families,
         supplemental:{
-            scopes:{ result:"not-comparable", reason:"no-request", rows:sources.scopes },
+            scopes:{ result:"not-comparable", reason:"request-withheld", rows:sources.scopes },
             webhooks:{ result:"not-comparable", reason:"non-REST", checks:await measureDeliveries(sources.deliveries) },
             synthetic:sources.synthetic,
         },
-        columns:["index","action","recordedStatus","localStatus","status","shape","result","reason","provenance","droppedKeys","codeDiffers","lastPageDiffers","requestRewrittenByProbe","differences"],
+        columns:["index","action","recordedStatus","localStatus","status","shape","result","reason","provenance","droppedKeys","codeDiffers","lastPageDiffers","requestRewrittenByProbe","differences","tags"],
         recordings,
     };
 }
 
-export function summary({ fingerprint, projectionHashes, includingOwnContext, score, totals, pools, families, supplemental }) {
+export function summary({ fingerprint, extensions, projectionHashes, includingOwnContext, score, totals, pools, families, supplemental }) {
     const sent = totals.http - pools.historical.http;
     const table = groups => ["| Group | Rows | HTTP | Matched | Mismatched | Not comparable | Ceiling | Same status | Code differences | Last-Page differences |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
@@ -106,7 +119,9 @@ export function summary({ fingerprint, projectionHashes, includingOwnContext, sc
         "This measures the baseline only. It cannot establish the twin fidelity gate.", "",
         `Counting the owner reads that supplied their own context gives ${includingOwnContext} matches.`,
         `Error code differs on ${totals.codeDiffers} rows. Last-Page differs on ${totals.lastPageDiffers}.`,
-        "Extra keys were the only difference on " + totals.extraKeysOnly.early + " rows before " +
+        String(totals.afterUnknownOutcome) + " dispatches follow a request with no recorded outcome.",
+        ...Object.entries(extensions).map(([id,x]) => id + " selected " + x.selected + " files. " + x.withoutKeys + " lack extended keys."),
+        "With matching status, code and Last-Page, extra keys were the only difference on " + totals.extraKeysOnly.early + " rows before " +
         new Date(recorderChange).toISOString() + " and " + totals.extraKeysOnly.current + " since then.",
         "The first measurement at 50ef239e was 45,157 of 209,091 (21.597%). Below 50%, split the work by family.", "",
         "An unknown local answer counts as a mismatch. A matching status alone earns no credit.",

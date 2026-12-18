@@ -42,7 +42,7 @@ test("missing evidence never earns a match, and a status difference still counts
     for (const body of [undefined, [], { a: true }]) {
         const partial = compare(record(null), actual(body));
         assert.equal(partial.result, "not-comparable");
-        assert.equal(partial.shape, "status-only");
+        assert.equal(partial.shape, "body-not-retained");
         assert.equal(compare(record(null), actual(body, 404)).reason, "status");
     }
     assert.equal(compare(record(null, 204), actual(undefined, 204, "synthetic")).result, "matched");
@@ -69,7 +69,7 @@ test("an owner's own workspace response supplies context and cannot earn a match
     assert.equal(compare(owner, actual(owner.response, 403)).reason, "status");
     assert.equal(compare(owner, actual({})).reason, "missing-key");
     assert.equal(compare({...owner,role:"admin"},actual(owner.response)).result, "matched");
-    assert.equal(compare(record(null, 205), actual(undefined, 205)).reason, "status-only");
+    assert.equal(compare(record(null, 205), actual(undefined, 205)).reason, "body-not-retained");
 });
 
 test("code and Last-Page differences are reported without changing a status and shape match", () => {
