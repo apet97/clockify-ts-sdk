@@ -208,6 +208,9 @@ waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates`
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
   expenses `{expenses: {expenses, count}}`. The three entity-change lists are plain arrays.
+- In an unrecorded live run on 2026-12-18, `GET /entities/updated?type=APPROVAL_REQUESTS` answered 500 for six
+  windows that held approvals, withdrawn approvals or a withdrawn submission, and 200 with no rows for the two that
+  held only a rejection. It listed no rejected request and no withdrawn submission.
 - The approval list ignores a user and a date window, and the expense
   list ignores `start` and `end`. `listExpensesFiltered` filters the
   rows and says when it could not read them all.
@@ -420,7 +423,12 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Time off
 
 - The period depends on the policy's unit. A policy in DAYS takes `{start, days}`, a policy in HOURS `{start, end}`.
-- The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN, which a request can have, answers 400.
+- The request search takes PENDING, APPROVED, REJECTED and ALL. WITHDRAWN answers 400.
+- In an unrecorded live run on 2026-12-18, withdrawing a pending request through the API deleted it. The member's
+  DELETE of their own request and the owner's DELETE of the member's or their own request answered 200. Each request
+  was then missing from every request search tried and appeared in `GET /entities/deleted?type=TIME_OFF_REQUEST`
+  as a record with its `id`, `deletedAt` and `userId`. The DELETE of an APPROVED request answered 400 with "Approved
+  time off requests cannot be withdrawn", for the member and for the owner.
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`.
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` replaces.
@@ -443,14 +451,21 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY.
 - Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
   every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
-  `type`.
+  `type`. In an unrecorded live run on 2026-12-18, a resubmit with `type: "TIMESHEET"` answered 200 and added the
+  entry to the same request only while that request was PENDING. For APPROVED, REJECTED and WITHDRAWN_APPROVAL
+  periods both routes answered 400 with code 501 and
+  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>`, 7 of 7 times. After a
+  rejection, a new submission answered 201 with a new request ID.
 - An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
   PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
   `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by
   whoever approves the timesheet), then edit. A pending (submitted) entry can still be edited (200).
-- Nothing on the entry tells: its GET says `isLocked: false`, and `approvalStatus`, `detailedApprovalStatus` and
-  the approval level (currentApprovalLevel, not in the spec) read null on GET whether the entry is new, submitted, approved or withdrawn. Handle the 403
-  instead of checking these fields first.
+- A GET of the entry does not tell: it says `isLocked: false`, and `approvalStatus`, `detailedApprovalStatus` and
+  the approval level (currentApprovalLevel, not in the spec) read null whether the entry is new, submitted, approved
+  or withdrawn. Handle the 403 instead of checking these fields first. In an unrecorded live run on 2026-12-18, plain
+  GETs read the same after a rejection and after a withdrawn submission, and a hydrated GET left the three keys out.
+  The response of an accepted PUT did carry them: `PENDING` with level 1 while the period was submitted, and
+  `detailedApprovalStatus` `REJECTED` or `WITHDRAWN_APPROVAL` with level 1 after those changes.
 - A member can still add a new entry to an approved period (201, measured), and that entry has no approval status.
   An approval that is withdrawn does not go back to PENDING.
 

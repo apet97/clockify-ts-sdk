@@ -607,8 +607,11 @@ These answers do not depend on the role.
   `Task with name '<name>' already exists`.
 - The `start` of a time-off request is a date, `YYYY-MM-DD`, when the policy counts in days.
 - `POST /approval-requests/resubmit-entries-for-approval` with `period` and `periodStart` alone answers 400 with the
-  code 501 and `type is null but nullable is false`. With `type` set to `TIMESHEET` or `EXPENSE` in the body the
-  answer is 200. `POST /approval-requests/users/{userId}/resubmit-entries-for-approval` behaves the same way. The
+  code 501 and `type is null but nullable is false`. With `type` set to `TIMESHEET` or `EXPENSE` in the body, a
+  pending period answers 200. `POST /approval-requests/users/{userId}/resubmit-entries-for-approval` behaves the same
+  way. In an unrecorded live run on 2026-12-18, both routes with `type` answered 400 with code 501 and
+  `Cannot resubmit entries for user <userId>, workspace <workspaceId>, period <start> - <end>` for APPROVED, REJECTED
+  and WITHDRAWN_APPROVAL periods. The
   API reference lists `period` and `periodStart` only. The corrected spec, the request types of
   `approvals.resubmit` and `approvals.resubmitForUser`, the exact tools and `clk115 operations call` require `type`.
 - A group that is renamed to a name that a group already has, its own included, answers 400 with the code 501 and
