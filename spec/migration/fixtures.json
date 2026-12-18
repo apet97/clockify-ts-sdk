@@ -1,0 +1,50 @@
+{
+  "purpose": "Frozen inputs of the Sprint 1.2 migration comparison. Check inputs only: no generator reads them. Delete old-wire.json after the Wave 1 gate (W1-D1 section 9.2, S6).",
+  "oldWire": {
+    "file": "spec/migration/old-wire.json",
+    "fileSha256": "d64fefc8c74c4b6c1a996e4187a2283aa20f4b5ab053d9509272c1710e356dda",
+    "commit": "d700d3a4923dadbab56b8841cf1c2d81612e626f",
+    "input": "spec/corrected/clockify.corrected.openapi.yaml",
+    "inputSha256": "b36157a9b55b481e76c03d05f5bac5163ed32cca70d37801bb692b882688d707",
+    "normalizer": "7d3d6ce0849df0d58c3bb51a38084240bfa76cea",
+    "normalizerFiles": ["scripts/official-openapi-report.mjs", "scripts/spec/wire-form.mjs", "scripts/spec/schema.mjs", "scripts/spec/parts.mjs"],
+    "wireSha256": "2feed5feb6ab74e4a1bdff792bec64889a86cfb8e3e353a718c5931bcbd46c0e",
+    "operations": 175,
+    "paths": 115,
+    "reproduce": "node scripts/spec/migration/old-wire.mjs --check"
+  },
+  "oldClient": {
+    "file": "spec/migration/old-client.json",
+    "manifestSha256": "3daa2dfe9a549f1c393bcca768f5310d20218bacfb20da8841bbe9aad24e5c16",
+    "commit": "d700d3a4923dadbab56b8841cf1c2d81612e626f",
+    "inputSha256": "b36157a9b55b481e76c03d05f5bac5163ed32cca70d37801bb692b882688d707",
+    "lockSha256": "3254398d49592b96247e4d0d9671f2e034434c3c8fe36bb484cd8f5f0c1b44cf",
+    "packages": ["yaml", "tsx", "typescript", "esbuild", "get-tsconfig", "resolve-pkg-maps"],
+    "generatedFiles": 715,
+    "synchronizedFiles": 714,
+    "synchronizedBytes": 721624,
+    "reproduce": "node scripts/spec/migration/old-client.mjs"
+  },
+  "preMigration": {
+    "file": "spec/migration/pre-migration.json",
+    "manifestSha256": "11b61eb1304a679241de5df49aa8b57442837e38f55bf8bda5f97a05c82f461f",
+    "heads": { "C": "19f751e5", "A": "6fa87da2" },
+    "policies": 154,
+    "references": 303,
+    "lines": 280,
+    "surfaces": { "C": 25, "A": 12 },
+    "callers": { "C": 45, "A": 22 },
+    "reproduce": "python3 -I scripts/spec/migration/pre-migration.py <C repo> <A repo> 19f751e5 6fa87da2"
+  },
+  "preMigrationFull": {
+    "file": "spec/migration/pre-migration-final.json",
+    "manifestSha256": "049354ca2d76a9e537e52228b3b940309030897835c448af3e29524bd17018a9",
+    "heads": { "C": "49bb50ba", "A": "6fa87da2" },
+    "policies": 173,
+    "references": 369,
+    "lines": 338,
+    "surfaces": { "C": 25, "A": 12 },
+    "callers": { "C": 53, "A": 27 },
+    "reproduce": "python3 -I scripts/spec/migration/pre-migration.py <C repo> <A repo> 49bb50ba 6fa87da2 --full"
+  }
+}

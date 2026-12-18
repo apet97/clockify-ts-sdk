@@ -1,0 +1,46 @@
+{
+  "purpose": "Dated captures of Clockify's public OpenAPI document. Written only by an explicit npm run spec:refresh-official. A capture is never relabelled: a new digest gets a new entry and a fresh delta.",
+  "current": "rest-2026-12-18",
+  "captures": [
+    {
+      "id": "rest-2026-11-29",
+      "url": "https://docs.clockify.me/openapi.json",
+      "captured": "2026-11-29",
+      "raw": {
+        "bytes": 1321046,
+        "sha256": "9fec977a3523b22b7828b3c7eb616c759044ffa90e4b50da371fa6a05f664e5f",
+        "retained": false
+      },
+      "file": {
+        "path": "spec/official/clockify.official.openapi.yaml",
+        "bytes": 1064579,
+        "sha256": "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9",
+        "serialization": "yaml (npm) stringify, lineWidth 120"
+      },
+      "paths": 116,
+      "operations": 175,
+      "receipt": "spec/corrected/local-spec-provenance.json#/officialSnapshot",
+      "use": "Historical. The Sprint 1.1 comparison, the model's quoted source and the old corrected spec were measured against it."
+    },
+    {
+      "id": "rest-2026-12-18",
+      "url": "https://docs.clockify.me/openapi.json",
+      "captured": "2026-12-18",
+      "raw": {
+        "bytes": 1328545,
+        "sha256": "e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02",
+        "retained": true
+      },
+      "file": {
+        "path": "spec/official/clockify.official.2026-12-18.openapi.json",
+        "bytes": 1328545,
+        "sha256": "e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02",
+        "serialization": "raw response bytes"
+      },
+      "paths": 116,
+      "operations": 175,
+      "receipt": "mission/runs/W1-S2-official-recheck.log",
+      "use": "The exact document the corrections apply to."
+    }
+  ]
+}
