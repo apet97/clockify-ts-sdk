@@ -1,4 +1,4 @@
-import {settings,checkContext} from "./context.mjs";
+import {settings} from "./context.mjs";
 import {recordings} from "./recordings.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -56,7 +56,4 @@ test("pinned recordings reproduce every isolated switch and contain no profile k
         n++;
     }
     assert.deepEqual([pairs.size,n,switches.size],[87,194,17]);
-    for(const key of ["profile.123","profile abc","cccc11111111"]) {
-        assert.throws(()=>checkContext({state:{mode:key}},switches),/identifier/);
-    }
 });

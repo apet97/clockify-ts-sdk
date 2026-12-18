@@ -55,7 +55,11 @@ export function contrasts(corpus) {
         if(!values.has(named))values.set(named,canonical(named));
         const signature=values.get(named);
         if(!group.has(signature))group.set(signature,obs);
-        else if(group.get(signature)?.row.status!==obs.row.status)group.set(signature,null);
+        else {
+            const previous=group.get(signature);
+            if(!previous || previous.row.status!==obs.row.status)group.set(signature,null);
+            else if(obs.location<previous.location)group.set(signature,obs);
+        }
     }
     function record(key,name,left,right) {
         if(!index.has(key))index.set(key,new Map());
@@ -63,7 +67,10 @@ export function contrasts(corpus) {
         if(!conditions.has(name))conditions.set(name,new Map());
         const byValue=conditions.get(name);
         const value=settings(left)[name];
-        if(!byValue.has(value))byValue.set(value,[left.location,right.location]);
+        const previous=byValue.get(value);
+        if(!previous || left.location<previous[0] || left.location===previous[0] && right.location<previous[1]) {
+            byValue.set(value,[left.location,right.location]);
+        }
     }
     for(const group of groups.values()) {
         if(group.size<2)continue;

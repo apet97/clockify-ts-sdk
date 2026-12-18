@@ -45,3 +45,17 @@ test("keep the developer error message separate from the matrix and ordinary cal
     const old=results.find(x=>!x.claims[0].context.environment);
     assert.deepEqual(old.claims[0].value,{status:403});
 });
+test("choose citations by location, with a foreign request visible as a conflict under the same setting",()=>{
+    const a=group("a",200,false),b=group("b",200,false),c=group("c",403,true);
+    const other=group("d",400,false);
+    other.run.rows[0].request.query.archived="false";
+    function derive(...items) {
+        const data=corpus(...items);
+        return recordedOutcomes(data,contrasts(data)).map(({claims,proof})=>({claims,proof}));
+    }
+    const values=derive(b,c,a,other);
+    assert.deepEqual(values,derive(other,a,b,c));
+    const restricted=values.find(x=>x.claims[0].context.settings?.forceProjects===false);
+    assert.deepEqual(restricted.claims[0].conflict.map(v=>v.value.status),[200,400]);
+    assert.equal(restricted.proof[0],"spec/evidence/a.json#rows/0");
+});

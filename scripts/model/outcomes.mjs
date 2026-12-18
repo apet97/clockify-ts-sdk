@@ -21,6 +21,10 @@ export function observe(scan,obs,context=contextOf(obs)) {
     scan.rows++;
 }
 
+function cite(map,key,value,location) {
+    if(!map.has(key) || map.get(key).evidence[0].rows[0]>location)map.set(key,{value,evidence:[recording(location)]});
+}
+
 function add(index,obs,context,proof) {
     const {row,location}=obs;
     const key=canonical([row.operationId,context]);
@@ -29,10 +33,10 @@ function add(index,obs,context,proof) {
     const group=index.get(key);
     observe(group.scan,obs,context);
     const value=outcome(row),kind=canonical(value);
-    if(!group.variants.has(kind))group.variants.set(kind,{value,evidence:[recording(location)]});
+    cite(group.variants,kind,value,location);
     if(obs.record.feature==="scopes" && row.status>=400 && row.message) {
         const text=row.message;
-        if(!group.messages.has(text))group.messages.set(text,{value:{template:text},evidence:[recording(location)]});
+        cite(group.messages,text,{template:text},location);
     }
 }
 
@@ -41,8 +45,10 @@ function alternatives(values) {
     return items.length===1?items[0]:{conflict:items,evidence:[]};
 }
 
+export const outcomeId=(operation,context)=>operation+".outcome."+tag(context);
+
 function facts({context,operation,proof,scan,variants,messages}) {
-    const id=operation+".outcome."+tag(context);
+    const id=outcomeId(operation,context);
     const common={family:"errors",label:"observed",context};
     const claim={...common,id,subject:"outcome",statement:"Recorded HTTP outcomes for this context.",...alternatives(variants)};
     const containsRefusal=[...variants.values()].some(v=>v.value.status>=400);
@@ -50,7 +56,7 @@ function facts({context,operation,proof,scan,variants,messages}) {
     if(containsRefusal) {
         const child={...common,of:id,label:"unknown",evidence:[]};
         const statement="The response text for this refusal.";
-        claims.push(messages.size?
+        claims.push(messages.size && variants.size===1?
             {...common,of:id,id:id+".message",subject:"message",statement,...alternatives(messages)}:
             {...child,id:id+".message",subject:"message",statement,wanted:"Retain the refusal text with input values replaced."});
         claims.push({...child,id:id+".applied",subject:"applied",statement:"Whether a refused request changed stored state.",
@@ -66,6 +72,8 @@ export function recordedOutcomes(corpus,pairs) {
         if(record.feature==="delivery" || row.status==null)continue;
         const context=contextOf(obs);
         add(index,obs,context);
+        // Keep all outcomes matching a public condition. A narrower
+        // request selector would hide conflicts from its consumers.
         const conditions=pairs.get(subject(obs));
         if(!conditions)continue;
         for(const [name,values] of conditions) {

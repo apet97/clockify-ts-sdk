@@ -1,0 +1,84 @@
+import { observations } from "./contrast.mjs";
+import { contextOf } from "./context.mjs";
+import { observe,support } from "./outcomes.mjs";
+import { absence,retained } from "./retained.mjs";
+
+const accepted=["derive","timing","interrupted"];
+
+// Visit object parents, including every element of a heterogeneous list.
+// A child of a missing or null parent is not itself an absent field.
+function visit(value,path,trail,fn) {
+    if(Array.isArray(value)) {
+        for(const item of value)visit(item,path+"[]",[...trail,0],fn);
+    } else if(value && typeof value==="object") {
+        fn(value,path,trail);
+        for(const [key,item] of Object.entries(value)) {
+            if(!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(key) || /[0-9a-f]{12}/i.test(key)) {
+                throw new Error("Unsupported response field name under "+path);
+            }
+            if(item && typeof item==="object")visit(item,path+"."+key,[...trail,key],fn);
+        }
+    }
+}
+
+function fresh(operation,path,key) {
+    return {operation,field:path+"."+key,key,parents:0,present:0,absent:0,incomplete:0,
+        retained:0,nulls:0,projectedNulls:0,seen:support(),nullable:support(),complete:support()};
+}
+
+// Counts describe occurrences. Support is counted by row, so 100 items
+// in one reply never become 100 independent observations.
+function include(bucket,obs,context) {
+    if(bucket.last===obs.location)return;
+    observe(bucket,obs,context);
+    bucket.first??=obs.location;
+    bucket.last=obs.location;
+}
+function observeParent(item,parent,trail,obs,view,context) {
+    const {key}=item;
+    item.parents++;
+    const present=Object.hasOwn(parent,key);
+    const comparable=absence(view,"response",[...trail,key],present?{}:parent);
+    if(comparable) {
+        include(item.complete,obs,context);
+        item.retained++;
+    }
+    if(!present) {
+        if(comparable)item.absent++;
+        else item.incomplete++;
+        return;
+    }
+    item.present++;
+    include(item.seen,obs,context);
+    if(parent[key]!==null)return;
+    if(["customFields","customFieldValues"].includes(key)) {
+        item.projectedNulls++;
+    } else {
+        item.nulls++;
+        include(item.nullable,obs,context);
+    }
+}
+
+export function fieldScans(corpus) {
+    const locations=new Map();
+    // Discover first, so a field first seen on the last row still has an
+    // absence count for every earlier comparable parent.
+    for(const discovery of [true,false])for(const obs of observations(corpus,accepted)) {
+        const {row}=obs;
+        if(row.status<200 || row.status>=300)continue;
+        const view=retained(obs);
+        if(view.responseBody!=="retained")continue;
+        const context=discovery?undefined:contextOf(obs);
+        visit(row.response,"response",[],(parent,path,trail)=>{
+            const address=row.operationId+":"+path;
+            if(!locations.has(address))locations.set(address,new Map());
+            const fields=locations.get(address);
+            if(discovery) {
+                for(const key of Object.keys(parent))if(!fields.has(key))fields.set(key,fresh(row.operationId,path,key));
+            } else {
+                for(const field of fields.values())observeParent(field,parent,trail,obs,view,context);
+            }
+        });
+    }
+    return [...locations.values()].flatMap(fields=>[...fields.values()]);
+}
