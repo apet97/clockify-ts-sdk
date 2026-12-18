@@ -32,13 +32,27 @@ function inference({op,claim:c},parents) {
         case "no-counter-example":
             ensure(c,universal(value) && parents.some(p=>p.op===op && p.claim.label!=="unknown") && c.evidence.some(e=>e.kind==="scan" &&
                 e.operation===op?.operationId && e.field===value.field),"Missing applicable scan");
+            if(value.applied==="no")ensure(c,parents.some(p=>p.claim.id===c.of && p.claim.subject==="outcome" &&
+                p.claim.value?.status>=400 && p.op===op && equal(p.claim.context,c.context)),
+                "Unrelated or unresolved refusal outcome");
             break;
         default:throw new Error(c.id+": unsupported inference");
     }
 }
 
+const subjects={
+    effect:["echo","filter","generated","default","note","aggregation","identity"],
+    nullability:["presence","nullable"],
+    errors:["message","applied","outcome","status","cause","code","limit","scope"],
+};
+
 function checkValues(c,names) {
     checkContext(c.context,names);
+    // Filenames such as profile-field-... identify a recording, not a
+    // workspace settings vector. Their exact references are checked by cite.
+    const text=JSON.stringify(c,(key,value)=>key==="rows" && Array.isArray(value)?[]:value);
+    ensure(c,!/profile-/i.test(text.replaceAll('"debt.profile-404"','""')),"Profile identifier in claim metadata");
+    if(c.subject)ensure(c,subjects[c.family]?.includes(c.subject),"Incorrect subject family");
     const seen=new Set(),citations=new Set();
     if(c.label==="unknown") {
         ensure(c,c.evidence.every(e=>["scan","report"].includes(e.kind)),"Unknown claim has supporting evidence");
@@ -58,6 +72,10 @@ function checkValues(c,names) {
         }
         if(c.label==="documented")ensure(c,evidence.some(e=>e.kind==="document"),"Missing document");
         if(c.subject) {
+            if(c.family==="effect") {
+                const rule={identity:"echo",aggregation:"aggregate"}[c.subject]??c.subject;
+                ensure(c,(value.rule??value.kind)===rule,"Incorrect effect subject");
+            }
             const field={message:"template",outcome:"status",limit:"limit"}[c.subject]??c.subject;
             if(["message","outcome","limit","applied","presence","nullable","cause","status","scope"].includes(c.subject)) {
                 ensure(c,Object.hasOwn(value,field),"Incorrect subject");
@@ -87,8 +105,11 @@ export function graph(entries,names) {
         ensure(c,!active.has(id),"Claim cycle");
         active.add(id);
         if(c.of) {
-            const parent=resolve(c.of);
-            ensure(c,(!parent.op || parent.op===op) && parent.claim.family===c.family,"Invalid of reference");
+            const parent=resolve(c.of),p=parent.claim;
+            const anchor=p.subject==="outcome" || p.subject==="status" ||
+                p.label==="unknown" && p.id===op?.operationId+".errors";
+            ensure(c,c.family==="errors" && p.family===c.family && parent.op===op && anchor &&
+                equal(c.context,p.context),"Invalid of reference");
         }
         if(c.derivedFrom)inference(node,c.derivedFrom.map(resolve));
         active.delete(id);

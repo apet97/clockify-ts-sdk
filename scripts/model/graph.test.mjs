@@ -57,3 +57,27 @@ test("a shared family cannot carry safety from a GET to a write or into another 
     const actual=[{value:{kind:"read"},evidence:[record]},{value:{kind:"create"},evidence:[record]}];
     assert.throws(()=>check([{...rest,conflict:actual,evidence:[]}]),/citation/);
 });
+
+test("provenance cannot attach a field rule to an unrelated fact or an applied state to another token",()=>{
+    const echo={...base,id:"mapped",subject:"echo",value:{rule:"echo",from:"body.name",to:"name"}};
+    const sibling={...unknown,id:"clientId",family:"effect",field:"clientId",subject:"echo"};
+    assert.throws(()=>check([{...echo,of:sibling.id},sibling]),/of reference/);
+    assert.throws(()=>check([{...echo,family:"clears",value:{field:"billable",onOmit:"reset",to:false}}]),/subject/);
+    assert.throws(()=>check([{...echo,subject:"filter"}]),/subject/);
+    const status={...base,id:"out",family:"errors",subject:"outcome",context:{tokenType:"apiKey"},value:{status:403,code:501}};
+    const applied={...repeat,family:"errors",subject:"applied",context:status.context,of:status.id,
+        rule:"no-counter-example",value:{applied:"no"},derivedFrom:["out"],evidence:[record,{kind:"scan",operation:"get"}]};
+    check([status,applied]);
+    assert.throws(()=>check([status,{...applied,context:{tokenType:"addon"}}]),/of reference/);
+    assert.throws(()=>check([base,status,{...applied,derivedFrom:["effect"]}]),/outcome/);
+    assert.throws(()=>check([{...status,value:{status:200}},applied]),/outcome/);
+    assert.throws(()=>graph([{claim:status},{claim:applied,op:get}],new Set()),/of reference/);
+});
+test("unknown metadata, not just settings, must be free of opaque profile identifiers",()=>{
+    const opaque="profile-0123456789abcdef";
+    for(const key of ["statement","wanted","field","id"]) {
+        assert.throws(()=>check([{...unknown,[key]:opaque}]),/profile|identifier/i,key);
+    }
+    check([{...unknown,id:"debt.profile-404"}]);
+    check([{...base,evidence:[{...record,rows:["spec/evidence/profile-field-example.json#rows/4"]}]}]);
+});
