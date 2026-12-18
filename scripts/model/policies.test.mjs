@@ -260,3 +260,22 @@ test("a matching digest of a closing brace cannot identify a policy choice",()=>
     policies[0].source[0].hash=sourceHash("};");
     assert.throws(()=>checkPolicyLinks({policies},index,()=>"// header\n};\n"),/source/);
 });
+
+test("MCP review and demo ceilings differ, and the probe bounds only the forwarded delay",()=>{
+    const find=id=>data.policies.find(p=>p.id===id);
+    for(const [id,value,unit,file] of [
+        ["paging.reviewPages",1000,"pages","tools/workflows/review.ts"],
+        ["paging.demoPages",50,"pages","tools/workflows/demo.ts"],
+        ["paging.demoSize",200,"rows","tools/workflows/demo.ts"],
+        ["deadlines.mcpProbe",5000,"milliseconds","http-auth.ts"],
+        ["retry.mcpForwardMin",1,"seconds","http-auth.ts"],
+        ["retry.mcpForwardMax",60,"seconds","http-auth.ts"],
+    ]) {
+        const p=find(id);
+        assert.ok(p,id);
+        assert.deepEqual([p.value,p.unit],[value,unit]);
+        assert.ok(p.source.some(s=>s.file==="mcp/src/"+file));
+    }
+    assert.ok(find("paging.toolCap").usedBy.includes("MCP period review"));
+    assert.equal(find("retry.mcpBudget").value,10000);
+});

@@ -2543,12 +2543,19 @@
           "file": "mcp/src/arg-shapes.ts",
           "line": 25,
           "hash": "ba21727e06c2375a0e123756d0cb5dcc7107a28d84b1e3df00801e0dc058ab1b"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/review.ts",
+          "line": 77,
+          "hash": "e665be5a4f0341b3f1233fc84b32d029c9675d488a178fda2d9eafbb9af6badf"
         }
       ],
       "value": 200,
       "unit": "rows",
       "usedBy": [
-        "MCP"
+        "MCP",
+        "MCP period review"
       ],
       "respondsTo": [
         "debt.page-size"
@@ -4818,6 +4825,192 @@
           "file": "mcp/src/tools/workflows/resolve.ts",
           "line": 407,
           "hash": "0ee7b9db3fda58376b61adc133401aa32f268b1251a814ac270e7168e1506520"
+        }
+      ]
+    },
+    {
+      "id": "paging.reviewPages",
+      "unit": "pages",
+      "value": 1000,
+      "usedBy": [
+        "MCP period review"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Use the tool page size ceiling for this scan. Mark the review incomplete with page_limit when its independent page budget runs out.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/review.ts",
+          "line": 18,
+          "hash": "e10b6ff9967ce8fb45df891c9b77157ba11293fa992b01f5ba594acaa4fcca4e"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/review.ts",
+          "line": 77,
+          "hash": "e665be5a4f0341b3f1233fc84b32d029c9675d488a178fda2d9eafbb9af6badf"
+        }
+      ]
+    },
+    {
+      "id": "paging.demoPages",
+      "unit": "pages",
+      "value": 50,
+      "usedBy": [
+        "MCP demo preflight"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Refuse to act on a partial demo inventory when a bounded collection runs out of pages.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/demo.ts",
+          "line": 24,
+          "hash": "e2805a6910472a67c4b7ccc47b104fc14bb70ce7b1be4d3a2004615c342058b3"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/demo.ts",
+          "line": 177,
+          "hash": "3f4d4f68c1a00d67afd236179d562694bd32c825c0a1bb58fae1e09cc3e9a732"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/paging.ts",
+          "line": 59,
+          "hash": "a3a16192d1c4b6297dc6ecc5860200ddeaf5b96dde19c9379b154412d917d5a4"
+        }
+      ]
+    },
+    {
+      "id": "paging.demoSize",
+      "unit": "rows",
+      "value": 200,
+      "usedBy": [
+        "MCP demo preflight"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Keep the requested page and the collector's end-of-list calculation at the same size.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/demo.ts",
+          "line": 177,
+          "hash": "3f4d4f68c1a00d67afd236179d562694bd32c825c0a1bb58fae1e09cc3e9a732"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/demo.ts",
+          "line": 248,
+          "hash": "3f4d4f68c1a00d67afd236179d562694bd32c825c0a1bb58fae1e09cc3e9a732"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/demo.ts",
+          "line": 259,
+          "hash": "3f4d4f68c1a00d67afd236179d562694bd32c825c0a1bb58fae1e09cc3e9a732"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/demo.ts",
+          "line": 269,
+          "hash": "3f4d4f68c1a00d67afd236179d562694bd32c825c0a1bb58fae1e09cc3e9a732"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/workflows/demo.ts",
+          "line": 283,
+          "hash": "3f4d4f68c1a00d67afd236179d562694bd32c825c0a1bb58fae1e09cc3e9a732"
+        }
+      ]
+    },
+    {
+      "id": "deadlines.mcpProbe",
+      "unit": "milliseconds",
+      "value": 5000,
+      "usedBy": [
+        "MCP caller check"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Bound the time spent reading the caller before answering the MCP client.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/http-auth.ts",
+          "line": 112,
+          "hash": "7adaccf84921869a6d99089a865e14bfd0d45c71e2ab5c5934cf1924ec859722"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/http-auth.ts",
+          "line": 133,
+          "hash": "97955958a46695eb1dc0e52c5a1ed768ea3d1881f01e0c431764fbd7b547a122"
+        }
+      ]
+    },
+    {
+      "id": "retry.mcpForwardMin",
+      "unit": "seconds",
+      "value": 1,
+      "usedBy": [
+        "MCP caller check"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Forward at least one second, also used when the wait is missing. This path does not issue a retry.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/http-auth.ts",
+          "line": 122,
+          "hash": "c00ed3e2a1957718bd0d9c8672bd098031d0ceda3b172e6e5da4ea3b460b6682"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/http-auth.ts",
+          "line": 124,
+          "hash": "bf3bbbeed34ebdf35b05a35a04834eea58c03dccc68b89175996ecedae5ae3fb"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/http-auth.ts",
+          "line": 142,
+          "hash": "2ec4d0034154ea0f59d228462e51d076e34fefaec70620a25aa72ff673c89ab0"
+        }
+      ]
+    },
+    {
+      "id": "retry.mcpForwardMax",
+      "unit": "seconds",
+      "value": 60,
+      "usedBy": [
+        "MCP caller check"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Round the forwarded wait up to the next whole second and cap it independently of the tool call budget.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/http-auth.ts",
+          "line": 111,
+          "hash": "29767f5b4f2c5ad35fffca38e14a1dd22e529448459323f1f52f38c8c9a90683"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/http-auth.ts",
+          "line": 124,
+          "hash": "bf3bbbeed34ebdf35b05a35a04834eea58c03dccc68b89175996ecedae5ae3fb"
         }
       ]
     }
