@@ -2,6 +2,13 @@
   "purpose": "Reviewed corrections to Clockify's public OpenAPI document. Corrections are offered to Clockify and applied in id order to the pinned capture; deviations, regularities, upstream resolutions and prose notes are listed in the hand-over and never change the proposal.",
   "capture": "rest-2026-12-18",
   "inputSha256": "e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02",
+  "reserved": {
+    "acknowledged": {
+      "heldOut": 54,
+      "other": 4
+    },
+    "reason": "The reserved recording pools are compared in aggregate only. Under this proposal they still contradict these facet checks (each fact counted once per side, official and local). No row, path or patch may be derived from them; the counts change only by a deliberate review."
+  },
   "corrections": [
     {
       "id": "account-status-type",

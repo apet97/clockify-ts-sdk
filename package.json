@@ -55,6 +55,7 @@
     "spec:decompose": "node scripts/check-behavior.mjs spec:decompose",
     "spec:decompose:check": "node scripts/check-behavior.mjs spec:decompose --check",
     "spec:refresh-official": "node scripts/spec/official.mjs",
+    "spec:corrections": "node scripts/spec/spec-corrections.mjs",
     "model:check": "node scripts/check-behavior.mjs model:check",
     "model:evidence": "node scripts/check-behavior.mjs model:evidence",
     "model:explain": "node scripts/check-behavior.mjs model:explain"

@@ -11,16 +11,22 @@ import { possiblyNarrower } from "./decisions.mjs";
 import { quotation } from "../model/sources.mjs";
 
 export const CITABLE=["derive","interrupted","timing","historical"];
-// Each reason the recorder or the comparison cannot decide a facet.
+// Each reason the recorder or the comparison cannot decide a facet, by the
+// recorder limitation it belongs to. An unnamed reason fails S2.
 export const LIMITS={
     "no-http":"transport failure: the call has no HTTP reply",
+    "no-schema":"absent: the contract gives no schema for this part",
     "not-retained":"projection: the recorder did not keep this part",
     "incomplete-projection":"projection: the recorder kept only some keys of this object",
-    "encoding":"unsupported encoding: the kept value cannot be decoded for this schema",
-    "media-type":"mask: the reply declares no JSON media type the recorder can compare",
-    "no-schema":"absent: the contract gives no schema for this part",
-    "credentials":"mask: credentials are never recorded",
-    "request-rewritten":"projection: the probe rewrote the request",
+    "probe":"projection: the probe shaped this request or reply, so it is not ordinary traffic",
+    "rewritten":"projection: the recorder rewrote the request before keeping it",
+    "uncited":"projection: the request is not citable",
+    "masked":"mask: the recorder replaced the value",
+    "normalized-header":"mask: the recorder normalized the header value",
+    "media-type":"unsupported encoding: the reply's media type has no JSON schema to compare",
+    "binary":"unsupported encoding: a binary body is not retained",
+    "unresolved-alternative":"unsupported encoding: the value matches no single oneOf/anyOf branch the comparison can decide",
+    "uniqueItems":"projection: a partial list cannot show uniqueness",
 };
 
 export function modelOperations(root=ROOT) {
