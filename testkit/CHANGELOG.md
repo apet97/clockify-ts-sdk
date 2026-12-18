@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- List repository checks with `npm run proofs` and run the testkit checks with `npm run verify:testkit` from the repository root.
+
 - Answer an add-on installation that reads a client, tag, project, task, invoice or expense ID that never existed with 400 and code 501, as the scope recording shows, also for the task list, custom fields and scheduling totals of a missing project and the export and payments of a missing invoice. A task read needs both IDs missing. A missing scope still answers 401 first. A deleted record and an API-key read of a missing ID still return `emulator_unknown`, because no capture shows them.
 - Name the unrecorded key when a report's `users`, `projects` or `clients` filter has one, for example `status` in a `projects` filter. Such a request still returns `emulator_unknown`.
 - Return `emulator_unknown` for a report body or filter key named `""`, which was modeled as a recorded report. Messages quote the unrecorded key.

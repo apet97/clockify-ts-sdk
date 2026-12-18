@@ -189,6 +189,14 @@ Use the [troubleshooting guide](./docs/troubleshooting.md) to look up an error a
 steps. For a [bug report](https://github.com/apet97/clockify-ts-sdk/issues), include the package
 version and a minimal reproduction with credentials and workspace data removed.
 
+## Repository checks
+
+Run `npm ci`, `make sdk-wrapper-build` and `npm run build` from the repository root
+with Node 22.13 or newer and Make. Run `npm run proofs` to see the checks and
+`npm run proofs:check` to confirm the listed commands exist. The latter checks
+the list only. Run `npm run verify:testkit` for the emulator and
+`npm run verify:contracts` for all contract gates.
+
 ## License
 
 [MIT](./LICENSE)
