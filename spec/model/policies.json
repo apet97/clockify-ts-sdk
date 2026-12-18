@@ -1,0 +1,708 @@
+{
+  "policies": [
+    {
+      "id": "errors.match",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 480,
+          "hash": "c7031140694a55a7d136d378cdc39446fa29524bc5c02d8eee68b37c6fe67b21"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 527,
+          "hash": "d5080c2093e56d260f559919a9e996e15eeb0d11f633c7b92ece1d718be974c1"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 413,
+          "hash": "32c193318201653aa415a37eb622da861fc8134aaa277f075f056d70e93242b6"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 414,
+          "hash": "a36011f0bc4fa4157bc3ab576c2a7a750375efad09fa4ce1fecc0c8dedc95a2f"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 394,
+          "hash": "1e922606ab3c797bbc3037883420628dd3df1f6abb5ce762d1f999176fab82c2"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 352,
+          "hash": "736456e0dd1375301b76533fc2267740c010fd90d719fa778f4306dcfb6d19cb"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 400,
+          "hash": "edf3bd3a26a9c479c7ebc85bdd354d9066e6c1ce05849f0f1ee0d5bfa35a6751"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 357,
+          "hash": "9665aa30f58b7a2b8bb8cb2544af2fdb2aab7dcffc1e5e677e828462c8690d98"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 404,
+          "hash": "fdf1dabb18074055fc31b7de7f167cb65af612ba4bfbf2cf1496c0bee5c98ae8"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 408,
+          "hash": "bbb636bda6a4c81a6ba85065b6e14c6c4551b48dc488d0877430ce6a9a6f2ea4"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/generate-error-docs.mjs",
+          "line": 64,
+          "hash": "f8efc1ed31cfc6c7447b084d9f68271c0fd5ac37dcbb6ffbeaba0bfffc50381f"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/generate-error-docs.mjs",
+          "line": 65,
+          "hash": "f604a8e560a691a5cc55b9acc59d5f848ef827a8febc6ba6f9e1ada71fba281f"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/generate-error-docs.mjs",
+          "line": 66,
+          "hash": "df6eb465ddfdf30fe6ea646a60410308f474c9dc3269b95bc9609fc5f6c2b844"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/generate-error-docs.mjs",
+          "line": 67,
+          "hash": "2f92844782dc4e150a049dbcc3082f02a12051d62de0f419574651437d1600cd"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/generate-error-docs.mjs",
+          "line": 70,
+          "hash": "03707d8fa562cdbd0630f689aa59f56a87c822608ea356ce4e0b2ffc1181f950"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/generate-error-docs.mjs",
+          "line": 73,
+          "hash": "22c03016cde40e295a52d95c748282e57e7822b19f0f5160b02a7ae9784bba48"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/generate-error-docs.mjs",
+          "line": 74,
+          "hash": "576bf167c7dbd5f40526f45315146c3de25e3cf30416e84fd9fcdd50eaa60b60"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/generate-error-docs.mjs",
+          "line": 75,
+          "hash": "4e52b382291d2304a2a973cf7327b8e4d1fb7f3570d8a185feac92d34fc03e09"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/generate-error-docs.mjs",
+          "line": 76,
+          "hash": "f1aa161265722db21d7272dd18569212142edbf3b98c488fc09ddbdb4ef23196"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/lag.ts",
+          "line": 63,
+          "hash": "42b849e010fb517b219172aa773b45e459b6395375904913a36469c6de33220d"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/timer.ts",
+          "line": 28,
+          "hash": "1e38355bb3c098b538f0c968d2110d4c8572563490e9c0fad368188aded13604"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/users.ts",
+          "line": 28,
+          "hash": "222360c2071e6f67a5c4f13d0aee8e796c7a3a771711441b1857ce97ca2fa4b9"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/invoices/invoices.ts",
+          "line": 31,
+          "hash": "fc10ff7d21dd385d8412afd4252f7fe0dbd27c318483c2ad8b528b277a20e870"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/failures.ts",
+          "line": 52,
+          "hash": "73f2e5ffc82c3ad807bb850b28c8ef3cc75158c517396a07d92ee3dcd9d3cb62"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/failures.ts",
+          "line": 70,
+          "hash": "3131646d3e144481ef68299df15fcd161fecce3601a53405650235ce615ada6e"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/failures.ts",
+          "line": 85,
+          "hash": "b03f3cfb4cfafdd683943928f262379c351b0f64f85f8b3aebeccad01c148993"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/failures.ts",
+          "line": 90,
+          "hash": "a561c3988a792e7716680ce6d8ac68c0ab3a9b2d20aeb84153fdaba03bd81ccc"
+        }
+      ],
+      "value": [
+        {
+          "id": "http.apiKey.limit",
+          "input": "ownMessage",
+          "statuses": [
+            429
+          ],
+          "pattern": "^Too many requests!$",
+          "flags": "",
+          "sample": "Too many requests!",
+          "claim": "rate.apiKey.message",
+          "source": 0
+        },
+        {
+          "id": "http.addon.limit",
+          "input": "ownMessage",
+          "statuses": [
+            429
+          ],
+          "pattern": "^Too many requests$",
+          "flags": "",
+          "sample": "Too many requests",
+          "claim": "rate.addon.message",
+          "source": 0
+        },
+        {
+          "id": "sdk.restricted",
+          "input": "fields",
+          "statuses": [
+            401
+          ],
+          "pattern": "API is not accessible",
+          "flags": "",
+          "sample": "API is not accessible",
+          "claim": "text.restriction",
+          "source": 1
+        },
+        {
+          "id": "sdk.plan.body",
+          "input": "trimmed",
+          "statuses": [
+            401,
+            403
+          ],
+          "pattern": "^wrong subscription plan$",
+          "flags": "i",
+          "sample": "Wrong subscription plan",
+          "claim": "text.plan",
+          "source": 2
+        },
+        {
+          "id": "sdk.plan.fallback",
+          "input": "line",
+          "statuses": [
+            401,
+            403
+          ],
+          "pattern": "^[^\\S\\n]*wrong subscription plan[^\\S\\n]*$",
+          "flags": "im",
+          "sample": "Wrong subscription plan",
+          "claim": "text.plan",
+          "source": 3
+        },
+        {
+          "id": "sdk.delete",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "cannot delete an active (project|task|client)|(?:policy|category) must be archived (?:in order )?to be deleted",
+          "flags": "i",
+          "sample": "Cannot delete an active client",
+          "claim": "text.active-delete",
+          "source": 4
+        },
+        {
+          "id": "sdk.manual",
+          "input": "detail",
+          "statuses": [
+            403
+          ],
+          "pattern": "manual time tracking disabled",
+          "flags": "i",
+          "sample": "Manual time tracking disabled",
+          "claim": "text.manual",
+          "source": 5
+        },
+        {
+          "id": "sdk.locked",
+          "input": "detail",
+          "statuses": [
+            403
+          ],
+          "pattern": "can't (?:edit locked (?:time entry|expense)|set expense to locked date)",
+          "flags": "i",
+          "sample": "Can't edit locked time entry",
+          "claim": "text.locked",
+          "source": 6
+        },
+        {
+          "id": "sdk.enable-rates",
+          "input": "detail",
+          "statuses": [
+            403
+          ],
+          "pattern": "enable rates in your workspace settings",
+          "flags": "i",
+          "sample": "Enable rates in your workspace settings.",
+          "claim": "text.rates",
+          "source": 7
+        },
+        {
+          "id": "sdk.feature",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "original time view is disabled|break feature is not enabled|not supported on current plan",
+          "flags": "i",
+          "sample": "Break feature is not enabled",
+          "claim": "text.feature",
+          "source": 8
+        },
+        {
+          "id": "sdk.missing",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "does(?:n'?t| not) (?:belong to|exist)",
+          "flags": "i",
+          "sample": "Client doesn't belong to Workspace",
+          "claim": "text.absent",
+          "source": 9
+        },
+        {
+          "id": "general.missing",
+          "input": "local",
+          "statuses": [],
+          "pattern": "does(?:n'?t| not) (?:belong to|exist)",
+          "flags": "i",
+          "sample": "Client does not exist",
+          "claim": "text.absent",
+          "source": 10
+        },
+        {
+          "id": "general.plan",
+          "input": "local",
+          "statuses": [],
+          "pattern": "(?:^|\\n)\\s*wrong subscription plan\\s*(?:$|\\n)",
+          "flags": "i",
+          "sample": "Wrong subscription plan",
+          "claim": "text.plan",
+          "source": 11
+        },
+        {
+          "id": "general.authorization",
+          "input": "local",
+          "statuses": [],
+          "pattern": "(unauthorized|forbidden|permission|api[\\s_-]?key|addon[\\s_-]?token|CLOCKIFY_API_KEY|CLOCKIFY_ADDON_TOKEN|workspace id not set)",
+          "flags": "i",
+          "sample": "Forbidden",
+          "claim": "text.access",
+          "source": 12
+        },
+        {
+          "id": "general.upstream",
+          "input": "local",
+          "statuses": [],
+          "pattern": "(upstream|gateway|bad gateway|service unavailable|internal server error)",
+          "flags": "i",
+          "sample": "Bad gateway",
+          "claim": "text.gateway",
+          "source": 13
+        },
+        {
+          "id": "general.invalid",
+          "input": "local",
+          "statuses": [],
+          "pattern": "(required|provide|missing|invalid|unknown option|unknown command|could not parse|not valid|must use|must not|confirmation token)",
+          "flags": "i",
+          "sample": "Missing required field",
+          "claim": "text.invalid",
+          "source": 14
+        },
+        {
+          "id": "general.not-found",
+          "input": "local",
+          "statuses": [],
+          "pattern": "not found",
+          "flags": "i",
+          "sample": "Resource not found",
+          "claim": "text.absent",
+          "source": 15
+        },
+        {
+          "id": "general.rate",
+          "input": "local",
+          "statuses": [],
+          "pattern": "(rate.?limit|too many requests)",
+          "flags": "i",
+          "sample": "too many requests, slow down",
+          "claim": "rate.apiKey.message",
+          "source": 16
+        },
+        {
+          "id": "general.connection",
+          "input": "local",
+          "statuses": [],
+          "pattern": "(network|fetch failed|econnreset|dns|tls)",
+          "flags": "i",
+          "sample": "Fetch failed",
+          "claim": "text.connection",
+          "source": 17
+        },
+        {
+          "id": "general.abort",
+          "input": "local",
+          "statuses": [],
+          "pattern": "(abort|cancel)",
+          "flags": "i",
+          "sample": "Request was cancelled",
+          "claim": "text.abort",
+          "source": 18
+        },
+        {
+          "id": "lag.new-record",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "doesn't belong to Workspace",
+          "flags": "",
+          "sample": "Project doesn't belong to Workspace",
+          "claim": "text.absent",
+          "source": 19
+        },
+        {
+          "id": "timer.required.project",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "\\bprojects? (?:is|are) (?:either )?required",
+          "flags": "i",
+          "sample": "project is required",
+          "claim": "text.required-project",
+          "source": 20
+        },
+        {
+          "id": "timer.required.task",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "\\btasks? (?:is|are) (?:either )?required",
+          "flags": "i",
+          "sample": "task is required",
+          "claim": "text.required-task",
+          "source": 20
+        },
+        {
+          "id": "timer.required.tag",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "\\btags? (?:is|are) (?:either )?required",
+          "flags": "i",
+          "sample": "tag is required",
+          "claim": "text.required-tag",
+          "source": 20
+        },
+        {
+          "id": "timer.required.description",
+          "input": "detail",
+          "statuses": [
+            400
+          ],
+          "pattern": "\\bdescriptions? (?:is|are) (?:either )?required",
+          "flags": "i",
+          "sample": "description is required",
+          "claim": "text.required-description",
+          "source": 20
+        },
+        {
+          "id": "mcp.already-active",
+          "input": "trimmed",
+          "statuses": [
+            400
+          ],
+          "pattern": "^membership status already active$",
+          "flags": "i",
+          "sample": "Membership status already active",
+          "claim": "text.member-status",
+          "source": 21
+        },
+        {
+          "id": "mcp.already-inactive",
+          "input": "trimmed",
+          "statuses": [
+            400
+          ],
+          "pattern": "^membership status already inactive$",
+          "flags": "i",
+          "sample": "Membership status already inactive",
+          "claim": "text.member-status",
+          "source": 21
+        },
+        {
+          "id": "mcp.auto-payment",
+          "input": "detail",
+          "statuses": [],
+          "pattern": "Not explicitly possible to change to this status",
+          "flags": "",
+          "sample": "Not explicitly possible to change to this status",
+          "claim": "text.invoice-status",
+          "source": 22
+        },
+        {
+          "id": "addon.incomplete",
+          "input": "local",
+          "statuses": [],
+          "pattern": "^incomplete record$",
+          "flags": "",
+          "sample": "incomplete record",
+          "claim": "text.incomplete",
+          "source": 23
+        },
+        {
+          "id": "addon.restricted",
+          "input": "messages",
+          "statuses": [
+            401
+          ],
+          "pattern": "API is not accessible",
+          "flags": "",
+          "sample": "API is not accessible",
+          "claim": "text.restriction",
+          "source": 24
+        },
+        {
+          "id": "addon.plan",
+          "input": "trimmedMessages",
+          "statuses": [
+            401,
+            403
+          ],
+          "pattern": "^wrong subscription plan$",
+          "flags": "i",
+          "sample": "Wrong subscription plan",
+          "claim": "text.plan",
+          "source": 25
+        },
+        {
+          "id": "addon.permission",
+          "input": "messages",
+          "statuses": [
+            401,
+            403
+          ],
+          "pattern": "\\b(?:permissions?|missing (?:operation )?scope|insufficient scope)\\b",
+          "flags": "i",
+          "sample": "Missing operation scope",
+          "claim": "text.access",
+          "source": 26
+        }
+      ],
+      "unit": "matches",
+      "usedBy": [
+        "SDK promotion",
+        "CLI and MCP fallback",
+        "post-create read-back",
+        "timer field detection",
+        "MCP membership and invoice tools",
+        "add-on failure mapping"
+      ],
+      "respondsTo": [
+        "rate.apiKey.message",
+        "rate.addon.message",
+        "text.restriction",
+        "text.plan",
+        "text.active-delete",
+        "text.manual",
+        "text.locked",
+        "text.rates",
+        "text.feature",
+        "text.absent",
+        "text.access",
+        "text.gateway",
+        "text.invalid",
+        "text.connection",
+        "text.abort",
+        "text.required-project",
+        "text.required-task",
+        "text.required-tag",
+        "text.required-description",
+        "text.member-status",
+        "text.invoice-status",
+        "text.incomplete"
+      ],
+      "reason": "Classify local failures and choose recovery advice. A sample or a matching body cannot establish whether a write took effect.",
+      "migration": "Generate the callers in 1.2. Preserve ordered fallbacks, status and code gates, the invoice invalid-request gate and the just-created guard."
+    },
+    {
+      "id": "errors.rateStatus",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 465,
+          "hash": "a8c8b5b939da7f373b2859e203665972018edbe3f22cc2eadc2d1fdf098d8cfc"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 351,
+          "hash": "299575a6f1b81c46d2d8db1925f4cace991e226eb132b5d162493cf7a2814f03"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 291,
+          "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 313,
+          "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720"
+        }
+      ],
+      "value": [
+        429
+      ],
+      "unit": "statuses",
+      "usedBy": [
+        "SDK transports",
+        "CLI",
+        "add-on bridge"
+      ],
+      "respondsTo": [
+        "rate.apiKey.status",
+        "rate.addon.status"
+      ],
+      "reason": "Pace on this HTTP status even if the response is from a proxy."
+    },
+    {
+      "id": "addon.replayAfter429",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 291,
+          "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 313,
+          "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 59,
+          "hash": "0bbbba13f46b5bdb97a42118a5c6123b741a43da3a037be5245dc57d44e07471"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 28,
+          "hash": "a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8"
+        }
+      ],
+      "value": "reads-only",
+      "unit": "methods",
+      "usedBy": [
+        "standalone add-on client",
+        "job bridge",
+        "CSV import"
+      ],
+      "respondsTo": [
+        "rate.addon.applied",
+        "rate.apiKey.applied"
+      ],
+      "reason": "A replayable body is not proof that replay is harmless.",
+      "migration": "In 1.2 stop repeating writes in the standalone client and CSV importer, including new ledger attempts based on an empty list. Keep fenced reads and update the formal client cases."
+    },
+    {
+      "id": "retry.after429",
+      "source": [
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 638,
+          "hash": "61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d"
+        },
+        {
+          "repo": "C",
+          "file": "scripts/sdk-codegen/emitter.mjs",
+          "line": 480,
+          "hash": "c7031140694a55a7d136d378cdc39446fa29524bc5c02d8eee68b37c6fe67b21"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 250,
+          "hash": "a6d1569aa6d2a87be9291c5cbe909ec1724bf8c7c8a89ce43dbf81cfc1900b8c"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 114,
+          "hash": "ef3bdd0c6d15fc50ab2a6b99d3a62da4069ddc75f2ccd003251ec7508f399de9"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/errors.ts",
+          "line": 285,
+          "hash": "95920aaf302a10a0919cf2a77348d8a5969d082ba13cc1e8bcc290689d8e4cf5"
+        }
+      ],
+      "value": "reads-only",
+      "unit": "methods",
+      "usedBy": [
+        "SDK transport",
+        "composed fetch",
+        "CLI batch",
+        "write outcomes"
+      ],
+      "respondsTo": [
+        "rate.apiKey.applied",
+        "rate.addon.applied"
+      ],
+      "reason": "A rate response does not establish that the server ignored a write.",
+      "migration": "In 1.2 remove opt-in PUT and DELETE repeats on a message match. Update error promotion, both fetch layers and CLI batch including resume. Require separate repeat or application evidence before sending again."
+    }
+  ]
+}

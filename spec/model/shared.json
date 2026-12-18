@@ -659,6 +659,236 @@
       "label": "unknown",
       "evidence": [],
       "wanted": "Verify the consuming integration preserves currency and availability before combining values."
+    },
+    {
+      "id": "rest.failure",
+      "family": "errors",
+      "statement": "A response alone does not identify the cause of every failure.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Record the request context, status, code and redacted message together.",
+      "subject": "outcome"
+    },
+    {
+      "id": "text.restriction",
+      "family": "errors",
+      "statement": "The general response text for an operation unavailable to an add-on is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.plan",
+      "family": "errors",
+      "statement": "The general response text for a plan restriction is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.active-delete",
+      "family": "errors",
+      "statement": "The general response text for deleting an active record is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.manual",
+      "family": "errors",
+      "statement": "The general response text for disabled manual entry is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.locked",
+      "family": "errors",
+      "statement": "The general response text for a locked record is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.rates",
+      "family": "errors",
+      "statement": "The general response text for disabled rates is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.feature",
+      "family": "errors",
+      "statement": "The general response text for an unavailable feature is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.absent",
+      "family": "errors",
+      "statement": "The general response text for a missing record is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.access",
+      "family": "errors",
+      "statement": "The general response text for permission failure is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.gateway",
+      "family": "errors",
+      "statement": "The general response text for a gateway error is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.invalid",
+      "family": "errors",
+      "statement": "The general response text for a rejected input is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.connection",
+      "family": "errors",
+      "statement": "The general response text for a transport failure is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.abort",
+      "family": "errors",
+      "statement": "The general response text for cancellation is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.required-project",
+      "family": "errors",
+      "statement": "The general response text for a missing project field is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.required-task",
+      "family": "errors",
+      "statement": "The general response text for a missing task field is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.required-tag",
+      "family": "errors",
+      "statement": "The general response text for a missing tag field is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.required-description",
+      "family": "errors",
+      "statement": "The general response text for a missing description field is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.member-status",
+      "family": "errors",
+      "statement": "The general response text for an unchanged membership is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.invoice-status",
+      "family": "errors",
+      "statement": "The general response text for an automatic invoice state is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
+    },
+    {
+      "id": "text.incomplete",
+      "family": "errors",
+      "statement": "The general response text for incomplete results is unverified.",
+      "context": {},
+      "label": "unknown",
+      "evidence": [],
+      "wanted": "Capture a refusal with the actual message template. Keep synthetic and client-only errors separate.",
+      "of": "rest.failure",
+      "subject": "message"
     }
   ]
 }

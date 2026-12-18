@@ -52,3 +52,23 @@ test("policy references resolve to exact source lines and message samples, inclu
         assert.throws(()=>check(x),/policy|policies/i,String(change));
     }
 });
+
+import data from "../../spec/model/policies.json" with {type:"json"};
+import shared from "../../spec/model/shared.json" with {type:"json"};
+
+test("the published retry policies rest on unresolved write outcomes and preserve distinct matcher inputs",()=>{
+    const ids=new Set(shared.claims.filter(c=>c.label==="unknown" && c.subject==="applied").map(c=>c.id));
+    const find=id=>data.policies.find(p=>p.id===id);
+    for(const id of ["retry.after429","addon.replayAfter429"]) {
+        assert.ok(find(id).respondsTo.every(key=>ids.has(key)));
+        assert.equal(find(id).value,"reads-only");
+    }
+    const match=find("errors.match");
+    const item=id=>match.value.find(m=>m.id===id);
+    assert.deepEqual(item("lag.new-record").statuses,[400]);
+    assert.equal(item("addon.permission").input,"messages");
+    assert.equal(item("general.rate").input,"local");
+    assert.equal(item("http.apiKey.limit").input,"ownMessage");
+    assert.equal(item("http.addon.limit").sample,"Too many requests");
+    assert.equal(item("http.apiKey.limit").sample,"Too many requests!");
+});
