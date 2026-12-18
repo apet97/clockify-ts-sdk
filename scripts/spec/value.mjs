@@ -5,15 +5,16 @@ import { object, segment } from "./schema.mjs";
 function format(name,v) {
     switch(name) {
         case "int32": return Number.isInteger(v)&&v>=-(2**31)&&v<2**31;
-        case "int64": return Number.isSafeInteger(v)?true:undefined;
+        case "int64": return !Number.isInteger(v)?false:Number.isSafeInteger(v)?true:"unsafe-integer";
         case "double": case "float": return typeof v==="number";
         case "date": return /^\d{4}-\d\d-\d\d$/.test(v) && Number.isFinite(Date.parse(v)) &&
             new Date(v).toISOString().startsWith(v+"T");
         case "date-time": return /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/i.test(v)
             && format("date",v.slice(0,10)) && Number.isFinite(Date.parse(v));
         case "uri": return typeof v==="string" && URL.canParse(v);
-        case "email": return /^[^@\s]+@[^@\s]+$/.test(v)?true:undefined;
+        case "email": return /^[^@\s]+@[^@\s]+$/.test(v)?true:"unconfirmed-email";
         case "byte": return typeof v==="string" && Buffer.from(v,"base64").toString("base64")===v;
+        default: return "unsupported-format";
     }
 }
 function combination(key,options,value,ctx,stack) {
@@ -71,9 +72,9 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     const text=(key,fn)=>masked(value)?check(key,undefined,"masked"):check(key,fn());
     if(schema.enum)text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
     if(schema.format) {
-        const ok=masked(value)?undefined:format(schema.format,value);
-        check("format",ok,masked(value)?"masked":ok!==undefined?"format":
-            schema.format==="int64"?"unsafe-integer":"unsupported-format");
+        const outcome=masked(value)?"masked":format(schema.format,value);
+        if(typeof outcome==="string")check("format",undefined,outcome);
+        else check("format",outcome);
     }
     if(type==="string") {
         if(schema.pattern!==undefined)text("pattern",()=>new RegExp(schema.pattern).test(value));

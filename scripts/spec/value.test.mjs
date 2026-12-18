@@ -81,3 +81,12 @@ test("each format in the pinned normalized schemas has an explicit disposition",
     for(const [format,value] of Object.entries(values))assert.equal(measure({format},value).get("/format")[0],"valid",format);
     assert.deepEqual(measure({format:"binary"},"a").get("/format"),["indeterminate","unsupported-format"]);
 });
+
+test("named reasons distinguish unconfirmed email and lost integer precision from invalid values",()=>{
+    assert.deepEqual(measure({format:"email"},"nope").get("/format"),["indeterminate","unconfirmed-email"]);
+    assert.deepEqual(measure({format:"int64"},1.5).get("/format"),["violation","format"]);
+    assert.deepEqual(measure({format:"int64"},2**53).get("/format"),["indeterminate","unsafe-integer"]);
+    const pattern="^#(?:[0-9a-fA-F]{6}){1}$";
+    assert.equal(measure({pattern},"#00ccFF").get("/pattern")[0],"valid");
+    assert.equal(measure({pattern},"#001").get("/pattern")[0],"violation");
+});

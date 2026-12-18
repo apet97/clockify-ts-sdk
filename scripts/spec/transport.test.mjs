@@ -103,3 +103,7 @@ test("decoding URL text without a unique interpretation stays separate from viol
     assert.deepEqual(fields({}, {},bare).get("/request"),["indeterminate","no-schema"]);
     assert.deepEqual(fields({}, {mode:{rewritten:true},requestBody:"probe"},bare).get("/request"),["indeterminate","rewritten"]);
 });
+
+test("a rewrite with no current source is uncited",()=>{
+    assert.deepEqual(fields({}, {mode:{rewritten:true,uncited:true}}).get("/request"),["indeterminate","uncited"]);
+});

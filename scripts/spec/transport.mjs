@@ -85,10 +85,14 @@ function request(wire,row,view,emit) {
     }
 }
 
+export function responseKey(wire,status) {
+    return [String(status),String(status)[0]+"XX","default"].find(k=>Object.hasOwn(wire.responses,k));
+}
+
 export function inspectWire(wire,row,view,emit) {
     if(row.status==null)return emit("/responses","indeterminate","no-http");
     if(row.status>=200 && row.status<300)request(wire,row,view,emit);
-    const status=[String(row.status),String(row.status)[0]+"XX","default"].find(k=>Object.hasOwn(wire.responses,k));
+    const status=responseKey(wire,row.status);
     if(!status)return emit("/responses/"+row.status,"violation","status");
     const response=wire.responses[status],at="/responses/"+status;
     emit(at+"/status","valid","status");

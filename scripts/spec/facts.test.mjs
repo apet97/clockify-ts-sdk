@@ -1,0 +1,66 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { pairedFacts, summarize } from "./facts.mjs";
+
+const wire=type=>({method:"POST",parameters:{},requestBody:{content:{"application/json":{schema:{type}}}},
+    responses:{201:{content:{"application/json":{schema:{type:"object",properties:{name:{type:"string"}}}}}}}});
+const observed={record:{pool:"derive",feature:"testkit",cassette:"testkit-basic-123.json"},
+    row:{method:"POST",operationId:"post",status:201,path:"/tags",request:{path:"/tags",body:123,query:{}},response:{name:"Example"}},
+    run:{settings:{},recordedAt:"2026-12-17T00:00:00Z"},index:0};
+
+test("violations attach to a recorded wire position, including the case where both contracts fail",()=>{
+    const at="/requestBody/content/application~1json/schema/type";
+    for(const [a,b,expected] of [["string","integer","official"],["integer","string","local"],
+        ["string","boolean","both"],["integer","number","consistent"]]){
+        const pair=pairedFacts(wire(a),wire(b),observed);
+        assert.equal(summarize(at,pair),expected);
+    }
+});
+test("no missing or masked facet can be evidence for a change",()=>{
+    const from=wire("string"),to=wire("string"),at="/responses/201/content/application~1json/schema/properties/name";
+    from.responses[201].content["application/json"].schema.properties.name.enum=["X"];
+    const pair=pairedFacts(from,to,observed);
+    assert.equal(summarize(at+"/enum",pair),"indeterminate");
+    assert.equal(summarize(at+"/unseen",pair),"unseen");
+});
+
+test("a later matching array item cannot erase a violation at the same schema path",()=>{
+    const doc=wire("array");
+    doc.requestBody.content["application/json"].schema.items={type:"object",required:["archived","name"]};
+    const body=[{name:"Example"},{archived:true,name:"Example"}];
+    const pair=pairedFacts(doc,wire("array"),{...observed,row:{...observed.row,request:{...observed.row.request,body}}});
+    const path="/requestBody/content/application~1json/schema/items/required";
+    assert.equal(summarize(path,pair),"official");
+    const {members}=pair.official.get(path);
+    assert.deepEqual(members.get("archived"),{state:"violation",reason:"missing-key"});
+    assert.equal(members.get("name").state,"valid");
+    assert.equal(pair.official.get(path).count,4);
+});
+test("a binary-only schema cannot be assumed to accept a recorded JSON value",()=>{
+    const b={...wire("string"),requestBody:{content:{"application/octet-stream":{}}}};
+    const pair=pairedFacts(wire("string"),b,observed);
+    assert.equal(summarize("/requestBody/content/application~1json/schema/type",pair),"indeterminate");
+});
+test("changing the status of an accepted request leaves the full response under test",()=>{
+    const a=wire("integer"),b=wire("integer");
+    delete a.responses[201];
+    const pair=pairedFacts(a,b,observed);
+    assert.equal(summarize("/responses/201",pair),"official");
+    assert.equal(summarize("/responses/201/content/application~1json/schema/properties/name/type",pair),"indeterminate");
+});
+test("joining many outcomes never erases one side's reason",()=>{
+    const a=wire("string"),b=wire("string");
+    a.requestBody.content["application/json"].schema.enum=["hidden"];
+    const pair=pairedFacts(a,b,{...observed,row:{...observed.row,request:{...observed.row.request,body:"redacted"}}});
+    const p="/requestBody/content/application~1json/schema";
+    assert.equal(summarize(p+"/enum",pair),"indeterminate");
+    assert.equal(summarize(p+"/type",pair),"consistent");
+    assert.equal(pair.official.get(p+"/enum").reason,"masked");
+});
+test("a historical row emits status and numeric code only",()=>{
+    const old={record:{pool:"historical",feature:"matrix",cassette:"matrix.json"},run:{},row:{status:403,code:501}};
+    const build=type=>({responses:{403:{content:{"application/json":{schema:{properties:{code:{type}},required:["name"]}}}}}});
+    const p=pairedFacts(build("string"),build("integer"),old);
+    assert.deepEqual([...p.official.keys()],["/responses/403/status","/responses/403/content/application~1json/schema/properties/code/type"]);
+    assert.equal(summarize([...p.official.keys()][1],p),"official");
+});
