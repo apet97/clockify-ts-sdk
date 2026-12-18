@@ -1657,6 +1657,1129 @@
         "rest.deadline"
       ],
       "reason": "Limit the configurable timeout."
+    },
+    {
+      "id": "paging.walk",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/iter.ts",
+          "line": 91,
+          "hash": "1af7578958dbcb5298a6317f598b17caaab5933360a5fd26c1bbc59ecc2b7128"
+        }
+      ],
+      "value": 5000,
+      "unit": "pages",
+      "usedBy": [
+        "iterPages"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Stop even when a server keeps returning a full page."
+    },
+    {
+      "id": "paging.default",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/iter.ts",
+          "line": 92,
+          "hash": "c2ebbeb21487ba13e90f08864c4a7deb366498d21809d79e4caa76dbf8c5db3b"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "iterPages"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Set a default request size for generic walks."
+    },
+    {
+      "id": "paging.cap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/iter.ts",
+          "line": 93,
+          "hash": "310a8ddb52ffcc7b546182e31c1a96d257d362877bf4031617f1c066ee6900ac"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "iterPages"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound the size accepted by the generic client."
+    },
+    {
+      "id": "paging.start",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/iter.ts",
+          "line": 156,
+          "hash": "1b752c6890225d35b407a4f24288b575f64ea6426211c896dd9d4bccc755baea"
+        }
+      ],
+      "value": 1,
+      "unit": "page-number",
+      "usedBy": [
+        "iterPages"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Begin ordinary list walks on page one."
+    },
+    {
+      "id": "paging.lookupSize",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lookup.ts",
+          "line": 12,
+          "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/intent-resolve.ts",
+          "line": 13,
+          "hash": "a50943f0dc1efbf29fd20ef2cfc8de9fc13f8f238350e5d2a3243a5f71d8610c"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "lookup",
+        "resolve intent"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Request enough candidates for exact local matching."
+    },
+    {
+      "id": "paging.lookupPages",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/lookup.ts",
+          "line": 13,
+          "hash": "f1d94d22a12f5004fdeb1fe265e32b39adf0b18018ac39a3db259aeeabbb5bc7"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/intent-resolve.ts",
+          "line": 12,
+          "hash": "bc64e2f121d059850c5b738c47a5c99639f8973a43f9c347a8486bc5396d991f"
+        }
+      ],
+      "value": 1000,
+      "unit": "pages",
+      "usedBy": [
+        "lookup",
+        "resolve intent"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Stop a non-convergent search before returning an ambiguous result."
+    },
+    {
+      "id": "paging.hydrate",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/intent-lookup.ts",
+          "line": 32,
+          "hash": "5a59ebb8c1796b9ced219d588da43f16d423ccfa121ada3d41a8a958dd44dc8e"
+        }
+      ],
+      "value": 5,
+      "unit": "pages",
+      "usedBy": [
+        "intent lookup"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound project hydration when resolving names."
+    },
+    {
+      "id": "paging.entryRead",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/report-entries.ts",
+          "line": 8,
+          "hash": "927a484bc1869cdf94195d6c23669bb9344e822e753bde05f8c45b6208fba5ff"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/work-intents.ts",
+          "line": 44,
+          "hash": "cb9535a3c7be5170d77c9deb459f4d455bd057c2d8ff9c1ddc48be108af30dc0"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "report entries",
+        "work intents"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Batch rows for report and intent scans."
+    },
+    {
+      "id": "paging.workspaceRoles",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/workspace-access.ts",
+          "line": 152,
+          "hash": "badf18ff3ebc40c81f8389bf16577f5de201b91913a39fbf56d79530b69de429"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/workspace-access.ts",
+          "line": 154,
+          "hash": "df43f44cbca73679bfc0c945ebdbdf145540f0b5f8069da10fa3dbc3e8f8e230"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "workspace access"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Treat incomplete role listings as unknown."
+    },
+    {
+      "id": "paging.expenseStart",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/expense-list.ts",
+          "line": 150,
+          "hash": "d557fb803151e573544b0659387c64a19a66f8dac436e0ea00998acb48d7ddb1"
+        }
+      ],
+      "value": 1,
+      "unit": "page-number",
+      "usedBy": [
+        "expense list"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Start the expense cursor on page one."
+    },
+    {
+      "id": "paging.expenseDefault",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/expense-list.ts",
+          "line": 36,
+          "hash": "c2ebbeb21487ba13e90f08864c4a7deb366498d21809d79e4caa76dbf8c5db3b"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/expenses.ts",
+          "line": 29,
+          "hash": "5ff8c42e5b9d293c1a8853d773cd3e63185309df6782ab838b60eef3fd445945"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "expense list",
+        "CLI"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Default number of expenses requested from the API."
+    },
+    {
+      "id": "paging.expenseCap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/expense-list.ts",
+          "line": 39,
+          "hash": "310a8ddb52ffcc7b546182e31c1a96d257d362877bf4031617f1c066ee6900ac"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "expense list"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound the expense request size."
+    },
+    {
+      "id": "paging.expenseLimit",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/expense-list.ts",
+          "line": 37,
+          "hash": "5911a6ab6824d612bc0c717d0c6ba79d4bc2260b7dcc3d2711ba7d22732f142d"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/expenses.ts",
+          "line": 18,
+          "hash": "dc92a6dee1c374967d85fdc66d914b33020177bfada08042e304a3185fbb2608"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "expense list",
+        "MCP"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Default output budget independent of page size."
+    },
+    {
+      "id": "paging.expenseCliLimit",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/expenses.ts",
+          "line": 27,
+          "hash": "d0450114099157494a5bdf9cebf3e5497eb30f5312432bf02035476c4a56d28c"
+        }
+      ],
+      "value": 25,
+      "unit": "rows",
+      "usedBy": [
+        "CLI expenses"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Keep the default terminal output short."
+    },
+    {
+      "id": "paging.expenseMax",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/expense-list.ts",
+          "line": 40,
+          "hash": "8f9d142a8556553dc74a60baf692ff836c607977ac6f44fb807c25a82e469862"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/expenses.ts",
+          "line": 28,
+          "hash": "633af7d368d370a48a4137045bb5bb09d917a5e480709bf7f5806e9f11bf2256"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/expenses.ts",
+          "line": 19,
+          "hash": "633af7d368d370a48a4137045bb5bb09d917a5e480709bf7f5806e9f11bf2256"
+        }
+      ],
+      "value": 10000,
+      "unit": "rows",
+      "usedBy": [
+        "expense list",
+        "CLI",
+        "MCP"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound the total number of returned rows."
+    },
+    {
+      "id": "paging.expensePages",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/expense-list.ts",
+          "line": 38,
+          "hash": "4b052020d886d28ff3cf6d55c77e9f8afeae2868c75413ad1fb9a8611cda8ba6"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/expenses.ts",
+          "line": 30,
+          "hash": "f784366fbc4db3b071799f640050efca31c3e1a01b15c8a191115df015d2d559"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/expenses.ts",
+          "line": 20,
+          "hash": "f784366fbc4db3b071799f640050efca31c3e1a01b15c8a191115df015d2d559"
+        }
+      ],
+      "value": 100,
+      "unit": "pages",
+      "usedBy": [
+        "expense list",
+        "CLI",
+        "MCP"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Limit a default filtered scan."
+    },
+    {
+      "id": "paging.expenseMaxPages",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/expense-list.ts",
+          "line": 41,
+          "hash": "90139c8ecdea1a2156387f8ea23637da23a4257e524f2117379ac982c05e8a9a"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/expenses.ts",
+          "line": 31,
+          "hash": "15791782628dc080cb0562252ec6bb2ab7a3c8daad91bf35cdf0220f8ff2d3e8"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/expenses.ts",
+          "line": 21,
+          "hash": "15791782628dc080cb0562252ec6bb2ab7a3c8daad91bf35cdf0220f8ff2d3e8"
+        }
+      ],
+      "value": 1000,
+      "unit": "pages",
+      "usedBy": [
+        "expense list",
+        "CLI",
+        "MCP"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Cap the configurable scan budget."
+    },
+    {
+      "id": "paging.expenseLast",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/expense-list.ts",
+          "line": 42,
+          "hash": "6d5172e98ea9a5fec3ef742eef93622a47ba0df0ec51bb4d9ee5dd2246af0ff5"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/expenses.ts",
+          "line": 17,
+          "hash": "221b7c0cdcbb4fa0c01836d6291c9f61501fc389752288bd7302262b091fad87"
+        }
+      ],
+      "value": 1000000,
+      "unit": "page-number",
+      "usedBy": [
+        "expense list",
+        "MCP"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Reject an excessive start page."
+    },
+    {
+      "id": "paging.deliveryStart",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/webhooks.ts",
+          "line": 310,
+          "hash": "3bca5a3ea9e9257733802d66ff5589d2c4186d0bd6093a1ab49304042d4e92f3"
+        }
+      ],
+      "value": 0,
+      "unit": "page-number",
+      "usedBy": [
+        "undelivered webhooks"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Use the delivery status endpoint’s zero-based convention."
+    },
+    {
+      "id": "paging.deliveryDefault",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/webhooks.ts",
+          "line": 24,
+          "hash": "c0a7956c13347e251a79e6f3558343ba5ca8c332c3134ddcbeb9c1061cf3e2b5"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "undelivered webhooks"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Default delivery page size."
+    },
+    {
+      "id": "paging.deliveryCap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/webhooks.ts",
+          "line": 23,
+          "hash": "310a8ddb52ffcc7b546182e31c1a96d257d362877bf4031617f1c066ee6900ac"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "undelivered webhooks"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound the size of each recovery page."
+    },
+    {
+      "id": "paging.deliveryPages",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/webhooks.ts",
+          "line": 25,
+          "hash": "1c40ec06a70f0f279b86ef498b0f95e2f93eadbebff38e1cf88d94cfd4db7ca9"
+        }
+      ],
+      "value": 200,
+      "unit": "pages",
+      "usedBy": [
+        "undelivered webhooks"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound recovery work for one webhook."
+    },
+    {
+      "id": "paging.reportStart",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/report-pages.ts",
+          "line": 55,
+          "hash": "99f44158fe76b2383c4b59d71426e0678666afe1b0e184e7370803232aa6d640"
+        }
+      ],
+      "value": 1,
+      "unit": "page-number",
+      "usedBy": [
+        "reportPages"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Start detailed report iteration at the first page."
+    },
+    {
+      "id": "paging.reportPages",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/report-pages.ts",
+          "line": 17,
+          "hash": "3b6232f38140e44a9fb70f47bf2eb9660f1fa77c16a1e3e339953475a7704889"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/report-pages.ts",
+          "line": 39,
+          "hash": "20e30ee23ad13427422370b32d9dddc4dc72d83a86740060cb13223d768b61f2"
+        }
+      ],
+      "value": 2147483647,
+      "unit": "pages",
+      "usedBy": [
+        "reportPages"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Keep report page indexes in a signed 32-bit range."
+    },
+    {
+      "id": "paging.reportDefault",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/report-pages.ts",
+          "line": 18,
+          "hash": "2d024463ab6c255210acb3e2bee371d6e6e9f0175e74e9aee36d2e829a99b649"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/reports.ts",
+          "line": 21,
+          "hash": "1823888418b7398e7383e2f2beb4c35cccb99df9548360c90cb88d7a4c5d8e98"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "reportPages",
+        "CLI reports"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Limit the default report response size."
+    },
+    {
+      "id": "paging.reportCap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/report-pages.ts",
+          "line": 19,
+          "hash": "95be03966906ecffdd8a185fd4b80e33a86b9bcfe9f25578362d95dbfe19bee5"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/reports.ts",
+          "line": 22,
+          "hash": "4094465763955a4a5d0a4a7aa514e9f99fa78605a2f06d145d6ca63334b64b03"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/reports.ts",
+          "line": 37,
+          "hash": "8e4f9884f71d001f0b587c6e9273125230e3e24784f17a6b26db460a42226f13"
+        }
+      ],
+      "value": 1000,
+      "unit": "rows",
+      "usedBy": [
+        "reportPages",
+        "CLI reports",
+        "MCP reports"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Cap the local report page size."
+    },
+    {
+      "id": "paging.sync",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/sync-scan.ts",
+          "line": 138,
+          "hash": "512da453c10e15ff49130a93d1e4fc8f2d49c0bdb52bfc59f1e31eb27f4c5983"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/sync-scan.ts",
+          "line": 139,
+          "hash": "c50e99a773f5b3b50bf8016e1f190ac9de1b21f1678f5b75739588a73783d610"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "sync"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Set the default and maximum size of a scan page."
+    },
+    {
+      "id": "paging.feed",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/internal/change-feed.ts",
+          "line": 16,
+          "hash": "ae96d3b8b51e15a54ffea74c6b79bb81abd60342183ba5a90821c0dcfd01f0a5"
+        }
+      ],
+      "value": 100,
+      "unit": "rows",
+      "usedBy": [
+        "change feed"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Read changes in bounded batches."
+    },
+    {
+      "id": "paging.cliDefault",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/helpers.ts",
+          "line": 32,
+          "hash": "8554def2c5179626334f63867148f4b2ea88c1a0ed6f73aa05893be05bc01089"
+        }
+      ],
+      "value": 25,
+      "unit": "rows",
+      "usedBy": [
+        "CLI"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Default general list size for interactive use."
+    },
+    {
+      "id": "paging.cliTimeOff",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/timeoff.ts",
+          "line": 23,
+          "hash": "0e6e6973e44c744f749ad6bfb42c31a1f665a3b0334c955f1eaf9d5c55772fa6"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "CLI time off"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Set the time-off list default."
+    },
+    {
+      "id": "paging.cliCap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/helpers.ts",
+          "line": 33,
+          "hash": "ba21727e06c2375a0e123756d0cb5dcc7107a28d84b1e3df00801e0dc058ab1b"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "CLI"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Clamp general list requests."
+    },
+    {
+      "id": "paging.cliRawSize",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 16,
+          "hash": "a404b726c23b394d30e255b381152db1ee7c418ba7f7d9472ab2376e7b2e01c1"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "CLI API"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Default page size for raw all-page reads."
+    },
+    {
+      "id": "paging.cliRawPages",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 17,
+          "hash": "97bba352b273c75c9416818c6c609ee160b0d6f3a1aa5613b2aa718781e884c6"
+        }
+      ],
+      "value": 20,
+      "unit": "pages",
+      "usedBy": [
+        "CLI API"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound raw all-page requests."
+    },
+    {
+      "id": "paging.toolDefault",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/arg-shapes.ts",
+          "line": 24,
+          "hash": "07cd0b0747d617c0c1ad8fa972c23d37e17e42c908423dfe59c692bd25a66e39"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "MCP"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Default page size for tools."
+    },
+    {
+      "id": "paging.toolCap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/arg-shapes.ts",
+          "line": 25,
+          "hash": "ba21727e06c2375a0e123756d0cb5dcc7107a28d84b1e3df00801e0dc058ab1b"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "MCP"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound an ordinary tool page."
+    },
+    {
+      "id": "paging.toolPages",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/paging.ts",
+          "line": 3,
+          "hash": "debbaebb1332c6359224bd6d7332ba0f83ddc473fdfd6ca899532a07b0ef6537"
+        }
+      ],
+      "value": 1000,
+      "unit": "pages",
+      "usedBy": [
+        "MCP"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Refuse incomplete results on exhausting the page budget."
+    },
+    {
+      "id": "paging.audit",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/audit.ts",
+          "line": 12,
+          "hash": "37f8912a03c6a56b56dd19adedd94ca98f444e011856cb83555490ae3f2802ed"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/auditlog.ts",
+          "line": 21,
+          "hash": "37f8912a03c6a56b56dd19adedd94ca98f444e011856cb83555490ae3f2802ed"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "CLI audit log",
+        "MCP audit"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Set the default and maximum audit page size."
+    },
+    {
+      "id": "dates.entryWindow",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/dates.ts",
+          "line": 273,
+          "hash": "baec3f26ce8ec0b8f5b8369fc4096227f588b7bcc31dfff198895aa6909b8845"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/dates.ts",
+          "line": 294,
+          "hash": "ea0061113c75f2814d35520e722156d07ff90f17e5630d7b583abdc27f5490a0"
+        }
+      ],
+      "value": 50400000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "entryListBounds"
+      ],
+      "respondsTo": [
+        "rest.calendar",
+        "data.range-bounds"
+      ],
+      "reason": "Widen both ends by fourteen hours before filtering by exact instant."
+    },
+    {
+      "id": "dates.firstYear",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/dates.ts",
+          "line": 274,
+          "hash": "17b7044c9c4f9969b19a7d4ec3ac58a91105ebc5779b7cd100aa5f27dcaf30c5"
+        }
+      ],
+      "value": 0,
+      "unit": "years",
+      "usedBy": [
+        "entryListBounds"
+      ],
+      "respondsTo": [
+        "rest.calendar"
+      ],
+      "reason": "Clamp to the first four-digit year."
+    },
+    {
+      "id": "dates.lastYear",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/dates.ts",
+          "line": 275,
+          "hash": "471bbb999c5749ba515ae701e0fab63f219764ff8a93f078ad2d0dfd04e92748"
+        }
+      ],
+      "value": 9999,
+      "unit": "years",
+      "usedBy": [
+        "entryListBounds"
+      ],
+      "respondsTo": [
+        "rest.calendar"
+      ],
+      "reason": "Clamp to the last four-digit year."
+    },
+    {
+      "id": "dates.midnightBefore",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/dates.ts",
+          "line": 276,
+          "hash": "6264313d6d8c4555434614cfe18572f155c0f0cdc4cf1b85c3496a4935641ec4"
+        }
+      ],
+      "value": 61200000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "workspace midnight"
+      ],
+      "respondsTo": [
+        "rest.calendar"
+      ],
+      "reason": "Search backward through the zone offset window."
+    },
+    {
+      "id": "dates.midnightAfter",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/dates.ts",
+          "line": 277,
+          "hash": "70074d171d4a41ea9466f667c6e224780b99c2b80f1f2bedc33db8c0cced4447"
+        }
+      ],
+      "value": 147600000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "workspace midnight"
+      ],
+      "respondsTo": [
+        "rest.calendar"
+      ],
+      "reason": "Include the next local day when midnight is missing."
+    },
+    {
+      "id": "dates.offsetCorrections",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/dates.ts",
+          "line": 278,
+          "hash": "f43b5c8e68061007844ed63ad9db7f84e223f9e1cfd5300aaafdda428821b150"
+        }
+      ],
+      "value": 2,
+      "unit": "attempts",
+      "usedBy": [
+        "workspace midnight"
+      ],
+      "respondsTo": [
+        "rest.calendar"
+      ],
+      "reason": "Correct for an offset change before searching."
+    },
+    {
+      "id": "dates.auditWindow",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/audit.ts",
+          "line": 11,
+          "hash": "b29bb15295d639ed59dd8de2762c1dcffd557c052cfe4b3a9973a7cfbbc5d683"
+        }
+      ],
+      "value": 31,
+      "unit": "days",
+      "usedBy": [
+        "MCP audit"
+      ],
+      "respondsTo": [
+        "rest.calendar"
+      ],
+      "reason": "Limit the audit tool window."
+    },
+    {
+      "id": "deadlines.admin",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/admin.ts",
+          "line": 36,
+          "hash": "f117e1f74bdeba21a7bfca38035ad47186b7b68be001228b0537a2ef7c0d97ab"
+        }
+      ],
+      "value": 30,
+      "unit": "seconds",
+      "usedBy": [
+        "MCP admin"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Limit a Clockify admin request."
+    },
+    {
+      "id": "deadlines.exactTool",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/http-limits.ts",
+          "line": 1,
+          "hash": "a12d92cd9c92a11875cdcd5b290915cd51cc661e21b3488789c4b1972e049a54"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/exact/dispatch.ts",
+          "line": 30,
+          "hash": "26de118032a67abb5eec2287d8fb52dda60962987f917475cdac921fb3170697"
+        }
+      ],
+      "value": 1048576,
+      "unit": "bytes",
+      "usedBy": [
+        "MCP exact dispatch"
+      ],
+      "respondsTo": [
+        "rest.bytes"
+      ],
+      "reason": "Bound each upload and the encoded request or response."
+    },
+    {
+      "id": "batch.concurrency",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 160,
+          "hash": "a4995e7f14625eb3ffeaab82a684d814f04c60fc7da2c865fa0f4e339e92403f"
+        }
+      ],
+      "value": 1,
+      "unit": "in-flight",
+      "usedBy": [
+        "CLI batch"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Default to serial dispatch."
+    },
+    {
+      "id": "batch.cap",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 35,
+          "hash": "feb7adb076ae993cdec661326c989b7131b19d56aba9b06f68ee8dc1c4ffff8d"
+        }
+      ],
+      "value": 8,
+      "unit": "in-flight",
+      "usedBy": [
+        "CLI batch"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Limit simultaneous requests."
+    },
+    {
+      "id": "batch.rows",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/batch.ts",
+          "line": 36,
+          "hash": "b60f656a820fc9e22719f4a899f517623965d6dff1561293069fb30fcc2bd602"
+        }
+      ],
+      "value": 1000,
+      "unit": "requests",
+      "usedBy": [
+        "CLI batch"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Limit the number of requests in the input."
     }
   ]
 }
