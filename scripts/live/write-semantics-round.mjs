@@ -510,7 +510,7 @@ async function entryWindow(ctx) {
     made.entry = created.body?.id;
     const listed = (body) => (listOf(body).some((row) => row.id === made.entry) ? "listed" : "not_listed");
     const windows = [
-        ["entries.list_window_day", at(WINDOW_DAY, 0, 0), at(WINDOW_DAY, 0, 23, 59, 59), "listed if the end is exact; Harvest saw it missing"],
+        ["entries.list_window_day", at(WINDOW_DAY, 0, 0), at(WINDOW_DAY, 0, 23, 59, 59), "listed if the end is exact; an import once saw it missing"],
         ["entries.list_window_next_day", at(WINDOW_DAY, 0, 0), at(WINDOW_DAY, 1, 0), "listed"],
         ["entries.list_window_start_inside", at(WINDOW_DAY, 0, 10, 30), at(WINDOW_DAY, 1, 0), "not listed if start is exact; listed if start is cut back to the day"],
         ["entries.list_window_end_same_day", at(WINDOW_DAY, 0, 0), at(WINDOW_DAY, 0, 11, 30), "listed if the end is exact"],
