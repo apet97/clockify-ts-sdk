@@ -78,6 +78,11 @@ export function decode(record,bytes) {
         ["feature","recordedAt","workspaceIdSha256"].some(k=>data[k]!==record[k]))) throw new Error("Recording metadata mismatch");
     const run=extra?{recordedAt:data.recordedAt,rows:supplement(record.feature,data)}:data;
     if(!Array.isArray(run.rows) || run.rows.length!==record.calls) throw new Error("Recording count mismatch");
+    if(!extra)for(const {method,path,operationId,status} of run.rows) {
+        const operation=routes.get(method+" "+path);
+        if(!operation || operation.operationId!==operationId)throw new Error("Invalid recorded operation");
+        if(status!==null && (!Number.isInteger(status) || status<100 || status>599))throw new Error("Invalid status");
+    }
     return immutable(run);
 }
 
@@ -139,11 +144,7 @@ export function recordings() {
 export function checkedSealed(record,bytes) {
     if(!["heldOut","other","synthetic"].includes(record.pool))throw new Error("Invalid sealed pool");
     try {
-        const run=decode(record,bytes);
-        for(const {status} of run.rows) if(status!==null && (!Number.isInteger(status)||status<100||status>599)) {
-            throw new Error("Invalid status");
-        }
-        return run;
+        return decode(record,bytes);
     } catch { throw new Error("Invalid sealed input ("+record.pool+")"); }
 }
 

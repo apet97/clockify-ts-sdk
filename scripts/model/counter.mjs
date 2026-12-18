@@ -75,9 +75,10 @@ export function counter(byOperation,resources=[],mark,shared=[]) {
             mark?.(obs.record.pool,c,decision);
             if(results.get(c.family)!==false)results.set(c.family,decision);
         }
+        if(!rules)throw new Error("Unknown recorded operation");
         if(row.status!==null && (!Number.isInteger(row.status) || row.status<100 || row.status>599))throw new Error("Invalid HTTP status");
         if(numeric && row.status>=400 && Number.isInteger(row.response?.code) && applies(numeric.context,obs))add(numeric,true);
-        if(rules && row.status!==null) {
+        if(row.status!==null) {
             const scope=canonical(contextOf(obs));
             for(const c of rules.outcomes.get(scope)??[]) {
                 if(!applies(c.context,obs))continue;

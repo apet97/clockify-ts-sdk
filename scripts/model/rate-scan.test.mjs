@@ -52,7 +52,7 @@ import {aggregate} from "./recordings.mjs";
 import {counter} from "./counter.mjs";
 test("a reserved rate comparison cannot use the reply as independent proof of a holder",()=>{
     const check=({run})=>aggregate([{run,record:{pool:"other",feature:"reports",cassette:"secret"}}],
-        "audit",counter(new Map([["setHour",[base]]]),[
+        "audit",counter(new Map([["setHour",[base]],["get",[]]]),[
             {operations:{get:"get"},rates:[base.id]},
         ])).other.effect;
     assert.deepEqual(check(fixture()),{supports:1,contradicts:0,unsupported:2});

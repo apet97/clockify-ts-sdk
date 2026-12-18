@@ -37,6 +37,7 @@ test("the independent pass accounts for all held-out and other records, and veri
     assert.deepEqual(counts,{heldOut:{files:441,http:61828,missing:1},other:{files:36,http:2067,missing:1},synthetic:{files:11}});
 });
 
+const valid={operationId:"uploadImage",path:"/file/image",method:"POST",status:200};
 test("invalid sealed and synthetic evidence has a non-identifying diagnostic",async()=>{
     const {checkedSealed}=await import("./recordings.mjs");
     const {createHash}=await import("node:crypto");
@@ -44,8 +45,9 @@ test("invalid sealed and synthetic evidence has a non-identifying diagnostic",as
         const record={...file,pool,sha256:"a".repeat(64)};
         assert.throws(()=>checkedSealed(record,Buffer.from("{}")),{message:"Invalid sealed input ("+pool+")"});
     }
-    for(const status of [undefined,"200",1,600]) {
-        const bytes=Buffer.from(JSON.stringify({schemaVersion:1,rows:[{operationId:"hidden",status}]}));
+    for(const change of [{operationId:"hidden"},{operationId:undefined},{operationId:"createProject"},
+        {method:"GET"},{path:"/secret"},...[undefined,"200",1,600].map(status=>({status}))]) {
+        const bytes=Buffer.from(JSON.stringify({schemaVersion:1,rows:[{...valid,...change}]}));
         const record={...file,calls:1,sha256:createHash("sha256").update(bytes).digest("hex")};
         assert.throws(()=>checkedSealed(record,bytes),{message:"Invalid sealed input (heldOut)"});
     }
@@ -54,7 +56,7 @@ test("invalid sealed and synthetic evidence has a non-identifying diagnostic",as
 test("a valid sealed run can include transport failures",async()=>{
     const {checkedSealed}=await import("./recordings.mjs");
     const {createHash}=await import("node:crypto");
-    const rows=[{status:200},{status:null}];
+    const rows=[valid,{...valid,status:null}];
     const bytes=Buffer.from(JSON.stringify({schemaVersion:1,rows}));
     const record={...file,calls:2,sha256:createHash("sha256").update(bytes).digest("hex")};
     assert.deepEqual(checkedSealed(record,bytes).rows,rows);

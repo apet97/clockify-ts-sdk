@@ -91,7 +91,7 @@ test("a reserved empty search needs controls, and any contrary later result over
     const applied={family:"errors",id:"no",subject:"applied",label:"inferred",context:scope,value:{applied:"no"}};
     const resource={resource:"timeEntry",operations:{create:"create",list:"list"},rates:[]};
     const measure=()=>{
-        const {compare,totals}=tally(new Map([["other",[applied]]]),[resource]);
+        const {compare,totals}=tally(new Map([["other",[applied]],["list",[]]]),[resource]);
         aggregate([{record,run}],"audit",compare);
         return totals().other.errors;
     };

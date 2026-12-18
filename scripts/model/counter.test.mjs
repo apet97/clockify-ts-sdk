@@ -39,6 +39,9 @@ test("sealed differences cannot add a path, decision, operation, key or row to p
     }
     for(const counts of Object.values(unavailable.heldOut))assert.equal(counts.unsupported,1);
     assert.throws(()=>score({rows:[{...row,status:"hiddenRead"}]}),{message:"Invalid sealed input (heldOut)"});
+    for(const operationId of [undefined,"notInTheModel"]) {
+        assert.throws(()=>score({rows:[{...row,operationId}]}),{message:"Invalid sealed input (heldOut)"});
+    }
     assert.equal(JSON.stringify(publicResult),before);
 });
 test("a conflict or another role cannot decide an answer",()=>{
@@ -70,6 +73,7 @@ test("reserved write transitions require a real read and report only aggregate f
         response:{id,billable:false},status:200};
     const resource={operations:{create:"add",update:"edit",get:"get"},rates:[]};
     const claims=new Map([
+        ["get",[]],
         ["add",[{label:"observed",family:"effect",context:{},value:{rule:"echo",from:"body.name",to:"name"}}]],
         ["edit",[{label:"observed",family:"clears",context:{},value:{field:"billable",onOmit:"reset",to:false}}]],
     ]);
