@@ -1,5 +1,5 @@
 import {lstatSync,readFileSync,readdirSync} from "node:fs";
-import {join} from "node:path";
+import {join,relative} from "node:path";
 import {ROOT} from "../official-openapi-report.mjs";
 import {writeFileAtomic} from "../live/live-evidence-attestation.mjs";
 import {validate} from "./schema.mjs";
@@ -16,8 +16,14 @@ function directory(folder) {
 
 export function readDocument(file,kind) {
     if(!lstatSync(file).isFile())throw new Error("Expected regular file "+file);
-    const value=JSON.parse(readFileSync(file,"utf8"));
-    return kind?validate(kind,value):value;
+    const text=readFileSync(file,"utf8");
+    try {
+        const value=JSON.parse(text);
+        return kind?validate(kind,value):value;
+    } catch(error) {
+        const issue=error instanceof SyntaxError?"Invalid JSON":error.message;
+        throw new Error(relative(ROOT,file)+" — "+issue,{cause:error});
+    }
 }
 
 function identify(data,id,kind) {
@@ -32,7 +38,7 @@ export function readSet(kind,ids,root=modelRoot) {
     const all=new Set(readdirSync(folder)),files=new Map();
     for(const id of ids) {
         const name=id+".json";
-        if(!all.delete(name))throw new Error("Missing "+kind+" file "+id);
+        if(!all.delete(name))throw Object.assign(new Error("Missing "+kind+" file "+id),{code:"ENOENT"});
         const data=readDocument(join(folder,name),kind);
         identify(data,id,kind);
         files.set(id,data);

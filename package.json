@@ -52,11 +52,11 @@
     "twin:baseline": "node scripts/twin/baseline.mjs",
     "twin:baseline:history": "node --input-type=module -e \"import {verifyHistory} from './scripts/twin/history.mjs'; await verifyHistory()\"",
     "model:test": "node --test scripts/spec/*.test.mjs scripts/model/*.test.mjs scripts/live/elevation-evidence.test.mjs",
-    "spec:decompose": "node scripts/spec/run.mjs",
-    "spec:decompose:check": "node scripts/spec/run.mjs --check",
-    "model:check": "node scripts/model/check.mjs",
-    "model:evidence": "node scripts/model/audit.mjs",
-    "model:explain": "node scripts/model/explain.mjs"
+    "spec:decompose": "node scripts/check-behavior.mjs spec:decompose",
+    "spec:decompose:check": "node scripts/check-behavior.mjs spec:decompose --check",
+    "model:check": "node scripts/check-behavior.mjs model:check",
+    "model:evidence": "node scripts/check-behavior.mjs model:evidence",
+    "model:explain": "node scripts/check-behavior.mjs model:explain"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",

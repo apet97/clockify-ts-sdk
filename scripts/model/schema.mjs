@@ -13,7 +13,12 @@ export function validate(kind, value) {
     if (!check(value)) {
         const sorted=check.errors.toSorted((a,b)=>b.instancePath.length-a.instancePath.length);
         const message=ajv.errorsText(sorted.slice(0,4),{dataVar:""});
-        throw new Error("Invalid "+kind+" "+(value?.id??"")+" "+message);
+        let item=value,id=value?.id??value?.operationId;
+        for(const key of sorted[0].instancePath.split("/").slice(1)) {
+            item=item?.[key.replaceAll("~1","/").replaceAll("~0","~")];
+            if(typeof item?.id==="string")id=item.id;
+        }
+        throw new Error("Invalid "+kind+" "+(id??"")+" "+message);
     }
     return value;
 }

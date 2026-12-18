@@ -1,6 +1,5 @@
 import {isDeepStrictEqual as equal} from "node:util";
-import {fileURLToPath} from "node:url";
-import {join,resolve} from "node:path";
+import {join} from "node:path";
 import {documents} from "./sources.mjs";
 import {recordings} from "./recordings.mjs";
 import {checkOperation,routes} from "./operations.mjs";
@@ -55,7 +54,7 @@ export function check(model=readModel()) {
     return {...model,corpus,names,facts,refusals,...resolved};
 }
 
-if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+export function run() {
     const {ops,resources,derived,index,policies,unknownOnly}=check();
     console.log(ops.size,"operations,",derived.size,"derived files,",resources.size,"resources,",index.size,"claims");
     console.log(policies.policies.length,"policies,",unknownOnly.length,"linked only to unresolved claims");

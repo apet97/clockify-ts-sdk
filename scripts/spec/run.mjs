@@ -3,7 +3,6 @@ import { receipt,verifyReceipt } from "./receipt.mjs";
 import { decideAll } from "./decisions.mjs";
 import { sealedDecomposition } from "../model/recordings.mjs";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { comparison } from "./decompose.mjs";
 import { ROOT } from "../official-openapi-report.mjs";
 import { writeFileAtomic } from "../live/live-evidence-attestation.mjs";
@@ -28,12 +27,12 @@ export function publish(data,targets,path=resolve(ROOT,"output/spec-decompose.js
     return counts;
 }
 
-if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+export function run(flag) {
     const data=report();
     const rows=data.operations.reduce((n,item)=>n+item.coverage.rows,0);
     console.log(rows+" citable REST rows");
     console.log(data.counts,data.undecided+" undecided");
-    const check=process.argv[2]==="--check";
+    const check=flag==="--check";
     const targets=sources.reduce((n,basis)=>n+basis.targets.length,0);
     const counts=check?checkTargets(verifyReceipt(data,JSON.parse(readFileSync(
         new URL("../../spec/evidence/wire-counts.json",import.meta.url),"utf8"))),targets):publish(data,targets);

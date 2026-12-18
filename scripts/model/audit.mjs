@@ -1,5 +1,4 @@
-import {fileURLToPath} from "node:url";
-import {join,resolve} from "node:path";
+import {join} from "node:path";
 import {existsSync,readFileSync} from "node:fs";
 import {check} from "./check.mjs";
 import {verify} from "./evidence.mjs";
@@ -49,12 +48,10 @@ export function publish(path,audit,sealed,checkOnly=false) {
     } else writeFileAtomic(path,bytes);
 }
 
-if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-    const args=process.argv.slice(2);
-    if(args.length && (args.length!==1 || args[0]!=="--check"))throw new Error("Usage: npm run model:evidence [-- --check]");
+export function run(flag) {
     const audit=publicAudit(check());
     const sealed=sealedAudit();
-    publish(join(modelRoot,"audit.json"),audit,sealed,args[0]==="--check");
+    publish(join(modelRoot,"audit.json"),audit,sealed,flag==="--check");
     console.log("Claims",audit.totals.labels);
     console.log("By family",audit.totals.families);
     console.log(audit.conflicts.length,"conflicts,",audit.unknownOnlyPolicies.length,

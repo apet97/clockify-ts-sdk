@@ -481,37 +481,37 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "if": {"properties":{"family":{"const":"effect"}}},
+          "if": {"required":["family"],"properties":{"family":{"const":"effect"}}},
           "then": {
             "properties": {"value":{"$ref":"#/$defs/effect"},"conflict":{"items":{"properties":{"value":{"$ref":"#/$defs/effect"}}}}}
           }
         },
         {
-          "if": {"properties":{"family":{"const":"clears"}}},
+          "if": {"required":["family"],"properties":{"family":{"const":"clears"}}},
           "then": {
             "properties": {"value":{"$ref":"#/$defs/clears"},"conflict":{"items":{"properties":{"value":{"$ref":"#/$defs/clears"}}}}}
           }
         },
         {
-          "if": {"properties":{"family":{"const":"lag"}}},
+          "if": {"required":["family"],"properties":{"family":{"const":"lag"}}},
           "then": {
             "properties": {"value":{"$ref":"#/$defs/lag"},"conflict":{"items":{"properties":{"value":{"$ref":"#/$defs/lag"}}}}}
           }
         },
         {
-          "if": {"properties":{"family":{"const":"pageSize"}}},
+          "if": {"required":["family"],"properties":{"family":{"const":"pageSize"}}},
           "then": {
             "properties": {"value":{"$ref":"#/$defs/pageSize"},"conflict":{"items":{"properties":{"value":{"$ref":"#/$defs/pageSize"}}}}}
           }
         },
         {
-          "if": {"properties":{"family":{"const":"errors"}}},
+          "if": {"required":["family"],"properties":{"family":{"const":"errors"}}},
           "then": {
             "properties": {"value":{"$ref":"#/$defs/errors"},"conflict":{"items":{"properties":{"value":{"$ref":"#/$defs/errors"}}}}}
           }
         },
         {
-          "if": {"properties":{"family":{"const":"nullability"}}},
+          "if": {"required":["family"],"properties":{"family":{"const":"nullability"}}},
           "then": {
             "properties": {
               "value": {"$ref":"#/$defs/nullability"},
@@ -520,7 +520,7 @@
           }
         },
         {
-          "if": {"properties":{"family":{"const":"repeatSafe"}}},
+          "if": {"required":["family"],"properties":{"family":{"const":"repeatSafe"}}},
           "then": {
             "properties": {
               "value": {"$ref":"#/$defs/repeatSafe"},
@@ -529,12 +529,12 @@
           }
         },
         {
-          "if": {"properties":{"label":{"const":"inferred"}}},
+          "if": {"required":["label"],"properties":{"label":{"const":"inferred"}}},
           "then": {"required":["rule","derivedFrom"]},
           "else": {"properties":{"rule":false,"derivedFrom":false}}
         },
         {
-          "if": {"properties":{"label":{"const":"unknown"}}},
+          "if": {"required":["label"],"properties":{"label":{"const":"unknown"}}},
           "then": {"properties":{"value":false,"conflict":false}},
           "else": {
             "oneOf": [
@@ -544,7 +544,7 @@
           }
         },
         {
-          "if": {"properties":{"label":{"enum":["observed","documented"]}},"required":["value"]},
+          "if": {"properties":{"label":{"enum":["observed","documented"]}},"required":["label","value"]},
           "then": {"properties":{"evidence":{"minItems":1}}}
         }
       ]
@@ -779,17 +779,23 @@
       ],
       "allOf": [
         {
-          "if": {"properties":{"id":{"enum":["retry.sync","retry.changes","paging.feed","addon.csvRows","addon.csvBatch"]}}},
+          "if": {
+            "required": ["id"],
+            "properties": {"id":{"enum":["retry.sync","retry.changes","paging.feed","addon.csvRows","addon.csvBatch"]}}
+          },
           "then": {"required":["localOnly"],"properties":{"respondsTo":{"type":"array","maxItems":0}}},
           "else": {
             "properties": {"localOnly":false,"respondsTo":{"type":"array","items":{"$ref":"#/$defs/id"},"minItems":1,"uniqueItems":true}}
           }
         },
         {
-          "if": {"properties":{"id":{"enum":["retry.after429","addon.replayAfter429"]}}},
+          "if": {"required":["id"],"properties":{"id":{"enum":["retry.after429","addon.replayAfter429"]}}},
           "then": {"properties":{"value":{"const":"reads-only"},"unit":{"const":"methods"}}}
         },
-        {"if":{"properties":{"id":{"const":"errors.match"}}},"then":{"properties":{"unit":{"const":"matches"}}}}
+        {
+          "if": {"required":["id"],"properties":{"id":{"const":"errors.match"}}},
+          "then": {"properties":{"unit":{"const":"matches"}}}
+        }
       ]
     },
     "policies": {

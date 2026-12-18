@@ -1,5 +1,3 @@
-import {fileURLToPath} from "node:url";
-import {resolve} from "node:path";
 import {check,claimEntries,readModel} from "./check.mjs";
 import inventory from "../../spec/model/sources.json" with {type:"json"};
 import {publicAudit} from "./audit.mjs";
@@ -139,15 +137,9 @@ export function explain(model,audit,query) {
     return [...lines,...policyLines(relevant,model.unknownOnly),...sources(model,audit,ids)].join("\n");
 }
 
-if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-    try {
-        if(process.argv.length!==3)throw new Error("Usage: npm run model:explain -- <operation or claim>");
-        const query=process.argv[2],input=readModel();
-        if(!claimEntries(input).some(({claim})=>claim.id===query))lookup(input.ops,query);
-        const model=check(input);
-        console.log(explain(model,publicAudit(model),query));
-    } catch(error) {
-        console.error(error.message);
-        process.exitCode=1;
-    }
+export function run(query) {
+    const input=readModel();
+    if(!claimEntries(input).some(({claim})=>claim.id===query))lookup(input.ops,query);
+    const model=check(input);
+    console.log(explain(model,publicAudit(model),query));
 }

@@ -86,6 +86,11 @@ claims. The second verifies witnesses and compares a fresh audit with
 deliberately invalid evidence. To update the audit after reviewing changed
 inputs, run `npm run model:evidence`, inspect the diff and repeat the check.
 
+The model and specification commands exit with 0 on success, 1 when a
+rule fails and 2 when arguments are invalid or an input is unavailable.
+Check the command line before retrying. An unrecognized option stops the
+command before it opens the evidence or replaces a report.
+
 A claim's `scan` indexes `scans` in the audit. File and context references
 there index `files` and `contexts`. All indexes are zero-based, including
 `#rows/` references. A file may contain many rows from one recording day.
