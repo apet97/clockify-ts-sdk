@@ -116,3 +116,23 @@ test("a sealed redaction under extended workspace settings cannot support non-nu
     assert.equal(check("redacted").unsupported,1);
     assert.equal(check(false).supports,1);
 });
+
+test("template omissions cannot overrule a retained empty array during the audit",()=>{
+    const operationId="getTemplate";
+    const source={pool:"other",feature:"capabilities",cassette:"capabilities-templates-001.json"};
+    const score=(key,...responses)=>{
+        const field="response."+key;
+        const claim={...claims[1],id:operationId+".presence."+field,field,context:{},value:{field,presence:"always"}};
+        const {compare,totals}=tally(new Map([[operationId,[claim]]]),[]);
+        const rows=responses.map(response=>({...row,operationId,region:"global",request:{query:{}},response}));
+        aggregate([{record:source,run:{...run,rows}}],"audit",compare);
+        return totals().other.nullability;
+    };
+    const complete={entries:[],projectsAndTasks:[]};
+    assert.deepEqual(score("entries",{}),{supports:0,contradicts:0,unsupported:1});
+    assert.deepEqual(score("entries",complete),{supports:1,contradicts:0,unsupported:0});
+    for(const rows of [[complete,{}],[{},complete]]) {
+        assert.deepEqual(score("entries",...rows),{supports:1,contradicts:0,unsupported:0});
+        assert.deepEqual(score("projectsAndTasks",...rows),{supports:0,contradicts:1,unsupported:0});
+    }
+});

@@ -91,3 +91,20 @@ test("an expanded setting can prove presence even when its original kind is unkn
     assert.equal(lost["getWorkspaceInfo.nullable."+key].label,"unknown");
     assert.equal(classify(true)["getWorkspaceInfo.nullable."+key].value.nullable,"no");
 });
+
+test("an empty-only template projection cannot rule out null on a later parent",()=>{
+    const record={pool:"derive",feature:"capabilities",cassette:"capabilities-templates-001.json"};
+    const rows=[{...read({entries:[],projectsAndTasks:[]}),operationId:"getTemplate",request:{query:{}}}];
+    const run={rows,recordedAt:"2026-12-16T00:00:00Z"};
+    const data={*runs(){yield {record,run};},cite(){return {record,run,row:rows[0]};}};
+    const claims=()=>fieldScans(data).filter(i=>i.key==="entries").flatMap(i=>fieldClaims(i,data));
+    assert.deepEqual(claims().map(x=>x.claim.label),["inferred","inferred"]);
+    rows.push({...rows[0],response:{projectsAndTasks:[]}});
+    const [presence,nullable]=claims();
+    assert.equal(presence.counts.present,1);
+    assert.equal(presence.counts.absent,0);
+    assert.equal(presence.counts.incomplete,1);
+    assert.equal(presence.claim.label,"unknown");
+    assert.equal(nullable.claim.label,"unknown");
+    assert.equal(members(data)["getTemplate.presence.response.projectsAndTasks"].value.presence,"always");
+});

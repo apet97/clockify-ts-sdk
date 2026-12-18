@@ -1,7 +1,7 @@
 import { observations } from "./contrast.mjs";
 import { contextOf } from "./context.mjs";
 import { observe,support } from "./outcomes.mjs";
-import { absence,retained,customList,redactedSetting } from "./retained.mjs";
+import { absence,retained,customList,redactedSetting,emptyEntriesOnly } from "./retained.mjs";
 
 const accepted=["derive","timing","interrupted"];
 
@@ -23,7 +23,7 @@ function visit(value,path,trail,fn) {
 
 function fresh(operation,path,key,presence) {
     return {operation,field:path+"."+key,key,presence,parents:0,present:0,absent:0,incomplete:0,
-        retained:0,nulls:0,projectedNulls:0,seen:support(),nullable:support(),complete:support(),comparable:support()};
+        retained:0,nulls:0,projectedNulls:0,mayHideNull:false,seen:support(),nullable:support(),complete:support(),comparable:support()};
 }
 
 // Counts describe occurrences. Support is counted by row, so 100 items
@@ -38,12 +38,15 @@ function observeParent(item,parent,trail,obs,view,context) {
     const {key}=item;
     item.parents++;
     const present=Object.hasOwn(parent,key);
-    const comparable=absence(view,"response",[...trail,key],present?{}:parent);
+    const emptyOnly=emptyEntriesOnly(view,key);
+    const comparable=emptyOnly?present && view.current && Array.isArray(parent[key]) && !parent[key].length:
+        absence(view,"response",[...trail,key],present?{}:parent);
     if(comparable) {
         include(item.complete,obs,context);
         item.retained++;
     }
     if(!present) {
+        if(emptyOnly)item.mayHideNull=true;
         if(comparable)item.absent++;
         else item.incomplete++;
         return;

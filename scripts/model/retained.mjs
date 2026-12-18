@@ -11,6 +11,9 @@ export const masked=value=>typeof value==="string" &&
 // projectEvidence replaces every non-array under these keys with null.
 // Only key presence survives that projection.
 export const customList=key=>key==="customFields" || key==="customFieldValues";
+// elevation-templates retains entries only when it is an empty array.
+// Unlike projectsAndTasks, the ordinary recorder does not keep this key.
+export const emptyEntriesOnly=(view,key)=>view.mode.extend && key==="entries";
 // workspaceProjection uses this marker for invalid settings of several
 // kinds, including null. In ordinary fields it represents masked text.
 export const redactedSetting=(view,path,value)=>value==="redacted" &&
@@ -50,6 +53,7 @@ export function absence(view,side,path,parent) {
     if(!view.current || !path.length || !parent || typeof parent!=="object" || Array.isArray(parent) ||
         Object.hasOwn(parent,path.at(-1)))return false;
     if(side==="response") {
+        if(emptyEntriesOnly(view,path.at(-1)))return false;
         // Error replies keep only a numeric code. Its absence never proves
         // that the original payload lacked a key.
         if(view.status<200 || view.status>=300)return false;

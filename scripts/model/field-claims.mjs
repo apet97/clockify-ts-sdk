@@ -27,7 +27,7 @@ export function fieldClaims(item,corpus) {
     if(nulls) {
         nullable={...base("nullable"),label:"observed",statement:field+" can be null.",
             value:{field,nullable:"yes"},evidence:[recording(item.nullable.first),scan]};
-    } else if(qualified && !projectedNulls) {
+    } else if(qualified && !projectedNulls && !item.mayHideNull) {
         nullable=infer(base("nullable"),{field,nullable:"no"},field+" was non-null wherever a value was retained.");
     } else {
         nullable={...base("nullable"),label:"unknown",statement:"Whether "+field+" can be null is unresolved.",

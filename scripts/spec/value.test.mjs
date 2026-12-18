@@ -161,3 +161,14 @@ test("redacted extended workspace settings lose their original JSON kind",async(
     const retained=measure({type:"boolean"},false,{...options,path:["workspaceSettings","defaultBillableProjects"]});
     assert.equal(retained.get("/type")[0],"valid");
 });
+
+test("template probes retain empty entries but cannot prove that a required entries key was omitted",()=>{
+    const options={view:{...view,mode:{extend:true}}};
+    const schema={type:"object",required:["entries"]};
+    assert.deepEqual(measure(schema,{},options).get("/required"),["indeterminate","incomplete-projection"]);
+    assert.equal(measure(schema,{entries:[]},options).get("/required")[0],"valid");
+    const nested={type:"array",items:schema};
+    assert.equal(measure(nested,[{}],options).get("/items/required")[0],"indeterminate");
+    const retained={...schema,required:["projectsAndTasks"]};
+    assert.deepEqual(measure(retained,{},options).get("/required"),["violation","missing-key"]);
+});
