@@ -20,6 +20,411 @@
           ]
         }
       ]
+    },
+    {
+      "id": "rate.apiKey.FREE",
+      "family": "errors",
+      "subject": "limit",
+      "context": {
+        "tokenType": "apiKey",
+        "plan": "FREE"
+      },
+      "statement": "Workspace request limit for API keys on FREE.",
+      "label": "documented",
+      "value": {
+        "limit": 30,
+        "seconds": 3600,
+        "scope": "workspace"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "The rate limit for requests authenticated with the `X-Api-Key` header depends on your workspace plan and\nare counted per workspace:"
+        },
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "* **FREE**: 30 requests per hour"
+        }
+      ]
+    },
+    {
+      "id": "rate.apiKey.TRIAL",
+      "family": "errors",
+      "subject": "limit",
+      "context": {
+        "tokenType": "apiKey",
+        "plan": "TRIAL"
+      },
+      "statement": "Workspace request limit for API keys on TRIAL.",
+      "label": "documented",
+      "value": {
+        "limit": 20,
+        "seconds": 1,
+        "scope": "workspace"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "The rate limit for requests authenticated with the `X-Api-Key` header depends on your workspace plan and\nare counted per workspace:"
+        },
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "* **TRIAL**: 20 requests per second"
+        }
+      ]
+    },
+    {
+      "id": "rate.apiKey.BASIC",
+      "family": "errors",
+      "subject": "limit",
+      "context": {
+        "tokenType": "apiKey",
+        "plan": "BASIC"
+      },
+      "statement": "Workspace request limit for API keys on BASIC.",
+      "label": "documented",
+      "value": {
+        "limit": 20,
+        "seconds": 1,
+        "scope": "workspace"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "The rate limit for requests authenticated with the `X-Api-Key` header depends on your workspace plan and\nare counted per workspace:"
+        },
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "* **BASIC**, **STANDARD**, and **PRO**: 20 requests per second"
+        }
+      ]
+    },
+    {
+      "id": "rate.apiKey.STANDARD",
+      "family": "errors",
+      "subject": "limit",
+      "context": {
+        "tokenType": "apiKey",
+        "plan": "STANDARD"
+      },
+      "statement": "Workspace request limit for API keys on STANDARD.",
+      "label": "documented",
+      "value": {
+        "limit": 20,
+        "seconds": 1,
+        "scope": "workspace"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "The rate limit for requests authenticated with the `X-Api-Key` header depends on your workspace plan and\nare counted per workspace:"
+        },
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "* **BASIC**, **STANDARD**, and **PRO**: 20 requests per second"
+        }
+      ]
+    },
+    {
+      "id": "rate.apiKey.PRO",
+      "family": "errors",
+      "subject": "limit",
+      "context": {
+        "tokenType": "apiKey",
+        "plan": "PRO"
+      },
+      "statement": "Workspace request limit for API keys on PRO.",
+      "label": "documented",
+      "value": {
+        "limit": 20,
+        "seconds": 1,
+        "scope": "workspace"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "The rate limit for requests authenticated with the `X-Api-Key` header depends on your workspace plan and\nare counted per workspace:"
+        },
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "* **BASIC**, **STANDARD**, and **PRO**: 20 requests per second"
+        }
+      ]
+    },
+    {
+      "id": "rate.apiKey.ENTERPRISE",
+      "family": "errors",
+      "subject": "limit",
+      "context": {
+        "tokenType": "apiKey",
+        "plan": "ENTERPRISE"
+      },
+      "statement": "Workspace request limit for API keys on ENTERPRISE.",
+      "label": "documented",
+      "value": {
+        "limit": 50,
+        "seconds": 1,
+        "scope": "workspace"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "The rate limit for requests authenticated with the `X-Api-Key` header depends on your workspace plan and\nare counted per workspace:"
+        },
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "* **ENTERPRISE**: 50 requests per second"
+        }
+      ]
+    },
+    {
+      "id": "rate.addon.limit",
+      "family": "errors",
+      "subject": "limit",
+      "context": {
+        "tokenType": "addon"
+      },
+      "statement": "Request limit for one add-on in one workspace.",
+      "label": "documented",
+      "value": {
+        "limit": 50,
+        "seconds": 1,
+        "scope": "addon-workspace"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "Our REST API has a specific rate limit of 50 requests per second (by addon on one workspace) when\naccessed using X-Addon-Token. Exceeding this limit will result in an error message with the description\n\"Too many requests\"."
+        }
+      ]
+    },
+    {
+      "id": "rate.apiKey.status",
+      "family": "errors",
+      "subject": "status",
+      "context": {
+        "tokenType": "apiKey"
+      },
+      "statement": "The HTTP status for exceeding the limit.",
+      "label": "unknown",
+      "evidence": [
+        {
+          "kind": "report",
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-11-19",
+          "detail": "An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."
+        }
+      ],
+      "wanted": "Record this part of an unprovoked rate-limit response using this token type."
+    },
+    {
+      "id": "rate.apiKey.cause",
+      "family": "errors",
+      "subject": "cause",
+      "context": {
+        "tokenType": "apiKey"
+      },
+      "statement": "The reason for the response.",
+      "of": "rate.apiKey.status",
+      "label": "unknown",
+      "evidence": [
+        {
+          "kind": "report",
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-11-19",
+          "detail": "An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."
+        }
+      ],
+      "wanted": "Record this part of an unprovoked rate-limit response using this token type."
+    },
+    {
+      "id": "rate.apiKey.code",
+      "family": "errors",
+      "subject": "code",
+      "context": {
+        "tokenType": "apiKey"
+      },
+      "statement": "The numeric response code.",
+      "of": "rate.apiKey.status",
+      "label": "unknown",
+      "evidence": [
+        {
+          "kind": "report",
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-11-19",
+          "detail": "An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."
+        }
+      ],
+      "wanted": "Record this part of an unprovoked rate-limit response using this token type."
+    },
+    {
+      "id": "rate.apiKey.message",
+      "family": "errors",
+      "subject": "message",
+      "context": {
+        "tokenType": "apiKey"
+      },
+      "statement": "The message in the response.",
+      "of": "rate.apiKey.status",
+      "label": "unknown",
+      "evidence": [
+        {
+          "kind": "report",
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-11-19",
+          "detail": "An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."
+        }
+      ],
+      "wanted": "Record this part of an unprovoked rate-limit response using this token type."
+    },
+    {
+      "id": "rate.apiKey.applied",
+      "family": "errors",
+      "subject": "applied",
+      "context": {
+        "tokenType": "apiKey"
+      },
+      "statement": "Whether a write changed stored state.",
+      "of": "rate.apiKey.status",
+      "label": "unknown",
+      "evidence": [
+        {
+          "kind": "report",
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-11-19",
+          "detail": "An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."
+        }
+      ],
+      "wanted": "An unprovoked 429 on a marked write, followed by a complete list in the same recording."
+    },
+    {
+      "id": "rate.addon.status",
+      "family": "errors",
+      "subject": "status",
+      "context": {
+        "tokenType": "addon"
+      },
+      "statement": "The HTTP status for exceeding the limit.",
+      "label": "unknown",
+      "evidence": [
+        {
+          "kind": "report",
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-11-19",
+          "detail": "An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."
+        }
+      ],
+      "wanted": "Record this part of an unprovoked rate-limit response using this token type."
+    },
+    {
+      "id": "rate.addon.cause",
+      "family": "errors",
+      "subject": "cause",
+      "context": {
+        "tokenType": "addon"
+      },
+      "statement": "The reason for the response.",
+      "of": "rate.addon.status",
+      "label": "documented",
+      "value": {
+        "cause": "rate-limited"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "Our REST API has a specific rate limit of 50 requests per second (by addon on one workspace) when\naccessed using X-Addon-Token. Exceeding this limit will result in an error message with the description\n\"Too many requests\"."
+        }
+      ]
+    },
+    {
+      "id": "rate.addon.code",
+      "family": "errors",
+      "subject": "code",
+      "context": {
+        "tokenType": "addon"
+      },
+      "statement": "The numeric response code.",
+      "of": "rate.addon.status",
+      "label": "unknown",
+      "evidence": [
+        {
+          "kind": "report",
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-11-19",
+          "detail": "An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."
+        }
+      ],
+      "wanted": "Record this part of an unprovoked rate-limit response using this token type."
+    },
+    {
+      "id": "rate.addon.message",
+      "family": "errors",
+      "subject": "message",
+      "context": {
+        "tokenType": "addon"
+      },
+      "statement": "The message in the response.",
+      "of": "rate.addon.status",
+      "label": "documented",
+      "value": {
+        "template": "Too many requests"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "rest",
+          "pointer": "/info/description",
+          "quote": "Our REST API has a specific rate limit of 50 requests per second (by addon on one workspace) when\naccessed using X-Addon-Token. Exceeding this limit will result in an error message with the description\n\"Too many requests\"."
+        }
+      ]
+    },
+    {
+      "id": "rate.addon.applied",
+      "family": "errors",
+      "subject": "applied",
+      "context": {
+        "tokenType": "addon"
+      },
+      "statement": "Whether a write changed stored state.",
+      "of": "rate.addon.status",
+      "label": "unknown",
+      "evidence": [
+        {
+          "kind": "report",
+          "source": "docs/api-behavior.md#write-outcomes",
+          "date": "2026-11-19",
+          "detail": "An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."
+        }
+      ],
+      "wanted": "An unprovoked 429 on a marked write, followed by a complete list in the same recording."
     }
   ]
 }

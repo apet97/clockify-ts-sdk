@@ -1,0 +1,66 @@
+import {isDeepStrictEqual as equal} from "node:util";
+import {dereference,quotation} from "./sources.mjs";
+
+const pointer="/info/description";
+const report={kind:"report",source:"docs/api-behavior.md#write-outcomes",date:"2026-11-19",
+    detail:"An API-key probe reported 429 and no entries found after 15 seconds. No registered recording. No add-on observation."};
+const parts={
+    status:"The HTTP status for exceeding the limit",
+    cause:"The reason for the response",
+    code:"The numeric response code",
+    message:"The message in the response",
+    applied:"Whether a write changed stored state",
+};
+
+function limits(docs) {
+    const description=dereference(docs.get("rest"),pointer);
+    const header=description.match(/The rate limit for requests authenticated with the `X-Api-Key` header[^]*?are counted per workspace:/)?.[0];
+    const range=description.split("### API Key Rate Limits\n")[1]?.split("### Add-on Rate Limits")[0];
+    const addon=description.match(/Our REST API has a specific rate limit of (\d+) requests per second \(by addon on one workspace\) when\naccessed using X-Addon-Token\. Exceeding this limit will result in an error message with the description\n"([^"]+)"\./);
+    if(!header || !range || !addon)throw new Error("Cannot resolve documented rate limits");
+    const plans=new Map();
+    for(const [quote,tags,n,period] of range.matchAll(/^\* (.+): (\d+) requests per (hour|second)$/gm)) {
+        for(const [,plan] of tags.matchAll(/\*\*([A-Z]+)\*\*/g)) {
+            if(plans.has(plan))throw new Error("Repeated plan in rate limits");
+            plans.set(plan,{quote,limit:Number(n),seconds:period==="hour"?3600:1});
+        }
+    }
+    if(plans.size!==6)throw new Error("Incomplete API-key rate limits");
+    return {header,plans,addon};
+}
+
+export function rateClaims(docs) {
+    const {header,plans,addon}=limits(docs),claims=[];
+    function documented(base,value,...quotes) {
+        const evidence=quotes.map(quote=>({kind:"document",source:"rest",pointer,quote}));
+        for(const item of evidence)quotation(docs,item);
+        claims.push({...base,label:"documented",value,evidence});
+    }
+    for(const [plan,{quote,limit,seconds}] of plans) {
+        documented({id:"rate.apiKey."+plan,family:"errors",subject:"limit",context:{tokenType:"apiKey",plan},
+            statement:"Workspace request limit for API keys on "+plan+"."},{limit,seconds,scope:"workspace"},header,quote);
+    }
+    documented({id:"rate.addon.limit",family:"errors",subject:"limit",context:{tokenType:"addon"},
+        statement:"Request limit for one add-on in one workspace."},
+        {limit:Number(addon[1]),seconds:1,scope:"addon-workspace"},addon[0]);
+    for(const tokenType of ["apiKey","addon"])for(const [subject,title] of Object.entries(parts)) {
+        const prefix="rate."+tokenType+".";
+        const claim={id:prefix+subject,family:"errors",subject,context:{tokenType},statement:title+".",
+            ...(subject==="status"?{}:{of:prefix+"status"})};
+        if(tokenType==="addon" && subject==="cause")documented(claim,{cause:"rate-limited"},addon[0]);
+        else if(tokenType==="addon" && subject==="message")documented(claim,{template:addon[2]},addon[0]);
+        else claims.push({...claim,label:"unknown",evidence:[{...report}],wanted:subject==="applied"?
+            "An unprovoked 429 on a marked write, followed by a complete list in the same recording.":
+            "Record this part of an unprovoked rate-limit response using this token type."});
+    }
+    return claims;
+}
+
+export function checkRates(claims,docs) {
+    const actual=new Map(claims.filter(c=>c.id.startsWith("rate.")).map(c=>[c.id,c]));
+    for(const claim of rateClaims(docs)) {
+        if(!equal(actual.get(claim.id),claim))throw new Error("Unsupported rate claim "+claim.id);
+        actual.delete(claim.id);
+    }
+    if(actual.size)throw new Error("Unexpected rate claim "+actual.keys().next().value);
+}
