@@ -1,0 +1,79 @@
+import {isDeepStrictEqual as equal} from "node:util";
+import {observations} from "./contrast.mjs";
+import {contextOf} from "./context.mjs";
+import {observe,support,outcomeId,recording} from "./outcomes.mjs";
+import {retained,masked} from "./retained.mjs";
+
+function sameScope(a,b) {
+    return ["settings","tokenType","region","plan"].every(key=>a[key]===b[key]);
+}
+
+function search(event,index,op) {
+    const row=event.run.rows[index],request=row?.request,query=request?.query;
+    if(!query || row.operationId!==op.list || row.method!=="GET" || row.status!==200 ||
+        !sameScope(event.row,row) || row.role!=="owner" || request.path!==event.row.request.path ||
+        row.lastPage!==true || !Array.isArray(row.response) || !/^zz-sdk-test-[a-z0-9-]+$/i.test(query.description) ||
+        Object.keys(query).some(key=>!["description","page-size","page"].includes(key)) ||
+        Number(query.page??1)!==1 || !/^[1-9]\d*$/.test(query["page-size"]) ||
+        row.response.length>Number(query["page-size"]))return;
+    const view=retained({...event,row,index});
+    if(!view.current || view.mode.uncited || view.mode.rewritten || view.responseBody!=="retained")return;
+    return row;
+}
+
+// A short list filtered by prefix is meaningful only if an earlier
+// successful write with a longer marker actually appeared in such a list.
+function control(event,op) {
+    const {run,index}=event;
+    for(let i=index-2;i>0;i--) {
+        const read=search(event,i,op);
+        if(!read?.response.length)continue;
+        const {description:q}=read.request.query;
+        for(const item of read.response) {
+            if(!item?.id || !item.userId || !read.request.path.endsWith("/"+item.userId+"/time-entries") ||
+                !item.description?.startsWith(q) || item.description===q)continue;
+            const j=run.rows.findIndex((r,pos)=>pos<i && [op.create,op.other].includes(r.operationId) &&
+                sameScope(read,r) && r.method==="POST" && r.status===201 && r.response?.id===item.id &&
+                r.request?.body?.description===item.description && r.response.userId===item.userId);
+            if(j>=0 && retained({...event,row:run.rows[j],index:j}).requestBody==="retained")return [j,i];
+        }
+    }
+}
+
+function classify(event,op) {
+    const {run,row,index}=event,marker=row.request?.body?.description;
+    if(!marker || masked(marker) || retained(event).requestBody!=="retained")return;
+    for(let i=index+1;i<run.rows.length;i++) {
+        const r=run.rows[i];
+        if(r.method!=="GET" || !(r.status>=200 && r.status<300))continue;
+        if([r.response].flat().some(item=>item?.description===marker))return "contradiction";
+    }
+    const before=search(event,index-1,op),after=search(event,index+1,op);
+    if(!before || !after || !equal(before.request,after.request) || before.response.length ||
+        after.response.length || !marker.startsWith(before.request.query.description))return;
+    const controls=control(event,op);
+    if(controls)return recording(...[...controls,index-1,index,index+1].map(i=>event.record.cassette+"#rows/"+i));
+}
+
+export function refusals(corpus,op) {
+    const groups=new Map(),counts={eligible:0,incomplete:0,absent:0,contradictions:0};
+    for(const event of observations(corpus,["derive","timing"])) {
+        const {row}=event;
+        if(row.operationId!==op.other || row.method!=="POST" || row.tokenType!=="apiKey" ||
+            row.status!==403 || row.code!==501 || row.response?.code!==501)continue;
+        counts.eligible++;
+        const result=classify(event,op);
+        if(!result)counts.incomplete++;
+        else if(result==="contradiction")counts.contradictions++;
+        else {
+            counts.absent++;
+            const id=outcomeId(row.operationId,contextOf(event));
+            if(!groups.has(id))groups.set(id,{scan:support(),evidence:result});
+            const group=groups.get(id);
+            if(!group.scan.first || event.location<group.scan.first)group.evidence=result;
+            observe(group.scan,event);
+        }
+    }
+    if(counts.contradictions)groups.clear();
+    return {groups,counts};
+}
