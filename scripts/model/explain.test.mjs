@@ -178,7 +178,7 @@ test("an empty selector on an observed claim shows exactly the supported context
 test("a parent claim of another operation is listed as that operation's evidence, not as shared",()=>{
     const text=show("projects.list");
     const other=text.indexOf("\nEvidence from other operations"),shared=text.indexOf("\nShared evidence");
-    const parent=text.indexOf("createProject.errors");
+    const parent=text.indexOf("] createProject.errors (");
     assert.ok(other>0 && parent>other && (shared<0 || parent<shared),"createProject.errors under the other-operations heading");
     for(const [id,{op}] of model.index)if(!op && text.includes("] "+id+" ")) {
         assert.ok(shared>0 && text.indexOf("] "+id+" ")>shared,id+" under the shared heading");

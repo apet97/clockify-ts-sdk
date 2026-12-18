@@ -99,7 +99,7 @@ function lookup(ops,query) {
 export function explain(model,audit,query) {
     const {index,ops,resources,policies:{policies}}=model;
     const lines=[],ids=new Set();
-    const single=index.has(query);
+    const single=index.has(query),own=single?undefined:lookup(ops,query);
     if(single) {
         ids.add(query);
         for(const file of resources.values()) {
@@ -108,7 +108,7 @@ export function explain(model,audit,query) {
         }
     }
     else {
-        const op=lookup(ops,query),{method,path}=op.official;
+        const op=own,{method,path}=op.official;
         lines.push(op.action+" ("+op.operationId+") "+method+" "+path,
             "Method checks by caller. These are eligibility checks only.");
         for(const p of policies)if(p.unit==="http-methods") {
@@ -141,7 +141,7 @@ export function explain(model,audit,query) {
     if(single)for(const id of ids)lines.push(describe(index.get(id).claim,audit,shown,id===query));
     else {
         // Group by owner: a parent claim of another operation is not shared evidence.
-        const own=lookup(ops,query),groups=[[],[],[]];
+        const groups=[[],[],[]];
         for(const id of ids) {
             const {op}=index.get(id);
             groups[op===own?0:op?1:2].push(id);
