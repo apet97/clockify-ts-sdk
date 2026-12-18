@@ -187,8 +187,8 @@ Clockify gives no guarantee of visibility at these times.
 | `lag.readAgainUnless` | If the first value differs from the expected value, wait 2 s and read again with 404 handling. | The 2026-11-18 probe found three entries with an earlier cost rate. |
 | `lag.confirmProjectMemberRates` | Wait 1 s before each read. Count failures toward the five-read limit. Return false if the rates never match. | The same probe found a lost hourly rate after a cost-rate write. Both writes returned 200. |
 | Uncertain create | For a current-run time entry wait twice the write deadline since the uncertain answer. Otherwise wait 5 s before the marker search. After an empty search, wait 30 s and search again. | The 2026-11-18 probe listed all 100 entries at 5, 30, 90 and 180 s. It did not test immediate visibility. |
-| Final check | Use `lag.pauseSince` with `FINAL_CHECK_SETTLE_MS` to allow 30 s after the last write. | Policy: writes settle before the final list is checked. |
-| Deleted entry | Allow 10 s between checks with `DELETED_CONFIRM_MS`. | A 2026-10-02 probe got 400 with code 501 for a deleted or nonexistent entry. |
+| Final check | Use `lag.pauseSince` with `policy.lag.final` from `@apet97/clockify115-sdk/behavior` to allow 30 s after the last write. | Policy: writes settle before the final list is checked. |
+| Deleted entry | Allow 10 s between checks with `policy.lag.deletion`. | A 2026-10-02 probe got 400 with code 501 for a deleted or nonexistent entry. |
 
 On 2026-11-19, six runs created 5,608 entries without a wrong rate or failed request. Those runs combined
 waits, readbacks and selective rate corrections. `lag.confirmProjectMemberRates` only reads and compares rates.

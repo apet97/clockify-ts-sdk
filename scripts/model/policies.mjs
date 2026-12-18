@@ -73,22 +73,47 @@ export function checkPolicyLinks(file,index,read=source) {
     return {unknownOnly:unknownOnly.sort(),localOnly:localOnly.sort()};
 }
 
-// During the migration, freeze the independently inventoried caller choices
-// separately from the model that will replace them. Line numbers may move in
-// a working copy. checkPolicyLinks still checks the actual line content.
+// The caller inventory frozen before Sprint 1.2 is comparison data. Its
+// full digests include each anchor's file and line text, which move when a
+// caller migrates to the generated module. The meaning of a decision (value,
+// unit, users, claims, reason) is compared separately and may not change
+// without a new inventory. Generation never consults this comparison, so a
+// deliberate perturbation in a scratch copy reaches every consumer.
 function policyDigest(policy) {
     const source=policy.source.map(({repo,file,hash})=>({repo,file,hash}));
     return sourceHash(canonical({...policy,source}));
 }
+export function meaningDigest(policy) {
+    const {source,...meaning}=policy;
+    return sourceHash(canonical(meaning));
+}
 
-export function checkPolicies(file,index) {
-    const checked=checkPolicyLinks(file,index);
-    const missing=new Set(Object.keys(baseline.decisions));
+// A caller that moved off its inventoried literal must name the policy on the
+// anchored line and import a generated behaviour module in that file.
+const GENERATED=/generated\/behavior-policy(?:\.js)?["']|@apet97\/clockify115-sdk\/behavior["']|\/behavior\.js["']/;
+function readsGenerated(policy,{repo,file,line},read) {
+    const text=read(repo,file);
+    if(text===undefined)return repo==="A";
+    const key=policy.id.slice(policy.id.indexOf(".")+1);
+    return GENERATED.test(text) && new RegExp("\\b"+key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(text.split(/\r?\n/)[line-1]??"");
+}
+
+export function checkPolicies(file,index,{inventory=baseline,read=source}={}) {
+    const checked=checkPolicyLinks(file,index,read);
+    if(!inventory)return {...checked,moved:[]};
+    const missing=new Set(Object.keys(inventory.decisions)),moved=[];
     for(const policy of file.policies) {
-        if(!missing.delete(policy.id) || policyDigest(policy)!==baseline.decisions[policy.id]) {
+        if(!missing.delete(policy.id) || meaningDigest(policy)!==inventory.meaning[policy.id]) {
             throw new Error("Changed policy since caller inventory: "+policy.id);
+        }
+        if(policyDigest(policy)!==inventory.decisions[policy.id]) {
+            for(const anchor of policy.source)if(!readsGenerated(policy,anchor,read)) {
+                throw new Error("Changed policy since caller inventory: "+policy.id+" — the moved caller "+
+                    anchor.file+":"+anchor.line+" does not read "+policy.id+" from the generated behaviour module");
+            }
+            moved.push(policy.id);
         }
     }
     if(missing.size)throw new Error("Missing policy "+[...missing].join(", "));
-    return checked;
+    return {...checked,moved:moved.sort()};
 }

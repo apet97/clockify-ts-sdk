@@ -1,11 +1,15 @@
 LICENSE
 README.md
+dist/behavior-model.json
+dist/behavior-model.schema.json
 dist/cjs/addon-scope-cassette.d.ts
 dist/cjs/addon-scope-cassette.js
 dist/cjs/addon-scopes-data.d.ts
 dist/cjs/addon-scopes-data.js
 dist/cjs/addon-scopes.d.ts
 dist/cjs/addon-scopes.js
+dist/cjs/behavior.d.ts
+dist/cjs/behavior.js
 dist/cjs/bounded-fetch.d.ts
 dist/cjs/bounded-fetch.js
 dist/cjs/bulk.d.ts
@@ -34,6 +38,10 @@ dist/cjs/errors.d.ts
 dist/cjs/errors.js
 dist/cjs/expense-list.d.ts
 dist/cjs/expense-list.js
+dist/cjs/generated/behavior-data.d.ts
+dist/cjs/generated/behavior-data.js
+dist/cjs/generated/behavior-policy.d.ts
+dist/cjs/generated/behavior-policy.js
 dist/cjs/generated/version.d.ts
 dist/cjs/generated/version.js
 dist/cjs/health.d.ts
@@ -62,6 +70,8 @@ dist/cjs/internal/change-storage.d.ts
 dist/cjs/internal/change-storage.js
 dist/cjs/internal/change-value.d.ts
 dist/cjs/internal/change-value.js
+dist/cjs/internal/deep-freeze.d.ts
+dist/cjs/internal/deep-freeze.js
 dist/cjs/internal/domain-brand.d.ts
 dist/cjs/internal/domain-brand.js
 dist/cjs/internal/domain-duration.d.ts
@@ -1631,6 +1641,8 @@ dist/esm/addon-scopes-data.d.ts
 dist/esm/addon-scopes-data.js
 dist/esm/addon-scopes.d.ts
 dist/esm/addon-scopes.js
+dist/esm/behavior.d.ts
+dist/esm/behavior.js
 dist/esm/bounded-fetch.d.ts
 dist/esm/bounded-fetch.js
 dist/esm/bulk.d.ts
@@ -1659,6 +1671,10 @@ dist/esm/errors.d.ts
 dist/esm/errors.js
 dist/esm/expense-list.d.ts
 dist/esm/expense-list.js
+dist/esm/generated/behavior-data.d.ts
+dist/esm/generated/behavior-data.js
+dist/esm/generated/behavior-policy.d.ts
+dist/esm/generated/behavior-policy.js
 dist/esm/generated/version.d.ts
 dist/esm/generated/version.js
 dist/esm/health.d.ts
@@ -1687,6 +1703,8 @@ dist/esm/internal/change-storage.d.ts
 dist/esm/internal/change-storage.js
 dist/esm/internal/change-value.d.ts
 dist/esm/internal/change-value.js
+dist/esm/internal/deep-freeze.d.ts
+dist/esm/internal/deep-freeze.js
 dist/esm/internal/domain-brand.d.ts
 dist/esm/internal/domain-brand.js
 dist/esm/internal/domain-duration.d.ts

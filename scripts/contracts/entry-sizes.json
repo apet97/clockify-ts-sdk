@@ -49,6 +49,7 @@
         "./lag": 6597,
         "./write-outcome": 26375,
         "./workspace-profile": 4689,
+        "./behavior": 122649,
         "./webhook-codecs": 5826
       },
       "exceptions": {

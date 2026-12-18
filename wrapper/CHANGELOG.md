@@ -5,6 +5,11 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Added
+
+- `@apet97/clockify115-sdk/behavior` gives the generated behaviour model at run time: `behavior(operation)` returns the compact view of one operation (`effect`, `clears`, `lag`, `pageSize`, `errors`, `nullability`, `repeatSafe`), each item with its claim ID and evidence label, and no evidence. `policy` holds every SDK choice, deeply frozen. `weakestLabel` orders labels `observed`, `documented`, `inferred`, `unknown`. `inContext(claim, context)` returns the claim as it applies to a context: an observation made only on TRIAL is `inferred` for ENTERPRISE, and a claim whose role or setting condition differs returns `undefined`. An unknown operation is a compile error.
+- `@apet97/clockify115-sdk/behavior-model.json` is the whole model with its evidence, and `@apet97/clockify115-sdk/behavior-model.schema.json` its draft 2020-12 schema. The build checks the bundle against the schema and the digests of the official snapshot and recording registry it names.
+
 ### Breaking changes
 
 - `TimeEntry.description` and `TimeEntriesTimeEntry.description` are `string | null`. Clockify returns `null` for an entry without a description, as 1,717 recorded write responses show. Handle `null` before you call a string method.

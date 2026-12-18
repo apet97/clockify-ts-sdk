@@ -522,6 +522,18 @@
     "./webhook-codecs": [
       "WEBHOOK_PAYLOAD_EVIDENCE",
       "decodeWebhookPayload"
+    ],
+    "./behavior": [
+      "behavior",
+      "inContext",
+      "policy",
+      "weakestLabel"
+    ],
+    "./behavior-model.json": [
+      "default"
+    ],
+    "./behavior-model.schema.json": [
+      "default"
     ]
   },
   "typeExports": {
@@ -691,6 +703,14 @@
     "./webhook-codecs": [
       "PayloadEvidence",
       "WebhookDecodeResult"
+    ],
+    "./behavior": [
+      "BehaviorPolicy",
+      "Claim",
+      "ClaimContext",
+      "EvidenceLabel",
+      "OperationBehavior",
+      "OperationName"
     ]
   }
 }

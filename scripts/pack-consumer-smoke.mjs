@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES = {
-    wrapper: { consumer: "sdk", installs: ["wrapper"], use: useSdk },
+    wrapper: { consumer: "sdk", installs: ["wrapper"], use: async (project) => { useSdk(project); await useBehavior(project); } },
     cli: { consumer: "cli", installs: ["wrapper", "cli"], use: useCli },
     mcp: { consumer: "mcp", installs: ["wrapper", "mcp"], use: useMcp },
 };
@@ -93,6 +93,67 @@ assert.throws(() => domain.projectId("short"), TypeError);
 assert.equal(typeof sdk.createClockifyClient, "function");
 assert.equal(typeof errors.promoteApiError, "function");
 `);
+}
+
+// The behaviour subpath: ESM, CommonJS and NodeNext consumers of the real
+// tarball, on the newest and the minimum supported Node, with no network at
+// import; the browser build; and the packed bundle checked against its schema.
+async function useBehavior(project) {
+    const esm = `
+import assert from "node:assert/strict";
+import net from "node:net";
+globalThis.fetch = () => { throw new Error("network at import"); };
+net.connect = net.createConnection = () => { throw new Error("network at import"); };
+const { behavior, policy, weakestLabel, inContext } = await import("@apet97/clockify115-sdk/behavior");
+const { default: bundle } = await import("@apet97/clockify115-sdk/behavior-model.json", { with: { type: "json" } });
+const { default: schema } = await import("@apet97/clockify115-sdk/behavior-model.schema.json", { with: { type: "json" } });
+assert.equal(behavior("tags.update").operationId, "putWorkspacesWorkspaceIdTagsTagId");
+assert.throws(() => behavior("tags.nope"), TypeError);
+assert.equal(weakestLabel("observed", "inferred"), "inferred");
+assert.equal(inContext({ id: "a", label: "observed", seen: [{ plan: "TRIAL" }] }, { plan: "ENTERPRISE" }).label, "inferred");
+assert.ok(Object.isFrozen(policy.lag) && Object.isFrozen(behavior("tags.update").effect[0]));
+assert.equal(policy.lag.notFoundPause, bundle.policies.policies.find((p) => p.id === "lag.notFoundPause").value);
+assert.equal(schema.$id, bundle.model);
+`;
+    const cjs = `
+const assert = require("node:assert/strict");
+const { behavior, policy } = require("@apet97/clockify115-sdk/behavior");
+const bundle = require("@apet97/clockify115-sdk/behavior-model.json");
+assert.equal(behavior("tags.update").operationId, "putWorkspacesWorkspaceIdTagsTagId");
+assert.equal(policy.paging.start, bundle.policies.policies.find((p) => p.id === "paging.start").value);
+`;
+    writeAndRun(project, "behavior-esm.mjs", esm);
+    writeAndRun(project, "behavior-cjs.cjs", cjs);
+    const node22 = process.env.CLOCKIFY_MINIMUM_NODE;
+    if (node22) {
+        run(node22, [path.join(project, "behavior-esm.mjs")], { cwd: project });
+        run(node22, [path.join(project, "behavior-cjs.cjs")], { cwd: project });
+        console.log(`behavior subpath ok on ${run(node22, ["--version"], { capture: true }).trim()}`);
+    }
+    fs.writeFileSync(path.join(project, "behavior-types.ts"), `
+import { behavior, policy, type BehaviorPolicy, type OperationBehavior } from "@apet97/clockify115-sdk/behavior";
+const view: OperationBehavior = behavior("tags.update");
+const lag: BehaviorPolicy["lag"] = policy.lag;
+// @ts-expect-error an unknown operation is a compile error
+behavior("tags.nope");
+// @ts-expect-error policies are read-only
+policy.lag.notFoundPause = 1;
+export { view, lag };
+`);
+    fs.writeFileSync(path.join(project, "tsconfig.json"), JSON.stringify({ compilerOptions: {
+        module: "NodeNext", moduleResolution: "NodeNext", strict: true, noEmit: true, skipLibCheck: false, types: [] },
+        files: ["behavior-types.ts"] }));
+    run(process.execPath, [path.join(root, "node_modules", "typescript", "bin", "tsc"), "-p", "tsconfig.json"], { cwd: project });
+    const installed = path.join(project, "node_modules", "@apet97", "clockify115-sdk");
+    const { checkBundle } = await import(path.join(root, "wrapper", "scripts", "copy-behavior-model.mjs"));
+    checkBundle(JSON.parse(fs.readFileSync(path.join(installed, "dist", "behavior-model.json"), "utf8")),
+        JSON.parse(fs.readFileSync(path.join(installed, "dist", "behavior-model.schema.json"), "utf8")),
+        (file) => fs.readFileSync(file.startsWith("spec/model/model.schema.json")
+            ? path.join(installed, "dist", "behavior-model.schema.json") : path.join(root, file)));
+    const { build } = await import("esbuild");
+    await build({ entryPoints: [path.join(installed, "dist", "esm", "behavior.js")], bundle: true, platform: "browser",
+        format: "esm", write: false, logLevel: "silent" });
+    console.log("behavior subpath ok: ESM, CommonJS, NodeNext types, browser build and the packed bundle");
 }
 
 function useCli(project) {
@@ -192,7 +253,7 @@ try {
 const selected = selectedPackageId === null ? Object.values(PACKAGES) : [PACKAGES[selectedPackageId]];
 try {
     for (const packageId of new Set(selected.flatMap(({ installs }) => installs))) pack(packageId);
-    for (const entry of selected) entry.use(installConsumer(entry));
+    for (const entry of selected) await entry.use(installConsumer(entry));
     console.log(`packed consumer smoke passed for ${selectedPackageId ?? "SDK, CLI, and MCP"}`);
 } finally {
     if (process.env.KEEP_CLOCKIFY_PACK_SMOKE_TEMP !== "1") {

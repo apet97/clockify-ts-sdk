@@ -1,0 +1,105 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import { behavior, inContext, policy, weakestLabel, type Claim } from "../behavior.js";
+import { MODEL_SOURCES, OPERATIONS } from "../generated/behavior-data.js";
+import { OPERATION_NAMES } from "../operations-data.js";
+
+const bundle = JSON.parse(readFileSync(new URL("../../spec/model/behavior-model.json", import.meta.url), "utf8")) as {
+    sources: { sha256: string }[];
+    registry: { sha256: string };
+    operations: { operation: { action: string; operationId: string; claims: Record<string, { id: string; label: string }[]> } }[];
+    policies: { policies: { id: string; value: unknown }[] };
+};
+
+describe("behavior", () => {
+    it("has one generated view per SDK operation, naming each claim and label without evidence", () => {
+        expect(Object.keys(OPERATIONS).sort()).toEqual([...OPERATION_NAMES].sort());
+        for (const { operation } of bundle.operations) {
+            const view = behavior(operation.action as never);
+            expect(view.operationId).toBe(operation.operationId);
+            for (const [family, claims] of Object.entries(operation.claims)) {
+                const items = view[family as keyof typeof view] as readonly Claim[];
+                expect(items.map(({ id, label }) => [id, label])).toEqual(
+                    claims.map((c) => [c.id, (c as { conflict?: unknown }).conflict ? "unknown" : c.label]),
+                );
+                for (const item of items) expect(item).not.toHaveProperty("evidence");
+            }
+        }
+        expect(MODEL_SOURCES).toEqual({ official: bundle.sources[0]?.sha256, registry: bundle.registry.sha256 });
+    });
+
+    it("rejects an unknown operation at run time as well", () => {
+        expect(() => behavior("tags.nope" as never)).toThrow(/Unknown Clockify operation tags\.nope/);
+    });
+
+    it("exposes every policy value from the model, deeply frozen", () => {
+        for (const { id, value } of bundle.policies.policies) {
+            const [group, key] = id.split(/\.(.*)/s) as [string, string];
+            expect((policy as Record<string, Record<string, unknown>>)[group]?.[key], id).toEqual(value);
+        }
+        expect(Object.isFrozen(policy)).toBe(true);
+        expect(Object.isFrozen(policy.lag)).toBe(true);
+        expect(Object.isFrozen(policy.errors.match[0])).toBe(true);
+        expect(Object.isFrozen(OPERATIONS["tags.update"].effect[0])).toBe(true);
+        expect(() => {
+            (policy.lag as { notFoundPause: number }).notFoundPause = 1;
+        }).toThrow(TypeError);
+    });
+
+    it("orders labels strongest first and returns the weakest", () => {
+        expect(weakestLabel("observed", "documented")).toBe("documented");
+        expect(weakestLabel("documented", "inferred", "observed")).toBe("inferred");
+        expect(weakestLabel("observed", "unknown")).toBe("unknown");
+        expect(weakestLabel("observed")).toBe("observed");
+        expect(weakestLabel()).toBe("unknown");
+        expect(() => weakestLabel("certain" as never)).toThrow(TypeError);
+    });
+});
+
+describe("inContext", () => {
+    const trial = { role: "owner", plan: "TRIAL", tokenType: "apiKey", region: "global", environment: "production" } as const;
+    const observed: Claim<{ status: number }> = {
+        id: "x.outcome", label: "observed", value: { status: 200 }, context: { role: "owner" }, seen: [trial],
+    };
+
+    it("keeps an observation inside a seen context", () => {
+        expect(inContext(observed, { role: "owner", plan: "TRIAL" })).toBe(observed);
+        expect(inContext(observed, {})?.label).toBe("observed");
+    });
+
+    it("downgrades an observation made only on TRIAL when asked for ENTERPRISE, or for another token", () => {
+        expect(inContext(observed, { plan: "ENTERPRISE" })?.label).toBe("inferred");
+        expect(inContext(observed, { role: "owner", plan: "ENTERPRISE" })?.label).toBe("inferred");
+        expect(inContext(observed, { tokenType: "addon" })?.label).toBe("inferred");
+        expect(inContext({ ...observed, context: { plan: "TRIAL" }, seen: [trial] }, { plan: "ENTERPRISE" })?.label).toBe("inferred");
+    });
+
+    it("does not apply a claim whose condition differs", () => {
+        expect(inContext(observed, { role: "member" })).toBeUndefined();
+    });
+
+    it("treats a conflict as unknown and never raises a label", () => {
+        expect(inContext({ ...observed, conflict: true }, { role: "owner" })?.label).toBe("unknown");
+        expect(inContext({ id: "u", label: "unknown" }, { plan: "TRIAL" })?.label).toBe("unknown");
+        expect(inContext({ id: "i", label: "inferred" }, { plan: "TRIAL" })?.label).toBe("inferred");
+        const documented: Claim = { id: "d", label: "documented", context: { plan: "FREE" } };
+        expect(inContext(documented, { plan: "FREE" })?.label).toBe("documented");
+        expect(inContext(documented, { plan: "ENTERPRISE" })?.label).toBe("inferred");
+    });
+
+    it("never reports a generated observed claim as observed for ENTERPRISE", () => {
+        let checked = 0;
+        for (const view of Object.values(OPERATIONS)) {
+            for (const claims of [view.effect, view.clears, view.lag, view.pageSize, view.errors, view.nullability, view.repeatSafe]) {
+                for (const claim of claims) {
+                    if (claim.label !== "observed") continue;
+                    checked++;
+                    expect(inContext(claim, { plan: "ENTERPRISE" })?.label ?? "inferred").toBe("inferred");
+                }
+            }
+        }
+        expect(checked).toBeGreaterThan(0);
+    });
+});

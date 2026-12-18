@@ -827,6 +827,50 @@
       },
       "required": ["sources"],
       "additionalProperties": false
+    },
+    "digest": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "bundle": {
+      "type": "object",
+      "properties": {
+        "model": {"const":"urn:clockify:behavior:1"},
+        "sources": {"$ref":"#/$defs/sources/properties/sources"},
+        "registry": {
+          "type": "object",
+          "properties": {"file":{"const":"spec/evidence/live-probe-ledger.json"},"sha256":{"$ref":"#/$defs/digest"}},
+          "required": ["file","sha256"],
+          "additionalProperties": false
+        },
+        "inputs": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"pattern":"^spec/model/[A-Za-z0-9/._-]+\\.json$"},
+          "additionalProperties": {"$ref":"#/$defs/digest"}
+        },
+        "contexts": {"type":"array","items":{"$ref":"#/$defs/context"}},
+        "seen": {
+          "type": "object",
+          "propertyNames": {"$ref":"#/$defs/id"},
+          "additionalProperties": {"type":"array","items":{"type":"integer","minimum":0},"minItems":1,"uniqueItems":true}
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "operation": {"$ref":"#/$defs/operation"},
+              "derived": {"$ref":"#/$defs/derived"}
+            },
+            "required": ["operation","derived"],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "shared": {"$ref":"#/$defs/shared"},
+        "resources": {"type":"array","items":{"$ref":"#/$defs/resource"}},
+        "policies": {"$ref":"#/$defs/policies"}
+      },
+      "required": ["model","sources","registry","inputs","contexts","seen","operations","shared","resources","policies"],
+      "additionalProperties": false
     }
   },
   "oneOf": [
@@ -836,6 +880,7 @@
     {"$ref":"#/$defs/shared"},
     {"$ref":"#/$defs/resource"},
     {"$ref":"#/$defs/policies"},
-    {"$ref":"#/$defs/sources"}
+    {"$ref":"#/$defs/sources"},
+    {"$ref":"#/$defs/bundle"}
   ]
 }

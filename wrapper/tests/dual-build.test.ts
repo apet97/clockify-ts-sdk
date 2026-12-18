@@ -131,7 +131,8 @@ it("classifies errors across the installed module formats", async () => {
 it("recognizes every exported error across both module formats", async () => {
     const manifest = JSON.parse(readFileSync(resolve(WRAPPER_ROOT, "package.json"), "utf8"));
     type Entry = { import: { default: string }; require: { default: string } };
-    const entries = Object.values(manifest.exports) as Entry[];
+    // The behaviour bundle and its schema are data entries without code.
+    const entries = (Object.values(manifest.exports) as (Entry | string)[]).filter((entry): entry is Entry => typeof entry !== "string");
     entries.push({
         import: { default: "dist/esm/internal/redirect-not-allowed-error.js" },
         require: { default: "dist/cjs/internal/redirect-not-allowed-error.js" },
