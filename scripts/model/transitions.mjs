@@ -74,8 +74,6 @@ export function echo(add,after,{from,to},resource,mode) {
     if(expected!==undefined)return values.every(v=>instant(v)===expected);
 }
 
-const defaultLike=value=>value===false || value===0 || value==="";
-
 export function clearance(before,update,after,rule,resource,mode) {
     const {row}=update,id=before.row.response?.id,path=row.request?.path;
     const {field,onOmit}=rule,view=retained(update);
@@ -92,8 +90,12 @@ export function clearance(before,update,after,rule,resource,mode) {
     // The recorder projects only selected members of objects and arrays.
     // In particular it drops custom field values and maps non-arrays to null.
     if(typeof a==="object" || (b!==null && typeof b==="object"))return;
-    // Equal reads cannot tell "kept" from a reset when the value is also a typical default.
-    if(onOmit==="kept")return equal(a,b)?(defaultLike(b)?undefined:true):false;
+    if(onOmit==="kept") {
+        if(!equal(a,b))return false;
+        // Equal reads also fit a reset whose target is that value. No recording states the reset
+        // targets, so this is a guess (ledger review 008): any boolean, 0 or "" may be a default.
+        return typeof b==="boolean" || b===0 || b===""?undefined:true;
+    }
     if(onOmit==="cleared")return b===null;
     if(onOmit!=="reset" || equal(a,b) && equal(rule.to,b))return;
     return equal(rule.to,b);

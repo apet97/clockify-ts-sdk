@@ -200,3 +200,12 @@ test("the same field-specific rule applies to anonymous comparison totals",()=>{
     rows.splice(2,0,{...rows[3]});
     assert.deepEqual(count(),{supports:0,contradicts:0,unsupported:6});
 });
+
+test("equal boolean reads around an omission cannot witness a kept field",()=>{
+    const data=scenario();
+    const kept={...claim,family:"clears",value:{field:"billable",onOmit:"kept"},
+        evidence:[{kind:"recording",rows:[1,2,3].map(i=>key+i)}]};
+    data.rows[2].request.body={name:data.rows[0].request.body.name};
+    data.rows[3].response.billable=true;
+    assert.throws(()=>run(data,kept,"change"),/witness/);
+});
