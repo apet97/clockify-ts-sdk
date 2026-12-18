@@ -239,7 +239,9 @@ test("pool migrations preserve every baseline count and identify both measuremen
         total:[10,9,3,5,2],heldOut:[3,2,0,1,2],other:[2,2,1,1,0]};
     const next={...old,commit:"a".repeat(40),input:"b".repeat(64),twinBaselineJsonSha256:"c".repeat(64)};
     checkMigration(old,next);
-    for(const key of ["commit","input"]) assert.throws(()=>checkMigration(old,{...next,[key]:old[key]}),/distinct/);
+    for(const key of ["commit","input","twinBaselineJsonSha256"]) {
+        assert.throws(()=>checkMigration(old,{...next,[key]:old[key]}),/distinct/);
+    }
     assert.throws(()=>checkMigration({...old,input:1},next),/Invalid baseline/);
     assert.throws(()=>checkMigration({...old,repeats:1},next),/two/);
     const {checkMigrations}=await import("./history.mjs");

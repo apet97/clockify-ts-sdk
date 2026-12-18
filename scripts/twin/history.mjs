@@ -38,7 +38,11 @@ export function checkMigration(previous, next) {
         }
         if(!Number.isSafeInteger(entry.repeats) || entry.repeats<2) throw new Error("Need two identical baseline runs");
     }
-    if(previous.commit===next.commit || previous.input===next.input) throw new Error("Expected distinct migration inputs and commits");
+    // The complete report contains its input fingerprint. Changing that
+    // fingerprint must change the report digest even when all counts match.
+    for (const field of ["commit","input","twinBaselineJsonSha256"]) {
+        if (previous[field]===next[field]) throw new Error("Expected distinct migration "+field);
+    }
     for(const pool of ["total","heldOut","other"]) {
         if (!Array.isArray(next[pool]) || next[pool].length!==history.columns.length ||
             !next[pool].every(n=>Number.isSafeInteger(n)&&n>=0) || !isDeepStrictEqual(next[pool],previous[pool])) {
@@ -55,4 +59,3 @@ export function checkMigrations(runs=history.runs) {
         }
     }
 }
-
