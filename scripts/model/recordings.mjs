@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import pinned from "../twin/baseline-inputs.json" with {type:"json"};
 import catalog from "../../spec/surface/operation-parity.json" with {type:"json"};
 import { verifyPools } from "./pools.mjs";
+import { matchesPath } from "./recorded-path.mjs";
 
 const root=new URL("../../",import.meta.url);
 const read=path=>readFileSync(new URL(path,root));
@@ -110,9 +111,10 @@ export function decode(record,bytes) {
         ["feature","recordedAt","workspaceIdSha256"].some(k=>data[k]!==record[k]))) throw new Error("Recording metadata mismatch");
     const run=extra?{recordedAt:data.recordedAt,rows:supplement(record.feature,data)}:data;
     if(!Array.isArray(run.rows) || run.rows.length!==record.calls) throw new Error("Recording count mismatch");
-    if(!extra)for(const {method,path,operationId,status} of run.rows) {
+    if(!extra)for(const {method,path,operationId,status,request} of run.rows) {
         const operation=routes.get(method+" "+path);
         if(!operation || operation.operationId!==operationId)throw new Error("Invalid recorded operation");
+        if(request!==undefined && !matchesPath(path,request?.path,operationId))throw new Error("Invalid recorded request path");
         if(status!==null && (!Number.isInteger(status) || status<100 || status>599))throw new Error("Invalid status");
     }
     for(const [index,row] of run.rows.entries()) {

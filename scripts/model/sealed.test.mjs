@@ -46,6 +46,7 @@ test("invalid sealed and synthetic evidence has a non-identifying diagnostic",as
         assert.throws(()=>checkedSealed(record,Buffer.from("{}")),{message:"Invalid sealed input ("+pool+")"});
     }
     for(const change of [{operationId:"hidden"},{operationId:undefined},{operationId:"createProject"},
+        {request:{path:"/private/another-route",query:{}}},
         {method:"GET"},{path:"/secret"},...[undefined,"200",1,600].map(status=>({status}))]) {
         const bytes=Buffer.from(JSON.stringify({schemaVersion:1,rows:[{...valid,...change}]}));
         const record={...file,calls:1,sha256:createHash("sha256").update(bytes).digest("hex")};

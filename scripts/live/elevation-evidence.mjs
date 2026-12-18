@@ -6,13 +6,12 @@ import { isDeepStrictEqual } from "node:util";
 
 import { scanForSecretLikeData, sha256Hex, validateApprovalReceipt, writeFileAtomic } from "./live-evidence-attestation.mjs";
 import { assignmentHash, registrationPool, verifyPools } from "../model/pools.mjs";
+import { matchesPath, placeholder, workspace } from "../model/recorded-path.mjs";
 import { ROLES } from "./role-access-probe.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const evidenceDir = path.join(root, "spec/evidence");
 const directory = "cassettes/elevation";
-const workspace = "000000000000000000000001";
-const placeholder = /^0{20}\d{4}$/;
 const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const temporaryRoles = ["admin", "team_manager+project_manager"];
 const label = (value) => typeof value === "string" && /^[\w.+:/-]+$/.test(value);
@@ -52,24 +51,6 @@ function checkHygiene(value) {
         || /(?<![a-f0-9])[a-f0-9]{24}(?![a-f0-9])/i.test(normalized)) {
         throw new Error("unredacted data in cassette");
     }
-}
-
-function matchesPath(template, actual, operationId) {
-    if (typeof actual !== "string" || !template.startsWith("/workspaces/{workspaceId}")) return false;
-    const segments = template.split("/");
-    const parts = actual.split("/");
-    return segments.length === parts.length && segments.every((segment, index) => {
-        if (segment === "{workspaceId}") return parts[index] === workspace;
-        if (operationId === "createApprrovalRequest_1" && segment === "{approvalRequestId}") {
-            return ["TIMESHEET", "EXPENSE"].includes(parts[index]);
-        }
-        if (operationId === "createApprovalForOtherWithType" && segment === "{type}") {
-            return ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"].includes(parts[index]);
-        }
-        if (segment.endsWith("Id}")) return placeholder.test(parts[index]);
-        if (segment.startsWith("{")) return /^[a-zA-Z0-9_-]+$/.test(parts[index]);
-        return segment === parts[index];
-    });
 }
 
 function validQuery(row) {

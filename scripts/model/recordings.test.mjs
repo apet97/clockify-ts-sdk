@@ -18,7 +18,7 @@ function assignment(rows,pool="derive") {
     assert.deepEqual(JSON.parse(bytes).rows,rows);
     return run.rows.map((row,index)=>({record,run,row,index}));
 }
-const workspaceId="1".repeat(24),userId="2".repeat(24);
+const workspaceId="000000000000000000000001",userId="000000000000000000000002";
 const combined="team_manager+project_manager";
 const actor={id:userId,roles:[{role:"TEAM_MANAGER"}]};
 const roster={case:"sweep-roster",method:"GET",operationId:"findWorkspaceUsers",path:"/workspaces/{workspaceId}/users",
@@ -29,6 +29,19 @@ const identity={case:"identity-entry",method:"POST",operationId:"postWorkspacesW
     request:{path:"/workspaces/"+workspaceId+"/time-entries"}};
 const grant={case:"combined-grant",method:"POST",operationId:"giveUserManagerRole",
     path:"/workspaces/{workspaceId}/users/{userId}/roles",role:"owner",status:200};
+
+test("a retained request must match its recorded operation, including the workspace and path slots",()=>{
+    const root="/workspaces/"+workspaceId;
+    const actual=path=>({...roster,request:{...roster.request,path}});
+    assert.equal(assignment([actual(root+"/users")])[0].row.operationId,"findWorkspaceUsers");
+    for(const path of [root+"/projects","/workspaces/other/users","/workspaces//users",root,
+        root+"/users/other",undefined,root+"/users?page=1",root+"/users#name"]) {
+        assert.throws(()=>assignment([actual(path)]),/Invalid recorded request path/);
+    }
+    const role=id=>({...grant,request:{path:root+"/users/"+id+"/roles",query:{}}});
+    assert.equal(assignment([role(userId)])[0].row.operationId,grant.operationId);
+    assert.throws(()=>assignment([role("other")]),/Invalid recorded request path/);
+});
 
 test("a temporary manager grant does not apply retroactively to the caller's identity entry",()=>{
     const later={...identity,case:"managed-write"};
@@ -48,11 +61,11 @@ test("an unverified combined seat supplies no assignment for the identity entry"
         [roster,{...grant,case:"sweep-identity-setup"},identity],
         [roster,{...roster,lastPage:false},identity],
         [roster,{...identity,status:400}],[roster,{...identity,response:{workspaceId}}],
+        [roster,{...identity,response:{workspaceId:userId,userId}}],
         ...[{lastPage:false},{role:"member"},{status:403},{response:[actor,actor]},{response:[extra]},
             {response:[{...actor,id:"3".repeat(24)}]},{request:{...roster.request,query:{}}},
             {response:[{...actor,roles:[...actor.roles,...actor.roles]}]},
-            {request:{...roster.request,query:{...roster.request.query,page:"2"}}},
-            {request:{...roster.request,path:"/workspaces/other/users"}}]
+            {request:{...roster.request,query:{...roster.request.query,page:"2"}}}]
             .map(change=>[{...roster,...change},identity])]) {
         const obs=assignment(rows).find(({row})=>row.case==="identity-entry");
         assert.equal(Object.hasOwn(contextOf(obs),"role"),false);
