@@ -68,7 +68,7 @@ export function refusals(corpus,op) {
         else {
             counts.absent++;
             const id=outcomeId(row.operationId,contextOf(event));
-            if(!groups.has(id))groups.set(id,{scan:support(),evidence:result});
+            if(!groups.has(id))groups.set(id,{operation:row.operationId,scan:support(),evidence:result});
             const group=groups.get(id);
             if(!group.scan.first || event.location<group.scan.first)group.evidence=result;
             observe(group.scan,event);
@@ -76,4 +76,14 @@ export function refusals(corpus,op) {
     }
     if(counts.contradictions)groups.clear();
     return {groups,counts};
+}
+
+export function applyAbsence(parent,child,proof) {
+    if(!proof?.scan.rows || child.subject!=="applied" || child.of!==parent.id || parent.conflict ||
+        parent.context.tokenType!=="apiKey" || parent.value?.status!==403 || parent.value.code!==501)return;
+    const {operation}=proof;
+    return {id:child.id,of:parent.id,family:"errors",subject:"applied",context:parent.context,
+        statement:"No matching entry was visible after this refusal. The interval before read-back was not measured.",
+        label:"inferred",value:{applied:"no"},derivedFrom:[parent.id],rule:"no-counter-example",
+        evidence:[proof.evidence,{kind:"scan",operation}]};
 }

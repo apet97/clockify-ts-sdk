@@ -48,3 +48,35 @@ test("even a later read after a complete empty page can block all non-applicatio
     assert.equal(result.counts.contradictions,1);
     assert.equal(result.groups.size,0);
 });
+
+import {recordings} from "./recordings.mjs";
+import {readDocument,modelRoot} from "./files.mjs";
+import {documents} from "./sources.mjs";
+import {routes} from "./operations.mjs";
+import {applyAbsence} from "./refusals.mjs";
+
+test("the citable scan narrows just four 403/501 results and never resolves a conflicting context or 429",()=>{
+    const corpus=recordings(),catalog=routes(documents());
+    const get=key=>catalog.find(x=>x.action==="timeEntries."+key).operationId;
+    const op={create:get("create"),other:get("createForUser"),list:get("listForUser")};
+    const scan=refusals(corpus,op);
+    assert.deepEqual(scan.counts,{eligible:178,incomplete:172,absent:6,contradictions:0});
+    const {claims}=readDocument(modelRoot+"/derived/"+op.other+".json","derived");
+    const answered=claims.filter(c=>c.subject==="applied" && c.label!=="unknown");
+    assert.equal(answered.length,4);
+    for(const [id,proof] of scan.groups) {
+        const parent=claims.find(c=>c.id===id);
+        const actual=claims.find(c=>c.id===id+".applied");
+        if(parent.conflict)assert.equal(actual.label,"unknown");
+        else {
+            assert.equal(actual.label,"inferred");
+            assert.equal(actual.rule,"no-counter-example");
+            assert.deepEqual(actual.value,{applied:"no"});
+            assert.deepEqual(actual.derivedFrom,[id]);
+            assert.equal(actual.evidence[0].rows.length,5);
+            for(const row of actual.evidence[0].rows)corpus.cite(row,"sequence");
+        }
+        assert.equal(applyAbsence({...parent,value:{status:429}},actual,proof),undefined);
+        assert.equal(applyAbsence(parent,actual,{...proof,scan:{rows:0}}),undefined);
+    }
+});
