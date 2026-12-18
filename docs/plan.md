@@ -109,7 +109,7 @@ Use `{ outcome: "not-applied" }` only after confirming the write never took effe
 
 ## Verification
 
-After `npm run build`, run `make workflow-parity` to [compare all three clients](../scripts/check-workflow-parity.mjs)
+Run `make workflow-parity` to build and [compare all three clients](../scripts/check-workflow-parity.mjs)
 on one local emulator. The test compares complete permission answers and two plan IDs,
 including a project whose fields are in a different order. It runs an MCP preview and
 confirmation, then applies a separate SDK plan through the CLI.

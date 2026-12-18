@@ -2,7 +2,7 @@
 	perfect-live live-differential live-evidence-campaign live-evidence-tests live-evidence-currentness live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
-	sdk-codegen sdk-codegen-sync sdk-wrapper-build sdk-codegen-drift \
+	sdk-codegen sdk-codegen-sync sdk-wrapper-build mcp-build testkit-build sdk-codegen-drift \
 	sdk-codegen-test codegen-determinism build-determinism generated-edit-check \
 	product-surface product-surface-drift error-docs error-docs-drift error-registry \
 	troubleshooting troubleshooting-drift openapi-operations openapi-operations-drift \
@@ -179,9 +179,10 @@ generator-comparison:
 
 mock-clockify:
 	node scripts/mock-clockify-server.mjs
-testkit-check:
+testkit-build:
 	node scripts/generate-testkit-fixtures.mjs --check
 	npm run build -w @apet97/clockify115-testkit
+testkit-check: testkit-build
 	npm run lint -w @apet97/clockify115-testkit
 	npm run type-check -w @apet97/clockify115-testkit
 	npm test -w @apet97/clockify115-testkit
@@ -237,8 +238,9 @@ mcp-agent-qualification:
 	node scripts/check-mcp-result-budget.mjs output/agent-qualification/receipt.json
 
 .PHONY: mcp-context-budget
-mcp-context-budget: sdk-wrapper-build
+mcp-build: sdk-wrapper-build
 	npm run build -w @apet97/clockify115-mcp
+mcp-context-budget: mcp-build
 	node --test scripts/check-mcp-context-budget.test.mjs
 	node scripts/check-mcp-context-budget.mjs
 
@@ -253,7 +255,8 @@ cli-contract:
 	node scripts/check-cli-contract.mjs
 cli-write-safety:
 	node scripts/check-cli-write-safety.mjs
-workflow-parity:
+workflow-parity: mcp-build testkit-build
+	npm run build -w @apet97/clockify115-cli
 	node scripts/check-workflow-parity.mjs
 lint-config:
 	node --test scripts/eslint-config.test.mjs
