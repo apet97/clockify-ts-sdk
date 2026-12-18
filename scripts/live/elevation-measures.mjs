@@ -1,3 +1,4 @@
+import { amountTotals, numeric, orderKeys } from "./recording-summaries.mjs";
 import { readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
@@ -67,7 +68,6 @@ const readOnlyOperations = new Set(["workspaces.get", "reports.detailed", "repor
 const shapeLabel = (shape) => Object.entries(shape).flat(2).join("-").toLowerCase();
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-const numeric = (amount) => Number.isFinite(amount) ? amount : null;
 const usd = (rate) => rate?.currency === "USD" ? numeric(rate.amount) : null;
 
 async function read({ calls, last }, operation, request) {
@@ -304,32 +304,6 @@ function reportBody(kind, measure, fixture) {
         projects: { ids: [fixture.body.projectId], contains: "CONTAINS" },
         [kind + "Filter"]: filters[kind],
     };
-}
-
-const each = (items, pick) => Array.isArray(items) ? items.map((item) => item === null ? null : pick(item)) : undefined;
-
-export function amountTotals(response) {
-    return { totals: each(response?.totals, ({ totalTime, totalBillableTime, entriesCount, amounts, totalAmount }) => ({
-        totalTime, totalBillableTime, entriesCount,
-        amounts: each(amounts, ({ type, value, amountByCurrency }) => ({
-            type, value, amountByCurrency: each(amountByCurrency, ({ currency, amount }) => ({ currency, amount })),
-        })),
-        totalAmount,
-    })) };
-}
-
-export function orderKeys(groups) {
-    if (!Array.isArray(groups)) return undefined;
-    const ranks = (key) => {
-        const sorted = groups.map((group) => group?.[key]).sort();
-        return groups.map((group) => sorted.indexOf(group?.[key]) + 1);
-    };
-    const names = ranks("name"), ids = ranks("_id");
-    return groups.map((group, index) => ({
-        rank: index + 1, nameRank: names[index], idRank: ids[index],
-        amount: numeric(group?.amount), duration: numeric(group?.duration),
-        ...(Array.isArray(group?.children) && { children: orderKeys(group.children) }),
-    }));
 }
 
 const orderCandidates = ["idRank", "nameRank", "duration", "amount"].flatMap((key) => [[key, 1, "-asc"], [key, -1, "-desc"]]);

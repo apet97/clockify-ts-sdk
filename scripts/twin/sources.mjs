@@ -55,7 +55,7 @@ export function baselineSources() {
     const fingerprint = hash(JSON.stringify([...actual, ["operations", hash(read("spec/surface/operation-parity.json"))]]));
     const projectionHashes = Object.fromEntries(["testkit/cassettes.mjs","scripts/live/capability-workspace.mjs",
         "scripts/twin/probe-writes.mjs","scripts/twin/projection.mjs","scripts/live/elevation-lists.mjs",
-        "scripts/live/elevation-measures.mjs"].map(file => [file,hash(read(file))]));
+        "scripts/live/elevation-measures.mjs","scripts/live/recording-summaries.mjs"].map(file => [file,hash(read(file))]));
     return { fingerprint, projectionHashes, records, actionFor, scopes, synthetic, deliveries,
         load: record => loadRecording(record, legacy) };
 }

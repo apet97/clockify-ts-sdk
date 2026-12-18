@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-
+import { listLength, listStarts } from "./recording-summaries.mjs";
 import { startOfDayIn } from "@apet97/clockify115-sdk/dates";
 
 import { failRun, runElevation } from "./elevation.mjs";
@@ -138,12 +138,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             console.info("List checks", JSON.stringify(await execute(ctx)));
         }, { beforeRequest, roles: ["owner"] }).catch(failRun);
     }
-}
-
-export function listLength(rows) {
-    return { length: Array.isArray(rows) ? rows.length : null };
-}
-
-export function listStarts(rows) {
-    return { starts: rows.map(row => row.timeInterval?.start ?? null).sort() };
 }

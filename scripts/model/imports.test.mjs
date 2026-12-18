@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
-import {readFileSync,readdirSync} from "node:fs";
+import {readdirSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 
 // Exercise actual ESM resolution, including transitive and re-exported code.
@@ -12,6 +12,15 @@ export async function resolve(name,context,next) {
     const path=decodeURIComponent(new URL(result.url).pathname);
     if(/\/(testkit\/emulator[^/]*|scripts\/(emulator-agreement[^/]*|generate-capabilities))\.mjs$/.test(path)) {
         throw new Error("Disallowed evidence source");
+    }
+    return result;
+}
+export async function load(url,context,next) {
+    const result=await next(url,context);
+    // Include local transitive modules, even branches not called by this test.
+    if(/\/(scripts|testkit)\/.*\.mjs$/.test(url) && !url.includes("/node_modules/") &&
+        /\bimport\s*\(/.test(String(result.source))) {
+        throw new Error("Dynamic evidence dependency in "+url);
     }
     return result;
 }`;
@@ -26,19 +35,13 @@ function run(names) {
 test("evidence code cannot import the emulator, agreement or old capability compiler, even indirectly",()=>{
     const code=["model","spec"].flatMap(folder=>readdirSync(new URL("../"+folder+"/",import.meta.url))
         .filter(file=>file.endsWith(".mjs")&&!file.endsWith(".test.mjs")).map(f=>"./scripts/"+folder+"/"+f));
-    // The hook checks static transitives. Keep direct evidence modules
-    // statically linked so an unexecuted branch cannot hide an import.
-    for (const file of code) {
-        const source=readFileSync(new URL("../../"+file,import.meta.url),"utf8");
-        assert.doesNotMatch(source,/\bimport\s*\(/,file);
-    }
     const allowed=run([...code,"./scripts/twin/projection.mjs"]);
     assert.equal(allowed.status,0,allowed.stderr);
     for (const file of ["./testkit/emulator.mjs","./scripts/emulator-agreement-recordings.mjs",
         "./scripts/generate-capabilities.mjs","./scripts/twin/sources.mjs"]) {
         const denied=run([file]);
         assert.notEqual(denied.status,0);
-        assert.match(denied.stderr,/Disallowed evidence source/);
+        assert.match(denied.stderr,/Disallowed evidence source|Dynamic evidence dependency/);
     }
 });
 

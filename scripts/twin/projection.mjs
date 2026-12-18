@@ -1,6 +1,5 @@
 import { projectEvidence } from "../../testkit/cassettes.mjs";
-import { listLength, listStarts } from "../live/elevation-lists.mjs";
-import { amountTotals, orderKeys } from "../live/elevation-measures.mjs";
+import { listLength, listStarts, amountTotals, orderKeys } from "../live/recording-summaries.mjs";
 import { probeKinds } from "./probe-writes.mjs";
 import { keyCount, projectedReply, shapeDifference } from "./score.mjs";
 
