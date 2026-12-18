@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Name what is unrecorded when a report request sends `amounts`. The read-only recordings keep only its totals, so rows, groups and per-currency amounts are unknown and every such request still returns `emulator_unknown`. The README states the recorded totals rules.
 - Order several summary groups at one level by descending name, as recorded over four projects and four users. On that data, descending project IDs give the same project order. Two groups with one name at one level return `emulator_unknown`.
 - Answer an empty `EARNED` detailed report, also with the default measure, as `{ totals: [null], timeentries: [] }`, as recorded. An empty `COST` or `PROFIT` report still returns `emulator_unknown`.
 - Store the recorded rates on a created entry. With no workspace, member, project or task rate set, the owner reads `{ amount: 0, currency: "USD" }` for `hourlyRate` and `costRate`. With only a project rate set, the entry takes the project's rates, and the hourly rate only when it is billable. Write replies leave both fields out, and a role without rate access reads them as null while `onlyAdminsSeeBillableRates` is on, as recorded. Priced reports over created entries now answer. Any other rate source leaves the fields out, so a priced report names the missing rate.

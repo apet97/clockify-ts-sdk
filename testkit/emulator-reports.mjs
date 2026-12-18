@@ -140,6 +140,9 @@ function idFilter(name, filter) {
 }
 
 function generalRequest(verb, body, { workspace, userId, role }) {
+    if (body.amounts !== undefined) {
+        return "Recordings of the amounts field keep only totals, so its row, group and per-currency amounts are unrecorded.";
+    }
     const extra = Object.keys(body).find((key) => !generalFields.includes(key) && key !== verb + "Filter");
     if (extra) return "No recording covers the report field " + extra + " outside the one-minute control.";
     const { dateRangeStart, dateRangeEnd, timeZone, rounding = false, exportType = "JSON" } = body;
