@@ -120,3 +120,20 @@ test("a workspace marker loses its kind even on a profile without the optional a
     assert.equal(classify("redacted").label,"unknown");
     assert.equal(classify(true).value.nullable,"no");
 });
+
+test("inheriting the owner profile does not expand a member reply without forceProjects",()=>{
+    const settings={full:{forceProjects:false,auditLogSettings:{}}};
+    const data=corpusOf([
+        {...read({workspaceSettings:{forceProjects:false,defaultBillableProjects:true}}),role:"owner"},
+        {...read({workspaceSettings:{}}),role:"member"},
+        {...read({workspaceSettings:{forceProjects:true}}),role:"member"},
+    ].map(row=>({...row,operationId:"getWorkspaceInfo",settings:"full"})),16,"derive",settings);
+    const fields=fieldScans(data);
+    const extra=fields.find(x=>x.key==="defaultBillableProjects");
+    assert.equal(extra.present,1);
+    assert.equal(extra.absent,1);
+    assert.equal(extra.incomplete,1);
+    const ordinary=fields.find(x=>x.key==="forceProjects");
+    assert.equal(ordinary.absent,1);
+    assert.equal(ordinary.incomplete,0);
+});

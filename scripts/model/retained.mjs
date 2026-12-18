@@ -34,6 +34,9 @@ export function lostOrder(view,path,value) {
 export function retained({record,run,row}) {
     const status=row.status, ok=status>=200 && status<300;
     const mode=projection(record,row,run.settings);
+    // A member can inherit the owner's profile. The recorder expands
+    // settings only when this reply has forceProjects (elevation.mjs).
+    if(mode.fullWorkspace)mode.fullWorkspace=Object.hasOwn(row.response?.workspaceSettings??{},"forceProjects");
     const requestBody=!row.request ? "not-retained" : mode.uncited || mode.rewritten ? "probe"
         : Object.hasOwn(row.request,"body") ? "retained" : "omitted";
     const responseBody=status==null?"no-http":status===204?"empty":ok&&row.response==null&&isBinary(row.operationId)?"binary":

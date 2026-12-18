@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import { inspectValue } from "./value.mjs";
+import { retained } from "../model/retained.mjs";
 
 const view={mode:{},current:true,status:200,responseBody:"retained",requestBody:"retained"};
 function measure(schema,value,options={}) {
@@ -240,4 +241,18 @@ test("a repeated wide number cannot prove two wire values equal",()=>{
     assert.equal(result.get("/minItems")[0],"valid");
     assert.equal(measure(schema,[wide,wide+2]).get("/uniqueItems")[0],"valid");
     assert.equal(measure(schema,[1,1,wide]).get("/uniqueItems")[0],"violation");
+});
+
+test("a required workspace extension needs the switch in the actual reply",()=>{
+    function missing(workspaceSettings,key) {
+        const record={feature:"capabilities",cassette:"capabilities-sweep-settings-123.json"};
+        const run={recordedAt:"2026-12-16T00:00:00Z",settings:{full:{auditLogSettings:{},forceProjects:false}}};
+        const row={status:200,role:"member",operationId:"getWorkspaceInfo",settings:"full",response:{workspaceSettings}};
+        return measure({required:[key]},workspaceSettings,
+            {view:retained({record,run,row}),path:["workspaceSettings"]}).get("/required");
+    }
+    assert.deepEqual(missing({},"defaultBillableProjects"),["indeterminate","incomplete-projection"]);
+    assert.deepEqual(missing({forceProjects:false},"defaultBillableProjects"),["violation","missing-key"]);
+    assert.deepEqual(missing({forceProjects:false,defaultBillableProjects:false},"defaultBillableProjects"),["valid","required"]);
+    assert.deepEqual(missing({},"forceTags"),["violation","missing-key"]);
 });
