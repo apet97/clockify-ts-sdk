@@ -36,3 +36,15 @@ test("an unexpected harness error or a changed row count fails the measurement",
     await assert.rejects(measure({...fixture, load() {throw new Error("broken");}}), /broken/);
     await assert.rejects(measure({...fixture, records:new Map([["one",{...training,calls:4}]])}), /count/);
 });
+
+test("sealed pools reveal aggregate counts only, even when there is a mismatch", async () => {
+    for (const [feature,pool] of [["validation","heldOut"],["lists","other"]]) {
+        const file = { ...training, feature, cassette: "sealed-ref.json" };
+        const result = await measure({ ...fixture, records: new Map([["one",file]]) });
+        assert.equal(result.pools[pool].rows,3);
+        assert.ok(result.pools[pool].mismatched >= 1);
+        assert.equal(result.families.tags.rows,3);
+        assert.equal(result.recordings.length,0);
+        assert.equal(JSON.stringify(result).includes("sealed-ref"),false);
+    }
+});

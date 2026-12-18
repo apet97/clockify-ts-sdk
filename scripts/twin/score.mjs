@@ -71,8 +71,15 @@ export function compare(row, reply) {
     else if (status === "different") reason = "status";
     else if (shape !== "same") reason = shape;
 
-    const fields = { status, shape, provenance, dropped: reply?.dropped ?? 0 };
+    const code = row.code ?? row.response?.code;
+    const fields = { status, shape, provenance, dropped: reply?.dropped ?? 0,
+        codeDiffers: Number(typeof code === "number" && code !== reply?.body?.code),
+        lastPageDiffers: Number(typeof row.lastPage === "boolean" && row.lastPage !== reply?.lastPage) };
     if (row.status == null) return { ...fields, result: "not-comparable", reason: "no-http" };
     if (reason === "binary" || reason === "status-only") return { ...fields, result: "not-comparable", reason };
+    // The recorder derived the caller's settings and plan from this very reply.
+    if (!reason && row.operationId === "getWorkspaceInfo" && row.role === "owner") {
+        return { ...fields, result: "not-comparable", reason: "context-from-own-reply" };
+    }
     return reason ? { ...fields, result: "mismatched", reason } : { ...fields, result: "matched", reason: "same" };
 }

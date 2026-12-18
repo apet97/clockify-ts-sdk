@@ -210,7 +210,10 @@ Run `npm run twin:baseline` to measure the emulator against the pinned corpus.
 This offline command writes `output/twin-baseline.json` and a Markdown summary.
 Exit zero means measurement finished. The result always has `fidelityPass: false`.
 The denominator includes historical HTTP statuses that lack concrete requests.
-The row index is zero-based within each file. Each result names the status and
+Owner workspace reads supply their own context and cannot earn credit. The
+summary also shows how many would match including those reads, along with
+error code and Last-Page disagreements. Held-out and unclassified pools report
+counts only. For the other pools, the index is zero-based within each file. Each result names the status and
 shape comparison, any withheld evidence, the emulator's evidence label and the
 number of keys dropped from its response. No request or response bodies are saved.
 

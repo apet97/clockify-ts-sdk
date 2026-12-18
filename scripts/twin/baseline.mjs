@@ -1,11 +1,11 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath } from "node:url";
 import { partition } from "../emulator-agreement-recordings.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { replay } from "./replay.mjs";
 
 const counts = () => ({rows:0, http:0, matched:0, mismatched:0, "not-comparable":0,
-    reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0});
+    reasons:{}, status:{}, shape:{}, matchesByProvenance:{}, droppedKeys:0, codeDiffers:0, lastPageDiffers:0});
 const increment = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
 function count(group, observed, score) {
     group.rows++;
@@ -16,6 +16,8 @@ function count(group, observed, score) {
     increment(group.shape, score.shape);
     if (score.result === "matched") increment(group.matchesByProvenance, score.provenance);
     group.droppedKeys += score.dropped;
+    group.codeDiffers += score.codeDiffers ?? 0;
+    group.lastPageDiffers += score.lastPageDiffers ?? 0;
 }
 
 export function rowsAccounted(group) {
@@ -30,18 +32,20 @@ export async function measure(sources) {
     for (const record of sources.records.values()) {
         const run = sources.load(record);
         const pool = partition(record);
+        const sealed = pool === "heldOut" || pool === "other";
         const rows = [];
+        let dispatched = 0;
         if (run.rows.length !== record.calls) throw new Error("Unexpected recording row count");
         const add = (score, localStatus = null) => {
-            const index = rows.length;
+            const index = dispatched++;
             const row = run.rows[index];
             const action = sources.actionFor(row);
             const family = action.split(".")[0];
-            for (const group of [totals, pools[pool] ??= counts(), families[family] ??= counts()]) {
+            for (const group of [totals, pools[pool] ??= { ...counts(), sealed }, families[family] ??= counts()]) {
                 count(group, row.status, score);
             }
-            rows.push([index, action, row.status, localStatus, score.status, score.shape,
-                score.result, score.reason, score.provenance, score.dropped]);
+            if (!sealed) rows.push([index, action, row.status, localStatus, score.status, score.shape,
+                score.result, score.reason, score.provenance, score.dropped, score.codeDiffers ?? null, score.lastPageDiffers ?? null]);
         };
         if (pool === "historical") {
             for (const row of run.rows) {
@@ -51,24 +55,25 @@ export async function measure(sources) {
         } else {
             await replay(record, run, ({ score, reply }) => add(score, reply.status));
         }
-        if (rows.length !== record.calls) throw new Error("Incomplete recording");
-        recordings.push({ file:record.cassette, sha256:record.sha256, pool, rows });
+        if (dispatched !== record.calls) throw new Error("Incomplete recording");
+        if (!sealed) recordings.push({ file:record.cassette, sha256:record.sha256, pool, rows });
     }
     for (const group of [totals, ...Object.values(pools), ...Object.values(families)]) rowsAccounted(group);
     return {
         fidelityPass:false, fingerprint:sources.fingerprint,
+        includingOwnContext:totals.matched + (totals.reasons["context-from-own-reply"] ?? 0),
         score:totals.http ? totals.matched / totals.http : null, totals, pools, families,
         supplemental:{
             scopes:{ result:"not-comparable", reason:"no-request", rows:sources.scopes },
             webhooks:{ result:"not-comparable", reason:"non-REST", checks:await measureDeliveries(sources.deliveries) },
             synthetic:sources.synthetic,
         },
-        columns:["index","action","recordedStatus","localStatus","status","shape","result","reason","provenance","droppedKeys"],
+        columns:["index","action","recordedStatus","localStatus","status","shape","result","reason","provenance","droppedKeys","codeDiffers","lastPageDiffers"],
         recordings,
     };
 }
 
-function summary({ fingerprint, score, totals, pools, families, supplemental }) {
+function summary({ fingerprint, includingOwnContext, score, totals, pools, families, supplemental }) {
     const table = groups => ["| Group | Rows | HTTP | Matched | Mismatched | Not comparable |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
         ...Object.entries(groups).sort(([a],[b]) => a.localeCompare(b, "en")).map(([name, data]) =>
@@ -78,12 +83,17 @@ function summary({ fingerprint, score, totals, pools, families, supplemental }) 
         `${totals.matched} of ${totals.http} recorded HTTP replies matched status and retained shape (${(100*score).toFixed(3)}%).`,
         `There are ${totals.rows - totals.http} rows without an HTTP outcome. They stay in the inventory.`,
         "This measures the baseline only. It cannot establish the twin fidelity gate.", "",
+        `Counting the owner reads that supplied their own context gives ${includingOwnContext} matches.`,
+        `Error code differs on ${totals.codeDiffers} rows. Last-Page differs on ${totals.lastPageDiffers}.`,
+        includingOwnContext * 2 < totals.http
+            ? "Below the 50% threshold, split the fidelity work by operation family."
+            : "At least 50% matched, keep the fidelity work together.", "",
         "An unknown local answer counts as a mismatch. A matching status alone earns no credit.",
         "A recorded 204 must be empty. Other null bodies lack comparable shape.",
-        "The comparison covers the recorder vocabulary only. The JSON file lists the reason for each row.", "",
+        "The comparison covers the recorder vocabulary only. Held-out and unclassified pools show counts only.", "",
         `Input SHA-256 is ${fingerprint}.`, "", "## Recording pools", "", ...table({...pools, total:totals}), "",
         "## Operation families", "", ...table(families), "",
-        "## Results by reason", "", ...Object.entries(totals.reasons).map(([k,v]) => `- ${k} — ${v}`), "",
+        "## Results by reason", "", ...Object.entries(totals.reasons).sort(([a],[b]) => a.localeCompare(b,"en")).map(([k,v]) => `- ${k} — ${v}`), "",
         "## Separate evidence", "",
         `The ${supplemental.scopes.rows.length} developer scope replies have no complete requests.`,
         `The ${supplemental.synthetic.length} synthetic controls are outside the score.`,
@@ -102,12 +112,24 @@ function write(file, data) {
     }
 }
 
+export function checkPools({ totals, pools }) {
+    const expected = { historical:[1211,27], heldOut:[61829,1], other:[2068,1], timing:[783,0],
+        training:[115170,2], interrupted:[28064,3] };
+    for (const [pool, [rows, missing]] of Object.entries(expected)) {
+        if (pools[pool]?.rows !== rows || pools[pool].http !== rows - missing) {
+            throw new Error("Baseline inventory changed in " + pool);
+        }
+    }
+    if (totals.rows !== 209125 || totals.http !== 209091) throw new Error("Baseline inventory changed");
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const report = await measure(baselineSources());
-    if (report.totals.rows !== 209125 || report.totals.http !== 209091) throw new Error("Baseline inventory changed");
+    checkPools(report);
     const markdown = summary(report);
-    mkdirSync("output", {recursive:true});
-    write("output/twin-baseline.json", JSON.stringify(report) + "\n");
-    write("output/twin-baseline.md", markdown);
+    const out = fileURLToPath(new URL("../../output/", import.meta.url));
+    mkdirSync(out, {recursive:true});
+    write(out + "twin-baseline.json", JSON.stringify(report) + "\n");
+    write(out + "twin-baseline.md", markdown);
     console.log(markdown.split("\n").slice(2,5).join("\n"));
 }

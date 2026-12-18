@@ -61,3 +61,27 @@ test("projection drops only unrecorded fields and preserves nested keys and the 
     assert.deepEqual(projectedReply({ code: 9, message: "not recorded" }, 400), {body: {code: 9}, dropped: 1});
     assert.equal(compare(record({name:"Example"}), { ...actual(projected.body), ...projected }).reason, "extra-key");
 });
+
+test("an owner's own workspace response supplies context and cannot earn a match", () => {
+    const owner = { ...record({ id: "w" }), role:"owner", operationId:"getWorkspaceInfo" };
+    assert.equal(compare(owner, actual(owner.response)).reason, "context-from-own-reply");
+    assert.equal(compare(owner, actual(owner.response)).result, "not-comparable");
+    assert.equal(compare(owner, actual(owner.response, 403)).reason, "status");
+    assert.equal(compare(owner, actual({})).reason, "missing-key");
+    assert.equal(compare({...owner,role:"admin"},actual(owner.response)).result, "matched");
+    assert.equal(compare(record(null, 205), actual(undefined, 205)).reason, "status-only");
+});
+
+test("code and Last-Page differences are reported without changing a status and shape match", () => {
+    const error = { ...record({code:501}, 400), code:501 };
+    const result = compare(error, actual({code:4005},400));
+    assert.equal(result.result,"matched");
+    assert.equal(result.codeDiffers,1);
+    assert.equal(compare(error, actual({},400)).reason, "missing-key");
+    assert.equal(compare({...error,response:null},actual({code:501},400)).result, "not-comparable");
+    const list = { ...record([]), lastPage:true };
+    assert.equal(compare(list, {...actual([]),lastPage:false}).lastPageDiffers,1);
+    assert.equal(compare(list, actual([])).lastPageDiffers,1);
+    assert.equal(compare(list, {...actual([]),lastPage:true}).lastPageDiffers,0);
+    assert.equal(compare(list, {...actual([]),lastPage:false}).result,"matched");
+});

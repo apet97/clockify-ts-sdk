@@ -60,7 +60,9 @@ function sender(first, settings, now) {
         calls++;
         const response = await actor.fetch(target, init);
         const text = await response.text();
-        return { status: response.status, provenance: response.headers.get("X-Clockify-Emulator"),
+        const last = response.headers.get("Last-Page")?.trim().toLowerCase();
+        const lastPage = last === "true" || last === "false" ? last === "true" : undefined;
+        return { status: response.status, lastPage, provenance: response.headers.get("X-Clockify-Emulator"),
             data: text ? JSON.parse(text) : undefined, empty: !text, unsupported };
     }
     return { dispatch, close: () => local.close(), calls: () => calls, options: structuredClone(options) };

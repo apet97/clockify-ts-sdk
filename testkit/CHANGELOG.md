@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Show held-out and unclassified results only as counts. Separate owner reads that supplied their own settings and report code and pagination differences.
+
 - Measure the baseline with `npm run twin:baseline`. Its denominator includes status-only observations and historical cases without requests. The summary and JSON row results are local outputs.
 
 - Replay recordings in isolation using one local workspace per recording, including switches between named users. The scorer rejects a list summary in place of a real array.
