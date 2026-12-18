@@ -44,3 +44,40 @@ test("refuse broken, external, unproductive references and unhandled constraints
     assert.throws(()=>reader.schema({$ref:"#/b",type:"string"}),/reference/);
     assert.throws(()=>reader.schema({items:7}),/schema/);
 });
+
+test("a chained property reference retains its nullable flag and the location that set it",()=>{
+    const doc={inner:{type:"number"},outer:{$ref:"#/inner",nullable:true}};
+    const reader=new WireReader(doc);
+    const value=reader.schema({$ref:"#/outer"});
+    assert.deepEqual(value,{type:"number",nullable:true});
+    assert.equal(reader.origin(value,"nullable"),"/outer/nullable");
+    assert.deepEqual(reader.schema({$ref:"#/outer",nullable:false}),{type:"number"});
+    doc.outer.nullable="true";
+    assert.throws(()=>reader.schema({$ref:"#/outer"}),/nullable/);
+});
+test("reject malformed facets and composition lists",()=>{
+    const reader=new WireReader({});
+    for (const broken of [{type:["string","null"]},{type:"null"},{type:7},{minimum:"x"},{pattern:false},
+        {minLength:-1},{maxItems:1.5},{multipleOf:0},{enum:[]},{allOf:[]},{required:[true]}]) {
+        assert.throws(()=>reader.schema(broken),/schema/);
+    }
+});
+test("sorting moves the pointer with each literal and alternative",()=>{
+    const doc={oneOf:[{type:"string"},{type:"integer"}],enum:["b","a"],required:["z","a"]};
+    const reader=new WireReader(doc);
+    const value=reader.schema(doc);
+    for(const key of ["oneOf","enum","required"]) {
+        assert.equal(reader.origin(value[key],0),"/"+key+"/1");
+        assert.equal(reader.origin(value[key],1),"/"+key+"/0");
+    }
+});
+test("normalize every component in both captured contracts",async()=>{
+    const {loadSpecFile,SPEC_PATHS}=await import("../official-openapi-report.mjs");
+    for (const file of Object.values(SPEC_PATHS)) {
+        const doc=loadSpecFile(file), reader=new WireReader(doc);
+        assert.ok(Object.keys(doc.components.schemas).length>0);
+        for(const schema of Object.values(doc.components.schemas)) {
+            assert.doesNotThrow(()=>JSON.stringify(reader.schema(schema)));
+        }
+    }
+});

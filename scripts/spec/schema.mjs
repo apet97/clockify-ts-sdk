@@ -11,6 +11,17 @@ export const canonical = value => JSON.stringify(value,(_,v)=>object(v)
     ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
 export const order = (a,b) => canonical(a)<canonical(b) ? -1 : canonical(a)>canonical(b) ? 1 : 0;
 
+function facet(key,value) {
+    if (key === "default") return value;
+    const valid = key === "type" ? ["array","boolean","integer","number","object","string"].includes(value)
+        : ["format","pattern"].includes(key) ? typeof value === "string"
+        : ["maximum","minimum"].includes(key) ? Number.isFinite(value)
+        : key === "multipleOf" ? Number.isFinite(value) && value > 0
+        : Number.isSafeInteger(value) && value >= 0;
+    if (!valid) throw new Error("Invalid schema facet "+key);
+    return value;
+}
+
 export class WireReader {
     #paths = new WeakMap();
     #overrides = new WeakMap();
@@ -38,7 +49,7 @@ export class WireReader {
         return overrides && Object.hasOwn(overrides,key) ? overrides[key] : path+"/"+segment(key);
     }
 
-    resolve(node,nullable = false) {
+    resolve(node,chain) {
         const visited = new Set();
         while (object(node) && Object.hasOwn(node,"$ref")) {
             const { $ref } = node;
@@ -46,7 +57,11 @@ export class WireReader {
                 throw new Error("Invalid or circular reference "+$ref);
             }
             if (Object.keys(node).some(k=>k !== "$ref" && !annotations.has(k) && !k.startsWith("x-")
-                && !(nullable && k === "nullable"))) throw new Error("Unsupported reference sibling "+$ref);
+                && !(chain && k === "nullable"))) throw new Error("Unsupported reference sibling "+$ref);
+            if (chain && Object.hasOwn(node,"nullable")) {
+                if (typeof node.nullable !== "boolean") throw new Error("Invalid schema flag nullable");
+                chain.nullableSource ??= node;
+            }
             visited.add($ref);
             node = this.doc;
             for (const name of decodeURIComponent($ref.slice(2)).split("/")) {
@@ -60,7 +75,8 @@ export class WireReader {
     }
 
     schema(input,parents = []) {
-        const node = this.resolve(input,true);
+        const chain = {};
+        const node = this.resolve(input,chain);
         if (!object(node)) throw new Error("Expected schema object");
         const ancestor = parents.indexOf(node);
         const overrides = {};
@@ -70,14 +86,18 @@ export class WireReader {
             const child = x => this.schema(x,[...parents,node]);
             for (const [key,value] of Object.entries(node)) {
                 if (annotations.has(key) || key.startsWith("x-")) continue;
-                if (facets.has(key)) result[key]=value;
+                if (facets.has(key)) result[key]=facet(key,value);
                 else if (flags.has(key)) {
                     if (typeof value !== "boolean") throw new Error("Invalid schema flag "+key);
                     if (value) result[key]=true;
                 } else if (key === "enum" || key === "required" || sets.has(key)) {
-                    if (!Array.isArray(value)) throw new Error("Expected schema list "+key);
-                    const items = sets.has(key) ? value.map(child) : [...value];
-                    result[key]=this.mark(items.sort(order),value);
+                    if (!Array.isArray(value) || !value.length ||
+                        (key === "required" && value.some(v=>typeof v !== "string"))) {
+                        throw new Error("Expected nonempty schema list "+key);
+                    }
+                    const items = value.map((v,i)=>({ value:sets.has(key) ? child(v) : v, at:this.origin(value,i) }));
+                    items.sort((a,b)=>order(a.value,b.value));
+                    result[key]=this.mark(items.map(item=>item.value),value,items.map(item=>item.at));
                 } else if (key === "properties" && object(value)) {
                     const entries=Object.entries(value).map(([k,v])=>[k,child(v)]);
                     result.properties=this.mark(Object.fromEntries(entries),value);
@@ -88,11 +108,10 @@ export class WireReader {
             }
         }
         // The existing corrected 3.0 dialect puts nullable beside references.
-        if (input !== node && Object.hasOwn(input,"nullable")) {
-            if (typeof input.nullable !== "boolean") throw new Error("Invalid schema flag nullable");
-            if (input.nullable) result.nullable=true;
+        if (chain.nullableSource) {
+            if (chain.nullableSource.nullable) result.nullable=true;
             else delete result.nullable;
-            overrides.nullable=this.origin(input,"nullable");
+            overrides.nullable=this.origin(chain.nullableSource,"nullable");
         }
         return result;
     }
