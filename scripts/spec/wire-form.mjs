@@ -17,7 +17,7 @@ function credentials(reader,requirements) {
             if (!schemes || !Object.hasOwn(schemes,name)) throw new Error("Unknown security scheme "+name);
             const scheme=reader.resolve(schemes[name]);
             if (scheme.type!=="apiKey" || !["cookie","header","query"].includes(scheme.in)
-                || !scheme.name || !Array.isArray(scopes) || scopes.length) {
+                || typeof scheme.name !== "string" || !scheme.name || !Array.isArray(scopes) || scopes.length) {
                 throw new Error("Unsupported security scheme "+name);
             }
             return [scheme.in,scheme.in==="header" ? scheme.name.toLowerCase() : scheme.name];
@@ -28,6 +28,11 @@ function credentials(reader,requirements) {
 }
 
 function endpoints(reader,item,op,path) {
+    for (const node of [op,item,reader.doc]) {
+        if ("servers" in node && (!Array.isArray(node.servers) || !node.servers.every(object))) {
+            throw new Error("Unsupported service list at "+reader.origin(node,"servers"));
+        }
+    }
     const explicit=op.servers ?? item.servers;
     let servers=explicit ?? reader.doc.servers ?? [];
     // The local spec lists all services at the root and selects the

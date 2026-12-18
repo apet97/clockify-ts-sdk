@@ -88,3 +88,20 @@ test("security alternatives and server choices compare as sets, invalid values f
     delete doc.paths[path].servers;
     assert.throws(()=>first(doc),/Unlisted/);
 });
+
+test("invalid service lists and nonstring credentials cannot silently fall back",()=>{
+    const {doc,op}=example();
+    for(const servers of [null,{},[null]]) {
+        op.servers=servers;
+        assert.throws(()=>first(doc),/Unsupported service/);
+    }
+    delete op.servers;
+    doc.components.securitySchemes.Header.name=3;
+    assert.throws(()=>first(doc),/Unsupported security/);
+    doc.components.securitySchemes.Header.name="X-Id";
+    doc.components.securitySchemes.B={type:"apiKey",name:"X-B",in:"header"};
+    op.security=[{Header:[],B:[]},{Header:[]}];
+    const wire=first(doc);
+    op.security=[{Header:[]},{B:[],Header:[]}];
+    assert.deepEqual(first(doc),wire);
+});

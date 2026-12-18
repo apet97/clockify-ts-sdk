@@ -254,6 +254,17 @@ same workspace. Unsupported switches, including a changed primary owner profile,
 count as mismatches. Default emulator fixtures can affect the starting state.
 No recorded outcome supplies missing state after a mismatch.
 
+### Inspect API contract changes
+
+Run `npm run spec:decompose` at the repository root. The structural comparison
+pairs the 175 operations in the pinned documents and writes
+`output/spec-decompose.json` with both hashes, operation names and wire
+differences grouped by official JSON pointer. A use records the local pointer
+and the path in the normalized operation. A new parameter gets an append slot
+after the existing parameters. Large values are identified by canonical JSON
+hash and byte length. The structural stage alone establishes no correction.
+Use `npm run model:test` for the offline comparison tests.
+
 ## License
 
 [MIT](./LICENSE)

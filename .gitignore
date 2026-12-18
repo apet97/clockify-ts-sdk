@@ -12,6 +12,7 @@ node_modules
 
 /output/twin-baseline.json
 /output/twin-baseline.md
+/output/spec-decompose.json
 /output/ts-sdk/
 /output/agent-qualification/
 /output/model-eval/

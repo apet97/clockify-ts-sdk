@@ -37,7 +37,7 @@ test("schema values, referenced property pointers and copied siblings survive no
 
 test("refuse broken, external, unproductive references and unhandled constraints",()=>{
     const reader=new WireReader({a:{$ref:"#/b"},b:{$ref:"#/a"}});
-    for (const $ref of ["#/not-found","#/toString","external.json#/T","#/a"]) {
+    for (const $ref of ["#/not-found","#/a~2b","#/a~","#/toString","external.json#/T","#/a"]) {
         assert.throws(()=>reader.schema({$ref}),/reference/);
     }
     assert.throws(()=>reader.schema({contains:{type:"number"}}),/Unsupported.*contains/);
