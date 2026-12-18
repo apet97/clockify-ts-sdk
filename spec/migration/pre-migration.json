@@ -1,0 +1,2664 @@
+{
+  "anchors": [
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "c7031140694a55a7d136d378cdc39446fa29524bc5c02d8eee68b37c6fe67b21",
+      "line": 480,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "d5080c2093e56d260f559919a9e996e15eeb0d11f633c7b92ece1d718be974c1",
+      "line": 527,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "32c193318201653aa415a37eb622da861fc8134aaa277f075f056d70e93242b6",
+      "line": 413,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "a36011f0bc4fa4157bc3ab576c2a7a750375efad09fa4ce1fecc0c8dedc95a2f",
+      "line": 414,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "1e922606ab3c797bbc3037883420628dd3df1f6abb5ce762d1f999176fab82c2",
+      "line": 394,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "736456e0dd1375301b76533fc2267740c010fd90d719fa778f4306dcfb6d19cb",
+      "line": 352,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "edf3bd3a26a9c479c7ebc85bdd354d9066e6c1ce05849f0f1ee0d5bfa35a6751",
+      "line": 400,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "9665aa30f58b7a2b8bb8cb2544af2fdb2aab7dcffc1e5e677e828462c8690d98",
+      "line": 357,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "fdf1dabb18074055fc31b7de7f167cb65af612ba4bfbf2cf1496c0bee5c98ae8",
+      "line": 404,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "bbb636bda6a4c81a6ba85065b6e14c6c4551b48dc488d0877430ce6a9a6f2ea4",
+      "line": 408,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/generate-error-docs.mjs",
+      "hash": "f8efc1ed31cfc6c7447b084d9f68271c0fd5ac37dcbb6ffbeaba0bfffc50381f",
+      "line": 64,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/generate-error-docs.mjs",
+      "hash": "f604a8e560a691a5cc55b9acc59d5f848ef827a8febc6ba6f9e1ada71fba281f",
+      "line": 65,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/generate-error-docs.mjs",
+      "hash": "df6eb465ddfdf30fe6ea646a60410308f474c9dc3269b95bc9609fc5f6c2b844",
+      "line": 66,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/generate-error-docs.mjs",
+      "hash": "2f92844782dc4e150a049dbcc3082f02a12051d62de0f419574651437d1600cd",
+      "line": 67,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/generate-error-docs.mjs",
+      "hash": "03707d8fa562cdbd0630f689aa59f56a87c822608ea356ce4e0b2ffc1181f950",
+      "line": 70,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/generate-error-docs.mjs",
+      "hash": "22c03016cde40e295a52d95c748282e57e7822b19f0f5160b02a7ae9784bba48",
+      "line": 73,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/generate-error-docs.mjs",
+      "hash": "576bf167c7dbd5f40526f45315146c3de25e3cf30416e84fd9fcdd50eaa60b60",
+      "line": 74,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/generate-error-docs.mjs",
+      "hash": "4e52b382291d2304a2a973cf7327b8e4d1fb7f3570d8a185feac92d34fc03e09",
+      "line": 75,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/generate-error-docs.mjs",
+      "hash": "f1aa161265722db21d7272dd18569212142edbf3b98c488fc09ddbdb4ef23196",
+      "line": 76,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "42b849e010fb517b219172aa773b45e459b6395375904913a36469c6de33220d",
+      "line": 63,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/timer.ts",
+      "hash": "1e38355bb3c098b538f0c968d2110d4c8572563490e9c0fad368188aded13604",
+      "line": 28,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/users.ts",
+      "hash": "222360c2071e6f67a5c4f13d0aee8e796c7a3a771711441b1857ce97ca2fa4b9",
+      "line": 28,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/invoices/invoices.ts",
+      "hash": "fc10ff7d21dd385d8412afd4252f7fe0dbd27c318483c2ad8b528b277a20e870",
+      "line": 31,
+      "policy": "errors.match",
+      "repo": "C"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/failures.ts",
+      "hash": "73f2e5ffc82c3ad807bb850b28c8ef3cc75158c517396a07d92ee3dcd9d3cb62",
+      "line": 52,
+      "policy": "errors.match",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/failures.ts",
+      "hash": "3131646d3e144481ef68299df15fcd161fecce3601a53405650235ce615ada6e",
+      "line": 70,
+      "policy": "errors.match",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/failures.ts",
+      "hash": "b03f3cfb4cfafdd683943928f262379c351b0f64f85f8b3aebeccad01c148993",
+      "line": 85,
+      "policy": "errors.match",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/failures.ts",
+      "hash": "a561c3988a792e7716680ce6d8ac68c0ab3a9b2d20aeb84153fdaba03bd81ccc",
+      "line": 90,
+      "policy": "errors.match",
+      "repo": "A"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "a8c8b5b939da7f373b2859e203665972018edbe3f22cc2eadc2d1fdf098d8cfc",
+      "line": 465,
+      "policy": "errors.rateStatus",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "299575a6f1b81c46d2d8db1925f4cace991e226eb132b5d162493cf7a2814f03",
+      "line": 351,
+      "policy": "errors.rateStatus",
+      "repo": "C"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07",
+      "line": 291,
+      "policy": "errors.rateStatus",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/guard.ts",
+      "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720",
+      "line": 313,
+      "policy": "errors.rateStatus",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07",
+      "line": 291,
+      "policy": "addon.replayAfter429",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/guard.ts",
+      "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720",
+      "line": 313,
+      "policy": "addon.replayAfter429",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "0bbbba13f46b5bdb97a42118a5c6123b741a43da3a037be5245dc57d44e07471",
+      "line": 59,
+      "policy": "addon.replayAfter429",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8",
+      "line": 28,
+      "policy": "addon.replayAfter429",
+      "repo": "A"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d",
+      "line": 638,
+      "policy": "retry.after429",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "c7031140694a55a7d136d378cdc39446fa29524bc5c02d8eee68b37c6fe67b21",
+      "line": 480,
+      "policy": "retry.after429",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "a6d1569aa6d2a87be9291c5cbe909ec1724bf8c7c8a89ce43dbf81cfc1900b8c",
+      "line": 250,
+      "policy": "retry.after429",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "ef3bdd0c6d15fc50ab2a6b99d3a62da4069ddc75f2ccd003251ec7508f399de9",
+      "line": 114,
+      "policy": "retry.after429",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/errors.ts",
+      "hash": "95920aaf302a10a0919cf2a77348d8a5969d082ba13cc1e8bcc290689d8e4cf5",
+      "line": 285,
+      "policy": "retry.after429",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "0eae3b0a726c533b7ab811f3f50425c9c1ee923c5b249da8516c24dbf855fd64",
+      "line": 6,
+      "policy": "lag.notFoundPause",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "b920012d71c4c948a94b97a79bfb1c057185815073ba8c77d3231c7693ea29f7",
+      "line": 7,
+      "policy": "lag.notFoundRepeats",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "1be48a717f1e9d99cdd942aec33d129c255fad653721be34420cd2e4411295e2",
+      "line": 8,
+      "policy": "lag.newEntry",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "24414042ae94f3c31ffcede9b4edb3d5964d2fd7bcb2ba643208b7baf99a56fd",
+      "line": 9,
+      "policy": "lag.rateRecheck",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "ff92449252e401e72d9e765f4e9d51f8baf24640203b9eecca2233f2ef49dabb",
+      "line": 10,
+      "policy": "lag.uncertainCreate",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/write-outcome.ts",
+      "hash": "3c93fec8d4b9a070f8e59e2eebbc2cfa955721d1fdf06350eb6fdc436ebde43a",
+      "line": 145,
+      "policy": "lag.uncertainCreate",
+      "repo": "C"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "3376b181503cc1883bc05d996d6f730091b34c0e49e9edd6619a01b122d57efc",
+      "line": 85,
+      "policy": "lag.uncertainCreate",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "f91be36670445bb89fe9eb617e0a89b6a428691f5b25b8c90ecdbe2df6adfad1",
+      "line": 95,
+      "policy": "lag.uncertainCreate",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "a89df99c0967927a69479b9df1753ce8a4721a9e36f56ce4cb151de5f148789c",
+      "line": 110,
+      "policy": "lag.uncertainCreate",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "249de4eb4e356a8e7cada6b04163303f6ebe8f9eba6225678870321958d8509d",
+      "line": 112,
+      "policy": "lag.uncertainCreate",
+      "repo": "A"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "b11d846a71f0fb5f98b3183875f2467943551ab15433a62480916dc69405b361",
+      "line": 11,
+      "policy": "lag.absence",
+      "repo": "C"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "f91be36670445bb89fe9eb617e0a89b6a428691f5b25b8c90ecdbe2df6adfad1",
+      "line": 95,
+      "policy": "lag.absence",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "bf73e6df7ab1beef5b6d9e7e20915b07456be90f9472f364a8fab00686fe574d",
+      "line": 111,
+      "policy": "lag.absence",
+      "repo": "A"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "24fa37a991e7e4b674a143b6e2641ec60f73d18772f3c637ff5f7a66c98ae7b4",
+      "line": 12,
+      "policy": "lag.final",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "b81ef44aa5a4a80738d46f985fe3a3105acb6b43f96e8b3b8377d58e872b1caa",
+      "line": 13,
+      "policy": "lag.deletion",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "53252a77522188ad4820fe0165962e66d27695aa804250da16b5b1724d81bfb4",
+      "line": 14,
+      "policy": "lag.rates",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "2c86ffe0c5621a06be93805c29d91ea67ad61b290fbb61005e6e9da610581a35",
+      "line": 15,
+      "policy": "lag.rateReads",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lag.ts",
+      "hash": "94bd799d434268dcb6730bfa2021435a2900418464092aee98fa807312884750",
+      "line": 42,
+      "policy": "lag.scale",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/write-outcome.ts",
+      "hash": "100dd50aacdcc89e3658a2399fb4bce9eca1d2a593b9dbf1b9976fc875caa33c",
+      "line": 18,
+      "policy": "lag.currentEntry",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/write-outcome.ts",
+      "hash": "f151b93e075de04104b936c8b42a54dd66bfe8d4b49fd213eeba0f848bca5e5d",
+      "line": 151,
+      "policy": "lag.currentEntry",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "2498acae2796277553e7d1e849d0f46c912b2efd56cf4d9aaaf4d7e1bfa8b898",
+      "line": 211,
+      "policy": "retry.transport",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "ffa24027042e2222fe92aa473495b152b8b3d9561fb8f71e7426fcbcddf8f409",
+      "line": 214,
+      "policy": "retry.transport",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "a8c8b5b939da7f373b2859e203665972018edbe3f22cc2eadc2d1fdf098d8cfc",
+      "line": 465,
+      "policy": "retry.statuses",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "f6720ddb2155592087f011c93fdcc7d2e403170335a7e484bcc8b523fadf2b46",
+      "line": 179,
+      "policy": "retry.statuses",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "35805a921cdd2fc17b1114b315fe6c316ec3cba5202e4920b125fa771b498953",
+      "line": 796,
+      "policy": "retry.initial",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "0b5dc1a3e8f2ecf172b366cb5d5a02bb6f55481e3c1edeae4858a6a756ce7f55",
+      "line": 797,
+      "policy": "retry.cap",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "7cea591992f0ce2fc3fa17ea76d12fd14608099207c8e793cc8eab76bd8b0b59",
+      "line": 802,
+      "policy": "retry.cap",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "af03bd997b14f75cb9c6c8a252c07f0631cf59261337b5dce4d83bcb25daa6e1",
+      "line": 798,
+      "policy": "retry.spread",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "1655e079d5f9b71a2602c637b7ebad63a14162e8acc3327f68e23023c95b7c04",
+      "line": 801,
+      "policy": "retry.spread",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1",
+      "line": 178,
+      "policy": "retry.composedCount",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1",
+      "line": 178,
+      "policy": "retry.composedBase",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1",
+      "line": 178,
+      "policy": "retry.composedCap",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "0b61753b8bb09129468c1a3cea6426b26bae329723d66e780576b7b858ab4198",
+      "line": 323,
+      "policy": "retry.composedCap",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "f95b50148a9ce78c375ba20ba8da4f568d980a582487de2ab362d7de85b9f96f",
+      "line": 324,
+      "policy": "retry.composedCap",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1",
+      "line": 178,
+      "policy": "retry.composedSpread",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/rate-limit.ts",
+      "hash": "ac50c15f4a06055482d72502259032176140c6f1f7832da3beefae2a022c4d98",
+      "line": 86,
+      "policy": "retry.cooldown",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/rate-limit.ts",
+      "hash": "88f195650195a2dc462f0ef71649a18f20956efb7e2c82722dc907033fdcde92",
+      "line": 87,
+      "policy": "retry.queue",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/rate-limit.ts",
+      "hash": "6745a9343ca25912766724ed75fd887a3ce6571978b066c13d2c091fca26449c",
+      "line": 88,
+      "policy": "retry.rateDivisor",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/rate-limit.ts",
+      "hash": "2272424f0339988d266930854658cfc11777474634a1f21ebe4e7720587d1ff4",
+      "line": 126,
+      "policy": "retry.rateDivisor",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "a43941ea163c10b95cf8955272c19cced8b2d16cd6ecf68a6166bd7269424833",
+      "line": 32,
+      "policy": "retry.batchWaits",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "7754baf32b726f35cb68eafc05a48701fe5c4cac93ca88bfeb942e15b945da8f",
+      "line": 116,
+      "policy": "retry.batchWaits",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "4133eb13a8ab7eb7cb2da00c2e1d8c3caba02bc5530b26fcdba7873911b06d20",
+      "line": 33,
+      "policy": "retry.batchBase",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "3ce274adab5312ffad376ef5afbf33e12de92eadbc2b86d6c0dce9f23f3c7733",
+      "line": 115,
+      "policy": "retry.batchBase",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "90f2a55df17952bc46075bafbd2cc3bfbfb1c1efdb81a5bbfd25e863c2599da7",
+      "line": 34,
+      "policy": "retry.batchCap",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "7754baf32b726f35cb68eafc05a48701fe5c4cac93ca88bfeb942e15b945da8f",
+      "line": 116,
+      "policy": "retry.batchCap",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "89717cd7ba2da3fb1ee1e50b81e39339fa4026269c20a3eb266c0461771a7568",
+      "line": 106,
+      "policy": "retry.batchInner",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/rate-limit-budget.ts",
+      "hash": "afe41efa01985593883a595a657947248aa275d2d12aa6c0cca8f02c4198a3c2",
+      "line": 12,
+      "policy": "retry.mcpBudget",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/rate-limit-budget.ts",
+      "hash": "67b8a188cc0c160e8ad5fb7527c3bf816f3755fcdd72bec3a9aa07a2666653dc",
+      "line": 13,
+      "policy": "retry.mcpInitial",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/rate-limit-budget.ts",
+      "hash": "809feb67f99ecaf5eab35d87ffa26188163ffc3098b18ab1dbbf33f5ad80d6cd",
+      "line": 79,
+      "policy": "retry.mcpInitial",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/rate-limit-budget.ts",
+      "hash": "0ac92ae4010f26be5d0458b92481fbaf1f44e7e1c8a025a11bee5438bbe21f1b",
+      "line": 80,
+      "policy": "retry.mcpInitial",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/sync.ts",
+      "hash": "bf8465a12cd3325084640f10e735e386f5090152e1432ad5d1de14f579412889",
+      "line": 99,
+      "policy": "retry.sync",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/change-feed.ts",
+      "hash": "4a9f9ec42e640000cf15b1ceec5bd1b887235b3b8a1dd847d2e20f0421cfbb02",
+      "line": 18,
+      "policy": "retry.changes",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/change-feed.ts",
+      "hash": "5f36f87d9ca5588361fb5823c76eb3523579d1f341aa778fd349662a1376f545",
+      "line": 17,
+      "policy": "retry.changeInterval",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "8dab82f484f85fbfe42ca84ae743c09ccffd40eb6bc214975290f8832141cd82",
+      "line": 485,
+      "policy": "deadlines.read",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c",
+      "line": 637,
+      "policy": "deadlines.read",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "4e4e6ae607d31ce67504991960bf08e188423cba0a1a0b0bcdc4b9d0a19eebce",
+      "line": 486,
+      "policy": "deadlines.write",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c",
+      "line": 637,
+      "policy": "deadlines.write",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/write-outcome.ts",
+      "hash": "45bf0b125d2a62d31c8c10e07341b22660b48dbe5be9f448b4468da8f37129e6",
+      "line": 177,
+      "policy": "deadlines.write",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "3dd10e03b3223e070a65bf05db1e68b5526c04c2542c232c59ea3cac686039a3",
+      "line": 740,
+      "policy": "deadlines.timer",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "447cb40655ad4f4915523bac042749e6d76bad958de39b7c09c14c5d7ae925c7",
+      "line": 484,
+      "policy": "deadlines.body",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "7646ed4606bc708352d12c574ebd74a43fac6615dbdb4d97e2196c93036c76c7",
+      "line": 13,
+      "policy": "deadlines.body",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "dc8229e5c3b6b90fa792adf8668dc52f7d41ea0ddf6cda238abb7655dbd95f64",
+      "line": 483,
+      "policy": "deadlines.refusal",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "6cd98b0a5ab4d5335f3428b9804781cae17729227cbb44f71608f5875a881b41",
+      "line": 14,
+      "policy": "deadlines.refusal",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/webhooks.ts",
+      "hash": "6da4f7aabcb36dfc86c74570d55a911e4d96966458436e1825cdb16487aebf32",
+      "line": 22,
+      "policy": "deadlines.webhook",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/http-limits.ts",
+      "hash": "a12d92cd9c92a11875cdcd5b290915cd51cc661e21b3488789c4b1972e049a54",
+      "line": 1,
+      "policy": "deadlines.mcpBody",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/http-limits.ts",
+      "hash": "50cf0d33c5e29027ab72424f674bbc77724f1ee52ef4c12582f299118f2296b7",
+      "line": 10,
+      "policy": "deadlines.mcpDefault",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/http-limits.ts",
+      "hash": "a6332c568a042bae6da2fb8157ea7112127c248d5f70534e4e524ab0e215e19a",
+      "line": 11,
+      "policy": "deadlines.mcpMax",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/iter.ts",
+      "hash": "1af7578958dbcb5298a6317f598b17caaab5933360a5fd26c1bbc59ecc2b7128",
+      "line": 91,
+      "policy": "paging.walk",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/iter.ts",
+      "hash": "c2ebbeb21487ba13e90f08864c4a7deb366498d21809d79e4caa76dbf8c5db3b",
+      "line": 92,
+      "policy": "paging.default",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/iter.ts",
+      "hash": "310a8ddb52ffcc7b546182e31c1a96d257d362877bf4031617f1c066ee6900ac",
+      "line": 93,
+      "policy": "paging.cap",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/iter.ts",
+      "hash": "1b752c6890225d35b407a4f24288b575f64ea6426211c896dd9d4bccc755baea",
+      "line": 156,
+      "policy": "paging.start",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lookup.ts",
+      "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa",
+      "line": 12,
+      "policy": "paging.lookupSize",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/intent-resolve.ts",
+      "hash": "a50943f0dc1efbf29fd20ef2cfc8de9fc13f8f238350e5d2a3243a5f71d8610c",
+      "line": 13,
+      "policy": "paging.lookupSize",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/intent-lookup.ts",
+      "hash": "7e594a14d70182d997a284abd21fcc47751f03cf8509d56b54ca4ee8facc26d0",
+      "line": 78,
+      "policy": "paging.lookupSize",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/intent-lookup.ts",
+      "hash": "1b42fb0147beb3837903c04c078bb85cac211ecf76fc185cb543c559b9edb652",
+      "line": 102,
+      "policy": "paging.lookupSize",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/lookup.ts",
+      "hash": "f1d94d22a12f5004fdeb1fe265e32b39adf0b18018ac39a3db259aeeabbb5bc7",
+      "line": 13,
+      "policy": "paging.lookupPages",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/intent-resolve.ts",
+      "hash": "bc64e2f121d059850c5b738c47a5c99639f8973a43f9c347a8486bc5396d991f",
+      "line": 12,
+      "policy": "paging.lookupPages",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/intent-lookup.ts",
+      "hash": "5a59ebb8c1796b9ced219d588da43f16d423ccfa121ada3d41a8a958dd44dc8e",
+      "line": 32,
+      "policy": "paging.hydrate",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/report-entries.ts",
+      "hash": "927a484bc1869cdf94195d6c23669bb9344e822e753bde05f8c45b6208fba5ff",
+      "line": 8,
+      "policy": "paging.entryRead",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/work-intents.ts",
+      "hash": "cb9535a3c7be5170d77c9deb459f4d455bd057c2d8ff9c1ddc48be108af30dc0",
+      "line": 44,
+      "policy": "paging.entryRead",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/workspace-access.ts",
+      "hash": "badf18ff3ebc40c81f8389bf16577f5de201b91913a39fbf56d79530b69de429",
+      "line": 152,
+      "policy": "paging.workspaceRoles",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/workspace-access.ts",
+      "hash": "df43f44cbca73679bfc0c945ebdbdf145540f0b5f8069da10fa3dbc3e8f8e230",
+      "line": 154,
+      "policy": "paging.workspaceRoles",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/expense-list.ts",
+      "hash": "d557fb803151e573544b0659387c64a19a66f8dac436e0ea00998acb48d7ddb1",
+      "line": 150,
+      "policy": "paging.expenseStart",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/expense-list.ts",
+      "hash": "c2ebbeb21487ba13e90f08864c4a7deb366498d21809d79e4caa76dbf8c5db3b",
+      "line": 36,
+      "policy": "paging.expenseDefault",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/expenses.ts",
+      "hash": "5ff8c42e5b9d293c1a8853d773cd3e63185309df6782ab838b60eef3fd445945",
+      "line": 29,
+      "policy": "paging.expenseDefault",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/expense-list.ts",
+      "hash": "310a8ddb52ffcc7b546182e31c1a96d257d362877bf4031617f1c066ee6900ac",
+      "line": 39,
+      "policy": "paging.expenseCap",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/expense-list.ts",
+      "hash": "5911a6ab6824d612bc0c717d0c6ba79d4bc2260b7dcc3d2711ba7d22732f142d",
+      "line": 37,
+      "policy": "paging.expenseLimit",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/expenses.ts",
+      "hash": "dc92a6dee1c374967d85fdc66d914b33020177bfada08042e304a3185fbb2608",
+      "line": 18,
+      "policy": "paging.expenseLimit",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/expenses.ts",
+      "hash": "d0450114099157494a5bdf9cebf3e5497eb30f5312432bf02035476c4a56d28c",
+      "line": 27,
+      "policy": "paging.expenseCliLimit",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/expense-list.ts",
+      "hash": "8f9d142a8556553dc74a60baf692ff836c607977ac6f44fb807c25a82e469862",
+      "line": 40,
+      "policy": "paging.expenseMax",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/expenses.ts",
+      "hash": "633af7d368d370a48a4137045bb5bb09d917a5e480709bf7f5806e9f11bf2256",
+      "line": 28,
+      "policy": "paging.expenseMax",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/expenses.ts",
+      "hash": "633af7d368d370a48a4137045bb5bb09d917a5e480709bf7f5806e9f11bf2256",
+      "line": 19,
+      "policy": "paging.expenseMax",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/expense-list.ts",
+      "hash": "4b052020d886d28ff3cf6d55c77e9f8afeae2868c75413ad1fb9a8611cda8ba6",
+      "line": 38,
+      "policy": "paging.expensePages",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/expenses.ts",
+      "hash": "f784366fbc4db3b071799f640050efca31c3e1a01b15c8a191115df015d2d559",
+      "line": 30,
+      "policy": "paging.expensePages",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/expenses.ts",
+      "hash": "f784366fbc4db3b071799f640050efca31c3e1a01b15c8a191115df015d2d559",
+      "line": 20,
+      "policy": "paging.expensePages",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/expense-list.ts",
+      "hash": "90139c8ecdea1a2156387f8ea23637da23a4257e524f2117379ac982c05e8a9a",
+      "line": 41,
+      "policy": "paging.expenseMaxPages",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/expenses.ts",
+      "hash": "15791782628dc080cb0562252ec6bb2ab7a3c8daad91bf35cdf0220f8ff2d3e8",
+      "line": 31,
+      "policy": "paging.expenseMaxPages",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/expenses.ts",
+      "hash": "15791782628dc080cb0562252ec6bb2ab7a3c8daad91bf35cdf0220f8ff2d3e8",
+      "line": 21,
+      "policy": "paging.expenseMaxPages",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/expense-list.ts",
+      "hash": "6d5172e98ea9a5fec3ef742eef93622a47ba0df0ec51bb4d9ee5dd2246af0ff5",
+      "line": 42,
+      "policy": "paging.expenseLast",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/expenses.ts",
+      "hash": "221b7c0cdcbb4fa0c01836d6291c9f61501fc389752288bd7302262b091fad87",
+      "line": 17,
+      "policy": "paging.expenseLast",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/webhooks.ts",
+      "hash": "3bca5a3ea9e9257733802d66ff5589d2c4186d0bd6093a1ab49304042d4e92f3",
+      "line": 310,
+      "policy": "paging.deliveryStart",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/webhooks.ts",
+      "hash": "c0a7956c13347e251a79e6f3558343ba5ca8c332c3134ddcbeb9c1061cf3e2b5",
+      "line": 24,
+      "policy": "paging.deliveryDefault",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/webhooks.ts",
+      "hash": "310a8ddb52ffcc7b546182e31c1a96d257d362877bf4031617f1c066ee6900ac",
+      "line": 23,
+      "policy": "paging.deliveryCap",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/webhooks.ts",
+      "hash": "1c40ec06a70f0f279b86ef498b0f95e2f93eadbebff38e1cf88d94cfd4db7ca9",
+      "line": 25,
+      "policy": "paging.deliveryPages",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/report-pages.ts",
+      "hash": "99f44158fe76b2383c4b59d71426e0678666afe1b0e184e7370803232aa6d640",
+      "line": 55,
+      "policy": "paging.reportStart",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/report-pages.ts",
+      "hash": "3b6232f38140e44a9fb70f47bf2eb9660f1fa77c16a1e3e339953475a7704889",
+      "line": 17,
+      "policy": "paging.reportPages",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/report-pages.ts",
+      "hash": "20e30ee23ad13427422370b32d9dddc4dc72d83a86740060cb13223d768b61f2",
+      "line": 39,
+      "policy": "paging.reportPages",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/report-pages.ts",
+      "hash": "2d024463ab6c255210acb3e2bee371d6e6e9f0175e74e9aee36d2e829a99b649",
+      "line": 18,
+      "policy": "paging.reportDefault",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/reports.ts",
+      "hash": "1823888418b7398e7383e2f2beb4c35cccb99df9548360c90cb88d7a4c5d8e98",
+      "line": 21,
+      "policy": "paging.reportDefault",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/report-pages.ts",
+      "hash": "95be03966906ecffdd8a185fd4b80e33a86b9bcfe9f25578362d95dbfe19bee5",
+      "line": 19,
+      "policy": "paging.reportCap",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/reports.ts",
+      "hash": "4094465763955a4a5d0a4a7aa514e9f99fa78605a2f06d145d6ca63334b64b03",
+      "line": 22,
+      "policy": "paging.reportCap",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/reports.ts",
+      "hash": "8e4f9884f71d001f0b587c6e9273125230e3e24784f17a6b26db460a42226f13",
+      "line": 37,
+      "policy": "paging.reportCap",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/sync-scan.ts",
+      "hash": "512da453c10e15ff49130a93d1e4fc8f2d49c0bdb52bfc59f1e31eb27f4c5983",
+      "line": 138,
+      "policy": "paging.sync",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/sync-scan.ts",
+      "hash": "c50e99a773f5b3b50bf8016e1f190ac9de1b21f1678f5b75739588a73783d610",
+      "line": 139,
+      "policy": "paging.sync",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/change-feed.ts",
+      "hash": "ae96d3b8b51e15a54ffea74c6b79bb81abd60342183ba5a90821c0dcfd01f0a5",
+      "line": 16,
+      "policy": "paging.feed",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/helpers.ts",
+      "hash": "8554def2c5179626334f63867148f4b2ea88c1a0ed6f73aa05893be05bc01089",
+      "line": 32,
+      "policy": "paging.cliDefault",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/timeoff.ts",
+      "hash": "0e6e6973e44c744f749ad6bfb42c31a1f665a3b0334c955f1eaf9d5c55772fa6",
+      "line": 23,
+      "policy": "paging.cliTimeOff",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/helpers.ts",
+      "hash": "ba21727e06c2375a0e123756d0cb5dcc7107a28d84b1e3df00801e0dc058ab1b",
+      "line": 33,
+      "policy": "paging.cliCap",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "a404b726c23b394d30e255b381152db1ee7c418ba7f7d9472ab2376e7b2e01c1",
+      "line": 16,
+      "policy": "paging.cliRawSize",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "97bba352b273c75c9416818c6c609ee160b0d6f3a1aa5613b2aa718781e884c6",
+      "line": 17,
+      "policy": "paging.cliRawPages",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/arg-shapes.ts",
+      "hash": "07cd0b0747d617c0c1ad8fa972c23d37e17e42c908423dfe59c692bd25a66e39",
+      "line": 24,
+      "policy": "paging.toolDefault",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/arg-shapes.ts",
+      "hash": "ba21727e06c2375a0e123756d0cb5dcc7107a28d84b1e3df00801e0dc058ab1b",
+      "line": 25,
+      "policy": "paging.toolCap",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/paging.ts",
+      "hash": "debbaebb1332c6359224bd6d7332ba0f83ddc473fdfd6ca899532a07b0ef6537",
+      "line": 3,
+      "policy": "paging.toolPages",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/audit.ts",
+      "hash": "37f8912a03c6a56b56dd19adedd94ca98f444e011856cb83555490ae3f2802ed",
+      "line": 12,
+      "policy": "paging.audit",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/auditlog.ts",
+      "hash": "37f8912a03c6a56b56dd19adedd94ca98f444e011856cb83555490ae3f2802ed",
+      "line": 21,
+      "policy": "paging.audit",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/dates.ts",
+      "hash": "baec3f26ce8ec0b8f5b8369fc4096227f588b7bcc31dfff198895aa6909b8845",
+      "line": 273,
+      "policy": "dates.entryWindow",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/dates.ts",
+      "hash": "ea0061113c75f2814d35520e722156d07ff90f17e5630d7b583abdc27f5490a0",
+      "line": 294,
+      "policy": "dates.entryWindow",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/dates.ts",
+      "hash": "17b7044c9c4f9969b19a7d4ec3ac58a91105ebc5779b7cd100aa5f27dcaf30c5",
+      "line": 274,
+      "policy": "dates.firstYear",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/dates.ts",
+      "hash": "471bbb999c5749ba515ae701e0fab63f219764ff8a93f078ad2d0dfd04e92748",
+      "line": 275,
+      "policy": "dates.lastYear",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/dates.ts",
+      "hash": "6264313d6d8c4555434614cfe18572f155c0f0cdc4cf1b85c3496a4935641ec4",
+      "line": 276,
+      "policy": "dates.midnightBefore",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/dates.ts",
+      "hash": "70074d171d4a41ea9466f667c6e224780b99c2b80f1f2bedc33db8c0cced4447",
+      "line": 277,
+      "policy": "dates.midnightAfter",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/dates.ts",
+      "hash": "f43b5c8e68061007844ed63ad9db7f84e223f9e1cfd5300aaafdda428821b150",
+      "line": 278,
+      "policy": "dates.offsetCorrections",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/audit.ts",
+      "hash": "b29bb15295d639ed59dd8de2762c1dcffd557c052cfe4b3a9973a7cfbbc5d683",
+      "line": 11,
+      "policy": "dates.auditWindow",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/admin.ts",
+      "hash": "f117e1f74bdeba21a7bfca38035ad47186b7b68be001228b0537a2ef7c0d97ab",
+      "line": 36,
+      "policy": "deadlines.admin",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/http-limits.ts",
+      "hash": "a12d92cd9c92a11875cdcd5b290915cd51cc661e21b3488789c4b1972e049a54",
+      "line": 1,
+      "policy": "deadlines.exactTool",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/exact/dispatch.ts",
+      "hash": "26de118032a67abb5eec2287d8fb52dda60962987f917475cdac921fb3170697",
+      "line": 30,
+      "policy": "deadlines.exactTool",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "a4995e7f14625eb3ffeaab82a684d814f04c60fc7da2c865fa0f4e339e92403f",
+      "line": 160,
+      "policy": "batch.concurrency",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "feb7adb076ae993cdec661326c989b7131b19d56aba9b06f68ee8dc1c4ffff8d",
+      "line": 35,
+      "policy": "batch.cap",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "b60f656a820fc9e22719f4a899f517623965d6dff1561293069fb30fcc2bd602",
+      "line": 36,
+      "policy": "batch.rows",
+      "repo": "C"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/guard.ts",
+      "hash": "85426dd51c35fb57f2d83d71fab4b5a2ab126003805d2a024b6e1c9ae3bd6c26",
+      "line": 14,
+      "policy": "addon.waits",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/guard.ts",
+      "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720",
+      "line": 313,
+      "policy": "addon.waits",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/guard.ts",
+      "hash": "467c83e40947a8ba56ac30427c6b00360766704cd8ab49da41ceeb8fab8f5a90",
+      "line": 15,
+      "policy": "addon.fallback",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/guard.ts",
+      "hash": "3d2a4416382dd93a93235b448cb21c968ec8619a3ea4268e0c4ffb06369927e1",
+      "line": 315,
+      "policy": "addon.fallback",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/shared/retry.ts",
+      "hash": "ce77e0de5c5d6171bca137a0699f7a16b6c3c878e999262d383c8640421d24ba",
+      "line": 1,
+      "policy": "addon.hintCap",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/index.ts",
+      "hash": "16188319a6a04befb332d2e0f999d779ab97659e32961c9991b747327cfb1c86",
+      "line": 165,
+      "policy": "addon.peerRetries",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/index.ts",
+      "hash": "d9dd3ee17cc2c8447282c369bf748b1f639341d1eea207cbaffebaa787267da9",
+      "line": 233,
+      "policy": "addon.peerRetries",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/guard.ts",
+      "hash": "56d6ba23b25237640fb26029e10f9f16a911db23a8cfb576ad4f85d84efce65b",
+      "line": 301,
+      "policy": "addon.fencedMethods",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/guard.ts",
+      "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720",
+      "line": 313,
+      "policy": "addon.fencedMethods",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/clockify115/guard.ts",
+      "hash": "e16b2ba06b466863111a95a2cb55ee44256dee6a1e87389d547e5f3f81e1803c",
+      "line": 248,
+      "policy": "addon.fencedMethods",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "6f562b7b46112ff2d869ee9ae8f1b198f7781b06bf288fc729b5fbb0a4a2e38b",
+      "line": 184,
+      "policy": "addon.deadline",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "4e6e74bc3ebf02352667ade7a34a1db804b5e8e5d66f1b76222f00f2bbc89eca",
+      "line": 185,
+      "policy": "addon.deadlineCap",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/options.ts",
+      "hash": "a56d432ca06f0e763bbccd1f06e1d4747a1d68b7455ff86eac202ad18564e54b",
+      "line": 10,
+      "policy": "addon.deadlineCap",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "254a7352c3d1c87c75a0f5fe9c3a798b5193148b7fe8395a961582e823a1f5d6",
+      "line": 189,
+      "policy": "addon.attempts",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "37455538a7689c87893a16bd6ce0d572d183ead457aedb1fa2701ab60b8101d0",
+      "line": 115,
+      "policy": "addon.transientReads",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df",
+      "line": 292,
+      "policy": "addon.transientReads",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "7c7438fae0f62585ddccb9b830f1d490584a8aea768d847f20f54dda84ff2a54",
+      "line": 97,
+      "policy": "addon.base",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "13cc92ae5c040d3a8690a80bb1958f4916c074326faf044a93e02f19f740036d",
+      "line": 319,
+      "policy": "addon.base",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "7c7438fae0f62585ddccb9b830f1d490584a8aea768d847f20f54dda84ff2a54",
+      "line": 97,
+      "policy": "addon.cap",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "13cc92ae5c040d3a8690a80bb1958f4916c074326faf044a93e02f19f740036d",
+      "line": 319,
+      "policy": "addon.cap",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "dfd1b9903929ac0a6902481f541caabe689f37ae3532aa03fe5df469e4cebd0f",
+      "line": 300,
+      "policy": "addon.errorBytes",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/ledger.ts",
+      "hash": "a91bfe2cc53935e16be6ff647293433e9f4ddc6eb2151314e85fc313829bae5b",
+      "line": 159,
+      "policy": "addon.settlementMs",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/adapters/body-limit.ts",
+      "hash": "a37cadc8d7bc073eff040daafb34e3395c609a0d278c2ef582cbdd7d1f7cb765",
+      "line": 3,
+      "policy": "addon.incoming",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/define/webhooks.ts",
+      "hash": "0adb45709fe32a0a15ece7f413ac3c2f4b7f2fbcebf68c4cae100554a50db4bb",
+      "line": 68,
+      "policy": "addon.webhookLease",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/define/webhooks.ts",
+      "hash": "334088e945c417a04d54d71583e7b3358222a56ae371d3f252c3876087466013",
+      "line": 122,
+      "policy": "addon.webhookLease",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/define/webhooks.ts",
+      "hash": "61649768903fb08a8f2862e22dd419af7d2be29121a8c72921bbb021499e040a",
+      "line": 128,
+      "policy": "addon.webhookLease",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/define/webhooks.ts",
+      "hash": "8cc31a2cb0a10a1c114371ea6dbaa1aff9268306627e2f80b1b77132fe7e55d7",
+      "line": 23,
+      "policy": "addon.webhookReconcile",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/define/webhooks.ts",
+      "hash": "03fc713e8eaf210e66985f1f69fb59bfb19e465d807eefb5a501adca937e0be1",
+      "line": 48,
+      "policy": "addon.webhookReconcile",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/options.ts",
+      "hash": "4f6c4a6e80d3176de23e7fdf99f5e8061ce08e5144ffb12eea5e19ab4db52dff",
+      "line": 1,
+      "policy": "addon.jobLease",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/options.ts",
+      "hash": "8bdeec10ec0a408ec7a956016391bc37ec04e9e255b8b402e220a7c47e679116",
+      "line": 2,
+      "policy": "addon.jobRenewal",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/runner.ts",
+      "hash": "cfe8a93d73a48b7f502d1385d9374c50c587c7145d452b414a46a332d292a6fd",
+      "line": 154,
+      "policy": "addon.jobRenewal",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/options.ts",
+      "hash": "2b7509906376d4c038af7093f19cf5278292ee88d37478dc87e7bb52eb039eeb",
+      "line": 3,
+      "policy": "addon.shutdown",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/options.ts",
+      "hash": "cce3bda24781dc8ab2368901edee5552b8a2c7b8c8beb528388138e2b7c92867",
+      "line": 4,
+      "policy": "addon.jobs",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/options.ts",
+      "hash": "9b0f780163762262892cc74179359b3e455a200edc30536c774ae71154cc9135",
+      "line": 5,
+      "policy": "addon.rows",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/options.ts",
+      "hash": "cc6863a5184c56e6253d8c5a90d44d955801b3830979a048dd504b3c4e9abad6",
+      "line": 6,
+      "policy": "addon.maxRows",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/jobs/options.ts",
+      "hash": "24b47afec4d1c9abcf9a2feba1eca29d416b01f75454c4c1a513554c1006d3f2",
+      "line": 7,
+      "policy": "addon.queue",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8",
+      "line": 28,
+      "policy": "addon.csvAttempts",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "cdf4efaa6306f27f092721b6397d8adceb5adc3cc14a5092ae269a7854ca41ba",
+      "line": 118,
+      "policy": "addon.csvAttempts",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "55677951ea3f149cfd112c967b93c4109f06c19b7de6377615d0dd82e34a4c81",
+      "line": 120,
+      "policy": "addon.csvAttempts",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "ee7bc2caf8e343cd78e40befad44d6abe614e53fac1f5b3a8213af3845533300",
+      "line": 129,
+      "policy": "addon.csvAttempts",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "28c92cdd9f5c86f35f6c03170ee27f4e1097160d0a24b514e735f295558ff10c",
+      "line": 29,
+      "policy": "addon.csvWaits",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "6c63b51c6459ae95ebd70a353fec7ed15255c91d3c8326444d8177c13642f35d",
+      "line": 60,
+      "policy": "addon.csvWaits",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "467c83e40947a8ba56ac30427c6b00360766704cd8ab49da41ceeb8fab8f5a90",
+      "line": 30,
+      "policy": "addon.csvFallback",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "ce77e0de5c5d6171bca137a0699f7a16b6c3c878e999262d383c8640421d24ba",
+      "line": 31,
+      "policy": "addon.csvMaxHint",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "e5c807cd076e523ce6cfd14e4cd478a65ee892d03b9fd308f4616fa83539a19f",
+      "line": 33,
+      "policy": "addon.csvTick",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "608d6390ce47f8b315e3f88230f039655a62ac7d98df3d2af18d8b9aa027b4cc",
+      "line": 34,
+      "policy": "addon.csvTicks",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "2dcf4c0bbe775d958d215fca811a430fc8af8fe90d9399680c7eeba8810f1405",
+      "line": 32,
+      "policy": "addon.csvTicks",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "a9522487bdc748673b439922474f6fdda2d9ed0e8686383425720eec92ab77b7",
+      "line": 158,
+      "policy": "addon.csvTicks",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+      "hash": "73db2647fea819d1a87343c931c33bb0417aead8971ee98df85352705c93fc20",
+      "line": 181,
+      "policy": "addon.csvTicks",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/lib/clockify.ts",
+      "hash": "d2222fe6d5e9274b74eed8b7c6130c4153f21b589bf969ee848f92ebdfedb325",
+      "line": 181,
+      "policy": "addon.csvWindow",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/lib/rows.ts",
+      "hash": "f7a1f815088afb9af71cd2fe90ff134b0de78747cfd2491c53fb15124154bf18",
+      "line": 10,
+      "policy": "addon.csvRows",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/lib/rows.ts",
+      "hash": "c9ad91380a08f0b3bf78430d32d2fc92319dabca5084ae4a44fadedd5c0ecb3b",
+      "line": 12,
+      "policy": "addon.csvBatch",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/lib/clockify.ts",
+      "hash": "ace3060d1a75d2e815f24ca0807cfe4d865fac21495179142dadcffcf863db8e",
+      "line": 11,
+      "policy": "addon.directorySize",
+      "repo": "A"
+    },
+    {
+      "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
+      "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa",
+      "line": 37,
+      "policy": "addon.directorySize",
+      "repo": "A"
+    },
+    {
+      "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
+      "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa",
+      "line": 35,
+      "policy": "addon.directorySize",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
+      "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa",
+      "line": 9,
+      "policy": "addon.directorySize",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
+      "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa",
+      "line": 9,
+      "policy": "addon.directorySize",
+      "repo": "A"
+    },
+    {
+      "file": "examples/weekly-report/src/lib/clockify.ts",
+      "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa",
+      "line": 15,
+      "policy": "addon.directorySize",
+      "repo": "A"
+    },
+    {
+      "file": "examples/csv-time-import/src/lib/clockify.ts",
+      "hash": "243e411de9e1f075820bfdbc79c0930eb4c75bf2a67023b2a007f20bf7c98b2d",
+      "line": 12,
+      "policy": "addon.directoryPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
+      "hash": "25678fa19a8c6439e9d89b888c1879b33b60d2b102209832f959a23d00975b40",
+      "line": 38,
+      "policy": "addon.directoryPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
+      "hash": "25678fa19a8c6439e9d89b888c1879b33b60d2b102209832f959a23d00975b40",
+      "line": 36,
+      "policy": "addon.directoryPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
+      "hash": "25678fa19a8c6439e9d89b888c1879b33b60d2b102209832f959a23d00975b40",
+      "line": 10,
+      "policy": "addon.directoryPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
+      "hash": "25678fa19a8c6439e9d89b888c1879b33b60d2b102209832f959a23d00975b40",
+      "line": 10,
+      "policy": "addon.directoryPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/weekly-report/src/lib/clockify.ts",
+      "hash": "c77e6bb3d73fcfa057ff03c67df02a17e21c672c966cb83a58747d2b51d80c1c",
+      "line": 16,
+      "policy": "addon.directoryPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/client-approval/src/lib/requests.ts",
+      "hash": "90c495ec4e606d169012f3a26e96c765b0b5cc37c5dedc6acdb23ef9be8e6ec1",
+      "line": 15,
+      "policy": "addon.approvalSize",
+      "repo": "A"
+    },
+    {
+      "file": "examples/client-approval/src/lib/approvers.ts",
+      "hash": "8c77b9a4c27aa573bfe6b0f6977f487cad8c0452e190b059c0c09d369b76b48f",
+      "line": 31,
+      "policy": "addon.approvalSize",
+      "repo": "A"
+    },
+    {
+      "file": "examples/client-approval/src/lib/requests.ts",
+      "hash": "10707bcfd4c73946f7c5f0b8019255b4919334dbd9cfb8a92f88aeebd29b3b8d",
+      "line": 17,
+      "policy": "addon.approvalPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
+      "hash": "268867f45bb7af487b317b51185435b69f66840f15aa654311872fdd47ab2066",
+      "line": 7,
+      "policy": "addon.auditWindow",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
+      "hash": "268867f45bb7af487b317b51185435b69f66840f15aa654311872fdd47ab2066",
+      "line": 7,
+      "policy": "addon.auditWindow",
+      "repo": "A"
+    },
+    {
+      "file": "examples/weekly-report/src/lib/clockify.ts",
+      "hash": "9d93b48f72727fa01ec31296a208ee1571f578d7983666d779fe3b1835a58740",
+      "line": 17,
+      "policy": "addon.weeklyPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/weekly-report/src/lib/clockify.ts",
+      "hash": "01149b8136f115e8aaccdf714053d936ac9c241584757d12203b8609d228fc92",
+      "line": 18,
+      "policy": "addon.weeklyRows",
+      "repo": "A"
+    },
+    {
+      "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
+      "hash": "b5e3a25998bde1fd436604780fb2a16d281642408dde86eb3875bdfab4f7100b",
+      "line": 40,
+      "policy": "addon.eventPrecedence",
+      "repo": "A"
+    },
+    {
+      "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
+      "hash": "b5e3a25998bde1fd436604780fb2a16d281642408dde86eb3875bdfab4f7100b",
+      "line": 39,
+      "policy": "addon.eventPrecedence",
+      "repo": "A"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "d3d42976dde81e78273f98cfe2762b9c64e7091f1c0a9a410619fa22b5799f7e",
+      "line": 466,
+      "policy": "retry.readMethods",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "e9781efe6af18167e4c773cf87d6e0c8c75420e80aa3e771fc7925e46a672ee8",
+      "line": 469,
+      "policy": "retry.readMethods",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "3746a7e7966af00539b49626863fe93785a65b66ed922f56987c180c04dc286b",
+      "line": 636,
+      "policy": "retry.readMethods",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c",
+      "line": 637,
+      "policy": "retry.readMethods",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "19ee81e9545eed5ec6134c05a3c19c172827795d540163c8a108479a4def52af",
+      "line": 168,
+      "policy": "retry.readMethods",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "73679cbd1cabc70fcaa003f6e0299e3a4aa69857509ad642ff21290b1fb2f387",
+      "line": 249,
+      "policy": "retry.readMethods",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "1119064997a2e045e2117b9cafeadb0fcb49c35c518a9804757d2674685e136e",
+      "line": 473,
+      "policy": "retry.optInMethods",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "0b641bdb20b8174da8d8768478daf10676ecd9806594c55c09b286fa80b22f5c",
+      "line": 534,
+      "policy": "retry.optInMethods",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "ca814c2913312a0d86867e99870fc172092c79fe395c37302efe7acc5f42f8b2",
+      "line": 536,
+      "policy": "retry.optInMethods",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "61e113d50447393d30edeb3aadd576b66db8da2557e4cb1df92673752163c89d",
+      "line": 638,
+      "policy": "retry.optInMethods",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "a6d1569aa6d2a87be9291c5cbe909ec1724bf8c7c8a89ce43dbf81cfc1900b8c",
+      "line": 250,
+      "policy": "retry.optInMethods",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "68993da99425cb4003b675b9491f0199cf6b21721a0e5b49891b3b1907a9295d",
+      "line": 251,
+      "policy": "retry.optInMethods",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "6a6d5e29c70fc91fac555b0790f162bccc6cc002912bfcfca706a50458fe990a",
+      "line": 265,
+      "policy": "retry.optInMethods",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759",
+      "line": 216,
+      "policy": "retry.mutationDefault",
+      "repo": "C"
+    },
+    {
+      "file": "scripts/sdk-codegen/emitter.mjs",
+      "hash": "8ce7008934ebbbea395652f914064b23da51ef3ee892ae82d19f54559eaf5759",
+      "line": 933,
+      "policy": "retry.mutationDefault",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "afa20e774dff221c62b15fa865b32dbf431613b26566e34dbb698498016fbe20",
+      "line": 96,
+      "policy": "retry.composedDefault",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/composed-fetch.ts",
+      "hash": "f7030eaaf5f8d1eebd1be8415f9d6321240f17d3fb52b23a6933d029d2cc2275",
+      "line": 123,
+      "policy": "retry.composedDefault",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/create-client.ts",
+      "hash": "7a05474f270f13f4246da95f4077be4a056b4d7f45c530f94d620bf81c02276b",
+      "line": 279,
+      "policy": "retry.composedInner",
+      "repo": "C"
+    },
+    {
+      "file": "wrapper/internal/plan-engine.ts",
+      "hash": "fccb79a8155b071c41a4f5a363b923c2f9199a7493786ab58932ba970fb1daf4",
+      "line": 124,
+      "policy": "retry.plan",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "df6d22304a0b549776f913f1e2190af77cb8252abe4bb844679902c8b9eed226",
+      "line": 113,
+      "policy": "retry.batchWrite429",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "ef3bdd0c6d15fc50ab2a6b99d3a62da4069ddc75f2ccd003251ec7508f399de9",
+      "line": 114,
+      "policy": "retry.batchWrite429",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/batch.ts",
+      "hash": "7754baf32b726f35cb68eafc05a48701fe5c4cac93ca88bfeb942e15b945da8f",
+      "line": 116,
+      "policy": "retry.batchWrite429",
+      "repo": "C"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "5a86fb75f09cee6c101eff9217e7624d207e84392ab2673d9d22d933c73e570a",
+      "line": 235,
+      "policy": "addon.readMethods",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df",
+      "line": 292,
+      "policy": "addon.readMethods",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "d0dbf67ff99c78399a151640e237430377f9d40e1b0db8301bbf5b532d3d43f8",
+      "line": 314,
+      "policy": "addon.readMethods",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "03cefed348faa21f5291ca93ec585da08d975fa30f8968a2c74d96c088ccc784",
+      "line": 290,
+      "policy": "addon.nonRead429",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "c38f3b0d02d96f7291e979fdbc683fee46b087602e11af632178960fe7567c07",
+      "line": 291,
+      "policy": "addon.nonRead429",
+      "repo": "A"
+    },
+    {
+      "file": "addon-sdk/src/client/index.ts",
+      "hash": "8bf6343b527d02d545fcf60d1649189907b7d06e2cd535d2387bda6272e92868",
+      "line": 293,
+      "policy": "addon.nonRead429",
+      "repo": "A"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "4ecedea0cdeeba62ac6995d2c69dd82e5738989f978d71217547d676fe7a9683",
+      "line": 15,
+      "policy": "deadlines.cliBody",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "0ce11b17a8d04cbf9ee8be6b2426379926f022b7283abd2586c516d6a6896b64",
+      "line": 352,
+      "policy": "deadlines.cliBody",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "815db0377db1416f03120b0f814dba6830bb6578a7b56add3804f661802a43ee",
+      "line": 251,
+      "policy": "paging.cliStart",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "747d139223232289dc50f782f639739c65a0bb474cd6961cfc7d085ecc93f6bd",
+      "line": 254,
+      "policy": "paging.cliStart",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "3f67861bba7cbcb1dc33e727df426dcfd6289f9b70383dd26bda642d6cfd307c",
+      "line": 235,
+      "policy": "paging.cliShortPage",
+      "repo": "C"
+    },
+    {
+      "file": "cli/src/commands/api.ts",
+      "hash": "62cddbf7b22eaff5790775043607f164c65e4b8404afadf287aa5fef13dc1774",
+      "line": 305,
+      "policy": "paging.cliShortPage",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/paging.ts",
+      "hash": "6fe5876dbb9fe6284b074bdaa1152fee9a736e4062749ea238664f29efd4c5a3",
+      "line": 45,
+      "policy": "paging.toolCollect",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/invoices/payments.ts",
+      "hash": "8178f20c33fe0c04fa2ddede28644435bd1e01dccc582103651bdffe104ecccb",
+      "line": 11,
+      "policy": "paging.toolPayments",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/invoices/payments.ts",
+      "hash": "07a97cb0effb9df91b95cc89b941ceb25cfc7fef88b1c7405d939f752b0726b0",
+      "line": 17,
+      "policy": "paging.toolPayments",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/invoices/payments.ts",
+      "hash": "392697c63ed75fad46ec8a1622c77c55cf4894ae5e0f221c0f78736c17755053",
+      "line": 12,
+      "policy": "paging.toolPaymentPages",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/invoices/payments.ts",
+      "hash": "7f3cc5289c8f9f883348fb00f784779fc133b45dddcaff1dbaf92b8ee9644e26",
+      "line": 19,
+      "policy": "paging.toolPaymentPages",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/scheduling.ts",
+      "hash": "3ca52b27a9fad72b18493ccfdbca1987eb8b79c1ca16e258859dcca5cac89bc5",
+      "line": 24,
+      "policy": "paging.toolPublish",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/scheduling.ts",
+      "hash": "c366776ec8b18aeb3b05851743e2a074b557bf88575357a3ee2abbde827716eb",
+      "line": 79,
+      "policy": "paging.toolPublish",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/access.ts",
+      "hash": "e2658b5af0f5b8c2b11402af69032fd8e46c179f992ca01624bf39b1f4bcb935",
+      "line": 8,
+      "policy": "paging.toolRoles",
+      "repo": "C"
+    },
+    {
+      "file": "mcp/src/tools/access.ts",
+      "hash": "52a4219f723f8fb90e1b60f02f674ee6f56dc50c43c0b8ab151c4c8f4154a335",
+      "line": 19,
+      "policy": "paging.toolRoles",
+      "repo": "C"
+    },
+    {
+      "file": "examples/client-approval/src/lib/approvers.ts",
+      "hash": "c8bc812ca34524a8eb1c422bad912d3ffabcbd325bdc462c13d3c400fb55d1d4",
+      "line": 12,
+      "policy": "addon.approverPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/client-approval/src/lib/approvers.ts",
+      "hash": "9cce2ec681cfe1ae9b07f7db7eb8b98e5e19551c03c69be1c4b15be4e551874e",
+      "line": 32,
+      "policy": "addon.approverPages",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit/src/lib/entries.ts",
+      "hash": "68a564d18492ade3edb19c5a73479b5e4705e51c01c55adff9e88ab162573c19",
+      "line": 12,
+      "policy": "addon.auditPrecedence",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit/src/lib/entries.ts",
+      "hash": "0ae108c0979786ad60fed2f55b2da770b84a801f4ee1eade64d561e2208fbc30",
+      "line": 61,
+      "policy": "addon.auditPrecedence",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit/src/lib/entries.ts",
+      "hash": "5c9330ff50462e8b58d664c18fedda747f0fe30eb786f12dd057a8d1cfa9638e",
+      "line": 77,
+      "policy": "addon.auditPrecedence",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit-pg/src/lib/entries.ts",
+      "hash": "68a564d18492ade3edb19c5a73479b5e4705e51c01c55adff9e88ab162573c19",
+      "line": 12,
+      "policy": "addon.auditPrecedence",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit-pg/src/lib/entries.ts",
+      "hash": "0ae108c0979786ad60fed2f55b2da770b84a801f4ee1eade64d561e2208fbc30",
+      "line": 61,
+      "policy": "addon.auditPrecedence",
+      "repo": "A"
+    },
+    {
+      "file": "examples/required-fields-audit-pg/src/lib/entries.ts",
+      "hash": "5c9330ff50462e8b58d664c18fedda747f0fe30eb786f12dd057a8d1cfa9638e",
+      "line": 77,
+      "policy": "addon.auditPrecedence",
+      "repo": "A"
+    }
+  ],
+  "policies": 154,
+  "repos": {
+    "A": {
+      "callers": [
+        {
+          "bytes": 1529,
+          "path": "addon-sdk/src/adapters/body-limit.ts",
+          "sha256": "6cd3394a5138c2109b9932629616459c1045fccb590802d072b01948a974b616"
+        },
+        {
+          "bytes": 13615,
+          "path": "addon-sdk/src/client/index.ts",
+          "sha256": "c1cfa9a19b907808f138092e0cf2a2abec910db42b1c8af30b037b70b5b41b5a"
+        },
+        {
+          "bytes": 4093,
+          "path": "addon-sdk/src/clockify115/failures.ts",
+          "sha256": "27b93494ce7c2e81b1f143d8b4b5734c8aeb9815182c46ca3093b047b58c272f"
+        },
+        {
+          "bytes": 12746,
+          "path": "addon-sdk/src/clockify115/guard.ts",
+          "sha256": "41a75fe2a03d912d6629a91654a1b23bb8079193e56f2fd9d86676de88a65241"
+        },
+        {
+          "bytes": 8944,
+          "path": "addon-sdk/src/clockify115/index.ts",
+          "sha256": "fa2a9b6e93b023d850988ae9bcf1e99332671372de5815f13e80bef63f71a2e5"
+        },
+        {
+          "bytes": 6068,
+          "path": "addon-sdk/src/define/webhooks.ts",
+          "sha256": "c578a8995665e8d6074ebf6a8d0e03081e14eceece3f3a083a788054bd65e785"
+        },
+        {
+          "bytes": 7826,
+          "path": "addon-sdk/src/jobs/ledger.ts",
+          "sha256": "eff26b6488d982a0968aee7212f5bed73d97d252bcca3cf2ae7eae6002ed8156"
+        },
+        {
+          "bytes": 735,
+          "path": "addon-sdk/src/jobs/options.ts",
+          "sha256": "19843d7077609eb9333be07bb73a1284f8fe4f9e6a9fb25c62fbc322e78282cd"
+        },
+        {
+          "bytes": 14140,
+          "path": "addon-sdk/src/jobs/runner.ts",
+          "sha256": "d77f85acc944a4285ac25032d037f93c98365f39ea3678ab76b82aec524a9f0d"
+        },
+        {
+          "bytes": 2030,
+          "path": "addon-sdk/src/shared/retry.ts",
+          "sha256": "a59827aa4aaabbd20f2e4f44b27b874049aea47e15e18d2717e01f48d368866b"
+        },
+        {
+          "bytes": 9432,
+          "path": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
+          "sha256": "b0d4a9172a36012b32099b1bd8dfd5eaf0d53fc4a9d534d70388e3a2bb9f2387"
+        },
+        {
+          "bytes": 1984,
+          "path": "examples/client-approval/src/lib/approvers.ts",
+          "sha256": "d4673e097085227a6c9a62a8d15831787ebd5c152f025513fd59aa18f8bcf43a"
+        },
+        {
+          "bytes": 6793,
+          "path": "examples/client-approval/src/lib/requests.ts",
+          "sha256": "ecd1ac2da50160978c4a28a84f41f9ef221512f5686e95a3452f41f0ef63909f"
+        },
+        {
+          "bytes": 6075,
+          "path": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "sha256": "6f5772a1b3b89e82144e3be47e385da3478e205bd460aa287f8a28e99d680a89"
+        },
+        {
+          "bytes": 6149,
+          "path": "examples/csv-time-import/src/lib/clockify.ts",
+          "sha256": "23d01efc00ec7783fae3c56132d84b4c4325848c7fd51cffa319ec6d5c6c40b6"
+        },
+        {
+          "bytes": 12097,
+          "path": "examples/csv-time-import/src/lib/rows.ts",
+          "sha256": "cfa72d64e6d9ca1c3f0a15cba987099128e1c12d0e2ab1eff6634fb688259647"
+        },
+        {
+          "bytes": 2249,
+          "path": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
+          "sha256": "623ca6d79228dec1c58e489331243b5be4492fae6e148490ae42ef149d3f356c"
+        },
+        {
+          "bytes": 3073,
+          "path": "examples/required-fields-audit-pg/src/lib/entries.ts",
+          "sha256": "b4d27f29e660d207c7bbb0a09fa823c475c484bd61a915c7b0f8b92b8ecb7b2c"
+        },
+        {
+          "bytes": 2249,
+          "path": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
+          "sha256": "623ca6d79228dec1c58e489331243b5be4492fae6e148490ae42ef149d3f356c"
+        },
+        {
+          "bytes": 3073,
+          "path": "examples/required-fields-audit/src/lib/entries.ts",
+          "sha256": "b4d27f29e660d207c7bbb0a09fa823c475c484bd61a915c7b0f8b92b8ecb7b2c"
+        },
+        {
+          "bytes": 9902,
+          "path": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
+          "sha256": "f0d5c94ff560ba89bd7f80cff44e355476ebcb3ae1f2f81ef88a30f3cff033f6"
+        },
+        {
+          "bytes": 7948,
+          "path": "examples/weekly-report/src/lib/clockify.ts",
+          "sha256": "734ac36780132c6583dbc8ed2e8c9ab62ab283a069200770c0119b82d8047e15"
+        }
+      ],
+      "checked": "6fa87da28ec6858b077ef66a34c2b15078154159",
+      "initial": "c892d326249e063c6d5746c412b5390128440b67",
+      "surfaces": [
+        {
+          "bytes": 9426,
+          "path": "addon-sdk/package.json",
+          "sha256": "97325857d157155349b4036e0845c9a92d4af1a6f5d06bf940e48d6bb4675348"
+        },
+        {
+          "bytes": 727620,
+          "path": "addon-sdk/public-api.snapshot.md",
+          "sha256": "ea164508b9a5404e6822318577172f947c69d8334ae1fb8a3da5ae33239e056a"
+        },
+        {
+          "bytes": 258,
+          "path": "addon-sdk/src/clockify/generated/index.ts",
+          "sha256": "0ecc67057f24d8bc5b77469acefb84755521fbafe35a92734247138efe574a9f"
+        },
+        {
+          "bytes": 70056,
+          "path": "addon-sdk/src/clockify/generated/manifest-schemas.ts",
+          "sha256": "7ae7439a1d8c2896a5e9bf1cbcd852a0c018850595b8c3055f2a38d65a8eef06"
+        },
+        {
+          "bytes": 457417,
+          "path": "addon-sdk/src/clockify/generated/manifest-validators.ts",
+          "sha256": "d32284f72625427eac8942ca9da05055825b5f092518a9845ae5f3211bb4a2fe"
+        },
+        {
+          "bytes": 58216,
+          "path": "addon-sdk/src/clockify/generated/v1_2.ts",
+          "sha256": "d653e1bedf6d27a956e8a39794c8954bce985feb94bff370f8eff192e64c2f8b"
+        },
+        {
+          "bytes": 51450,
+          "path": "addon-sdk/src/clockify/generated/v1_3.ts",
+          "sha256": "0e6c1449801b4c5d969b64ded2592a6664dbf8bf64306888e46c94fa611cfb27"
+        },
+        {
+          "bytes": 51809,
+          "path": "addon-sdk/src/clockify/generated/v1_4.ts",
+          "sha256": "52bedba4391169ac6af3289993d69063b9498d0fcb5628a1766aaf79c5c91d1f"
+        },
+        {
+          "bytes": 61451,
+          "path": "addon-sdk/src/clockify/generated/v1_5.ts",
+          "sha256": "9748924124234535cf7ba68cfeb3ce01c6ac6f998495e7962713748209c27b51"
+        },
+        {
+          "bytes": 61838,
+          "path": "addon-sdk/src/clockify/generated/v1_5_1.ts",
+          "sha256": "5f350b50fa25fb34662c98fccd64bc564a120c9b25dc34d00ba8e5f16fb40fc4"
+        },
+        {
+          "bytes": 62263,
+          "path": "addon-sdk/src/clockify/generated/v1_6.ts",
+          "sha256": "ea8e393db9fdf789b138b8e6fa33985934d6e1a5cc12010ed65b28d411f826d1"
+        },
+        {
+          "bytes": 1531,
+          "path": "create-clockify-addon/package.json",
+          "sha256": "f1b894bdce2e884593d9890c22314c4eaf0daca27c5f0bec640005f35b2fadfb"
+        }
+      ]
+    },
+    "C": {
+      "callers": [
+        {
+          "bytes": 17890,
+          "path": "cli/src/commands/api.ts",
+          "sha256": "bc0ae84bd01d5fd6f3a3aa5d8ac3fb8cce0a295ea42f7780ecf31790c02b1911"
+        },
+        {
+          "bytes": 4948,
+          "path": "cli/src/commands/auditlog.ts",
+          "sha256": "f7b65249dca25dc0b19d582051e77fe60074622684e4689387a523fa9bb15b59"
+        },
+        {
+          "bytes": 13721,
+          "path": "cli/src/commands/batch.ts",
+          "sha256": "9c00e61041cbfd43981ed9d7acc15b6519f95cd2db79d1c1b4b84647eb217da2"
+        },
+        {
+          "bytes": 14048,
+          "path": "cli/src/commands/expenses.ts",
+          "sha256": "a5a41663dd05484d157f9549db8bf132ab9a35ceb6ec335270f60ca7ac9b104e"
+        },
+        {
+          "bytes": 8957,
+          "path": "cli/src/commands/helpers.ts",
+          "sha256": "22706235bbd26702fb4c6f9946b89a776f93f3fc5417305930ec387e018508d2"
+        },
+        {
+          "bytes": 15048,
+          "path": "cli/src/commands/reports.ts",
+          "sha256": "2432aac49e45617bcbb183cf5551c13dd4443777285055a80a85eaec4ae12a04"
+        },
+        {
+          "bytes": 8667,
+          "path": "cli/src/commands/timeoff.ts",
+          "sha256": "163812fc68dd2cf7e1f58e522de50de19ae06de25e1d2f17d2a4e9778b7e57c5"
+        },
+        {
+          "bytes": 14122,
+          "path": "mcp/src/admin.ts",
+          "sha256": "d700b389119f6643bb9f46ab3d6818eb31065d7ee07e269504ceb638742f2ed9"
+        },
+        {
+          "bytes": 1174,
+          "path": "mcp/src/arg-shapes.ts",
+          "sha256": "b9abbd203a576342f460945625defebf95612389159c63bdf67919be3d2f4bfe"
+        },
+        {
+          "bytes": 11337,
+          "path": "mcp/src/exact/dispatch.ts",
+          "sha256": "57e0633ec360070962721ccea6b21457adbec347ecbb586de76005d741a832fc"
+        },
+        {
+          "bytes": 1551,
+          "path": "mcp/src/http-limits.ts",
+          "sha256": "01f0492259554b442e79985ed5d477fc9502949e8669fff3b3590a2363115825"
+        },
+        {
+          "bytes": 4240,
+          "path": "mcp/src/rate-limit-budget.ts",
+          "sha256": "55b9990c09f0c7fe9cfd932403e6a4287138bd18e431c888af0f35b83c5e33f1"
+        },
+        {
+          "bytes": 1502,
+          "path": "mcp/src/tools/access.ts",
+          "sha256": "7faea9df0a763f2ab336305f18b25ac386352d57f65bc71806c650b5f4ac40c5"
+        },
+        {
+          "bytes": 3288,
+          "path": "mcp/src/tools/audit.ts",
+          "sha256": "3c0a338f93f3b7cb1ab99a0d820c5f2a66b7f139dc8825381e9b9cb95b773f3d"
+        },
+        {
+          "bytes": 20982,
+          "path": "mcp/src/tools/expenses.ts",
+          "sha256": "27c556c14bf3a0421e444450e13fe3bc0568dcc7695be3b405792096e94c7866"
+        },
+        {
+          "bytes": 21598,
+          "path": "mcp/src/tools/invoices/invoices.ts",
+          "sha256": "4c8796b22aee6d230e458608cb2e617480cefd92762dc436d8de27516744a441"
+        },
+        {
+          "bytes": 8843,
+          "path": "mcp/src/tools/invoices/payments.ts",
+          "sha256": "65d91595d416a1207c5a7d0c98ea2e9a0b1020368758a124cbfc69f6faa6eca5"
+        },
+        {
+          "bytes": 2558,
+          "path": "mcp/src/tools/paging.ts",
+          "sha256": "fc3e4a3b52df5bb77d2f27b3b77ab1239cdc5aeae66f0378f381c4c45e06cf88"
+        },
+        {
+          "bytes": 24095,
+          "path": "mcp/src/tools/reports.ts",
+          "sha256": "575dd589d0b78d022359fd5bb5760118c50ee67ca31657ee15cf30957987eaa7"
+        },
+        {
+          "bytes": 27964,
+          "path": "mcp/src/tools/scheduling.ts",
+          "sha256": "9af95976b7615d28b1119c056d833c3b9fe0764fe5b207a7b8a203a0d683c2b9"
+        },
+        {
+          "bytes": 17973,
+          "path": "mcp/src/tools/users.ts",
+          "sha256": "8c6bb019a96b900f2a44e2a1e94f8a27306791ca9a4ddae4d2df55576cdb84cd"
+        },
+        {
+          "bytes": 6026,
+          "path": "scripts/generate-error-docs.mjs",
+          "sha256": "a0377e18ff5639c1bf752dddb276e6ee40fa09a5d9f4c3f15e98cf3d37a54faf"
+        },
+        {
+          "bytes": 76377,
+          "path": "scripts/sdk-codegen/emitter.mjs",
+          "sha256": "2e6308f8dd0f459af5c1ba7d1e62b8be9bab238f80be1ca86839364e85793926"
+        },
+        {
+          "bytes": 14720,
+          "path": "wrapper/composed-fetch.ts",
+          "sha256": "c1c9c0437304724ecc898fe66a6eedf766c17c6f555218f574e1c406baea4984"
+        },
+        {
+          "bytes": 11213,
+          "path": "wrapper/create-client.ts",
+          "sha256": "fb7353aa8b35a4305e27693db8d635bdc50b38f26c331a22ae9ee1175752d828"
+        },
+        {
+          "bytes": 14133,
+          "path": "wrapper/dates.ts",
+          "sha256": "37e02342b8ae96ba35a36bace381053d9870ea8ce8eb97f64a8e6edbe13ef286"
+        },
+        {
+          "bytes": 21704,
+          "path": "wrapper/errors.ts",
+          "sha256": "db5ff45ac23a3ef5b543c3b6a4520ae614c56d322676d18cebb8e6207b67967c"
+        },
+        {
+          "bytes": 12356,
+          "path": "wrapper/expense-list.ts",
+          "sha256": "5910fdae5904ad902e407527ff46b2a587b7ba8be2380aa780e13cbb590084e3"
+        },
+        {
+          "bytes": 11398,
+          "path": "wrapper/internal/change-feed.ts",
+          "sha256": "d0bf461560f0a3489131e59c3faf73cfb401b2ec0506d13019bc5508fe8468d1"
+        },
+        {
+          "bytes": 11593,
+          "path": "wrapper/internal/intent-lookup.ts",
+          "sha256": "0c755c410294c6b37e0f40c73f1976a7b82ae2d03fb7e73335381766b2a6a583"
+        },
+        {
+          "bytes": 12433,
+          "path": "wrapper/internal/intent-resolve.ts",
+          "sha256": "650d30f548e58e8fdf3b7380f6ab16e39e7ad7f9ed1e3a899e484afaca1d52cf"
+        },
+        {
+          "bytes": 10216,
+          "path": "wrapper/internal/plan-engine.ts",
+          "sha256": "789f78bf4c42b40c8206616518b8a2a7bd7c88fae7e9e20150c8da545a65d284"
+        },
+        {
+          "bytes": 3771,
+          "path": "wrapper/internal/report-entries.ts",
+          "sha256": "c99dd1c9777c23c6863055cc3cb5643e48fae16ca201591e1d92cd2dcf8afa62"
+        },
+        {
+          "bytes": 4520,
+          "path": "wrapper/internal/report-pages.ts",
+          "sha256": "a4093be009488da41b75914e08b12f4f19e7b487c86aeb143d674c12fd1babe8"
+        },
+        {
+          "bytes": 11307,
+          "path": "wrapper/internal/sync-scan.ts",
+          "sha256": "5ecebaa2a46cd6c3761a09e544f4d55f6eb67cdd2fb3505aa7a31bfdaa5dce84"
+        },
+        {
+          "bytes": 9546,
+          "path": "wrapper/internal/work-intents.ts",
+          "sha256": "540b23d4ab87924c1075d8ae09a8987ca00f82b24b90c06142d12c16fa4dad17"
+        },
+        {
+          "bytes": 8612,
+          "path": "wrapper/iter.ts",
+          "sha256": "5cbd5bd9d88d83b216b42fdedbd8e3290ec27ef10b74a3057369757f7b5e8e70"
+        },
+        {
+          "bytes": 5057,
+          "path": "wrapper/lag.ts",
+          "sha256": "e8747000ee8832444ff6c96f25fa49de0ce3fed7329d4ad10dcef7d61b27e1d3"
+        },
+        {
+          "bytes": 5972,
+          "path": "wrapper/lookup.ts",
+          "sha256": "0801c6167eb31c7bf086aa4a844dc8214cd08fca3fb296edeaf2b61d96008f02"
+        },
+        {
+          "bytes": 7510,
+          "path": "wrapper/rate-limit.ts",
+          "sha256": "16b16f52e80148eb97f06f8708119900ec84fad4ed1323d52a8e88940dc225aa"
+        },
+        {
+          "bytes": 7438,
+          "path": "wrapper/sync.ts",
+          "sha256": "40b82567f8358eabd6acbb3e214235b159afc5a2c164e7cc85764338c36595ca"
+        },
+        {
+          "bytes": 4329,
+          "path": "wrapper/timer.ts",
+          "sha256": "28fcda228149e13a62e85ff9d547496f48440164fefe5e2e7bcaee5d3ae659bb"
+        },
+        {
+          "bytes": 13664,
+          "path": "wrapper/webhooks.ts",
+          "sha256": "b23dbac789c49f860084c85d94654b91f47a5933660b8bc76175a509c28e25e7"
+        },
+        {
+          "bytes": 9826,
+          "path": "wrapper/workspace-access.ts",
+          "sha256": "64dc3f864366ed4cdaafec73288ddf4f70c3557c23f67e84d794810c69a952f3"
+        },
+        {
+          "bytes": 10227,
+          "path": "wrapper/write-outcome.ts",
+          "sha256": "fe9a8845db6d850edd7a8144e12fd89b83e4e54ef70393126fe5200a5cd9dfca"
+        }
+      ],
+      "checked": "19f751e5d235c4cd13fc4df7cba0a1960cd2a234",
+      "initial": "d700d3a4923dadbab56b8841cf1c2d81612e626f",
+      "surfaces": [
+        {
+          "bytes": 2289,
+          "path": "cli/package.json",
+          "sha256": "22e1474d04f3b3a33e2b45301e853ac4f931048b8e928b0b7afe0025af27e0cf"
+        },
+        {
+          "bytes": 3285,
+          "path": "mcp/package.json",
+          "sha256": "8dc23a6ff7d80e0c93dee3c1a845bc3cc00abdc15ff7de12334350e96d4fadbb"
+        },
+        {
+          "bytes": 61545,
+          "path": "scripts/generate-capabilities.mjs",
+          "sha256": "b71187982eaf58eef81f36525d431c9e81bff6941abdbb446f97eafc86d59258"
+        },
+        {
+          "bytes": 4972,
+          "path": "scripts/lib/operation-policy.mjs",
+          "sha256": "e9c8a66bd8148dd7295b8d3a13f399f10562861f8928056481e6e40de608e271"
+        },
+        {
+          "bytes": 57441,
+          "path": "spec/surface/addon-scopes.json",
+          "sha256": "f934e64acafb5c72579e9c5a985778168736b074282c7c877b94f52035f736de"
+        },
+        {
+          "bytes": 16021,
+          "path": "spec/surface/cli-commands.json",
+          "sha256": "4754722aa0e516a7aa555648e0e5ca102f95dc21596250b1b65ef7308757c2d1"
+        },
+        {
+          "bytes": 12499,
+          "path": "spec/surface/error-codes.json",
+          "sha256": "572a2e495d0a9e4d44e44cf56157af4565fbb3f12e69310236ff8ceb38ea616d"
+        },
+        {
+          "bytes": 81161,
+          "path": "spec/surface/mcp-tool-manifest.json",
+          "sha256": "7823d57c53a73056dfecf0c7a1811a73a92dea47e2cc4f611deed6fe1d4557a9"
+        },
+        {
+          "bytes": 242917,
+          "path": "spec/surface/mcp-tool-schemas.json",
+          "sha256": "05b8ecbcab8209939afd90e3ab760fb2e34bf5ce98bc387ba1f4eacc56e30cda"
+        },
+        {
+          "bytes": 6300,
+          "path": "spec/surface/mcp-tools.json",
+          "sha256": "161ed6f2b02b999767e3c7b85aa57d9477386ae79b63307c8ce35170643b3c55"
+        },
+        {
+          "bytes": 143520,
+          "path": "spec/surface/openapi-operations.json",
+          "sha256": "e375254a4ec9fa3ededc6bc3b320336f51e59e7bb263bad717334a57cd85dc1c"
+        },
+        {
+          "bytes": 517,
+          "path": "spec/surface/openapi-source-lock.json",
+          "sha256": "f77badcf8c551940881d58fca3c2ef11bebc3e7fcb677f09d48c7b94b106846c"
+        },
+        {
+          "bytes": 32273,
+          "path": "spec/surface/operation-parity-overrides.json",
+          "sha256": "edeb80403b339932abba022cea104f20c56c36601143632364b5a9d41a55b402"
+        },
+        {
+          "bytes": 129869,
+          "path": "spec/surface/operation-parity.json",
+          "sha256": "295260871ce69b91922df79d5802067cfd0c0326d91817416f245bbcf64eb71f"
+        },
+        {
+          "bytes": 15630,
+          "path": "spec/surface/product-surface.json",
+          "sha256": "eb962aa3b321fe51e3ca85af35a08d805564298cbf1675ea179d940f99f95ab8"
+        },
+        {
+          "bytes": 3981,
+          "path": "spec/surface/sdk-operation-naming-classifications.json",
+          "sha256": "b7acc470efd919af5641c966cfbeb0ee913ed11437b0cb3a55643b0ce6bb892e"
+        },
+        {
+          "bytes": 16269,
+          "path": "spec/surface/sdk-public-api.json",
+          "sha256": "50d7cf472506018a5e9ba72827b2e72b3759d6f941b0856db79445511bbaeb04"
+        },
+        {
+          "bytes": 14441,
+          "path": "spec/surface/service-routing-matrix.json",
+          "sha256": "1a42bc4337d4ed529dee1cf70d2317b625f032dfce14b89dc8011031195469f9"
+        },
+        {
+          "bytes": 14687,
+          "path": "spec/surface/surface-divergence-licenses.json",
+          "sha256": "7515df09862b8ae48ba05fbfd9640205a47c24b97ce6fe20edd4041a41a55ad5"
+        },
+        {
+          "bytes": 810,
+          "path": "spec/surface/version-policy.json",
+          "sha256": "c802bcc365af8dded4631c47c9402e9e40a1c1b43f2a12e49a14625747448658"
+        },
+        {
+          "bytes": 2712,
+          "path": "testkit/package.json",
+          "sha256": "50cab8f3406505906d10ba2ff73a84f3b92946a5aa8574ad5b82b8e1a169ddcf"
+        },
+        {
+          "bytes": 76719,
+          "path": "wrapper/addon-scopes-data.ts",
+          "sha256": "fcaf0a7470e749b1f00a33a6ae8ea959fbd2b24255a1c4a3196d3817c1f20cfb"
+        },
+        {
+          "bytes": 1425406,
+          "path": "wrapper/internal/capability-data.ts",
+          "sha256": "455912cfbabe4538f7f18602c0c34fc3ec64135d4d209fd2a7d6a65afa18b523"
+        },
+        {
+          "bytes": 312799,
+          "path": "wrapper/operations-data.ts",
+          "sha256": "0e6864c04460e5779e4df70988c976f070146d064597d125e224a09eb63da16d"
+        },
+        {
+          "bytes": 15665,
+          "path": "wrapper/package.json",
+          "sha256": "310243d97a8fdba389597444a5308017176138b79c24bf785b1da1764f48ed8a"
+        }
+      ]
+    }
+  }
+}
