@@ -50,7 +50,7 @@ export function createListProbe() {
         ctx.mark(mark);
         const rows = await request();
         if (!Array.isArray(rows) || rows.some((row) => typeof row?.id !== "string")) throw new Error("unexpected_list_reply");
-        ctx.last().response = { length: rows.length };
+        ctx.last().response = listLength(rows);
         ctx.last().observed = "rows-" + rows.length;
         return rows;
     }
@@ -81,7 +81,7 @@ export function createListProbe() {
         if (ctx.last().lastPage !== true || !reference.length || reference.some((row) => !Number.isFinite(startOf(row)))) {
             throw new Error("unconfirmed_bounds_reference");
         }
-        ctx.last().response = { starts: reference.map((row) => row.timeInterval.start).sort() };
+        ctx.last().response = listStarts(reference);
         const verdicts = {};
         for (const suffix of ["Z", otherOffset, zoneOffset(day, timeZone)]) {
             const start = day + "T00:00:00" + suffix, end = day + "T23:59:59" + suffix;
@@ -90,14 +90,14 @@ export function createListProbe() {
             const given = sameIds(rows, inside(Date.parse(start), Date.parse(end)));
             const wall = sameIds(rows, inside(wallClockOfUtc(start, timeZone), wallClockOfUtc(end, timeZone)));
             const verdict = given && wall ? "ambiguous" : wall ? "wall-clock-of-utc" : given ? "as-given" : "neither";
-            ctx.last().response = { starts: rows.map((row) => row.timeInterval?.start ?? null).sort() };
+            ctx.last().response = listStarts(rows);
             ctx.last().observed = verdict;
             verdicts[day + suffix] = verdict;
         }
         ctx.mark("bounds-zoneless");
         try {
             const rows = await ws.timeEntries.listForUser({ userId, ...window, start: day + "T00:00:00", end: day + "T23:59:59" });
-            ctx.last().response = { length: Array.isArray(rows) ? rows.length : null };
+            ctx.last().response = listLength(rows);
             verdicts[day] = ctx.last().observed = "accepted";
         } catch (error) {
             if (error?.statusCode !== 400 || ctx.last().status !== 400) throw error;
@@ -113,7 +113,7 @@ export function createListProbe() {
         const owners = Array.isArray(users) ? users.filter((user) => user?.roles?.some((item) => item?.role === "WORKSPACE_OWN")) : [];
         if (last().lastPage === false || owners.length !== 1 || typeof owners[0].id !== "string" ||
             typeof owners[0].settings?.timeZone !== "string") throw new Error("unconfirmed_list_owner");
-        last().response = { length: users.length };
+        last().response = listLength(users);
         const [{ id: userId, settings: { timeZone } }] = owners;
         const reads = {
             "timeEntries.listForUser": (query) => ws.timeEntries.listForUser({ userId, ...query }),
@@ -138,4 +138,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             console.info("List checks", JSON.stringify(await execute(ctx)));
         }, { beforeRequest, roles: ["owner"] }).catch(failRun);
     }
+}
+
+export function listLength(rows) {
+    return { length: Array.isArray(rows) ? rows.length : null };
+}
+
+export function listStarts(rows) {
+    return { starts: rows.map(row => row.timeInterval?.start ?? null).sort() };
 }

@@ -1,4 +1,5 @@
 import { projectEvidence } from "../../testkit/cassettes.mjs";
+import { listLength, listStarts } from "../live/elevation-lists.mjs";
 import { amountTotals, orderKeys } from "../live/elevation-measures.mjs";
 import { keyCount, projectedReply } from "./score.mjs";
 
@@ -53,9 +54,7 @@ export function project(data, status, mode) {
     const { operationId, reports, list, starts, order, amounts } = mode;
     let { body } = projected;
     if (list) {
-        if (Array.isArray(data)) body = starts
-            ? { starts: data.map(item => item?.timeInterval?.start ?? null).sort() }
-            : { length: data.length };
+        if (Array.isArray(data)) body = starts ? listStarts(data) : listLength(data);
         else return { ...projected, invalidList: true };
     } else if (order && Array.isArray(data.groupOne)) {
         body = { groupOne: orderKeys(data.groupOne) };

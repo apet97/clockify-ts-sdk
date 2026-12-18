@@ -62,8 +62,10 @@ export const rules = [
 ];
 
 export function probeKinds(label, {operationId,request}) {
+    if (!request) return new Set();
+    const data = { body: request.body, query: request.query ?? {} };
     return new Set(rules.filter(r => r.ops.includes(operationId) && r.matches.test(label) &&
-        r.predicate(request)).map(r => r.kind));
+        r.predicate(data)).map(r => r.kind));
 }
 
 export const exclusions = {
