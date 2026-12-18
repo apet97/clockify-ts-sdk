@@ -59,7 +59,9 @@ export function compare(row, reply) {
         shape = binary.has(row.operationId) && row.status >= 200 && row.status < 300 ? "binary" : "status-only";
     } else shape = reply ? shapeDifference(row.response, reply.body) ?? "same" : "unavailable";
 
-    if (shape === "same" && typeof row.response?.length === "number" && !Array.isArray(row.response) &&
+    if (reply?.invalidList && row.response != null) shape = "type";
+    if (shape === "same" && type(row.response) === "object" && Object.hasOwn(row.response, "length") &&
+        typeof row.response.length === "number" &&
         row.response.length !== reply.body.length) shape = "array-length";
 
     let reason;

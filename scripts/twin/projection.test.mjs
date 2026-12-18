@@ -10,6 +10,11 @@ test("modes are chosen before seeing the reply and do not take field names from 
     assert.deepEqual(project([{}, {}], 200, projection(context, op)).body, { length: 2 });
     const params = projection(context, { ...op, response: { start: null } });
     assert.deepEqual(params, projection(context, op));
+    const invalid = project({ length: 2 }, 200, params);
+    assert.equal(compare({status:200,response:{length:2}},
+        {status:200,provenance:"observed",...invalid}).reason, "type");
+    assert.equal(compare({status:200,response:"foo"},
+        {status:200,provenance:"observed",body:"bar4"}).result, "matched");
     assert.equal(compare({status:200,response:{length:1}},
         {status:200,provenance:"observed",body:{length:2}}).reason, "array-length");
     assert.deepEqual(projectedReply({ totals: [{ entriesCount: 3 }] }, 200, {reports:true}).body,
@@ -35,9 +40,14 @@ test("the recorder vocabulary retains every recorded shape, including probe-spec
         if (record.feature === "matrix") continue;
         const run = inputs.load(record);
         for (const [index, row] of run.rows.entries()) {
-            if (row.response == null) continue;
             const mode = projection(record, row, run.settings);
-            const again = project(row.response, row.status, mode);
+            if (row.response == null) continue;
+            let raw = row.response;
+            if (mode.list && row.status === 200) {
+                raw = mode.starts ? raw.starts.map(start => ({ timeInterval: {start} }))
+                    : Array.from({length:raw.length}, () => ({}));
+            }
+            const again = project(raw, row.status, mode);
             assert.equal(shapeDifference(row.response, again.body), undefined, record.cassette + "#" + index);
         }
     }

@@ -1,0 +1,90 @@
+import { isDeepStrictEqual } from "node:util";
+import { createClockifyEmulator } from "../../testkit/emulator.mjs";
+import { emulatorRoles } from "../../testkit/emulator-controls.mjs";
+import { lockProfile } from "../../testkit/fixtures.mjs";
+import { project, projection } from "./projection.mjs";
+import { compare } from "./score.mjs";
+
+const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
+    id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role,
+    roles: role === "member" ? [] : role.split("+").map(name => ({
+        role: name === "admin" ? "WORKSPACE_ADMIN" : name.toUpperCase(),
+    })),
+}]));
+const compact = Object.keys(lockProfile).sort();
+const profile = settings => ({ settings,
+    ...(isDeepStrictEqual(Object.keys(settings).sort(), compact) && { recordedSettings: "0.11" }) });
+
+function ids(value, known, key = "") {
+    if (Array.isArray(value)) return value.map(item => ids(item, known, key));
+    if (value && typeof value === "object") {
+        return Object.fromEntries(Object.entries(value).map(([k, item]) => [k, ids(item, known, k)]));
+    }
+    return /(?:ids?|tags|users|projects|clients|tasks)$/i.test(key) ? known.get(value) ?? value : value;
+}
+
+function inputFor({ operationId, method, request, settings, role, tokenType, plan, region }, known) {
+    const path = request.path.split("/").map(part => known.get(part) ?? part).join("/");
+    const query = ids(request.query, known);
+    const body = ids(request.body, known);
+    return { operationId, method, role, settings, tokenType, plan, region, request: {
+        path, query, ...(body !== undefined && { body }),
+    } };
+}
+
+// A sender receives requests and run context only. The scorer cannot reach mutable emulator state.
+function sender(first, settings, now) {
+    const options = { now, rateLimit: false, role: "owner", plan: first.plan, region: first.region,
+        tokenType: first.tokenType, workspaceId: first.request.path.split("/")[2],
+        ...profile(settings[first.settings]), seed: { users: [...roster.values()] } };
+    const local = createClockifyEmulator(options);
+    let calls = 0;
+    async function dispatch({ method, role, plan, region, tokenType, settings: label, request }) {
+        const current = settings[label];
+        let unsupported = plan !== first.plan || region !== first.region || tokenType !== first.tokenType;
+        let actor = local;
+        if (role === "owner") {
+            unsupported ||= !isDeepStrictEqual(current, options.settings);
+        } else {
+            if (!roster.has(role)) throw new Error("Unrecognised actor");
+            actor = local.asUser(roster.get(role).id, profile(current));
+        }
+        const query = new URLSearchParams();
+        for (const [key, item] of Object.entries(request.query)) {
+            for (const field of Array.isArray(item) ? item : [item]) query.append(key, field);
+        }
+        const target = request.path + (query.size ? "?" + query : "");
+        const init = { method, ...(request.body !== undefined && {
+            body: JSON.stringify(request.body), headers: { "Content-Type": "application/json" },
+        }) };
+        calls++;
+        const response = await actor.fetch(target, init);
+        const text = await response.text();
+        return { status: response.status, provenance: response.headers.get("X-Clockify-Emulator"),
+            data: text ? JSON.parse(text) : undefined, empty: !text, unsupported };
+    }
+    return { dispatch, close: () => local.close(), calls: () => calls, options: structuredClone(options) };
+}
+
+export async function replay(record, run, accept) {
+    const known = new Map();
+    const engine = sender(inputFor(run.rows[0], known), run.settings, run.recordedAt);
+    try {
+        for (const row of run.rows) {
+            const input = inputFor(row, known);
+            const mode = projection(record, input, run.settings);
+            const reply = await engine.dispatch(input);
+            const score = compare(row, { ...reply, ...project(reply.data, reply.status, mode) });
+            if (input.method === "POST" && reply.status === 201 && !reply.unsupported &&
+                reply.provenance !== "unknown" && typeof reply.data?.id === "string" &&
+                typeof row.response?.id === "string") {
+                known.set(row.response.id, reply.data.id);
+            }
+            accept({ input, reply, score, options: engine.options });
+        }
+        if (engine.calls() !== run.rows.length) throw new Error("Incomplete dispatch");
+        return engine.calls();
+    } finally {
+        await engine.close();
+    }
+}

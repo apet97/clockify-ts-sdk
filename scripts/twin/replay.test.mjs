@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { emulatorSettings } from "../../testkit/emulator.mjs";
+import { replay } from "./replay.mjs";
+
+const id = "000000000000000000000522";
+const workspace = "/workspaces/000000000000000000000001";
+const tags = workspace + "/tags";
+const tag = { id, workspaceId: "w", name: "Recorded label", archived: false };
+const fixture = { feature: "testkit", cassette: "testkit-roles-20261218010203000.json" };
+const owner = { role: "owner", settings: "before", tokenType: "apiKey", plan: "TRIAL", region: "global" };
+const create = { ...owner, operationId: "createTag", method: "POST", status: 201, response: tag,
+    request: { path: tags, query: {}, body: { name: "Test label" } } };
+const read = { ...owner, role: "member", settings: "after", operationId: "getTagById", method: "GET", status: 200,
+    response: tag, request: { path: tags + "/" + id, query: {} } };
+const list = { ...read, operationId: "getWorkspacesWorkspaceIdTags", request: { path: tags, query: {name:"Test label"} },
+    response: [tag] };
+async function trace(rows) {
+    const before = emulatorSettings();
+    const after = { ...before, onlyAdminsCreateTag: true };
+    const run = { recordedAt: "2026-12-16T12:00:00Z", settings: {before, after}, rows };
+    const results = [];
+    const count = await replay(fixture, run, ({ input, reply, score, options }) => results.push({input,reply,score,options}));
+    assert.equal(count, rows.length);
+    return results;
+}
+
+test("a new caller has the selected settings and reads the first caller's record, isolated by recording", async () => {
+    const settings = { ...read, operationId: "getWorkspaceInfo", request: { path: workspace, query: {} } };
+    const [made, seen, lookup, current] = await trace([create, read, list, settings]);
+    assert.equal(made.score.result, "matched");
+    assert.equal(seen.reply.data.name, "Test label");
+    assert.equal(seen.input.role, "member");
+    assert.equal(seen.reply.data.id, made.reply.data.id);
+    assert.equal(seen.score.result, "matched");
+    assert.ok(lookup.reply.data.some(item => item.id === made.reply.data.id));
+    assert.equal(current.reply.data.workspaceSettings.onlyAdminsCreateTag, true);
+    assert.notEqual((await trace([read]))[0].score.result, "matched");
+    assert.equal((await trace([{ ...settings, role: "owner", settings:"before" },
+        { ...settings, role:"owner" }]))[1].score.reason, "context-not-representable");
+});
+
+const mutate = row => ({ ...row, case: "wrong", entity: { role: "admin" }, status: 502, code: 0, path: "/elsewhere",
+    lastPage: true, historical: { profile: "b" }, observed: { startOffsetMs: 12345 }, response: {id, wrong: true} });
+
+test("mutating outcomes cannot affect the request, actor, local reply or later state", async () => {
+    const rows = [create, read, list];
+    const expected = await trace(rows);
+    for (const at of [0, 2]) {
+        const actual = await trace(rows.with(at, mutate(rows[at])));
+        assert.equal(actual[at].score.result, "mismatched");
+        assert.notDeepEqual(actual[at].score, expected[at].score);
+        actual[at].score = expected[at].score;
+        assert.equal(JSON.stringify(actual), JSON.stringify(expected));
+    }
+});
+
+test("a recording cannot turn a refused create into local data or remap its id", async () => {
+    const refused = { ...create, request: { ...create.request, body: {name:""} } };
+    const [made, seen] = await trace([refused, read]);
+    assert.ok(made.reply.status >= 400);
+    assert.equal(seen.input.request.path, tags + "/" + id);
+    assert.equal(seen.score.result, "mismatched");
+    assert.notEqual(seen.reply.data?.name, tag.name);
+});

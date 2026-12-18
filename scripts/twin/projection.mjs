@@ -30,7 +30,7 @@ export function projection(record, row, settings = {}) {
     const fullWorkspace = operationId === "getWorkspaceInfo" &&
         Object.hasOwn(settings[row.settings] ?? {}, "auditLogSettings");
     const list = feature === "lists" && operationId !== "getWorkspaceInfo";
-    const starts = list && /(?:Z|[+-]\d\d:\d\d)$/.test(request.query.start);
+    const starts = list && /(?:Z|[+-]\d\d:\d\d)$/.test(request.query?.start);
     const order = label === "measures-summary-order-readonly" && operationId === "generateSummaryReport";
     const amounts = label === "measures-amounts-readonly" && /^generate\w+Report$/.test(operationId);
     return { operationId, reports, fullWorkspace, list, starts, order, amounts };
@@ -56,8 +56,7 @@ export function project(data, status, mode) {
         if (Array.isArray(data)) body = starts
             ? { starts: data.map(item => item?.timeInterval?.start ?? null).sort() }
             : { length: data.length };
-        else if (starts && Array.isArray(data.starts)) body = { starts: data.starts };
-        else if (!starts && Object.hasOwn(data, "length")) body = { length: data.length };
+        else return { ...projected, invalidList: true };
     } else if (order && Array.isArray(data.groupOne)) {
         body = { groupOne: orderKeys(data.groupOne) };
     } else if (amounts && Array.isArray(body.totals)) {

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Replay recordings in isolation using one local workspace per recording, including switches between named users. The scorer rejects a list summary in place of a real array.
+
 - Check the receipt-specific fields retained by the original probes. Reject a changed list length even when the recorder saved only a length.
 
 - Bind the replay baseline to one inventory of recorded inputs. Check the captured webhook deliveries separately from HTTP responses.
