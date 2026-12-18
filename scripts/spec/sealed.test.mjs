@@ -1,3 +1,8 @@
+import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {publish} from "./run.mjs";
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { compareSealed } from "../model/recordings.mjs";
@@ -34,4 +39,21 @@ test("a sealed discrepancy affects only the final block, an invalid comparison i
     }
     assert.throws(()=>report({...row,operationId:"secret"}),{message:"Invalid sealed input (other)"});
     assert.equal(JSON.stringify(report(row)),saved);
+});
+
+test("a failed comparison or malformed aggregate cannot replace the last good wire report",t=>{
+    const temp=mkdtempSync(join(tmpdir(),"wire-proof-"));
+    t.after(()=>rmSync(temp,{recursive:true,force:true}));
+    const path=join(temp,"spec-decompose.json");
+    publish(report(row),0,path);
+    const prior=readFileSync(path);
+    assert.equal(prior.toString("utf8"),JSON.stringify(report(row))+"\n");
+    assert.throws(()=>publish(report({...row,operationId:"secret"}),0,path),{message:"Invalid sealed input (other)"});
+    assert.deepEqual(readFileSync(path),prior);
+    const broken=report({...row,status:null});
+    broken.sealed.other.contradicts=-1;
+    assert.throws(()=>publish(broken,0,path),/sealed counts/);
+    assert.deepEqual(readFileSync(path),prior);
+    assert.throws(()=>publish(report({...row,status:null}),1,path),/citation/);
+    assert.deepEqual(readFileSync(path),prior);
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT, SPEC_PATHS, parseSpec } from "../official-openapi-report.mjs";
-import { sha256Hex, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { sha256Hex } from "../live/live-evidence-attestation.mjs";
 import { canonical, object, segment } from "./schema.mjs";
 import { wireForm, paired } from "./wire-form.mjs";
 
@@ -71,11 +71,4 @@ export function comparison() {
     const report=inventory(docs.official,docs.corrected);
     if (report.operations.length!==175) throw new Error("Unexpected operation count for pinned input pair");
     return {inputs,...report};
-}
-
-export function save(report) {
-    const bytes=JSON.stringify(report)+"\n";
-    writeFileAtomic(resolve(ROOT,"output/spec-decompose.json"),bytes);
-    console.log(report.operations.length+" operations, "+report.differences.length+" distinct official pointers");
-    console.log("Report SHA-256",sha256Hex(bytes));
 }

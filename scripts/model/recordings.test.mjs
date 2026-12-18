@@ -50,6 +50,10 @@ test("check registry and bytes before using a row",()=>{
     const bytes=readFileSync(new URL("../../"+good.cassette,import.meta.url));
     assert.throws(()=>decode({...good,calls:good.calls+1},bytes),/count/);
     assert.throws(()=>decode({...good,sha256:"a".repeat(64)},bytes),/digest/);
+    const changed=Buffer.from(bytes);
+    changed[changed.indexOf("schemaVersion")]^=1;
+    assert.notDeepEqual(JSON.parse(changed),JSON.parse(bytes));
+    assert.throws(()=>decode(good,changed),/digest/);
     assert.throws(()=>decode({...good,recordedAt:"past"},bytes),/metadata/);
 });
 test("the default iterator exposes exactly the citable REST and supplemental rows",()=>{

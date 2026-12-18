@@ -46,6 +46,9 @@ test("check recomputation and any retained output independently of the digest fi
     t.after(()=>rmSync(dir,{recursive:true,force:true}));
     const value=sample(),pin=receipt(value),path=join(dir,"output.json");
     verifyReceipt(sample(),pin,path);
+    const wrong=sample();
+    wrong.differences[0].uses[0].witnesses.consistent[0].row="other.json#rows/1";
+    assert.throws(()=>verifyReceipt(wrong,pin,path),/digest/);
     value.sealed.heldOut.contradicts++;
     assert.equal(receipt(value).citableSHA256,pin.citableSHA256);
     assert.throws(()=>verifyReceipt(value,pin,path),/digest/);
