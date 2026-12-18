@@ -18,6 +18,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - Generated requests read the empty 404 rule of `workspaces.addLimitedUsersWithInfo` from the spec flag `x-clockify-empty-not-found-is-ambiguous`. The behavior is the same.
 - `iterPages` range errors give the numeric limit, for example `maxPages must be a positive integer <= 9007199254740991`.
 - The `NEW_TIME_ENTRY` webhook fixture has the seven header names of a recorded add-on delivery. The behavior is the same.
+- A test checks that `IncompletePagesError` and `RepeatedPageError` recognize an error from another version of the package by its registry key. The behavior is the same.
 
 ### Fixed
 

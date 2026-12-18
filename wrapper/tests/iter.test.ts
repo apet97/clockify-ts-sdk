@@ -685,7 +685,9 @@ describe("iterAll over a body-paginated operation (auditLogReport.search)", () =
     });
 });
 
-it("recognises page errors from another copy of the package and nothing else", async () => {
+it("recognises page errors from another copy or version of the package by their registry keys, and nothing else", async () => {
+    expect({ [Symbol.for("@apet97/clockify115-sdk.errors.IncompletePagesError")]: true }).toBeInstanceOf(IncompletePagesError);
+    expect({ [Symbol.for("@apet97/clockify115-sdk.errors.RepeatedPageError")]: true }).toBeInstanceOf(RepeatedPageError);
     vi.resetModules();
     const other = await import("../iter.js");
     expect(other.IncompletePagesError).not.toBe(IncompletePagesError);
