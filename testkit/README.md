@@ -142,6 +142,8 @@ test("my local rates use two currencies", async (t) => {
 
 The default listener binds to an available port on 127.0.0.1. The returned URL includes `/api/v1`. Use fresh fixtures for each test. Inspect `mock.state`, `mock.fixtures`, and `mock.requests` in assertions. Extra `seed` records can append projects, clients, tags, tasks, entries or custom fields.
 
+Seeded dates, such as an approval's `status.updatedAt`, are relative to the UTC day of `now`. `seedWorkspace` and `createClockifyEmulator` pin `now` to `2026-12-16T12:00:00Z` by default, but `createMockClockifyServer({ roleProfile })` without `roleProfile.now` reads the wall clock at seed time, so its dates move at UTC midnight. A test that asserts dates passes `now`, for example `roleProfile: { matrix, role: "owner", now: "2026-12-16T12:00:00Z" }`.
+
 ## Choose fixtures
 
 Select one of `owner`, `team_manager`, `project_manager` or `member`. The historical role matrix defaults to profile `a`. Combine `dst`, `approved`, `locked`, `multiple-currencies`, `archived` and `required-custom-fields` with the `scenarios` array. Combinations are synthetic test data. A mock response is insufficient evidence for a permission on a real account.
