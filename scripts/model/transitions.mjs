@@ -92,6 +92,13 @@ export function clearance(before,update,after,rule,resource,mode) {
     // Project writes use isPublic while reads return public. Check both
     // spellings against the recorder before treating visibility as omitted.
     if(field==="public" && !absence(view,"body",["isPublic"],row.request.body))return;
+    // On tasks and entries these flags can describe the parent project.
+    // Compare only state that directly describes the updated resource.
+    const prior=before.row.response,state=row.entity;
+    if(["project","client","tag"].includes(resource.resource) && typeof prior.archived==="boolean" &&
+        typeof state?.archived==="boolean" && state.archived!==prior.archived)return;
+    if(resource.resource==="project" && typeof prior.public==="boolean" && state?.visibility &&
+        state.visibility!==(prior.public?"public":"private"))return;
     const a=before.row.response[field],b=after.row.response[field];
     if(a==null || b===undefined || masked(a) || masked(b))return;
     // The recorder projects only selected members of objects and arrays.

@@ -3,8 +3,8 @@ import {applies} from "./context.mjs";
 import {decision} from "./transitions.mjs";
 import {observe,support,recording} from "./outcomes.mjs";
 
-// Keep the nearest successful read on each side of the write in its scope.
-// A later operation that touches the same record disqualifies the pair.
+// Keep the latest pre-write read and the subsequent reads in this scope.
+// Which GET first shows a usable field depends on the claim.
 export function transitionIndex(corpus,resources) {
     return transitionRuns(corpus.runs(["derive","timing"]),resources);
 }
@@ -32,12 +32,11 @@ export function transitionRuns(runs,resources) {
                 previous.set(slot,obs);
                 const pair=pending.get(slot);
                 if(!pair)continue;
-                pending.delete(slot);
-                pair.after=obs;
+                pair.reads.push(obs);
             } else {
                 // Index the write now, including writes never followed by
                 // a qualifying read. Count those as incomplete.
-                const pair={write:obs};
+                const pair={write:obs,reads:[]};
                 if(!index.has(id))index.set(id,[]);
                 index.get(id).push(pair);
                 if(!slot)continue;
@@ -54,22 +53,30 @@ export function transitionRuns(runs,resources) {
     return index;
 }
 
+export function firstDecision(claim,{before,write,reads},resource,audit=false) {
+    for(const after of reads) {
+        const result=decision(claim,{before,write,after},resource,audit);
+        if(result!==undefined)return {after,result};
+    }
+}
+
 export function checkTransition(claim,operation,resource,index) {
     const scan=support(),counts={checked:0,incomplete:0,contradictions:0};
     let cited=false;
-    for(const {before,write,after} of index.get(operation)??[]) {
+    for(const pair of index.get(operation)??[]) {
+        const {before,write}=pair;
         if(!applies(claim.context,write))continue;
-        const result=decision(claim,{before,write,after},resource);
-        if(result===undefined) {
+        const answer=firstDecision(claim,pair,resource);
+        if(!answer) {
             counts.incomplete++;
             continue;
         }
         counts.checked++;
-        if(result===false) {
+        if(!answer.result) {
             counts.contradictions++;
             continue;
         }
-        const sequence=before?[before,write,after]:[write,after];
+        const sequence=before?[before,write,answer.after]:[write,answer.after];
         if(equal(claim.evidence,[recording(...sequence.map(obs=>obs.location))]))cited=true;
         observe(scan,write);
     }

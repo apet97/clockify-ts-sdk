@@ -5,8 +5,7 @@ import {contextOf,applies} from "./context.mjs";
 import {retained,absence} from "./retained.mjs";
 import {members} from "./observed.mjs";
 import {outcome} from "./outcomes.mjs";
-import {transitionRuns} from "./transition-scan.mjs";
-import {decision} from "./transitions.mjs";
+import {transitionRuns,firstDecision} from "./transition-scan.mjs";
 import {rateDecision} from "./rate-scan.mjs";
 import {refusalDecision} from "./refusals.mjs";
 import {filterControl} from "./filters.mjs";
@@ -70,7 +69,7 @@ export function counter(byOperation,resources=[],mark,shared=[]) {
             cache.set(run,pairs);
         }
         const pair=cache.get(run).get(obs.index);
-        if(pair)return decision(c,pair,resource,true);
+        if(pair)return firstDecision(c,pair,resource,true)?.result;
     }
     return (obs,count)=>{
         const {row}=obs,rules=index.get(row.operationId);

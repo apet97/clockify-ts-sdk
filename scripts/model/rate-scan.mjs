@@ -31,7 +31,9 @@ function nearby(event,dir,get,path,user,field) {
         if(r.response?.id!==row.response.id || retained({...event,row:r,index:i}).responseBody!=="retained")return;
         const amount=holder(r,user,field);
         if(amount!==undefined)return {amount,index:i};
-        return;
+        // Keep the nearest baseline. A later partial GET may lack the
+        // holder, so continue forward until a read exposes the amount.
+        if(dir<0)return;
     }
 }
 

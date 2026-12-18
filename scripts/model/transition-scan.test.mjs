@@ -136,3 +136,54 @@ test("omission proofs cannot use dropped custom values or a projected null",()=>
         }
     }
 });
+
+test("a partial first GET does not conceal a decisive read of the same field",()=>{
+    const ref=scenario(),partial=scenario(),rows=partial.rows;
+    rows.splice(1,0,{...rows[1],response:{id}});
+    const later={...claim,evidence:[{kind:"recording",rows:[key+0,key+2]}]};
+    assert.equal(run(partial,later).scan.rows,1);
+    assert.throws(()=>run(partial),/witness/);
+    rows[2].response.name="different";
+    const pair={*runs(){yield* ref.runs();for(const item of partial.runs()){
+        item.record.cassette="spec/evidence/later.json";
+        yield item;
+    }}};
+    assert.throws(()=>run(pair),/counterexample/);
+    rows.splice(2,0,{...rows[3]});
+    assert.deepEqual(run(pair).counts,{checked:1,incomplete:1,contradictions:0});
+});
+
+test("a clearance cannot cite project state contradicted by its own prior read",()=>{
+    const project={...resource,resource:"project"};
+    const update={...claim,family:"clears",value:{field:"billable",onOmit:"reset",to:false},
+        evidence:[{kind:"recording",rows:[1,2,3].map(i=>key+i)}]};
+    for(const state of [{archived:true},{visibility:"public"}]) {
+        const x=scenario();
+        x.rows[1].response={...x.rows[1].response,archived:false,public:false};
+        x.rows[2].entity=state;
+        const c={...update,context:{...claim.context,state}};
+        const check=()=>checkTransition(c,"change",project,transitionIndex(x,[project]));
+        assert.throws(check,/witness/);
+        x.rows[1].response={...x.rows[1].response,archived:true,public:true};
+        assert.equal(check().scan.rows,1);
+    }
+});
+
+import {aggregate} from "./recordings.mjs";
+import {counter} from "./counter.mjs";
+test("the same field-specific rule applies to anonymous comparison totals",()=>{
+    const data=scenario(),rows=data.rows;
+    rows.splice(1,0,{...rows[1],response:{id}});
+    const count=()=>{
+        const [{run}]=data.runs();
+        const rules=new Map([["add",[claim]],["change",[]],["find",[]]]);
+        const result=aggregate([{record:{pool:"other",feature:"testkit",cassette:"fixture.json"},run}],"audit",
+            counter(rules,[{...resource,rates:[]}]));
+        return result.other.effect;
+    };
+    assert.deepEqual(count(),{supports:1,contradicts:0,unsupported:4});
+    rows[2].response.name="different";
+    assert.deepEqual(count(),{supports:0,contradicts:1,unsupported:4});
+    rows.splice(2,0,{...rows[3]});
+    assert.deepEqual(count(),{supports:0,contradicts:0,unsupported:6});
+});

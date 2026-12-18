@@ -74,3 +74,19 @@ test("a transient miss cannot hide a changed holder on the next matching read",(
         return {...base,evidence:[{kind:"recording",rows:[0,1,4].map(i=>prefix+i)}]};
     }
 });
+
+test("an omitted rate in a partial successful read leaves a later holder check available",()=>{
+    const x=fixture(),{rows}=x;
+    rows.splice(2,0,{...rows[2],response:{id:"p",memberships:[{userId:"u"}]}});
+    const later={...base,evidence:[{kind:"recording",rows:[0,1,3].map(i=>prefix+i)}]};
+    assert.equal(rateCheck(x,op,get,later).scan.rows,1);
+    assert.throws(()=>rateCheck(x,op,get,base),/rate/);
+    rows[3].response.memberships[0].hourlyRate.amount=123;
+    const paired={*runs(){yield* fixture().runs();for(const item of x.runs()){
+        item.record.cassette="spec/evidence/changed.json";
+        yield item;
+    }}};
+    assert.throws(()=>rateCheck(paired,op,get,base),/Unsupported rate/);
+    rows.splice(3,0,{...rows[1]});
+    assert.equal(rateCheck(paired,op,get,base).scan.rows,1);
+});
