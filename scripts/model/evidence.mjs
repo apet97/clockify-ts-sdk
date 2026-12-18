@@ -3,10 +3,9 @@ import {quotation} from "./sources.mjs";
 import {contextOf,applies} from "./context.mjs";
 import {scaffold} from "./operations.mjs";
 import {transitionIndex,checkTransition} from "./transition-scan.mjs";
-import {checkFilter,filterControl} from "./filters.mjs";
+import {checkFilter,filterScan} from "./filters.mjs";
 import {rateCheck} from "./rate-scan.mjs";
 import {constrained,verifyFact} from "./observed.mjs";
-import {support,observe} from "./outcomes.mjs";
 
 function observed(model,transitions,op,claim) {
     const {corpus,resources,ops}=model;
@@ -15,19 +14,14 @@ function observed(model,transitions,op,claim) {
     const invalid=()=>{throw new Error("Unsupported observation "+claim.id);};
     if(!resource || claim.conflict || claim.evidence.length!==1 || claim.evidence[0].kind!=="recording")invalid();
     const rows=claim.evidence[0].rows.map(loc=>corpus.cite(loc,"sequence"));
-    const write=rows.find(x=>x.row.operationId===op.operationId);
+    const write=claim.value.rule==="filter"?rows[1]:rows.find(x=>x.row.operationId===op.operationId);
     const {request,settings,...context}=claim.context;
     if(settings)throw new Error("Missing contrast for "+claim.id);
     if(!write || !equal(contextOf(write),context) || !applies(claim.context,write)) {
         throw new Error("Unverified observation context "+claim.id);
     }
     if(resource.rates.includes(claim.id))return rateCheck(corpus,op,ops.get(resource.operations.get),claim);
-    if(claim.value.rule==="filter") {
-        if(rows.length!==2 || !filterControl(...rows,op,claim.value))throw new Error("Missing filter witness "+claim.id);
-        const scan=support();
-        observe(scan,{...rows[1],location:claim.evidence[0].rows[1]});
-        return {claim,scan};
-    }
+    if(claim.value.rule==="filter")return filterScan(corpus,op,claim);
     if(claim.family!=="clears" && !["generated","echo"].includes(claim.value.rule))invalid();
     return checkTransition(claim,op.operationId,resource,transitions);
 }

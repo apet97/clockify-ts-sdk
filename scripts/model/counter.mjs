@@ -9,6 +9,7 @@ import {transitionRuns} from "./transition-scan.mjs";
 import {decision} from "./transitions.mjs";
 import {rateDecision} from "./rate-scan.mjs";
 import {refusalDecision} from "./refusals.mjs";
+import {filterControl} from "./filters.mjs";
 
 // A contradiction takes precedence over a supporting observation. Do not
 // count a missing key when the projection could have removed it.
@@ -53,6 +54,10 @@ export function counter(byOperation,resources=[],mark,shared=[]) {
     const cache=new WeakMap();
     function writeDecision(c,obs) {
         const {record,run,row}=obs;
+        if(c.value.rule==="filter" && obs.index>0) {
+            const first={record,run,row:run.rows[obs.index-1],index:obs.index-1};
+            return filterControl(first,obs,row,c.value,true);
+        }
         const rate=resources.find(r=>r.rates.includes(c.id));
         if(rate)return rateDecision(obs,rate,c);
         const resource=resources.find(({operations:o})=>o.create===row.operationId || o.update===row.operationId);

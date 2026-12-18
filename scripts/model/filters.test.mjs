@@ -45,3 +45,41 @@ test("an observed filter needs a difference from an unfiltered control, unmasked
     a.name="Example";query.name="Example";assert.ok(!check());
     a.name="zz-sdk-test-a";query.name="redacted";assert.ok(!check());
 });
+
+import {verifyAuthored} from "./evidence.mjs";
+import {aggregate} from "./recordings.mjs";
+import {tally} from "./counter.mjs";
+
+test("an observed filter must apply to the filtered request and survive all other controlled pairs",()=>{
+    const op=find("projects.list");
+    const a={id:"a",name:"foo-trial-bar"},b={id:"b",name:"other"},term={name:"trial"};
+    const row=(query,response)=>({method:"GET",operationId:op.operationId,status:200,lastPage:true,
+        request:{path:"/projects",query},response});
+    const record={cassette:"spec/evidence/example.json",pool:"derive",feature:"testkit"};
+    const run={recordedAt:"2026-12-16T10:00:00Z",rows:[row({},[a,b]),row(term,[a])]};
+    const corpus={*runs(pools){if(pools.includes(record.pool))yield {record,run};},
+        cite(loc){const index=Number(loc.split("/").at(-1));return {record,run,index,row:run.rows[index],location:loc};}};
+    const context={environment:"production",request:{query:term}};
+    const claim={id:"filter.name",label:"observed",family:"effect",subject:"filter",context,
+        value:{rule:"filter",match:"contains",field:"name",option:"name"},
+        evidence:[{kind:"recording",rows:[0,1].map(i=>record.cassette+"#rows/"+i)}]};
+    const resources=new Map([["project",{generated:[],match:[],omission:[],rates:[],search:{filters:[claim.id]}}]]);
+    const check=(c=claim)=>verifyAuthored({resources,corpus},new Map(),op,c);
+    assert.equal(check().scan.rows,1);
+    const absent={...context,request:{query:{name:{$exists:false}}}};
+    assert.throws(()=>check({...claim,context:absent}),/context|filter/);
+    run.rows.push(row({},[a,b]),row(term,[b]));
+    assert.throws(()=>check(),/counterexample/);
+    run.rows[3].lastPage=false;
+    assert.equal(check().scan.rows,1);
+    record.pool="heldOut";
+    const reserved=()=>{
+        const {compare,totals}=tally(new Map([[op.operationId,[claim]]]),[]);
+        aggregate([{record,run}],"audit",compare);
+        return totals().heldOut.effect;
+    };
+    assert.equal(reserved().supports,1);
+    run.rows[3].lastPage=true;
+    assert.equal(reserved().contradicts,1);
+    assert.throws(()=>check(),/filter witness/);
+});
