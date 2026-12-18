@@ -1514,7 +1514,7 @@
         "change feed"
       ],
       "respondsTo": [],
-      "reason": "Space successive scans in follow mode. A failed scan ends the feed, so no transient REST answer reaches this interval.",
+      "reason": "Space full scans in follow mode; only a successful full scan sets the next due time. A failed scan started by iteration ends the feed, and a failed reconcile() rejects to its caller without scheduling anything, so no transient REST answer reaches this interval.",
       "localOnly": true
     },
     {

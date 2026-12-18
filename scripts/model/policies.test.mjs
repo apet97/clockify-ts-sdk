@@ -128,6 +128,7 @@ test("a local storage or UI choice has no implicit server predicate and is outsi
     for(const change of [
         p=>delete p("retry.sync").localOnly,p=>p("retry.sync").respondsTo=["rest.transient"],
         p=>p("retry.changeInterval").respondsTo=["rest.transient"],
+        p=>delete p("retry.changeInterval").localOnly,
         p=>p("retry.transport").respondsTo=[],p=>Object.assign(p("retry.after429"),{respondsTo:[],localOnly:true}),
     ]) {
         const copy=structuredClone(file);
