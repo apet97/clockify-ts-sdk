@@ -116,8 +116,11 @@ export function inspectWire(wire,row,view,emit) {
     emit(at+"/status","valid","status");
     for(const [key,p] of Object.entries(response.headers??{})) {
         const wire=at+"/headers/"+segment(key);
-        if(key!=="last-page" || typeof row.lastPage!=="boolean")emit(wire,"indeterminate","not-retained");
-        else {
+        if(key!=="last-page" || typeof row.lastPage!=="boolean") {
+            emit(wire,"indeterminate","not-retained");
+            if(p.required)emit(wire+"/required","indeterminate","not-retained");
+        } else {
+            emit(wire+"/required","valid","present");
             const value=deserialize(p,String(row.lastPage));
             if(value===undefined)emit(wire,"indeterminate","encoding");
             else inspectValue(p.schema,value,{side:"header",wire:wire+"/schema",view},emit);

@@ -21,6 +21,14 @@ const removedField=({wire,to})=>to.absent && facet(wire)==="properties";
 export function possiblyNarrower({wire,from,to}) {
     const key=facet(wire);
     const a=from.value,b=to.value;
+    // The inventory stops at the first added member. The new obligation
+    // can be a flag, a header, or part of a whole response header map.
+    const header=/^\/responses\/[^/]+\/headers(?:\/([^/]+)(\/required)?)?$/.exec(wire);
+    if(header) {
+        if(header[2])return b===true;
+        if(to.sha256)return true;
+        return header[1]?b?.required===true:Object.values(b??{}).some(h=>h.required);
+    }
     if(!key)return /^(?:\/requestBody|\/parameters\/[^/]+)\/required$/.test(wire) && b===true;
     // Removing a declared key leaves the object open by default. The
     // separate additionalProperties constraint decides closedness.

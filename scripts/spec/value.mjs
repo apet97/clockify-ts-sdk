@@ -116,7 +116,8 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     if(schema.type==="integer" && wide(value))check("type",undefined,"unsafe-integer");
     else if(schema.type)check("type",same);
     // Last-Page was trimmed and lowercased before the recorder stored it.
-    const lost=masked(value)?"masked":side==="header" && type==="string"?"normalized-header":undefined;
+    const normalized=side==="header" && (type==="string" || Array.isArray(value) && value.some(v=>typeof v==="string"));
+    const lost=masked(value)?"masked":normalized?"normalized-header":undefined;
     const text=(key,fn)=>lost?check(key,undefined,lost):check(key,fn());
     if(schema.enum) {
         // Projection can discard an object member even if all surviving

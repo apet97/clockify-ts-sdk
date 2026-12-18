@@ -145,6 +145,41 @@ test("retain the first consistent row so a regularity has a checkable example",(
 
 import { decide } from "./decisions.mjs";
 
+test("Last-Page proves presence, not a server requirement, even when recorded as false",()=>{
+    const header=(required,description={})=>({201:{...body,headers:{"Last-Page":{required,schema:{type:"boolean",...description}}}}});
+    for(const lastPage of [true,false]) {
+        for(const prior of [header(false),{201:{...body,headers:{}}},{201:body}]) {
+            const [use]=compare(prior,header(true),[{...row,lastPage}]);
+            assert.equal(use.counts.consistent,1,use.wire);
+            assert.equal(decide(use,{document:{}}),"regularity",use.wire);
+        }
+    }
+    const [unknown]=compare(header(false),header(true),[row]);
+    assert.equal(unknown.counts.indeterminate,1);
+    assert.equal(decide(unknown,{document:{}}),"provisional-drop");
+    const [optional]=compare({201:body},header(false),[row]);
+    assert.equal(decide(optional,{document:{}}),"documented-correction");
+    const [large]=compare({201:body},header(true,{type:"string",pattern:"a".repeat(520)}),[row]);
+    assert.ok(large.to.sha256);
+    assert.equal(decide(large,{document:{}}),"provisional-drop");
+});
+
+test("a recorded page flag loses string spelling even in an array enum",()=>{
+    for(const lastPage of [true,false]) {
+        const header=(type,item)=>({201:{...body,headers:{"Last-Page":{
+            schema:{type:"array",items:{type},...(item!==undefined&&{enum:[[item]]})},
+        }}}});
+        const compareEnum=(type,item)=>compare(header(type),header(type,item),[{...row,lastPage}])[0];
+        for(const text of [String(lastPage),String(lastPage).toUpperCase()]) {
+            const use=compareEnum("string",text);
+            assert.equal(use.counts.indeterminate,1,text);
+            assert.equal(decide(use),"provisional-drop");
+        }
+        assert.equal(decide(compareEnum("boolean",lastPage)),"regularity");
+        assert.equal(decide(compareEnum("boolean",!lastPage)),"local-repair");
+    }
+});
+
 function requestUses(official,local,value) {
     const docs=[official,local].map(schema=>{
         const post={operationId:"create",responses:{201:body}};
