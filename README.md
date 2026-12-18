@@ -197,6 +197,11 @@ with Node 22.13 or newer and Make. Run `npm run proofs` to see the checks and
 the list only. Run `npm run verify:testkit` for the emulator and
 `npm run verify:contracts` for all contract gates.
 
+Run `npm run twin:baseline:test` to check how recorded responses are scored.
+A match requires the same HTTP status and retained response shape, including array
+lengths and the type of every item. A missing recorded body earns no credit except
+for a confirmed 204. A score describes the recorded fields only.
+
 ## License
 
 [MIT](./LICENSE)

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Check the offline fidelity measurement with `npm run twin:baseline:test` at the workspace root. It compares projected JSON shapes recursively and gives no credit for missing bodies or unsupported calls.
+
 - List repository checks with `npm run proofs` and run the testkit checks with `npm run verify:testkit` from the repository root.
 
 - Answer an add-on installation that reads a client, tag, project, task, invoice or expense ID that never existed with 400 and code 501, as the scope recording shows, also for the task list, custom fields and scheduling totals of a missing project and the export and payments of a missing invoice. A task read needs both IDs missing. A missing scope still answers 401 first. A deleted record and an API-key read of a missing ID still return `emulator_unknown`, because no capture shows them.

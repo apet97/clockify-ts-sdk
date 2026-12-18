@@ -46,7 +46,8 @@
     "proofs:check": "node scripts/proofs.mjs && node --test scripts/proofs.test.mjs",
     "verify:contracts": "make contract-gates",
     "verify:testkit": "make testkit-check",
-    "verify:formal": "make formal-verify"
+    "verify:formal": "make formal-verify",
+    "twin:baseline:test": "node --test scripts/twin/*.test.mjs"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",
@@ -54,6 +55,7 @@
     "verify:testkit": "Build, lint, type-check and test the local testkit and its consumer.",
     "verify:formal": "Run the bounded verification models.",
     "test:codegen": "Test SDK generation and atomic sync.",
-    "test": "Run all four workspace test suites."
+    "test": "Run all four workspace test suites.",
+    "twin:baseline:test": "Check the offline replay measurement and failure controls."
   }
 }
