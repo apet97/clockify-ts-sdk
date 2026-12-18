@@ -1,0 +1,113 @@
+{
+  "operationId": "findWorkspaceUsers",
+  "official": {
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/users",
+    "operationId": "getUsersOfWorkspace",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1users/get"
+  },
+  "action": "users.list",
+  "claims": {
+    "effect": [
+      {
+        "id": "findWorkspaceUsers.effect",
+        "family": "effect",
+        "statement": "Find all users on a workspace",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1users/get/summary",
+            "quote": "Find all users on a workspace"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "findWorkspaceUsers.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "findWorkspaceUsers.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "findWorkspaceUsers.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "findWorkspaceUsers.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "findWorkspaceUsers.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "findWorkspaceUsers.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "findWorkspaceUsers.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "findWorkspaceUsers.repeatSafe",
+        "family": "repeatSafe",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "findWorkspaceUsers.effect"
+        ],
+        "evidence": [],
+        "rule": "http-method",
+        "value": {
+          "repeat": "safe"
+        },
+        "statement": "The documented GET reads data."
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "updateProjectUserHourlyRate",
+  "official": {
+    "method": "PUT",
+    "path": "/v1/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+    "operationId": "addUsersHourlyRate",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1users~1{userId}~1hourly-rate/put"
+  },
+  "action": "projects.updateUserHourlyRate",
+  "claims": {
+    "effect": [
+      {
+        "id": "updateProjectUserHourlyRate.effect",
+        "family": "effect",
+        "statement": "Update a project user's billable rate",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1users~1{userId}~1hourly-rate/put/summary",
+            "quote": "Update a project user's billable rate"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "updateProjectUserHourlyRate.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "updateProjectUserHourlyRate.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "updateProjectUserHourlyRate.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "updateProjectUserHourlyRate.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "updateProjectUserHourlyRate.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "updateProjectUserHourlyRate.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "updateWorkspaceCostRate",
+  "official": {
+    "method": "PUT",
+    "path": "/v1/workspaces/{workspaceId}/cost-rate",
+    "operationId": "setWorkspaceCostRate",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1cost-rate/put"
+  },
+  "action": "workspaces.updateCostRate",
+  "claims": {
+    "effect": [
+      {
+        "id": "updateWorkspaceCostRate.effect",
+        "family": "effect",
+        "statement": "Update workspace cost rate",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1cost-rate/put/summary",
+            "quote": "Update workspace cost rate"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "updateWorkspaceCostRate.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "updateWorkspaceCostRate.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "updateWorkspaceCostRate.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "updateWorkspaceCostRate.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "updateWorkspaceCostRate.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "updateWorkspaceCostRate.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "operationId": "generateDetailedReportV1",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/reports/expenses/detailed",
+    "operationId": "generateDetailedReportV1",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1reports~1expenses~1detailed/post"
+  },
+  "action": "expenseReport.generateDetailedReportV1",
+  "claims": {
+    "effect": [
+      {
+        "id": "generateDetailedReportV1.effect",
+        "family": "effect",
+        "statement": "Generate an expense report",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1reports~1expenses~1detailed/post/summary",
+            "quote": "Generate an expense report"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "generateDetailedReportV1.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "generateDetailedReportV1.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "generateDetailedReportV1.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "generateDetailedReportV1.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "generateDetailedReportV1.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "generateDetailedReportV1.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "generateDetailedReportV1.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "generateDetailedReportV1.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "putWorkspacesWorkspaceIdSharedReportsSharedReportId",
+  "official": {
+    "method": "PUT",
+    "path": "/v1/workspaces/{workspaceId}/shared-reports/{id}",
+    "operationId": "updateSharedReportV1",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1shared-reports~1{id}/put"
+  },
+  "action": "sharedReports.update",
+  "claims": {
+    "effect": [
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.effect",
+        "family": "effect",
+        "statement": "Update a shared report",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1shared-reports~1{id}/put/summary",
+            "quote": "Update a shared report"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "putWorkspacesWorkspaceIdSharedReportsSharedReportId.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

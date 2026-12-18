@@ -1,0 +1,113 @@
+{
+  "operationId": "getBalanceForUser",
+  "official": {
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/time-off/balance/user/{userId}",
+    "operationId": "getBalancesForUser",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1user~1{userId}/get"
+  },
+  "action": "balances.getForUser",
+  "claims": {
+    "effect": [
+      {
+        "id": "getBalanceForUser.effect",
+        "family": "effect",
+        "statement": "Get balance for a user",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1user~1{userId}/get/summary",
+            "quote": "Get balance for a user"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getBalanceForUser.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getBalanceForUser.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getBalanceForUser.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getBalanceForUser.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getBalanceForUser.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getBalanceForUser.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getBalanceForUser.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getBalanceForUser.repeatSafe",
+        "family": "repeatSafe",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getBalanceForUser.effect"
+        ],
+        "evidence": [],
+        "rule": "http-method",
+        "value": {
+          "repeat": "safe"
+        },
+        "statement": "The documented GET reads data."
+      }
+    ]
+  }
+}

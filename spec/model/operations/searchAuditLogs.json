@@ -1,0 +1,106 @@
+{
+  "operationId": "searchAuditLogs",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/audit-log",
+    "operationId": "getAuditLogs",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1audit-log/post"
+  },
+  "action": "auditLogReport.search",
+  "claims": {
+    "effect": [
+      {
+        "id": "searchAuditLogs.effect",
+        "family": "effect",
+        "statement": "Generate an audit log report",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1audit-log/post/summary",
+            "quote": "Generate an audit log report"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "searchAuditLogs.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "searchAuditLogs.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "searchAuditLogs.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "searchAuditLogs.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "searchAuditLogs.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "searchAuditLogs.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "searchAuditLogs.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "searchAuditLogs.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "addInvoice",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/invoices",
+    "operationId": "createInvoice",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices/post"
+  },
+  "action": "invoices.create",
+  "claims": {
+    "effect": [
+      {
+        "id": "addInvoice.effect",
+        "family": "effect",
+        "statement": "Add an invoice",
+        "value": {
+          "kind": "create"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices/post/summary",
+            "quote": "Add an invoice"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "addInvoice.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "addInvoice.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "addInvoice.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "addInvoice.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "addInvoice.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "addInvoice.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

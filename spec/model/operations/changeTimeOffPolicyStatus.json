@@ -1,0 +1,92 @@
+{
+  "operationId": "changeTimeOffPolicyStatus",
+  "official": {
+    "method": "PATCH",
+    "path": "/v1/workspaces/{workspaceId}/time-off/policies/{id}",
+    "operationId": "updatePolicyStatus",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/patch"
+  },
+  "action": "timeOffPolicies.updateStatus",
+  "claims": {
+    "effect": [
+      {
+        "id": "changeTimeOffPolicyStatus.effect",
+        "family": "effect",
+        "statement": "Change a policy status",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/patch/summary",
+            "quote": "Change a policy status"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "changeTimeOffPolicyStatus.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "changeTimeOffPolicyStatus.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "changeTimeOffPolicyStatus.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "changeTimeOffPolicyStatus.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "changeTimeOffPolicyStatus.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "changeTimeOffPolicyStatus.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

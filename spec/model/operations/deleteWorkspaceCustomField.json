@@ -1,0 +1,92 @@
+{
+  "operationId": "deleteWorkspaceCustomField",
+  "official": {
+    "method": "DELETE",
+    "path": "/v1/workspaces/{workspaceId}/custom-fields/{customFieldId}",
+    "operationId": "delete",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/delete"
+  },
+  "action": "customFields.deleteForWorkspace",
+  "claims": {
+    "effect": [
+      {
+        "id": "deleteWorkspaceCustomField.effect",
+        "family": "effect",
+        "statement": "Delete a custom field",
+        "value": {
+          "kind": "delete"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/delete/summary",
+            "quote": "Delete a custom field"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "deleteWorkspaceCustomField.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "deleteWorkspaceCustomField.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "deleteWorkspaceCustomField.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "deleteWorkspaceCustomField.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "deleteWorkspaceCustomField.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "deleteWorkspaceCustomField.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

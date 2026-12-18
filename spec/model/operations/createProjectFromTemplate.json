@@ -1,0 +1,92 @@
+{
+  "operationId": "createProjectFromTemplate",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/projects/from-template",
+    "operationId": "createProjectFromTemplate",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1from-template/post"
+  },
+  "action": "projects.createFromTemplate",
+  "claims": {
+    "effect": [
+      {
+        "id": "createProjectFromTemplate.effect",
+        "family": "effect",
+        "statement": "Create project from a template",
+        "value": {
+          "kind": "create"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1from-template/post/summary",
+            "quote": "Create project from a template"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "createProjectFromTemplate.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "createProjectFromTemplate.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "createProjectFromTemplate.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "createProjectFromTemplate.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "createProjectFromTemplate.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "createProjectFromTemplate.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

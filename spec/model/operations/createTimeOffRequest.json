@@ -1,0 +1,92 @@
+{
+  "operationId": "createTimeOffRequest",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
+    "operationId": "createTimeOffRequest",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests/post"
+  },
+  "action": "timeOff.submit",
+  "claims": {
+    "effect": [
+      {
+        "id": "createTimeOffRequest.effect",
+        "family": "effect",
+        "statement": "Create a time off request",
+        "value": {
+          "kind": "create"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests/post/summary",
+            "quote": "Create a time off request"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "createTimeOffRequest.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "createTimeOffRequest.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "createTimeOffRequest.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "createTimeOffRequest.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "createTimeOffRequest.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "createTimeOffRequest.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

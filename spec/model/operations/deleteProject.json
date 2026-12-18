@@ -1,0 +1,92 @@
+{
+  "operationId": "deleteProject",
+  "official": {
+    "method": "DELETE",
+    "path": "/v1/workspaces/{workspaceId}/projects/{projectId}",
+    "operationId": "deleteProject",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}/delete"
+  },
+  "action": "projects.delete",
+  "claims": {
+    "effect": [
+      {
+        "id": "deleteProject.effect",
+        "family": "effect",
+        "statement": "Delete a project from a workspace",
+        "value": {
+          "kind": "delete"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}/delete/summary",
+            "quote": "Delete a project from a workspace"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "deleteProject.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "deleteProject.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "deleteProject.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "deleteProject.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "deleteProject.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "deleteProject.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

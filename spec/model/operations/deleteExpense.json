@@ -1,0 +1,92 @@
+{
+  "operationId": "deleteExpense",
+  "official": {
+    "method": "DELETE",
+    "path": "/v1/workspaces/{workspaceId}/expenses/{expenseId}",
+    "operationId": "deleteExpense",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1expenses~1{expenseId}/delete"
+  },
+  "action": "expenses.delete",
+  "claims": {
+    "effect": [
+      {
+        "id": "deleteExpense.effect",
+        "family": "effect",
+        "statement": "Delete an expense",
+        "value": {
+          "kind": "delete"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1expenses~1{expenseId}/delete/summary",
+            "quote": "Delete an expense"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "deleteExpense.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "deleteExpense.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "deleteExpense.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "deleteExpense.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "deleteExpense.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "deleteExpense.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

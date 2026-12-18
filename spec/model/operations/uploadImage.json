@@ -1,0 +1,92 @@
+{
+  "operationId": "uploadImage",
+  "official": {
+    "method": "POST",
+    "path": "/v1/file/image",
+    "operationId": "uploadImage",
+    "pointer": "/paths/~1v1~1file~1image/post"
+  },
+  "action": "files.uploadImage",
+  "claims": {
+    "effect": [
+      {
+        "id": "uploadImage.effect",
+        "family": "effect",
+        "statement": "Add a photo",
+        "value": {
+          "kind": "create"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1file~1image/post/summary",
+            "quote": "Add a photo"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "uploadImage.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "uploadImage.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "uploadImage.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "uploadImage.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "uploadImage.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "uploadImage.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

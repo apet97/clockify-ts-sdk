@@ -1,0 +1,113 @@
+{
+  "operationId": "getWorkspacesWorkspaceIdTags",
+  "official": {
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/tags",
+    "operationId": "getTags",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/get"
+  },
+  "action": "tags.list",
+  "claims": {
+    "effect": [
+      {
+        "id": "getWorkspacesWorkspaceIdTags.effect",
+        "family": "effect",
+        "statement": "Find tags on a workspace",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1tags/get/summary",
+            "quote": "Find tags on a workspace"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getWorkspacesWorkspaceIdTags.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getWorkspacesWorkspaceIdTags.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getWorkspacesWorkspaceIdTags.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getWorkspacesWorkspaceIdTags.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getWorkspacesWorkspaceIdTags.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getWorkspacesWorkspaceIdTags.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getWorkspacesWorkspaceIdTags.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getWorkspacesWorkspaceIdTags.repeatSafe",
+        "family": "repeatSafe",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getWorkspacesWorkspaceIdTags.effect"
+        ],
+        "evidence": [],
+        "rule": "http-method",
+        "value": {
+          "repeat": "safe"
+        },
+        "statement": "The documented GET reads data."
+      }
+    ]
+  }
+}

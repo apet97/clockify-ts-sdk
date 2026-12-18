@@ -1,0 +1,92 @@
+{
+  "operationId": "postWorkspacesWorkspaceIdClients",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/clients",
+    "operationId": "createClient",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/post"
+  },
+  "action": "clients.create",
+  "claims": {
+    "effect": [
+      {
+        "id": "postWorkspacesWorkspaceIdClients.effect",
+        "family": "effect",
+        "statement": "Add a new client",
+        "value": {
+          "kind": "create"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1clients/post/summary",
+            "quote": "Add a new client"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "postWorkspacesWorkspaceIdClients.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "postWorkspacesWorkspaceIdClients.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "postWorkspacesWorkspaceIdClients.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "postWorkspacesWorkspaceIdClients.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "postWorkspacesWorkspaceIdClients.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "postWorkspacesWorkspaceIdClients.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

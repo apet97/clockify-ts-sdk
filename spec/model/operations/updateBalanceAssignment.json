@@ -1,0 +1,92 @@
+{
+  "operationId": "updateBalanceAssignment",
+  "official": {
+    "method": "PUT",
+    "path": "/v1/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+    "operationId": "updateBalanceAssignment",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1assignment~1{balanceAssignmentId}~1user~1{userId}~1policy~1{policyId}/put"
+  },
+  "action": "balanceAssignment.updateBalanceAssignment",
+  "claims": {
+    "effect": [
+      {
+        "id": "updateBalanceAssignment.effect",
+        "family": "effect",
+        "statement": "Updates a specific balance assignment",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1assignment~1{balanceAssignmentId}~1user~1{userId}~1policy~1{policyId}/put/summary",
+            "quote": "Updates a specific balance assignment"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "updateBalanceAssignment.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "updateBalanceAssignment.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "updateBalanceAssignment.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "updateBalanceAssignment.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "updateBalanceAssignment.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "updateBalanceAssignment.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

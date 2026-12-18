@@ -1,0 +1,106 @@
+{
+  "operationId": "getScheduledAssignmentsPerProject",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+    "operationId": "getFilteredProjectTotals",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1projects~1totals/post"
+  },
+  "action": "scheduling.listPerProject",
+  "claims": {
+    "effect": [
+      {
+        "id": "getScheduledAssignmentsPerProject.effect",
+        "family": "effect",
+        "statement": "Get all scheduled assignments per project",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1projects~1totals/post/summary",
+            "quote": "Get all scheduled assignments per project"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getScheduledAssignmentsPerProject.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getScheduledAssignmentsPerProject.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getScheduledAssignmentsPerProject.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getScheduledAssignmentsPerProject.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getScheduledAssignmentsPerProject.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getScheduledAssignmentsPerProject.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getScheduledAssignmentsPerProject.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getScheduledAssignmentsPerProject.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

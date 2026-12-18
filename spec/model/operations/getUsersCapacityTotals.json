@@ -1,0 +1,106 @@
+{
+  "operationId": "getUsersCapacityTotals",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+    "operationId": "getUserTotals",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1user-filter~1totals/post"
+  },
+  "action": "scheduling.getUsersCapacityFiltered",
+  "claims": {
+    "effect": [
+      {
+        "id": "getUsersCapacityTotals.effect",
+        "family": "effect",
+        "statement": "Get total of users' capacity on workspace",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1user-filter~1totals/post/summary",
+            "quote": "Get total of users' capacity on workspace"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getUsersCapacityTotals.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getUsersCapacityTotals.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getUsersCapacityTotals.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getUsersCapacityTotals.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getUsersCapacityTotals.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getUsersCapacityTotals.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getUsersCapacityTotals.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getUsersCapacityTotals.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

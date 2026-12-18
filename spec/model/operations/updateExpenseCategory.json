@@ -1,0 +1,92 @@
+{
+  "operationId": "updateExpenseCategory",
+  "official": {
+    "method": "PUT",
+    "path": "/v1/workspaces/{workspaceId}/expenses/categories/{categoryId}",
+    "operationId": "updateCategory",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1expenses~1categories~1{categoryId}/put"
+  },
+  "action": "expenseCategories.update",
+  "claims": {
+    "effect": [
+      {
+        "id": "updateExpenseCategory.effect",
+        "family": "effect",
+        "statement": "Update an expense category",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1expenses~1categories~1{categoryId}/put/summary",
+            "quote": "Update an expense category"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "updateExpenseCategory.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "updateExpenseCategory.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "updateExpenseCategory.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "updateExpenseCategory.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "updateExpenseCategory.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "updateExpenseCategory.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "operationId": "getUserCapacityTotal",
+  "official": {
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/scheduling/assignments/users/{userId}/totals",
+    "operationId": "getUserTotalsForSingleUser",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1users~1{userId}~1totals/get"
+  },
+  "action": "scheduling.getUserCapacity",
+  "claims": {
+    "effect": [
+      {
+        "id": "getUserCapacityTotal.effect",
+        "family": "effect",
+        "statement": "Get total capacity of a user",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1users~1{userId}~1totals/get/summary",
+            "quote": "Get total capacity of a user"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getUserCapacityTotal.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getUserCapacityTotal.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getUserCapacityTotal.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getUserCapacityTotal.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getUserCapacityTotal.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getUserCapacityTotal.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getUserCapacityTotal.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getUserCapacityTotal.repeatSafe",
+        "family": "repeatSafe",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getUserCapacityTotal.effect"
+        ],
+        "evidence": [],
+        "rule": "http-method",
+        "value": {
+          "repeat": "safe"
+        },
+        "statement": "The documented GET reads data."
+      }
+    ]
+  }
+}

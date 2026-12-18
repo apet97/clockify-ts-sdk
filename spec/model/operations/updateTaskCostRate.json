@@ -1,0 +1,92 @@
+{
+  "operationId": "updateTaskCostRate",
+  "official": {
+    "method": "PUT",
+    "path": "/v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{id}/cost-rate",
+    "operationId": "setTaskCostRate",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{id}~1cost-rate/put"
+  },
+  "action": "tasks.updateCostRate",
+  "claims": {
+    "effect": [
+      {
+        "id": "updateTaskCostRate.effect",
+        "family": "effect",
+        "statement": "Update a task's cost rate",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{id}~1cost-rate/put/summary",
+            "quote": "Update a task's cost rate"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "updateTaskCostRate.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "updateTaskCostRate.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "updateTaskCostRate.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "updateTaskCostRate.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "updateTaskCostRate.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "updateTaskCostRate.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

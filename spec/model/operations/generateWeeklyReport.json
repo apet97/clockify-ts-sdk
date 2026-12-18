@@ -1,0 +1,106 @@
+{
+  "operationId": "generateWeeklyReport",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/reports/weekly",
+    "operationId": "generateWeeklyReport",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1reports~1weekly/post"
+  },
+  "action": "reports.weekly",
+  "claims": {
+    "effect": [
+      {
+        "id": "generateWeeklyReport.effect",
+        "family": "effect",
+        "statement": "Generate a weekly report",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1reports~1weekly/post/summary",
+            "quote": "Generate a weekly report"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "generateWeeklyReport.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "generateWeeklyReport.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "generateWeeklyReport.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "generateWeeklyReport.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "generateWeeklyReport.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "generateWeeklyReport.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "generateWeeklyReport.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "generateWeeklyReport.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

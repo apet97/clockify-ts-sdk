@@ -1,0 +1,106 @@
+{
+  "operationId": "getWebhookLogs",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+    "operationId": "getLogsForWebhook",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1logs/post"
+  },
+  "action": "webhooks.searchLogs",
+  "claims": {
+    "effect": [
+      {
+        "id": "getWebhookLogs.effect",
+        "family": "effect",
+        "statement": "Get logs for a webhook",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1logs/post/summary",
+            "quote": "Get logs for a webhook"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getWebhookLogs.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getWebhookLogs.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getWebhookLogs.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getWebhookLogs.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getWebhookLogs.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getWebhookLogs.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getWebhookLogs.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getWebhookLogs.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+  "official": {
+    "method": "PATCH",
+    "path": "/v1/workspaces/{workspaceId}/user/{userId}/time-entries",
+    "operationId": "stopRunningTimeEntry",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/patch"
+  },
+  "action": "timeEntries.updateForUser",
+  "claims": {
+    "effect": [
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.effect",
+        "family": "effect",
+        "statement": "Stop a currently running timer on a workspace for a user",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/patch/summary",
+            "quote": "Stop a currently running timer on a workspace for a user"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

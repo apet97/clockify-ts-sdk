@@ -1,0 +1,113 @@
+{
+  "operationId": "getInvoiceSettings",
+  "official": {
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/invoices/settings",
+    "operationId": "getInvoiceSettings",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1settings/get"
+  },
+  "action": "invoiceSettings.get",
+  "claims": {
+    "effect": [
+      {
+        "id": "getInvoiceSettings.effect",
+        "family": "effect",
+        "statement": "Get invoice settings",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1settings/get/summary",
+            "quote": "Get invoice settings"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getInvoiceSettings.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getInvoiceSettings.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getInvoiceSettings.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getInvoiceSettings.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getInvoiceSettings.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getInvoiceSettings.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getInvoiceSettings.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getInvoiceSettings.repeatSafe",
+        "family": "repeatSafe",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getInvoiceSettings.effect"
+        ],
+        "evidence": [],
+        "rule": "http-method",
+        "value": {
+          "repeat": "safe"
+        },
+        "statement": "The documented GET reads data."
+      }
+    ]
+  }
+}

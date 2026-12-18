@@ -1,0 +1,92 @@
+{
+  "operationId": "delete_1",
+  "official": {
+    "method": "DELETE",
+    "path": "/v1/workspaces/{workspaceId}/templates/{templateId}",
+    "operationId": "delete_1",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1templates~1{templateId}/delete"
+  },
+  "action": "templateDeprecated.delete1",
+  "claims": {
+    "effect": [
+      {
+        "id": "delete_1.effect",
+        "family": "effect",
+        "statement": "Delete a template",
+        "value": {
+          "kind": "delete"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1templates~1{templateId}/delete/summary",
+            "quote": "Delete a template"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "delete_1.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "delete_1.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "delete_1.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "delete_1.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "delete_1.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "delete_1.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

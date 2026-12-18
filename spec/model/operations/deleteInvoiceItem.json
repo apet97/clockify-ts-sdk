@@ -1,0 +1,92 @@
+{
+  "operationId": "deleteInvoiceItem",
+  "official": {
+    "method": "DELETE",
+    "path": "/v1/workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}",
+    "operationId": "removeInvoiceItem",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1items~1{order}/delete"
+  },
+  "action": "invoiceItems.delete",
+  "claims": {
+    "effect": [
+      {
+        "id": "deleteInvoiceItem.effect",
+        "family": "effect",
+        "statement": "Delete item from an invoice",
+        "value": {
+          "kind": "delete"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1items~1{order}/delete/summary",
+            "quote": "Delete item from an invoice"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "deleteInvoiceItem.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "deleteInvoiceItem.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "deleteInvoiceItem.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "deleteInvoiceItem.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "deleteInvoiceItem.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "deleteInvoiceItem.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

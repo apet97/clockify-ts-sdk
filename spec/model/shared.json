@@ -1,0 +1,25 @@
+{
+  "claims": [
+    {
+      "id": "rest.error.numeric-code",
+      "family": "errors",
+      "subject": "code",
+      "context": {
+        "environment": "production"
+      },
+      "statement": "A REST refusal can return a JSON object with a numeric code.",
+      "label": "observed",
+      "value": {
+        "bodyCode": "number"
+      },
+      "evidence": [
+        {
+          "kind": "recording",
+          "rows": [
+            "spec/evidence/cassettes/elevation/capabilities-access-20261213044300889.json#rows/101"
+          ]
+        }
+      ]
+    }
+  ]
+}

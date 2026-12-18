@@ -1,0 +1,92 @@
+{
+  "operationId": "postWorkspacesWorkspaceIdSharedReports",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/shared-reports",
+    "operationId": "saveSharedReportV1",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1shared-reports/post"
+  },
+  "action": "sharedReports.create",
+  "claims": {
+    "effect": [
+      {
+        "id": "postWorkspacesWorkspaceIdSharedReports.effect",
+        "family": "effect",
+        "statement": "Create a shared report",
+        "value": {
+          "kind": "create"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1shared-reports/post/summary",
+            "quote": "Create a shared report"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "postWorkspacesWorkspaceIdSharedReports.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "postWorkspacesWorkspaceIdSharedReports.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "postWorkspacesWorkspaceIdSharedReports.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "postWorkspacesWorkspaceIdSharedReports.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "postWorkspacesWorkspaceIdSharedReports.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "postWorkspacesWorkspaceIdSharedReports.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "operationId": "getInvoicePayments",
+  "official": {
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/invoices/{invoiceId}/payments",
+    "operationId": "getPaymentsForInvoice",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1payments/get"
+  },
+  "action": "invoicePayments.list",
+  "claims": {
+    "effect": [
+      {
+        "id": "getInvoicePayments.effect",
+        "family": "effect",
+        "statement": "Get payments for an invoice",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1payments/get/summary",
+            "quote": "Get payments for an invoice"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getInvoicePayments.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getInvoicePayments.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getInvoicePayments.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getInvoicePayments.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getInvoicePayments.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getInvoicePayments.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getInvoicePayments.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getInvoicePayments.repeatSafe",
+        "family": "repeatSafe",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getInvoicePayments.effect"
+        ],
+        "evidence": [],
+        "rule": "http-method",
+        "value": {
+          "repeat": "safe"
+        },
+        "statement": "The documented GET reads data."
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "createRecurringAssignment",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/scheduling/assignments/recurring",
+    "operationId": "createRecurring",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring/post"
+  },
+  "action": "scheduling.createRecurring",
+  "claims": {
+    "effect": [
+      {
+        "id": "createRecurringAssignment.effect",
+        "family": "effect",
+        "statement": "Create assignment",
+        "value": {
+          "kind": "create"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring/post/summary",
+            "quote": "Create assignment"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "createRecurringAssignment.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "createRecurringAssignment.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "createRecurringAssignment.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "createRecurringAssignment.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "createRecurringAssignment.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "createRecurringAssignment.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

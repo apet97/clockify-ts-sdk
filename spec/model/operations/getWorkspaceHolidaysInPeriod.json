@@ -1,0 +1,113 @@
+{
+  "operationId": "getWorkspaceHolidaysInPeriod",
+  "official": {
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/holidays/in-period",
+    "operationId": "getHolidaysInPeriod",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1in-period/get"
+  },
+  "action": "holidays.listInPeriod",
+  "claims": {
+    "effect": [
+      {
+        "id": "getWorkspaceHolidaysInPeriod.effect",
+        "family": "effect",
+        "statement": "Get holidays in a specific period",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1in-period/get/summary",
+            "quote": "Get holidays in a specific period"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getWorkspaceHolidaysInPeriod.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getWorkspaceHolidaysInPeriod.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getWorkspaceHolidaysInPeriod.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getWorkspaceHolidaysInPeriod.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getWorkspaceHolidaysInPeriod.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getWorkspaceHolidaysInPeriod.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getWorkspaceHolidaysInPeriod.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getWorkspaceHolidaysInPeriod.repeatSafe",
+        "family": "repeatSafe",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getWorkspaceHolidaysInPeriod.effect"
+        ],
+        "evidence": [],
+        "rule": "http-method",
+        "value": {
+          "repeat": "safe"
+        },
+        "statement": "The documented GET reads data."
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "updateProjectCustomField",
+  "official": {
+    "method": "PATCH",
+    "path": "/v1/workspaces/{workspaceId}/projects/{projectId}/custom-fields/{customFieldId}",
+    "operationId": "editProjectCustomFieldDefaultValue",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields~1{customFieldId}/patch"
+  },
+  "action": "customFields.updateForProject",
+  "claims": {
+    "effect": [
+      {
+        "id": "updateProjectCustomField.effect",
+        "family": "effect",
+        "statement": "Update custom field on a project",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields~1{customFieldId}/patch/summary",
+            "quote": "Update custom field on a project"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "updateProjectCustomField.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "updateProjectCustomField.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "updateProjectCustomField.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "updateProjectCustomField.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "updateProjectCustomField.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "updateProjectCustomField.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

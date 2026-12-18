@@ -1,0 +1,92 @@
+{
+  "operationId": "addUsersToGroup",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/user-groups/{userGroupId}/users",
+    "operationId": "addUser",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1user-groups~1{userGroupId}~1users/post"
+  },
+  "action": "userGroups.addMembers",
+  "claims": {
+    "effect": [
+      {
+        "id": "addUsersToGroup.effect",
+        "family": "effect",
+        "statement": "Add users to a group",
+        "value": {
+          "kind": "action"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1user-groups~1{userGroupId}~1users/post/summary",
+            "quote": "Add users to a group"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "addUsersToGroup.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "addUsersToGroup.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "addUsersToGroup.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "addUsersToGroup.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "addUsersToGroup.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "addUsersToGroup.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

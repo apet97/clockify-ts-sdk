@@ -1,0 +1,92 @@
+{
+  "operationId": "updateInvoice",
+  "official": {
+    "method": "PUT",
+    "path": "/v1/workspaces/{workspaceId}/invoices/{invoiceId}",
+    "operationId": "updateInvoice",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1{invoiceId}/put"
+  },
+  "action": "invoices.update",
+  "claims": {
+    "effect": [
+      {
+        "id": "updateInvoice.effect",
+        "family": "effect",
+        "statement": "Update an invoice",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1{invoiceId}/put/summary",
+            "quote": "Update an invoice"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "updateInvoice.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "updateInvoice.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "updateInvoice.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "updateInvoice.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "updateInvoice.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "updateInvoice.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

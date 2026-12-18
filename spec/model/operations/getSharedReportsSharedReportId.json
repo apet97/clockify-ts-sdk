@@ -1,0 +1,113 @@
+{
+  "operationId": "getSharedReportsSharedReportId",
+  "official": {
+    "method": "GET",
+    "path": "/v1/shared-reports/{id}",
+    "operationId": "generateSharedReportV1",
+    "pointer": "/paths/~1v1~1shared-reports~1{id}/get"
+  },
+  "action": "sharedReports.view",
+  "claims": {
+    "effect": [
+      {
+        "id": "getSharedReportsSharedReportId.effect",
+        "family": "effect",
+        "statement": "Generate shared report by ID",
+        "value": {
+          "kind": "read"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1shared-reports~1{id}/get/summary",
+            "quote": "Generate shared report by ID"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "getSharedReportsSharedReportId.clears",
+        "family": "clears",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getSharedReportsSharedReportId.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read has no update omissions."
+      }
+    ],
+    "lag": [
+      {
+        "id": "getSharedReportsSharedReportId.lag",
+        "family": "lag",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getSharedReportsSharedReportId.effect"
+        ],
+        "evidence": [],
+        "rule": "not-applicable",
+        "value": {
+          "applicable": false
+        },
+        "statement": "A read does not initiate a write."
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "getSharedReportsSharedReportId.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "getSharedReportsSharedReportId.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "getSharedReportsSharedReportId.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "getSharedReportsSharedReportId.repeatSafe",
+        "family": "repeatSafe",
+        "context": {},
+        "label": "inferred",
+        "derivedFrom": [
+          "getSharedReportsSharedReportId.effect"
+        ],
+        "evidence": [],
+        "rule": "http-method",
+        "value": {
+          "repeat": "safe"
+        },
+        "statement": "The documented GET reads data."
+      }
+    ]
+  }
+}

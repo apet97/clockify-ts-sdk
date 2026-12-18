@@ -1,0 +1,92 @@
+{
+  "operationId": "updateUserHourlyRate",
+  "official": {
+    "method": "PUT",
+    "path": "/v1/workspaces/{workspaceId}/users/{userId}/hourly-rate",
+    "operationId": "setHourlyRateForUser",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1users~1{userId}~1hourly-rate/put"
+  },
+  "action": "workspaces.updateUserHourlyRate",
+  "claims": {
+    "effect": [
+      {
+        "id": "updateUserHourlyRate.effect",
+        "family": "effect",
+        "statement": "Update a user's hourly rate",
+        "value": {
+          "kind": "update"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1users~1{userId}~1hourly-rate/put/summary",
+            "quote": "Update a user's hourly rate"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "updateUserHourlyRate.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "updateUserHourlyRate.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "updateUserHourlyRate.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "updateUserHourlyRate.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "updateUserHourlyRate.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "updateUserHourlyRate.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "deleteBalanceAssignment",
+  "official": {
+    "method": "DELETE",
+    "path": "/v1/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}",
+    "operationId": "deleteBalanceAssignment",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1assignment~1{balanceAssignmentId}~1user~1{userId}~1policy~1{policyId}/delete"
+  },
+  "action": "balanceAssignment.deleteBalanceAssignment",
+  "claims": {
+    "effect": [
+      {
+        "id": "deleteBalanceAssignment.effect",
+        "family": "effect",
+        "statement": "Deletes a specific balance assignment",
+        "value": {
+          "kind": "delete"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1assignment~1{balanceAssignmentId}~1user~1{userId}~1policy~1{policyId}/delete/summary",
+            "quote": "Deletes a specific balance assignment"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "deleteBalanceAssignment.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "deleteBalanceAssignment.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "deleteBalanceAssignment.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "deleteBalanceAssignment.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "deleteBalanceAssignment.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "deleteBalanceAssignment.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

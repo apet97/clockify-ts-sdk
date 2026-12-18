@@ -1,0 +1,92 @@
+{
+  "operationId": "deleteHoliday",
+  "official": {
+    "method": "DELETE",
+    "path": "/v1/workspaces/{workspaceId}/holidays/{holidayId}",
+    "operationId": "deleteHoliday",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/delete"
+  },
+  "action": "holidays.delete",
+  "claims": {
+    "effect": [
+      {
+        "id": "deleteHoliday.effect",
+        "family": "effect",
+        "statement": "Delete a holiday",
+        "value": {
+          "kind": "delete"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/delete/summary",
+            "quote": "Delete a holiday"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "deleteHoliday.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "deleteHoliday.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "deleteHoliday.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "deleteHoliday.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "deleteHoliday.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "deleteHoliday.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "deleteTimeOffRequest",
+  "official": {
+    "method": "DELETE",
+    "path": "/v1/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
+    "operationId": "deleteTimeOffRequest",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests~1{requestId}/delete"
+  },
+  "action": "timeOff.withdraw",
+  "claims": {
+    "effect": [
+      {
+        "id": "deleteTimeOffRequest.effect",
+        "family": "effect",
+        "statement": "Delete a time off request",
+        "value": {
+          "kind": "delete"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests~1{requestId}/delete/summary",
+            "quote": "Delete a time off request"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "deleteTimeOffRequest.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "deleteTimeOffRequest.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "deleteTimeOffRequest.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "deleteTimeOffRequest.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "deleteTimeOffRequest.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "deleteTimeOffRequest.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

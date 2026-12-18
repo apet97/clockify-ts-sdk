@@ -1,0 +1,92 @@
+{
+  "operationId": "addInvoiceItem",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+    "operationId": "addInvoiceItem",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1items/post"
+  },
+  "action": "invoiceItems.create",
+  "claims": {
+    "effect": [
+      {
+        "id": "addInvoiceItem.effect",
+        "family": "effect",
+        "statement": "Add item to an invoice",
+        "value": {
+          "kind": "create"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1items/post/summary",
+            "quote": "Add item to an invoice"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "addInvoiceItem.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "addInvoiceItem.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "addInvoiceItem.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "addInvoiceItem.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "addInvoiceItem.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "addInvoiceItem.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "operationId": "addLimitedUsersWithInfo",
+  "official": {
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/limited-users",
+    "operationId": "addLimitedUsers",
+    "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1limited-users/post"
+  },
+  "action": "workspaces.addLimitedUsersWithInfo",
+  "claims": {
+    "effect": [
+      {
+        "id": "addLimitedUsersWithInfo.effect",
+        "family": "effect",
+        "statement": "Add limited users",
+        "value": {
+          "kind": "action"
+        },
+        "context": {},
+        "label": "documented",
+        "evidence": [
+          {
+            "kind": "document",
+            "source": "rest",
+            "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1limited-users/post/summary",
+            "quote": "Add limited users"
+          }
+        ]
+      }
+    ],
+    "clears": [
+      {
+        "id": "addLimitedUsersWithInfo.clears",
+        "family": "clears",
+        "statement": "The effect of omitting fields has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "lag": [
+      {
+        "id": "addLimitedUsersWithInfo.lag",
+        "family": "lag",
+        "statement": "Visibility delay after this operation is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "pageSize": [
+      {
+        "id": "addLimitedUsersWithInfo.pageSize",
+        "family": "pageSize",
+        "statement": "The server page-size limit has not been established.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "errors": [
+      {
+        "id": "addLimitedUsersWithInfo.errors",
+        "family": "errors",
+        "statement": "The complete set of refusal causes is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "nullability": [
+      {
+        "id": "addLimitedUsersWithInfo.nullability",
+        "family": "nullability",
+        "statement": "Fields outside the recorded projections remain unknown.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ],
+    "repeatSafe": [
+      {
+        "id": "addLimitedUsersWithInfo.repeatSafe",
+        "family": "repeatSafe",
+        "statement": "There is no basis for an automatic repeat.",
+        "context": {},
+        "label": "unknown",
+        "evidence": []
+      }
+    ]
+  }
+}
