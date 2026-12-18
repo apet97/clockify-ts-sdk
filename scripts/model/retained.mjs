@@ -45,6 +45,18 @@ export function retained({record,run,row}) {
     return {mode,status,requestBody,responseBody,current:Date.parse(run.recordedAt)>=recorderChange};
 }
 
+// A single list reply can establish coverage only from page one to the
+// final page. Like the SDK iterator, distrust a reply over the requested size.
+export function completeSinglePage(row) {
+    const query=row.request?.query;
+    if(!query || row.lastPage!==true || !Array.isArray(row.response))return false;
+    if(Object.hasOwn(query,"page") && query.page!=="1")return false;
+    if(!Object.hasOwn(query,"page-size"))return true;
+    const size=query["page-size"];
+    return typeof size==="string" && /^[1-9]\d*$/.test(size) &&
+        Number.isSafeInteger(Number(size)) && row.response.length<=Number(size);
+}
+
 // Project a synthetic key through the very same path as the measured reply.
 // Using only the key's name would fail for nested filtered objects, arrays
 // of custom fields, workspace extensions and probe-specific summaries.

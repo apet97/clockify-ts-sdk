@@ -3,6 +3,7 @@ import test from "node:test";
 import {documentedFilters,checkFilter,filterControl} from "./filters.mjs";
 import {documents} from "./sources.mjs";
 import {routes} from "./operations.mjs";
+import {projectEvidence} from "../../testkit/cassettes.mjs";
 
 const docs=documents(),catalog=routes(docs);
 const find=action=>catalog.find(op=>op.action===action);
@@ -44,6 +45,30 @@ test("an observed filter needs a difference from an unfiltered control, unmasked
     run.rows[0].response=[a,b];a.name="trial";assert.ok(!check());
     a.name="Example";query.name="Example";assert.ok(!check());
     a.name="zz-sdk-test-a";query.name="redacted";assert.ok(!check());
+});
+
+test("an inconsistent first page neither proves nor disproves search behavior",()=>{
+    const op=find("projects.list"),term="zz-sdk-test-pin";
+    const {clean,query}=projectEvidence("1".repeat(24));
+    const [one,two,other]=clean([term,"zz-sdk-test-x-"+term+"-y","zz-sdk-test-out"].map((name,i)=>
+        ({id:String(i+2).repeat(24),name})));
+    function check(params,all=[one,two,other],selected=[two,one]) {
+        const rows=[all,selected].map((response,i)=>({
+            method:"GET",operationId:op.operationId,status:200,lastPage:true,response,
+            request:{path:"/projects",query:query([...params,...(i?[["name",term]]:[])])},
+        }));
+        const record={pool:"derive",feature:"testkit",cassette:"spec/evidence/example.json"};
+        const run={recordedAt:"2026-12-17T10:00:00Z",rows};
+        const at=index=>({row:rows[index],record,run,index});
+        return filterControl(at(0),at(1),op,{field:"name",option:"name",match:"contains"});
+    }
+    const size=n=>[["page-size",n]];
+    assert.equal(check([["page","1"],...size("3")]),true);
+    assert.equal(check(size("3"),[two,other],[other]),false);
+    assert.equal(check(size("2")),undefined);
+    assert.equal(check(size("2"),[two,other],[two,one,other]),undefined);
+    for(const options of [size("0"),size("unknown"),[...size("3"),...size("4")],[["page","01"]]])
+        assert.equal(check(options),undefined,JSON.stringify(options));
 });
 
 import {verifyAuthored} from "./evidence.mjs";

@@ -43,6 +43,9 @@ test("a missing page contributes only to the denominator of its own context",()=
 test("a changed area, unverified filter, partial page, invisible target or unregistered projection never proves absence",()=>{
     for(const change of [
         r=>r[4].lastPage=false,r=>r[4].request.query.page="2",r=>r[4].request.query.start="2026-12-01",
+        r=>r[1].request.query.page="01",r=>delete r[1].request.query["page-size"],
+        r=>r[1].request.query["page-size"]="redacted",
+        r=>{r[1].request.query["page-size"]="1";r[1].response.push({...r[1].response[0],id:"second"});},
         r=>r[4].request.path+="/other",r=>r[4].request.query.description="Example",
         r=>r[4].role="member",r=>r[4].status=404,r=>r[2].response=r[1].response,
         r=>r[3].request.body.description="redacted",r=>r[3].status=429,r=>r[3].response.code=r[3].code=0,

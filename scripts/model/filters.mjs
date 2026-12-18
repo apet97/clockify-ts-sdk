@@ -1,6 +1,6 @@
 import {isDeepStrictEqual as equal} from "node:util";
 import {dereference,quotation} from "./sources.mjs";
-import {absence,masked,retained} from "./retained.mjs";
+import {absence,completeSinglePage,masked,retained} from "./retained.mjs";
 import {applies,contextOf} from "./context.mjs";
 import {observations} from "./contrast.mjs";
 import {observe,recording,support} from "./outcomes.mjs";
@@ -50,13 +50,13 @@ export function filterControl(a,b,op,rule,reserved=false) {
     for(const obs of [a,b]) {
         const {row}=obs,view=retained(obs);
         if(row.method!=="GET" || row.operationId!==op.operationId || row.status!==200 ||
-            row.lastPage!==true || !Array.isArray(row.response) || !view.current || !row.request?.query ||
+            !completeSinglePage(row) || !view.current ||
             view.mode.rewritten || view.mode.uncited || view.responseBody!=="retained")return;
     }
     const {[option]:text,...rest}=b.row.request.query;
     if(typeof text!=="string" || !text || masked(text) || a.row.request.path!==b.row.request.path ||
         !absence(retained(a),"query",[option],a.row.request.query) ||
-        !equal(rest,a.row.request.query) || Number(rest.page??1)!==1)return;
+        !equal(rest,a.row.request.query))return;
     const unfiltered=a.row.response,filtered=b.row.response;
     if(!unfiltered.every(x=>x?.id && typeof x[field]==="string" && !masked(x[field])) ||
         !filtered.every(x=>x?.id && typeof x[field]==="string" && !masked(x[field])))return;

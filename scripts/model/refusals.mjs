@@ -3,7 +3,7 @@ import catalog from "../../spec/surface/operation-parity.json" with {type:"json"
 import {observations} from "./contrast.mjs";
 import {contextOf} from "./context.mjs";
 import {observe,support,outcome,outcomeId,recording} from "./outcomes.mjs";
-import {retained,masked} from "./retained.mjs";
+import {completeSinglePage,retained,masked} from "./retained.mjs";
 
 const detailed=catalog.operations.find(op=>op.sdk==="client.reports.detailed").operationId;
 
@@ -15,10 +15,9 @@ function search(event,index,op) {
     const row=event.run.rows[index],request=row?.request,query=request?.query;
     if(!query || row.operationId!==op.list || row.method!=="GET" || row.status!==200 ||
         !sameScope(event.row,row) || row.role!=="owner" || request.path!==event.row.request.path ||
-        row.lastPage!==true || !Array.isArray(row.response) || !/^zz-sdk-test-[a-z0-9-]+$/i.test(query.description) ||
-        Object.keys(query).some(key=>!["description","page-size","page"].includes(key)) ||
-        Number(query.page??1)!==1 || !/^[1-9]\d*$/.test(query["page-size"]) ||
-        row.response.length>Number(query["page-size"]))return;
+        !completeSinglePage(row) || !Object.hasOwn(query,"page-size") ||
+        !/^zz-sdk-test-[a-z0-9-]+$/i.test(query.description) ||
+        Object.keys(query).some(key=>!["description","page-size","page"].includes(key)))return;
     const view=retained({...event,row,index});
     if(!view.current || view.mode.uncited || view.mode.rewritten || view.responseBody!=="retained")return;
     return row;
