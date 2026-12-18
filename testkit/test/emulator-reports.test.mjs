@@ -286,6 +286,31 @@ test("a report reads entries through the time entry visibility delay", { skip: !
     assert.deepEqual([row._id, row.timeInterval], [id, { start: "2026-12-01T12:34:00Z", end: "2026-12-01T12:35:00Z", duration: 60 }]);
 });
 
+test("a created entry takes zero or project USD rates, which write replies omit and members read as null", { skip: !measured }, async () => {
+    const path = local => "/workspaces/" + local.workspaceId + "/time-entries";
+    async function rates(local, start, end, changes) {
+        const created = await local.fetch(path(local), { method: "POST", body: JSON.stringify({ start, end, ...changes }) });
+        assert.equal(created.status, 201);
+        const reply = await created.json();
+        assert.deepEqual([reply.hourlyRate, reply.costRate], [undefined, undefined]);
+        const read = await (await local.fetch(path(local) + "/" + reply.id)).json();
+        return [read.hourlyRate, read.costRate];
+    }
+    const local = seeded({}, []);
+    Object.assign(local.state.projects.find(row => row.id === internal), { hourlyRate: usd(7200), costRate: usd(4800) });
+    assert.deepEqual(await rates(local, "2026-12-01T09:00:00Z", "2026-12-01T10:00:00Z", { description: "Plain" }), [usd(0), usd(0)]);
+    const internalWork = { description: "Internal", projectId: internal };
+    assert.deepEqual(await rates(local, "2026-12-01T11:00:00Z", "2026-12-01T12:00:00Z", internalWork), [usd(0), usd(4800)]);
+    const { totals: [total], timeentries } = (await report(local, { amountShown: "EARNED" })).body;
+    assert.deepEqual(timeentries.map(row => [row.description, row.amount, row.costAmount]), [["Internal", 0, 4800], ["Plain", 0, 0]]);
+    assert.equal(total.totalAmount, 0);
+    local.workspace.hourlyRate = usd(5000);
+    const unknown = { description: "Workspace rate" };
+    assert.deepEqual(await rates(local, "2026-12-02T09:00:00Z", "2026-12-02T10:00:00Z", unknown), [undefined, undefined]);
+    const member = seeded({ role: "member" }, []);
+    assert.deepEqual(await rates(member, "2026-12-01T09:00:00Z", "2026-12-01T10:00:00Z", { description: "Own" }), [null, null]);
+});
+
 test("roles without rate access are refused amounts and see only their own rows", { skip: !measured }, async () => {
     const local = seeded({ role: "member" }, [{ ...unpaid, userId: undefined }]);
     const own = { ids: [local.userId], contains: "CONTAINS" };

@@ -439,7 +439,7 @@ test("a single completed bulk edit replaces the original without starting a time
     assert.deepEqual(updated.tagIds, []);
     assert.equal(updated.timeInterval.duration, "PT1M");
     assert.equal(e.state.entries.length, before.length);
-    assert.deepEqual(await json(get(e, "/time-entries/" + original.id), 200), updated);
+    assert.deepEqual(await json(get(e, "/time-entries/" + original.id), 200), { ...updated, hourlyRate: null, costRate: null });
 });
 
 test("paired invoice and delete operations verify both IDs and preserve the entries on refusal", async () => {

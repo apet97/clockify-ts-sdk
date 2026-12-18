@@ -209,17 +209,35 @@ function sharedReport({ verb, params, body, page }, { state, userId, workspaceId
     };
 }
 
+const rateSet = rate => rate != null && rate.amount !== 0;
+
+function entryRates({ userId, projectId, taskId, billable }, { state, workspace }) {
+    const currency = workspace.currencies?.find(row => row.isDefault);
+    const project = state.projects.find(row => row.id === projectId);
+    const client = state.clients.find(row => row.id === project?.clientId);
+    const others = [workspace, workspace.memberships?.find(row => row.userId === userId),
+        project?.memberships?.find(row => row.userId === userId), state.tasks.find(row => row.id === taskId)];
+    if (!currency || (client?.currencyId && client.currencyId !== currency.id) ||
+        others.some(row => rateSet(row?.hourlyRate) || rateSet(row?.costRate)) ||
+        (rateSet(project?.costRate) && workspace.workspaceSettings.isCostRateActive !== true)) return {};
+    const rate = amount => ({ amount, currency: currency.code });
+    return { hourlyRate: rate(billable && rateSet(project?.hourlyRate) ? project.hourlyRate.amount : 0),
+        costRate: rate(rateSet(project?.costRate) ? project.costRate.amount : 0) };
+}
+
 function entries({ verb, params, body, query, page, entity, source }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
     const visible = view.read("entries");
-    if (verb === "get") return find(visible, id) ?? notVisible;
+    const masked = !administers(ctx.role) && ctx.workspace.workspaceSettings.onlyAdminsSeeBillableRates === true;
+    const shown = row => masked && row ? { ...row, hourlyRate: null, costRate: null } : row;
+    if (verb === "get") return shown(find(visible, id)) ?? notVisible;
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
             (row.timeInterval.end !== null && !listInstant(row.timeInterval.end)))) return;
         const timers = visible.filter(row => row.timeInterval.end === null);
         if (query["page-size"] === undefined && timers.length > timerSchemaDefault) return;
-        return page(timers);
+        return page(timers)?.map(shown);
     }
     if (verb === "listForUser") {
         let rows = visible.filter((r) => r.userId === params.userId);
@@ -250,9 +268,9 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
             rows = rows.filter(row => lower <= Date.parse(row.timeInterval.start) && Date.parse(row.timeInterval.start) <= upper);
         }
         rows.sort((a, b) => Date.parse(b.timeInterval.start) - Date.parse(a.timeInterval.start));
-        return page(rows);
+        return page(rows)?.map(shown);
     }
-    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id));
+    if (verb === "getMultipleTimeEntries") return visible.filter((e) => body.timeEntryIds.includes(e.id)).map(shown);
     if (verb === "markInvoiced") return () => null;
     if (verb === "startTimer") {
         const [{ id: timeEntryId, ...input }] = body;
@@ -316,6 +334,7 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
             state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
                 .map((f) => ({ customFieldId: f.id }))),
     };
+    Object.assign(record, entryRates(record, ctx));
     return () => {
         record.id = current?.id ?? nextId();
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;

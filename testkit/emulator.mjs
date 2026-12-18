@@ -37,6 +37,12 @@ function unknown(reason) {
     return json(501, { code: "emulator_unknown", message: reason ?? "No measured response for this request." }, {}, "unknown");
 }
 
+function withoutRates(rows) {
+    if (Array.isArray(rows)) return rows.map(withoutRates);
+    if (!rows || typeof rows !== "object") return rows;
+    return Object.fromEntries(Object.entries(rows).filter(([key]) => key !== "hourlyRate" && key !== "costRate"));
+}
+
 function queryObject(params) {
     return Object.fromEntries([...new Set(params.keys())].map((key) => {
         const list = params.getAll(key);
@@ -351,8 +357,9 @@ export function createClockifyEmulator(options = {}, addon) {
             rememberEntryReceipt(entryReceipts, route.action, method, http, response, route.params);
             if (entryReceipts.size && !actor.receiptSettings) actor.receiptSettings = structuredClone(settings);
         }
+        const reply = method !== "GET" && route.action.startsWith("timeEntries.") ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" ? Response.error() :
-            fault.kind === "after-write" ? failure() : json(http, response, headers, self || rate ? "synthetic" : "observed");
+            fault.kind === "after-write" ? failure() : json(http, reply, headers, self || rate ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);
