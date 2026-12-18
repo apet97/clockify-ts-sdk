@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "id": "rest",
+      "url": "https://docs.clockify.me/openapi.json",
+      "captured": "2026-11-29",
+      "file": "spec/official/clockify.official.openapi.yaml",
+      "sha256": "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9"
+    }
+  ]
+}

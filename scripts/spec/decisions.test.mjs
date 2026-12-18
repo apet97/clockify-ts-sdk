@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decideAll,decide,tighter } from "./decisions.mjs";
+import { decideAll,decide,possiblyNarrower } from "./decisions.mjs";
 const base={wire:"/schema/nullable",from:{absent:true},to:{value:true},counts:{}};
 
 test("evidence, dependencies and direction decide all six actions",()=>{
@@ -18,9 +18,9 @@ test("evidence, dependencies and direction decide all six actions",()=>{
 test("a contraction cannot become an observed relaxation and annotations decide no row",()=>{
     for(const [facet,a,b] of [["enum",[1,2],[1]],["minLength",0,3],["maximum",30,5],["required",["id"],["name","id"]],
         ["type","number","integer"],["nullable",true,false],["additionalProperties",true,false]]) {
-        assert.equal(tighter({wire:"/schema/"+facet,from:{value:a},to:{value:b}}),true,facet);
+        assert.equal(possiblyNarrower({wire:"/schema/"+facet,from:{value:a},to:{value:b}}),true,facet);
     }
-    assert.equal(tighter({...base,wire:"/default"}),false);
+    assert.equal(possiblyNarrower({...base,wire:"/default"}),false);
 });
 test("each pointer is counted once at its least decided variant",()=>{
     const change=()=>({pointer:"/p",uses:[{...base,counts:{both:1}},{...base,counts:{official:1}},{...base}]});
@@ -35,8 +35,8 @@ test("each pointer is counted once at its least decided variant",()=>{
 test("a property name cannot be mistaken for a keyword and a replacement does not deprecate the original type",()=>{
     for(const name of ["type","enum","required","default","nullable","additionalProperties"]) {
         const wire="/schema/properties/"+name;
-        assert.equal(tighter({wire,from:{value:{type:"integer"}},to:{absent:true}}),false);
-        assert.equal(tighter({wire,from:{absent:true},to:{value:{type:"integer"}}}),false);
+        assert.equal(possiblyNarrower({wire,from:{value:{type:"integer"}},to:{absent:true}}),false);
+        assert.equal(possiblyNarrower({wire,from:{absent:true},to:{value:{type:"integer"}}}),false);
     }
     const use={wire:"/schema/type",from:{value:"object"},to:{value:"string"},counts:{official:2}};
     decideAll({differences:[{pointer:"/p",uses:[use]}]});
@@ -50,7 +50,7 @@ test("the member list, not an opaque hash, decides long enum contractions",async
         "application/json":{schema:{type:"string",enum:items}},
     }}}}}}});
     const use=inventory(doc(values),doc(values.slice(0,-1))).differences[0].uses[0];
-    assert.equal(tighter(use),true);
+    assert.equal(possiblyNarrower(use),true);
 });
 
 test("a regularity requires at least one usable comparison and no counterexample",()=>{
@@ -66,17 +66,24 @@ test("a regularity requires at least one usable comparison and no counterexample
 });
 test("key names and changes of constraint need the right direction",()=>{
     for(const key of ["type","format","enum","minimum","required","pattern","additionalProperties"]) {
-        assert.equal(tighter({wire:"/responses/200/headers/"+key,from:{absent:true},to:{value:true}}),false);
+        assert.equal(possiblyNarrower({wire:"/responses/200/headers/"+key,from:{absent:true},to:{value:true}}),false);
     }
     for (const [key,a,b] of [["exclusiveMinimum",false,true],["exclusiveMaximum",false,true],
         ["format","date","date-time"],["pattern","a","b"],["additionalProperties",true,{type:"string"}]]) {
         const use={wire:"/schema/"+key,from:{value:a},to:{value:b},counts:{official:1}};
-        assert.equal(tighter(use),true,key);
+        assert.equal(possiblyNarrower(use),true,key);
         assert.equal(decide(use),"provisional-drop",key);
     }
     const gone={wire:"/schema/properties/oldKey",from:{value:{type:"integer"}},to:{absent:true},counts:{consistent:1}};
     assert.equal(decide(gone),"provisional-drop");
-    assert.equal(tighter({...gone,wire:"/schema/format",from:{value:"int32"},to:{value:"int64"}}),false);
-    assert.equal(tighter({...gone,wire:"/schema/additionalProperties",from:{absent:true},to:{value:{type:"string"}}}),true);
-    assert.equal(tighter({...gone,wire:"/requestBody/required",from:{value:false},to:{value:true}}),true);
+    assert.equal(possiblyNarrower({...gone,wire:"/schema/format",from:{value:"int32"},to:{value:"int64"}}),false);
+    assert.equal(possiblyNarrower({...gone,wire:"/schema/additionalProperties",from:{absent:true},to:{value:{type:"string"}}}),true);
+    assert.equal(possiblyNarrower({...gone,wire:"/requestBody/required",from:{value:false},to:{value:true}}),true);
+});
+test("an item constraint needs support and nested properties can literally be named properties",()=>{
+    const item={wire:"/schema/items",from:{absent:true},to:{value:{type:"object"}},counts:{}};
+    assert.equal(decide(item,{document:{}}),"provisional-drop");
+    const child={...item,wire:"/schema/properties/properties/required",to:{value:["field"]},counts:{consistent:1}};
+    assert.equal(decide(child),"regularity");
+    assert.equal(decide({...child,wire:"/schema/properties/properties/properties/required"}),"provisional-drop");
 });

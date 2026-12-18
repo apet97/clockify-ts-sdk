@@ -3,17 +3,28 @@ import { isDeepStrictEqual } from "node:util";
 // Order is contractual. One undecided use keeps a shared pointer undecided.
 export const actions=["deviation","provisional-drop","local-repair","regularity","documented-correction","observed-relaxation"];
 const subset=(a,b)=>a.every(x=>b.some(y=>isDeepStrictEqual(x,y)));
-const removedField=({wire,to})=>to.absent && /\/properties(?:\/[^/]+)?$/.test(wire);
+// The normalized schema descends through one-key facets and two-key
+// properties edges. The second segment of that edge is always a name.
+function facet(wire) {
+    const parts=wire.split("/");
+    let i=parts.indexOf("schema");
+    if(i<0)return undefined;
+    while(++i<parts.length) {
+        if(i===parts.length-1)return parts[i];
+        if(parts[i]==="properties" && ++i===parts.length-1)return "properties";
+    }
+}
+const removedField=({wire,to})=>to.absent && facet(wire)==="properties";
 
 // True includes constraints for which containment has not been established.
 // A changed pattern or representation cannot justify dropping earlier values.
-export function tighter({wire,from,to}) {
-    const key=wire.split("/").at(-1);
+export function possiblyNarrower({wire,from,to}) {
+    const key=facet(wire);
     const a=from.value,b=to.value;
-    if(!wire.includes("/schema/"))return /^(?:\/requestBody|\/parameters\/[^/]+)\/required$/.test(wire) && b===true;
+    if(!key)return /^(?:\/requestBody|\/parameters\/[^/]+)\/required$/.test(wire) && b===true;
     // Removing a declared key leaves the object open by default. The
     // separate additionalProperties constraint decides closedness.
-    if(/\/properties\/[^/]+$/.test(wire) || to.absent && key!=="nullable")return false;
+    if(key==="properties" || to.absent && key!=="nullable")return false;
     if(key==="required" || key==="enum") {
         if(!Array.isArray(b))return !to.absent;
         return !Array.isArray(a) || (key==="enum"?!subset(a,b):!subset(b,a));
@@ -25,13 +36,13 @@ export function tighter({wire,from,to}) {
     if(key==="additionalProperties")return b!==true && a!==false;
     if(["uniqueItems","exclusiveMaximum","exclusiveMinimum"].includes(key))return b===true;
     if(key==="format")return !(a==="int32" && b==="int64");
-    return ["pattern","multipleOf","allOf","oneOf","anyOf","not"].includes(key);
+    return ["items","pattern","multipleOf","allOf","oneOf","anyOf","not"].includes(key);
 }
 
 export function decide(use,{document,dependency}={}) {
     const c=use.counts;
     if(c.both || c.local)return "local-repair";
-    if(tighter(use)) {
+    if(possiblyNarrower(use)) {
         if(c.consistent && !c.official)return "regularity";
     } else if(!removedField(use)) {
         if(c.official)return "observed-relaxation";
