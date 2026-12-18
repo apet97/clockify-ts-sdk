@@ -48,6 +48,46 @@ test("another operation cannot use the same retained amount as a rate write",()=
     assert.throws(()=>rateCheck(y,op,get,base),/rate/);
 });
 
+test("the prior project must agree with the recorded state of a member rate write",()=>{
+    const state={archived:false,visibility:"public"};
+    const claim={...base,context:{...base.context,state}};
+    const echo={...claim,subject:"echo",evidence:[{kind:"recording",rows:[prefix+0,prefix+1]}]};
+    const x=fixture();
+    x.rows[1].entity=state;
+    const prior=x.rows[0].response;
+    for(const c of [claim,echo]) {
+        Object.assign(prior,{archived:false,public:true});
+        assert.equal(rateCheck(x,op,get,c).counts.checked,1);
+        prior.public=false;
+        assert.throws(()=>rateCheck(x,op,get,c),/Unsupported rate claim/);
+        Object.assign(prior,{archived:true,public:true});
+        assert.throws(()=>rateCheck(x,op,get,c),/Unsupported rate claim/);
+    }
+});
+
+test("a task rate uses its own status and rate field, not the parent project flags",()=>{
+    const x=fixture(),[before,write,after]=x.rows;
+    const state={taskStatus:"ACTIVE",archived:true,visibility:"private"};
+    const taskOp={operationId:"setCost",action:"tasks.updateCostRate"};
+    const taskGet={operationId:"get",action:"tasks.get"};
+    const target=path+"/tasks/t";
+    before.request.path=after.request.path=target;
+    before.response={id:"t",status:"ACTIVE",archived:false,public:true,costRate:null};
+    Object.assign(write,{operationId:"setCost",entity:state,
+        request:{path:target+"/cost-rate",body:{amount:987}},
+        response:{id:"t",costRate:{amount:987},hourlyRate:{amount:111}}});
+    x.rows.pop();
+    const c={...base,subject:"echo",context:{...base.context,state},
+        value:{...base.value,to:"costRate.amount"},evidence:[{kind:"recording",rows:[prefix+0,prefix+1]}]};
+    const check=()=>rateCheck(x,taskOp,taskGet,c);
+    assert.equal(check().scan.rows,1);
+    before.response.status="DONE";
+    assert.throws(check,/Unsupported rate claim/);
+    before.response.status="ACTIVE";
+    [write.response.hourlyRate,write.response.costRate]=[write.response.costRate,write.response.hourlyRate];
+    assert.throws(check,/Unsupported rate claim/);
+});
+
 import {aggregate} from "./recordings.mjs";
 import {counter} from "./counter.mjs";
 test("a reserved rate comparison cannot use the reply as independent proof of a holder",()=>{
@@ -56,6 +96,10 @@ test("a reserved rate comparison cannot use the reply as independent proof of a 
             {operations:{get:"get"},rates:[base.id]},
         ])).other.effect;
     assert.deepEqual(check(fixture()),{supports:1,contradicts:0,unsupported:2});
+    const changed=fixture();
+    changed.rows[1].entity={visibility:"public"};
+    changed.rows[0].response.public=false;
+    assert.deepEqual(check(changed),{supports:0,contradicts:0,unsupported:3});
     const x=fixture();
     x.rows[2].response.memberships[0].hourlyRate.amount=998;
     assert.equal(check(x).contradicts,1);

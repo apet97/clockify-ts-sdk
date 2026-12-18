@@ -169,6 +169,19 @@ test("a clearance cannot cite project state contradicted by its own prior read",
     }
 });
 
+test("a task omission uses the task's prior status, independent of parent flags",()=>{
+    const task={...resource,resource:"task"},x=scenario();
+    const state={taskStatus:"ACTIVE",archived:true,visibility:"private"};
+    const update={...claim,family:"clears",value:{field:"billable",onOmit:"reset",to:false},
+        context:{...claim.context,state},evidence:[{kind:"recording",rows:[1,2,3].map(i=>key+i)}]};
+    x.rows[2].entity=state;
+    Object.assign(x.rows[1].response,{status:"ACTIVE",archived:false,public:true});
+    const check=()=>checkTransition(update,"change",task,transitionIndex(x,[task]));
+    assert.equal(check().scan.rows,1);
+    x.rows[1].response.status="DONE";
+    assert.throws(check,/witness/);
+});
+
 import {aggregate} from "./recordings.mjs";
 import {counter} from "./counter.mjs";
 test("the same field-specific rule applies to anonymous comparison totals",()=>{

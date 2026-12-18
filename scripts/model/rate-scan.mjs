@@ -1,6 +1,6 @@
 import {isDeepStrictEqual as equal} from "node:util";
 import {observations} from "./contrast.mjs";
-import {applies} from "./context.mjs";
+import {applies,conflictingBaseline} from "./context.mjs";
 import {retained} from "./retained.mjs";
 import {observe,support,recording} from "./outcomes.mjs";
 
@@ -53,6 +53,7 @@ function witness(event,get,field,member,independent) {
     if(!Number.isSafeInteger(amount) || amount<=0)return;
     const before=nearby(event,-1,get,path.join("/"),user,field);
     if(!before || before.amount===amount)return;
+    if(conflictingBaseline(member?"project":"task",event.run.rows[before.index].response,row.entity))return;
     const after=independent?nearby(event,1,get,path.join("/"),user,field):undefined;
     if(independent && !after)return;
     const reply=holder(row,user,field);

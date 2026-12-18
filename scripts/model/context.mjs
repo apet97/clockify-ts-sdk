@@ -26,6 +26,18 @@ export function contextOf({row,record}) {
     return context;
 }
 
+// A write cannot cite a baseline that contradicts its own state. On a
+// task or entry, visibility and archive flags can refer to the parent.
+export function conflictingBaseline(resource,prior,state) {
+    if(!state)return false;
+    if(["project","client","tag"].includes(resource) && typeof prior.archived==="boolean" &&
+        typeof state.archived==="boolean" && state.archived!==prior.archived)return true;
+    if(resource==="project" && typeof prior.public==="boolean" && state.visibility &&
+        state.visibility!==(prior.public?"public":"private"))return true;
+    return resource==="task" && typeof state.taskStatus==="string" && typeof prior.status==="string" &&
+        !masked(prior.status) && state.taskStatus!==prior.status;
+}
+
 export function checkContext(context,names,obs) {
     validate("context",context);
     if(/"profile|profile(?![a-z])|[0-9a-f]{12,}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(JSON.stringify(context)))throw new Error("Profile or identifier in context");
