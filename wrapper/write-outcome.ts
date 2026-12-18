@@ -7,15 +7,15 @@ import {
     RateLimitError,
     type ClockifyErrorCode,
 } from "./errors.js";
+import { lag as lagPolicy } from "./generated/behavior-policy.js";
 import { assertNever } from "./internal/assert-never.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
-import { createClockifyLag, UNCERTAIN_CREATE_SETTLE_MS, type ClockifyLag } from "./lag.js";
+import { createClockifyLag, type ClockifyLag } from "./lag.js";
 import { entityId } from "./operation-receipt.js";
 import { MAX_TIMER_MS, readResponse, WRITE_DEADLINE_MS } from "./src/core/request.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
 import type { ResponseAwarePromise } from "./with-response.js";
 
-const CURRENT_RUN_SETTLE_DEADLINES = 2;
 
 type ProviderRefusal<Kind extends string> = {
     readonly kind: Kind;
@@ -142,13 +142,13 @@ export async function resolveUncertainWrite<T>(
     try {
         switch (settlement.kind) {
             case "standard":
-                await lag.pause(UNCERTAIN_CREATE_SETTLE_MS);
+                await lag.pause(lagPolicy.uncertainCreate);
                 break;
             case "current-run-time-entry":
-                if (!(settlement.writeDeadlineMs > 0 && settlement.writeDeadlineMs <= MAX_TIMER_MS / CURRENT_RUN_SETTLE_DEADLINES)) {
+                if (!(settlement.writeDeadlineMs > 0 && settlement.writeDeadlineMs <= MAX_TIMER_MS / lagPolicy.currentEntry)) {
                     throw new RangeError("Use a positive write deadline that fits twice in one timer.");
                 }
-                await lag.pauseSince(settlement.writtenAt, CURRENT_RUN_SETTLE_DEADLINES * settlement.writeDeadlineMs);
+                await lag.pauseSince(settlement.writtenAt, lagPolicy.currentEntry * settlement.writeDeadlineMs);
                 break;
             default:
                 return assertNever(settlement);

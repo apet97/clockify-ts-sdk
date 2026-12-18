@@ -88,14 +88,18 @@ export function meaningDigest(policy) {
     return sourceHash(canonical(meaning));
 }
 
-// A caller that moved off its inventoried literal must name the policy on the
-// anchored line and import a generated behaviour module in that file.
+// An anchor outside the inventory is a moved caller. Its file must import a
+// generated behaviour module and the anchored line must read the policy or
+// another generated policy value that the decision now depends on.
 const GENERATED=/generated\/behavior-policy(?:\.js)?["']|@apet97\/clockify115-sdk\/behavior["']|\/behavior\.js["']/;
 function readsGenerated(policy,{repo,file,line},read) {
     const text=read(repo,file);
     if(text===undefined)return repo==="A";
     const key=policy.id.slice(policy.id.indexOf(".")+1);
-    return GENERATED.test(text) && new RegExp("\\b"+key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(text.split(/\r?\n/)[line-1]??"");
+    const anchored=text.split(/\r?\n/)[line-1]??"";
+    const item=policy.id.split(".")[0]+key.replace(/(?:^|[^A-Za-z0-9]+)(\w)/g,(_,c)=>c.toUpperCase());
+    const member=new RegExp("\\b(?:"+key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"|"+item+"\\w*|(?:addon|errors|lag|lagPolicy|paging|retry|deadlines|policy)\\.\\w+)\\b");
+    return GENERATED.test(text) && member.test(anchored);
 }
 
 export function checkPolicies(file,index,{inventory=baseline,read=source}={}) {
@@ -107,7 +111,9 @@ export function checkPolicies(file,index,{inventory=baseline,read=source}={}) {
             throw new Error("Changed policy since caller inventory: "+policy.id);
         }
         if(policyDigest(policy)!==inventory.decisions[policy.id]) {
-            for(const anchor of policy.source)if(!readsGenerated(policy,anchor,read)) {
+            const known=new Set(inventory.anchors[policy.id]);
+            for(const anchor of policy.source) {
+                if(known.has(anchor.repo+"/"+anchor.file+"#"+anchor.hash) || readsGenerated(policy,anchor,read))continue;
                 throw new Error("Changed policy since caller inventory: "+policy.id+" — the moved caller "+
                     anchor.file+":"+anchor.line+" does not read "+policy.id+" from the generated behaviour module");
             }

@@ -500,16 +500,6 @@
       "parseRetryAfterMs"
     ],
     "./lag": [
-      "ABSENCE_CONFIRM_MS",
-      "DELETED_CONFIRM_MS",
-      "FINAL_CHECK_SETTLE_MS",
-      "NEW_ENTRY_SETTLE_MS",
-      "NOT_FOUND_PAUSE_MS",
-      "NOT_FOUND_REPEATS",
-      "RATES_SETTLE_MS",
-      "RATE_READS",
-      "RATE_RECHECK_MS",
-      "UNCERTAIN_CREATE_SETTLE_MS",
       "createClockifyLag"
     ],
     "./write-outcome": [

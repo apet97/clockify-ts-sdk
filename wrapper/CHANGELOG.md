@@ -12,6 +12,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Breaking changes
 
+- `@apet97/clockify115-sdk/lag` no longer exports its ten timing constants. The values now come from the generated behaviour model: read `policy.lag` from `@apet97/clockify115-sdk/behavior`. Before: `import { UNCERTAIN_CREATE_SETTLE_MS, ABSENCE_CONFIRM_MS } from "@apet97/clockify115-sdk/lag"`. After: `import { policy } from "@apet97/clockify115-sdk/behavior"` and `policy.lag.uncertainCreate`, `policy.lag.absence`. The rest map as `NOT_FOUND_PAUSE_MS` to `notFoundPause`, `NOT_FOUND_REPEATS` to `notFoundRepeats`, `NEW_ENTRY_SETTLE_MS` to `newEntry`, `RATE_RECHECK_MS` to `rateRecheck`, `FINAL_CHECK_SETTLE_MS` to `final`, `DELETED_CONFIRM_MS` to `deletion`, `RATES_SETTLE_MS` to `rates` and `RATE_READS` to `rateReads`. The values and the waits `createClockifyLag` and `resolveUncertainWrite` make are the same.
 - `TimeEntry.description` and `TimeEntriesTimeEntry.description` are `string | null`. Clockify returns `null` for an entry without a description, as 1,717 recorded write responses show. Handle `null` before you call a string method.
 - `DateTimeInterval.start` is required, because each of the 41,645 recorded time entries has a start. A test double of a `TimeEntry` must set `timeInterval.start`.
 

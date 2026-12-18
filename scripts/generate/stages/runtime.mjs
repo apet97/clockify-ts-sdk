@@ -16,11 +16,23 @@ export function policyModule(policies) {
         groups.get(group).push(p);
     }
     const out=[HEADER,'import { deepFreeze } from "../internal/deep-freeze.js";\n'];
+    const pascal=text=>text.split(/[^A-Za-z0-9]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join("");
+    // A list of identified items is also exported item by item, so a caller
+    // that needs one item does not bundle the whole list.
+    const items=new Map();
+    for(const p of policies) {
+        if(!Array.isArray(p.value) || !p.value.length || !p.value.every(v=>v && typeof v==="object" && typeof v.id==="string"))continue;
+        const names=p.value.map(v=>p.id.split(".")[0]+pascal(p.id.slice(p.id.indexOf(".")+1))+pascal(v.id));
+        if(new Set(names).size!==names.length)throw new Error("Policy "+p.id+" has items whose names collide");
+        items.set(p.id,names);
+        p.value.forEach((v,i)=>out.push("\n/** Item `"+v.id+"` of policy `"+p.id+"`. */\nexport const "+names[i]+" = /* @__PURE__ */ deepFreeze("+literal(v)+");\n"));
+    }
     for(const [group,list] of groups) {
         out.push("\nexport const "+group+" = /* @__PURE__ */ deepFreeze({\n");
         for(const p of list) {
             out.push("    /** "+comment(p.reason)+" Unit: "+p.unit+". Policy `"+p.id+"`. */\n");
-            out.push("    "+literal(p.id.slice(group.length+1))+": "+literal(p.value)+",\n");
+            const value=items.has(p.id)?"["+items.get(p.id).join(", ")+"]":literal(p.value);
+            out.push("    "+literal(p.id.slice(group.length+1))+": "+value+",\n");
         }
         out.push("});\n");
     }
