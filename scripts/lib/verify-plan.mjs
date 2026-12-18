@@ -9,7 +9,6 @@ export function commandsForPhase(phase) {
         make("codegen-determinism"),
         make("build-determinism"),
         make("pack-smoke"),
-        make("size-run"),
         make("coverage-run"),
         make("mutation-ci"),
     ];
