@@ -118,6 +118,16 @@ The message and whether a write took effect each need separate evidence.
 The scan counts rows in the displayed context. The second row of a
 contrast comes from another context and can be in a different file.
 
+During a combined-manager probe the recorder labels the caller for the
+whole run. The caller may gain project manager access after creating an
+entry to identify the account. For that setup entry, the model matches
+the returned user ID to the owner's earlier roster in the same workspace
+and recording. If the roster is incomplete, the match is ambiguous or
+the run was interrupted, the setup entry supplies no role evidence. The
+original recording and subsequent probes keep their labels. The probe
+checks both roles after the grant, then discards that roster response.
+Its status alone cannot independently establish the later role set.
+
 A presence scan counts each reply containing the parent object once, even
 if the field is missing. The counts underneath it describe individual
 objects, so a list can contribute several objects to one row. An unresolved

@@ -1,12 +1,65 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from 'node:fs';
+import {createHash} from "node:crypto";
+import {contextOf,applies} from "./context.mjs";
 import ledger from "../../spec/evidence/live-probe-ledger.json" with {type:"json"};
 import { recordings, decode, registry } from "./recordings.mjs";
 
 const sources=recordings();
 const find=pool=>ledger.elevation.runs.find(r=>r.pool===pool);
 const ref=(record,index=0)=>record.cassette+"#rows/"+index;
+
+function assignment(rows,pool="derive") {
+    const feature="capabilities";
+    const bytes=Buffer.from(JSON.stringify({schemaVersion:1,feature,rows}));
+    const record={feature,pool,sha256:createHash("sha256").update(bytes).digest("hex"),calls:rows.length};
+    const run=decode(record,bytes);
+    assert.deepEqual(JSON.parse(bytes).rows,rows);
+    return run.rows.map((row,index)=>({record,run,row,index}));
+}
+const workspaceId="1".repeat(24),userId="2".repeat(24);
+const combined="team_manager+project_manager";
+const actor={id:userId,roles:[{role:"TEAM_MANAGER"}]};
+const roster={case:"sweep-roster",method:"GET",operationId:"findWorkspaceUsers",path:"/workspaces/{workspaceId}/users",
+    role:"owner",status:200,lastPage:true,response:[actor],
+    request:{path:"/workspaces/"+workspaceId+"/users",query:{"include-roles":"true","page-size":"200"}}};
+const identity={case:"identity-entry",method:"POST",operationId:"postWorkspacesWorkspaceIdTimeEntries",
+    path:"/workspaces/{workspaceId}/time-entries",role:combined,status:201,response:{workspaceId,userId},
+    request:{path:"/workspaces/"+workspaceId+"/time-entries"}};
+const grant={case:"combined-grant",method:"POST",operationId:"giveUserManagerRole",
+    path:"/workspaces/{workspaceId}/users/{userId}/roles",role:"owner",status:200};
+
+test("a temporary manager grant does not apply retroactively to the caller's identity entry",()=>{
+    const later={...identity,case:"managed-write"};
+    const [,before,,after]=assignment([roster,identity,grant,later]);
+    assert.equal(contextOf(before).role,"team_manager");
+    assert.ok(!applies({role:combined},before));
+    assert.equal(before.row.status,201);
+    assert.ok(applies({role:combined},after));
+    const both={...actor,roles:[{role:"PROJECT_MANAGER"},...actor.roles]};
+    const [,already]=assignment([{...roster,response:[both]},identity]);
+    assert.ok(applies({role:combined},already));
+});
+
+test("an unverified combined seat supplies no assignment for the identity entry",()=>{
+    const extra={...actor,roles:[...actor.roles,{role:"WORKSPACE_ADMIN"}]};
+    for(const rows of [[identity],[identity,roster],[roster,grant,identity],
+        [roster,{...grant,case:"sweep-identity-setup"},identity],
+        [roster,{...roster,lastPage:false},identity],
+        [roster,{...identity,status:400}],[roster,{...identity,response:{workspaceId}}],
+        ...[{lastPage:false},{role:"member"},{status:403},{response:[actor,actor]},{response:[extra]},
+            {response:[{...actor,id:"3".repeat(24)}]},{request:{...roster.request,query:{}}},
+            {response:[{...actor,roles:[...actor.roles,...actor.roles]}]},
+            {request:{...roster.request,query:{...roster.request.query,page:"2"}}},
+            {request:{...roster.request,path:"/workspaces/other/users"}}]
+            .map(change=>[{...roster,...change},identity])]) {
+        const obs=assignment(rows).find(({row})=>row.case==="identity-entry");
+        assert.equal(Object.hasOwn(contextOf(obs),"role"),false);
+    }
+    const [,partial]=assignment([roster,identity],"interrupted");
+    assert.equal(Object.hasOwn(contextOf(partial),"role"),false);
+});
 
 test("derivation refuses every sealed and non-observation source, even by path",()=>{
     for(const pool of ["heldOut","other","fresh","synthetic","reconstruction","released"]) {

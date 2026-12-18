@@ -68,6 +68,38 @@ function supplement(feature,data) {
     }));
 }
 
+// The combined probe labels a seat for the whole run. During identification
+// that seat can still hold only the team role. Join the self-entry to the
+// owner's complete roster before any grant, within this recording only.
+function identityRole(pool,rows,index) {
+    const entry=rows[index],{userId,workspaceId}=entry.response??{};
+    if(!["derive","timing","heldOut","other"].includes(pool) || entry.status!==201 ||
+        entry.operationId!=="postWorkspacesWorkspaceIdTimeEntries" ||
+        ![userId,workspaceId].every(id=>typeof id==="string" && /^[a-f0-9]{24}$/.test(id)) ||
+        entry.request?.path!=="/workspaces/"+workspaceId+"/time-entries")return;
+    for(let i=index-1;i>=0;i--) {
+        const row=rows[i];
+        if(row.case!=="sweep-roster") {
+            if(!["sweep-timer-check","sweep-identity-setup","identity-entry","sweep-identity-readback",
+                "sweep-identity-cleanup"].includes(row.case) || row.path.includes("/roles"))return;
+            continue;
+        }
+        const query=row.request?.query;
+        if(row.operationId!=="findWorkspaceUsers" || row.status!==200 || row.role!=="owner" ||
+            row.request?.path!=="/workspaces/"+workspaceId+"/users" || query?.["include-roles"]!=="true" ||
+            query["page-size"]!=="200" || Object.keys(query).length!==2 || row.lastPage!==true ||
+            !Array.isArray(row.response) || row.response.length>=200)return;
+        const matches=row.response.filter(user=>user?.id===userId);
+        const held=matches[0]?.roles;
+        if(matches.length!==1 || !Array.isArray(held))return;
+        for(const role of ["team_manager",entry.role]) {
+            const names=role.toUpperCase().split("+");
+            if(names.length===held.length && names.every(name=>held.some(r=>r?.role===name)))return role;
+        }
+        return;
+    }
+}
+
 export function decode(record,bytes) {
     if(digest(bytes)!==record.sha256) throw new Error("Recording digest mismatch");
     const data=JSON.parse(bytes);
@@ -82,6 +114,12 @@ export function decode(record,bytes) {
         const operation=routes.get(method+" "+path);
         if(!operation || operation.operationId!==operationId)throw new Error("Invalid recorded operation");
         if(status!==null && (!Number.isInteger(status) || status<100 || status>599))throw new Error("Invalid status");
+    }
+    for(const [index,row] of run.rows.entries()) {
+        if(row.role!=="team_manager+project_manager" || row.case!=="identity-entry")continue;
+        const role=identityRole(record.pool,run.rows,index);
+        if(role)row.role=role;
+        else delete row.role;
     }
     return immutable(run);
 }
