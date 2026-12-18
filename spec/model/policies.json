@@ -2780,6 +2780,955 @@
         "rest.transient"
       ],
       "reason": "Limit the number of requests in the input."
+    },
+    {
+      "id": "addon.waits",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 14,
+          "hash": "85426dd51c35fb57f2d83d71fab4b5a2ab126003805d2a024b6e1c9ae3bd6c26"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 313,
+          "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720"
+        }
+      ],
+      "value": 5,
+      "unit": "waits",
+      "usedBy": [
+        "fenced job bridge"
+      ],
+      "respondsTo": [
+        "rate.addon.status"
+      ],
+      "reason": "Stop rate-limited reads after five waits."
+    },
+    {
+      "id": "addon.fallback",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 15,
+          "hash": "467c83e40947a8ba56ac30427c6b00360766704cd8ab49da41ceeb8fab8f5a90"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 315,
+          "hash": "3d2a4416382dd93a93235b448cb21c968ec8619a3ea4268e0c4ffb06369927e1"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "fenced job bridge"
+      ],
+      "respondsTo": [
+        "rate.addon.status"
+      ],
+      "reason": "Give an eligible read a delay when no hint is available."
+    },
+    {
+      "id": "addon.hintCap",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/shared/retry.ts",
+          "line": 1,
+          "hash": "ce77e0de5c5d6171bca137a0699f7a16b6c3c878e999262d383c8640421d24ba"
+        }
+      ],
+      "value": 30000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "job bridge",
+        "standalone client"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Limit a server-directed pause."
+    },
+    {
+      "id": "addon.peerRetries",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/index.ts",
+          "line": 165,
+          "hash": "16188319a6a04befb332d2e0f999d779ab97659e32961c9991b747327cfb1c86"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/index.ts",
+          "line": 233,
+          "hash": "d9dd3ee17cc2c8447282c369bf748b1f639341d1eea207cbaffebaa787267da9"
+        }
+      ],
+      "value": 0,
+      "unit": "retries",
+      "usedBy": [
+        "bound methods",
+        "bridge client"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Avoid nested retry loops inside the guarded transport."
+    },
+    {
+      "id": "addon.fencedMethods",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 301,
+          "hash": "56d6ba23b25237640fb26029e10f9f16a911db23a8cfb576ad4f85d84efce65b"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/clockify115/guard.ts",
+          "line": 313,
+          "hash": "79910116efe7d9cabc5a93cfaea52df11904d5431cb05772f284b0074cd94720"
+        }
+      ],
+      "value": "reads-only",
+      "unit": "methods",
+      "usedBy": [
+        "fenced job bridge"
+      ],
+      "respondsTo": [
+        "rate.addon.applied"
+      ],
+      "reason": "Recheck the fence before a repeated read. Send writes once."
+    },
+    {
+      "id": "addon.deadline",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 184,
+          "hash": "6f562b7b46112ff2d869ee9ae8f1b198f7781b06bf288fc729b5fbb0a4a2e38b"
+        }
+      ],
+      "value": 15000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "standalone client"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Limit an individual attempt."
+    },
+    {
+      "id": "addon.deadlineCap",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 185,
+          "hash": "4e6e74bc3ebf02352667ade7a34a1db804b5e8e5d66f1b76222f00f2bbc89eca"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/options.ts",
+          "line": 10,
+          "hash": "a56d432ca06f0e763bbccd1f06e1d4747a1d68b7455ff86eac202ad18564e54b"
+        }
+      ],
+      "value": 2147483647,
+      "unit": "milliseconds",
+      "usedBy": [
+        "standalone client",
+        "ledger settlement"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Keep timer values in range."
+    },
+    {
+      "id": "addon.attempts",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 189,
+          "hash": "254a7352c3d1c87c75a0f5fe9c3a798b5193148b7fe8395a961582e823a1f5d6"
+        }
+      ],
+      "value": 3,
+      "unit": "attempts",
+      "usedBy": [
+        "standalone client"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Count the initial attempt and any eligible retries."
+    },
+    {
+      "id": "addon.transientReads",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 115,
+          "hash": "37455538a7689c87893a16bd6ce0d572d183ead457aedb1fa2701ab60b8101d0"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 292,
+          "hash": "699d993b8ca4d901efd32a828810a41322015672f4040786fd8d0b7ad07ac2df"
+        }
+      ],
+      "value": [
+        408,
+        500,
+        502,
+        503,
+        504
+      ],
+      "unit": "statuses",
+      "usedBy": [
+        "standalone client"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Handle recoverable read failures separately from rate limiting."
+    },
+    {
+      "id": "addon.base",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 97,
+          "hash": "7c7438fae0f62585ddccb9b830f1d490584a8aea768d847f20f54dda84ff2a54"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 319,
+          "hash": "13cc92ae5c040d3a8690a80bb1958f4916c074326faf044a93e02f19f740036d"
+        }
+      ],
+      "value": 100,
+      "unit": "milliseconds",
+      "usedBy": [
+        "standalone client"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Start exponential backoff for an eligible attempt."
+    },
+    {
+      "id": "addon.cap",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 97,
+          "hash": "7c7438fae0f62585ddccb9b830f1d490584a8aea768d847f20f54dda84ff2a54"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 319,
+          "hash": "13cc92ae5c040d3a8690a80bb1958f4916c074326faf044a93e02f19f740036d"
+        }
+      ],
+      "value": 2000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "standalone client"
+      ],
+      "respondsTo": [
+        "rest.transient"
+      ],
+      "reason": "Bound a fallback delay without overriding the separate hint limit."
+    },
+    {
+      "id": "addon.errorBytes",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/client/index.ts",
+          "line": 300,
+          "hash": "dfd1b9903929ac0a6902481f541caabe689f37ae3532aa03fe5df469e4cebd0f"
+        }
+      ],
+      "value": 8192,
+      "unit": "bytes",
+      "usedBy": [
+        "standalone client"
+      ],
+      "respondsTo": [
+        "rest.bytes"
+      ],
+      "reason": "Limit retained error text."
+    },
+    {
+      "id": "addon.settlementMs",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/ledger.ts",
+          "line": 159,
+          "hash": "a91bfe2cc53935e16be6ff647293433e9f4ddc6eb2151314e85fc313829bae5b"
+        }
+      ],
+      "value": 0,
+      "unit": "milliseconds",
+      "usedBy": [
+        "write ledger"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Callers choose any additional interval before recovery reads. Zero grants no permission to repeat."
+    },
+    {
+      "id": "addon.incoming",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/adapters/body-limit.ts",
+          "line": 3,
+          "hash": "a37cadc8d7bc073eff040daafb34e3395c609a0d278c2ef582cbdd7d1f7cb765"
+        }
+      ],
+      "value": 1048576,
+      "unit": "bytes",
+      "usedBy": [
+        "add-on HTTP adapters"
+      ],
+      "respondsTo": [
+        "rest.bytes"
+      ],
+      "reason": "Bound an incoming webhook or lifecycle payload."
+    },
+    {
+      "id": "addon.webhookLease",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/define/webhooks.ts",
+          "line": 68,
+          "hash": "0adb45709fe32a0a15ece7f413ac3c2f4b7f2fbcebf68c4cae100554a50db4bb"
+        }
+      ],
+      "value": 60000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "webhook handlers"
+      ],
+      "respondsTo": [
+        "debt.entry-webhook"
+      ],
+      "reason": "Limit the ownership interval of a delivery."
+    },
+    {
+      "id": "addon.webhookReconcile",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/define/webhooks.ts",
+          "line": 23,
+          "hash": "8cc31a2cb0a10a1c114371ea6dbaa1aff9268306627e2f80b1b77132fe7e55d7"
+        }
+      ],
+      "value": 3,
+      "unit": "attempts",
+      "usedBy": [
+        "webhook handlers"
+      ],
+      "respondsTo": [
+        "debt.entry-webhook"
+      ],
+      "reason": "Bound follow-up processing when another event arrives."
+    },
+    {
+      "id": "addon.jobLease",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/options.ts",
+          "line": 1,
+          "hash": "4f6c4a6e80d3176de23e7fdf99f5e8061ce08e5144ffb12eea5e19ab4db52dff"
+        }
+      ],
+      "value": 120000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "job runner"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Limit ownership of a job while Clockify work is outstanding."
+    },
+    {
+      "id": "addon.jobRenewal",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/options.ts",
+          "line": 2,
+          "hash": "8bdeec10ec0a408ec7a956016391bc37ec04e9e255b8b402e220a7c47e679116"
+        }
+      ],
+      "value": 30000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "job runner"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Renew while active work is still pending."
+    },
+    {
+      "id": "addon.shutdown",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/options.ts",
+          "line": 3,
+          "hash": "2b7509906376d4c038af7093f19cf5278292ee88d37478dc87e7bb52eb039eeb"
+        }
+      ],
+      "value": 30000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "job runner"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Bound the drain time for outstanding work."
+    },
+    {
+      "id": "addon.jobs",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/options.ts",
+          "line": 4,
+          "hash": "cce3bda24781dc8ab2368901edee5552b8a2c7b8c8beb528388138e2b7c92867"
+        }
+      ],
+      "value": 4,
+      "unit": "in-flight",
+      "usedBy": [
+        "job runner"
+      ],
+      "respondsTo": [
+        "rate.addon.limit"
+      ],
+      "reason": "Limit simultaneous jobs independently of actual request pacing."
+    },
+    {
+      "id": "addon.rows",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/options.ts",
+          "line": 5,
+          "hash": "9b0f780163762262892cc74179359b3e455a200edc30536c774ae71154cc9135"
+        }
+      ],
+      "value": 24,
+      "unit": "in-flight",
+      "usedBy": [
+        "job runner"
+      ],
+      "respondsTo": [
+        "rate.addon.limit"
+      ],
+      "reason": "Set a default bound on active rows."
+    },
+    {
+      "id": "addon.maxRows",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/options.ts",
+          "line": 6,
+          "hash": "cc6863a5184c56e6253d8c5a90d44d955801b3830979a048dd504b3c4e9abad6"
+        }
+      ],
+      "value": 32,
+      "unit": "in-flight",
+      "usedBy": [
+        "job runner"
+      ],
+      "respondsTo": [
+        "rate.addon.limit"
+      ],
+      "reason": "Bound configurable row concurrency."
+    },
+    {
+      "id": "addon.queue",
+      "source": [
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/options.ts",
+          "line": 7,
+          "hash": "24b47afec4d1c9abcf9a2feba1eca29d416b01f75454c4c1a513554c1006d3f2"
+        }
+      ],
+      "value": 1024,
+      "unit": "rows",
+      "usedBy": [
+        "job runner"
+      ],
+      "respondsTo": [
+        "rate.addon.limit"
+      ],
+      "reason": "Bound retained queued rows."
+    },
+    {
+      "id": "addon.csvAttempts",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 28,
+          "hash": "a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8"
+        }
+      ],
+      "value": 3,
+      "unit": "attempts",
+      "usedBy": [
+        "CSV import"
+      ],
+      "respondsTo": [
+        "rate.addon.applied"
+      ],
+      "reason": "Bound successive ledger attempts per input row.",
+      "migration": "In 1.2 do not reopen an ambiguous write from absence alone."
+    },
+    {
+      "id": "addon.csvWaits",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 29,
+          "hash": "28c92cdd9f5c86f35f6c03170ee27f4e1097160d0a24b514e735f295558ff10c"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 60,
+          "hash": "6c63b51c6459ae95ebd70a353fec7ed15255c91d3c8326444d8177c13642f35d"
+        }
+      ],
+      "value": 5,
+      "unit": "waits",
+      "usedBy": [
+        "CSV import"
+      ],
+      "respondsTo": [
+        "rate.addon.applied"
+      ],
+      "reason": "Current rate-response loop before a terminal row decision.",
+      "migration": "In 1.2 remove this loop for writes. A 429 alone cannot establish refusal."
+    },
+    {
+      "id": "addon.csvFallback",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 30,
+          "hash": "467c83e40947a8ba56ac30427c6b00360766704cd8ab49da41ceeb8fab8f5a90"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "CSV import"
+      ],
+      "respondsTo": [
+        "rate.addon.status"
+      ],
+      "reason": "Current fallback delay for a rate response.",
+      "migration": "Remove automatic write replay in 1.2."
+    },
+    {
+      "id": "addon.csvMaxHint",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 31,
+          "hash": "ce77e0de5c5d6171bca137a0699f7a16b6c3c878e999262d383c8640421d24ba"
+        }
+      ],
+      "value": 30000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "CSV import"
+      ],
+      "respondsTo": [
+        "rest.retry-hint"
+      ],
+      "reason": "Limit the current rate-response pause.",
+      "migration": "Remove automatic write replay in 1.2."
+    },
+    {
+      "id": "addon.csvTick",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 33,
+          "hash": "e5c807cd076e523ce6cfd14e4cd478a65ee892d03b9fd308f4616fa83539a19f"
+        }
+      ],
+      "value": 250,
+      "unit": "milliseconds",
+      "usedBy": [
+        "CSV import"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Check cancellation during settlement."
+    },
+    {
+      "id": "addon.csvTicks",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 34,
+          "hash": "608d6390ce47f8b315e3f88230f039655a62ac7d98df3d2af18d8b9aa027b4cc"
+        }
+      ],
+      "value": 1200,
+      "unit": "attempts",
+      "usedBy": [
+        "CSV import"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Bound settlement polling."
+    },
+    {
+      "id": "addon.csvWindow",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/lib/clockify.ts",
+          "line": 181,
+          "hash": "d2222fe6d5e9274b74eed8b7c6130c4153f21b589bf969ee848f92ebdfedb325"
+        }
+      ],
+      "value": 1000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "CSV import"
+      ],
+      "respondsTo": [
+        "data.range-bounds"
+      ],
+      "reason": "Read through one second after the requested start.",
+      "migration": "Require complete coverage and baseline identity in recovery."
+    },
+    {
+      "id": "addon.csvRows",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/lib/rows.ts",
+          "line": 10,
+          "hash": "f7a1f815088afb9af71cd2fe90ff134b0de78747cfd2491c53fb15124154bf18"
+        }
+      ],
+      "value": 1000,
+      "unit": "rows",
+      "usedBy": [
+        "CSV import"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Fit all rows in a single input table."
+    },
+    {
+      "id": "addon.csvBatch",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/lib/rows.ts",
+          "line": 12,
+          "hash": "c9ad91380a08f0b3bf78430d32d2fc92319dabca5084ae4a44fadedd5c0ecb3b"
+        }
+      ],
+      "value": 20,
+      "unit": "rows",
+      "usedBy": [
+        "CSV import"
+      ],
+      "respondsTo": [
+        "rate.addon.applied"
+      ],
+      "reason": "Checkpoint between bounded groups of rows."
+    },
+    {
+      "id": "addon.directorySize",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/lib/clockify.ts",
+          "line": 11,
+          "hash": "ace3060d1a75d2e815f24ca0807cfe4d865fac21495179142dadcffcf863db8e"
+        },
+        {
+          "repo": "A",
+          "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
+          "line": 37,
+          "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa"
+        },
+        {
+          "repo": "A",
+          "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
+          "line": 35,
+          "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
+          "line": 9,
+          "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
+          "line": 9,
+          "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa"
+        },
+        {
+          "repo": "A",
+          "file": "examples/weekly-report/src/lib/clockify.ts",
+          "line": 15,
+          "hash": "4fee68f32cb19ce07cd192cf62b878fe5b9b935d2738e7e2496d5f206bd6acfa"
+        }
+      ],
+      "value": 200,
+      "unit": "rows",
+      "usedBy": [
+        "CSV import",
+        "budget alerts",
+        "retainer pace",
+        "field audits",
+        "weekly report"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound the request size for directory or entry walks."
+    },
+    {
+      "id": "addon.directoryPages",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/lib/clockify.ts",
+          "line": 12,
+          "hash": "243e411de9e1f075820bfdbc79c0930eb4c75bf2a67023b2a007f20bf7c98b2d"
+        },
+        {
+          "repo": "A",
+          "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
+          "line": 38,
+          "hash": "25678fa19a8c6439e9d89b888c1879b33b60d2b102209832f959a23d00975b40"
+        },
+        {
+          "repo": "A",
+          "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
+          "line": 36,
+          "hash": "25678fa19a8c6439e9d89b888c1879b33b60d2b102209832f959a23d00975b40"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
+          "line": 10,
+          "hash": "25678fa19a8c6439e9d89b888c1879b33b60d2b102209832f959a23d00975b40"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
+          "line": 10,
+          "hash": "25678fa19a8c6439e9d89b888c1879b33b60d2b102209832f959a23d00975b40"
+        },
+        {
+          "repo": "A",
+          "file": "examples/weekly-report/src/lib/clockify.ts",
+          "line": 16,
+          "hash": "c77e6bb3d73fcfa057ff03c67df02a17e21c672c966cb83a58747d2b51d80c1c"
+        }
+      ],
+      "value": 50,
+      "unit": "pages",
+      "usedBy": [
+        "CSV import",
+        "budget alerts",
+        "retainer pace",
+        "field audits",
+        "weekly report"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Stop bounded list scans without using a truncated result as proof."
+    },
+    {
+      "id": "addon.approvalSize",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/client-approval/src/lib/requests.ts",
+          "line": 15,
+          "hash": "90c495ec4e606d169012f3a26e96c765b0b5cc37c5dedc6acdb23ef9be8e6ec1"
+        }
+      ],
+      "value": 50,
+      "unit": "rows",
+      "usedBy": [
+        "client approval"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound approval requests per page."
+    },
+    {
+      "id": "addon.approvalPages",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/client-approval/src/lib/requests.ts",
+          "line": 17,
+          "hash": "10707bcfd4c73946f7c5f0b8019255b4919334dbd9cfb8a92f88aeebd29b3b8d"
+        }
+      ],
+      "value": 20,
+      "unit": "pages",
+      "usedBy": [
+        "client approval"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Stop after a finite search per status."
+    },
+    {
+      "id": "addon.auditWindow",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
+          "line": 7,
+          "hash": "268867f45bb7af487b317b51185435b69f66840f15aa654311872fdd47ab2066"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
+          "line": 7,
+          "hash": "268867f45bb7af487b317b51185435b69f66840f15aa654311872fdd47ab2066"
+        }
+      ],
+      "value": 30,
+      "unit": "days",
+      "usedBy": [
+        "required field audits"
+      ],
+      "respondsTo": [
+        "data.range-bounds"
+      ],
+      "reason": "Limit historical backfill per job."
+    },
+    {
+      "id": "addon.weeklyPages",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/weekly-report/src/lib/clockify.ts",
+          "line": 17,
+          "hash": "9d93b48f72727fa01ec31296a208ee1571f578d7983666d779fe3b1835a58740"
+        }
+      ],
+      "value": 250,
+      "unit": "pages",
+      "usedBy": [
+        "weekly report"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound detailed report pages."
+    },
+    {
+      "id": "addon.weeklyRows",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/weekly-report/src/lib/clockify.ts",
+          "line": 18,
+          "hash": "01149b8136f115e8aaccdf714053d936ac9c241584757d12203b8609d228fc92"
+        }
+      ],
+      "value": 50000,
+      "unit": "rows",
+      "usedBy": [
+        "weekly report"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound detailed rows across the report."
+    },
+    {
+      "id": "addon.eventPrecedence",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
+          "line": 40,
+          "hash": "b5e3a25998bde1fd436604780fb2a16d281642408dde86eb3875bdfab4f7100b"
+        },
+        {
+          "repo": "A",
+          "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
+          "line": 39,
+          "hash": "b5e3a25998bde1fd436604780fb2a16d281642408dde86eb3875bdfab4f7100b"
+        }
+      ],
+      "value": 900000,
+      "unit": "milliseconds",
+      "usedBy": [
+        "budget alerts",
+        "retainer pace"
+      ],
+      "respondsTo": [
+        "rest.visibility"
+      ],
+      "reason": "Preserve recent webhook state during a reconciliation scan."
     }
   ]
 }
