@@ -2,6 +2,22 @@ import { isDeepStrictEqual } from "node:util";
 import { absence, masked, customList, redactedSetting, lostOrder } from "../model/retained.mjs";
 import { object, segment } from "./schema.mjs";
 
+// Adjacent wire numbers can round to the same retained value outside
+// the safe integer range. A strict ordering still separates them.
+const wide=v=>typeof v==="number" && Math.abs(v)>Number.MAX_SAFE_INTEGER;
+function unique(values) {
+    const seen=new Set();
+    let verdict=true;
+    for(const v of values) {
+        if(seen.has(v)) {
+            if(!wide(v))return false;
+            verdict=undefined;
+        }
+        seen.add(v);
+    }
+    return verdict;
+}
+
 function partialList(value,path) {
     return value.some(v=>v===undefined || masked(v) || Array.isArray(v) || object(v) || v===null && customList(path.at(-1)));
 }
@@ -84,7 +100,8 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     // Type is one constraint. A fractional number can independently
     // violate an integer requirement and a numeric bound.
     const same=!schema.type || type===schema.type || schema.type==="integer" && Number.isInteger(value);
-    if(schema.type)check("type",same);
+    if(schema.type==="integer" && wide(value))check("type",undefined,"unsafe-integer");
+    else if(schema.type)check("type",same);
     // Last-Page was trimmed and lowercased before the recorder stored it.
     const lost=masked(value)?"masked":side==="header" && type==="string"?"normalized-header":undefined;
     const text=(key,fn)=>lost?check(key,undefined,lost):check(key,fn());
@@ -93,7 +110,12 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         // members are unmasked. Only compare intact scalar lists.
         if(object(value) || Array.isArray(value) && (partialList(value,path) || side==="response" && lostOrder(view,path,value))) {
             check("enum",undefined,"incomplete-projection");
-        } else text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
+        } else if(lost)check("enum",undefined,lost);
+        else {
+            const match=schema.enum.some(v=>isDeepStrictEqual(value,v));
+            if(match && (wide(value) || Array.isArray(value) && value.some(wide)))check("enum",undefined,"unsafe-integer");
+            else check("enum",match);
+        }
     }
     if(schema.format && same) {
         const outcome=lost??format(schema.format,value);
@@ -105,13 +127,15 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         if(schema.minLength!==undefined)text("minLength",()=>[...value].length>=schema.minLength);
         if(schema.maxLength!==undefined)text("maxLength",()=>[...value].length<=schema.maxLength);
     } else if(type==="number") {
-        if(schema.minimum!==undefined)check("minimum",schema.exclusiveMinimum?value>schema.minimum:value>=schema.minimum);
-        if(schema.maximum!==undefined)check("maximum",schema.exclusiveMaximum?value<schema.maximum:value<=schema.maximum);
+        const bound=(key,limit,ok)=>wide(value) && value===limit?check(key,undefined,"unsafe-integer"):check(key,ok);
+        if(schema.minimum!==undefined)bound("minimum",schema.minimum,schema.exclusiveMinimum?value>schema.minimum:value>=schema.minimum);
+        if(schema.maximum!==undefined)bound("maximum",schema.maximum,schema.exclusiveMaximum?value<schema.maximum:value<=schema.maximum);
         // Changing only the flag has its own wire pointer. Values outside
         // even the inclusive interval are already excluded by the bound.
-        if(schema.exclusiveMinimum && value>=schema.minimum)check("exclusiveMinimum",value>schema.minimum);
-        if(schema.exclusiveMaximum && value<=schema.maximum)check("exclusiveMaximum",value<schema.maximum);
-        if(schema.multipleOf!==undefined) {
+        if(schema.exclusiveMinimum && value>=schema.minimum)bound("exclusiveMinimum",schema.minimum,value>schema.minimum);
+        if(schema.exclusiveMaximum && value<=schema.maximum)bound("exclusiveMaximum",schema.maximum,value<schema.maximum);
+        if(schema.multipleOf!==undefined && wide(value))check("multipleOf",undefined,"unsafe-integer");
+        else if(schema.multipleOf!==undefined) {
             const ratio=value/schema.multipleOf;
             check("multipleOf",Number.isSafeInteger(ratio)?true:
                 Math.abs(ratio-Math.round(ratio))>Number.EPSILON*Math.abs(ratio)*2?false:undefined);
@@ -120,7 +144,7 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         if(schema.minItems!==undefined)check("minItems",value.length>=schema.minItems);
         if(schema.maxItems!==undefined)check("maxItems",value.length<=schema.maxItems);
         if(schema.uniqueItems) {
-            check("uniqueItems",partialList(value,path)?undefined:new Set(value).size===value.length);
+            check("uniqueItems",partialList(value,path)?undefined:unique(value));
         }
         if(schema.items)value.forEach((v,i)=>child(schema.items,v,i,"items"));
     } else if(type==="object") {

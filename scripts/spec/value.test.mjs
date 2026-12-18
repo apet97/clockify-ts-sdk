@@ -206,3 +206,38 @@ test("sorted workspace lists retain length and uniqueness but lose evidence of o
         assert.equal(measure(schema,values,{path:["other",...suffix],view:workspace}).get("/enum")[0],"violation");
     }
 });
+
+test("a rounded expense cannot settle the published bound or exact-value facets",()=>{
+    const cap=92233720368547760n;
+    const parsed=x=>JSON.parse(String(x));
+    const maximum=parsed(cap),rounded=parsed(cap+1n);
+    assert.equal(BigInt(maximum),cap);
+    assert.equal(rounded,maximum);
+    assert.equal(parsed(cap-1n),maximum);
+    const schema={type:"number",format:"double",maximum,minimum:0,multipleOf:16,enum:[maximum]};
+    const facts=measure(schema,rounded,{side:"body"});
+    for(const key of ["maximum","multipleOf","enum"])assert.deepEqual(facts.get("/"+key),["indeterminate","unsafe-integer"]);
+    for(const key of ["type","format","minimum"])assert.equal(facts.get("/"+key)[0],"valid");
+    assert.equal(measure(schema,parsed(cap-16n)).get("/maximum")[0],"valid");
+    assert.equal(measure(schema,parsed(cap+16n)).get("/maximum")[0],"violation");
+    assert.equal(measure(schema,parsed(cap+16n)).get("/enum")[0],"violation");
+    const strict={type:"integer",maximum,exclusiveMaximum:true,minimum:maximum,exclusiveMinimum:true};
+    for(const key of ["type","minimum","maximum","exclusiveMinimum","exclusiveMaximum"]) {
+        assert.deepEqual(measure(strict,rounded).get("/"+key),["indeterminate","unsafe-integer"]);
+    }
+    const safe=Number.MAX_SAFE_INTEGER;
+    assert.equal(measure({type:"integer",maximum:safe},safe).get("/maximum")[0],"valid");
+    assert.equal(measure({type:"integer",maximum:safe},safe+1).get("/maximum")[0],"violation");
+    assert.equal(measure({type:"integer",minimum:-maximum},-rounded).get("/minimum")[0],"indeterminate");
+});
+
+test("a repeated wide number cannot prove two wire values equal",()=>{
+    const wide=Number.MAX_SAFE_INTEGER+1;
+    const schema={type:"array",enum:[[wide,wide]],uniqueItems:true,minItems:2};
+    const result=measure(schema,[wide,wide]);
+    assert.equal(result.get("/enum")[0],"indeterminate");
+    assert.equal(result.get("/uniqueItems")[0],"indeterminate");
+    assert.equal(result.get("/minItems")[0],"valid");
+    assert.equal(measure(schema,[wide,wide+2]).get("/uniqueItems")[0],"valid");
+    assert.equal(measure(schema,[1,1,wide]).get("/uniqueItems")[0],"violation");
+});
