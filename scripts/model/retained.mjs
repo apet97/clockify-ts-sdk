@@ -8,6 +8,9 @@ export const recorderChange=Date.parse("2026-12-14T12:45:16Z");
 // projectEvidence pads each synthetic ordinal to 24 decimal digits.
 export const masked=value=>typeof value==="string" &&
     (value==="redacted" || value==="Example" || /^\d{24}$/.test(value));
+// projectEvidence replaces every non-array under these keys with null.
+// Only key presence survives that projection.
+export const customList=key=>key==="customFields" || key==="customFieldValues";
 
 export function retained({record,run,row}) {
     const status=row.status, ok=status>=200 && status<300;

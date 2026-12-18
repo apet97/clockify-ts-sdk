@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as equal } from "node:util";
 import { settingValues } from "../lib/capability-settings.mjs";
-import { retained,absence,masked } from "./retained.mjs";
+import { retained,absence,masked,customList } from "./retained.mjs";
 import { validate } from "./schema.mjs";
 
 const named=new WeakMap();
@@ -41,6 +41,7 @@ export function checkContext(context,names,obs) {
 // needs proof the recorder would have kept the named field.
 function matches(pattern,value,view,side,path,parent) {
     const exists=value!==undefined;
+    if(value===null && customList(path.at(-1)))return pattern?.$exists===true;
     if(typeof pattern!=="object" || pattern===null)return !masked(value) && value===pattern;
     if(Object.hasOwn(pattern,"$exists")) {
         return pattern.$exists?exists:!exists && (path.length

@@ -75,3 +75,27 @@ test("context values cannot smuggle a profile selector",()=>{
     const keys=["profileA","profileId","profile.123","profile abc","cccc11111111","profile/123","profile123","profile=7","x-cccc11111111"];
     for(const key of keys)assert.throws(()=>checkContext({state:{mode:key}},new Set()),/identifier/);
 });
+
+test("a projected custom-field null proves the key was supplied, not its value or JSON kind",async()=>{
+    const {projectEvidence}=await import("../../testkit/cassettes.mjs");
+    const {clean}=projectEvidence("000000000000000000000001");
+    for(const key of ["customFields","customFieldValues"]) {
+        function matches(original,pattern) {
+            const body=clean({[key]:original});
+            const context={request:{body:{[key]:pattern}}};
+            checkContext(context,new Set());
+            return applies(context,{...recorded,row:{...recorded.row,request:{body}}});
+        }
+        for(const original of [null,"text",0,false,{}]) {
+            assert.deepEqual(clean({[key]:original}),{[key]:null});
+            assert.equal(matches(original,{$exists:true}),true);
+            assert.equal(matches(original,{$exists:false}),false);
+            assert.equal(matches(original,null),false);
+            assert.equal(matches(original,{$type:"null"}),false);
+        }
+        assert.ok(matches([],{$type:"array"}));
+        assert.ok(matches([null,{}],{$len:2}));
+    }
+    assert.ok(applies({request:{body:{tags:null}}},recorded));
+    assert.ok(applies({request:{body:{tags:{$type:"null"}}}},recorded));
+});

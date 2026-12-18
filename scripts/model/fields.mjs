@@ -1,7 +1,7 @@
 import { observations } from "./contrast.mjs";
 import { contextOf } from "./context.mjs";
 import { observe,support } from "./outcomes.mjs";
-import { absence,retained } from "./retained.mjs";
+import { absence,retained,customList } from "./retained.mjs";
 
 const accepted=["derive","timing","interrupted"];
 
@@ -52,7 +52,7 @@ function observeParent(item,parent,trail,obs,view,context) {
     include(item.seen,obs,context);
     if(comparable)include(item.comparable,obs,context);
     if(parent[key]!==null)return;
-    if(["customFields","customFieldValues"].includes(key)) {
+    if(customList(key)) {
         item.projectedNulls++;
     } else {
         item.nulls++;

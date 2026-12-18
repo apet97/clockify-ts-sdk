@@ -1,8 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
-import { absence, masked } from "../model/retained.mjs";
+import { absence, masked, customList } from "../model/retained.mjs";
 import { object, segment } from "./schema.mjs";
 
-const customList=field=>field==="customFields" || field==="customFieldValues";
 function partialList(value,path) {
     return value.some(v=>v===undefined || masked(v) || Array.isArray(v) || object(v) || v===null && customList(path.at(-1)));
 }

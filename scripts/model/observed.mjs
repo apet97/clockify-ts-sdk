@@ -2,7 +2,7 @@ import {isDeepStrictEqual as equal} from "node:util";
 import {contextOf,applies,checkContext,settings} from "./context.mjs";
 import {contrast} from "./contrast.mjs";
 import {outcome} from "./outcomes.mjs";
-import {retained} from "./retained.mjs";
+import {retained,customList} from "./retained.mjs";
 
 export function members(row,field) {
     let items=[row.response];
@@ -24,7 +24,7 @@ export function single(operation,c,obs,value) {
     if(operation!==row.operationId)return false;
     if(c.subject==="nullable") {
         return row.status>=200 && row.status<300 && retained(obs).responseBody==="retained" &&
-            !/\.(customFields|customFieldValues)$/.test(c.field) && equal(value,{field:c.field,nullable:"yes"}) &&
+            !customList(c.field.split(".").at(-1)) && equal(value,{field:c.field,nullable:"yes"}) &&
             members(row,c.field).includes(null);
     }
     const {settings:conditions,...context}=c.context;

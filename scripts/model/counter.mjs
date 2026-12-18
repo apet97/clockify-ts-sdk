@@ -2,7 +2,7 @@ import {isDeepStrictEqual as equal} from "node:util";
 import {families} from "./schema.mjs";
 import {canonical} from "../spec/schema.mjs";
 import {contextOf,applies} from "./context.mjs";
-import {retained,absence} from "./retained.mjs";
+import {retained,absence,customList} from "./retained.mjs";
 import {members} from "./observed.mjs";
 import {outcome} from "./outcomes.mjs";
 import {transitionRuns,firstDecision} from "./transition-scan.mjs";
@@ -23,7 +23,7 @@ function fieldResult(obs,view,c) {
             else if(absence(view,"response",path,item))return false;
         } else if(Object.hasOwn(item,key)) {
             if(item[key]===null) {
-                if(["customFields","customFieldValues"].includes(key))continue;
+                if(customList(key))continue;
                 if(c.value.nullable==="no")return false;
                 supported=true;
             } else if(c.value.nullable==="no")supported=true;
