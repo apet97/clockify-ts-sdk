@@ -1,0 +1,83 @@
+import {isDeepStrictEqual as equal} from "node:util";
+import {retained,absence,masked} from "./retained.mjs";
+
+const success=row=>row.status>=200 && row.status<300;
+const identifier=value=>typeof value==="string" && /^[a-f0-9]{24}$/i.test(value);
+
+const mentions=(request,id)=>new RegExp("\\b"+id+"\\b").test(JSON.stringify(request));
+const firstIds=new WeakMap();
+function newlySeen({run,index},id) {
+    if(!firstIds.has(run)) {
+        const seen=new Map();
+        for(const [i,row] of run.rows.entries()) {
+            const text=JSON.stringify([row.request,row.response]);
+            for(const [value] of text.matchAll(/\b[a-f0-9]{24}\b/ig))if(!seen.has(value))seen.set(value,i);
+        }
+        firstIds.set(run,seen);
+    }
+    return firstIds.get(run).get(id)===index;
+}
+
+// A synthetic ID relates two rows inside one file only. It cannot
+// establish an echo of a particular unmasked request value.
+function ordered(first,last,id) {
+    const {record,run,row,index}=first;
+    if(record!==last.record || run!==last.run || !["derive","timing"].includes(record.pool) ||
+        !identifier(id) || index>=last.index || run.rows[index]!==row || run.rows[last.index]!==last.row)return false;
+    for(const key of ["settings","role","plan","tokenType","region"])if(row[key]!==last.row[key])return false;
+    for(let i=index+1;i<last.index;i++) {
+        const event=run.rows[i];
+        if(event.method==="GET")continue;
+        if(!event.request || mentions(event.request,id))return false;
+    }
+    return true;
+}
+
+function read(obs,id,path,resource) {
+    const {row}=obs,view=retained(obs);
+    return row.operationId===resource.operations.get && row.method==="GET" && success(row) &&
+        row.request?.path===path && row.response?.id===id && view.responseBody==="retained" &&
+        !view.mode.uncited && !view.mode.rewritten;
+}
+
+export function creation(add,after,resource) {
+    const {row}=add,id=row.response?.id,view=retained(add);
+    if(row.operationId!==resource.operations.create || row.method!=="POST" || !success(row) ||
+        view.responseBody!=="retained" || !absence(view,"body",["id"],row.request?.body) ||
+        !ordered(add,after,id) || mentions(row.request,id) || !newlySeen(add,id))return false;
+    return read(after,id,row.request.path+"/"+id,resource);
+}
+
+function lookup(obj,path) {
+    for(const key of path.split(".")) {
+        if(!obj || !Object.hasOwn(obj,key))return;
+        obj=obj[key];
+    }
+    return obj;
+}
+
+export function echo(add,after,{from,to},resource) {
+    if(!creation(add,after,resource))return false;
+    const sent=lookup(add.row.request,from);
+    if(typeof sent!=="string" || !sent.trim() || masked(sent) || identifier(sent))return false;
+    const values=[add,after].map(obs=>lookup(obs.row.response,to));
+    if(["body.name","body.description"].includes(from) && from==="body."+to) {
+        return values.every(v=>v===sent);
+    }
+    if(!["body.start","body.end"].includes(from) || to!=="timeInterval."+from.slice(5))return false;
+    return [sent,...values].every(v=>typeof v==="string" && /T.*Z$/.test(v) && Date.parse(v)===Date.parse(sent));
+}
+
+export function clearance(before,update,after,rule,resource) {
+    const {row}=update,id=before.row.response?.id,path=row.request?.path;
+    const {field,onOmit}=rule;
+    if(row.operationId!==resource.operations.update || row.method!=="PUT" || !success(row) ||
+        !path?.endsWith("/"+id) || !ordered(before,update,id) || !ordered(update,after,id) ||
+        !read(before,id,path,resource) || !read(after,id,path,resource) ||
+        !absence(retained(update),"body",[field],row.request.body))return false;
+    const a=before.row.response[field],b=after.row.response[field];
+    if(a==null || b===undefined || masked(a) || masked(b))return false;
+    if(onOmit==="kept")return equal(a,b);
+    if(onOmit==="cleared")return b===null;
+    return onOmit==="reset" && !equal(a,b) && equal(rule.to,b);
+}
