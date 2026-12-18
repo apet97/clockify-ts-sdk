@@ -122,7 +122,7 @@ test("policies use typed choices, with reads-only replay and message samples",()
         validate("policies",{policies:[{id,...p}]});
         for (const value of ["all","none",true]) assert.throws(()=>validate("policy",{id,...p,value}),/Invalid policy/);
     }
-    const match={...p,id:"errors.match",value:[{pattern:"Too many requests",flags:"",sample:"Too many requests",claim:"rate.msg"}],unit:"matches"};
+    const match={...p,id:"errors.match",value:[{id:"limit",input:"ownMessage",source:0,statuses:[429],pattern:"Too many requests",flags:"",sample:"Too many requests",claim:"rate.msg"}],unit:"matches"};
     validate("policy",match);
     assert.throws(()=>validate("policy",{...match,value:[{pattern:"test"}]}),/Invalid policy/);
     assert.throws(()=>validate("policy",{...p,id:"paging.limit",unit:"rows",value:-2}),/Invalid policy/);

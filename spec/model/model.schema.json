@@ -726,12 +726,16 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "id": {"$ref":"#/$defs/id"},
+                  "source": {"type":"integer","minimum":0},
+                  "input": {"enum":["ownMessage","fields","body","message","detail","trimmed","line","local","messages","trimmedMessages"]},
+                  "statuses": {"type":"array","items":{"type":"integer","minimum":100,"maximum":599},"minItems":0,"uniqueItems":true},
                   "pattern": {"type":"string","minLength":1},
                   "sample": {"type":"string","minLength":1},
                   "claim": {"$ref":"#/$defs/id"},
                   "flags": {"enum":["","i","im","m"]}
                 },
-                "required": ["pattern","sample","claim","flags"],
+                "required": ["id","source","input","statuses","pattern","sample","claim","flags"],
                 "additionalProperties": false
               },
               "minItems": 1

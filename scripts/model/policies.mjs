@@ -12,15 +12,24 @@ function source(repo,file) {
 }
 
 function checkMatches(policy,index,need) {
-    const samples=new Map();
+    const samples=new Map(),ids=new Set();
     for(const item of policy.value) {
         need(policy.respondsTo.includes(item.claim) && index.get(item.claim)?.claim.subject==="message","message claim");
+        need(!ids.has(item.id) && item.source<policy.source.length,"matcher source or ID");
+        ids.add(item.id);
+        if(item.input==="ownMessage" && item.claim.startsWith("rate.")) {
+            need(item.statuses.length===1 && item.statuses[0]===429,"rate gate");
+        }
         let pattern;
         try {pattern=new RegExp(item.pattern,item.flags);}
         catch {throw new Error("Invalid policy pattern for "+item.claim);}
         need(pattern.test(item.sample),"unmatched sample for "+item.claim);
-        if(!samples.has(item.claim))samples.set(item.claim,new Set());
-        samples.get(item.claim).add(item.sample);
+        if(item.input==="ownMessage" && item.claim.startsWith("rate.")) {
+            need(!pattern.test("proxy "+item.sample) && !pattern.test(item.sample+" ") &&
+                !pattern.test(item.sample.toLowerCase()),"rate message must be exact");
+            if(!samples.has(item.claim))samples.set(item.claim,new Set());
+            samples.get(item.claim).add(item.sample);
+        }
     }
     need(samples.get("rate.apiKey.message")?.has("Too many requests!") &&
         samples.get("rate.addon.message")?.has("Too many requests"),"429 punctuation");

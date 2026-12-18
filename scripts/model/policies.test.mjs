@@ -18,7 +18,7 @@ function fixture(){
     const base={source,usedBy:["client"],reason:"Bound waiting."};
     const replay={...base,unit:"methods",value:"reads-only",migration:"Remove write retries."};
     const value=["apiKey","addon"].map((token,n)=>({pattern:"^Too many requests!?$",sample:"Too many requests"+(n?"":"!"),
-        flags:"",claim:"rate."+token+".message"}));
+        flags:"",id:"limit."+token,input:"ownMessage",source:0,statuses:[429],claim:"rate."+token+".message"}));
     const policies=[{...replay,id:"retry.after429",respondsTo:["rate.apiKey.applied"]},
         {...replay,id:"addon.replayAfter429",respondsTo:["rate.addon.applied"]},
         {...base,id:"errors.rateStatus",value:[429],unit:"statuses",respondsTo:["rate.addon.status","rate.apiKey.status"]},
@@ -41,6 +41,9 @@ test("policy references resolve to exact source lines and message samples, inclu
         p=>p[0].respondsTo=["missing"],p=>p[1].respondsTo=["rate.apiKey.applied"],
         p=>p[3].value[0].pattern="wrong",p=>p[3].value[0].sample="Too many requests",
         p=>p[3].value[0].claim="rate.addon.applied",p=>p[3].value[0].pattern="(",
+        p=>p[3].value[1].id=p[3].value[0].id,p=>p[3].value[0].source=2,
+        p=>p[3].value[0].input="message",p=>p[3].value[1].pattern=".*",
+        p=>p[3].value[0].input="other",p=>p[3].value[1].statuses=[400],
         p=>p[0].source[0].line=1,p=>p[0].source[0].file="../private",
         p=>p[0].source[0].hash="a".repeat(64),p=>delete p[0].migration,
     ]) {
