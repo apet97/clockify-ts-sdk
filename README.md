@@ -286,6 +286,14 @@ without making it the only valid one. Each local exception identifies the
 helper or test and the missing probe in `spec/evidence/wire-sources.json`.
 Provisional drops still require regeneration and consumer checks.
 
+When more than 1,000 differences are undecided (deviations and provisional
+drops), the same run also writes `output/spec-decompose-by-resource/`: one
+file per resource, the first literal path segment after the workspace, with
+each undecided difference and its uses, plus `index.json` with the counts.
+A difference used by several resources appears under each, with `sharedWith`.
+The split only regroups the report for independent source inspection; it
+never changes a disposition.
+
 Run `npm run spec:decompose:check` to compare a freshly computed report
 with the totals and digests in `spec/evidence/wire-counts.json`. It also
 checks a previous output file when present. The citable digest excludes
