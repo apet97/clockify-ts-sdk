@@ -241,10 +241,10 @@ function auxiliary(index, oldRows) {
     };
 }
 
-export function recordingInventory() {
+export function recordingInventory(readInput = read) {
     const inputs = createHash("sha256");
     const index = (path) => {
-        const bytes = read(path);
+        const bytes = readInput(path);
         inputs.update(path + "\n" + sha256(bytes) + "\n");
         return JSON.parse(bytes);
     };

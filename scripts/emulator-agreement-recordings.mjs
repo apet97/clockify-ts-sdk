@@ -1,3 +1,4 @@
+import { replayPools } from "./model/pools.mjs";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
@@ -18,16 +19,9 @@ const compactKeys = Object.keys(lockProfile);
 const compact = (settings) => record(settings) && Object.keys(settings).length === compactKeys.length &&
     compactKeys.every(key => Object.hasOwn(settings, key));
 
-export function partition({ cassette, feature, pool }) {
-    if (pool !== undefined) return pool==="derive" ? "training" : pool;
-    // Older synthetic scorecard tests have no registry.
-    if (cassette === "spec/evidence/role-access-matrix.json") return "historical";
-    if (feature.includes("validation") || /-holdout-|\/(?:capabilities-validation-|reports-measures-subjects-verify-)/.test(cassette)) {
-        return "heldOut";
-    }
-    if (/^testkit-(?:timing|totals)(?:-incomplete)?$/.test(feature)) return "timing";
-    if (feature === "capabilities-incomplete") return "interrupted";
-    return ["capabilities", "testkit", "reports"].includes(feature) ? "training" : "other";
+export function partition({ pool }) {
+    if (!replayPools.includes(pool)) throw new Error("Missing or unsupported recording pool");
+    return pool === "derive" ? "training" : pool;
 }
 
 export function recordedProfile(run, row) {

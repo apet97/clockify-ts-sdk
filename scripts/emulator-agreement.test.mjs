@@ -1000,7 +1000,7 @@ test("report field checks catch leaked amounts and daily drift despite matching 
     assert.deepEqual(rows[3].differingFields, ["groupOne", "totalsByDay"]);
     assert.equal(rows[6].results.transport, "transport-abstained");
     const card = scorecard();
-    const counter = card.recording({ cassette: training, feature: "capabilities", calls: rows.length });
+    const counter = card.recording({ pool: "derive", cassette: training, feature: "capabilities", calls: rows.length });
     rows.forEach(row => counter.append(row));
     counter.finish();
     assert.deepEqual(card.result.reportFields.training["reports.weekly"], { compared: 2, matched: 1 });
@@ -1068,7 +1068,7 @@ test("recording errors never echo arbitrary wire values", async () => {
 });
 
 test("validation inputs cannot enter the trusted source set through relabeling or an indirect prediction", () => {
-    const primary = { cassette: training, feature: "capabilities", sha256: "digest", calls: 3 };
+    const primary = { pool: "derive", cassette: training, feature: "capabilities", sha256: "digest", calls: 3 };
     const records = new Map([[training, primary]]);
     const certify = (file, sha256 = "digest") => checkProvenance(records, { sources: [{ file, sha256 }] });
     const check = certify(training);
@@ -1080,7 +1080,7 @@ test("validation inputs cannot enter the trusted source set through relabeling o
     }
     assert.throws(() => certify(training, "changed"), /changed/);
     const partial = folder + "capabilities-sweep-1.json";
-    records.set(partial, { ...primary, cassette: partial, feature: "capabilities-incomplete" });
+    records.set(partial, { ...primary, pool: "interrupted", cassette: partial, feature: "capabilities-incomplete" });
     assert.equal(partition(records.get(partial)), "interrupted");
     assert.throws(() => certify(partial), /held-out/);
     assert.throws(() => check({ ...accepted, source: training + "#rows/3" }), /invalid/);
@@ -1092,7 +1092,7 @@ test("validation inputs cannot enter the trusted source set through relabeling o
         ["reports-measures-subjects-verify-1", "reports"],
     ]) {
         const cassette = folder + file + ".json";
-        const run = { ...primary, cassette, feature };
+        const run = { ...primary, pool: "heldOut", cassette, feature };
         records.set(cassette, run);
         assert.equal(partition(run), "heldOut");
         assert.throws(() => certify(cassette), /held-out/);
@@ -1105,7 +1105,7 @@ test("validation inputs cannot enter the trusted source set through relabeling o
 test("the report counts attempts once, exposes both differences and gaps, and fails when stale", async () => {
     const card = scorecard();
     const cassette = folder + "capabilities-validation-1.json";
-    const counter = card.recording({ cassette, feature: "capabilities-validation", calls: 3 });
+    const counter = card.recording({ pool: "heldOut", cassette, feature: "capabilities-validation", calls: 3 });
     const rows = await collect([snapshot, call("projects.create", { entity: {}, status: 403 }),
         call("projects.create", { entity: {}, status: 201 })], {
         model: { predictClockifyResponse: () => accepted },
@@ -1167,7 +1167,7 @@ test("the report counts attempts once, exposes both differences and gaps, and fa
 
 test("the scorecard retains every disagreement, with one example per response pattern", () => {
     const card = scorecard();
-    const run = card.recording({ cassette: training, feature: "capabilities", calls: 8 });
+    const run = card.recording({ pool: "derive", cassette: training, feature: "capabilities", calls: 8 });
     for (let index = 0; index < 8; index++) {
         run.append({ index, kind: "request", role: "owner", action: "projects.update", http: 200,
             differingFields: index ? ["duration"] : ["archived"], predicted: { http: 200 },
@@ -1190,7 +1190,7 @@ test("five held-out profiles include manager, audit, interrupted and disputed at
             ["sweep", "-entries"], ["sweep", "-field-link"]]) {
             const cassette = folder + "capabilities-validation-" + section + "-holdout-" + label + suffix + "-123.json";
             const state = suffix === "-entries" ? "-incomplete" : suffix === "-field-link" ? "-mismatch" : "";
-            const record = { cassette, feature: "capabilities-validation" + state, calls: 1, sha256: "digest" };
+            const record = { pool: "heldOut", cassette, feature: "capabilities-validation" + state, calls: 1, sha256: "digest" };
             records.set(cassette, record);
             assert.throws(() => checkProvenance(records, { sources: [{ file: cassette, sha256: "digest" }] }), /held-out/);
             const group = card.recording(record);
@@ -1210,7 +1210,7 @@ test("five held-out profiles include manager, audit, interrupted and disputed at
 
 test("timing calibration requires all completed timing recordings and refuses interrupted ones", () => {
     const file = folder + "testkit-timing-run-123.json";
-    const record = { feature: "testkit-timing", cassette: file, sha256: "digest" };
+    const record = { pool: "timing", feature: "testkit-timing", cassette: file, sha256: "digest" };
     const registry = new Map([[file, record]]);
     const evidence = { sources: [], timing: [{ file, sha256: "digest" }] };
     checkProvenance(registry, evidence);
@@ -1439,7 +1439,7 @@ test("actor measurements require a complete roster and never substitute owner fo
 
 test("total timing cannot supply permission evidence, or replace a create-read delay", () => {
     const file = folder + "testkit-totals-read-after-write-1.json";
-    const item = { cassette: file, feature: "testkit-totals", sha256: "sum" };
+    const item = { pool: "timing", cassette: file, feature: "testkit-totals", sha256: "sum" };
     const registry = new Map([[file, item]]);
     const sample = [{ file, sha256: "sum" }];
     checkProvenance(registry, { sources: [], totals: sample });
@@ -1519,7 +1519,7 @@ test("a write, another caller or a changed request cannot prove a retry", () => 
 
 test("a proven retry stays in the HTTP comparison as a difference", () => {
     const card = scorecard();
-    const record = { cassette: training, feature: "capabilities", calls: 1 };
+    const record = { pool: "derive", cassette: training, feature: "capabilities", calls: 1 };
     const counter = card.recording(record);
     counter.append({ index: 0, kind: "request", action: "tags.get", role: "owner", http: 400, predicted: { http: 200 },
         transient: { kind: "transient-visibility", retry: 4 },
@@ -1532,7 +1532,7 @@ test("a proven retry stays in the HTTP comparison as a difference", () => {
 });
 
 test("an inferred HTTP prediction needs a policy and an observed training reply", () => {
-    const record = { cassette: training, sha256: "digest", calls: 3, feature: "capabilities" };
+    const record = { pool: "derive", cassette: training, sha256: "digest", calls: 3, feature: "capabilities" };
     const policy = "spec/evidence/capability-roles.json";
     const check = checkProvenance(new Map([[training, record]]), { sources: [{ file: training, sha256: "digest" }] }, [policy]);
     const inferred = { status: "restricted", http: 400, code: 501, source: policy + "#/admin/exceptions/0", httpSource: source };
@@ -1565,4 +1565,17 @@ test("a derived refusal needs its rule and every anchor, and never supplies HTTP
 test("the agreement tool uses the registered pool and retains its training label",()=>{
     assert.equal(partition({feature:"testkit",cassette:"x.json",pool:"heldOut"}),"heldOut");
     assert.equal(partition({feature:"other",cassette:"x.json",pool:"derive"}),"training");
+});
+
+test("missing, forged and unknown ledger pools cannot select a cohort",async()=>{
+    const {recordingInventory}=await import("./emulator-agreement.mjs");
+    for(const pool of [undefined,"training","broken",null]) {
+        assert.throws(()=>partition({pool,feature:"capabilities",cassette:"f.json"}),/pool/);
+    }
+    const ledger = JSON.parse(readFileSync(new URL("../spec/evidence/live-probe-ledger.json",import.meta.url)));
+    for(const pool of [undefined,"heldOut","derive"]){
+        const tampered=structuredClone(ledger);
+        tampered.elevation.runs.find(r=>r.pool!==pool).pool=pool;
+        assert.throws(()=>recordingInventory(()=>Buffer.from(JSON.stringify(tampered))),/pool/);
+    }
 });

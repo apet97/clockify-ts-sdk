@@ -64,3 +64,20 @@ test("the default iterator exposes exactly the citable REST and supplemental row
     assert.equal(rows,115170+783+28064+1211);
     assert.equal(supplemental,313);
 });
+
+test("membership checks on their own catch missing, duplicate and unregistered paths",async()=>{
+    const {checkMembership}=await import("./recordings.mjs");
+    const first={cassette:"one"},second={cassette:"two"};
+    assert.equal(checkMembership([first,second],["one","two"]).size,2);
+    assert.throws(()=>checkMembership([first,second],["one"]),/Missing/);
+    assert.throws(()=>checkMembership([first,first],["one"]),/Duplicate/);
+    assert.throws(()=>checkMembership([first],["one","two"]),/Unregistered/);
+});
+test("a citation cannot change the row that a subsequent caller sees",()=>{
+    const location=ref(find("derive"));
+    const {row}=sources.cite(location,"single");
+    const status=row.status;
+    assert.throws(()=>{row.status=0},TypeError);
+    assert.throws(()=>{row.request.path="wrong"},TypeError);
+    assert.equal(sources.cite(location,"single").row.status,status);
+});

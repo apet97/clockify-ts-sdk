@@ -29,9 +29,14 @@ export function registry(bytes=read(path)) {
         }
     }
     files.add("spec/evidence/role-access-matrix.json");
-    const all=new Map();
-    for (const record of [...elevation.runs,...additional]) {
-        if(!files.delete(record.cassette)) throw new Error("Missing or duplicate ledger source");
+    return checkMembership([...elevation.runs,...additional],files);
+}
+
+export function checkMembership(records,paths) {
+    const all=new Map(),files=new Set(paths);
+    for (const record of records) {
+        if(all.has(record.cassette)) throw new Error("Duplicate ledger source");
+        if(!files.delete(record.cassette)) throw new Error("Missing ledger source");
         all.set(record.cassette,Object.freeze(record));
     }
     if(files.size) throw new Error("Unregistered source outside ledger");
@@ -56,19 +61,30 @@ function supplement(feature,data) {
 export function decode(record,bytes) {
     if(digest(bytes)!==record.sha256) throw new Error("Recording digest mismatch");
     const data=JSON.parse(bytes);
+    // These formats predate elevation metadata. Their complete bytes and
+    // counts are pinned, including any dates present in the original file.
     const extra=["supplemental","historical","synthetic"].includes(record.pool);
     if(!extra && (data.schemaVersion!==1 ||
         ["feature","recordedAt","workspaceIdSha256"].some(k=>data[k]!==record[k]))) throw new Error("Recording metadata mismatch");
     const run=extra?{recordedAt:data.recordedAt,rows:supplement(record.feature,data)}:data;
     if(!Array.isArray(run.rows) || run.rows.length!==record.calls) throw new Error("Recording count mismatch");
-    return run;
+    return immutable(run);
 }
 
+function immutable(input) {
+    if(input && typeof input==='object') {
+        for(const v of Object.values(input)) immutable(v);
+        Object.freeze(input);
+    }
+    return input;
+}
+
+const supplemental=new Map([["scopes","addon-outcome"],["delivery","webhook"]]);
 const purposes=["outcome","presence","single","sequence"];
 function checkPurpose(record,purpose) {
     const {pool,feature}=record;
     if (pool==="supplemental") {
-        if(purpose!==(feature==="scopes"?"addon-outcome":"webhook")) throw new Error("Invalid supplemental purpose");
+        if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");
         if(pool==="interrupted" && purpose==="sequence") throw new Error("No interrupted sequences");
