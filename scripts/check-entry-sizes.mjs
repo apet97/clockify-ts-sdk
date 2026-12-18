@@ -1,15 +1,10 @@
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+import { fileURLToPath } from "node:url";
 
 const MAX_GROWTH = 0.05;
 const root = new URL("..", import.meta.url);
 const contract = JSON.parse(readFileSync(new URL("scripts/contracts/entry-sizes.json", root), "utf8"));
-
-if (process.versions.zlib !== contract.zlib) {
-    console.error(`entry sizes: the baselines are zlib ${contract.zlib} output, and this Node uses zlib ${process.versions.zlib}, whose gzip sizes differ`);
-    process.exit(2);
-}
 
 function importTarget(entry) {
     if (typeof entry === "string") return entry;
@@ -17,16 +12,16 @@ function importTarget(entry) {
     return typeof branch === "string" ? branch : branch.default;
 }
 
-async function bundledGzipBytes(file) {
+async function bundledBytes(file) {
     const result = await build({
         entryPoints: [file], bundle: true, minify: true, format: "esm", platform: "node",
         packages: "external", write: false, logLevel: "silent",
     });
-    return gzipSync(result.outputFiles[0].contents).length;
+    return result.outputFiles[0].contents.length;
 }
 
 const failures = [];
-console.log("| Package | Entry | Baseline | Bundled gzip | Change | Limit |\n| --- | --- | --- | --- | --- | --- |");
+console.log("| Package | Entry | Baseline | Bundled and minified | Change | Limit |\n| --- | --- | --- | --- | --- | --- |");
 for (const [name, { baselines, exceptions = {} }] of Object.entries(contract.packages)) {
     const dir = new URL(name + "/", root);
     const entries = Object.entries(JSON.parse(readFileSync(new URL("package.json", dir), "utf8")).exports)
@@ -36,7 +31,7 @@ for (const [name, { baselines, exceptions = {} }] of Object.entries(contract.pac
         if (!entries.some(([exported]) => exported === entry)) failures.push(`${name} ${entry}: no such export; remove its baseline`);
     }
     for (const [entry, target] of entries) {
-        const bytes = await bundledGzipBytes(new URL(target, dir).pathname);
+        const bytes = await bundledBytes(fileURLToPath(new URL(target, dir)));
         const baseline = baselines[entry];
         if (baseline === undefined) {
             failures.push(`${name} ${entry}: ${bytes} bytes and no baseline; record one`);

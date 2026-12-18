@@ -21,7 +21,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - The `NEW_TIME_ENTRY` webhook fixture has the seven header names of a recorded add-on delivery. The behavior is the same.
 - A test checks that `IncompletePagesError` and `RepeatedPageError` recognize an error from another version of the package by its registry key. The behavior is the same.
 - The capability data keeps each observed status as the number 0 (restricted) or 1 (supported). `canPerform` changes the number to the result status. The bundled and gzipped size of the root entry, `./create-client` and `./scoped-client` is approximately 17 kB smaller. `./capabilities` is also smaller. The results are the same.
-- `npm run size` checks the bundled, minified and gzipped size of each public entry against its recorded baseline. It replaces `size-limit`, which measured each file without its imports. The package contents are the same.
+- `npm run size` checks the bundled and minified size of each public entry against its recorded baseline. It replaces `size-limit`, which measured each file without its imports. The package contents are the same.
 
 ### Fixed
 
