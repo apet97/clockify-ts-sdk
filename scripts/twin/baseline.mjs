@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { realpathSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { partition } from "../emulator-agreement-recordings.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
@@ -22,6 +22,7 @@ function count(group, observed, score) {
 }
 
 export function rowsAccounted(group) {
+    if (group.matched > group.ceiling) throw new Error("Matches exceed the independent evidence ceiling");
     if (group.rows !== group.matched + group.mismatched + group["not-comparable"] ||
         group.http > group.rows || group.matched + group.mismatched > group.http) {
         throw new Error("Unaccounted recording rows");
@@ -87,15 +88,16 @@ export async function measure(sources) {
 
 function summary({ fingerprint, projectionHashes, includingOwnContext, score, totals, pools, families, supplemental }) {
     const sent = totals.http - pools.historical.http;
-    const table = groups => ["| Group | Rows | HTTP | Matched | Mismatched | Not comparable |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    const table = groups => ["| Group | Rows | HTTP | Matched | Mismatched | Not comparable | Ceiling | Same status | Code differences | Last-Page differences |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         ...Object.entries(groups).sort(([a],[b]) => a.localeCompare(b, "en")).map(([name, data]) =>
-            `| ${name} | ${data.rows} | ${data.http} | ${data.matched} | ${data.mismatched} | ${data["not-comparable"]} |`)];
+            `| ${name} | ${data.rows} | ${data.http} | ${data.matched} | ${data.mismatched} | ${data["not-comparable"]} | ` +
+            `${data.ceiling} | ${data.status.same ?? 0} | ${data.codeDiffers} | ${data.lastPageDiffers} |`)];
     return [
         "# Replay baseline", "",
         `${totals.matched} of ${totals.http} recorded HTTP replies matched status and retained shape (${(100*score).toFixed(3)}%).`,
         `There are ${totals.rows - totals.http} rows without an HTTP outcome. They stay in the inventory.`,
-        String(totals.status.same) + " statuses agree out of " + sent + " dispatched requests with a recorded status.",
+        String(totals.status.same ?? 0) + " statuses agree out of " + sent + " dispatched requests with a recorded status.",
         "At most " + totals.ceiling + " rows can earn credit from this evidence.",
         "This measures the baseline only. It cannot establish the twin fidelity gate.", "",
         `Counting the owner reads that supplied their own context gives ${includingOwnContext} matches.`,
@@ -105,7 +107,7 @@ function summary({ fingerprint, projectionHashes, includingOwnContext, score, to
         "A recorded 204 must be empty. Other null bodies lack comparable shape.",
         "The comparison covers the recorder vocabulary only. Held-out and unclassified pools show counts only.", "",
         `Input SHA-256 is ${fingerprint}.`, "", "## Recording pools", "", ...table({...pools, total:totals}), "",
-        ...Object.entries(pools).map(([k,v]) => "- " + k + " — " + v.files + " files, citation policy " + v.citation), "",
+        ...Object.entries(pools).sort(([a],[b])=>a.localeCompare(b,"en")).map(([k,v]) => "- " + k + " — " + v.files + " files, citation policy " + v.citation), "",
         "## Operation families", "", ...table(families), "",
         "## Results by reason", "", ...Object.entries(totals.reasons).sort(([a],[b]) => a.localeCompare(b,"en")).map(([k,v]) => `- ${k} — ${v}`), "",
         "## Projection files and SHA-256", "", ...Object.entries(projectionHashes).map(([name,id]) => "- " + name + " — " + id), "",
@@ -139,7 +141,7 @@ export function checkPools({ totals, pools }) {
     if (totals.rows !== 209125 || totals.http !== 209091) throw new Error("Baseline inventory changed");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
     try {
         const report = await measure(baselineSources());
         checkPools(report);
@@ -148,7 +150,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         mkdirSync(out, {recursive:true});
         write(out + "twin-baseline.json", JSON.stringify(report) + "\n");
         write(out + "twin-baseline.md", markdown);
-        console.log(markdown.split("\n").slice(2,5).join("\n"));
+        console.log(markdown.split("\n").slice(2,7).join("\n"));
     } catch (error) {
         console.error(error.message);
         process.exitCode = 2;

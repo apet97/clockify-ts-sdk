@@ -74,3 +74,35 @@ test("reject invalid shapes before dispatch and flag a rewritten request in the 
     const result=await measure(rows({...stub,operationId:"searchAuditLogs"}));
     assert.equal(result.recordings[0].rows[0][result.columns.indexOf("requestRewrittenByProbe")],true);
 });
+
+test("the ceiling excludes owner reads and withheld bodies and includes a recorded 204", async () => {
+    const record={...training, calls:4};
+    const source={...fixture, records:new Map([["run",record]]), load() {
+        return {...fixture.load(record),rows:[stub,
+            {...stub,operationId:"getWorkspaceInfo",method:"GET",status:200,request:{path:"/workspaces/000000000000000000000001",query:{}}},
+            {...stub,response:null,status:200}, {...stub,response:null,status:204}]};
+    }};
+    const result=await measure(source);
+    assert.equal(result.totals.ceiling,2);
+    assert.throws(()=>rowsAccounted({...result.totals,ceiling:0}),/ceiling/);
+});
+
+test("a broken measurement exits 2 and prints the source fault", async t=>{
+    const {spawnSync}=await import("node:child_process");
+    const {mkdirSync,mkdtempSync,copyFileSync,writeFileSync,rmSync,symlinkSync}=await import("node:fs");
+    const {tmpdir}=await import("node:os");
+    const {join}=await import("node:path");
+    const dir=mkdtempSync(join(tmpdir(),"measurement-"));
+    t.after(()=>rmSync(dir,{recursive:true,force:true}));
+    const child=join(dir,"twin");
+    mkdirSync(child);
+    copyFileSync(new URL("baseline.mjs",import.meta.url),join(child,"baseline.mjs"));
+    for(const name of ["projection.mjs","replay.mjs"])symlinkSync(new URL(name,import.meta.url),join(child,name));
+    symlinkSync(new URL("../emulator-agreement-recordings.mjs",import.meta.url),join(dir,"emulator-agreement-recordings.mjs"));
+    writeFileSync(join(child,"sources.mjs"),'export function baselineSources(){throw new Error("invalid corpus")} export function measureDeliveries(){}');
+    // Exercise the entry point through an alias, as on macOS /var.
+    symlinkSync(child,join(dir,"alias"),"dir");
+    const r=spawnSync(process.execPath,[join(dir,"alias","baseline.mjs")],{encoding:"utf8"});
+    assert.equal(r.status,2);
+    assert.match(r.stderr,/invalid corpus/);
+});

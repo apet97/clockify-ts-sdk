@@ -84,11 +84,11 @@ function totals(items) {
 export function checkRetained(file,row,mode) {
     const raw = row.response;
     if (raw == null || (mode.withhold && row.status >= 200 && row.status < 300)) return;
-    if (mode.list && row.status === 200) {
+    if (mode.list && row.status >= 200 && row.status < 300) {
         if (Object.keys(raw).length === 1 && (mode.starts
             ? Array.isArray(raw.starts) && raw.starts.every(item => typeof item === "string" || item === null)
             : Number.isSafeInteger(raw.length) && raw.length >= 0)) return;
     } else if (!shapeDifference(raw,project(raw,row.status,mode).body) &&
-        (row.status !== 200 || ((!mode.order || groups(raw.groupOne)) && (!mode.amounts || totals(raw.totals))))) return;
+        (row.status < 200 || row.status >= 300 || ((!mode.order || groups(raw.groupOne)) && (!mode.amounts || totals(raw.totals))))) return;
     throw new Error("Unrecognised retained shape in " + file + " for " + row.operationId);
 }

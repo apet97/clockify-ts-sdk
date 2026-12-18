@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Show per-group ceilings and disagreement counts in Markdown. Detect measurement failures when the entry point is accessed through a symlink.
+
 - Report the measurable ceiling, file and family counts by pool, status agreement and projection hashes. A failed baseline measurement exits 2.
 
 - Exclude fixture-dependent response bodies from replay credit and identify rewritten requests. Preserve wrong status and unsupported context as mismatches.
