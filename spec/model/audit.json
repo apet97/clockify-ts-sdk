@@ -10837,16 +10837,20 @@
       "uploadImage.outcome.0904d8cbcb3517e54333.message",
       "uploadImage.outcome.7ff7560b870a0ba77fa4"
     ],
-    "matchEcho": [
+    "match": [
       "addTaskOnProject.echo.billable",
       "addTaskOnProject.echo.name",
       "addTaskOnProject.echo.status",
+      "addTaskOnProject.fromContext.projectId",
+      "createProject.default.archived",
       "createProject.echo.billable",
       "createProject.echo.clientId",
       "createProject.echo.name",
       "createProject.echo.public",
+      "postWorkspacesWorkspaceIdClients.default.archived",
       "postWorkspacesWorkspaceIdClients.echo.email",
       "postWorkspacesWorkspaceIdClients.echo.name",
+      "postWorkspacesWorkspaceIdTags.default.archived",
       "postWorkspacesWorkspaceIdTags.echo.name",
       "postWorkspacesWorkspaceIdTimeEntries.echo.billable",
       "postWorkspacesWorkspaceIdTimeEntries.echo.description",
@@ -10854,7 +10858,8 @@
       "postWorkspacesWorkspaceIdTimeEntries.echo.projectId",
       "postWorkspacesWorkspaceIdTimeEntries.echo.start",
       "postWorkspacesWorkspaceIdTimeEntries.echo.tagIds",
-      "postWorkspacesWorkspaceIdTimeEntries.echo.taskId"
+      "postWorkspacesWorkspaceIdTimeEntries.echo.taskId",
+      "postWorkspacesWorkspaceIdTimeEntries.fromContext.userId"
     ],
     "applied": [
       "addExpenseCategory.outcome.0904d8cbcb3517e54333.applied",

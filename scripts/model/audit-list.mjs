@@ -15,7 +15,7 @@ export function reviewList({index,ops,resources,unknownOnly,localOnly=[]},source
     if(new Set(deviations.map(x=>x.pointer)).size!==expected ||
         new Set(deviations.map(canonical)).size!==deviations.length)throw new Error("Inconsistent deviation list");
     const totals={labels:labels(),families:blank(families),byFamily:Object.fromEntries(families.map(f=>[f,labels()]))};
-    const judge={families,observedWrites:[],matchEcho:[],applied:[],inferred:[],effectNotes:[],reports:[],deviations};
+    const judge={families,observedWrites:[],match:[],applied:[],inferred:[],effectNotes:[],reports:[],deviations};
     const matches=new Set([...resources.values()].flatMap(r=>r.match));
     const unknown=[],conflicts=[],unresolved=new Set(ops.keys());
     for(const id of [...index.keys()].sort()) {
@@ -29,7 +29,8 @@ export function reviewList({index,ops,resources,unknownOnly,localOnly=[]},source
         if(c.label==="inferred")judge.inferred.push(id);
         if(c.label==="observed" && op && !["GET","HEAD"].includes(op.official.method))judge.observedWrites.push(id);
         if(c.subject==="applied")judge.applied.push(id);
-        if(c.subject==="echo" && matches.has(id))judge.matchEcho.push(id);
+        // Every match claim, whether the create echoes it, defaults it or takes it from the caller or path.
+        if(matches.has(id))judge.match.push(id);
         if(c.family==="effect" && (c.subject==="note" || c.value?.kind==="note"))judge.effectNotes.push(id);
         if(c.evidence.some(e=>e.kind==="report"))judge.reports.push({id,wanted:c.wanted});
     }
