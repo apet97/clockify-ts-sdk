@@ -81,3 +81,20 @@ test("unknown metadata, not just settings, must be free of opaque profile identi
     check([{...unknown,id:"debt.profile-404"}]);
     check([{...base,evidence:[{...record,rows:["spec/evidence/profile-field-example.json#rows/4"]}]}]);
 });
+
+test("unresolved messages and applied states still belong to an outcome",()=>{
+    const outcome={...unknown,id:"refusal",family:"errors",subject:"outcome"};
+    for(const subject of ["applied","message"]) {
+        const part={...unknown,id:"uncertain",family:"errors",subject};
+        check([outcome,{...part,of:outcome.id}]);
+        assert.throws(()=>check([outcome,part]),/Missing of reference/,subject);
+    }
+});
+
+test("a code subject identifies an error code or its body type, never just a status",()=>{
+    const code={...base,family:"errors",subject:"code"};
+    for(const value of [{code:501},{code:null},{bodyCode:"number"}])check([{...code,value}]);
+    for(const value of [{status:403},{cause:"missing-scope"}]) {
+        assert.throws(()=>check([{...code,value}]),/Incorrect subject/);
+    }
+});

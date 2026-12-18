@@ -55,6 +55,7 @@ function checkValues(c,names) {
     if(c.subject)ensure(c,subjects[c.family]?.includes(c.subject),"Incorrect subject family");
     const seen=new Set(),citations=new Set();
     if(c.label==="unknown") {
+        if(c.subject==="applied" || c.subject==="message")ensure(c,c.of,"Missing of reference");
         ensure(c,c.evidence.every(e=>["scan","report"].includes(e.kind)),"Unknown claim has supporting evidence");
         return;
     }
@@ -75,9 +76,9 @@ function checkValues(c,names) {
             if(c.family==="effect") {
                 const rule={identity:"echo",aggregation:"aggregate"}[c.subject]??c.subject;
                 ensure(c,(value.rule??value.kind)===rule,"Incorrect effect subject");
-            }
-            const field={message:"template",outcome:"status",limit:"limit"}[c.subject]??c.subject;
-            if(["message","outcome","limit","applied","presence","nullable","cause","status","scope"].includes(c.subject)) {
+            } else {
+                const field={message:"template",outcome:"status",code:Object.hasOwn(value,"bodyCode")?"bodyCode":"code"}
+                    [c.subject]??c.subject;
                 ensure(c,Object.hasOwn(value,field),"Incorrect subject");
             }
         }
