@@ -1,4 +1,5 @@
 import {test} from "node:test";
+import {isDeepStrictEqual} from "node:util";
 import assert from "node:assert/strict";
 import {check} from "./check.mjs";
 import {publicAudit} from "./audit.mjs";
@@ -97,4 +98,23 @@ test("single claims show verified prose, witness date and digest, applicable res
     const alias={...model,ops:new Map(model.ops)};
     alias.ops.set("extra",{...alias.ops.get("getProjectById"),action:"projects.create"});
     assert.throws(()=>explain(alias,audit,"projects.create"),/Ambiguous/);
+});
+
+test("the reader shows the actual roles and states behind a scan, including multiple contexts per role",()=>{
+    const member={role:"member",plan:"TRIAL",tokenType:"apiKey",region:"global",environment:"production"};
+    const combinations=[
+        {...member,state:{usesProjectDefault:true}},
+        {...member,state:{visibility:"private"}},
+        member,
+    ];
+    for(const query of ["createProject.nullable.response.archived","projects.create"]) {
+        const out=show(query);
+        const contexts=out.split("\n").filter(s=>s.includes("Scanned context ") && s.includes("{"))
+            .map(s=>JSON.parse(s.slice(s.indexOf("{"))));
+        for(const item of combinations)assert.ok(contexts.some(c=>isDeepStrictEqual(c,item)),query+" "+JSON.stringify(item));
+        assert.equal(new Set(contexts.map(c=>JSON.stringify(c))).size,contexts.length);
+        assert.ok(contexts.some(c=>c.role==="team_manager+project_manager"));
+        if(query.endsWith("archived"))assert.equal(contexts.length,18);
+        assert.doesNotMatch(out,/heldOut|sealed|profile-[a-f0-9]{8}/i);
+    }
 });

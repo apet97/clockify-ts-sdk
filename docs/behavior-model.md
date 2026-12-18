@@ -31,6 +31,12 @@ on a later read. Other fields, including the client ID, still need checks.
 Search by name alone cannot establish that another matching project is absent.
 Use an individual claim ID from the output to isolate that question.
 
+For an inference based on finding no counterexample, check the scanned
+contexts. Each number refers to one combination of the recorded role, plan
+and other conditions. The command prints that combination on its first use.
+Evidence for one role on a trial plan cannot establish the same result for
+another plan.
+
 The operation view includes shared questions and both SDKs' policy inventories.
 Read the caller and unit before using a value. For example, the SDK excludes
 POST from its read-method list even when a particular POST generates a report.

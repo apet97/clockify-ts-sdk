@@ -13,7 +13,7 @@ const advice={
     repeatSafe:"Do not retry automatically without separate evidence.",
 };
 
-function describe(c,audit) {
+function describe(c,audit,shown) {
     const a=audit.claims[c.id],s=audit.scans[a.scan];
     const lines=["["+c.label+"] "+c.id+" ("+c.family+", "+a.rule+", "+a.result+")",
         "  "+c.statement,"  Context "+json(c.context)];
@@ -29,6 +29,13 @@ function describe(c,audit) {
     const count=(n,label)=>n+" "+label+(n===1?"":"s");
     lines.push("  Scan "+a.scan+" — "+[count(s.rows,"row"),count(s.fileCount,"file"),count(s.dayCount,"day"),
         count(s.contexts.length,"context"),json(s.pools)].join(", "));
+    if(c.rule==="no-counter-example") {
+        lines.push("  Scanned contexts "+s.contexts.join(", "));
+        for(const i of s.contexts)if(!shown.has(i)) {
+            lines.push("  Scanned context "+i+" "+json(audit.contexts[i]));
+            shown.add(i);
+        }
+    }
     if(a.counts)lines.push("  Counts "+json(a.counts));
     return lines.join("\n");
 }
@@ -126,13 +133,14 @@ export function explain(model,audit,query) {
     const relevant=single?policies.filter(p=>p.respondsTo.some(id=>ids.has(id))):policies;
     lines.push("\nScan numbers refer to spec/model/audit.json. An empty context gives no evidence about untested settings.");
     let shared=false;
+    const shown=new Set();
     for(const id of ids) {
         const entry=index.get(id);
         if(!single && !entry.op && !shared) {
             lines.push("\nShared evidence and open questions across callers. Check the context and scope.");
             shared=true;
         }
-        lines.push(describe(entry.claim,audit));
+        lines.push(describe(entry.claim,audit,shown));
     }
     return [...lines,...policyLines(relevant,model.unknownOnly),...sources(model,audit,ids)].join("\n");
 }
