@@ -179,6 +179,9 @@ test("the migration inventory cannot lose decisions, change their meaning or swa
         change(id=>copy.policies.find(p=>p.id===id),copy.policies);
         assert.throws(()=>check(copy),/policy|policies/i,String(change));
     }
+    const followed=structuredClone(data);
+    followed.policies.find(p=>p.id==="lag.notFoundPause").value=1234;
+    assert.deepEqual(check(followed).changed,["lag.notFoundPause"],"every caller reads the generated policy");
 });
 
 import {readFileSync,existsSync} from "node:fs";

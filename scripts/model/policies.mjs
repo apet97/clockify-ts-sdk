@@ -88,9 +88,10 @@ export function meaningDigest(policy) {
     return sourceHash(canonical(meaning));
 }
 
-// An anchor outside the inventory is a moved caller. Its file must import a
-// generated behaviour module and the anchored line must read the policy or
-// another generated policy value that the decision now depends on.
+// An anchor outside the inventory is a moved caller, and a policy whose meaning
+// differs from the inventory may change only when every caller follows the
+// model. Such a caller's file imports a generated behaviour module and the
+// anchored line reads the policy or a generated value it now depends on.
 const GENERATED=/generated\/behavior-policy(?:\.js)?["']|@apet97\/clockify115-sdk\/behavior["']|\/behavior\.js["']/;
 function readsGenerated(policy,{repo,file,line},read) {
     const text=read(repo,file);
@@ -105,21 +106,19 @@ function readsGenerated(policy,{repo,file,line},read) {
 export function checkPolicies(file,index,{inventory=baseline,read=source}={}) {
     const checked=checkPolicyLinks(file,index,read);
     if(!inventory)return {...checked,moved:[]};
-    const missing=new Set(Object.keys(inventory.decisions)),moved=[];
+    const missing=new Set(Object.keys(inventory.decisions)),moved=[],changed=[];
     for(const policy of file.policies) {
-        if(!missing.delete(policy.id) || meaningDigest(policy)!==inventory.meaning[policy.id]) {
-            throw new Error("Changed policy since caller inventory: "+policy.id);
+        if(!missing.delete(policy.id))throw new Error("Changed policy since caller inventory: "+policy.id);
+        const meaning=meaningDigest(policy)!==inventory.meaning[policy.id];
+        if(!meaning && policyDigest(policy)===inventory.decisions[policy.id])continue;
+        const known=new Set(inventory.anchors[policy.id]);
+        for(const anchor of policy.source) {
+            if(!meaning && known.has(anchor.repo+"/"+anchor.file+"#"+anchor.hash) || readsGenerated(policy,anchor,read))continue;
+            throw new Error("Changed policy since caller inventory: "+policy.id+" — the "+(meaning?"":"moved ")+"caller "+
+                anchor.file+":"+anchor.line+" does not read "+policy.id+" from the generated behaviour module");
         }
-        if(policyDigest(policy)!==inventory.decisions[policy.id]) {
-            const known=new Set(inventory.anchors[policy.id]);
-            for(const anchor of policy.source) {
-                if(known.has(anchor.repo+"/"+anchor.file+"#"+anchor.hash) || readsGenerated(policy,anchor,read))continue;
-                throw new Error("Changed policy since caller inventory: "+policy.id+" — the moved caller "+
-                    anchor.file+":"+anchor.line+" does not read "+policy.id+" from the generated behaviour module");
-            }
-            moved.push(policy.id);
-        }
+        (meaning?changed:moved).push(policy.id);
     }
     if(missing.size)throw new Error("Missing policy "+[...missing].join(", "));
-    return {...checked,moved:moved.sort()};
+    return {...checked,moved:moved.sort(),changed:changed.sort()};
 }

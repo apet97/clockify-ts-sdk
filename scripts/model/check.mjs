@@ -55,8 +55,9 @@ export function check(model=readModel(),options) {
 }
 
 export function run() {
-    const {ops,resources,derived,index,policies,unknownOnly,moved}=check();
+    const {ops,resources,derived,index,policies,unknownOnly,moved,changed}=check();
     console.log(ops.size,"operations,",derived.size,"derived files,",resources.size,"resources,",index.size,"claims");
     console.log(policies.policies.length,"policies,",unknownOnly.length,"linked only to unresolved claims,",
-        moved.length,"with callers moved since the inventory");
+        moved.length,"with callers moved since the inventory,",changed.length,"changed with every caller reading the model");
+    if(changed.length)console.log("Changed since the inventory:",changed.join(", "));
 }
