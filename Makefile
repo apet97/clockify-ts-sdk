@@ -1,4 +1,4 @@
-.PHONY: help perfect-fast perfect-full contract-gates release-proof formal-verify \
+.PHONY: help perfect-fast perfect-full contract-gates release-proof formal-verify formal-anchors \
 	perfect-live live-differential live-evidence-campaign live-evidence-tests live-evidence-currentness live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
@@ -57,12 +57,15 @@ contract-gates: \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run mcp-context-budget \
 	cli-contract cli-write-safety workflow-parity lint-config \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
-	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality
+	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality formal-anchors
 
 release-proof: breaking-typecheck operation-coverage-run published-surface-diff
 formal-verify:
 	node --test formal/sync.test.mjs
 	node formal/verify.mjs
+formal-anchors:
+	node --test formal/sync.test.mjs
+	node formal/verify.mjs --anchors
 
 live-harness-tests:
 	node --test scripts/live/orchestrator.test.mjs scripts/live/cleanup.test.mjs \

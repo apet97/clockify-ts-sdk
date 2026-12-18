@@ -16,6 +16,7 @@ const HELP = `Formal verification runner (TLA+ / TLC).
   node formal/verify.mjs --only ID    one run, of any suite
   node formal/verify.mjs --list       run IDs
   node formal/verify.mjs --coverage   covered sources, functions and model actions
+  node formal/verify.mjs --anchors    code anchors, coverage names and the generated runtime only, without TLC
   node formal/verify.mjs --trace      print the counterexample of every violation
 
 Exit codes, highest priority first:
@@ -1414,6 +1415,13 @@ if (flag("--coverage")) {
     }
     process.exit(0);
 }
+if (flag("--anchors")) {
+    const drift = checkAnchors();
+    console.log(drift.length > 0 ? "DRIFT: these code facts the models are built on are gone. Re-derive the named model part, then rerun:"
+        : `${ANCHORS.length} anchors and ${COVERAGE.length} coverage rows match the source.`);
+    printDrift(drift);
+    process.exit(drift.length > 0 ? 4 : 0);
+}
 const onlyIndex = args.indexOf("--only");
 const only = onlyIndex === -1 ? undefined : args[onlyIndex + 1];
 const ALL_RUNS = [...DEFAULT_RUNS, ...MUTANT_RUNS, ...DEEP_RUNS];
@@ -1486,6 +1494,10 @@ function checkAnchors() {
         drift.push({ file: GENERATED, model: "generated SDK runtime differs from its emitter", missing: "regenerate with make sdk-codegen" });
     }
     return drift;
+}
+
+function printDrift(drift) {
+    for (const d of drift) console.log(`  ${d.file}: ${d.model}\n      missing: ${d.missing}`);
 }
 
 function cfgFor(run, scratch) {
@@ -1626,7 +1638,7 @@ console.log(`total ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
 if (drift.length > 0) {
     console.log("\nDRIFT: these code facts the models are built on are gone. The PASS lines above checked the model of the OLD code and are not evidence about the new code. Re-derive the named model part, then rerun:");
-    for (const d of drift) console.log(`  ${d.file}: ${d.model}\n      missing: ${d.missing}`);
+    printDrift(drift);
 }
 if (sync.length > 0) {
     console.log("\nDRIFT: " + sync.join("\n       "));
