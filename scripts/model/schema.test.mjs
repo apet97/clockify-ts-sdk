@@ -93,3 +93,40 @@ test("conditions, split outcomes and alternative evidence have bounded shapes",(
         invalid({...outcome,evidence:[{kind:"recording",rows:[path+".json#rows/1"]}]});
     }
 });
+
+test("request query selectors need keys and diagnostics name the broken field",()=>{
+    assert.throws(()=>validate("claim",{...outcome,context:{request:{query:42}}}),/\/context\/request\/query/);
+    assert.throws(()=>validate("claim",{...outcome,value:{status:"403"}}),/\/value\/status/);
+});
+test("model file types constrain family placement and the resource stores references only",()=>{
+    const claims=Object.fromEntries(families.map(family=>[family,[{
+        id:"p."+family,family,label:"unknown",context:{},evidence:[],statement:"Awaiting evidence.",
+    }]]));
+    const op={operationId:"getProjects",official:{operationId:"get",method:"GET",path:"/v1/p",pointer:"/paths/~1v1~1p/get"},
+        action:"projects.list",claims};
+    validate("operation",op);
+    assert.throws(()=>validate("operation",{...op,claims:{...claims,lag:[]}}),/lag/);
+    assert.throws(()=>validate("operation",{...op,claims:{...claims,lag:[outcome]}}),/lag/);
+    validate("derived",{operationId:op.operationId,claims:[]});
+    validate("shared",{claims:[outcome]});
+    const r={resource:"project",operations:{create:"post",get:"get",list:"list",update:"put",delete:"delete"},
+        identity:["id"],match:["name"],search:{operation:"list",filters:["nameFilter"]},
+        generated:["id"],omission:["billable"],rates:["unknownRates"],applied:["unknownApplied"],limitations:[]};
+    validate("resource",r);
+    assert.throws(()=>validate("resource",{...r,search:{operation:"list",filters:[{field:"name"}]}}),/filters/);
+});
+test("policies use typed choices, with reads-only replay and message samples",()=>{
+    const p={source:[{repo:"A",file:"src/guard.ts",line:14}],value:"reads-only",unit:"methods",
+        usedBy:["jobs"],respondsTo:["rate.applied"],reason:"Avoid duplicate writes."};
+    for(const id of ["retry.after429","addon.replayAfter429"]) {
+        validate("policies",{policies:[{id,...p}]});
+        for (const value of ["all","none",true]) assert.throws(()=>validate("policy",{id,...p,value}),/Invalid policy/);
+    }
+    const match={...p,id:"errors.match",value:[{pattern:"Too many requests",sample:"Too many requests",claim:"rate.msg"}],unit:"matches"};
+    validate("policy",match);
+    assert.throws(()=>validate("policy",{...match,value:[{pattern:"test"}]}),/Invalid policy/);
+    assert.throws(()=>validate("policy",{...p,id:"paging.limit",unit:"rows",value:-2}),/Invalid policy/);
+    const source={id:"api",url:"https://docs.clockify.me/openapi.json",captured:"2026-12-18",file:"spec/official/api.yaml",sha256:"0".repeat(64)};
+    validate("sources",{sources:[source]});
+    assert.throws(()=>validate("sources",{sources:[{...source,file:"docs/self.md"}]}),/file/);
+});
