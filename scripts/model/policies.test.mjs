@@ -134,3 +134,24 @@ test("a local storage or UI choice has no implicit server predicate and is outsi
         assert.throws(()=>checkPolicies(copy,index),/policy|policies/i);
     }
 });
+
+test("the raw CLI, MCP tools and add-on applications make distinct paging and response choices",()=>{
+    const find=id=>data.policies.find(p=>p.id===id);
+    const expected={
+        "deadlines.cliBody":["milliseconds",180_000],
+        "paging.cliStart":["page-number",1],"paging.cliShortPage":["rows",200],
+        "paging.toolCollect":["rows",200],"paging.toolPayments":["rows",200],"paging.toolPaymentPages":["pages",25],
+        "paging.toolPublish":["pages",5],"paging.toolRoles":["rows",50],
+        "addon.approverPages":["pages",4],"addon.auditPrecedence":["milliseconds",60_000],
+    };
+    for(const [id,pair] of Object.entries(expected)) {
+        const item=find(id);assert.ok(item,id);
+        assert.deepEqual([item.unit,item.value],pair);
+    }
+    assert.equal(find("paging.toolDefault").value,50);
+    assert.equal(find("addon.approvalPages").value,20);
+    assert.equal(find("paging.deliveryStart").value,0);
+    assert.ok(!find("deadlines.read").usedBy.includes("CLI API"));
+    assert.ok(find("paging.lookupSize").source.some(s=>s.file==="wrapper/internal/intent-lookup.ts"));
+    assert.equal(find("addon.auditPrecedence").source.filter(s=>s.line===12).length,2);
+});

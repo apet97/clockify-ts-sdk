@@ -12,7 +12,7 @@ test("the actual model checks every registered route, named setting, derived gro
     assert.equal(result.resources.size,5);
     assert.equal(result.index.get("rate.addon.message").claim.label,"documented");
     assert.ok(result.facts.size>12000);
-    assert.equal(result.policies.policies.length,144);
+    assert.equal(result.policies.policies.length,154);
     assert.equal(result.refusals.absent,6);
 });
 test("a swapped action, changed context, lost link or unknown policy anchor fails on actual documents",()=>{

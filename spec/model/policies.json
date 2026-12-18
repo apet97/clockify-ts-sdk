@@ -1518,19 +1518,12 @@
           "file": "scripts/sdk-codegen/emitter.mjs",
           "line": 637,
           "hash": "12965dd3dcdd4bdbd5e764494f85369c4d3ac0b709655df2a1243a1d22501d6c"
-        },
-        {
-          "repo": "C",
-          "file": "cli/src/commands/api.ts",
-          "line": 15,
-          "hash": "4ecedea0cdeeba62ac6995d2c69dd82e5738989f978d71217547d676fe7a9683"
         }
       ],
       "value": 180000,
       "unit": "milliseconds",
       "usedBy": [
-        "SDK",
-        "CLI API"
+        "SDK"
       ],
       "respondsTo": [
         "rest.deadline"
@@ -1820,13 +1813,26 @@
           "file": "wrapper/internal/intent-resolve.ts",
           "line": 13,
           "hash": "a50943f0dc1efbf29fd20ef2cfc8de9fc13f8f238350e5d2a3243a5f71d8610c"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/intent-lookup.ts",
+          "line": 78,
+          "hash": "7e594a14d70182d997a284abd21fcc47751f03cf8509d56b54ca4ee8facc26d0"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/internal/intent-lookup.ts",
+          "line": 102,
+          "hash": "1b42fb0147beb3837903c04c078bb85cac211ecf76fc185cb543c559b9edb652"
         }
       ],
       "value": 200,
       "unit": "rows",
       "usedBy": [
         "lookup",
-        "resolve intent"
+        "resolve intent",
+        "hydrated project lookup"
       ],
       "respondsTo": [
         "debt.page-size"
@@ -2526,7 +2532,7 @@
       "respondsTo": [
         "debt.page-size"
       ],
-      "reason": "Default page size for tools."
+      "reason": "Default page size for ordinary MCP tool arguments."
     },
     {
       "id": "paging.toolCap",
@@ -3736,12 +3742,19 @@
           "file": "examples/client-approval/src/lib/requests.ts",
           "line": 15,
           "hash": "90c495ec4e606d169012f3a26e96c765b0b5cc37c5dedc6acdb23ef9be8e6ec1"
+        },
+        {
+          "repo": "A",
+          "file": "examples/client-approval/src/lib/approvers.ts",
+          "line": 31,
+          "hash": "8c77b9a4c27aa573bfe6b0f6977f487cad8c0452e190b059c0c09d369b76b48f"
         }
       ],
       "value": 50,
       "unit": "rows",
       "usedBy": [
-        "client approval"
+        "approval requests",
+        "approver clients"
       ],
       "respondsTo": [
         "debt.page-size"
@@ -4173,6 +4186,285 @@
           "file": "addon-sdk/src/client/index.ts",
           "line": 293,
           "hash": "8bf6343b527d02d545fcf60d1649189907b7d06e2cd535d2387bda6272e92868"
+        }
+      ]
+    },
+    {
+      "id": "deadlines.cliBody",
+      "unit": "milliseconds",
+      "value": 180000,
+      "usedBy": [
+        "CLI API"
+      ],
+      "respondsTo": [
+        "rest.deadline"
+      ],
+      "reason": "Bound body consumption separately, including error bodies on writes.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 15,
+          "hash": "4ecedea0cdeeba62ac6995d2c69dd82e5738989f978d71217547d676fe7a9683"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 352,
+          "hash": "0ce11b17a8d04cbf9ee8be6b2426379926f022b7283abd2586c516d6a6896b64"
+        }
+      ]
+    },
+    {
+      "id": "paging.cliStart",
+      "unit": "page-number",
+      "value": 1,
+      "usedBy": [
+        "CLI API"
+      ],
+      "respondsTo": [
+        "rest.page-origin"
+      ],
+      "reason": "Start at the operation default when available, otherwise page one.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 251,
+          "hash": "815db0377db1416f03120b0f814dba6830bb6578a7b56add3804f661802a43ee"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 254,
+          "hash": "747d139223232289dc50f782f639739c65a0bb474cd6961cfc7d085ecc93f6bd"
+        }
+      ]
+    },
+    {
+      "id": "paging.cliShortPage",
+      "unit": "rows",
+      "value": 200,
+      "usedBy": [
+        "CLI API"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Without Last-Page, treat a response shorter than the lesser of the request size and this threshold as complete.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 235,
+          "hash": "3f67861bba7cbcb1dc33e727df426dcfd6289f9b70383dd26bda642d6cfd307c"
+        },
+        {
+          "repo": "C",
+          "file": "cli/src/commands/api.ts",
+          "line": 305,
+          "hash": "62cddbf7b22eaff5790775043607f164c65e4b8404afadf287aa5fef13dc1774"
+        }
+      ]
+    },
+    {
+      "id": "paging.toolCollect",
+      "unit": "rows",
+      "value": 200,
+      "usedBy": [
+        "MCP list collector"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Use this size when the collector has no explicit page size.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/paging.ts",
+          "line": 45,
+          "hash": "6fe5876dbb9fe6284b074bdaa1152fee9a736e4062749ea238664f29efd4c5a3"
+        }
+      ]
+    },
+    {
+      "id": "paging.toolPayments",
+      "unit": "rows",
+      "value": 200,
+      "usedBy": [
+        "MCP invoice payments"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Request a bounded batch of payments.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/invoices/payments.ts",
+          "line": 11,
+          "hash": "8178f20c33fe0c04fa2ddede28644435bd1e01dccc582103651bdffe104ecccb"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/invoices/payments.ts",
+          "line": 17,
+          "hash": "07a97cb0effb9df91b95cc89b941ceb25cfc7fef88b1c7405d939f752b0726b0"
+        }
+      ]
+    },
+    {
+      "id": "paging.toolPaymentPages",
+      "unit": "pages",
+      "value": 25,
+      "usedBy": [
+        "MCP invoice payments"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Bound the total search for existing payments.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/invoices/payments.ts",
+          "line": 12,
+          "hash": "392697c63ed75fad46ec8a1622c77c55cf4894ae5e0f221c0f78736c17755053"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/invoices/payments.ts",
+          "line": 19,
+          "hash": "7f3cc5289c8f9f883348fb00f784779fc133b45dddcaff1dbaf92b8ee9644e26"
+        }
+      ]
+    },
+    {
+      "id": "paging.toolPublish",
+      "unit": "pages",
+      "value": 5,
+      "usedBy": [
+        "MCP scheduling"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Limit the publication state scan.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/scheduling.ts",
+          "line": 24,
+          "hash": "3ca52b27a9fad72b18493ccfdbca1987eb8b79c1ca16e258859dcca5cac89bc5"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/scheduling.ts",
+          "line": 79,
+          "hash": "c366776ec8b18aeb3b05851743e2a074b557bf88575357a3ee2abbde827716eb"
+        }
+      ]
+    },
+    {
+      "id": "paging.toolRoles",
+      "unit": "rows",
+      "value": 50,
+      "usedBy": [
+        "MCP caller access"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Withhold roles when the first page may be incomplete.",
+      "source": [
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/access.ts",
+          "line": 8,
+          "hash": "e2658b5af0f5b8c2b11402af69032fd8e46c179f992ca01624bf39b1f4bcb935"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/tools/access.ts",
+          "line": 19,
+          "hash": "52a4219f723f8fb90e1b60f02f674ee6f56dc50c43c0b8ab151c4c8f4154a335"
+        }
+      ]
+    },
+    {
+      "id": "addon.approverPages",
+      "unit": "pages",
+      "value": 4,
+      "usedBy": [
+        "client approval"
+      ],
+      "respondsTo": [
+        "debt.page-size"
+      ],
+      "reason": "Limit the client search independently of approval status pages.",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/client-approval/src/lib/approvers.ts",
+          "line": 12,
+          "hash": "c8bc812ca34524a8eb1c422bad912d3ffabcbd325bdc462c13d3c400fb55d1d4"
+        },
+        {
+          "repo": "A",
+          "file": "examples/client-approval/src/lib/approvers.ts",
+          "line": 32,
+          "hash": "9cce2ec681cfe1ae9b07f7db7eb8b98e5e19551c03c69be1c4b15be4e551874e"
+        }
+      ]
+    },
+    {
+      "id": "addon.auditPrecedence",
+      "unit": "milliseconds",
+      "value": 60000,
+      "usedBy": [
+        "required-fields audits"
+      ],
+      "respondsTo": [
+        "rest.visibility",
+        "delivery.overlap"
+      ],
+      "reason": "Keep recent signed changes when a report read may be behind the delivery.",
+      "source": [
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit/src/lib/entries.ts",
+          "line": 12,
+          "hash": "68a564d18492ade3edb19c5a73479b5e4705e51c01c55adff9e88ab162573c19"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit/src/lib/entries.ts",
+          "line": 61,
+          "hash": "0ae108c0979786ad60fed2f55b2da770b84a801f4ee1eade64d561e2208fbc30"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit/src/lib/entries.ts",
+          "line": 77,
+          "hash": "5c9330ff50462e8b58d664c18fedda747f0fe30eb786f12dd057a8d1cfa9638e"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit-pg/src/lib/entries.ts",
+          "line": 12,
+          "hash": "68a564d18492ade3edb19c5a73479b5e4705e51c01c55adff9e88ab162573c19"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit-pg/src/lib/entries.ts",
+          "line": 61,
+          "hash": "0ae108c0979786ad60fed2f55b2da770b84a801f4ee1eade64d561e2208fbc30"
+        },
+        {
+          "repo": "A",
+          "file": "examples/required-fields-audit-pg/src/lib/entries.ts",
+          "line": 77,
+          "hash": "5c9330ff50462e8b58d664c18fedda747f0fe30eb786f12dd057a8d1cfa9638e"
         }
       ]
     }
