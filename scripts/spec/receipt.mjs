@@ -10,14 +10,19 @@ function assert(ok,where) {
     if(!ok)throw new Error("Contract comparison failed at "+where);
 }
 const total=x=>Object.values(x).reduce((n,v)=>n+v,0);
+const exact=(group,keys)=>!!group && typeof group==="object" && !Array.isArray(group)
+    && isDeepStrictEqual(Object.keys(group).sort(),keys);
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 
 function check(use,rows) {
     const {counts,witnesses,action}=use;
     const where=use.operation+" "+use.wire;
+    const kinds=["both","consistent","local","official"];
+    assert(exact(counts,["both","consistent","indeterminate","local","official"]),where+" outcomes");
+    assert(exact(witnesses,kinds.filter(key=>counts[key]>0)),where+" witnesses");
     assert(Object.values(counts).every(integer) && integer(use.unseen) && total(counts)+use.unseen===rows,where);
     assert((rows===0)===!!use.noRows,where);
-    for(const key of ["both","local","official","consistent"]) {
+    for(const key of kinds) {
         const expected=Math.min(key==="consistent"?1:3,counts[key]);
         assert((witnesses[key]?.length??0)===expected,where+" "+key);
     }
@@ -46,9 +51,9 @@ export function receipt(data) {
         counts[key]++;
     }
     assert(isDeepStrictEqual(counts,data.counts) && counts.deviation+counts["provisional-drop"]===data.undecided,"totals");
-    assert(isDeepStrictEqual(Object.keys(sealed).sort(),["heldOut","other"]),"sealed pools");
+    assert(exact(sealed,["heldOut","other"]),"sealed pools");
     for (const group of Object.values(sealed)) {
-        assert(isDeepStrictEqual(Object.keys(group).sort(),["contradicts","supports","unsupported"])
+        assert(exact(group,["contradicts","supports","unsupported"])
             && Object.values(group).every(integer),"sealed counts");
     }
     return {inputs:data.inputs,operations:rows.size,pointers:seen.size,uses,citations,counts,

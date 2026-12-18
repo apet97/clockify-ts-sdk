@@ -17,7 +17,11 @@ function verifyHelper({file,line,anchor,wanted}) {
     const path=resolve(ROOT,file);
     const error="Changed dependency "+file+" line "+line;
     if(!existsSync(path) || realpathSync(path)!==path)throw new Error(error);
-    const body=readFileSync(path,"utf8").replaceAll("\r\n","\n");
+    requireAnchor(readFileSync(path,"utf8").replaceAll("\r\n","\n"),{file,line,anchor});
+}
+
+export function requireAnchor(body,{file,line,anchor}) {
+    const error="Changed dependency "+file+" line "+line;
     const at=body.indexOf(anchor);
     if(at<0)throw new Error(error);
     if(body.lastIndexOf(anchor)!==at)throw new Error("Ambiguous dependency "+file+" line "+line);

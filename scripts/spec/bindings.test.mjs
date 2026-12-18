@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { ROOT } from "../official-openapi-report.mjs";
 import assert from "node:assert/strict";
 import { documents,dereference,quotation } from "../model/sources.mjs";
-import { bindings } from "./bindings.mjs";
+import { bindings, requireAnchor } from "./bindings.mjs";
 import { decideAll } from "./decisions.mjs";
 import sources from "../../spec/model/sources.json" with {type:"json"};
 
@@ -58,10 +58,10 @@ test("reject accidental fan-out and circular citations, keep bindings after a JS
     assert.throws(()=>documents(sources,()=>Buffer.from("changed")),/hash changed/);
 });
 test("a repeated snippet needs unique surrounding context",()=>{
-    const file="wrapper/updates.ts";
-    const lines=readFileSync(resolve(ROOT,file),"utf8").split("\n");
-    const index=lines.findIndex(s=>s.trim()==="timeUnit,");
-    const check=dependency=>bindings(fresh(),[{targets:[{pointer,operation:"a"}],dependency}],docs);
-    assert.throws(()=>check({...dep,file,line:index+1,anchor:"timeUnit,"}),/Ambiguous dependency/);
-    check({...dep,file,line:index,anchor:lines.slice(index-1,index+1).join("\n").trim()});
+    const body="accrual\n    timeUnit,\nallowance\n    timeUnit,";
+    const check=(line,anchor)=>requireAnchor(body,{file:"test.ts",line,anchor});
+    assert.throws(()=>check(2,"timeUnit,"),/Ambiguous dependency/);
+    check(1,"accrual\n    timeUnit,");
+    check(3,"allowance\n    timeUnit,");
+    assert.throws(()=>check(3,"accrual\n    timeUnit,"),/Changed dependency/);
 });

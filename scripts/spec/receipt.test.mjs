@@ -17,6 +17,10 @@ function sample() {
 }
 test("reject changed totals, an unaccounted row, a missing witness and malformed sealed counts",()=>{
     for(const corrupt of [
+        d=>delete d.sealed,
+        d=>delete d.differences[0].uses[0].witnesses,
+        d=>d.differences[0].uses[0].witnesses.unrelated=[],
+        d=>d.differences[0].uses[0].witnesses.both=[],
         d=>d.counts.regularity++,
         d=>d.differences[0].uses[0].unseen--,
         d=>d.differences[0].uses[0].witnesses={},
