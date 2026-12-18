@@ -1,0 +1,68 @@
+import { isDeepStrictEqual as equal } from "node:util";
+import { settingValues } from "../lib/capability-settings.mjs";
+import { retained,absence,masked } from "./retained.mjs";
+import { validate } from "./schema.mjs";
+
+const named=new WeakMap();
+export function settings({row,run}) {
+    if(!Object.hasOwn(row,"settings"))return {};
+    const profile=Object.hasOwn(run.settings,row.settings) && run.settings[row.settings];
+    if(!profile || typeof profile!=="object")throw new Error("Missing named workspace settings");
+    if(!named.has(profile))named.set(profile,Object.freeze(settingValues(profile)));
+    return named.get(profile);
+}
+
+export function contextOf({row,record}) {
+    const context={};
+    for(const k of ["role","plan","tokenType","environment","region"]) {
+        if(Object.hasOwn(row,k))context[k]=row[k];
+    }
+    if(["derive","timing","interrupted","heldOut","other"].includes(record.pool))context.environment="production";
+    if(row.entity && Object.keys(row.entity).length)context.state=row.entity;
+    if(record.feature==="scopes")context.state={mode:row.mode};
+    return context;
+}
+
+export function checkContext(context,names) {
+    validate("context",context);
+    if(/profile[-_:]|\b[0-9a-f]{24,}\b/i.test(JSON.stringify(context)))throw new Error("Profile or identifier in context");
+    if(!context.settings)return;
+    const keys=Object.keys(context.settings);
+    if(keys.some(key=>!names.has(key)))throw new Error("Unknown setting in context");
+    if(keys.length>1 && keys.length===names.size)throw new Error("Entire settings vector");
+}
+
+// Patterns ask questions about retained request parts. Undefined is
+// deliberately different from null. A negative existence test also
+// needs proof the recorder would have kept the named field.
+function matches(pattern,value,view,side,path,parent) {
+    const exists=value!==undefined;
+    if(typeof pattern!=="object" || pattern===null)return !masked(value) && value===pattern;
+    if(Object.hasOwn(pattern,"$exists")) {
+        return pattern.$exists?exists:!exists && (path.length
+            ? absence(view,side,path,parent) : side==="body" && view.current && view.requestBody==="omitted");
+    }
+    if(!exists)return false;
+    if(Object.hasOwn(pattern,"$len"))return (Array.isArray(value) || typeof value==="string" && !masked(value))
+        && value.length===pattern.$len;
+    if(Object.hasOwn(pattern,"$type"))return pattern.$type===(Array.isArray(value)?"array":value===null?"null":typeof value);
+    return !!value && typeof value==="object" && !Array.isArray(value) &&
+        Object.entries(pattern).every(([key,p])=>matches(p,Object.hasOwn(value,key)?value[key]:undefined,
+            view,side,[...path,key],value));
+}
+
+export function applies(context,observation) {
+    const {row}=observation,seen=contextOf(observation);
+    for(const [key,value] of Object.entries(context)) {
+        if(key==="request") {
+            if(!row.request)return false;
+            const view=retained(observation);
+            if(view.mode.uncited || view.mode.rewritten)return false;
+            if(!Object.entries(value).every(([side,p])=>matches(p,row.request[side],view,side,[],undefined)))return false;
+        } else if(key==="settings" || key==="state") {
+            const actual=key==="settings"?settings(observation):seen.state??{};
+            if(!Object.entries(value).every(([k,v])=>Object.hasOwn(actual,k) && equal(v,actual[k])))return false;
+        } else if(!Object.hasOwn(seen,key) || !equal(value,seen[key]))return false;
+    }
+    return true;
+}
