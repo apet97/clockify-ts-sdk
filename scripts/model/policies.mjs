@@ -1,0 +1,61 @@
+import {createHash} from "node:crypto";
+import {existsSync,readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {ROOT} from "../official-openapi-report.mjs";
+import {validate} from "./schema.mjs";
+
+export const sourceHash=text=>createHash("sha256").update(text.trim()).digest("hex");
+function source(repo,file) {
+    const root=repo==="C"?ROOT:resolve(ROOT,"../addon-ts-sdk");
+    if(repo==="A" && !existsSync(root))return;
+    return readFileSync(resolve(root,file),"utf8");
+}
+
+function checkMatches(policy,index,need) {
+    const samples=new Map();
+    for(const item of policy.value) {
+        need(policy.respondsTo.includes(item.claim) && index.get(item.claim)?.claim.subject==="message","message claim");
+        let pattern;
+        try {pattern=new RegExp(item.pattern,item.flags);}
+        catch {throw new Error("Invalid policy pattern for "+item.claim);}
+        need(pattern.test(item.sample),"unmatched sample for "+item.claim);
+        if(!samples.has(item.claim))samples.set(item.claim,new Set());
+        samples.get(item.claim).add(item.sample);
+    }
+    need(samples.get("rate.apiKey.message")?.has("Too many requests!") &&
+        samples.get("rate.addon.message")?.has("Too many requests"),"429 punctuation");
+}
+
+export function checkPolicies(file,index,read=source) {
+    const {policies}=validate("policies",file);
+    const ids=new Set(),unknownOnly=[],sources=new Map();
+    for(const policy of policies) {
+        const {id,respondsTo}=policy;
+        const need=(ok,reason)=>{if(!ok)throw new Error("Invalid policy "+id+" — "+reason);};
+        need(!ids.has(id),"duplicate ID");
+        ids.add(id);
+        for(const key of respondsTo)need(index.has(key),"missing claim "+key);
+        if(respondsTo.every(key=>index.get(key).claim.label==="unknown"))unknownOnly.push(id);
+        for(const {repo,file,line,hash} of policy.source) {
+            need(/^(?:[\w-]+\/)+[\w.-]+\.(?:ts|mjs)$/.test(file),"source path");
+            const key=repo+"/"+file;
+            if(!sources.has(key))sources.set(key,read(repo,file)?.split(/\r?\n/));
+            const lines=sources.get(key);
+            // The add-on source check runs in the paired checkout.
+            if(!lines && repo==="A")continue;
+            const text=lines?.[line-1];
+            need(text?.trim() && hash===sourceHash(text),"source changed "+key+":"+line);
+        }
+        if(id==="errors.match")checkMatches(policy,index,need);
+        if(id==="errors.rateStatus")need(policy.unit==="statuses" && policy.value.length===1 &&
+            policy.value[0]===429 && ["apiKey","addon"].every(t=>respondsTo.includes("rate."+t+".status")),"status");
+        if(["retry.after429","addon.replayAfter429"].includes(id)) {
+            const token=id==="retry.after429"?"apiKey":"addon";
+            need(respondsTo.includes("rate."+token+".applied") && policy.migration?.trim(),"retry migration");
+        }
+    }
+    for(const id of ["errors.match","errors.rateStatus","retry.after429","addon.replayAfter429"]) {
+        if(!ids.has(id))throw new Error("Missing policy "+id);
+    }
+    return {unknownOnly:unknownOnly.sort()};
+}

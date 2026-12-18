@@ -667,8 +667,13 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": {"repo":{"enum":["C","A"]},"file":{"type":"string","minLength":1},"line":{"type":"integer","minimum":1}},
-            "required": ["repo","file","line"],
+            "properties": {
+              "repo": {"enum":["C","A"]},
+              "file": {"type":"string","minLength":1},
+              "line": {"type":"integer","minimum":1},
+              "hash": {"type":"string","minLength":1,"pattern":"^[a-f0-9]{64}$"}
+            },
+            "required": ["repo","file","line","hash"],
             "additionalProperties": false
           },
           "minItems": 1
@@ -685,10 +690,30 @@
       "oneOf": [
         {
           "properties": {
-            "unit": {"enum":["milliseconds","rows","pages","bytes","requests","attempts","retries","hours","seconds"]},
+            "unit": {
+              "enum": [
+                "milliseconds",
+                "rows",
+                "pages",
+                "bytes",
+                "requests",
+                "attempts",
+                "retries",
+                "hours",
+                "seconds",
+                "days",
+                "multiplier",
+                "page-number",
+                "in-flight",
+                "waits",
+                "reads",
+                "years"
+              ]
+            },
             "value": {"type":"integer","minimum":0}
           }
         },
+        {"properties":{"unit":{"const":"percent"},"value":{"type":"integer","minimum":0,"maximum":100}}},
         {
           "properties": {"unit":{"const":"schedule-ms"},"value":{"type":"array","items":{"type":"integer","minimum":0},"minItems":1}}
         },
@@ -700,8 +725,13 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "properties": {"pattern":{"type":"string","minLength":1},"sample":{"type":"string","minLength":1},"claim":{"$ref":"#/$defs/id"}},
-                "required": ["pattern","sample","claim"],
+                "properties": {
+                  "pattern": {"type":"string","minLength":1},
+                  "sample": {"type":"string","minLength":1},
+                  "claim": {"$ref":"#/$defs/id"},
+                  "flags": {"enum":["","i","im","m"]}
+                },
+                "required": ["pattern","sample","claim","flags"],
                 "additionalProperties": false
               },
               "minItems": 1

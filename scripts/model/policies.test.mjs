@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {validate} from "./schema.mjs";
+import {checkPolicies,sourceHash} from "./policies.mjs";
+
+function fixture(){
+    const source=[{repo:"C",file:"wrapper/errors.ts",line:2,hash:sourceHash("  const LIMIT = 100; ")}];
+    const read=()=>"// first line\nconst LIMIT = 100;\n";
+    const claims=[
+        {id:"rate.apiKey.applied",label:"unknown",subject:"applied"},
+        {id:"rate.addon.applied",label:"unknown",subject:"applied"},
+        {id:"rate.apiKey.status",label:"unknown",subject:"status"},
+        {id:"rate.addon.status",label:"unknown",subject:"status"},
+        {id:"rate.apiKey.message",label:"unknown",subject:"message"},
+        {id:"rate.addon.message",label:"documented",subject:"message"},
+    ];
+    const index=new Map(claims.map(claim=>[claim.id,{claim}]));
+    const base={source,usedBy:["client"],reason:"Bound waiting."};
+    const replay={...base,unit:"methods",value:"reads-only",migration:"Remove write retries."};
+    const value=["apiKey","addon"].map((token,n)=>({pattern:"^Too many requests!?$",sample:"Too many requests"+(n?"":"!"),
+        flags:"",claim:"rate."+token+".message"}));
+    const policies=[{...replay,id:"retry.after429",respondsTo:["rate.apiKey.applied"]},
+        {...replay,id:"addon.replayAfter429",respondsTo:["rate.addon.applied"]},
+        {...base,id:"errors.rateStatus",value:[429],unit:"statuses",respondsTo:["rate.addon.status","rate.apiKey.status"]},
+        {...base,id:"errors.match",value,unit:"matches",respondsTo:value.map(item=>item.claim)}];
+    return {policies,index,read};
+}
+test("policy units cannot turn a fraction, date or page choice into an arbitrary value",()=>{
+    const {policies}=fixture();
+    const make=(unit,value)=>validate("policy",{...policies[0],id:"custom",unit,value});
+    for(const [unit,v] of [["percent",20],["multiplier",2],["days",31],["page-number",0]])make(unit,v);
+    for(const [unit,v] of [["percent",101],["seconds",0.2],["rows",-1],["days",true]]) {
+        assert.throws(()=>make(unit,v),/Invalid policy/);
+    }
+});
+test("policy references resolve to exact source lines and message samples, including both 429 spellings",()=>{
+    const check=({policies,index,read})=>checkPolicies({policies},index,read);
+    assert.deepEqual(check(fixture()).unknownOnly,["addon.replayAfter429","errors.rateStatus","retry.after429"]);
+    for(const change of [
+        p=>p.pop(),p=>p.push(p[0]),p=>p[0].value="all",p=>p[2].value=[409],
+        p=>p[0].respondsTo=["missing"],p=>p[1].respondsTo=["rate.apiKey.applied"],
+        p=>p[3].value[0].pattern="wrong",p=>p[3].value[0].sample="Too many requests",
+        p=>p[3].value[0].claim="rate.addon.applied",p=>p[3].value[0].pattern="(",
+        p=>p[0].source[0].line=1,p=>p[0].source[0].file="../private",
+        p=>p[0].source[0].hash="a".repeat(64),p=>delete p[0].migration,
+    ]) {
+        const x=fixture();
+        change(x.policies);
+        assert.throws(()=>check(x),/policy|policies/i,String(change));
+    }
+});

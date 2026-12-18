@@ -116,13 +116,13 @@ test("model file types constrain family placement and the resource stores refere
     assert.throws(()=>validate("resource",{...r,search:{operation:"list",filters:[{field:"name"}]}}),/filters/);
 });
 test("policies use typed choices, with reads-only replay and message samples",()=>{
-    const p={source:[{repo:"A",file:"src/guard.ts",line:14}],value:"reads-only",unit:"methods",
+    const p={source:[{repo:"A",file:"src/guard.ts",line:14,hash:"0".repeat(64)}],value:"reads-only",unit:"methods",
         usedBy:["jobs"],respondsTo:["rate.applied"],reason:"Avoid duplicate writes."};
     for(const id of ["retry.after429","addon.replayAfter429"]) {
         validate("policies",{policies:[{id,...p}]});
         for (const value of ["all","none",true]) assert.throws(()=>validate("policy",{id,...p,value}),/Invalid policy/);
     }
-    const match={...p,id:"errors.match",value:[{pattern:"Too many requests",sample:"Too many requests",claim:"rate.msg"}],unit:"matches"};
+    const match={...p,id:"errors.match",value:[{pattern:"Too many requests",flags:"",sample:"Too many requests",claim:"rate.msg"}],unit:"matches"};
     validate("policy",match);
     assert.throws(()=>validate("policy",{...match,value:[{pattern:"test"}]}),/Invalid policy/);
     assert.throws(()=>validate("policy",{...p,id:"paging.limit",unit:"rows",value:-2}),/Invalid policy/);
