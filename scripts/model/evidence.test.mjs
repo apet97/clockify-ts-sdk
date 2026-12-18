@@ -34,4 +34,12 @@ test("every recorded or authored observation can reject an alternative on the sa
     }
     challenge("createProject.effect",c=>c.evidence[0].quote="Add a new task on a project",/Quote|document/);
     challenge("createProject.echo.name",c=>c.value.to="billable",/witness/);
+    for(const [id,falseStatement] of [
+        ["updateProject.omit.billable","The existing billable flag is preserved."],
+        ["createProject.echo.name","The server always truncates names."],
+        ["updateTaskCostRate.reply","A later read proved the submitted amount was stored."],
+        ["updateProjectUserCostRate.holder","Only the reply echoed the amount."],
+        ["createProject.generated.id","The caller must supply an identifier."],
+        ["postWorkspacesWorkspaceIdTimeEntries.echo.end","The end is rounded to the previous day."],
+    ])challenge(id,c=>c.statement=falseStatement,/statement/);
 });

@@ -98,7 +98,7 @@
         },
         "id": "updateProjectUserHourlyRate.holder",
         "subject": "identity",
-        "statement": "A later read of the project showed the amount on the addressed member.",
+        "statement": "A later read showed the submitted amount in memberships[].hourlyRate.amount.",
         "evidence": [
           {
             "kind": "recording",

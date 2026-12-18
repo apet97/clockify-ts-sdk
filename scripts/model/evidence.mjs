@@ -26,10 +26,32 @@ function observed(model,transitions,op,claim) {
     return checkTransition(claim,op.operationId,resource,transitions);
 }
 
+// Only the typed value is tested against the recording. Keep its sentence
+// equally narrow, including whether a rate was checked on an independent read.
+function description({family,subject,value:v}) {
+    if(family==="clears") {
+        const result={kept:"left it unchanged",cleared:"cleared it",reset:"reset it to "+JSON.stringify(v.to)};
+        return "In the recorded update, omitting "+v.field+" "+result[v.onOmit]+".";
+    }
+    if(v.rule==="filter") {
+        const match=v.match==="contains"?"containing":"exactly matching";
+        return "The filtered list retained "+v.field+"s "+match+" the supplied text.";
+    }
+    if(v.rule==="generated")return "A new identifier in the create response selected the same record on a later read.";
+    if(v.rule!=="echo")throw new Error("Missing observation statement");
+    if(v.from==="body.amount") {
+        if(subject==="identity")return "A later read showed the submitted amount in "+v.to+".";
+        return "The write response showed the submitted amount in "+v.to+".";
+    }
+    if(v.to.startsWith("timeInterval."))return "The supplied "+v.from.slice(5)+" instant matched the stored instant in UTC.";
+    return "The unmasked test "+v.to+" matched exactly on the create and the later read.";
+}
+
 export function verifyAuthored(model,transitions,op,c) {
     const {docs}=model;
     if(c.label==="observed") {
         const accepted=observed(model,transitions,op,c);
+        if(c.statement!==description(c))throw new Error("Inconsistent observation statement "+c.id);
         constrained(c,c.value,value=>{
             if(value===c.value)return true;
             try {observed(model,transitions,op,{...c,value});}

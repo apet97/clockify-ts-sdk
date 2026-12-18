@@ -41,7 +41,7 @@
         "id": "updateProject.omit.billable",
         "family": "clears",
         "label": "observed",
-        "statement": "Omitting billable while archiving a public project changed true to false.",
+        "statement": "In the recorded update, omitting billable reset it to false.",
         "context": {
           "role": "owner",
           "plan": "TRIAL",

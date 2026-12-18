@@ -61,11 +61,13 @@ test("an observed filter must apply to the filtered request and survive all othe
         cite(loc){const index=Number(loc.split("/").at(-1));return {record,run,index,row:run.rows[index],location:loc};}};
     const context={environment:"production",request:{query:term}};
     const claim={id:"filter.name",label:"observed",family:"effect",subject:"filter",context,
+        statement:"The filtered list retained names containing the supplied text.",
         value:{rule:"filter",match:"contains",field:"name",option:"name"},
         evidence:[{kind:"recording",rows:[0,1].map(i=>record.cassette+"#rows/"+i)}]};
     const resources=new Map([["project",{generated:[],match:[],omission:[],rates:[],search:{filters:[claim.id]}}]]);
     const check=(c=claim)=>verifyAuthored({resources,corpus},new Map(),op,c);
     assert.equal(check().scan.rows,1);
+    assert.throws(()=>check({...claim,statement:"The query performed an exact match."}),/statement/);
     const absent={...context,request:{query:{name:{$exists:false}}}};
     assert.throws(()=>check({...claim,context:absent}),/context|filter/);
     run.rows.push(row({},[a,b]),row(term,[b]));
