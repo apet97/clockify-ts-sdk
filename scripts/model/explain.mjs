@@ -137,15 +137,21 @@ export function explain(model,audit,query) {
         lines.push("A contrast compares statuses for the same retained request shape at two values of one setting.",
             "Masking can hide differences in the original requests. A contrast does not establish a cause.");
     }
-    let shared=false;
     const shown=new Set();
-    for(const id of ids) {
-        const entry=index.get(id);
-        if(!single && !entry.op && !shared) {
-            lines.push("\nShared evidence and open questions across callers. Check the context and scope.");
-            shared=true;
+    if(single)for(const id of ids)lines.push(describe(index.get(id).claim,audit,shown,id===query));
+    else {
+        // Group by owner: a parent claim of another operation is not shared evidence.
+        const own=lookup(ops,query),groups=[[],[],[]];
+        for(const id of ids) {
+            const {op}=index.get(id);
+            groups[op===own?0:op?1:2].push(id);
         }
-        lines.push(describe(entry.claim,audit,shown,id===query));
+        const headings=[undefined,"\nEvidence from other operations that these claims depend on. Check the operation, context and scope.",
+            "\nShared evidence and open questions across callers. Check the context and scope."];
+        groups.forEach((group,i)=>{
+            if(group.length && headings[i])lines.push(headings[i]);
+            for(const id of group)lines.push(describe(index.get(id).claim,audit,shown,false));
+        });
     }
     return [...lines,...policyLines(relevant,model.unknownOnly),...sources(model,audit,ids)].join("\n");
 }
