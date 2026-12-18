@@ -54,7 +54,8 @@
     "model:test": "node --test scripts/spec/*.test.mjs scripts/model/*.test.mjs scripts/live/elevation-evidence.test.mjs",
     "spec:decompose": "node scripts/spec/run.mjs",
     "spec:decompose:check": "node scripts/spec/run.mjs --check",
-    "model:check": "node scripts/model/check.mjs"
+    "model:check": "node scripts/model/check.mjs",
+    "model:evidence": "node scripts/model/audit.mjs"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",
@@ -69,6 +70,7 @@
     "model:test": "Check wire contract comparisons and behaviour model evidence rules offline.",
     "spec:decompose": "Compare the pinned API contracts with citable recordings by official pointer.",
     "spec:decompose:check": "Recompute the wire comparison and check its digests and evidence totals.",
-    "model:check": "Resolve all model routes, claim families, policy links and recording-derived groups."
+    "model:check": "Resolve all model routes, claim families, policy links and recording-derived groups.",
+    "model:evidence": "Verify behaviour witnesses and scans, then write the audit or compare it with --check."
   }
 }
