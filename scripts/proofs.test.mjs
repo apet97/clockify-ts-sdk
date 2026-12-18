@@ -10,7 +10,7 @@ test("the proof list checks the promised npm scripts in the checkout", (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "proofs-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const script = fileURLToPath(new URL("proofs.mjs", import.meta.url));
-  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const run = () => {
     writeFileSync(join(cwd, "package.json"), JSON.stringify(pkg));
     return spawnSync(process.execPath, [script], { cwd, encoding: "utf8" });
@@ -24,4 +24,8 @@ test("the proof list checks the promised npm scripts in the checkout", (t) => {
   const missing = run();
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /Missing npm script: proofs:check/);
+  delete pkg.scripts;
+  const empty = run();
+  assert.equal(empty.status, 1);
+  assert.match(empty.stderr, /Missing npm script: proofs:check/);
 });

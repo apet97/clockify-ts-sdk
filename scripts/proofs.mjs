@@ -6,7 +6,7 @@ if (!proofs || !Object.keys(proofs).length) {
   process.exitCode = 1;
 }
 for (const [name, purpose] of Object.entries(proofs ?? {})) {
-  if (!Object.hasOwn(scripts, name) || !scripts[name]?.trim()) {
+  if (typeof scripts?.[name] !== "string" || !scripts[name].trim()) {
     console.error(`Missing npm script: ${name}`);
     process.exitCode = 1;
   } else if (typeof purpose !== "string" || !purpose.trim()) {

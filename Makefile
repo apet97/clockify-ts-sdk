@@ -58,6 +58,7 @@ contract-gates: \
 	cli-contract cli-write-safety workflow-parity lint-config \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
 	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality formal-anchors size-run
+	npm run proofs:check
 
 release-proof: breaking-typecheck operation-coverage-run published-surface-diff
 formal-verify:
