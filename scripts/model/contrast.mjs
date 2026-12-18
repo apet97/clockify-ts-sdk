@@ -35,6 +35,8 @@ function control(obs) {
 
 // A change in more than one setting, in the request or in the recorded
 // fixture cannot isolate the effect of an individual setting.
+// Recheck a selected index witness. Only contrasts() has the other
+// observations needed to detect noisy controls.
 export function contrast(left,right) {
     const a=control(left);
     if(!a || a!==control(right) || left.row.status===right.row.status)return;

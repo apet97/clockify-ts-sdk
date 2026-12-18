@@ -28,7 +28,7 @@ export function contextOf({row,record}) {
 
 export function checkContext(context,names,obs) {
     validate("context",context);
-    if(/profile[-_:]|[0-9a-f]{24,}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(JSON.stringify(context)))throw new Error("Profile or identifier in context");
+    if(/profile[-_:. ]|"[0-9a-f]{12}"|[0-9a-f]{24,}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(JSON.stringify(context)))throw new Error("Profile or identifier in context");
     if(!context.settings)return;
     const keys=Object.keys(context.settings);
     if(keys.some(key=>!names.has(key)))throw new Error("Unknown setting in context");

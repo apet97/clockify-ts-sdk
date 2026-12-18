@@ -1,3 +1,5 @@
+import {settings,checkContext} from "./context.mjs";
+import {recordings} from "./recordings.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { contrast,contrasts,subject } from "./contrast.mjs";
@@ -40,5 +42,21 @@ test("a monotone order, an unchanged response and a noisy control cannot become 
     assert.deepEqual(values.get(true),["b.json#rows/0","a.json#rows/0"]);
     for(const group of [[a],[a,make("c",true,201)],[a,b,make("c",true,500)],[a,make("c",true,403,true)]]) {
         assert.equal(contrasts(corpus(...group)).size,0);
+    }
+});
+test("pinned recordings reproduce every isolated switch and contain no profile keys",()=>{
+    const corpus=recordings(),pairs=contrasts(corpus);
+    const switches=new Set();
+    let n=0;
+    for(const group of pairs.values())for(const [name,conditions] of group)for (const [value,rows] of conditions){
+        const [a,b]=rows.map(ref=>corpus.cite(ref,"sequence"));
+        assert.equal(contrast(a,b),name);
+        assert.equal(settings(a)[name],value);
+        switches.add(name);
+        n++;
+    }
+    assert.deepEqual([pairs.size,n,switches.size],[87,194,17]);
+    for(const key of ["profile.123","profile abc","cccc11111111"]) {
+        assert.throws(()=>checkContext({state:{mode:key}},switches),/identifier/);
     }
 });
