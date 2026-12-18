@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { absence, masked, customList, redactedSetting } from "../model/retained.mjs";
+import { absence, masked, customList, redactedSetting, lostOrder } from "../model/retained.mjs";
 import { object, segment } from "./schema.mjs";
 
 function partialList(value,path) {
@@ -91,7 +91,7 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
     if(schema.enum) {
         // Projection can discard an object member even if all surviving
         // members are unmasked. Only compare intact scalar lists.
-        if(object(value) || Array.isArray(value) && partialList(value,path)) {
+        if(object(value) || Array.isArray(value) && (partialList(value,path) || side==="response" && lostOrder(view,path,value))) {
             check("enum",undefined,"incomplete-projection");
         } else text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
     }

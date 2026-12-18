@@ -108,3 +108,15 @@ test("an empty-only template projection cannot rule out null on a later parent",
     assert.equal(nullable.claim.label,"unknown");
     assert.equal(members(data)["getTemplate.presence.response.projectsAndTasks"].value.presence,"always");
 });
+
+test("a workspace marker loses its kind even on a profile without the optional audit group",()=>{
+    const settings={full:{auditLogSettings:{}},other:{forceProjects:false}};
+    function classify(value) {
+        const rows=[["full",false],["other",value]].map(([profile,setting])=>({
+            ...read({workspaceSettings:{forceProjects:false,defaultBillableProjects:setting}}),
+            operationId:"getWorkspaceInfo",settings:profile}));
+        return members(corpusOf(rows,16,"derive",settings))["getWorkspaceInfo.nullable.response.workspaceSettings.defaultBillableProjects"];
+    }
+    assert.equal(classify("redacted").label,"unknown");
+    assert.equal(classify(true).value.nullable,"no");
+});

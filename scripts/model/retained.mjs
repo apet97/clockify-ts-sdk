@@ -14,10 +14,22 @@ export const customList=key=>key==="customFields" || key==="customFieldValues";
 // elevation-templates retains entries only when it is an empty array.
 // Unlike projectsAndTasks, the ordinary recorder does not keep this key.
 export const emptyEntriesOnly=(view,key)=>view.mode.extend && key==="entries";
+// The optional audit group used to recognise an expanded workspace
+// in replay need not exist for the writer to have transformed settings.
+const settingsPath=(view,path)=>path[0]==="workspaceSettings" &&
+    (view.mode.fullWorkspace || view.mode.operationId==="getWorkspaceInfo");
 // workspaceProjection uses this marker for invalid settings of several
 // kinds, including null. In ordinary fields it represents masked text.
 export const redactedSetting=(view,path,value)=>value==="redacted" &&
-    view.mode.fullWorkspace && path[0]==="workspaceSettings";
+    settingsPath(view,path);
+// orderedSettings sorts these string lists. Identical elements cannot
+// have had a distinguishable order, and sorting never affects cardinality.
+export function lostOrder(view,path,value) {
+    if(!settingsPath(view,path))return false;
+    const sorted=path.length===2 && ["workingDays","adminOnlyPages"].includes(path[1]) ||
+        path.length===3 && ["approvalSettings","expenseApprovalSettings"].includes(path[1]) && path[2]==="approvalRoles";
+    return sorted && value.every(v=>typeof v==="string") && new Set(value).size>1;
+}
 
 export function retained({record,run,row}) {
     const status=row.status, ok=status>=200 && status<300;

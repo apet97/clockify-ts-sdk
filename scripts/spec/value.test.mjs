@@ -172,3 +172,37 @@ test("template probes retain empty entries but cannot prove that a required entr
     const retained={...schema,required:["projectsAndTasks"]};
     assert.deepEqual(measure(retained,{},options).get("/required"),["violation","missing-key"]);
 });
+
+test("workspace expansion does not require audit settings to replace an invalid switch",async()=>{
+    const {workspaceProjection}=await import("../live/capability-workspace.mjs");
+    const {clean}=projectEvidence("aaaaaaaaaaaaaaaaaaaaaaaa");
+    const project=defaultBillableProjects=>workspaceProjection({forceProjects:false,defaultBillableProjects},clean);
+    assert.deepEqual(project(null),project(1));
+    const path=["workspaceSettings","defaultBillableProjects"];
+    const options={view:{...view,mode:{operationId:"getWorkspaceInfo",fullWorkspace:false}},path};
+    const schema={type:"boolean",nullable:true};
+    assert.deepEqual([...measure(schema,project(null).defaultBillableProjects,options).values()],[["indeterminate","projected-setting"]]);
+    assert.equal(measure(schema,false,options).get("/type")[0],"valid");
+    assert.equal(measure(schema,"redacted",{...options,side:"body"}).get("/type")[0],"violation");
+    assert.equal(measure(schema,"redacted",{path}).get("/type")[0],"violation");
+});
+
+test("sorted workspace lists retain length and uniqueness but lose evidence of original order",()=>{
+    const workspace={...view,mode:{operationId:"getWorkspaceInfo",fullWorkspace:false}};
+    const paths=[["workingDays"],["adminOnlyPages"],["approvalSettings","approvalRoles"],["expenseApprovalSettings","approvalRoles"]];
+    for(const suffix of paths) {
+        const path=["workspaceSettings",...suffix];
+        const schema={type:"array",enum:[["B","A"]],minItems:2,uniqueItems:true};
+        const values=["A","B"];
+        const result=measure(schema,values,{path,view:workspace});
+        assert.equal(result.get("/enum")[0],"indeterminate");
+        assert.equal(result.get("/minItems")[0],"valid");
+        assert.equal(result.get("/uniqueItems")[0],"valid");
+        const duplicate=measure(schema,["A","A"],{path,view:workspace});
+        assert.equal(duplicate.get("/uniqueItems")[0],"violation");
+        assert.equal(duplicate.get("/enum")[0],"violation");
+        assert.equal(measure(schema,values,{path,view:workspace,side:"body"}).get("/enum")[0],"violation");
+        assert.equal(measure(schema,values,{path}).get("/enum")[0],"violation");
+        assert.equal(measure(schema,values,{path:["other",...suffix],view:workspace}).get("/enum")[0],"violation");
+    }
+});

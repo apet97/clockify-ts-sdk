@@ -106,15 +106,18 @@ test("pool totals score a claim once and a contrary reply outweighs any number o
     assert.doesNotMatch(JSON.stringify(mixed),/private|hidden|secret|name|member|403/);
 });
 
-test("a sealed redaction under extended workspace settings cannot support non-null",()=>{
+test("a workspace marker cannot support non-null with or without an audit group",()=>{
     const field="response.workspaceSettings.defaultBillableProjects";
     const claim={...claims[1],field,subject:"nullable",value:{field,nullable:"no"}};
     const operationId="getWorkspaceInfo";
-    const check=value=>aggregate([{record,run:{...run,settings:{current:{auditLogSettings:{}}},rows:[
+    const check=(current,value)=>aggregate([{record,run:{...run,settings:{current},rows:[
         {...row,operationId,settings:"current",response:{workspaceSettings:{forceProjects:false,defaultBillableProjects:value}}}
     ]}}],"audit",counter(new Map([[operationId,[claim]]]))).heldOut.nullability;
-    assert.equal(check("redacted").unsupported,1);
-    assert.equal(check(false).supports,1);
+    for(const profile of [{auditLogSettings:{}},{forceProjects:false}]) {
+        assert.equal(check(profile,"redacted").unsupported,1);
+        assert.equal(check(profile,false).supports,1);
+        assert.equal(check(profile,null).contradicts,1);
+    }
 });
 
 test("template omissions cannot overrule a retained empty array during the audit",()=>{
