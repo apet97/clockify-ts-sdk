@@ -150,10 +150,12 @@ function collectMarkdownFiles(root, { committedClaudePaths } = {}) {
     const files = [];
     const walk = (relativeDirectory) => {
         const absoluteDirectory = path.join(root, relativeDirectory);
-        for (const entry of fs.readdirSync(absoluteDirectory, { withFileTypes: true })) {
+        const entries = fs.readdirSync(absoluteDirectory, { withFileTypes: true });
+        // Linked worktrees have a .git file, standalone checkouts a directory.
+        if (relativeDirectory && entries.some((entry) => entry.name === ".git")) return;
+        for (const entry of entries) {
             const relative = normalizeRelativePath(path.posix.join(relativeDirectory, entry.name));
             if (isExcluded(relative) || relative === ".claude" || relative.startsWith(".claude/")) continue;
-            const absolute = path.join(root, relative);
             if (entry.isDirectory()) walk(relative);
             else if (entry.isFile() && entry.name.endsWith(".md")) files.push(relative);
         }

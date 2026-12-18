@@ -312,6 +312,28 @@ test("excludes bare-name directories at any depth", async () => {
     );
 });
 
+test("the default scan stays within the selected Git checkout, including untracked local docs", async () => {
+    await withFixture(
+        {
+            ".git": "gitdir: ../git/worktrees/current\n",
+            "README.md": "# Root\n",
+            ".worktrees/notes.md": "[local](./missing.md)\n",
+            ".worktrees/other/.git": "gitdir: ../../git/worktrees/other\n",
+            ".worktrees/other/README.md": "[other](./missing.md)\n",
+            "alternate/repo/.git/HEAD": "ref: refs/heads/main\n",
+            "alternate/repo/docs/guide.md": "[nested](./missing.md)\n",
+        },
+        (root) => {
+            const result = scan(root);
+            assert.equal(result.filesScanned, 2);
+            assert.deepEqual(result.findings.map((item) => item.file), [".worktrees/notes.md"]);
+            for (const child of [".worktrees/other", "alternate/repo"]) {
+                assert.deepEqual(kinds(scan(path.join(root, child))), ["broken-link"]);
+            }
+        },
+    );
+});
+
 test("keeps slash-bearing exclusions anchored at the repository root", async () => {
     await withFixture(
         {
