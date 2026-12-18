@@ -62,3 +62,15 @@ test("a reserved rate comparison cannot use the reply as independent proof of a 
     x.rows.pop();
     assert.equal(check(x).unsupported,2);
 });
+
+test("a transient miss cannot hide a changed holder on the next matching read",()=>{
+    const x=fixture();
+    const {rows}=x,wrong={...rows[2],role:"admin"};
+    rows.splice(2,0,wrong,{...rows[2],status:404,response:{code:501}});
+    assert.equal(rateCheck(x,op,get,baseWithGap()).scan.rows,1);
+    rows[4].response.memberships[0].hourlyRate.amount=123;
+    assert.throws(()=>rateCheck(x,op,get,baseWithGap()),/Unsupported rate/);
+    function baseWithGap(){
+        return {...base,evidence:[{kind:"recording",rows:[0,1,4].map(i=>prefix+i)}]};
+    }
+});

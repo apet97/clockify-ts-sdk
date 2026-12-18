@@ -3,7 +3,7 @@ import {applies} from "./context.mjs";
 import {decision} from "./transitions.mjs";
 import {observe,support,recording} from "./outcomes.mjs";
 
-// Keep the nearest read on each side of the write at this path.
+// Keep the nearest successful read on each side of the write in its scope.
 // A later operation that touches the same record disqualifies the pair.
 export function transitionIndex(corpus,resources) {
     return transitionRuns(corpus.runs(["derive","timing"]),resources);
@@ -19,23 +19,35 @@ export function transitionRuns(runs,resources) {
     for(const {record,run} of runs) {
         const pending=new Map(),previous=new Map();
         for(const [i,row] of run.rows.entries()) {
-            let path=row.request?.path;
-            if(!path)continue;
+            const path=row.request?.path;
             const id=row.operationId;
+            if(!gets.has(id) && !creates.has(id) && !updates.has(id))continue;
+            const key=target=>JSON.stringify([target,row.role,row.settings,row.plan,row.tokenType,row.region]);
+            const slot=path && key(path);
             const obs={record,run,index:i,row,location:record.cassette+"#rows/"+i};
             if(gets.has(id)) {
-                previous.set(path,obs);
-                const pair=pending.get(path);
+                // A miss during propagation cannot settle a pending write
+                // or replace the last successful pre-update observation.
+                if(!slot || row.status<200 || row.status>=300)continue;
+                previous.set(slot,obs);
+                const pair=pending.get(slot);
                 if(!pair)continue;
-                pending.delete(path);
-                const operation=pair.write.row.operationId;
-                if(!index.has(operation))index.set(operation,[]);
-                index.get(operation).push({...pair,after:obs});
-            } else if(creates.has(id)) {
-                if(row.response?.id)pending.set(path+"/"+row.response.id,{write:obs});
-            } else if(updates.has(id)) {
-                if(previous.has(path))pending.set(path,{before:previous.get(path),write:obs});
-                previous.delete(path);
+                pending.delete(slot);
+                pair.after=obs;
+            } else {
+                // Index the write now, including writes never followed by
+                // a qualifying read. Count those as incomplete.
+                const pair={write:obs};
+                if(!index.has(id))index.set(id,[]);
+                index.get(id).push(pair);
+                if(!slot)continue;
+                if(creates.has(id)) {
+                    if(row.response?.id)pending.set(key(path+"/"+row.response.id),pair);
+                } else {
+                    pair.before=previous.get(slot);
+                    previous.delete(slot);
+                    pending.set(slot,pair);
+                }
             }
         }
     }

@@ -74,3 +74,17 @@ test("omission requires a read, update without the key and later read, with no s
     before.run.recordedAt="2026-12-10T00:00:00Z";
     assert.ok(!check());
 });
+
+test("time echoes preserve significant precision and reject a normalized invalid date",()=>{
+    const [a,b]=series(),check=()=>echo(a,b,{from:"body.start",to:"timeInterval.start"},resource);
+    function set(sent,seen) {
+        a.row.request.body.start=sent;
+        a.row.response.timeInterval=b.row.response.timeInterval={start:seen};
+    }
+    set("2026-12-11T12:00:00.000123Z","2026-12-11T12:00:00.000987Z");
+    assert.equal(check(),false);
+    set("2026-12-11T12:00:00.12300Z","2026-12-11T12:00:00.123Z");
+    assert.equal(check(),true);
+    set("2026-02-30T12:00:00Z","2026-03-02T12:00:00Z");
+    assert.notEqual(check(),true);
+});

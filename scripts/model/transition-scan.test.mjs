@@ -65,3 +65,38 @@ test("a field already at the proposed reset value cannot decide a reset in eithe
     same.rows[3].response.billable=true;
     assert.throws(()=>run(sources,change,"change"),/counterexample/);
 });
+
+test("a transient 404 cannot conceal the first successful read after a write",()=>{
+    const ref=scenario(),changed=scenario();
+    const rows=changed.rows;
+    rows[1].response.name="not-the-sent-value";
+    rows.splice(1,0,{...rows[1],response:{code:501},status:404});
+    const corpus={*runs(){yield* ref.runs();for(const data of changed.runs()){
+        data.record.cassette="spec/evidence/other.json";
+        yield data;
+    }}};
+    assert.throws(()=>run(corpus),/counterexample/);
+    rows[2].response.name=rows[0].request.body.name;
+    assert.equal(run(corpus).counts.checked,2);
+    rows.splice(2,0,{...rows[3]});
+    rows[3].response.name="another value";
+    assert.equal(run(corpus).counts.checked,1);
+});
+
+test("an unrelated reader cannot consume the pending write before its matching read",()=>{
+    const data=scenario();
+    data.rows.splice(1,0,{...data.rows[1],role:"admin"});
+    const c={...claim,evidence:[{kind:"recording",rows:[key+0,key+2]}]};
+    assert.equal(run(data,c).counts.checked,1);
+    data.rows[2].response.name="divergent";
+    assert.throws(()=>run(data,c),/counterexample/);
+});
+
+test("a missing or failed read remains in the incomplete count even when another pair qualifies",()=>{
+    const ref=scenario(),failed=scenario(),absent=scenario();
+    failed.rows.length=2;
+    failed.rows[1].status=404;
+    absent.rows.length=1;
+    const corpus={*runs(){for(const item of [ref,failed,absent])yield* item.runs();}};
+    assert.deepEqual(run(corpus).counts,{checked:1,incomplete:2,contradictions:0});
+});

@@ -26,9 +26,9 @@ function nearby(event,dir,get,path,user,field) {
                 r.request.body?.memberships!==undefined)return;
             continue;
         }
-        if(r.operationId!==get.operationId || r.status!==200 || r.response?.id!==row.response.id ||
-            !["role","settings","plan","tokenType","region"].every(k=>r[k]===row[k]) ||
-            retained({...event,row:r,index:i}).responseBody!=="retained")return;
+        if(r.status!==200 || r.operationId!==get.operationId ||
+            !["role","settings","plan","tokenType","region"].every(k=>r[k]===row[k]))continue;
+        if(r.response?.id!==row.response.id || retained({...event,row:r,index:i}).responseBody!=="retained")return;
         const amount=holder(r,user,field);
         if(amount!==undefined)return {amount,index:i};
         return;

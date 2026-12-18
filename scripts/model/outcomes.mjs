@@ -7,7 +7,11 @@ import { observations,subject } from "./contrast.mjs";
 // selected status or the order in which evidence arrived.
 const tag=context=>createHash("sha256").update(canonical(context)).digest("hex").slice(0,20);
 export const recording=(...rows)=>({kind:"recording",rows});
-export const outcome=row=>({status:row.status,...(Number.isInteger(row.code)?{code:row.code}:{})});
+export function outcome(row) {
+    const code=row.status>=400 && Number.isInteger(row.response?.code)?row.response.code:row.code;
+    if(Number.isInteger(row.code) && code!==row.code)throw new Error("Inconsistent recorded error code");
+    return {status:row.status,...(Number.isInteger(code)?{code}:{})};
+}
 
 export function support() {
     return {files:new Set(),days:new Set(),contexts:new Map(),pools:Object.create(null),rows:0,first:undefined};

@@ -46,3 +46,11 @@ test("nonempty scans count files, rows, contexts and pools separately and reject
     assert.throws(()=>checkScan(c,{scan,counts:{...counts,absent:1}}),/counterexample/);
     assert.throws(()=>checkScan(c,{scan,counts:{...counts,incomplete:1}}),/counterexample/);
 });
+
+test("a retained error code cannot be silently replaced by the outcome metadata",()=>{
+    const different={...obs,row:{...row,response:{code:900}}};
+    assert.throws(()=>testValue(claim,{status:403,code:501},different),/error code/);
+    const missing={...obs,row:{...row,code:undefined}};
+    assert.ok(testValue(claim,{status:403,code:501},missing));
+    assert.ok(testValue(claim,{status:403,code:501},{...obs,row:{...row,response:undefined}}));
+});

@@ -58,6 +58,16 @@ function lookup(obj,path) {
     return obj;
 }
 
+function instant(value) {
+    if(typeof value!=="string")return;
+    const parts=/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?Z$/.exec(value);
+    if(!parts)return;
+    const time=Date.parse(parts[1]+"Z");
+    if(Number.isFinite(time) && new Date(time).toISOString().slice(0,19)===parts[1]) {
+        return parts[1]+"."+(parts[2]??"").replace(/0+$/,"");
+    }
+}
+
 export function echo(add,after,{from,to},resource,mode) {
     if(!creation(add,after,resource,mode))return;
     const sent=lookup(add.row.request,from);
@@ -68,7 +78,8 @@ export function echo(add,after,{from,to},resource,mode) {
         return values.every(v=>v===sent);
     }
     if(!["body.start","body.end"].includes(from) || to!=="timeInterval."+from.slice(5))return;
-    return [sent,...values].every(v=>typeof v==="string" && /T.*Z$/.test(v) && Date.parse(v)===Date.parse(sent));
+    const expected=instant(sent);
+    if(expected!==undefined)return values.every(v=>instant(v)===expected);
 }
 
 export function clearance(before,update,after,rule,resource,mode) {
@@ -87,6 +98,7 @@ export function clearance(before,update,after,rule,resource,mode) {
 }
 
 export function decision(claim,{before,write,after},resource,audit=false) {
+    if(!after)return;
     const mode=audit?reserved:undefined,value=claim.value;
     if(claim.family==="clears" && before)return clearance(before,write,after,value,resource,mode);
     if(claim.family==="effect" && !before) {
