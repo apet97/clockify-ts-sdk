@@ -50,3 +50,12 @@ test("invalid sealed and synthetic evidence has a non-identifying diagnostic",as
         assert.throws(()=>checkedSealed(record,bytes),{message:"Invalid sealed input (heldOut)"});
     }
 });
+
+test("a valid sealed run can include transport failures",async()=>{
+    const {checkedSealed}=await import("./recordings.mjs");
+    const {createHash}=await import("node:crypto");
+    const rows=[{status:200},{status:null}];
+    const bytes=Buffer.from(JSON.stringify({schemaVersion:1,rows}));
+    const record={...file,calls:2,sha256:createHash("sha256").update(bytes).digest("hex")};
+    assert.deepEqual(checkedSealed(record,bytes).rows,rows);
+});

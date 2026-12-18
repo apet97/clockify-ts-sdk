@@ -1,0 +1,97 @@
+import { inspectValue } from "./value.mjs";
+import { segment } from "./schema.mjs";
+import { absence, masked } from "../model/retained.mjs";
+
+// Request body values were JSON. URL parameter values are decoded text.
+function scalar(schema,value) {
+    if(typeof value!=="string")return value;
+    if(masked(value) && schema?.type!=="string")return undefined;
+    if(schema?.type==="boolean" && /^(true|false)$/.test(value))return value==="true";
+    if(["integer","number"].includes(schema?.type) && /^-?\d+(\.\d+)?([Ee][-+]?\d+)?$/.test(value)) {
+        const n=Number(value);
+        if(!Number.isFinite(n) || Math.abs(n)>Number.MAX_SAFE_INTEGER)return undefined;
+        return n;
+    }
+    return value;
+}
+function deserialize(p,value) {
+    if(!p.schema || p.schema.type==="object")return undefined;
+    if(p.schema.type!=="array")return Array.isArray(value)?undefined:scalar(p.schema,value);
+    let items;
+    if(p.explode!==false)items=Array.isArray(value)?value:[value];
+    else {
+        const delimiter={form:",",simple:",",spaceDelimited:" ",pipeDelimited:"|"}[p.style];
+        if(!delimiter || typeof value!=="string" || masked(value))return undefined;
+        items=value.split(delimiter);
+    }
+    const decoded=items.map(v=>scalar(p.schema.items,v));
+    return decoded.includes(undefined)?undefined:decoded;
+}
+
+function body(node,data,reason,view,side,wire,emit) {
+    if(reason!=="retained")return emit(wire,"indeterminate",reason);
+    const types=Object.keys(node?.content??{});
+    // No recorded Content-Type. Only a single compatible schema can be checked.
+    const candidates=types.filter(key=>/^(application\/(.+\+)?json|\*\/\*)$/.test(key));
+    if(candidates.length!==1)return emit(wire,"indeterminate",types.length?"media-type":"no-schema");
+    const key=candidates[0],location=wire+"/content/"+segment(key)+"/schema";
+    const schema=node.content[key].schema;
+    if(!schema)return emit(location,"indeterminate","no-schema");
+    inspectValue(schema,data,{view,side,wire:location},emit);
+}
+
+function request(wire,row,view,emit) {
+    const req=row.request;
+    if(!req || view.mode.uncited)return emit("/requestBody","indeterminate",req?"probe":"not-retained");
+    if(wire.security?.length) {
+        const header={apiKey:"x-api-key",addon:"x-addon-token"}[row.tokenType];
+        const known=wire.security.some(alternative=>alternative.every(([where,name])=>where==="header"&&name===header));
+        emit("/security",known?"valid":"indeterminate","credentials");
+    }
+    const slots=row.path.split("/").flatMap((part,index)=>part.startsWith("{")?[req.path.split("/")[index]]:[]);
+    for(const [key,p] of Object.entries(wire.parameters)) {
+        const at="/parameters/"+segment(key),where=key.split(":")[0],name=key.slice(where.length+1);
+        if(where!=="query" && where!=="path") {
+            emit(at,"indeterminate","not-retained");
+            continue;
+        }
+        const raw=where==="query"?(req.query && Object.hasOwn(req.query,name)?req.query[name]:undefined):slots[Number(name)];
+        if(raw===undefined) {
+            if(p.required) {
+                const missing=where==="query" && absence(view,"query",[name],req.query);
+                emit(at+"/required",missing?"violation":"indeterminate",missing?"missing-key":"incomplete-projection");
+            }
+            continue;
+        }
+        const value=deserialize(p,raw);
+        if(value===undefined)emit(at,"indeterminate","encoding");
+        else inspectValue(p.schema,value,{view,side:where,wire:at+"/schema"},emit);
+    }
+    if(view.requestBody==="omitted") {
+        emit("/requestBody/required",wire.requestBody?.required&&!view.current?"indeterminate":
+            wire.requestBody?.required?"violation":"valid","omitted");
+    } else {
+        if(view.requestBody==="retained")emit("/requestBody/required","valid","present");
+        body(wire.requestBody,req.body,view.requestBody,view,"body","/requestBody",emit);
+    }
+}
+
+export function inspectWire(wire,row,view,emit) {
+    if(row.status==null)return emit("/responses","indeterminate","no-http");
+    if(row.status>=200 && row.status<300)request(wire,row,view,emit);
+    const status=[String(row.status),String(row.status)[0]+"XX","default"].find(k=>Object.hasOwn(wire.responses,k));
+    if(!status)return emit("/responses/"+row.status,"violation","status");
+    const response=wire.responses[status],at="/responses/"+status;
+    emit(at+"/status","valid","status");
+    for(const [key,p] of Object.entries(response.headers??{})) {
+        const wire=at+"/headers/"+segment(key);
+        if(key!=="last-page" || typeof row.lastPage!=="boolean")emit(wire,"indeterminate","not-retained");
+        else {
+            const value=deserialize(p,String(row.lastPage));
+            if(value===undefined)emit(wire,"indeterminate","encoding");
+            else inspectValue(p.schema,value,{side:"header",wire:wire+"/schema",view},emit);
+        }
+    }
+    if(view.responseBody==="empty" && !response.content)return;
+    body(response,row.response,view.responseBody,view,"response",at,emit);
+}

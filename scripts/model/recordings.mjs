@@ -183,6 +183,7 @@ export function sealedInventory() {
     const result={heldOut:{files:0,http:0,missing:0},other:{files:0,http:0,missing:0},synthetic:{files:0}};
     for(const {record,run} of withheld(true)) {
         result[record.pool].files++;
+        if(record.pool==="synthetic")continue;
         for(const {status} of run.rows) result[record.pool][status===null?"missing":"http"]++;
     }
     return result;

@@ -42,3 +42,13 @@ test("an omitted body, an empty body and a withheld body have distinct evidence"
     for(const x of ["redacted","Example","000000000000000000000002"])assert.ok(masked(x));
     for(const x of [null,false,0,"zz-sdk-test-name","ACTIVE"])assert.equal(masked(x),false);
 });
+
+test("binary operations with error payloads and probes respect what was retained",()=>{
+    const binary={...item.row,operationId:"exportInvoice"};
+    assert.equal(retained({...item,row:{...binary,status:404,response:null}}).responseBody,"not-retained");
+    assert.equal(retained({...item,row:{...binary,status:404,response:{code:501}}}).responseBody,"retained");
+    assert.equal(retained({...item,row:binary}).responseBody,"retained");
+    const probe=retained({...item,row:{...item.row,operationId:"updateMemberProfile"}});
+    assert.equal(probe.requestBody,"probe");
+    assert.equal(probe.responseBody,"probe");
+});

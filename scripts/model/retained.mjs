@@ -13,7 +13,7 @@ export function retained({record,run,row}) {
     const mode=projection(record,row,run.settings);
     const requestBody=!row.request ? "not-retained" : mode.uncited || mode.rewritten ? "probe"
         : Object.hasOwn(row.request,"body") ? "retained" : "omitted";
-    const responseBody=status==null?"no-http":status===204?"empty":ok&&isBinary(row.operationId)?"binary":
+    const responseBody=status==null?"no-http":status===204?"empty":ok&&row.response==null&&isBinary(row.operationId)?"binary":
         ok&&(mode.withhold||mode.amounts||mode.order||mode.list)?"probe":
         row.response==null?"not-retained":"retained";
     return {mode,status,requestBody,responseBody,current:Date.parse(run.recordedAt)>=recorderChange};
@@ -42,6 +42,9 @@ export function absence(view,side,path,parent) {
     if(!view.current || !path.length || !parent || typeof parent!=="object" || Array.isArray(parent) ||
         Object.hasOwn(parent,path.at(-1)))return false;
     if(side==="response") {
+        // Error replies keep only a numeric code. Its absence never proves
+        // that the original payload lacked a key.
+        if(view.status<200 || view.status>=300)return false;
         if(view.responseBody!=="retained" || view.mode.list || view.mode.withhold || view.mode.amounts || view.mode.order)return false;
     } else {
         if(!["body","query"].includes(side) || view.mode.uncited || view.mode.rewritten || view.requestBody==="not-retained")return false;
