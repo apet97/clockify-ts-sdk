@@ -567,7 +567,7 @@
         "text.invoice-status",
         "text.incomplete"
       ],
-      "reason": "Classify local failures and choose recovery advice. A sample or a matching body cannot establish whether a write took effect.",
+      "reason": "Classify failures and select recovery advice. The SDK accepts both exact 429 message spellings for either token. A match cannot establish whether a write took effect.",
       "migration": "Generate the callers in 1.2. Preserve ordered fallbacks, status and code gates, the invoice invalid-request gate and the just-created guard."
     },
     {
@@ -792,12 +792,43 @@
           "file": "wrapper/lag.ts",
           "line": 10,
           "hash": "ff92449252e401e72d9e765f4e9d51f8baf24640203b9eecca2233f2ef49dabb"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/write-outcome.ts",
+          "line": 145,
+          "hash": "3c93fec8d4b9a070f8e59e2eebbc2cfa955721d1fdf06350eb6fdc436ebde43a"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 85,
+          "hash": "3376b181503cc1883bc05d996d6f730091b34c0e49e9edd6619a01b122d57efc"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 95,
+          "hash": "f91be36670445bb89fe9eb617e0a89b6a428691f5b25b8c90ecdbe2df6adfad1"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 110,
+          "hash": "a89df99c0967927a69479b9df1753ce8a4721a9e36f56ce4cb151de5f148789c"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 112,
+          "hash": "249de4eb4e356a8e7cada6b04163303f6ebe8f9eba6225678870321958d8509d"
         }
       ],
       "value": 5000,
       "unit": "milliseconds",
       "usedBy": [
-        "createClockifyLag"
+        "write outcome",
+        "CSV import"
       ],
       "respondsTo": [
         "rest.visibility"
@@ -812,12 +843,25 @@
           "file": "wrapper/lag.ts",
           "line": 11,
           "hash": "b11d846a71f0fb5f98b3183875f2467943551ab15433a62480916dc69405b361"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 95,
+          "hash": "f91be36670445bb89fe9eb617e0a89b6a428691f5b25b8c90ecdbe2df6adfad1"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 111,
+          "hash": "bf73e6df7ab1beef5b6d9e7e20915b07456be90f9472f364a8fab00686fe574d"
         }
       ],
       "value": 30000,
       "unit": "milliseconds",
       "usedBy": [
-        "createClockifyLag"
+        "createClockifyLag",
+        "CSV import"
       ],
       "respondsTo": [
         "rest.visibility"
@@ -837,12 +881,12 @@
       "value": 30000,
       "unit": "milliseconds",
       "usedBy": [
-        "createClockifyLag"
+        "FINAL_CHECK_SETTLE_MS export"
       ],
       "respondsTo": [
         "rest.visibility"
       ],
-      "reason": "Delay a final verification."
+      "reason": "Offer a pause duration for callers scheduling a final verification."
     },
     {
       "id": "lag.deletion",
@@ -857,12 +901,12 @@
       "value": 10000,
       "unit": "milliseconds",
       "usedBy": [
-        "createClockifyLag"
+        "DELETED_CONFIRM_MS export"
       ],
       "respondsTo": [
         "rest.visibility"
       ],
-      "reason": "Wait before confirming a deletion."
+      "reason": "Offer a pause duration for callers checking a deletion."
     },
     {
       "id": "lag.rates",
@@ -1133,6 +1177,18 @@
           "file": "wrapper/composed-fetch.ts",
           "line": 178,
           "hash": "177edeb0fa7417d187d2e9abe1957a7d64a4309985207f9cd22443984def7ff1"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 323,
+          "hash": "0b61753b8bb09129468c1a3cea6426b26bae329723d66e780576b7b858ab4198"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/composed-fetch.ts",
+          "line": 324,
+          "hash": "f95b50148a9ce78c375ba20ba8da4f568d980a582487de2ab362d7de85b9f96f"
         }
       ],
       "value": 60000,
@@ -1143,7 +1199,7 @@
       "respondsTo": [
         "rest.retry-hint"
       ],
-      "reason": "Cap the base wait before applying jitter."
+      "reason": "Cap a fallback before jitter and a server hint after adding jitter. A fallback can exceed the cap."
     },
     {
       "id": "retry.composedSpread",
@@ -1363,6 +1419,18 @@
           "file": "mcp/src/rate-limit-budget.ts",
           "line": 13,
           "hash": "67b8a188cc0c160e8ad5fb7527c3bf816f3755fcdd72bec3a9aa07a2666653dc"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/rate-limit-budget.ts",
+          "line": 79,
+          "hash": "809feb67f99ecaf5eab35d87ffa26188163ffc3098b18ab1dbbf33f5ad80d6cd"
+        },
+        {
+          "repo": "C",
+          "file": "mcp/src/rate-limit-budget.ts",
+          "line": 80,
+          "hash": "0ac92ae4010f26be5d0458b92481fbaf1f44e7e1c8a025a11bee5438bbe21f1b"
         }
       ],
       "value": 1200,
@@ -1374,7 +1442,7 @@
         "rate.apiKey.status",
         "rate.addon.status"
       ],
-      "reason": "Start waiting for repeatable requests."
+      "reason": "Estimate the first wait per URL against the shared MCP budget when no hint is available. The transport schedules the actual wait."
     },
     {
       "id": "retry.sync",
@@ -3186,6 +3254,12 @@
           "file": "addon-sdk/src/jobs/options.ts",
           "line": 2,
           "hash": "8bdeec10ec0a408ec7a956016391bc37ec04e9e255b8b402e220a7c47e679116"
+        },
+        {
+          "repo": "A",
+          "file": "addon-sdk/src/jobs/runner.ts",
+          "line": 154,
+          "hash": "cfe8a93d73a48b7f502d1385d9374c50c587c7145d452b414a46a332d292a6fd"
         }
       ],
       "value": 30000,
@@ -3196,7 +3270,7 @@
       "respondsTo": [
         "rest.deadline"
       ],
-      "reason": "Renew while active work is still pending."
+      "reason": "Renew an active job when automatic renewal is enabled. D1 defaults to manual renewal."
     },
     {
       "id": "addon.shutdown",
@@ -3306,6 +3380,24 @@
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
           "line": 28,
           "hash": "a503b01b79b2a94128edb3bf000e344a01af8d60b953ff018937d3b100e899d8"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 118,
+          "hash": "cdf4efaa6306f27f092721b6397d8adceb5adc3cc14a5092ae269a7854ca41ba"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 120,
+          "hash": "55677951ea3f149cfd112c967b93c4109f06c19b7de6377615d0dd82e34a4c81"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 129,
+          "hash": "ee7bc2caf8e343cd78e40befad44d6abe614e53fac1f5b3a8213af3845533300"
         }
       ],
       "value": 3,
@@ -3316,7 +3408,7 @@
       "respondsTo": [
         "rate.addon.applied"
       ],
-      "reason": "Bound successive ledger attempts per input row.",
+      "reason": "Limit new attempts after an absent result. Rate and dispatch stops can return a row to pending before this check.",
       "migration": "In 1.2 do not reopen an ambiguous write from absence alone."
     },
     {
@@ -3416,6 +3508,24 @@
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
           "line": 34,
           "hash": "608d6390ce47f8b315e3f88230f039655a62ac7d98df3d2af18d8b9aa027b4cc"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 32,
+          "hash": "2dcf4c0bbe775d958d215fca811a430fc8af8fe90d9399680c7eeba8810f1405"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 158,
+          "hash": "a9522487bdc748673b439922474f6fdda2d9ed0e8686383425720eec92ab77b7"
+        },
+        {
+          "repo": "A",
+          "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
+          "line": 181,
+          "hash": "73db2647fea819d1a87343c931c33bb0417aead8971ee98df85352705c93fc20"
         }
       ],
       "value": 1200,
@@ -3426,7 +3536,7 @@
       "respondsTo": [
         "rest.visibility"
       ],
-      "reason": "Bound settlement polling."
+      "reason": "Allow extra settlement steps on top of the page allowance. Only an iteration with no pending work sleeps."
     },
     {
       "id": "addon.csvWindow",

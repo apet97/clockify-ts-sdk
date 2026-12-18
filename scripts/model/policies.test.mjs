@@ -17,7 +17,7 @@ function fixture(){
     const index=new Map(claims.map(claim=>[claim.id,{claim}]));
     const base={source,usedBy:["client"],reason:"Bound waiting."};
     const replay={...base,unit:"methods",value:"reads-only",migration:"Remove write retries."};
-    const value=["apiKey","addon"].map((token,n)=>({pattern:"^Too many requests!?$",sample:"Too many requests"+(n?"":"!"),
+    const value=["apiKey","addon"].map((token,n)=>({pattern:"^Too many requests"+(n?"":"!") + "$",sample:"Too many requests"+(n?"":"!"),
         flags:"",id:"limit."+token,input:"ownMessage",source:0,statuses:[429],claim:"rate."+token+".message"}));
     const policies=[{...replay,id:"retry.after429",respondsTo:["rate.apiKey.applied"]},
         {...replay,id:"addon.replayAfter429",respondsTo:["rate.addon.applied"]},
@@ -44,6 +44,8 @@ test("policy references resolve to exact source lines and message samples, inclu
         p=>p[3].value[1].id=p[3].value[0].id,p=>p[3].value[0].source=2,
         p=>p[3].value[0].input="message",p=>p[3].value[1].pattern=".*",
         p=>p[3].value[0].input="other",p=>p[3].value[1].statuses=[400],
+        p=>p[3].value[0].pattern="^(?:Too many requests!|Rate exceeded)$",
+        p=>p[3].value[1].flags="m",
         p=>p[0].source[0].line=1,p=>p[0].source[0].file="../private",
         p=>p[0].source[0].hash="a".repeat(64),p=>delete p[0].migration,
     ]) {
@@ -71,4 +73,18 @@ test("the published retry policies rest on unresolved write outcomes and preserv
     assert.equal(item("http.apiKey.limit").input,"ownMessage");
     assert.equal(item("http.addon.limit").sample,"Too many requests");
     assert.equal(item("http.apiKey.limit").sample,"Too many requests!");
+    assert.deepEqual(find("lag.final").usedBy,["FINAL_CHECK_SETTLE_MS export"]);
+    assert.deepEqual(find("lag.deletion").usedBy,["DELETED_CONFIRM_MS export"]);
+    assert.ok(find("lag.absence").usedBy.includes("CSV import"));
+    assert.ok(find("lag.uncertainCreate").usedBy.includes("write outcome"));
+    for(const [id,file,line] of [
+        ["retry.mcpInitial","mcp/src/rate-limit-budget.ts",79],
+        ["addon.csvAttempts","examples/csv-time-import/src/handlers/jobs.import.ts",129],
+        ["addon.csvTicks","examples/csv-time-import/src/handlers/jobs.import.ts",158],
+        ["addon.jobRenewal","addon-sdk/src/jobs/runner.ts",154],
+    ]) {
+        assert.ok(find(id).source.some(s=>s.file===file && s.line===line),id);
+    }
+    assert.ok(find("retry.composedCap").source.some(s=>s.file==="wrapper/composed-fetch.ts" &&
+        s.hash===sourceHash(": Math.min(hint * (1 + offset), maxDelayMs);")));
 });
