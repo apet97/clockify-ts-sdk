@@ -100,7 +100,7 @@ test("decoding URL text without a unique interpretation stays separate from viol
         assert.equal((f.get(key)??f.get(key+"/schema/type"))[0],result,type+" "+text);
     }
     const {requestBody,...bare}=wire;
-    assert.deepEqual(fields({}, {},bare).get("/request"),["indeterminate","no-schema"]);
+    assert.deepEqual(fields({}, {},bare).get("/requestBody"),["indeterminate","no-schema"]);
     assert.deepEqual(fields({}, {mode:{rewritten:true},requestBody:"probe"},bare).get("/request"),["indeterminate","rewritten"]);
 });
 

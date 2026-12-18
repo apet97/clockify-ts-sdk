@@ -87,7 +87,7 @@ function request(wire,row,view,emit) {
         else inspectValue(p.schema,value,{view,side:where,wire:at+"/schema"},emit);
     }
     if(!wire.requestBody) {
-        if(view.requestBody!=="omitted")emit("/request","indeterminate","no-schema");
+        if(view.requestBody!=="omitted")emit("/requestBody","indeterminate","no-schema");
         return;
     }
     if(view.requestBody==="omitted") {

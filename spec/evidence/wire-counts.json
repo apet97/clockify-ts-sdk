@@ -12,15 +12,15 @@
   "operations": 175,
   "pointers": 2166,
   "uses": 5719,
-  "citations": 245,
+  "citations": 244,
   "counts": {
-    "deviation": 95,
-    "provisional-drop": 1935,
+    "deviation": 94,
+    "provisional-drop": 1936,
     "local-repair": 14,
     "regularity": 70,
     "documented-correction": 33,
     "observed-relaxation": 19
   },
-  "citableSHA256": "d47e11f540b59641435db78d3a2c4c99e54eae39dc5a4ad392a48f2fbf6c55e1",
-  "reportSHA256": "3293b718a770800940dcda1e669348fb43c0b9c996964696305a4b56a3cbb5d6"
+  "citableSHA256": "15a52120530d7b058fac1fa8d43b42431d35503b78b21ea070cc246af7af9d7a",
+  "reportSHA256": "2512ec230dcf7fcf130edad4e68ed2225d5f4bcbfe0d3ede01a6bc1c9f1ca602"
 }

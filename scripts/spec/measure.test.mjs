@@ -142,3 +142,53 @@ test("retain the first consistent row so a regularity has a checkable example",(
     assert.equal(use.counts.consistent,2);
     assert.deepEqual(use.witnesses.consistent,[{row:"example.json#rows/1"}]);
 });
+
+import { decide } from "./decisions.mjs";
+
+function requestUses(official,local,value) {
+    const docs=[official,local].map(schema=>{
+        const post={operationId:"create",responses:{201:body}};
+        if(schema)post.requestBody={content:{"application/json":{schema}}};
+        return {openapi:"3.0.1",paths:{"/":{post}}};
+    });
+    const [a,b]=docs.map(doc=>[...wireForm(doc).operations.values()][0].wire);
+    const recording={...row,request:{...row.request,body:value}};
+    return measure(inventory(...docs),new Map([["create",{official:a,local:b}]]),corpus([recording]))
+        .differences.flatMap(d=>d.uses);
+}
+test("a missing local request contract cannot justify a relaxation",()=>{
+    const official={type:"string"};
+    const [missing]=requestUses(official,undefined,123);
+    assert.equal(missing.wire,"/requestBody");
+    assert.equal(decide(missing),"provisional-drop");
+    assert.equal(missing.counts.indeterminate,1);
+    const [wider]=requestUses(official,{type:"integer"},123);
+    assert.equal(decide(wider),"observed-relaxation");
+    const [broken]=requestUses(undefined,official,123);
+    assert.equal(decide(broken),"local-repair");
+});
+
+test("a type violation does not hide a second, independent numeric violation",()=>{
+    const from={type:"number",minimum:2},to={type:"integer",minimum:1};
+    const cases=requestUses(from,to,0.5);
+    const bound=cases.find(u=>u.wire.endsWith("/minimum"));
+    assert.equal(decide(cases.find(u=>u.wire.endsWith("/type"))),"local-repair");
+    assert.equal(decide(bound),"local-repair");
+    assert.equal(bound.counts.both,1);
+    assert.equal(bound.witnesses.both[0].local.reason,"minimum");
+    const actual=requestUses(from,to,1).find(u=>u.wire.endsWith("/minimum"));
+    assert.equal(decide(actual),"observed-relaxation");
+});
+
+test("a retained array falls outside a scalar enum independently of the type change",()=>{
+    const scalar={type:"string",enum:["PROJECT","TEAM","REPORTS"]};
+    const list={type:"array",items:scalar,uniqueItems:true};
+    for(const value of [[],["TEAM"]]) {
+        const uses=requestUses(scalar,list,value);
+        for(const key of ["type","enum"]) {
+            const use=uses.find(u=>u.wire.endsWith("/"+key));
+            assert.equal(use.counts.official,1);
+            assert.equal(decide(use),"observed-relaxation");
+        }
+    }
+});

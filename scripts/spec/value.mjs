@@ -70,11 +70,10 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         return result;
     }
     const type=Array.isArray(value)?"array":typeof value;
-    if(schema.type) {
-        const same=type===schema.type || schema.type==="integer" && Number.isInteger(value);
-        check("type",same);
-        if(!same)return result;
-    }
+    // Type is one constraint. A fractional number can independently
+    // violate an integer requirement and a numeric bound.
+    const same=!schema.type || type===schema.type || schema.type==="integer" && Number.isInteger(value);
+    if(schema.type)check("type",same);
     const text=(key,fn)=>masked(value)?check(key,undefined,"masked"):check(key,fn());
     if(schema.enum) {
         // Projection can discard an object member even if all surviving
@@ -83,7 +82,7 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
             check("enum",undefined,"incomplete-projection");
         } else text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
     }
-    if(schema.format) {
+    if(schema.format && same) {
         const outcome=masked(value)?"masked":format(schema.format,value);
         if(typeof outcome==="string")check("format",undefined,outcome);
         else check("format",outcome);

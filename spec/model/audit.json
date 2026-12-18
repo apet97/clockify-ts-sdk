@@ -16549,11 +16549,6 @@
         "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/entityCreationPermissions/properties/whoCanCreateTasks/properties/value"
       },
       {
-        "pointer": "/components/schemas/WorkspaceSettingsDtoV1/properties/adminOnlyPages/enum",
-        "operation": "getWorkspaceInfo",
-        "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/adminOnlyPages/enum"
-      },
-      {
         "pointer": "/components/schemas/MemberProfileFullRequestV1/properties/workingDays/enum",
         "operation": "updateMemberProfile",
         "wire": "/requestBody/content/application~1json/schema/properties/workingDays/enum"

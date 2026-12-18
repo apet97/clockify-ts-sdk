@@ -1677,21 +1677,6 @@
   {
     "targets": [
       {
-        "pointer": "/components/schemas/WorkspaceSettingsDtoV1/properties/adminOnlyPages/enum",
-        "operation": "getWorkspaceInfo",
-        "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/adminOnlyPages/enum"
-      }
-    ],
-    "dependency": {
-      "file": "wrapper/internal/change-value.ts",
-      "line": 81,
-      "anchor": "activeBillableHours: optionalFlag, adminOnlyPages: optional(list(oneOf({ PROJECT: true, TEAM: true, REPORTS: true }))),",
-      "wanted": "Read a workspace with two protected pages and distinguish a native array from JSON text. Inspect member values and duplicates. The get type pointer itself is outside this input."
-    }
-  },
-  {
-    "targets": [
-      {
         "pointer": "/components/schemas/MemberProfileFullRequestV1/properties/workingDays/enum",
         "operation": "updateMemberProfile",
         "wire": "/requestBody/content/application~1json/schema/properties/workingDays/enum"
