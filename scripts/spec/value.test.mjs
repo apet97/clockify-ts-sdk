@@ -104,3 +104,13 @@ test("a recursive composition cannot validate the same value against itself",asy
         assert.equal(measure(nested,"value").get("/oneOf")[0],"indeterminate");
     }
 });
+
+test("a projected object, a masked array member and a projected custom null cannot decide an enum",()=>{
+    for(const [value,choice,extra] of [
+        [{name:"Example"},{name:"Jane"}],[{archived:true},{archived:true,unretained:"more"}],
+        [["redacted"],["name"]],[[{name:"Example"}],[{name:"Jane"}]],
+        [null,"yes",{path:["customFields",0]}],
+    ])assert.equal(measure({enum:[choice]},value,extra).get("/enum")[0],"indeterminate");
+    assert.equal(measure({enum:[[1,2]]},[1,2]).get("/enum")[0],"valid");
+    assert.equal(measure({enum:[[1,2]]},[1,3]).get("/enum")[0],"violation");
+});

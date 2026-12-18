@@ -107,3 +107,30 @@ test("decoding URL text without a unique interpretation stays separate from viol
 test("a rewrite with no current source is uncited",()=>{
     assert.deepEqual(fields({}, {mode:{rewritten:true,uncited:true}}).get("/request"),["indeterminate","uncited"]);
 });
+
+test("a required expanded query can be present without a key bearing the parameter name",()=>{
+    const at="/parameters/query:status/required";
+    const schema={type:"object",properties:{archived:{type:"boolean"}}};
+    for(const [p,query] of [
+        [{schema,style:"form",explode:true},{archived:"true"}],
+        [{schema,style:"deepObject",explode:true},{"status[archived]":"true"}],
+        [{schema:{oneOf:[schema,{type:"string"}]},style:"form",explode:true},{archived:"true"}],
+        [{schema,style:"form",explode:true},{}],
+    ]) {
+        const parameters={"query:status":{required:true,...p}};
+        const f=fields({request:{...row.request,query}},{},{...wire,parameters});
+        assert.deepEqual(f.get(at),["indeterminate","encoding"]);
+    }
+    const parameters={"query:status":{required:true,schema,style:"form",explode:false}};
+    const f=fields({request:{...row.request,query:{archived:"true"}}},{},{...wire,parameters});
+    assert.deepEqual(f.get(at),["violation","missing-key"]);
+});
+
+test("a supplied required parameter is a presence witness even when its format is inconclusive",()=>{
+    for(const enabled of [true,false]) {
+        const parameters={"query:page-size":{required:enabled,schema:{type:"integer"}}};
+        const result=fields({request:{...row.request,query:{"page-size":"redacted"}}},{},{...wire,parameters});
+        assert.deepEqual(result.get("/parameters/query:page-size/required"),["valid","present"]);
+        assert.deepEqual(result.get("/parameters/query:page-size"),["indeterminate","encoding"]);
+    }
+});

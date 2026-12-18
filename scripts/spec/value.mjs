@@ -64,7 +64,7 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
             (typeof path.at(-1)==="number" && ["customFields","customFieldValues"].includes(path.at(-2)));
         if(custom)check("nullable",undefined,"projected-null");
         else if(schema.type || schema.nullable)check("nullable",!!schema.nullable);
-        if(schema.enum)check("enum",schema.enum.includes(null));
+        if(schema.enum)check("enum",custom?undefined:schema.enum.includes(null),custom?"projected-null":"enum");
         return result;
     }
     const type=Array.isArray(value)?"array":typeof value;
@@ -74,7 +74,13 @@ export function inspectValue(schema,value,ctx,visit,parents=[]) {
         if(!same)return result;
     }
     const text=(key,fn)=>masked(value)?check(key,undefined,"masked"):check(key,fn());
-    if(schema.enum)text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
+    if(schema.enum) {
+        // Projection can discard an object member even if all surviving
+        // members are unmasked. Only compare intact scalar lists.
+        if(object(value) || Array.isArray(value) && value.some(v=>masked(v)||object(v)||Array.isArray(v))) {
+            check("enum",undefined,"incomplete-projection");
+        } else text("enum",()=>schema.enum.some(v=>isDeepStrictEqual(value,v)));
+    }
     if(schema.format) {
         const outcome=masked(value)?"masked":format(schema.format,value);
         if(typeof outcome==="string")check("format",undefined,outcome);

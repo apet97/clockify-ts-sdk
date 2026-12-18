@@ -66,6 +66,14 @@ function request(wire,row,view,emit) {
             continue;
         }
         const raw=where==="query"?(req.query && Object.hasOwn(req.query,name)?req.query[name]:undefined):slots[Number(name)];
+        // A form object may be encoded entirely as independent keys.
+        // The recorder cannot reconstruct that property set reliably.
+        if(where==="query" && (p.style==="deepObject" || p.schema && p.style==="form" &&
+            p.explode!==false && (!p.schema.type || p.schema.type==="object"))) {
+            emit(at+"/required","indeterminate","encoding");
+            emit(at,"indeterminate","encoding");
+            continue;
+        }
         if(raw===undefined) {
             if(p.required) {
                 const missing=where==="query" && absence(view,"query",[name],req.query);
@@ -73,6 +81,7 @@ function request(wire,row,view,emit) {
             }
             continue;
         }
+        emit(at+"/required","valid","present");
         const value=deserialize(p,raw);
         if(value===undefined)emit(at,"indeterminate","encoding");
         else inspectValue(p.schema,value,{view,side:where,wire:at+"/schema"},emit);
