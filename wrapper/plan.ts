@@ -82,6 +82,8 @@ export interface ApplyOptions {
     /**
      * Treat a pending journal record as abandoned: no other worker can still be sending it, for example
      * after a crashed single worker restarts. Without it a pending item is resolved only when found applied.
+     * Even with it, a pending record is read back only once its `reservedAt` is older than the write
+     * deadline plus the lag wait (35 s), because its worker may send until the deadline.
      */
     readonly recoverPending?: boolean;
     /** Lag policy for read-back waits. Defaults to the behaviour model's policy. */

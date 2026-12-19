@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { createClockifyEmulator, type ClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
@@ -237,6 +237,60 @@ describe("recovering uncertain writes in the twin", () => {
         expect(result.report).toMatchObject({ converged: false, counts: { unknown: 1 } });
     });
 
+    it("recovers a pending create only once its reservation is older than the write deadline plus the lag wait (TLA-TS-01 V4)", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        onTestFinished(() => void vi.useRealTimers());
+        const { local, ws, writes } = twin();
+        const plan = await ws.plan([{ action: "clients.create", key: "acme", body: { name: "Acme" } }]);
+        const { journalKey, fingerprint } = plan.items[0]!;
+        const journal = new MemoryPlanJournal();
+        // A live worker reserved the create and may still be sending it.
+        await journal.compareAndSet(journalKey, undefined, { revision: 1, fingerprint, state: "pending", reservedAt: Date.now() });
+        vi.setSystemTime(Date.now() + 34_999);
+        const early = await ws.apply(plan, { budget: 1, lag, journal, recoverPending: true });
+        expect(early.results[0]).toMatchObject({
+            status: "reconcile", record: { state: "pending" },
+            reason: "A pending write may still have a live owner until its write deadline and the lag wait have passed.",
+        });
+        expect(writes()).toHaveLength(0);
+
+        // 30 s write deadline + 5 s lag wait after the reservation, its owner can no longer be sending.
+        vi.setSystemTime(Date.now() + 1);
+        const late = await ws.apply(plan, { budget: 1, lag, journal, recoverPending: true });
+        expect(late.results[0]).toMatchObject({ status: "applied" });
+        expect(writes()).toHaveLength(1);
+        expect(named(local.state.clients, "Acme")).toBe(1);
+    });
+
+    it("never recovers a pending record without a reservation time, and never sends past the write deadline", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        onTestFinished(() => void vi.useRealTimers());
+        const { ws, writes } = twin();
+        const plan = await ws.plan([{ action: "clients.create", key: "acme", body: { name: "Acme" } }]);
+        const { journalKey, fingerprint } = plan.items[0]!;
+        const legacy = new MemoryPlanJournal();
+        await legacy.compareAndSet(journalKey, undefined, { revision: 1, fingerprint, state: "pending" });
+        vi.setSystemTime(Date.now() + 3_600_000);
+        const result = await ws.apply(plan, { budget: 1, lag, journal: legacy, recoverPending: true });
+        expect(result.results[0]).toMatchObject({
+            status: "reconcile", reason: "A pending write without a reservation time may still have a live owner.",
+        });
+        expect(writes()).toHaveLength(0);
+
+        // The check before sending outlasts the write deadline: the reservation is released unsent.
+        const { local: slowLocal, ws: slowWs, writes: slowWrites } = twin((local) => async (input, init) => {
+            const request = new Request(input, init);
+            if (request.method === "GET" && new URL(request.url).pathname.endsWith("/clients")) vi.setSystemTime(Date.now() + 30_000);
+            return local.fetch(request);
+        });
+        const slowPlan = await slowWs.plan([{ action: "clients.create", key: "acme", body: { name: "Acme" } }]);
+        const journal = new MemoryPlanJournal();
+        const slow = await slowWs.apply(slowPlan, { budget: 1, lag, journal });
+        expect(slow.results[0]).toMatchObject({ status: "failed", record: { state: "failed" } });
+        expect(slowWrites()).toHaveLength(0);
+        expect(named(slowLocal.state.clients, "Acme")).toBe(0);
+    });
+
     it("refuses to send a create when a matching record appeared after review", async () => {
         const { local, ws, writes } = twin();
         const twinEntry = entry("late", String(local.state.projects[2]!.id));
@@ -413,6 +467,13 @@ describe("a worker killed at the commit boundary", () => {
         expect(cautious.results.at(-1)).toMatchObject({ key: "two", status: "reconcile", record: { state: "pending" } });
         expect(writes()).toHaveLength(before);
 
+        // recoverPending acts only once the killed worker's reservation is past its write deadline and the lag wait.
+        vi.useFakeTimers({ toFake: ["Date"] });
+        onTestFinished(() => void vi.useRealTimers());
+        expect((await ws.apply(plan, { budget: 4, journal, lag, recoverPending: true })).results.at(-1)).toMatchObject({
+            key: "two", status: "reconcile", record: { state: "pending" },
+        });
+        vi.setSystemTime(Date.now() + 35_000);
         let resumed = await ws.apply(plan, { budget: 4, journal, lag, recoverPending: true, report: true });
         if (commit) {
             // The committed create's record is only a candidate: the caller checks it and adopts it.

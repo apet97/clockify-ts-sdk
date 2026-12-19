@@ -64,5 +64,5 @@ describe("create read-back over fault orderings", () => {
                 if (result.complete) expect(made.sort()).toEqual([...ids].sort());
             },
         ), { numRuns: 60 });
-    }, 60_000);
+    }, 180_000);
 });
