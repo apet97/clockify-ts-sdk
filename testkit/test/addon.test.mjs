@@ -166,6 +166,24 @@ test("admin and combined viewer roles cannot bypass add-on scopes or consume fau
     }
 });
 
+test("a fault aimed at a caller skips the other caller's requests", async () => {
+    const { local } = capture();
+    const addonTags = () => call(local, "/tags");
+    const userTags = () => local.fetch(local.backendUrl + root(local) + "/tags", { headers: { "X-Api-Key": "local" } });
+    local.inject({ kind: "clockify-429", caller: "addon", remaining: 1 });
+    assert.equal((await userTags()).status, 200);
+    const limited = await addonTags();
+    assert.equal(limited.status, 429);
+    assert.equal(limited.headers.get("X-Clockify-Emulator-Fault"), "clockify-429");
+    assert.equal((await addonTags()).status, 200);
+    local.inject({ kind: "expired-token", caller: "user", remaining: 1 });
+    assert.equal((await addonTags()).status, 200);
+    assert.equal((await userTags()).status, 401);
+    local.inject({ kind: "server-error", remaining: 1 });
+    assert.equal((await userTags()).status, 500);
+    assert.throws(() => local.inject({ kind: "proxy-429", caller: "someone", remaining: 1 }), /caller/);
+});
+
 test("component actions send the add-on origin, views omit it as a browser does, and each request has a fresh header token", async () => {
     const { local, requests } = capture({ role: "admin" });
     const origin = new URL(manifest.baseUrl).origin;

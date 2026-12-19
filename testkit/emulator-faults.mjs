@@ -8,6 +8,7 @@ const maxOccurrences = 10_000;
 const maxRetrySeconds = 86_400;
 const maxPage = 2_147_483_647;
 const resources = ["clients", "projects", "tags", "tasks", "timeEntries"];
+const callers = ["any", "addon", "user"];
 const none = { kind: "none" };
 
 function bounded(value, min, max, name) {
@@ -17,9 +18,10 @@ function bounded(value, min, max, name) {
     return value;
 }
 
-function control({ kind, remaining, operation, status, resource, retryAfter, page, rows }) {
+function control({ kind, remaining, operation, status, resource, retryAfter, page, rows, caller = "any" }) {
     bounded(remaining, 1, maxOccurrences, "remaining");
-    const count = { kind, remaining };
+    if (!callers.includes(caller)) throw new TypeError("Use any, addon or user as the fault caller.");
+    const count = { kind, remaining, caller };
     if (operation !== undefined && (typeof operation !== "string" || !operation.trim())) {
         throw new TypeError("Specify an operation name.");
     }
@@ -55,8 +57,12 @@ function control({ kind, remaining, operation, status, resource, retryAfter, pag
     }
 }
 
-function matches(fault, action, prepared, page, role) {
+/** A request is the add-on's when it sends X-Addon-Token, otherwise a person's (an API key). */
+const aimed = (fault, caller) => fault.caller === "any" || fault.caller === caller;
+
+function matches(fault, action, prepared, page, role, caller) {
     if (fault.operation && fault.operation !== action) return false;
+    if (!aimed(fault, caller)) return false;
     switch (fault.kind) {
         case "not-visible":
         case "stale-rates":
@@ -89,16 +95,17 @@ export function faultControls(initial = []) {
     }
     bounded(initial.length, 0, maxFaults, "Initial faults");
     for (const fault of initial) inject(fault);
-    function take(action, prepared, page, role) {
-        const index = queue.findIndex(fault => matches(fault, action, prepared, page, role));
+    function take(action, prepared, page, role, caller) {
+        const index = queue.findIndex(fault => matches(fault, action, prepared, page, role, caller));
         if (index < 0) return none;
         const fault = queue[index];
         if (--fault.remaining === 0) queue.splice(index, 1);
         return fault;
     }
     /** Credentials are checked before admission, quota and every other fault. */
-    function expired(action) {
-        const index = queue.findIndex(fault => fault.kind === "expired-token" && (!fault.operation || fault.operation === action));
+    function expired(action, caller) {
+        const index = queue.findIndex(fault => fault.kind === "expired-token" && aimed(fault, caller) &&
+            (!fault.operation || fault.operation === action));
         if (index < 0) return false;
         if (--queue[index].remaining === 0) queue.splice(index, 1);
         return true;

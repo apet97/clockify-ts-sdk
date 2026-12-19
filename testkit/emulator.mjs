@@ -321,7 +321,8 @@ export function createClockifyEmulator(options = {}, addon) {
             return reply;
         }
         const token = incoming.get("X-Addon-Token");
-        if (route && (environment.tokenExpired || faults.expired(route.action))) {
+        const caller = token === null ? "user" : "addon";
+        if (route && (environment.tokenExpired || faults.expired(route.action, caller))) {
             return finish(json(401, expiredTokenBody(credential), { [faultMarker]: "expired-token" }, "synthetic"));
         }
         const refusal = addon?.refusal(token, route?.action);
@@ -414,7 +415,7 @@ export function createClockifyEmulator(options = {}, addon) {
                 modeled ? "synthetic" : "observed"), prediction);
         }
         const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? 1) : 0;
-        const fault = faults.take(route.action, prepared, page, role);
+        const fault = faults.take(route.action, prepared, page, role, caller);
         const marked = fault.kind === "none" ? {} : { [faultMarker]: fault.kind };
         const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, marked, "synthetic");
         const invisible = () => json(400, { code: 501, message: (fault.resource === "clients" ? "Client" : "Record") +
