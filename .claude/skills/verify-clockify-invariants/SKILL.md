@@ -9,7 +9,7 @@ Use this skill when you change the generated request emitter, transport, error c
 
 The models follow AM-4: a write is sent once, whatever it is answered. Every answered write, a 429 with Clockify's own message and any other 4xx included, is `possibly-committed`; only a send that never left the client is definitely failed. An ambiguous write is read back (found, absent after a settled second search, or unreadable) or reported as possibly committed. Reads repeat within one budget per call that both retry loops spend. `formal/sdk/AmbiguousWrite.tla` states the rule end to end for the SDK, plan apply, `clk115 batch` and the add-on client, and the default suite also runs a planted resend-after-429 bug that TLC must catch.
 
-Sync commit: `8e1bc5c96356a5a13ef36be8cbb6712ea40faa97`
+Sync commit: `9ca1a48856e16d2f48f2777259c28fea5254f143`
 
 ## Run the checks
 
