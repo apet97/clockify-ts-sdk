@@ -103,6 +103,30 @@ describe("one meaning for every number", () => {
         expect(earned!.money.map(presentMoney)).toEqual([money(Math.round((12345 * 5400 + 9999 * 1800 + 61) / 3600), "USD")]);
     });
 
+    it("counts entries and gives profit as earned minus cost within one currency", () => {
+        expect(measure("entries", paths.api(fixed), { groupBy: "user" }).map((g) => [g.key, g.count, g.seconds])).toEqual([["u1", 2, null], ["u2", 2, null]]);
+        const running = entryFacts({ id: "r", timeInterval: { start: "2026-01-01T00:00:00Z", end: null } });
+        expect(entryMetric("entries", running)).toEqual({ known: true, value: 1 });
+        expect(entryMetric("profit", running)).toEqual({ known: false, reason: "running" });
+        for (const groupBy of ["none", "project"] as const) {
+            const api = measure("profit", paths.api(fixed), { groupBy });
+            expect(measure("profit", paths.report(fixed), { groupBy })).toEqual(api);
+            expect(measure("profit", paths.feed(fixed), { groupBy })).toEqual(api);
+        }
+        const [profit] = measure("profit", paths.api(fixed));
+        const [earned] = measure("earned", paths.api(fixed));
+        const [cost] = measure("cost", paths.api(fixed));
+        expect(profit!.money.map(presentMoney)).toEqual([presentMoney(money(earned!.money[0]!.amount - cost!.money[0]!.amount, "USD"))]);
+        expect(profit!.money[0]!.amount).toBeCloseTo(earned!.money[0]!.amount - cost!.money[0]!.amount, 9);
+        // e3 is not billable: its profit is minus its cost.
+        expect(entryMetric("profit", paths.api([fixed[2]!])[0]!)).toEqual({ known: true, value: money(-3000 * 3601 / 3600, "USD") });
+        const mixed = entryFacts({ id: "m", billable: true, hourlyRate: { amount: 100, currency: "USD" }, costRate: { amount: 50, currency: "EUR" },
+            timeInterval: { start: "2026-01-01T00:00:00Z", end: "2026-01-01T01:00:00Z" } });
+        expect(entryMetric("profit", mixed)).toEqual({ known: false, reason: "conflict" });
+        expect(SEMANTIC_CATALOG.metrics.profit.summary.amountShown).toBe("PROFIT");
+        expect(SEMANTIC_CATALOG.dimensions.client.summaryGroup).toBe("CLIENT");
+    });
+
     it("keeps hidden report amounts unknown instead of zero", () => {
         const hidden = Object.fromEntries(Object.entries(reportRow(fixed[0]!))
             .filter(([key]) => !["rate", "costRate", "amount", "costAmount", "profitAmount"].includes(key)));

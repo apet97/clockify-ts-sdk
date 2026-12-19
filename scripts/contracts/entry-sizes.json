@@ -54,6 +54,10 @@
         "./webhook-codecs": 5826
       },
       "exceptions": {
+        "./semantic": {
+          "acceptedBytes": 1600,
+          "cause": "One catalog: SEMANTIC_CATALOG gains the entries and profit metrics, a client dimension, a label per metric and the summary report descriptors, so report-backed data feeds read their metrics from the shared catalog instead of keeping their own. The rules are catalog text the entry exports."
+        },
         "./expense-list": {
           "acceptedBytes": 1053,
           "cause": "Page integrity: the bounded page digests in internal/page-fingerprint.js and internal/response-page.js, and the page errors in iter.js with their own registry-key brand in place of the shared src/errors/brand.js. Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."

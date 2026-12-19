@@ -11,7 +11,8 @@ import { brandErrorClass } from "./src/errors/brand.js";
  */
 
 export type UnknownReason =
-    | "running" | "missing-duration" | "missing-billable" | "missing-rate" | "missing-currency" | "hidden" | "invalid";
+    | "running" | "missing-duration" | "missing-billable" | "missing-rate" | "missing-currency" | "hidden" | "invalid"
+    | "not-reported" | "conflict";
 
 /** A value that is known, or unknown with a reason. Unknown is never read as zero. */
 export type Maybe<T> = { readonly known: true; readonly value: T } | { readonly known: false; readonly reason: UnknownReason };
@@ -79,34 +80,52 @@ export const SEMANTIC_CATALOG = deepFreeze({
         project: { key: "id" }, user: { key: "id" }, client: { key: "id" }, task: { key: "id" }, tag: { key: "id" },
     },
     dimensions: {
-        day: { rule: "The calendar day of the entry start in the requested IANA time zone (default the workspace or user zone)." },
-        project: { rule: "projectId; entries without a project group under null." },
-        user: { rule: "userId of the entry owner." },
-        currency: { rule: "Every money metric is grouped by currency. Totals in different currencies are never added." },
+        day: { rule: "The calendar day of the entry start in the requested IANA time zone (default the workspace or user zone).", summaryGroup: "DATE" },
+        project: { rule: "projectId; entries without a project group under null.", summaryGroup: "PROJECT" },
+        user: { rule: "userId of the entry owner.", summaryGroup: "USER" },
+        client: { rule: "clientId of the entry's project; entries without a client group under null.", summaryGroup: "CLIENT" },
+        currency: { rule: "Every money metric is grouped by currency. Totals in different currencies are never added.", summaryGroup: null },
     },
     metrics: {
+        entries: {
+            entity: "timeEntry", unit: "count", label: "Time entries", additive: true,
+            rule: "1 for each time entry, running or not.",
+            rounding: "None.",
+            summary: { amountShown: "HIDE_AMOUNT", total: "entriesCount", group: "entriesCount" },
+        },
         duration: {
-            entity: "timeEntry", unit: "seconds", additive: true,
+            entity: "timeEntry", unit: "seconds", label: "Tracked time", additive: true,
             rule: "end minus start in whole seconds. A running entry is unknown.",
             rounding: "None. Workspace report rounding is a presentation rule.",
+            summary: { amountShown: "HIDE_AMOUNT", total: "totalTime", group: "duration" },
         },
         billableDuration: {
-            entity: "timeEntry", unit: "seconds", additive: true,
+            entity: "timeEntry", unit: "seconds", label: "Billable time", additive: true,
             rule: "duration when billable is true, 0 when false, unknown when billable is unknown.",
             rounding: "None.",
+            summary: { amountShown: "EARNED", total: "totalBillableTime", group: null },
         },
         earned: {
-            entity: "timeEntry", unit: "money", currency: "the hourly rate's currency", additive: "within one currency",
+            entity: "timeEntry", unit: "money", label: "Billable amount", currency: "the hourly rate's currency", additive: "within one currency",
             rule: "hourly rate × duration ÷ 3600 when billable. A non-billable entry adds nothing in any currency. Unknown when a billable entry's rate or its currency, the billable flag or the duration is unknown.",
             rounding: "Exact until presentation, then half away from zero once per currency total (presentMoney).",
+            summary: { amountShown: "EARNED", total: "amounts", group: "amounts" },
         },
         cost: {
-            entity: "timeEntry", unit: "money", currency: "the cost rate's currency", additive: "within one currency",
+            entity: "timeEntry", unit: "money", label: "Cost amount", currency: "the cost rate's currency", additive: "within one currency",
             rule: "cost rate × duration ÷ 3600, billable or not. Unknown when the cost rate, its currency or the duration is unknown.",
             rounding: "Exact until presentation, then half away from zero once per currency total.",
+            summary: { amountShown: "COST", total: "amounts", group: "amounts" },
+        },
+        profit: {
+            entity: "timeEntry", unit: "money", label: "Profit", currency: "the shared currency of earned and cost", additive: "within one currency",
+            rule: "earned minus cost. A non-billable entry's profit is minus its cost. Unknown when earned or cost is unknown, and a conflict when they are in different currencies.",
+            rounding: "Exact until presentation, then half away from zero once per currency total.",
+            summary: { amountShown: "PROFIT", total: "amounts", group: "amounts" },
         },
     },
-    unknowns: "An unknown input makes the entry's metric unknown. A group with an unknown member has no total: it reports the known part and the unknown count separately.",
+    summary: "Where the summary report carries each metric: request amountShown, then read the total field of totals and the group field of each group (null: groups do not carry it). amounts is the per-currency list of the amountShown type.",
+    unknowns: "An unknown input makes the entry's metric unknown. A group with an unknown member has no total: it reports the known part and the unknown count separately. not-reported: the source left the value out. conflict: sources or currencies disagree.",
 } as const);
 
 export type MetricName = keyof typeof SEMANTIC_CATALOG.metrics;
@@ -245,10 +264,13 @@ function rated(rate: Rate, seconds: number): bigint {
     return BigInt(rate.minorPerHour) * BigInt(seconds);
 }
 
-type Exact = { kind: "seconds"; value: bigint } | { kind: "money"; currency: string; value: bigint } | { kind: "nothing" };
+type Exact =
+    | { kind: "seconds"; value: bigint } | { kind: "count"; value: bigint }
+    | { kind: "money"; currency: string; value: bigint } | { kind: "nothing" };
 
 function exactMetric(metric: MetricName, facts: EntryFacts): Maybe<Exact> {
     const { seconds, billable } = facts;
+    if (metric === "entries") return known({ kind: "count", value: 1n });
     if (!seconds.known) return seconds;
     switch (metric) {
         case "duration": return known({ kind: "seconds", value: BigInt(seconds.value) });
@@ -267,12 +289,22 @@ function exactMetric(metric: MetricName, facts: EntryFacts): Maybe<Exact> {
             if (!rate.known) return rate;
             return known({ kind: "money", currency: rate.value.currency, value: rated(rate.value, seconds.value) });
         }
+        case "profit": {
+            const earned = exactMetric("earned", facts);
+            if (!earned.known) return earned;
+            const cost = exactMetric("cost", facts);
+            if (!cost.known) return cost;
+            if (cost.value.kind !== "money") return unknown("invalid");
+            if (earned.value.kind !== "money") return known({ ...cost.value, value: -cost.value.value });
+            if (earned.value.currency !== cost.value.currency) return unknown("conflict");
+            return known({ kind: "money", currency: cost.value.currency, value: earned.value.value - cost.value.value });
+        }
     }
 }
 
 function fromExact(exact: Exact): UnbrandedNumber | Money {
     switch (exact.kind) {
-        case "seconds": return Number(exact.value);
+        case "seconds": case "count": return Number(exact.value);
         case "money": return money(Number(exact.value) / 3600, exact.currency);
         case "nothing": return 0;
     }
@@ -289,8 +321,10 @@ export function entryMetric(metric: MetricName, facts: EntryFacts): Maybe<Unbran
 
 export interface MetricGroup {
     readonly key: string | null;
-    /** Seconds for a duration metric. Null when any member is unknown or for money metrics. */
+    /** Seconds for a duration metric. Null when any member is unknown or for money and count metrics. */
     readonly seconds: UnbrandedNumber | null;
+    /** Entries counted, for the entries metric. Null for every other metric. */
+    readonly count: UnbrandedNumber | null;
     /** One unrounded total per currency, sorted by code. Present every total with presentMoney. */
     readonly money: readonly Money[];
     /** Members whose value is unknown. When above zero there is no complete total. */
@@ -307,23 +341,25 @@ export function measure(
     metric: MetricName, entries: Iterable<EntryFacts>, options: { groupBy?: GroupBy; timeZone?: string } = {},
 ): readonly MetricGroup[] {
     const { groupBy = "none", timeZone = "UTC" } = options;
-    const groups = new Map<string | null, { seconds: bigint; money: Map<string, bigint>; unknown: number; reasons: Set<UnknownReason> }>();
+    const groups = new Map<string | null, { seconds: bigint; count: bigint; money: Map<string, bigint>; unknown: number; reasons: Set<UnknownReason> }>();
     for (const facts of entries) {
         const key = groupBy === "none" ? null : groupBy === "day" ? dayOf(facts.start, timeZone)
             : groupBy === "project" ? facts.projectId : facts.userId;
         let group = groups.get(key);
-        if (!group) groups.set(key, group = { seconds: 0n, money: new Map(), unknown: 0, reasons: new Set() });
+        if (!group) groups.set(key, group = { seconds: 0n, count: 0n, money: new Map(), unknown: 0, reasons: new Set() });
         const value = exactMetric(metric, facts);
         if (!value.known) {
             group.unknown++;
             group.reasons.add(value.reason);
         } else if (value.value.kind === "seconds") group.seconds += value.value.value;
+        else if (value.value.kind === "count") group.count += value.value.value;
         else if (value.value.kind === "money") group.money.set(value.value.currency, (group.money.get(value.value.currency) ?? 0n) + value.value.value);
     }
-    const isMoney = metric === "earned" || metric === "cost";
+    const isDuration = SEMANTIC_CATALOG.metrics[metric].unit === "seconds";
     return [...groups].sort(([a], [b]) => String(a).localeCompare(String(b))).map(([key, group]) => Object.freeze({
         key,
-        seconds: !isMoney && group.unknown === 0 ? Number(group.seconds) : null,
+        seconds: isDuration && group.unknown === 0 ? Number(group.seconds) : null,
+        count: metric === "entries" ? Number(group.count) : null,
         knownSeconds: Number(group.seconds),
         money: Object.freeze([...group.money].sort(([a], [b]) => a.localeCompare(b))
             .map(([currency, value]) => money(Number(value) / 3600, currency))),
