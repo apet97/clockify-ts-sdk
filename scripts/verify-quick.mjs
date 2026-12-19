@@ -30,7 +30,7 @@ const tsc = (pkg, project) => ({
     label: `type-check ${pkg}/${project}`,
     cwd: pkg,
     cmd: BIN("tsc"),
-    args: [ "-p", project, "--noEmit", "--incremental", "--tsBuildInfoFile",
+    args: ["-p", project, "--noEmit", "--incremental", "--tsBuildInfoFile",
         join(CACHE, `${pkg}-${project.replace(/[^\w]/g, "_")}.tsbuildinfo`)],
 });
 const vitestUnit = (pkg, typecheck) => ({
@@ -38,7 +38,7 @@ const vitestUnit = (pkg, typecheck) => ({
     owns: f => f.startsWith(pkg + "/"),
     isTest: f => f.startsWith(pkg + "/tests/") && /\.test\.ts$/.test(f),
     run: tests => ({ label: `vitest ${pkg} (${tests.length} files)`, cwd: pkg, cmd: BIN("vitest"),
-        args: [ "run", "--reporter=dot", ...tests.map(t => relative(pkg, t))] }),
+        args: ["run", "--reporter=dot", ...WORKERS.vitest, ...tests.map(t => relative(pkg, t))] }),
     typecheck: typecheck.map(p => tsc(pkg, p)),
 });
 const UNITS = [
