@@ -386,9 +386,10 @@ export function emulateAddon(options) {
         return result;
     }
 
-    function viewerToken({ theme = "DEFAULT", language = "EN", timezone = options.timeZone ?? "UTC", role = local.role } = {}) {
+    function viewerToken({ theme = "DEFAULT", language = "EN", timezone = options.timeZone ?? "UTC", role = local.role, user = userId } = {}) {
         if (!emulatorRoles.includes(role)) throw new TypeError("Unknown emulator role.");
-        return tokens.jwt("viewer", { ...urls, user: userId, workspaceRole: role.toUpperCase(), theme, language, timezone });
+        if (!local.state.users.some(member => member.id === user)) throw new TypeError("The viewer is not a workspace member.");
+        return tokens.jwt("viewer", { ...urls, user, workspaceRole: role.toUpperCase(), theme, language, timezone });
     }
 
     function sendComponent(path = component, options) {

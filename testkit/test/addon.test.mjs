@@ -211,6 +211,21 @@ test("a viewer role applies to one token and invalid component requests fail bef
     assert.equal(requests.length, roles.length + 1);
 });
 
+test("a viewer can be another roster member, and a stranger is refused before dispatch", async () => {
+    const { local, requests } = capture();
+    const other = local.state.users.find(user => user.id !== local.userId);
+    await local.sendFromComponent("/actions/save", { method: "POST", user: other.id, role: "member" });
+    await local.sendComponent(undefined, { user: other.id });
+    await local.sendComponent();
+    const viewers = requests.map((request, index) => claims(local, index === 0
+        ? request.headers.get("x-addon-token")
+        : new URL(request.url).searchParams.get("auth_token")));
+    assert.deepEqual(viewers.map(viewer => viewer.user), [other.id, other.id, local.userId]);
+    assert.equal(viewers[0].workspaceRole, "MEMBER");
+    assert.throws(() => local.sendComponent(undefined, { user: "0000000000000000000fffff" }), /not a workspace member/);
+    assert.equal(requests.length, 3);
+});
+
 test("global, regional and developer credentials select the documented service paths", async () => {
     const cases = [[{}, "api", "https://reports.api.clockify.me/v1"], [{ region: "eu" }, "euc1"],
         [{ region: "use2" }, "use2"], [{ developer: true }, "developer"]];

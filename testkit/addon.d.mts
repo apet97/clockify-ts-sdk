@@ -44,6 +44,8 @@ export interface ComponentOptions {
     readonly timezone?: string;
     /** Defaults to the emulator's role. The claim is upper case, so the combined role sends TEAM_MANAGER+PROJECT_MANAGER. */
     readonly role?: EmulatorRole;
+    /** The viewer's user ID, a member of the workspace roster. Defaults to the emulator's user. */
+    readonly user?: string;
 }
 
 export interface ComponentRequestOptions extends ComponentOptions {
