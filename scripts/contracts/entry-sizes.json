@@ -147,12 +147,12 @@
       },
       "exceptions": {
         ".": {
-          "acceptedBytes": 16422,
-          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin."
+          "acceptedBytes": 17233,
+          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin. Twin fidelity pass 3 (replay seeding, environment switches, scheduling state and multi-currency reports) brought both entries to 2959020 bytes."
         },
         "./addon": {
-          "acceptedBytes": 225851,
-          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin."
+          "acceptedBytes": 226662,
+          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin. Twin fidelity pass 3 (replay seeding, environment switches, scheduling state and multi-currency reports) brought both entries to 2959020 bytes."
         }
       }
     }
