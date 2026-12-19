@@ -53,7 +53,7 @@ function listed(rows, query) {
     return matching(rows, "name", query.name, query["strict-name-search"] === "true");
 }
 
-function listedUsers(rows, query, page, workspaceId) {
+function listedUsers(rows, query, page, workspaceId, modeled) {
     const accounts = query["account-statuses"] ? [query["account-statuses"]] : defaultAccounts;
     if (rows.some(row => !accountStates.includes(row.status))) return;
     rows = rows.filter(row => accounts.includes(row.status));
@@ -76,15 +76,16 @@ function listedUsers(rows, query, page, workspaceId) {
             if (!Array.isArray(roles)) return;
             user.roles = roles;
         }
-        selected.push(user);
+        // Recorded lists carry custom field values and an empty membership list unless memberships are asked for.
+        selected.push(modeled ? { customFields: [], memberships: [], ...user } : user);
     }
     if (selected.every(user => typeof user.email === "string" && user.email !== "redacted")) {
         selected.sort((a, b) => a.email < b.email ? -1 : a.email > b.email ? 1 : 0);
-    } else if (selected.length > Number(query["page-size"] ?? defaultPageSize)) return;
+    } else if (!modeled && selected.length > Number(query["page-size"] ?? defaultPageSize)) return;
     return page(selected);
 }
 
-function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
+function namedRecord({ table, verb, params, body, query, page, source, modeled }, ctx) {
     const { state, view, nextId, workspaceId, userId, hooks, role } = ctx;
     const tasks = table === "tasks";
     const projects = table === "projects";
@@ -150,6 +151,8 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     if (verb !== "create" && verb !== "update") return;
     const fields = tasks ? ["name", "status"] : projects ? ["name", "isPublic", "archived"] : ["name", "archived"];
     if (projects && !current && administers(role)) fields.push("billable");
+    if (projects && modeled && current) fields.push("billable", "clientId", "color", "note");
+    if (projects && modeled && body.clientId != null && body.clientId !== "" && !find(state.clients, body.clientId)) return;
     if (!only(body, fields) || typeof body.name !== "string" || !body.name.trim() ||
         (body.archived !== undefined && typeof body.archived !== "boolean") ||
         (body.isPublic !== undefined && typeof body.isPublic !== "boolean") ||
@@ -184,7 +187,7 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
             if (!current) {
                 const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
                 record.memberships = [{ userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }];
-                if (!administers(role)) record.hourlyRate = null;
+                if (!administers(role) && !modeled) record.hourlyRate = null;
                 else if (currency) record.hourlyRate = { amount: 0, currency };
                 record.costRate = null;
             }
@@ -192,6 +195,9 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
             record.billable = body.billable ?? (current ? false : measuredProjectBillable(
                 role, body.isPublic, ctx.workspace.workspaceSettings.defaultBillableProjects, ctx.recordedSettings));
             if (record.billable === undefined) return;
+            if (modeled && body.clientId !== undefined) record.clientId = body.clientId ?? "";
+            if (modeled && typeof body.color === "string") record.color = body.color;
+            if (modeled && typeof body.note === "string") record.note = body.note;
             record.clientId ??= "";
         } else if (table === "clients" && !current) {
             const currency = ctx.workspace.currencies?.find(row => row.isDefault);
@@ -204,6 +210,41 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         view.write(table, record.id, record);
         if (table === "tags" && verb === "create") hooks.newTag(record);
         return verb === "create" ? coded(present(record)) : present(record);
+    };
+}
+
+/** Member, task and estimate writes from state: the stored rate is the amount in the default currency. */
+function rateWrite(action, params, body, ctx) {
+    const { state, view } = ctx;
+    const project = find(state.projects, params.projectId);
+    const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
+    if (!project || !currency) return;
+    const key = /Cost/.test(action) ? "costRate" : "hourlyRate";
+    if (action === "projects.updateEstimate") {
+        return () => {
+            const updated = { ...project, ...(body.timeEstimate && { timeEstimate: body.timeEstimate }),
+                ...(body.budgetEstimate && { budgetEstimate: body.budgetEstimate }) };
+            view.write("projects", project.id, updated);
+            return projectRateView(updated, ctx) ?? updated;
+        };
+    }
+    if (typeof body.amount !== "number" || !Number.isFinite(body.amount)) return;
+    const rate = { amount: body.amount, currency };
+    if (action.startsWith("tasks.")) {
+        const task = find(state.tasks, params.taskId);
+        if (!task || task.projectId !== project.id) return;
+        return () => {
+            const updated = { ...task, [key]: rate };
+            view.write("tasks", task.id, updated);
+            return updated;
+        };
+    }
+    const memberships = Array.isArray(project.memberships) ? project.memberships : [];
+    if (!memberships.some(row => row.userId === params.userId)) return;
+    return () => {
+        const updated = { ...project, memberships: memberships.map(row => row.userId === params.userId ? { ...row, [key]: rate } : row) };
+        view.write("projects", project.id, updated);
+        return updated;
     };
 }
 
@@ -399,8 +440,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         return rows.slice(start, start + size);
     }
     const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
-    // With model decisions, families the recorded controls leave open are answered from state.
     const modeled = ctx.environment?.decisions === "model";
+    // With model decisions, families the recorded controls leave open are answered from state.
     const fromState = () => modeled ? directory(action, { ...request, params }, ctx) : undefined;
     if (table === "templateDeprecated") return action === "templateDeprecated.getTemplates" ?
         projectControl(action, params, request, ctx) ?? fromState() : fromState();
@@ -411,7 +452,10 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     }
     const listed = fromState();
     if (listed !== undefined) return listed;
-    if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
+    if (modeled && /^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {
+        return rateWrite(action, params, body, ctx);
+    }
+    if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord({ ...input, modeled }, ctx);
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
     if (calendarAction(action)) return calendarRequest(action, params, request, ctx);
     if (table === "memberProfiles" || action === "users.updateUserCustomFieldValue") return memberProfile(action, params, request, ctx);
@@ -432,7 +476,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
             return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
                 ...(billable && { hourlyRate: null }) })) };
         }
-        case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId);
+        case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId, modeled);
         case "holidays.list": return page(state.holidays);
         case "timeOffPolicies.list": {
             let rows = matching(state.policies, "name", query.name);
