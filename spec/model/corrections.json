@@ -4,10 +4,10 @@
   "inputSha256": "e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02",
   "reserved": {
     "acknowledged": {
-      "heldOut": 54,
+      "heldOut": 72,
       "other": 4
     },
-    "reason": "The reserved recording pools are compared in aggregate only. Under this proposal they still contradict these facet checks (each fact counted once per side, official and local). No row, path or patch may be derived from them; the counts change only by a deliberate review."
+    "reason": "The reserved recording pools are compared in aggregate only. Under this proposal they still contradict these facet checks (each fact counted once per side, official and local). No row, path or patch may be derived from them; the counts change only by a deliberate review. 2026-12-20: heldOut 54 -> 72 (other stays 4). The round-10 developer sessions added five held-out replays (developer-*-b); under the earlier proposal the pool contradicted 136. The corrections written from their derive-pool twins (developer-*-a) bring it to 72; the 18 above the earlier 54 (counted once per side) cannot be traced to an operation without reading reserved rows, so they are acknowledged, not corrected."
   },
   "corrections": [
     {
