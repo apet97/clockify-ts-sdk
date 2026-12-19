@@ -43,30 +43,46 @@ export function assignmentFacts(verb, params, query, body, ctx, projectFacts) {
 }
 
 const first = { page: "1", "page-size": "50" };
-const scan = { start: "2099-06-12T00:00:00Z", end: "2099-06-21T00:00:00Z", ...first };
 const empty = { start: "2099-07-10T00:00:00Z", end: "2099-07-19T00:00:00Z", ...first };
 
-function listed({ id, workspaceId, userId, projectId, taskId, billable, hoursPerDay, period }) {
-    return { id, workspaceId, userId, projectId, taskId, billable, hoursPerDay, period };
+function listed({ id, workspaceId, userId, projectId, taskId, billable, hoursPerDay, period }, project) {
+    return { id, workspaceId, userId, projectId, clientId: project?.clientId ?? null, taskId, billable, hoursPerDay, period };
 }
 
-export function assignment({ verb, params, query, body, page }, { state, workspaceId, role, nextId }) {
+const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+const overlaps = (row, { start, end }) => (!instant(start) || Date.parse(row.period.end) >= Date.parse(start)) &&
+    (!instant(end) || Date.parse(row.period.start) <= Date.parse(end));
+
+/**
+ * Prepare an assignment read or write from state. The strict admission still decides which inputs reach here
+ * by default; a model decision may admit others, which are answered from the same state.
+ */
+export function assignment({ verb, params, query, body, page }, { state, workspaceId, role, userId: caller, nextId }) {
     const rows = state.assignments;
     const project = id => state.projects.find(record => record.id === id);
+    const visible = () => rows.filter(item => administers(role) || item.userId === caller);
     if (verb === "list") {
-        if (!administers(role) || rows.length > 2 ||
-            rows.some(item => !draft(item, project(item.projectId)))) return;
-        if (equal(query, scan)) return page(rows.map(listed));
         if (equal(query, empty) && !rows.length) return page([]);
-        return;
+        if (!instant(query.start) || !instant(query.end)) return;
+        return page(visible().filter(item => overlaps(item, query)).map(item => listed(item, project(item.projectId))));
     }
+    if (verb === "listOnProject") {
+        return page(visible().filter(item => item.projectId === params.projectId && overlaps(item, query))
+            .map(item => listed(item, project(item.projectId))));
+    }
+    if (verb === "publish") return () => {
+        for (const item of visible()) if (overlaps(item, body ?? {})) item.published = true;
+        return null;
+    };
     if (!administers(role)) return;
     if (verb === "createRecurring") {
-        if (rows.length) return;
+        const target = project(body.projectId);
+        if (!target || typeof body.userId !== "string" || !instant(body.start) || !instant(body.end) ||
+            typeof body.hoursPerDay !== "number") return;
         return () => {
-            const { userId, projectId, hoursPerDay } = body;
-            const item = { id: nextId(), workspaceId, projectId, userId, taskId: null, hoursPerDay,
-                period: { ...period }, billable: project(projectId).billable, published: false, recurring: null };
+            const item = { id: nextId(), workspaceId, projectId: body.projectId, userId: body.userId, taskId: body.taskId ?? null,
+                hoursPerDay: body.hoursPerDay, period: { start: body.start, end: body.end },
+                billable: target.billable, published: false, recurring: null };
             rows.push(item);
             return [item];
         };
@@ -75,16 +91,18 @@ export function assignment({ verb, params, query, body, page }, { state, workspa
     const target = rows[index];
     if (!target) return;
     if (verb === "deleteRecurring") return () => rows.splice(index, 1);
-    if (rows.length !== 1) return;
     if (verb === "updateRecurring") return () => {
-        target.hoursPerDay = body.hoursPerDay;
+        if (typeof body.hoursPerDay === "number") target.hoursPerDay = body.hoursPerDay;
+        if (instant(body.start) && instant(body.end)) target.period = { start: body.start, end: body.end };
         return [target];
     };
-    if (target.hoursPerDay !== 2) return;
-    if (verb === "copy") return () => {
-        const item = { ...target, id: nextId() };
-        rows.push(item);
-        return [item];
-    };
+    if (verb === "copy") {
+        if (typeof body.userId !== "string") return;
+        return () => {
+            const item = { ...structuredClone(target), id: nextId(), userId: body.userId };
+            rows.push(item);
+            return [item];
+        };
+    }
     if (verb === "changeRecurringPeriod") return [target];
 }

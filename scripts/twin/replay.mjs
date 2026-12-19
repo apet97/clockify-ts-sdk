@@ -107,10 +107,13 @@ export async function replay(record, run, accept, seedFrom) {
             const owner = row.response?.userId;
             if (input.method === "POST" && row.status === 201 && /\/time-entries$/.test(row.request.path) &&
                 typeof owner === "string" && !known.has(owner)) known.set(owner, engine.actorId(row.role));
-            if (input.method === "POST" && reply.status === 201 && !reply.unsupported &&
-                reply.provenance !== "unknown" && typeof reply.data?.id === "string" &&
-                typeof row.response?.id === "string") {
-                known.set(row.response.id, reply.data.id);
+            // A POST that created a record, alone or as a one-item list, binds the recorded ID to the local one.
+            const single = value => Array.isArray(value) && value.length === 1 ? value[0] : value;
+            const [made, seen] = [single(reply.data), single(row.response)];
+            if (input.method === "POST" && reply.status >= 200 && reply.status < 300 && reply.status === row.status &&
+                !reply.unsupported && reply.provenance !== "unknown" && typeof made?.id === "string" &&
+                typeof seen?.id === "string" && (reply.status === 201 || !known.has(seen.id))) {
+                known.set(seen.id, made.id);
             }
             accept({ input, reply, projected, score, rewritten:mode.rewritten, options: engine.options });
             if (seedFrom) engine.seed(row, seedFrom(row), mode, known);
