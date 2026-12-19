@@ -32,6 +32,8 @@ function shown(action, response) {
 export function observe({ state, workspace }, row, action, mode, translate) {
     if (row.status !== 200 || row.response == null || mode.withhold || mode.list || mode.uncited || mode.rewritten) return;
     if (action === "workspaces.get") {
+        // Non-admin reads mask member rates; only an administrator's read shows the workspace's own.
+        if (!administers(row.role)) return;
         for (const key of ["hourlyRate", "costRate", "memberships"]) {
             const value = row.response[key];
             if (value === undefined) continue;

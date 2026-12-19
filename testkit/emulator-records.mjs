@@ -425,7 +425,13 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "timeEntries") return entries(input, ctx);
     if (table === "webhooks") return hooks.handle(verb, params, body, query, page, ctx.userId);
     switch (action) {
-        case "workspaces.get": return workspace;
+        case "workspaces.get": {
+            // Recorded non-admin reads show no member cost rates, and no member billable rates when only admins see them.
+            if (administers(ctx.role) || !Array.isArray(workspace.memberships)) return workspace;
+            const billable = workspace.workspaceSettings?.onlyAdminsSeeBillableRates === true;
+            return { ...workspace, memberships: workspace.memberships.map(row => ({ ...row, costRate: null,
+                ...(billable && { hourlyRate: null }) })) };
+        }
         case "users.list": return listedUsers(state.users, query, page, ctx.workspaceId);
         case "holidays.list": return page(state.holidays);
         case "timeOffPolicies.list": {

@@ -183,7 +183,8 @@ function generalRequest(verb, body, { workspace, userId, role, state, environmen
     return { from, to, round, measure, currency: codes, description: body.description, visible };
 }
 
-function reportRows(body, { from, to, round, measure, currency, description }, { view, state, workspace, workspaceId }) {
+function reportRows(body, { from, to, round, measure, currency, description }, { view, state, workspace, workspaceId, environment }) {
+    const modeled = environment?.decisions === "model";
     const [users, projects, clients] = filters.map((name) => body[name]?.ids);
     const known = new Map(view.read("projects").map((project) => [project.id, project]));
     const tags = view.read("tags"), costs = workspace.workspaceSettings.isCostRateActive === true;
@@ -235,7 +236,7 @@ function reportRows(body, { from, to, round, measure, currency, description }, {
             billable: entry.billable, projectId: entry.projectId ?? null, taskId: entry.taskId ?? null,
             ...(tag ? { tags: [{ _id: tag.id, name: tag.name }] } : { tagIds: null }),
             approvalRequestId: null, type: "REGULAR", isLocked: false, currency: rowCurrency,
-            ...(text(project?.clientId) && { clientId: project.clientId }), ...fields,
+            ...((text(project?.clientId) || (modeled && typeof project?.clientId === "string")) && { clientId: project.clientId }), ...fields,
         } });
     }
     return rows.sort((a, b) => b.start - a.start);

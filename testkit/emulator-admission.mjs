@@ -565,9 +565,10 @@ const simpleReads = new Set([
 function policyScope(policy, seed) {
     const users = policy.userIds ?? policy.users?.ids ?? [];
     const groups = policy.userGroupIds ?? policy.userGroups?.ids ?? [];
-    if (policy.everyoneIncludingNew || users.length) return;
+    if (policy.everyoneIncludingNew || users.length) return "members";
     if (!groups.length) return "none";
     if (groups.every(id => byId(seed, "groups", id)?.userIds?.length === 0)) return "emptyGroup";
+    return "members";
 }
 
 // Policies outside the recorded empty-group controls: facts from the request or the stored policy.
@@ -576,7 +577,7 @@ function policyFacts(action, params, { body = {} }, { seed }) {
     const policy = action === "timeOffPolicies.create" ? body : byId(seed, "policies", params.policyId);
     if (!plain(policy) || (action === "timeOffPolicies.create" && !nonempty(body.name))) return;
     const scope = policyScope(policy, seed);
-    return { ...(scope && { policyScope: scope }), archived: policy.archived === true };
+    return { policyScope: scope, archived: policy.archived === true };
 }
 
 const timeOffActions = new Set(["timeOff.submit", "timeOff.submitForUser", "timeOff.withdraw", "timeOff.changeTimeOffRequestStatus",
@@ -616,7 +617,7 @@ function templateFacts(verb, params, { body, query = {} }, { seed }) {
 function requestFacts({ action, params }, request, ctx) {
     const { seed, settings, scope, userId } = ctx;
     const { query = {}, body = {} } = request;
-    if (!plain(query) || (!plain(body) && !(action === "timeEntries.startTimer" && Array.isArray(body)))) return;
+    if (!plain(query) || (!plain(body) && !(["timeEntries.startTimer", "templateDeprecated.createMany"].includes(action) && Array.isArray(body)))) return;
     if (outsideTaskControls(action, params, request, seed)) return;
     const filters = listQueries[action];
     if (filters && (!Object.entries(query).every(([key, value]) => Object.hasOwn(filters, key) && filters[key](value)) ||
