@@ -1006,6 +1006,54 @@
       "label": "unknown",
       "context": {},
       "evidence": []
+    },
+    {
+      "id": "delivery.redelivery",
+      "family": "effect",
+      "statement": "Every refused delivery (0, 404, 429, 500; 0 is no answer) was sent again: 52 events, each with at least 3 attempts; the second attempt came 18 to 61 seconds after the first; the log spans 42 minutes.",
+      "context": {
+        "role": "owner",
+        "plan": "ENTERPRISE",
+        "tokenType": "apiKey",
+        "environment": "developer"
+      },
+      "label": "observed",
+      "value": {
+        "rule": "redelivery",
+        "refusals": [
+          0,
+          404,
+          429,
+          500
+        ],
+        "events": 52,
+        "attemptsAtLeast": 3,
+        "firstRetrySeconds": {
+          "min": 18,
+          "max": 61
+        },
+        "observedMinutes": 42
+      },
+      "evidence": [
+        {
+          "kind": "recording",
+          "rows": [
+            "spec/evidence/recordings/webhook-redelivery.json#rows/3",
+            "spec/evidence/recordings/webhook-redelivery.json#rows/6",
+            "spec/evidence/recordings/webhook-redelivery.json#rows/9",
+            "spec/evidence/recordings/webhook-redelivery.json#rows/12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delivery.redelivery-window",
+      "family": "effect",
+      "statement": "How long a refused delivery keeps being sent again. Owner-provided on 2026-12-19, not measured: Clockify redelivers for 24 hours and then stops.",
+      "wanted": "Keep a refused webhook registered for more than 24 hours and read its delivery log until the event is FAILED.",
+      "label": "unknown",
+      "context": {},
+      "evidence": []
     }
   ]
 }

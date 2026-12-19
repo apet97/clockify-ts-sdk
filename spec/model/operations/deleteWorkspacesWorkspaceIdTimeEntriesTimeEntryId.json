@@ -66,6 +66,62 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/unknown-ids.json#rows/11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Time entry doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/unknown-ids.json#rows/11"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

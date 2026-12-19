@@ -97,6 +97,62 @@
         "wanted": "Compare a missing and existing task under the same readable project.",
         "subject": "cause",
         "of": "getTaskById.outcome.7ff7560b870a0ba77fa4"
+      },
+      {
+        "id": "getTaskById.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/unknown-ids.json#rows/3"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getTaskById.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getTaskById.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Task doesn't belong to Project"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/unknown-ids.json#rows/3"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

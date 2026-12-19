@@ -8,7 +8,13 @@ const maxEvents = 10_000;
 const maxActiveDeliveries = 100;
 const maxLogPage = 2_147_483_647;
 const maxPageSize = 200;
-const defaultRetryMs = 34_000;
+// Measured on developer.clockify.me (spec/evidence/recordings/webhook-redelivery.json):
+// a refused delivery (500, 429, 404 or no answer within about 8 s) was sent again
+// 18 to 61 s, then 660 s, then 1,860 s later. Clockify's sweep runs about once a
+// minute, so the first gap varies; the twin uses its upper end.
+export const MEASURED_RETRY_MS = Object.freeze([60_000, 660_000, 1_860_000]);
+// Owner-provided (2026-12-19), not measured: redelivery stops 24 hours after the first attempt.
+export const REDELIVERY_WINDOW_MS = 86_400_000;
 const keysOnly = (value, keys) => Object.keys(value).every((key) => keys.includes(key));
 const integer = (value, low, high) => typeof value === "string" && /^\d+$/.test(value) &&
     Number(value) >= low && Number(value) <= high;
@@ -52,7 +58,10 @@ export function enabledWebhook(hook) {
 }
 
 /** Workspace hooks use a local receiver. Manifest hooks share its attempt log and retry clock. */
-export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon, onWebhook, webhookRetryMs = [defaultRetryMs] }) {
+export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon, onWebhook, webhookRetryMs }) {
+    // Without an explicit schedule, follow the measured gaps, then repeat the last one until the window closes.
+    const measured = webhookRetryMs === undefined;
+    if (measured) webhookRetryMs = MEASURED_RETRY_MS;
     if (onWebhook !== undefined && typeof onWebhook !== "function") throw new TypeError("Expected an onWebhook handler.");
     if (!Array.isArray(webhookRetryMs) || webhookRetryMs.length > maxRetries ||
         ![...webhookRetryMs].every((ms) => Number.isSafeInteger(ms) && ms > 0)) {
@@ -145,6 +154,9 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         else if (event.attempts.length <= retries.length) {
             event.status = "RETRYING";
             schedule(event, target, retries[event.attempts.length - 1]);
+        } else if (measured && clock.now() + retries.at(-1) - event.attempts[0].at <= REDELIVERY_WINDOW_MS) {
+            event.status = "RETRYING";
+            schedule(event, target, retries.at(-1));
         } else event.status = "FAILED";
     }
 

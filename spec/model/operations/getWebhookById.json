@@ -80,6 +80,62 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getWebhookById.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 400,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/unknown-ids.json#rows/7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "getWebhookById.missing-id.message",
+        "family": "errors",
+        "subject": "message",
+        "of": "getWebhookById.missing-id.outcome",
+        "statement": "A well-formed ID that names no record was answered with this message.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "template": "Webhook doesn't belong to Workspace"
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/unknown-ids.json#rows/7"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

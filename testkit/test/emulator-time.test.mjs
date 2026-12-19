@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
+import { MEASURED_RETRY_MS, REDELIVERY_WINDOW_MS } from "../emulator-webhooks.mjs";
 
 const request = (e, url, method = "GET", body) => e.fetch("/workspaces/" + e.workspaceId + url, {
     method, ...(body && { body: JSON.stringify(body) }),
@@ -221,10 +222,11 @@ test("local delivery retries with a distinct attempt key, keeps the original pay
     assert.equal(retrying.length, 1);
     assert.equal(retrying[0].statusCode, 503);
     assert.equal(retrying[0].retryCount, 1);
-    await e.advance(33999);
+    const [first] = MEASURED_RETRY_MS;
+    await e.advance(first - 1);
     assert.equal(calls.length, 1);
     await e.advance(1);
-    assert.deepEqual(calls.map((call) => call.at), [now, now + 34000]);
+    assert.deepEqual(calls.map((call) => call.at), [now, now + first]);
     assert.deepEqual(calls[1].body, tag);
     assert.ok(calls[0].key && calls[1].key && calls[0].key !== calls[1].key);
     const success = (await sample(e, path + "/statuses?statuses=SUCCEEDED&page=0"))[0];
@@ -235,6 +237,25 @@ test("local delivery retries with a distinct attempt key, keeps the original pay
     assert.equal(logs[0].statusCode, 200);
     assert.notEqual(logs[0].id, success.id);
     assert.deepEqual(JSON.parse(logs[0].requestBody), tag);
+});
+
+test("by default a refused delivery follows the measured gaps and stops 24 hours after the first attempt", async () => {
+    const calls = [];
+    const e = createClockifyEmulator({ rateLimit: false, onWebhook() {
+        calls.push(e.now());
+        return new Response(null, { status: 500 });
+    } });
+    await sample(e, "/webhooks", "POST", hookInput);
+    await sample(e, "/tags", "POST", { name: "Refused" });
+    await e.advance(0);
+    const start = calls[0];
+    await e.advance(REDELIVERY_WINDOW_MS + MEASURED_RETRY_MS.at(-1));
+    const gaps = calls.slice(1).map((at, i) => at - calls[i]);
+    assert.deepEqual(gaps.slice(0, MEASURED_RETRY_MS.length), [...MEASURED_RETRY_MS]);
+    assert.ok(gaps.slice(MEASURED_RETRY_MS.length).every((gap) => gap === MEASURED_RETRY_MS.at(-1)));
+    assert.ok(calls.at(-1) - start <= REDELIVERY_WINDOW_MS);
+    assert.ok(calls.at(-1) + MEASURED_RETRY_MS.at(-1) - start > REDELIVERY_WINDOW_MS);
+    assert.equal(e.events[0].status, "FAILED");
 });
 
 test("a local receiver failure cannot undo the tag or leak the exception, and deleting the hook cancels retries", async () => {
@@ -305,4 +326,14 @@ test("invalid clock, quota and webhook settings fail before a simulated request"
     await assert.rejects(e.advance(-1), RangeError);
     await assert.rejects(e.advance(Number.POSITIVE_INFINITY), RangeError);
     assert.equal(e.now(), now);
+});
+
+test("the default redelivery gaps stay within the measured recording", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const recording = JSON.parse(await readFile(new URL("../../spec/evidence/recordings/webhook-redelivery.json", import.meta.url), "utf8"));
+    MEASURED_RETRY_MS.forEach((ms, i) => {
+        const seen = recording.serverSchedule.map((s) => s.gapsSeconds[i]).filter(Number.isInteger);
+        assert.ok(seen.length > 0, "gap " + i + " was measured");
+        assert.ok(ms / 1000 >= Math.min(...seen) && ms / 1000 <= Math.max(...seen) + 1, "gap " + i + " is in the measured range");
+    });
 });

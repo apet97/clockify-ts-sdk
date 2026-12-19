@@ -1,0 +1,4052 @@
+{
+ "description": "Redelivery of refused workspace webhooks, recorded on developer.clockify.me with one owner API key. Four NEW_TIME_ENTRY webhooks, one per trial, each pointed at a receiver path that answers every attempt with 500, 429 or 404, or never answers (timeout). Synthetic entries on a synthetic project fired each webhook. The receiver process stopped once and was restarted on the same paths; while it was down the tunnel answered 502. Clockify's own delivery log (logs.* rows) is the complete attempt record. Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-19T17:46:09.154Z",
+ "producer": "scripts/live/webhook-redelivery-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey"
+ },
+ "trials": {
+  "s500": 500,
+  "s429": 429,
+  "s404": 404,
+  "timeout": "no answer"
+ },
+ "receiverSchedule": [
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000229",
+   "attempts": 4,
+   "gapsSeconds": [
+    19,
+    660,
+    1862
+   ],
+   "distinctKeys": 4,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000229",
+   "attempts": 4,
+   "gapsSeconds": [
+    19,
+    660,
+    1862
+   ],
+   "distinctKeys": 4,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000229",
+   "attempts": 4,
+   "gapsSeconds": [
+    19,
+    660,
+    1862
+   ],
+   "distinctKeys": 4,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000228",
+   "attempts": 4,
+   "gapsSeconds": [
+    18,
+    660,
+    1860
+   ],
+   "distinctKeys": 4,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000228",
+   "attempts": 4,
+   "gapsSeconds": [
+    18,
+    660,
+    1860
+   ],
+   "distinctKeys": 4,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000228",
+   "attempts": 4,
+   "gapsSeconds": [
+    18,
+    660,
+    1860
+   ],
+   "distinctKeys": 4,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000229",
+   "attempts": 4,
+   "gapsSeconds": [
+    19,
+    660,
+    1861
+   ],
+   "distinctKeys": 4,
+   "closedAfterMs": [
+    125014,
+    124991,
+    124930,
+    123859
+   ]
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000228",
+   "attempts": 3,
+   "gapsSeconds": [
+    18,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    125115,
+    124949,
+    124997
+   ]
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000230",
+   "attempts": 3,
+   "gapsSeconds": [
+    46,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000230",
+   "attempts": 3,
+   "gapsSeconds": [
+    46,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000230",
+   "attempts": 3,
+   "gapsSeconds": [
+    46,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000231",
+   "attempts": 3,
+   "gapsSeconds": [
+    44,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000231",
+   "attempts": 3,
+   "gapsSeconds": [
+    44,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000231",
+   "attempts": 3,
+   "gapsSeconds": [
+    44,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000232",
+   "attempts": 3,
+   "gapsSeconds": [
+    42,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000232",
+   "attempts": 3,
+   "gapsSeconds": [
+    42,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000232",
+   "attempts": 3,
+   "gapsSeconds": [
+    42,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000230",
+   "attempts": 3,
+   "gapsSeconds": [
+    46,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    125060,
+    124909,
+    124968
+   ]
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000231",
+   "attempts": 3,
+   "gapsSeconds": [
+    44,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    125033,
+    124838,
+    124946
+   ]
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000232",
+   "attempts": 3,
+   "gapsSeconds": [
+    42,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    125036,
+    124828,
+    124941
+   ]
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000233",
+   "attempts": 3,
+   "gapsSeconds": [
+    32,
+    657
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000233",
+   "attempts": 3,
+   "gapsSeconds": [
+    33,
+    657
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000233",
+   "attempts": 3,
+   "gapsSeconds": [
+    30,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000234",
+   "attempts": 3,
+   "gapsSeconds": [
+    32,
+    658
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000234",
+   "attempts": 3,
+   "gapsSeconds": [
+    32,
+    657
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000234",
+   "attempts": 3,
+   "gapsSeconds": [
+    32,
+    657
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000235",
+   "attempts": 3,
+   "gapsSeconds": [
+    31,
+    658
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000235",
+   "attempts": 3,
+   "gapsSeconds": [
+    31,
+    657
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000235",
+   "attempts": 3,
+   "gapsSeconds": [
+    31,
+    658
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000236",
+   "attempts": 3,
+   "gapsSeconds": [
+    30,
+    658
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000236",
+   "attempts": 3,
+   "gapsSeconds": [
+    30,
+    658
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000236",
+   "attempts": 3,
+   "gapsSeconds": [
+    30,
+    657
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000233",
+   "attempts": 3,
+   "gapsSeconds": [
+    33,
+    658
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    125099,
+    122333,
+    124964
+   ]
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000234",
+   "attempts": 3,
+   "gapsSeconds": [
+    32,
+    657
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    124891,
+    122247,
+    125004
+   ]
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000235",
+   "attempts": 3,
+   "gapsSeconds": [
+    31,
+    658
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    124968,
+    122267,
+    124969
+   ]
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000236",
+   "attempts": 3,
+   "gapsSeconds": [
+    30,
+    658
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    125093,
+    122247,
+    124982
+   ]
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000237",
+   "attempts": 3,
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000237",
+   "attempts": 3,
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000237",
+   "attempts": 3,
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000238",
+   "attempts": 3,
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000238",
+   "attempts": 3,
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000238",
+   "attempts": 3,
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000239",
+   "attempts": 3,
+   "gapsSeconds": [
+    60,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000239",
+   "attempts": 3,
+   "gapsSeconds": [
+    60,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000239",
+   "attempts": 3,
+   "gapsSeconds": [
+    60,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s404",
+   "entryId": "000000000000000000000240",
+   "attempts": 3,
+   "gapsSeconds": [
+    59,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s500",
+   "entryId": "000000000000000000000240",
+   "attempts": 3,
+   "gapsSeconds": [
+    60,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "s429",
+   "entryId": "000000000000000000000240",
+   "attempts": 3,
+   "gapsSeconds": [
+    59,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": []
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000237",
+   "attempts": 3,
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    125013,
+    125067,
+    125034
+   ]
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000238",
+   "attempts": 3,
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    124936,
+    125035,
+    125024
+   ]
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000239",
+   "attempts": 3,
+   "gapsSeconds": [
+    60,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    124974,
+    125006,
+    125026
+   ]
+  },
+  {
+   "trial": "timeout",
+   "entryId": "000000000000000000000240",
+   "attempts": 3,
+   "gapsSeconds": [
+    59,
+    660
+   ],
+   "distinctKeys": 3,
+   "closedAfterMs": [
+    124769,
+    125037,
+    125028
+   ]
+  }
+ ],
+ "serverSchedule": [
+  {
+   "trial": "timeout",
+   "attempts": 4,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    19,
+    660,
+    1860
+   ],
+   "firstAt": "2026-12-19T17:01:16.096Z",
+   "lastAt": "2026-12-19T17:43:35.448Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 4,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    18,
+    660,
+    1860
+   ],
+   "firstAt": "2026-12-19T17:03:16.894Z",
+   "lastAt": "2026-12-19T17:45:35.417Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    46,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:49.041Z",
+   "lastAt": "2026-12-19T17:23:35.335Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    44,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:51.673Z",
+   "lastAt": "2026-12-19T17:23:35.327Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    42,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:53.786Z",
+   "lastAt": "2026-12-19T17:23:35.322Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    30,
+    660
+   ],
+   "firstAt": "2026-12-19T17:16:05.299Z",
+   "lastAt": "2026-12-19T17:27:35.291Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    29,
+    660
+   ],
+   "firstAt": "2026-12-19T17:16:05.981Z",
+   "lastAt": "2026-12-19T17:27:35.316Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    29,
+    660
+   ],
+   "firstAt": "2026-12-19T17:16:06.610Z",
+   "lastAt": "2026-12-19T17:27:35.297Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    27,
+    660
+   ],
+   "firstAt": "2026-12-19T17:16:08.015Z",
+   "lastAt": "2026-12-19T17:27:35.298Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:33.978Z",
+   "lastAt": "2026-12-19T17:30:35.327Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:34.621Z",
+   "lastAt": "2026-12-19T17:30:35.352Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    60,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:35.287Z",
+   "lastAt": "2026-12-19T17:30:35.367Z"
+  },
+  {
+   "trial": "timeout",
+   "attempts": 3,
+   "statusCodes": [
+    0
+   ],
+   "gapsSeconds": [
+    59,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:35.928Z",
+   "lastAt": "2026-12-19T17:30:35.375Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 4,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    19,
+    660,
+    1862
+   ],
+   "firstAt": "2026-12-19T17:01:08.514Z",
+   "lastAt": "2026-12-19T17:43:29.280Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 4,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    18,
+    660,
+    1860
+   ],
+   "firstAt": "2026-12-19T17:03:09.124Z",
+   "lastAt": "2026-12-19T17:45:27.950Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    46,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:41.230Z",
+   "lastAt": "2026-12-19T17:23:27.589Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    44,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:43.833Z",
+   "lastAt": "2026-12-19T17:23:27.598Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    42,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:46.002Z",
+   "lastAt": "2026-12-19T17:23:27.594Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    30,
+    660
+   ],
+   "firstAt": "2026-12-19T17:15:57.675Z",
+   "lastAt": "2026-12-19T17:27:27.561Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    32,
+    658
+   ],
+   "firstAt": "2026-12-19T17:15:58.267Z",
+   "lastAt": "2026-12-19T17:27:27.738Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    31,
+    658
+   ],
+   "firstAt": "2026-12-19T17:15:58.824Z",
+   "lastAt": "2026-12-19T17:27:27.688Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    30,
+    657
+   ],
+   "firstAt": "2026-12-19T17:16:00.403Z",
+   "lastAt": "2026-12-19T17:27:27.615Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:26.526Z",
+   "lastAt": "2026-12-19T17:30:27.584Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:26.846Z",
+   "lastAt": "2026-12-19T17:30:27.606Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    60,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:27.463Z",
+   "lastAt": "2026-12-19T17:30:27.819Z"
+  },
+  {
+   "trial": "s404",
+   "attempts": 3,
+   "statusCodes": [
+    404
+   ],
+   "gapsSeconds": [
+    59,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:28.251Z",
+   "lastAt": "2026-12-19T17:30:27.579Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 4,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    19,
+    660,
+    1862
+   ],
+   "firstAt": "2026-12-19T17:01:08.448Z",
+   "lastAt": "2026-12-19T17:43:29.387Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 4,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    18,
+    660,
+    1860
+   ],
+   "firstAt": "2026-12-19T17:03:09.329Z",
+   "lastAt": "2026-12-19T17:45:27.935Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    46,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:41.585Z",
+   "lastAt": "2026-12-19T17:23:27.580Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    44,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:44.051Z",
+   "lastAt": "2026-12-19T17:23:27.736Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    42,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:45.996Z",
+   "lastAt": "2026-12-19T17:23:27.585Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    32,
+    657
+   ],
+   "firstAt": "2026-12-19T17:15:57.663Z",
+   "lastAt": "2026-12-19T17:27:27.512Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    32,
+    658
+   ],
+   "firstAt": "2026-12-19T17:15:58.274Z",
+   "lastAt": "2026-12-19T17:27:27.649Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    31,
+    657
+   ],
+   "firstAt": "2026-12-19T17:15:58.966Z",
+   "lastAt": "2026-12-19T17:27:27.609Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    30,
+    658
+   ],
+   "firstAt": "2026-12-19T17:16:00.158Z",
+   "lastAt": "2026-12-19T17:27:27.748Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:26.532Z",
+   "lastAt": "2026-12-19T17:30:27.745Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:26.852Z",
+   "lastAt": "2026-12-19T17:30:27.714Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    60,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:27.470Z",
+   "lastAt": "2026-12-19T17:30:27.772Z"
+  },
+  {
+   "trial": "s429",
+   "attempts": 3,
+   "statusCodes": [
+    429
+   ],
+   "gapsSeconds": [
+    59,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:28.345Z",
+   "lastAt": "2026-12-19T17:30:27.619Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 4,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    19,
+    660,
+    1862
+   ],
+   "firstAt": "2026-12-19T17:01:08.457Z",
+   "lastAt": "2026-12-19T17:43:29.272Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 4,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    18,
+    660,
+    1860
+   ],
+   "firstAt": "2026-12-19T17:03:09.292Z",
+   "lastAt": "2026-12-19T17:45:27.943Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    46,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:41.553Z",
+   "lastAt": "2026-12-19T17:23:27.613Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    44,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:43.847Z",
+   "lastAt": "2026-12-19T17:23:27.606Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    42,
+    660
+   ],
+   "firstAt": "2026-12-19T17:11:45.933Z",
+   "lastAt": "2026-12-19T17:23:27.704Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    33,
+    657
+   ],
+   "firstAt": "2026-12-19T17:15:57.668Z",
+   "lastAt": "2026-12-19T17:27:27.546Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    32,
+    658
+   ],
+   "firstAt": "2026-12-19T17:15:58.284Z",
+   "lastAt": "2026-12-19T17:27:27.635Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    31,
+    658
+   ],
+   "firstAt": "2026-12-19T17:15:59.065Z",
+   "lastAt": "2026-12-19T17:27:27.716Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    30,
+    658
+   ],
+   "firstAt": "2026-12-19T17:16:00.176Z",
+   "lastAt": "2026-12-19T17:27:27.730Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:26.537Z",
+   "lastAt": "2026-12-19T17:30:27.575Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    61,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:26.985Z",
+   "lastAt": "2026-12-19T17:30:27.625Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    60,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:27.475Z",
+   "lastAt": "2026-12-19T17:30:27.588Z"
+  },
+  {
+   "trial": "s500",
+   "attempts": 3,
+   "statusCodes": [
+    500
+   ],
+   "gapsSeconds": [
+    59,
+    660
+   ],
+   "firstAt": "2026-12-19T17:18:28.245Z",
+   "lastAt": "2026-12-19T17:30:27.612Z"
+  }
+ ],
+ "rows": [
+  {
+   "case": "hooks",
+   "operationId": "getWebhooksOnWorkspace",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks",
+   "status": 200,
+   "at": "2026-12-19T17:46:02.572Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks"
+   },
+   "response": {
+    "workspaceWebhookCount": 8,
+    "webhooks": [
+     {
+      "id": "000000000000000000000002",
+      "userId": "000000000000000000000003",
+      "workspaceId": "000000000000000000000001",
+      "name": "zz-redeliv-mxunyrqp-timeout",
+      "url": "redacted",
+      "authToken": "redacted",
+      "webhookEvent": "NEW_TIME_ENTRY",
+      "triggerSourceType": "WORKSPACE_ID",
+      "triggerSource": [
+       "000000000000000000000001"
+      ],
+      "disabledReasons": [],
+      "enabled": true,
+      "deliveryEnabled": true,
+      "planEnabled": true
+     },
+     {
+      "id": "000000000000000000000004",
+      "userId": "000000000000000000000003",
+      "workspaceId": "000000000000000000000001",
+      "name": "zz-redeliv-mxunyrqp-s404",
+      "url": "redacted",
+      "authToken": "redacted",
+      "webhookEvent": "NEW_TIME_ENTRY",
+      "triggerSourceType": "WORKSPACE_ID",
+      "triggerSource": [
+       "000000000000000000000001"
+      ],
+      "disabledReasons": [],
+      "enabled": true,
+      "deliveryEnabled": true,
+      "planEnabled": true
+     },
+     {
+      "id": "000000000000000000000005",
+      "userId": "000000000000000000000003",
+      "workspaceId": "000000000000000000000001",
+      "name": "zz-redeliv-mxunyrqp-s429",
+      "url": "redacted",
+      "authToken": "redacted",
+      "webhookEvent": "NEW_TIME_ENTRY",
+      "triggerSourceType": "WORKSPACE_ID",
+      "triggerSource": [
+       "000000000000000000000001"
+      ],
+      "disabledReasons": [],
+      "enabled": true,
+      "deliveryEnabled": true,
+      "planEnabled": true
+     },
+     {
+      "id": "000000000000000000000006",
+      "userId": "000000000000000000000003",
+      "workspaceId": "000000000000000000000001",
+      "name": "zz-redeliv-mxunyrqp-s500",
+      "url": "redacted",
+      "authToken": "redacted",
+      "webhookEvent": "NEW_TIME_ENTRY",
+      "triggerSourceType": "WORKSPACE_ID",
+      "triggerSource": [
+       "000000000000000000000001"
+      ],
+      "disabledReasons": [],
+      "enabled": true,
+      "deliveryEnabled": true,
+      "planEnabled": true
+     },
+     {
+      "id": "000000000000000000000007",
+      "userId": "000000000000000000000003",
+      "workspaceId": "000000000000000000000001",
+      "name": "testas",
+      "url": "redacted",
+      "authToken": "redacted",
+      "webhookEvent": "NEW_TIMER_STARTED",
+      "triggerSourceType": "WORKSPACE_ID",
+      "triggerSource": [
+       "000000000000000000000001"
+      ],
+      "disabledReasons": [
+       "DELIVERY_FAILURES"
+      ],
+      "enabled": true,
+      "deliveryEnabled": false,
+      "planEnabled": true
+     },
+     {
+      "id": "000000000000000000000008",
+      "userId": "000000000000000000000003",
+      "workspaceId": "000000000000000000000001",
+      "name": "asdsa",
+      "url": "redacted",
+      "authToken": "redacted",
+      "webhookEvent": "NEW_TIME_ENTRY",
+      "triggerSourceType": "WORKSPACE_ID",
+      "triggerSource": [
+       "000000000000000000000001"
+      ],
+      "disabledReasons": [
+       "DELIVERY_FAILURES"
+      ],
+      "enabled": true,
+      "deliveryEnabled": false,
+      "planEnabled": true
+     },
+     {
+      "id": "000000000000000000000009",
+      "userId": "000000000000000000000003",
+      "workspaceId": "000000000000000000000001",
+      "name": "test1",
+      "url": "redacted",
+      "authToken": "redacted",
+      "webhookEvent": "NEW_TIMER_STARTED",
+      "triggerSourceType": "WORKSPACE_ID",
+      "triggerSource": [
+       "000000000000000000000001"
+      ],
+      "disabledReasons": [
+       "DELIVERY_FAILURES"
+      ],
+      "enabled": true,
+      "deliveryEnabled": false,
+      "planEnabled": true
+     },
+     {
+      "id": "000000000000000000000010",
+      "userId": "000000000000000000000003",
+      "workspaceId": "000000000000000000000001",
+      "name": "test",
+      "url": "redacted",
+      "authToken": "redacted",
+      "webhookEvent": "NEW_TIMER_STARTED",
+      "triggerSourceType": "WORKSPACE_ID",
+      "triggerSource": [
+       "000000000000000000000001"
+      ],
+      "disabledReasons": [
+       "DELIVERY_FAILURES"
+      ],
+      "enabled": true,
+      "deliveryEnabled": false,
+      "planEnabled": true
+     }
+    ]
+   }
+  },
+  {
+   "case": "projects",
+   "operationId": "getWorkspaceProjects",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 200,
+   "at": "2026-12-19T17:46:02.884Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "query": {
+     "name": "zz-redeliv-mxunyrqp",
+     "page-size": "50"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000011",
+     "name": "zz-redeliv-mxunyrqp",
+     "hourlyRate": {
+      "amount": 0,
+      "currency": "USD"
+     },
+     "clientId": "",
+     "workspaceId": "000000000000000000000001",
+     "billable": true,
+     "memberships": [
+      {
+       "userId": "000000000000000000000003",
+       "hourlyRate": null,
+       "costRate": null,
+       "targetId": "000000000000000000000011",
+       "membershipType": "PROJECT",
+       "membershipStatus": "ACTIVE"
+      }
+     ],
+     "color": "#039BE5",
+     "estimate": {
+      "estimate": "PT0S",
+      "type": "AUTO"
+     },
+     "archived": false,
+     "duration": "PT1H",
+     "clientName": "",
+     "note": "",
+     "costRate": null,
+     "timeEstimate": {
+      "estimate": "PT0S",
+      "type": "AUTO",
+      "resetOption": null,
+      "active": false,
+      "includeNonBillable": true
+     },
+     "budgetEstimate": null,
+     "estimateReset": null,
+     "template": false,
+     "public": false
+    }
+   ]
+  },
+  {
+   "case": "status.timeout",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 200,
+   "at": "2026-12-19T17:46:03.807Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/statuses",
+    "query": {
+     "page": "0",
+     "size": "50"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000012",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000013",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:23:35.322Z"
+    },
+    {
+     "id": "000000000000000000000014",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000015",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:23:35.327Z"
+    },
+    {
+     "id": "000000000000000000000016",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000017",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:23:35.335Z"
+    },
+    {
+     "id": "000000000000000000000018",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000019",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:27:35.291Z"
+    },
+    {
+     "id": "000000000000000000000020",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000021",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:27:35.297Z"
+    },
+    {
+     "id": "000000000000000000000022",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000023",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:27:35.298Z"
+    },
+    {
+     "id": "000000000000000000000024",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000025",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:27:35.316Z"
+    },
+    {
+     "id": "000000000000000000000026",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000027",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:30:35.327Z"
+    },
+    {
+     "id": "000000000000000000000028",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000029",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:30:35.352Z"
+    },
+    {
+     "id": "000000000000000000000030",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000031",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:30:35.367Z"
+    },
+    {
+     "id": "000000000000000000000032",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000033",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:30:35.375Z"
+    },
+    {
+     "id": "000000000000000000000034",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 3,
+     "webhookLogId": "000000000000000000000035",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:43:35.448Z"
+    },
+    {
+     "id": "000000000000000000000036",
+     "webhookId": "000000000000000000000002",
+     "status": "RETRYING",
+     "retryCount": 3,
+     "webhookLogId": "000000000000000000000037",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:45:35.417Z"
+    }
+   ]
+  },
+  {
+   "case": "logs.timeout",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 200,
+   "at": "2026-12-19T17:46:04.401Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002/logs",
+    "query": {
+     "page": "0",
+     "size": "100"
+    },
+    "body": {
+     "sortByNewest": false,
+     "status": "ALL"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000038",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000034",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:01:16.096Z"
+    },
+    {
+     "id": "000000000000000000000039",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000034",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:01:35.209Z"
+    },
+    {
+     "id": "000000000000000000000040",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000036",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:03:16.894Z"
+    },
+    {
+     "id": "000000000000000000000041",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000036",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:03:35.143Z"
+    },
+    {
+     "id": "000000000000000000000042",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000016",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:11:49.041Z"
+    },
+    {
+     "id": "000000000000000000000043",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000014",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:11:51.673Z"
+    },
+    {
+     "id": "000000000000000000000044",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000012",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:11:53.786Z"
+    },
+    {
+     "id": "000000000000000000000045",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000034",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:12:35.245Z"
+    },
+    {
+     "id": "000000000000000000000046",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000016",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:12:35.286Z"
+    },
+    {
+     "id": "000000000000000000000047",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000014",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:12:35.333Z"
+    },
+    {
+     "id": "000000000000000000000048",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000012",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:12:35.358Z"
+    },
+    {
+     "id": "000000000000000000000049",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000036",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:14:35.234Z"
+    },
+    {
+     "id": "000000000000000000000050",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000018",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:16:05.299Z"
+    },
+    {
+     "id": "000000000000000000000051",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000024",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:16:05.981Z"
+    },
+    {
+     "id": "000000000000000000000052",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000020",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:16:06.610Z"
+    },
+    {
+     "id": "000000000000000000000053",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000022",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:16:08.015Z"
+    },
+    {
+     "id": "000000000000000000000054",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000018",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:16:35.219Z"
+    },
+    {
+     "id": "000000000000000000000055",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000024",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:16:35.241Z"
+    },
+    {
+     "id": "000000000000000000000056",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000022",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:16:35.262Z"
+    },
+    {
+     "id": "000000000000000000000057",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000020",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:16:35.270Z"
+    },
+    {
+     "id": "000000000000000000000058",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000026",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:18:33.978Z"
+    },
+    {
+     "id": "000000000000000000000059",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000028",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:18:34.621Z"
+    },
+    {
+     "id": "000000000000000000000060",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000030",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:18:35.287Z"
+    },
+    {
+     "id": "000000000000000000000061",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000032",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:18:35.928Z"
+    },
+    {
+     "id": "000000000000000000000062",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000026",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:19:35.241Z"
+    },
+    {
+     "id": "000000000000000000000063",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000030",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:19:35.280Z"
+    },
+    {
+     "id": "000000000000000000000064",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000028",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:19:35.321Z"
+    },
+    {
+     "id": "000000000000000000000065",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000032",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:19:35.328Z"
+    },
+    {
+     "id": "000000000000000000000013",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000012",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:23:35.322Z"
+    },
+    {
+     "id": "000000000000000000000015",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000014",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:23:35.327Z"
+    },
+    {
+     "id": "000000000000000000000017",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000016",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:23:35.335Z"
+    },
+    {
+     "id": "000000000000000000000019",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000018",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:27:35.291Z"
+    },
+    {
+     "id": "000000000000000000000021",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000020",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:27:35.297Z"
+    },
+    {
+     "id": "000000000000000000000023",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000022",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:27:35.298Z"
+    },
+    {
+     "id": "000000000000000000000025",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000024",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:27:35.316Z"
+    },
+    {
+     "id": "000000000000000000000027",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000026",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:30:35.327Z"
+    },
+    {
+     "id": "000000000000000000000029",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000028",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:30:35.352Z"
+    },
+    {
+     "id": "000000000000000000000031",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000030",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:30:35.367Z"
+    },
+    {
+     "id": "000000000000000000000033",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000032",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:30:35.375Z"
+    },
+    {
+     "id": "000000000000000000000035",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000034",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:43:35.448Z"
+    },
+    {
+     "id": "000000000000000000000037",
+     "webhookId": "000000000000000000000002",
+     "webhookEventStatusId": "000000000000000000000036",
+     "statusCode": 0,
+     "requestBody": "redacted",
+     "responseBody": null,
+     "respondedAt": "2026-12-19T17:45:35.417Z"
+    }
+   ]
+  },
+  {
+   "case": "hook.timeout",
+   "operationId": "getWebhookById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:04.618Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002"
+   },
+   "response": {
+    "id": "000000000000000000000002",
+    "userId": "000000000000000000000003",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-redeliv-mxunyrqp-timeout",
+    "url": "redacted",
+    "authToken": "redacted",
+    "webhookEvent": "NEW_TIME_ENTRY",
+    "triggerSourceType": "WORKSPACE_ID",
+    "triggerSource": [
+     "000000000000000000000001"
+    ],
+    "disabledReasons": [],
+    "enabled": true,
+    "deliveryEnabled": true,
+    "planEnabled": true
+   }
+  },
+  {
+   "case": "status.s404",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 200,
+   "at": "2026-12-19T17:46:04.890Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000004/statuses",
+    "query": {
+     "page": "0",
+     "size": "50"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000066",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000067",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.589Z"
+    },
+    {
+     "id": "000000000000000000000068",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000069",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.594Z"
+    },
+    {
+     "id": "000000000000000000000070",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000071",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.598Z"
+    },
+    {
+     "id": "000000000000000000000072",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000073",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.561Z"
+    },
+    {
+     "id": "000000000000000000000074",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000075",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.615Z"
+    },
+    {
+     "id": "000000000000000000000076",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000077",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.688Z"
+    },
+    {
+     "id": "000000000000000000000078",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000079",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.738Z"
+    },
+    {
+     "id": "000000000000000000000080",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000081",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.579Z"
+    },
+    {
+     "id": "000000000000000000000082",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000083",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.584Z"
+    },
+    {
+     "id": "000000000000000000000084",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000085",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.606Z"
+    },
+    {
+     "id": "000000000000000000000086",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000087",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.819Z"
+    },
+    {
+     "id": "000000000000000000000088",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 3,
+     "webhookLogId": "000000000000000000000089",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:43:29.280Z"
+    },
+    {
+     "id": "000000000000000000000090",
+     "webhookId": "000000000000000000000004",
+     "status": "RETRYING",
+     "retryCount": 3,
+     "webhookLogId": "000000000000000000000091",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:45:27.950Z"
+    }
+   ]
+  },
+  {
+   "case": "logs.s404",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 200,
+   "at": "2026-12-19T17:46:05.331Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000004/logs",
+    "query": {
+     "page": "0",
+     "size": "100"
+    },
+    "body": {
+     "sortByNewest": false,
+     "status": "ALL"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000092",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000088",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:01:08.514Z"
+    },
+    {
+     "id": "000000000000000000000093",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000088",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:01:27.372Z"
+    },
+    {
+     "id": "000000000000000000000094",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000090",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:03:09.124Z"
+    },
+    {
+     "id": "000000000000000000000095",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000090",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:03:27.436Z"
+    },
+    {
+     "id": "000000000000000000000096",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000066",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:11:41.230Z"
+    },
+    {
+     "id": "000000000000000000000097",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000070",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:11:43.833Z"
+    },
+    {
+     "id": "000000000000000000000098",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000068",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:11:46.002Z"
+    },
+    {
+     "id": "000000000000000000000099",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000088",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.571Z"
+    },
+    {
+     "id": "000000000000000000000100",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000066",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.586Z"
+    },
+    {
+     "id": "000000000000000000000101",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000070",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.686Z"
+    },
+    {
+     "id": "000000000000000000000102",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000068",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.782Z"
+    },
+    {
+     "id": "000000000000000000000103",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000090",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:14:27.549Z"
+    },
+    {
+     "id": "000000000000000000000104",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000072",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:15:57.675Z"
+    },
+    {
+     "id": "000000000000000000000105",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000078",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:15:58.267Z"
+    },
+    {
+     "id": "000000000000000000000106",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000076",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:15:58.824Z"
+    },
+    {
+     "id": "000000000000000000000107",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000074",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:00.403Z"
+    },
+    {
+     "id": "000000000000000000000108",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000072",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:27.700Z"
+    },
+    {
+     "id": "000000000000000000000109",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000078",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.053Z"
+    },
+    {
+     "id": "000000000000000000000110",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000076",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.090Z"
+    },
+    {
+     "id": "000000000000000000000111",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000074",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.198Z"
+    },
+    {
+     "id": "000000000000000000000112",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000082",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:26.526Z"
+    },
+    {
+     "id": "000000000000000000000113",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000084",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:26.846Z"
+    },
+    {
+     "id": "000000000000000000000114",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000086",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:27.463Z"
+    },
+    {
+     "id": "000000000000000000000115",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000080",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:28.251Z"
+    },
+    {
+     "id": "000000000000000000000116",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000086",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.514Z"
+    },
+    {
+     "id": "000000000000000000000117",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000082",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.526Z"
+    },
+    {
+     "id": "000000000000000000000118",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000080",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.534Z"
+    },
+    {
+     "id": "000000000000000000000119",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000084",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.708Z"
+    },
+    {
+     "id": "000000000000000000000067",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000066",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.589Z"
+    },
+    {
+     "id": "000000000000000000000069",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000068",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.594Z"
+    },
+    {
+     "id": "000000000000000000000071",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000070",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.598Z"
+    },
+    {
+     "id": "000000000000000000000073",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000072",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.561Z"
+    },
+    {
+     "id": "000000000000000000000075",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000074",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.615Z"
+    },
+    {
+     "id": "000000000000000000000077",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000076",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.688Z"
+    },
+    {
+     "id": "000000000000000000000079",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000078",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.738Z"
+    },
+    {
+     "id": "000000000000000000000081",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000080",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.579Z"
+    },
+    {
+     "id": "000000000000000000000083",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000082",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.584Z"
+    },
+    {
+     "id": "000000000000000000000085",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000084",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.606Z"
+    },
+    {
+     "id": "000000000000000000000087",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000086",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.819Z"
+    },
+    {
+     "id": "000000000000000000000089",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000088",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:43:29.280Z"
+    },
+    {
+     "id": "000000000000000000000091",
+     "webhookId": "000000000000000000000004",
+     "webhookEventStatusId": "000000000000000000000090",
+     "statusCode": 404,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:45:27.950Z"
+    }
+   ]
+  },
+  {
+   "case": "hook.s404",
+   "operationId": "getWebhookById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:05.588Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000004"
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "userId": "000000000000000000000003",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-redeliv-mxunyrqp-s404",
+    "url": "redacted",
+    "authToken": "redacted",
+    "webhookEvent": "NEW_TIME_ENTRY",
+    "triggerSourceType": "WORKSPACE_ID",
+    "triggerSource": [
+     "000000000000000000000001"
+    ],
+    "disabledReasons": [],
+    "enabled": true,
+    "deliveryEnabled": true,
+    "planEnabled": true
+   }
+  },
+  {
+   "case": "status.s429",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 200,
+   "at": "2026-12-19T17:46:05.844Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005/statuses",
+    "query": {
+     "page": "0",
+     "size": "50"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000120",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000121",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.580Z"
+    },
+    {
+     "id": "000000000000000000000122",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000123",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.585Z"
+    },
+    {
+     "id": "000000000000000000000124",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000125",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.736Z"
+    },
+    {
+     "id": "000000000000000000000126",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000127",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.512Z"
+    },
+    {
+     "id": "000000000000000000000128",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000129",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.609Z"
+    },
+    {
+     "id": "000000000000000000000130",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000131",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.649Z"
+    },
+    {
+     "id": "000000000000000000000132",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000133",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.748Z"
+    },
+    {
+     "id": "000000000000000000000134",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000135",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.619Z"
+    },
+    {
+     "id": "000000000000000000000136",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000137",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.714Z"
+    },
+    {
+     "id": "000000000000000000000138",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000139",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.745Z"
+    },
+    {
+     "id": "000000000000000000000140",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000141",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.772Z"
+    },
+    {
+     "id": "000000000000000000000142",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 3,
+     "webhookLogId": "000000000000000000000143",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:43:29.387Z"
+    },
+    {
+     "id": "000000000000000000000144",
+     "webhookId": "000000000000000000000005",
+     "status": "RETRYING",
+     "retryCount": 3,
+     "webhookLogId": "000000000000000000000145",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:45:27.935Z"
+    }
+   ]
+  },
+  {
+   "case": "logs.s429",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 200,
+   "at": "2026-12-19T17:46:06.088Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005/logs",
+    "query": {
+     "page": "0",
+     "size": "100"
+    },
+    "body": {
+     "sortByNewest": false,
+     "status": "ALL"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000146",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000142",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:01:08.448Z"
+    },
+    {
+     "id": "000000000000000000000147",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000142",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:01:27.379Z"
+    },
+    {
+     "id": "000000000000000000000148",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000144",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:03:09.329Z"
+    },
+    {
+     "id": "000000000000000000000149",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000144",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:03:27.429Z"
+    },
+    {
+     "id": "000000000000000000000150",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000120",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:11:41.585Z"
+    },
+    {
+     "id": "000000000000000000000151",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000124",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:11:44.051Z"
+    },
+    {
+     "id": "000000000000000000000152",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000122",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:11:45.996Z"
+    },
+    {
+     "id": "000000000000000000000153",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000142",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.542Z"
+    },
+    {
+     "id": "000000000000000000000154",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000120",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.592Z"
+    },
+    {
+     "id": "000000000000000000000155",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000124",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.676Z"
+    },
+    {
+     "id": "000000000000000000000156",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000122",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.714Z"
+    },
+    {
+     "id": "000000000000000000000157",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000144",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:14:27.675Z"
+    },
+    {
+     "id": "000000000000000000000158",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000126",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:15:57.663Z"
+    },
+    {
+     "id": "000000000000000000000159",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000130",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:15:58.274Z"
+    },
+    {
+     "id": "000000000000000000000160",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000128",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:15:58.966Z"
+    },
+    {
+     "id": "000000000000000000000161",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000132",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:00.158Z"
+    },
+    {
+     "id": "000000000000000000000162",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000130",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.045Z"
+    },
+    {
+     "id": "000000000000000000000163",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000126",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.059Z"
+    },
+    {
+     "id": "000000000000000000000164",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000132",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.189Z"
+    },
+    {
+     "id": "000000000000000000000165",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000128",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.204Z"
+    },
+    {
+     "id": "000000000000000000000166",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000138",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:26.532Z"
+    },
+    {
+     "id": "000000000000000000000167",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000136",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:26.852Z"
+    },
+    {
+     "id": "000000000000000000000168",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000140",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:27.470Z"
+    },
+    {
+     "id": "000000000000000000000169",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000134",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:28.345Z"
+    },
+    {
+     "id": "000000000000000000000170",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000138",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.516Z"
+    },
+    {
+     "id": "000000000000000000000171",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000140",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.521Z"
+    },
+    {
+     "id": "000000000000000000000172",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000134",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.541Z"
+    },
+    {
+     "id": "000000000000000000000173",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000136",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.599Z"
+    },
+    {
+     "id": "000000000000000000000121",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000120",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.580Z"
+    },
+    {
+     "id": "000000000000000000000123",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000122",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.585Z"
+    },
+    {
+     "id": "000000000000000000000125",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000124",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.736Z"
+    },
+    {
+     "id": "000000000000000000000127",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000126",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.512Z"
+    },
+    {
+     "id": "000000000000000000000129",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000128",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.609Z"
+    },
+    {
+     "id": "000000000000000000000131",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000130",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.649Z"
+    },
+    {
+     "id": "000000000000000000000133",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000132",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.748Z"
+    },
+    {
+     "id": "000000000000000000000135",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000134",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.619Z"
+    },
+    {
+     "id": "000000000000000000000137",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000136",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.714Z"
+    },
+    {
+     "id": "000000000000000000000139",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000138",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.745Z"
+    },
+    {
+     "id": "000000000000000000000141",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000140",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.772Z"
+    },
+    {
+     "id": "000000000000000000000143",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000142",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:43:29.387Z"
+    },
+    {
+     "id": "000000000000000000000145",
+     "webhookId": "000000000000000000000005",
+     "webhookEventStatusId": "000000000000000000000144",
+     "statusCode": 429,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:45:27.935Z"
+    }
+   ]
+  },
+  {
+   "case": "hook.s429",
+   "operationId": "getWebhookById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:06.324Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005"
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "userId": "000000000000000000000003",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-redeliv-mxunyrqp-s429",
+    "url": "redacted",
+    "authToken": "redacted",
+    "webhookEvent": "NEW_TIME_ENTRY",
+    "triggerSourceType": "WORKSPACE_ID",
+    "triggerSource": [
+     "000000000000000000000001"
+    ],
+    "disabledReasons": [],
+    "enabled": true,
+    "deliveryEnabled": true,
+    "planEnabled": true
+   }
+  },
+  {
+   "case": "status.s500",
+   "operationId": "getWebhookEventStatusesWithLatestLog",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/statuses",
+   "status": 200,
+   "at": "2026-12-19T17:46:06.577Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006/statuses",
+    "query": {
+     "page": "0",
+     "size": "50"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000174",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000175",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.606Z"
+    },
+    {
+     "id": "000000000000000000000176",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000177",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.613Z"
+    },
+    {
+     "id": "000000000000000000000178",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000179",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.704Z"
+    },
+    {
+     "id": "000000000000000000000180",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000181",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.546Z"
+    },
+    {
+     "id": "000000000000000000000182",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000183",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.635Z"
+    },
+    {
+     "id": "000000000000000000000184",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000185",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.716Z"
+    },
+    {
+     "id": "000000000000000000000186",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000187",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.730Z"
+    },
+    {
+     "id": "000000000000000000000188",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000189",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.575Z"
+    },
+    {
+     "id": "000000000000000000000190",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000191",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.588Z"
+    },
+    {
+     "id": "000000000000000000000192",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000193",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.612Z"
+    },
+    {
+     "id": "000000000000000000000194",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 2,
+     "webhookLogId": "000000000000000000000195",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.625Z"
+    },
+    {
+     "id": "000000000000000000000196",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 3,
+     "webhookLogId": "000000000000000000000197",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:43:29.272Z"
+    },
+    {
+     "id": "000000000000000000000198",
+     "webhookId": "000000000000000000000006",
+     "status": "RETRYING",
+     "retryCount": 3,
+     "webhookLogId": "000000000000000000000199",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:45:27.943Z"
+    }
+   ]
+  },
+  {
+   "case": "logs.s500",
+   "operationId": "getWebhookLogs",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}/logs",
+   "status": 200,
+   "at": "2026-12-19T17:46:06.894Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006/logs",
+    "query": {
+     "page": "0",
+     "size": "100"
+    },
+    "body": {
+     "sortByNewest": false,
+     "status": "ALL"
+    }
+   },
+   "response": [
+    {
+     "id": "000000000000000000000200",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000196",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:01:08.457Z"
+    },
+    {
+     "id": "000000000000000000000201",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000196",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:01:27.635Z"
+    },
+    {
+     "id": "000000000000000000000202",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000198",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:03:09.292Z"
+    },
+    {
+     "id": "000000000000000000000203",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000198",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:03:27.535Z"
+    },
+    {
+     "id": "000000000000000000000204",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000176",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:11:41.553Z"
+    },
+    {
+     "id": "000000000000000000000205",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000174",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:11:43.847Z"
+    },
+    {
+     "id": "000000000000000000000206",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000178",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:11:45.933Z"
+    },
+    {
+     "id": "000000000000000000000207",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000196",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.564Z"
+    },
+    {
+     "id": "000000000000000000000208",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000176",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.578Z"
+    },
+    {
+     "id": "000000000000000000000209",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000174",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.714Z"
+    },
+    {
+     "id": "000000000000000000000210",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000178",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:12:27.726Z"
+    },
+    {
+     "id": "000000000000000000000211",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000198",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:14:27.579Z"
+    },
+    {
+     "id": "000000000000000000000212",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000180",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:15:57.668Z"
+    },
+    {
+     "id": "000000000000000000000213",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000182",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:15:58.284Z"
+    },
+    {
+     "id": "000000000000000000000214",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000184",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:15:59.065Z"
+    },
+    {
+     "id": "000000000000000000000215",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000186",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:00.176Z"
+    },
+    {
+     "id": "000000000000000000000216",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000182",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.085Z"
+    },
+    {
+     "id": "000000000000000000000217",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000184",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.097Z"
+    },
+    {
+     "id": "000000000000000000000218",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000186",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.182Z"
+    },
+    {
+     "id": "000000000000000000000219",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000180",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:16:30.310Z"
+    },
+    {
+     "id": "000000000000000000000220",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000188",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:26.537Z"
+    },
+    {
+     "id": "000000000000000000000221",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000194",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:26.985Z"
+    },
+    {
+     "id": "000000000000000000000222",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000190",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:27.475Z"
+    },
+    {
+     "id": "000000000000000000000223",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000192",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:18:28.245Z"
+    },
+    {
+     "id": "000000000000000000000224",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000188",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.503Z"
+    },
+    {
+     "id": "000000000000000000000225",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000190",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.530Z"
+    },
+    {
+     "id": "000000000000000000000226",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000194",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.700Z"
+    },
+    {
+     "id": "000000000000000000000227",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000192",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:19:27.714Z"
+    },
+    {
+     "id": "000000000000000000000175",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000174",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.606Z"
+    },
+    {
+     "id": "000000000000000000000177",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000176",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.613Z"
+    },
+    {
+     "id": "000000000000000000000179",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000178",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:23:27.704Z"
+    },
+    {
+     "id": "000000000000000000000181",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000180",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.546Z"
+    },
+    {
+     "id": "000000000000000000000183",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000182",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.635Z"
+    },
+    {
+     "id": "000000000000000000000185",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000184",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.716Z"
+    },
+    {
+     "id": "000000000000000000000187",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000186",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:27:27.730Z"
+    },
+    {
+     "id": "000000000000000000000189",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000188",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.575Z"
+    },
+    {
+     "id": "000000000000000000000191",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000190",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.588Z"
+    },
+    {
+     "id": "000000000000000000000193",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000192",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.612Z"
+    },
+    {
+     "id": "000000000000000000000195",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000194",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:30:27.625Z"
+    },
+    {
+     "id": "000000000000000000000197",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000196",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:43:29.272Z"
+    },
+    {
+     "id": "000000000000000000000199",
+     "webhookId": "000000000000000000000006",
+     "webhookEventStatusId": "000000000000000000000198",
+     "statusCode": 500,
+     "requestBody": "redacted",
+     "responseBody": "redacted",
+     "respondedAt": "2026-12-19T17:45:27.943Z"
+    }
+   ]
+  },
+  {
+   "case": "hook.s500",
+   "operationId": "getWebhookById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:07.132Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006"
+   },
+   "response": {
+    "id": "000000000000000000000006",
+    "userId": "000000000000000000000003",
+    "workspaceId": "000000000000000000000001",
+    "name": "zz-redeliv-mxunyrqp-s500",
+    "url": "redacted",
+    "authToken": "redacted",
+    "webhookEvent": "NEW_TIME_ENTRY",
+    "triggerSourceType": "WORKSPACE_ID",
+    "triggerSource": [
+     "000000000000000000000001"
+    ],
+    "disabledReasons": [],
+    "enabled": true,
+    "deliveryEnabled": true,
+    "planEnabled": true
+   }
+  },
+  {
+   "case": "cleanup.webhook.timeout",
+   "operationId": "deleteWebhook",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:07.452Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000002"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.webhook.s404",
+   "operationId": "deleteWebhook",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:07.668Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000004"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.webhook.s429",
+   "operationId": "deleteWebhook",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:07.898Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000005"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.webhook.s500",
+   "operationId": "deleteWebhook",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:08.113Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000006"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.entry",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "at": "2026-12-19T17:46:08.380Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000228"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.entry",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "at": "2026-12-19T17:46:08.630Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000229"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.project-archive",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:08.873Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000011",
+    "body": {
+     "archived": true,
+     "name": "zz-redeliv-mxunyrqp"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000011",
+    "name": "zz-redeliv-mxunyrqp",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000003",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000011",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#039BE5",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  },
+  {
+   "case": "cleanup.project",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "at": "2026-12-19T17:46:09.128Z",
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000011"
+   },
+   "response": {
+    "id": "000000000000000000000011",
+    "name": "zz-redeliv-mxunyrqp",
+    "hourlyRate": {
+     "amount": 0,
+     "currency": "USD"
+    },
+    "clientId": "",
+    "workspaceId": "000000000000000000000001",
+    "billable": false,
+    "memberships": [
+     {
+      "userId": "000000000000000000000003",
+      "hourlyRate": null,
+      "costRate": null,
+      "targetId": "000000000000000000000011",
+      "membershipType": "PROJECT",
+      "membershipStatus": "ACTIVE"
+     }
+    ],
+    "color": "#039BE5",
+    "estimate": {
+     "estimate": "PT0S",
+     "type": "AUTO"
+    },
+    "archived": true,
+    "duration": "PT0S",
+    "clientName": "",
+    "note": "",
+    "costRate": null,
+    "timeEstimate": {
+     "estimate": "PT0S",
+     "type": "AUTO",
+     "resetOption": null,
+     "active": false,
+     "includeNonBillable": true
+    },
+    "budgetEstimate": null,
+    "estimateReset": null,
+    "template": false,
+    "public": false
+   }
+  }
+ ]
+}

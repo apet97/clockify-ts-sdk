@@ -1,0 +1,458 @@
+{
+ "description": "Answers to unknown IDs, detailed-report lag after entry writes and one concurrent read burst, recorded on developer.clockify.me with one owner API key. The unknown ID is a well-formed 24-character hexadecimal ID that names no record. Report lag was polled every 250 ms for three create/update/delete rounds. Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-19T17:11:54.283Z",
+ "producer": "scripts/live/unknowns-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey"
+ },
+ "reportLag": [
+  {
+   "round": 0,
+   "created": {
+    "agreedAfterMs": 253,
+    "polls": 1
+   },
+   "updated": {
+    "agreedAfterMs": 335,
+    "polls": 1
+   },
+   "deleted": {
+    "agreedAfterMs": 257,
+    "polls": 1
+   }
+  },
+  {
+   "round": 1,
+   "created": {
+    "agreedAfterMs": 285,
+    "polls": 1
+   },
+   "updated": {
+    "agreedAfterMs": 262,
+    "polls": 1
+   },
+   "deleted": {
+    "agreedAfterMs": 267,
+    "polls": 1
+   }
+  },
+  {
+   "round": 2,
+   "created": {
+    "agreedAfterMs": 430,
+    "polls": 1
+   },
+   "updated": {
+    "agreedAfterMs": 262,
+    "polls": 1
+   },
+   "deleted": {
+    "agreedAfterMs": 264,
+    "polls": 1
+   }
+  }
+ ],
+ "rateBurst": {
+  "sent": 120,
+  "spanMs": 5693,
+  "statuses": {
+   "200": 120
+  },
+  "refusals": [],
+  "headerNamesOnRefusal": [],
+  "headerNamesOnSuccess": []
+ },
+ "rows": [
+  {
+   "case": "project",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-unknowns-mxuoc98u",
+     "isPublic": false
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "missing.project",
+   "operationId": "getProjectById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.project-tasks",
+   "operationId": "findTasksOnProject",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks",
+   "status": 404,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003/tasks"
+   },
+   "response": {
+    "code": 501,
+    "message": "PROJECT with ID '000000000000000000000003' not found"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.task",
+   "operationId": "getTaskById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002/tasks/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Task doesn't belong to Project"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.client",
+   "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Client doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.tag",
+   "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/tags/{tagId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/tags/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Tag doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.entry",
+   "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.webhook",
+   "operationId": "getWebhookById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/webhooks/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Webhook doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.invoice",
+   "operationId": "getInvoiceById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Invoice doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.entry-project",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T08:00:00Z",
+     "end": "2023-10-12T08:10:00Z",
+     "description": "zz-unknowns-mxuoc98u",
+     "projectId": "000000000000000000000003"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Project doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.entry-update",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000003",
+    "body": {
+     "start": "2023-10-12T08:00:00Z",
+     "end": "2023-10-12T08:10:00Z",
+     "description": "zz-unknowns-mxuoc98u",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "missing.entry-delete",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 400,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000003"
+   },
+   "response": {
+    "code": 501,
+    "message": "Time entry doesn't belong to Workspace"
+   },
+   "entity": {
+    "missingId": true
+   }
+  },
+  {
+   "case": "lag.0.create",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T09:20:00Z",
+     "description": "zz-unknowns-mxuoc98u",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "lag.0.update",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000004",
+    "body": {
+     "start": "2023-10-12T09:00:00Z",
+     "end": "2023-10-12T09:20:00Z",
+     "description": "zz-unknowns-mxuoc98u-changed",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004"
+   }
+  },
+  {
+   "case": "lag.0.delete",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000004"
+   },
+   "response": null
+  },
+  {
+   "case": "lag.1.create",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T10:00:00Z",
+     "end": "2023-10-12T10:20:00Z",
+     "description": "zz-unknowns-mxuoc98u",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "lag.1.update",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000005",
+    "body": {
+     "start": "2023-10-12T10:00:00Z",
+     "end": "2023-10-12T10:20:00Z",
+     "description": "zz-unknowns-mxuoc98u-changed",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005"
+   }
+  },
+  {
+   "case": "lag.1.delete",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000005"
+   },
+   "response": null
+  },
+  {
+   "case": "lag.2.create",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-12T11:00:00Z",
+     "end": "2023-10-12T11:20:00Z",
+     "description": "zz-unknowns-mxuoc98u",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "lag.2.update",
+   "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000006",
+    "body": {
+     "start": "2023-10-12T11:00:00Z",
+     "end": "2023-10-12T11:20:00Z",
+     "description": "zz-unknowns-mxuoc98u-changed",
+     "projectId": "000000000000000000000002"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000006"
+   }
+  },
+  {
+   "case": "lag.2.delete",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000006"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.project-archive",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.project",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000002"
+   },
+   "response": null
+  }
+ ]
+}

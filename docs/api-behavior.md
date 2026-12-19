@@ -115,6 +115,13 @@ Five operations are `unverified`. Their answers left the scope requirement open.
   no header. **Seen elsewhere** on the Trial plan, a 429 response had no `Retry-After` or `X-RateLimit-*` header.
   The SDK uses `Retry-After` or `X-RateLimit-Reset` when present. Otherwise it backs off from 1 s up to 60 s with
   jitter. `createRequestPacer` from `@apet97/clockify115-sdk/rate-limit` spaces requests and halves the rate after a 429.
+- An ID that names no record is answered 400 with code 501 and `<Record> doesn't belong to Workspace` (project,
+  client, tag, time entry, webhook, invoice; `Task doesn't belong to Project`), also for an update or delete and for an
+  entry naming an unknown `projectId`. The task list of an unknown project is 404 with code 501. Measured on 2026-12-19
+  with the owner's API key ([recording](../spec/evidence/recordings/unknown-ids.json)); a Member, Project manager or
+  Team manager asking for a private project of others gets 403 with code 501 instead.
+- The detailed report showed a new, changed or deleted entry on the first read, within 0.5 s, in nine of nine writes
+  ([recording](../spec/evidence/recordings/unknown-ids.json), `reportLag`).
 - `X-Request-Id` is not echoed. `x-amz-cf-id` identifies a response.
 - **Seen elsewhere** a new record can briefly appear to be missing. See [Lag after a write](#lag-after-a-write).
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
@@ -522,8 +529,14 @@ PUT accepts, and applies only your change. A record without a field that the liv
   (W3C form) and `user-agent` (`Vert.x-WebClient/4.5.28`). The `installed` and `deleted` lifecycle calls sent
   `content-type`, `traceparent`, `user-agent` and `x-addon-lifecycle-token`, with no `clockify-signature`; the deletion
   call's agent was `Apache-HttpClient/5.6.2 (Java/21.0.13.1)`. No call sent `clockify-webhook-signature`.
-- A delivery that is not accepted is sent again, 34 to 58 seconds later in the three cases seen. The second attempt has a
-  new `Idempotency-Key`, so the header identifies the attempt. The log has one row per event, with the body that was sent,
+- A delivery that is not accepted is sent again. [Measured](../spec/evidence/recordings/webhook-redelivery.json) on
+  2026-12-19 in the developer workspace: 500, 429, 404 and no answer are all redelivered; a 4xx does not stop it.
+  Clockify waits about 8 seconds for an answer (the log shows `statusCode` 0). Redeliveries are sent by a sweep that runs
+  about once a minute: the second attempt came 18 to 61 seconds after the first, the third 11 minutes and the fourth 31 minutes after the one
+  before (52 events over 42 minutes, claim `delivery.redelivery`).
+  The owner reports (2026-12-19, not measured) that redelivery continues for 24 hours and then stops; the model keeps
+  that as `delivery.redelivery-window`, labelled unknown. Each attempt has a new `Idempotency-Key`, so the header
+  identifies the attempt, not the event: deduplicate on the record and event type. The log has one row per event, with the body that was sent,
   and keeps seven days; `undeliveredWebhookEvents` reads what never arrived.
 - The app's "Send test" button delivers a made-up record under the webhook's own event name, signed like any other.
 - Create, get and list return the secret. Keep it out of logs.
