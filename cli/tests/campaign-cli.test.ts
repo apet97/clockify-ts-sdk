@@ -331,7 +331,7 @@ it("CLI-13 reports a raw DELETE answered with any 429 as dispatched and unknown,
         expect(JSON.parse(err.pop()!)).toMatchObject({
             status,
             stage,
-            replaySafe: stage === "dispatched_rejected",
+            replaySafe: false,
             retryable,
         });
     }
