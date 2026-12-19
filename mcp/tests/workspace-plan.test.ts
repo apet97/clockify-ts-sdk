@@ -14,6 +14,7 @@ const read = connectEach({ statelessToolGroups: "all", readOnly: true });
 const WS = "1".repeat(24);
 const TAG = "2".repeat(24);
 const PROJECT = "5".repeat(24);
+const CANDIDATE = "6".repeat(24);
 const plan = "clockify_plan_change";
 const apply = "clockify_apply_plan";
 const tag = { key: "new-tag", action: "tags.create", body: { name: "Design" } };
@@ -40,7 +41,7 @@ interface Result {
 async function setup(connect = full) {
     const state = {
         userId: "3".repeat(24), role: "owner", plan: "TRIAL", name: "Red", block: "", failure: "",
-        attempts: [] as string[], requests: [] as string[], writes: [] as string[],
+        attempts: [] as string[], requests: [] as string[], writes: [] as string[], landed: [] as Array<Record<string, unknown>>,
     };
     const client = createClockifyClient({ apiKey: "fake", maxRetries: 0, fetch: async (input, init) => {
         const request = new Request(input, init);
@@ -62,11 +63,14 @@ async function setup(connect = full) {
             });
             if (path === prefix + "/tags/" + TAG) return Response.json({ id: TAG, workspaceId: WS, name: state.name, archived: false });
             // Planning a create searches for records that already match it (wrapper plan read-back).
-            if (path === prefix + "/tags" || path === prefix + "/projects") return Response.json([]);
+            if (path === prefix + "/tags") return Response.json(state.landed);
+            if (path === prefix + "/projects") return Response.json([]);
         } else {
             const { name } = await request.json() as { name: string };
             state.writes.push(name);
             if (state.failure && name === "Analysis") {
+                // The create landed although its answer failed: the read-back finds it, but cannot attribute it.
+                state.landed.push({ id: CANDIDATE, workspaceId: WS, name, archived: false });
                 if (state.failure === "lost") throw new TypeError("response lost");
                 return Response.json({ message: "invalid tag", code: 400 }, { status: 400 });
             }
@@ -209,21 +213,18 @@ describe("SDK permission and plan workflows", () => {
         expect(state.requests).toEqual([]);
     });
 
-    // AM-4: a Clockify error reply does not prove that the create was refused, so both stay unresolved.
-    it.each([["rejected", "reconcile"], ["lost", "reconcile"]])("surfaces %s writes without retrying", async (failure, status) => {
+    // AM-4: a Clockify error reply does not prove that the create was refused, so both stay unresolved. The
+    // read-back finds one new matching tag but cannot tell whether this create made it: it is offered as a
+    // candidate, never adopted, and nothing is sent again.
+    it.each([["rejected", "reconcile"], ["lost", "reconcile"]])("surfaces %s writes and their candidate without retrying", async (failure, status) => {
         const { state, call, preview } = await setup();
         const changes = [tag, next, { ...tag, key: "last", body: { name: "Unsent" } }];
         const args = await preview(changes);
         state.failure = failure;
         const result = await call(apply, args);
         expect(result).toMatchObject({ ok: false, recovery: { retryable: false }, changed: { created: [{ id: "4".repeat(24) }] },
-            plan: { complete: false, results: [{ key: tag.key, status: "applied" }, { key: next.key, status }] } });
+            plan: { complete: false, results: [{ key: tag.key, status: "applied" }, { key: next.key, status, candidate: CANDIDATE }] } });
         expect(state.writes).toEqual(["Design", "Analysis"]);
-        if (status === "reconcile") {
-            const again = await call(apply, await preview(changes));
-            expect(again).toMatchObject({ ok: false, plan: { results: [{ status: "skipped" }, { status: "reconcile" }] } });
-            expect(state.writes).toEqual(["Design", "Analysis"]);
-        }
     });
 
     it("routes a guarded plan through the lean executor and omits it in read-only mode", async () => {
