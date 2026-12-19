@@ -42,7 +42,7 @@ function sender(first, settings, now) {
     let calls = 0;
     let workspacePlan = first.plan, ownerSettings = options.settings;
     const sameKeys = (a, b) => isDeepStrictEqual(Object.keys(a).sort(), Object.keys(b).sort());
-    async function dispatch({ method, role, plan, region, tokenType, settings: label, request }) {
+    async function dispatch({ operationId, method, role, plan, region, tokenType, settings: label, request }) {
         const current = settings[label];
         // The recording switched the plan or the owner's settings between requests: switch the twin's environment too.
         if (plan !== workspacePlan && local.plans.includes(plan)) {
@@ -68,6 +68,15 @@ function sender(first, settings, now) {
         const init = { method, ...(request.body !== undefined && {
             body: JSON.stringify(request.body), headers: { "Content-Type": "application/json" },
         }) };
+        // Expense writes are multipart forms. The recording kept the form fields but withheld the free-text
+        // notes, so rebuild the form from those fields with a distinct placeholder note for each write.
+        if (["createExpense", "updateExpense"].includes(operationId) && request.body && typeof request.body === "object") {
+            const form = new FormData();
+            for (const [key, value] of Object.entries(request.body)) form.append(key, String(value));
+            if (!form.has("notes")) form.append("notes", "Withheld note " + calls);
+            init.body = form;
+            delete init.headers;
+        }
         calls++;
         const response = await actor.fetch(target, init);
         const text = await response.text();
