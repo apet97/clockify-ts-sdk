@@ -18,26 +18,16 @@ Browse the [operation behavior reference](https://apet97.github.io/clockify-ts-s
 
 TypeScript SDK for the [Clockify](https://clockify.me) REST API. It covers
 all 175 operations of the API as `client.<resource>.<verb>()` methods in 33
-resource modules, with typed requests and responses, and works from ESM and
-CommonJS.
+resource modules, with typed requests and responses. It works from ESM and
+CommonJS. It needs Node.js `>=22.13.0`.
 
-Requires Node.js `>=22.13.0`.
-
-- `createClockifyClient()` — single-import factory, env-var
-  fallback (`CLOCKIFY_API_KEY` / `CLOCKIFY_ADDON_TOKEN`), no
-  user-visible workaround casts
-- `clockifyDiagnostics()` — no-network readiness receipt for auth,
-  runtime, workspace ID, base URL overrides, warnings, and next steps
-- Pagination — per-resource `iterAll` + page-envelope `iterPages`;
-  `iterPages` consumes the `Last-Page` response header where the
-  server emits it
-- Webhooks — signature verification (`Clockify-Signature` header), a typed
-  receiver for Fetch and Node servers, signed test deliveries, and a reader
-  for deliveries Clockify could not complete
-- Observability — `User-Agent` + `X-Request-Id` auto-injection,
-  lifecycle hooks (`beforeRequest` / `afterResponse` / `onError`
-  / `onRetry`), configurable retry policy (`Retry-After` and
-  `X-RateLimit-Reset` aware)
+| Feature | What it gives |
+| --- | --- |
+| `createClockifyClient()` | One-import factory with env-var fallback (`CLOCKIFY_API_KEY`, `CLOCKIFY_ADDON_TOKEN`) and no workaround casts |
+| `clockifyDiagnostics()` | A no-network readiness receipt: auth, runtime, workspace ID, base URL overrides, warnings, next steps |
+| Pagination | Per-resource `iterAll` and page-envelope `iterPages`. `iterPages` reads the `Last-Page` response header when the server sends it. |
+| Webhooks | Signature verification (`Clockify-Signature` header), a typed receiver for Fetch and Node servers, signed test deliveries, a reader for deliveries Clockify could not complete |
+| Observability | Automatic `User-Agent` and `X-Request-Id`, hooks (`beforeRequest`, `afterResponse`, `onError`, `onRetry`), a retry policy that reads `Retry-After` and `X-RateLimit-Reset` |
 
 ---
 
@@ -89,14 +79,14 @@ See the [MCP host compatibility guide](https://github.com/apet97/clockify-ts-sdk
 npm install @apet97/clockify115-sdk
 ```
 
-This is an **unofficial, community-built** package (not affiliated with
-CAKE.com or Clockify); the `-115` suffix is deliberate trademark distance.
+This is an unofficial community package. It is not affiliated with CAKE.com or
+Clockify. The `-115` suffix keeps a distance from the trademark.
 
 ### Runtime support
 
-Node.js >= 22.13 and Cloudflare Workers are tested runtimes. The
-`/create-client` and `/webhooks` entries bundle for browsers and Workers
-without `nodejs_compat`. Webhooks use Node's `timingSafeEqual` when available.
+The tested runtimes are Node.js >= 22.13 and Cloudflare Workers. The
+`/create-client` and `/webhooks` entries bundle for browsers and for Workers
+without `nodejs_compat`. Webhooks use Node `timingSafeEqual` when it exists.
 Other runtimes compare all bytes of equal-length tokens with XOR.
 
 ## Quick start
@@ -114,23 +104,21 @@ const tags = await client.tags.list({
 for (const tag of tags) console.log(tag.id, tag.name);
 ```
 
-`createClockifyClient` is the recommended entry. It accepts at
-most one of `apiKey` or `addonToken` (or reads from env when both
-are omitted), wraps `fetch` with `composedFetch` for
-`User-Agent` + `X-Request-Id` injection, and routes through your
-hooks / retry policy.
+Use `createClockifyClient`. It takes at most one of `apiKey` and `addonToken`.
+Without both, it reads the environment. It wraps `fetch` with `composedFetch`,
+which adds `User-Agent` and `X-Request-Id`, and it applies your hooks and retry policy.
 
 ## Authentication
 
-Clockify exposes two mutually-exclusive auth schemes:
+Clockify has two auth schemes. Use one, not both:
 
 | Scheme                  | Header          | When to use                                                                                                            |
 | ----------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Personal API key        | `X-Api-Key`     | Server scripts, CI, agents acting as you. Token at [Clockify profile settings](https://app.clockify.me/user/settings). |
-| Marketplace addon token | `X-Addon-Token` | Code running inside a Clockify addon you authored. Token from the install JWT.                                         |
+| Personal API key        | `X-Api-Key`     | Server scripts, CI, agents that act as you. Get the key in [Clockify profile settings](https://app.clockify.me/user/settings). |
+| Marketplace addon token | `X-Addon-Token` | Code in a Clockify add-on that you wrote. The token comes from the install JWT.                                         |
 
-`createClockifyClient` enforces exactly-one at compile time and
-runtime — the discriminated-union type rejects passing both:
+`createClockifyClient` requires exactly one, at compile time and at runtime.
+The discriminated-union type rejects both:
 
 ```typescript
 const personal = createClockifyClient({ apiKey: "..." });
@@ -142,23 +130,22 @@ const broken = createClockifyClient({ apiKey: "a", addonToken: "t" });
 
 ### Env-var fallback
 
-If you omit both, the factory reads from the environment:
+Without both, the factory reads the environment:
 
 | Env var                | Used as      | Precedence (priority)  |
 | ---------------------- | ------------ | ---------------------- |
 | `CLOCKIFY_API_KEY`     | `apiKey`     | 1 (highest)            |
 | `CLOCKIFY_ADDON_TOKEN` | `addonToken` | 2                      |
 
-Explicit options always win. Empty-string env values are treated
-as absent. Throws if both env vars are also unset.
+Explicit options win. An empty env value counts as absent. If both env vars
+are also unset, the factory throws.
 
 ```typescript
 const client = createClockifyClient(); // reads env
 ```
 
-`apiKey` and `addonToken` accept any `Supplier<string>` — a
-string, `Promise<string>`, or sync/async function. Use a function
-for tokens that get rotated:
+`apiKey` and `addonToken` take any `Supplier<string>`: a string, a
+`Promise<string>`, or a sync or async function. Use a function for a token that rotates:
 
 ```typescript
 const client = createClockifyClient({
@@ -168,26 +155,26 @@ const client = createClockifyClient({
 
 ### Service routing
 
-`routing` is a typed, validated way to select a per-service base URL from the
-[H02-ROUTING-approved](https://github.com/apet97/clockify-ts-sdk/blob/main/spec/surface/service-routing-matrix.json) profile set,
-instead of the single blanket `environment`/`baseUrl` override (the two are
-mutually exclusive — pass one or the other, never both — and an invalid
-`routing` value throws synchronously, before the client is constructed).
+`routing` selects a validated base URL per service from the
+[H02-ROUTING-approved](https://github.com/apet97/clockify-ts-sdk/blob/main/spec/surface/service-routing-matrix.json) profile set.
+It replaces the single `environment` or `baseUrl` override. Do not pass `routing`
+together with either of them. An invalid `routing` value throws synchronously,
+before the client exists.
 
-`routing` is applied at request dispatch: the factory
-resolves it into a sparse per-service base-URL map that the generated request
-runtime consults per operation. Precedence is `baseUrl` > `environment` > the
-routing service URL > the operation's own `servers` override > the default
-host, so a `custom` profile naming only `regular` leaves `reports`/`audit` on
-their own routes. Only the `global` profile is live-confirmed: every regional
-and `subdomain` profile requires `acknowledgeUnconfirmedRegion: true` (and
-`custom` requires `allowCustomHttpsHosts: true`), so treat non-`global`
-routing as unproven for data residency until it is live-confirmed against a
-real regional workspace.
+The factory turns `routing` into a sparse base-URL map per service. The generated
+runtime reads it for each operation. Precedence: `baseUrl` > `environment` > the
+routing service URL > the `servers` override of the operation > the default host.
+So a `custom` profile that names only `regular` leaves `reports` and `audit` on
+their own routes.
 
-The generated runtime's `serviceBaseUrls` map is intentionally not accepted by
-`createClockifyClient`; use `routing` so host validation and regional
-acknowledgement cannot be bypassed.
+Only the `global` profile is live-confirmed. Every regional and `subdomain`
+profile needs `acknowledgeUnconfirmedRegion: true`. `custom` needs
+`allowCustomHttpsHosts: true`. Treat non-`global` routing as unproven for data
+residency until a live check against a real regional workspace confirms it.
+
+`createClockifyClient` does not accept the `serviceBaseUrls` map of the generated
+runtime. Use `routing`, so that host validation and the regional acknowledgement
+always apply.
 
 ```typescript
 import { createClockifyClient, type ClockifyRoutingOptions } from "@apet97/clockify115-sdk/create-client";
@@ -198,7 +185,7 @@ const client = createClockifyClient({ routing }); // auth from env
 
 ### Allowed hosts
 
-A client sends its credential only over HTTPS and only to these hosts, so a
+A client sends its credential only over HTTPS and only to these hosts. So a
 changed environment variable or config file cannot redirect it:
 
 - `api.clockify.me`, `reports.api.clockify.me`, `auditlog-api.api.clockify.me`
@@ -213,29 +200,29 @@ credential. Plain HTTP stays rejected.
 
 ### Timeouts
 
-By default each generated attempt has 180 seconds for GET, HEAD or OPTIONS and
-30 seconds for other methods. The deadline covers headers and the typed response body.
-Set `timeoutInSeconds` on the client or use `withRequestTimeout(seconds)` for one call.
-Allow extra time for long reports. The SDK stops reading a typed body above 32 MiB
-and limits 429 bodies to 64 KiB.
+By default, each generated attempt has 180 seconds for GET, HEAD and OPTIONS,
+and 30 seconds for other methods. The deadline covers the headers and the typed
+response body. Set `timeoutInSeconds` on the client, or use
+`withRequestTimeout(seconds)` for one call. Give long reports more time. The SDK
+stops reading a typed body above 32 MiB, and limits 429 bodies to 64 KiB.
 
-For a raw response or binary stream, use `boundedFetch` from
-`@apet97/clockify115-sdk/bounded-fetch` as the client's `fetch`. Its `deadlineMs`
-continues through the last decoded byte. Exceeding `maxResponseBytes` cancels
-the body and raises `ResponseTooLargeError`. The defaults are 180 s for reads,
-30 s for writes and 32 MiB. `parseRetryAfterMs` accepts seconds or a future HTTP date.
+For a raw response or a binary stream, set `boundedFetch` from
+`@apet97/clockify115-sdk/bounded-fetch` as the client `fetch`. Its `deadlineMs`
+lasts until the last decoded byte. A body above `maxResponseBytes` is cancelled
+and raises `ResponseTooLargeError`. The defaults are 180 s for reads, 30 s for
+writes and 32 MiB. `parseRetryAfterMs` takes seconds or a future HTTP date.
 
 ### Add-on scopes
 
-Use `scopesForOperations` from `@apet97/clockify115-sdk/addon-scopes` to list required
-scopes. Check `unreachable` and `unverified` too. `OperationPolicy` gives TypeScript
-the scope evidence and effect of each operation. A required scope alone cannot
-establish that a role or plan permits the call.
+`scopesForOperations` from `@apet97/clockify115-sdk/addon-scopes` lists the required
+scopes. Also check `unreachable` and `unverified`. `OperationPolicy` gives TypeScript
+the scope evidence and the effect of each operation. A required scope does not
+prove that a role or plan permits the call.
 
 ### Advanced (custom auth, no auth)
 
-Bypass the factory and construct `ClockifyApiClient` directly for
-non-header auth (mock client, custom OAuth, addon-token-from-JWT):
+For auth that is not a header (a mock client, custom OAuth, an add-on token from a JWT),
+construct `ClockifyApiClient` directly:
 
 ```typescript
 import { ClockifyApiClient } from "@apet97/clockify115-sdk";
@@ -246,24 +233,22 @@ const client = new ClockifyApiClient({
 });
 ```
 
-`createClockifyClient` intentionally rejects its generated `auth` option: the
-factory owns the top-level `apiKey` / `addonToken` pair and environment fallback,
-so accepting a second provider there would make credential precedence ambiguous.
+`createClockifyClient` rejects the generated `auth` option. The factory owns the
+`apiKey` and `addonToken` pair and the env fallback. A second provider would make
+the credential precedence ambiguous.
 
-The generated client models `apiKey` and `addonToken` as mutually
-exclusive. `createClockifyClient` remains the recommended entry because
-it adds env fallback, request IDs, user-agent headers, hooks, and retry
-configuration.
+The generated client also accepts only one of `apiKey` and `addonToken`. Prefer
+`createClockifyClient`: it adds the env fallback, request IDs, user-agent headers,
+hooks and retry configuration.
 
 ### Authenticated raw requests
 
-`ClockifyApiClient.fetch()` is the authenticated escape hatch for an endpoint
-that is not yet represented by a generated method. Relative targets resolve
-against the configured base path; absolute strings, `URL` values, and
-`Request` inputs must have the same origin as that base. Base suppliers resolve
-in `baseUrl` → `environment` → default order and are validated before
-authentication. Non-loopback HTTP is always rejected, and a non-Clockify HTTPS
-host requires `allowNonClockifyHttpsHost: true`.
+`ClockifyApiClient.fetch()` sends an authenticated request to an endpoint that
+has no generated method. A relative target resolves against the configured base
+path. An absolute string, a `URL` or a `Request` must have the same origin as that
+base. The base resolves in the order `baseUrl`, `environment`, default, and is
+validated before authentication. Non-loopback HTTP is always rejected. A
+non-Clockify HTTPS host needs `allowNonClockifyHttpsHost: true`.
 
 ```typescript
 const response = await client.fetch("workspaces/ws-id/example", {
@@ -272,40 +257,45 @@ const response = await client.fetch("workspaces/ws-id/example", {
 });
 ```
 
-Input `Request` properties are preserved unless `init` overrides them. Header
-precedence is input Request → client defaults → `init` → request options → SDK
-authentication, so callers cannot replace the configured auth header. With
-configured authentication disabled (`auth: false`), an add-on token can be
-supplied in the raw call's request options. If a configured provider emits
-`X-Api-Key` or `X-Addon-Token`, that scheme wins and the alternate Clockify
-auth header is removed. The final merged headers are also checked, so manual
-`auth: false` requests cannot carry both schemes. Query
-overrides replace existing values; arrays become ordered repeated values and an
-empty array removes the key. Signal precedence is request options → `init` →
-input Request. Timeout precedence is request options → client options; retry
-precedence is request options → client options → two retries. Because
-`fetch()` returns the raw `Response`, `timeoutInSeconds` bounds only the wait
-for response headers; the caller's abort signal keeps cancelling the body read
-(`response.text()`, `response.json()`, the stream) after `fetch()` resolves.
+`init` overrides the properties of an input `Request`. The SDK keeps the others.
 
-Only `GET`, `HEAD` and `OPTIONS` retry by default, for status `408`, `429`,
+| Setting | Precedence, lowest to highest or first to last |
+| --- | --- |
+| Headers | input Request, client defaults, `init`, request options, SDK authentication. A caller cannot replace the configured auth header. |
+| Signal | request options, then `init`, then input Request |
+| Timeout | request options, then client options |
+| Retries | request options, then client options, then two retries |
+
+With `auth: false`, you can pass an add-on token in the request options of the
+raw call. If a configured provider sends `X-Api-Key` or `X-Addon-Token`, that
+scheme wins and the SDK removes the other Clockify auth header. The SDK also
+checks the final merged headers, so an `auth: false` request cannot carry both
+schemes. A query override replaces the existing value. An array becomes ordered
+repeated values. An empty array removes the key.
+
+`fetch()` returns the raw `Response`. So `timeoutInSeconds` limits only the wait
+for the response headers. After `fetch()` resolves, the caller's abort signal
+still cancels the body read (`response.text()`, `response.json()`, the stream).
+
+By default, only `GET`, `HEAD` and `OPTIONS` retry, for status `408`, `429`,
 `500`, `502`, `503` or `504`. A write that got an answer, a 429 included, is
-never sent again (AM-4); see [Retries](#retries).
-Retry and timeout controls are
-validated before dispatch. Retryable bodies must be cloneable: the SDK builds
-one finalized `Request` template, preflights replayability, and dispatches a
-fresh clone for every attempt. Caller abort reasons are preserved, retryable
-response bodies are cancelled before abort-aware backoff, and authenticated
-requests never follow redirects (`redirect: "follow"` is rejected). A 3xx
-answer is never retried: it surfaces once as `RedirectNotAllowedError`
-(`err.name === "RedirectNotAllowedError"`, with `.status` and `.location`).
+never sent again (AM-4). See [Retries](#retries).
+
+- The SDK validates retry and timeout controls before dispatch.
+- A retryable body must be cloneable. The SDK builds one final `Request` template,
+  checks that it can be replayed, and sends a fresh clone for each attempt.
+- The SDK keeps the caller's abort reason. It cancels a retryable response body
+  before the abort-aware backoff.
+- Authenticated requests never follow redirects. `redirect: "follow"` is rejected.
+- A 3xx answer is never retried. It raises `RedirectNotAllowedError` once
+  (`err.name === "RedirectNotAllowedError"`, with `.status` and `.location`).
 
 ## No-network diagnostics
 
-Use `clockifyDiagnostics()` before constructing a client when you want a
-local readiness receipt without contacting Clockify. It never returns raw
-tokens; auth values are reported only as configured/redacted. Pair it with
-`client.health()` for the first live credential probe.
+`clockifyDiagnostics()` gives a local readiness receipt before you construct a
+client. It does not contact Clockify. It never returns raw tokens. It reports auth
+values only as configured or redacted. Then use `client.health()` for the first live
+credential check.
 
 ```typescript
 import { clockifyDiagnostics, clockifyHealth, createClockifyClient } from "@apet97/clockify115-sdk";
@@ -320,30 +310,26 @@ const client = createClockifyClient();
 const health = await clockifyHealth(client);
 ```
 
-The diagnostics receipt includes `checks`, `warnings`, and `next` fields
-for operator runbooks and support bundles. It checks `CLOCKIFY_API_KEY`,
-`CLOCKIFY_ADDON_TOKEN`, `CLOCKIFY_WORKSPACE_ID`, Node.js 22.13+, and base URL
-overrides without creating network traffic.
+The receipt has `checks`, `warnings` and `next` fields for runbooks and support
+bundles. It checks `CLOCKIFY_API_KEY`, `CLOCKIFY_ADDON_TOKEN`,
+`CLOCKIFY_WORKSPACE_ID`, Node.js 22.13+ and base URL overrides, with no network traffic.
 
 ### Live health check
 
-`clockifyHealth(client)` makes one current-user request. It checks connectivity
-and authentication, measures latency, and reads the server `Date` header when
-the header is available. The function does not throw. Check `ok`, then read
-`user`, `latencyMs`, `serverTime`, or `error` from its result. `ok` means a 2xx
-answer. `userState` says whether that answer named a user: `identified`, or
-`unavailable` (for example an empty 204).
-
-This health check does not confirm access to `CLOCKIFY_WORKSPACE_ID`. Make a
-separate workspace-scoped request when you must verify the pinned workspace, as
-shown in the compile-checked
-[first health-check example](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/first-health-check.ts).
+`clockifyHealth(client)` sends one current-user request. It checks connectivity
+and authentication, measures latency, and reads the server `Date` header when it
+exists. It does not throw. Check `ok`, then read `user`, `latencyMs`,
+`serverTime` or `error`. `ok` means a 2xx answer. `userState` says whether the
+answer named a user: `identified`, or `unavailable` (for example, an empty 204).
 `client.health()` is a shortcut for the same check.
+
+The check does not confirm access to `CLOCKIFY_WORKSPACE_ID`. To verify the pinned
+workspace, send a separate workspace-scoped request, as the compile-checked
+[first health-check example](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/first-health-check.ts) does.
 
 ## Resource modules
 
-One sub-client per OpenAPI tag (33 modules). Two name shapes
-co-exist; the table summarises which is which.
+There is one sub-client for each OpenAPI tag (33 modules). The table shows the name shapes.
 
 | Cohort              | Modules                                                                                                                                                                                                                                                                     | Verbs                                                                                       |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -397,10 +383,10 @@ Import the error classes and `PageIntegrityReason` from `@apet97/clockify115-sdk
 
 For workspace display settings, `workspaceProfile(client, workspaceId)` from
 `@apet97/clockify115-sdk/workspace-profile` reads the current user and workspace.
-It identifies the source of fallback values and reports unknown facts explicitly.
+It names the source of each fallback value and reports unknown facts as unknown.
 
-For a resource without a scoped iterator (or to walk across
-workspaces), call `iterAll` directly with a bound fetcher:
+For a resource without a scoped iterator, or to walk across workspaces, call
+`iterAll` with a bound fetcher:
 
 ```typescript
 import { createClockifyClient, iterAll } from "@apet97/clockify115-sdk";
@@ -413,18 +399,15 @@ for await (const project of iterAll(listProjects, { workspaceId: "..." })) {
 }
 ```
 
-> `.bind(client.projects)` preserves the implicit `this` and the
-> method's full type signature. Bare references lose `this`; arrow
-> wrappers lose type inference.
+> `.bind(client.projects)` keeps the implicit `this` and the full type
+> signature. A bare reference loses `this`. An arrow wrapper loses type inference.
 
 ### `wrapResource` — scope a resource module directly
 
-A scoped `Workspace` builds `ws.tags`, `ws.projects`, and every other
-sub-client with `wrapResource` internally: it injects `workspaceId`
-into the first argument of each call. Call `wrapResource` yourself to
-get that behavior on a bare resource client, or on any object that
-takes the same single-request-object shape (e.g. a third-party client
-with matching method signatures):
+A scoped `Workspace` builds `ws.tags`, `ws.projects` and the other sub-clients
+with `wrapResource`. It adds `workspaceId` to the first argument of each call.
+Call `wrapResource` yourself to get the same behavior on a bare resource client,
+or on any object whose methods take one request object:
 
 ```typescript
 import { createClockifyClient, wrapResource } from "@apet97/clockify115-sdk";
@@ -437,18 +420,16 @@ const list = await tags.list({});
 ```
 
 Scoping supplies only `workspaceId`. A call such as `ws.projects.create({ name })`
-still requires its project fields.
-
-An explicit `workspaceId` passed in the request is still overridden by
-the scoped value — the same rule `Workspace` uses.
+still needs its project fields. The scoped value replaces an explicit
+`workspaceId` in the request, as in `Workspace`.
 
 ### Expense date filtering
 
-Clockify's expense-list route ignores `start` and `end`. Use the exported
-`listExpensesFiltered` helper instead of forwarding those inert query keys. It
-walks the typed `{expenses:{expenses:[...]}}` envelope across bounded pages,
-applies inclusive date-only or RFC3339 bounds (up to nine fractional digits) with an explicit `Z`/offset
-client-side, and returns a warning plus lossless continuation metadata:
+The Clockify expense-list route ignores `start` and `end`. Do not send them. Use
+`listExpensesFiltered`. It walks the typed `{expenses:{expenses:[...]}}` envelope
+across bounded pages. It applies inclusive bounds on the client: a date, or
+RFC3339 with up to nine fractional digits and an explicit `Z` or offset. It
+returns a warning and lossless continuation metadata:
 
 ```typescript
 import { createClockifyClient, listExpensesFiltered } from "@apet97/clockify115-sdk";
@@ -475,12 +456,12 @@ console.log(
 );
 ```
 
-`limit` is the total returned-record cap; `pageSize` controls each wire
-request. `Last-Page` is authoritative when present. Without it, the helper
-uses page length plus the required bounded `maxPages` fallback. To resume,
-pass `meta.nextPage`, `meta.nextOffset`, and `meta.nextMaxPages`; the offset
-preserves records when the total limit stops inside a filtered page, while the
-continuation-specific page bound stays runnable near the supported ceiling.
+`limit` caps the total returned records. `pageSize` sets each wire request.
+When `Last-Page` is present, it decides. Without it, the helper uses the page
+length and the required `maxPages` bound. To resume, pass `meta.nextPage`,
+`meta.nextOffset` and `meta.nextMaxPages`. The offset keeps the records when the
+limit stops inside a filtered page. The continuation page bound stays runnable
+near the supported ceiling.
 
 ### `iterPages` — for per-page envelopes
 
@@ -501,9 +482,9 @@ for await (const { items, page, hasNextPage } of iterPages(
 
 ### `paginatedList` — a single passable handle
 
-`paginatedList(fetcher, baseRequest, options)` wraps `iterAll` /
-`iterPages` into one value you can return from a function or store in
-state, then iterate, collect, or page through later:
+`paginatedList(fetcher, baseRequest, options)` wraps `iterAll` and `iterPages`
+in one value. Return it from a function or store it, then iterate, collect or
+page through it later:
 
 ```ts sdk-include=paginated-list-basic.ts
 import { createClockifyClient, paginatedList } from "@apet97/clockify115-sdk";
@@ -532,11 +513,8 @@ async function main(): Promise<void> {
 }
 ```
 
-This is purely additive to `iterAll` / `iterPages` above — use
-whichever fits. `iterAll` is lighter weight when a bound method is
-already at hand; `paginatedList` is preferable for a single value to
-pass around (return from a function, store in state, call `.toArray()`
-on later).
+Use `iterAll` when you have a bound method. Use `paginatedList` when you
+need one value to pass around and call `.toArray()` on later.
 
 ### Manual loop
 
@@ -573,21 +551,20 @@ Every non-2xx throws a typed error:
 | `ClockifyApiTimeoutError` | —      | `timeoutInSeconds` elapsed before a response.                     |
 | `AddonTokenRestrictionError` | 401 | Add-on-token request hit an endpoint outside the add-on token's reach (body says "API is not accessible"), regardless of manifest scopes. Map a raw add-on-token 401 with `mapAddonTokenRestriction`; API-key 401s stay raw. |
 
-`code` (from `classifyClockifyError`, see [Error codes](#error-codes) below)
-and `body` (the raw server response) are the error contract: match on those
-for retry logic, error routing, or user-facing messages. `message` is a
-generic, generated string (`"BadRequestError\nStatus code: 400"`) that does
-not vary with the failure reason and is not documented per-code — it is a
-debugging aid, not a machine-readable signal.
+The error contract is `code` (from `classifyClockifyError`, see
+[Error codes](#error-codes)) and `body` (the raw server response). Match on them
+for retry logic, error routing and user messages. `message` is a generic
+generated string (`"BadRequestError\nStatus code: 400"`). It does not change with
+the failure reason. Use it only for debugging.
 
-HTTP error classes and SDK timeouts share per-class `Symbol.for` markers
-across compatible ESM and CommonJS builds in the same JavaScript agent.
-An object with a matching status or name alone fails the HTTP error guards.
-Code with access to the symbol registry can deliberately forge a marker.
+HTTP error classes and SDK timeouts share a `Symbol.for` marker per class across
+compatible ESM and CommonJS builds in the same JavaScript agent. An object with
+only a matching status or name fails the HTTP error guards. Code with access to
+the symbol registry can forge a marker on purpose.
 
-If reading an HTTP error body fails, `rawResponse` retains the status and
-headers (including `Retry-After`) and `cause` carries the read failure.
-Caller cancellation and the request timeout still take precedence.
+If the SDK cannot read an HTTP error body, `rawResponse` keeps the status and
+headers (`Retry-After` included), and `cause` holds the read failure. Caller
+cancellation and the request timeout still take precedence.
 
 Use `instanceof` to handle a specific class:
 
@@ -619,20 +596,18 @@ try {
 }
 ```
 
-`getRequestIdFromError` returns the request ID from the raw error response
-when the server echoes `X-Request-Id`, or the server-side `x-amz-cf-id`
-correlation ID when it does not. Clockify currently uses the latter response
-header, so the helper gives logs a useful server correlation value without
-pretending the request ID was echoed.
+`getRequestIdFromError` returns the `X-Request-Id` that the server echoes. If the
+server does not echo it, the function returns the `x-amz-cf-id` correlation ID.
+Clockify sends the second header, so logs get a server correlation value. The
+helper does not claim that the request ID was echoed.
 
-`promoteApiError(err)` is a no-op on values it doesn't recognise, so
-it's safe to drop into any existing catch. Type-guard predicates
-(`isClockifyApiError`, `isRateLimitError`, `isConflictError`,
-`isInternalServerError`, `isServiceUnavailableError`) are exported
-too if you prefer narrowing without re-allocating the error.
-They classify by status, so they also match the base `ClockifyApiError`;
-`retryAfterMs` / `rateLimitResetAt` exist only on a promoted `RateLimitError`,
-and `getRateLimitFromError(err)` reads the same window off an unpromoted error.
+`promoteApiError(err)` returns a value that it does not recognize unchanged, so
+you can add it to any catch. The type guards `isClockifyApiError`,
+`isRateLimitError`, `isConflictError`, `isInternalServerError` and
+`isServiceUnavailableError` narrow without a new error object. They classify by
+status, so they also match the base `ClockifyApiError`. Only a promoted
+`RateLimitError` has `retryAfterMs` and `rateLimitResetAt`.
+`getRateLimitFromError(err)` reads the same window from an unpromoted error.
 
 ```typescript
 try { await client.tags.list({ workspaceId }); }
@@ -646,14 +621,13 @@ catch (err) {
 }
 ```
 
-`getRateLimitFromError` reads the window off a failed request, and
-`getRateLimit` reads it off the headers `withResponse` exposes. Both find
-only the headers that Clockify sends, and it documents none: no response
-in this project's evidence has an `X-RateLimit-*` header, and a 429 seen
-on a Trial-plan workspace in production had neither `Retry-After` nor
-`X-RateLimit-*`. Expect `undefined`, keep to the plan's documented rate
-(20 requests a second on TRIAL, BASIC, STANDARD and PRO), and let the
-client's retry back off exponentially when no window is given:
+`getRateLimitFromError` reads the window from a failed request. `getRateLimit`
+reads it from the headers that `withResponse` returns. Both find only the headers
+that Clockify sends, and Clockify documents none. No response in the evidence of
+this project has an `X-RateLimit-*` header. A 429 on a production Trial-plan
+workspace had no `Retry-After` and no `X-RateLimit-*`. So expect `undefined`.
+Keep to the documented plan rate (20 requests a second on TRIAL, BASIC, STANDARD
+and PRO). When no window is given, the client retry backs off exponentially:
 
 ```typescript
 import { createClockifyClient, withResponse, getRateLimit } from "@apet97/clockify115-sdk";
@@ -669,7 +643,7 @@ if (rl.remaining !== undefined && rl.remaining < 5) {
 
 ### Connection failures and aborts
 
-Non-HTTP failures have three distinct paths:
+A non-HTTP failure has one of three forms:
 
 | Value | Cause | Caller action |
 | ----- | ----- | ------------- |
@@ -700,16 +674,15 @@ try {
 }
 ```
 
-The generated request keeps `signal.reason` unchanged. `isAbortError`
-recognizes the default `AbortError` shape and `ClockifyAbortError`.
-If you call `controller.abort(customReason)`, compare the caught value
-with `controller.signal.reason`; an arbitrary custom value cannot be
-identified as an abort without the signal that supplied it.
+The generated request keeps `signal.reason` unchanged. `isAbortError` knows the
+default `AbortError` shape and `ClockifyAbortError`. After
+`controller.abort(customReason)`, compare the caught value with
+`controller.signal.reason`. Without the signal, a custom value cannot be identified
+as an abort.
 
 ### Error codes
 
-Use `classifyClockifyError(err)` when you want the same stable
-recovery vocabulary used by the CLI and MCP surfaces:
+`classifyClockifyError(err)` gives the stable recovery codes that the CLI and MCP use:
 
 ```typescript
 import { classifyClockifyError } from "@apet97/clockify115-sdk";
@@ -730,14 +703,12 @@ try {
 }
 ```
 
-`classifyClockifyError` returns `{ code, recovery, retryable,
-statusCode?, serverCode?, message }`. The stable `code` comes from
-`spec/surface/error-codes.json`; `serverCode` preserves any Clockify
-body-level code.
+`classifyClockifyError` returns `{ code, recovery, retryable, statusCode?,
+serverCode?, message }`. The stable `code` comes from
+`spec/surface/error-codes.json`. `serverCode` keeps the Clockify body code.
 
-Use `getStableErrorCode(err)` when only the shared stable code is
-needed. Use `getErrorCode(err)` when you specifically want the
-server-side body code from Clockify:
+`getStableErrorCode(err)` returns only the stable code. `getErrorCode(err)`
+returns the Clockify body code:
 
 ```typescript
 import { getErrorCode, isClockifyApiError } from "@apet97/clockify115-sdk";
@@ -756,8 +727,8 @@ try {
 }
 ```
 
-`getErrorCode` reads `body.code` first, then `body.error.code`;
-returns `undefined` when neither is present.
+`getErrorCode` reads `body.code`, then `body.error.code`. It returns `undefined`
+when both are absent.
 
 ## Retries
 
@@ -765,50 +736,47 @@ By default the SDK retries GET, HEAD and OPTIONS up to **2 times** on 408, 429,
 500, 502, 503 or 504. It uses `Retry-After` or `X-RateLimit-Reset` when present.
 Otherwise the delay starts at 1 s and doubles up to 60 s with ±20% jitter.
 
-Writes are never sent again after an answer, including a 429 with Clockify's
-`Too many requests!` message (AM-4). A timeout, lost connection, 5xx or any 429
-ends the write, and adding a status to `retryableStatusCodes` cannot change that.
-`retryMutationMethods` (and `PUT` or `DELETE` in `retryPolicy.retryableMethods`)
-allows a repeat only for an operation whose behaviour-model evidence shows that
-repeating it is harmless for the caller's token type. No operation has that
-evidence today, so the option repeats nothing, and a raw `client.fetch` write is
-never repeated. After a 429 on a write, read the record back before you send it
-again.
+A write is never sent again after an answer, a 429 with the Clockify
+`Too many requests!` message included (AM-4). A timeout, a lost connection, a 5xx
+or any 429 ends the write. Adding a status to `retryableStatusCodes` does not
+change that. `retryMutationMethods`, and `PUT` or `DELETE` in
+`retryPolicy.retryableMethods`, allow a repeat only for an operation whose
+behaviour-model evidence shows that a repeat is harmless for the caller's token
+type. No operation has that evidence, so the option repeats nothing. A raw
+`client.fetch` write is never repeated. After a 429 on a write, read the record
+back before you send it again.
 
-A connection that drops while the body of a 2xx is read is a transport failure
-too. A `GET`, `HEAD` or `OPTIONS` is sent again, like one that failed before
-the response headers, from the same budget as its status retries: `maxRetries`,
-or the `maxRetries` of a `retryPolicy`, whose `composedFetch` reads a typed
-call's body ahead while a retry remains. So is a read whose 2xx body outlasts
-`timeoutInSeconds`.
+A connection that drops while the SDK reads a 2xx body is also a transport
+failure. A `GET`, `HEAD` or `OPTIONS` is then sent again, as after a failure
+before the response headers. It uses the same budget as the status retries:
+`maxRetries`, or the `maxRetries` of a `retryPolicy`. While a retry remains,
+`composedFetch` reads the body of a typed call ahead. A read whose 2xx body
+outlasts `timeoutInSeconds` is also sent again.
 
-A `PUT` or `DELETE` that received a 2xx status is never sent again, by either
-retry layer, opted in or not: the 2xx says the server applied it. That holds
-whatever ends the call after the status: a body cut off, a timeout while an
-`afterResponse` hook still runs, or a timeout while the body is read. A cut
-rejects as a connection error that keeps the status; a timeout rejects with the
-`ClockifyApiTimeoutError`, whose `statusCode` keeps the 2xx. Both read
-`possibly-committed`. A body the SDK hands over as a stream,
-from `client.fetch()` or a binary operation, is never read ahead, so a cut
-there is the caller's own read error.
+Neither retry layer sends a `PUT` or `DELETE` again after a 2xx status, with or
+without the opt-in. The 2xx says that the server applied it. This holds whatever
+ends the call after the status: a cut body, a timeout while an `afterResponse`
+hook runs, or a timeout while the body is read. A cut rejects as a connection
+error that keeps the status. A timeout rejects with `ClockifyApiTimeoutError`,
+whose `statusCode` keeps the 2xx. Both classify as `possibly-committed`. The SDK
+never reads ahead a body that it returns as a stream, from `client.fetch()` or a
+binary operation. A cut there is the caller's own read error.
 
-The two retry layers take the same opt-in for PUT and DELETE, which today
-changes nothing because no operation has harmless-repeat evidence:
+Both retry layers take the same opt-in for PUT and DELETE. It changes nothing
+today, because no operation has harmless-repeat evidence:
 
 - For generated methods, `retryMutationMethods: true` on the client or on one request.
 - For `composedFetch`, `"PUT"` or `"DELETE"` in `retryPolicy.retryableMethods`.
 
-`POST`/`PATCH` are never auto-retried by either layer, regardless
-of these options — they are not idempotent enough to retry blindly. Supplying
-either method in `retryPolicy.retryableMethods` throws synchronously instead of
-creating a policy that contradicts this guarantee.
+Neither layer retries `POST` or `PATCH`, whatever the options. `POST` or `PATCH`
+in `retryPolicy.retryableMethods` throws synchronously.
 
-When you pass `retryPolicy`, including `false`, the factory sets the generated
-client's client-level `maxRetries` to `0`. A policy object uses the
-`composedFetch` retry layer, while `false` also disables that layer. A positive
-per-request `maxRetries` overrides the client setting and can re-enable
-generated retries, so do not combine it with `retryPolicy`. Omit `retryPolicy`
-when you want the generated client's `maxRetries` option to apply.
+When you pass `retryPolicy`, `false` included, the factory sets the client-level
+`maxRetries` of the generated client to `0`. A policy object uses the
+`composedFetch` retry layer. `false` turns that layer off too. A positive
+per-request `maxRetries` overrides the client setting and can turn generated
+retries on again, so do not combine it with `retryPolicy`. To use the generated
+`maxRetries` option, omit `retryPolicy`.
 
 ### Override
 
@@ -880,24 +848,24 @@ await client.tags.list({ workspaceId: "..." }, { maxRetries: 0 });
 | `"definitely-failed"` | Proof the call never went out (for example a known connect failure or a timeout before dispatch). An answered write, a 429 or other 4xx included, is never `definitely-failed` (AM-4). |
 | `"unknown"` | An error the SDK cannot classify. Investigate before sending another write. |
 
-`isClockifyRateLimitBody` tells Clockify's own 429 (a JSON object whose own `message`
-is exactly `Too many requests!` or `Too many requests`, complete valid UTF-8 JSON
-within 64 KiB) from a proxy's, such as `Rate exceeded`. It changes how long a read
-waits, not the write outcome: either kind of 429 leaves a write uncertain, and
-`runWrite` reports it with cause `rate-limited`. An empty 404 after
-`workspaces.addLimitedUsersWithInfo` can also mean the member was added.
-Read back the member before acting.
+`isClockifyRateLimitBody` tells a Clockify 429 from a proxy 429, such as
+`Rate exceeded`. A Clockify 429 is complete valid UTF-8 JSON within 64 KiB: an
+object whose own `message` is exactly `Too many requests!` or `Too many requests`.
+The difference changes how long a read waits. It does not change the write
+outcome. Either kind of 429 leaves a write uncertain, and `runWrite` reports it
+with cause `rate-limited`. An empty 404 after `workspaces.addLimitedUsersWithInfo`
+can also mean that the member was added. Read back the member before you act.
 
 Known Node connection failures such as `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`,
 `UND_ERR_CONNECT_TIMEOUT` and refused certificate codes can prove that nothing
 was sent. A reset, an unknown connection code or a missing code leaves the write
 uncertain. See [queue timeouts](#staying-under-the-rate-limit) for the pacer exception.
 
-Save a unique marker before creating a record. `runWrite` from
+Save a unique marker before you create a record. `runWrite` from
 `@apet97/clockify115-sdk/write-outcome` calls the write function once and returns
-`created`, `refused` or `possibly-committed`. A typed create that returns a new record
-requires a nonblank string `id`. For a custom promise, provide `extractId` for
-another shape or `extractId: false` for a write without an ID.
+`created`, `refused` or `possibly-committed`. A typed create that returns a new
+record needs a nonblank string `id`. For a custom promise, give `extractId` for
+another shape, or `extractId: false` for a write without an ID.
 
 ```typescript
 import { runWrite } from "@apet97/clockify115-sdk/write-outcome";
@@ -908,26 +876,26 @@ if (result.status === "possibly-committed") {
 }
 ```
 
-Supply `readBack` or call `resolveUncertainWrite` to search for the marker.
-A search can report `found`, `absent` or `unreadable`. Only a complete search
-can establish absence. The SDK checks an empty search once more and never
-resends the write. `createClockifyLag` from `@apet97/clockify115-sdk/lag`
-provides bounded waits for delayed records and stale rates. Set `scale: 0`
-in tests to keep the reads and skip the waits. For a time entry from this run,
-pass `settlement: { kind: "current-run-time-entry", writtenAt, writeDeadlineMs }`.
-The first search waits twice the write deadline from the uncertain answer.
+To search for the marker, give `readBack` or call `resolveUncertainWrite`. A
+search reports `found`, `absent` or `unreadable`. Only a complete search proves
+absence. The SDK checks an empty search once more. It never sends the write
+again. `createClockifyLag` from `@apet97/clockify115-sdk/lag` gives bounded waits
+for delayed records and stale rates. In tests, set `scale: 0` to keep the reads
+and skip the waits. For a time entry from this run, pass
+`settlement: { kind: "current-run-time-entry", writtenAt, writeDeadlineMs }`. The
+first search then waits twice the write deadline after the uncertain answer.
 
 ## Staying under the rate limit
 
-The SDK can retry a read after a 429. It never sends a write again after a
-429, whatever the message: the write may have taken effect, so check the record
-before proceeding. A bulk job using
-`mapBounded` with concurrency 4 and 100 ms latency sends about 40 requests
-per second, twice the rate measured with a Trial key.
+The SDK can retry a read after a 429. It never sends a write again after a 429,
+whatever the message. The write could have taken effect, so check the record
+first. A bulk job with `mapBounded`, concurrency 4 and 100 ms latency sends about
+40 requests per second. That is twice the rate measured with a Trial key.
 
-`createRequestPacer` spaces requests evenly so a job stays under the limit instead of finding it
-through 429s. It is opt-in: pass its `fetch` to the client. Use it for imports, exports, syncs and
-anything else that sends many requests to one workspace; single interactive calls do not need it.
+`createRequestPacer` spaces requests evenly, so a job stays under the limit and
+gets no 429s. To use it, pass its `fetch` to the client. Use it for imports,
+exports, syncs and other jobs that send many requests to one workspace. Single
+interactive calls do not need it.
 
 ```typescript
 import { createClockifyClient, createRequestPacer, mapBounded } from "@apet97/clockify115-sdk";
@@ -952,10 +920,9 @@ console.log(ok.length, failures.length, pacer.stats());
 How it behaves:
 
 - Requests start at least `1000 / requestsPerSecond` ms apart, measured between the calls to
-  the upstream `fetch`: the pacer reads the clock in the same synchronous step that makes the
-  call. So neither a timer that fires late on a busy event loop nor a busy turn between a request's
-  slot and its call lets two start closer. Idle time is not saved up, so a pacer that sat idle does
-  not release a burst.
+  the upstream `fetch`. The pacer reads the clock in the same synchronous step that makes the
+  call. So a late timer on a busy event loop, or a busy turn between the slot and the call, cannot
+  make two requests start closer. Idle time is not saved, so an idle pacer does not release a burst.
 - The queue holds up to 5,000 requests. A full queue rejects the next request before dispatch.
 - Every attempt waits for a slot, the SDK's own retries included. The pacer never retries anything
   and does not change the retry settings.
@@ -983,16 +950,16 @@ Rates to start from:
 | Add-on token | 50 requests per second per add-on per workspace | 40 | Documented by Clockify; not measured. 40 leaves a margin close to the Trial one (80% of the limit against 75%). |
 | API key, paid plans | Not measured | 15 | Start from the Trial figure and raise it while `stats().rateLimited` stays 0. |
 
-Share one pacer per workspace. Every client, worker and helper that calls the same workspace with
-the same credential passes the same `pacer.fetch`; two pacers at 15/s send 30/s. The Trial probe
-used one key on one workspace, so whether that limit counts per key or per workspace is not
-measured; Clockify documents the add-on limit per workspace.
+Share one pacer per workspace. Every client, worker and helper that calls the same workspace
+with the same credential passes the same `pacer.fetch`. Two pacers at 15/s send 30/s. The Trial
+probe used one key on one workspace. So it did not measure whether the limit counts per key or
+per workspace. Clockify documents the add-on limit per workspace.
 
 With `mapBounded`, concurrency caps the requests in flight and the pacer caps how many start each
-second, so a job runs at about the smaller of concurrency / latency and `requestsPerSecond`.
-Concurrency of rate × latency is enough (15/s × 0.1 s = 1.5, so the default 4 covers it). More
-concurrency adds no throughput: the extra calls wait in the pacer's queue, and their latency and
-their `timeoutInSeconds` include that wait.
+second. A job runs at about the smaller of concurrency / latency and `requestsPerSecond`. A
+concurrency of rate × latency is enough: 15/s × 0.1 s = 1.5, so the default 4 covers it. More
+concurrency adds no throughput. The extra calls wait in the pacer queue, and that wait counts in
+their latency and their `timeoutInSeconds`.
 
 ## Timeouts and abort signals
 
@@ -1008,17 +975,17 @@ await client.projects.list(
 );
 ```
 
-Timeouts throw `ClockifyApiTimeoutError`. Caller aborts reject with the
-effective signal's exact `reason` (including custom `Error` or primitive
-reasons), so cancellation remains distinguishable from SDK timeouts.
+A timeout throws `ClockifyApiTimeoutError`. A caller abort rejects with the exact
+`reason` of the signal, a custom `Error` or a primitive included. So you can tell
+a cancellation from an SDK timeout.
 
 ### Whole-operation deadlines
 
-`timeoutInSeconds` starts when the client hands a request to `fetch`, so the wait
-in a [request pacer](#staying-under-the-rate-limit)'s queue counts against it. Async suppliers of headers,
-credentials (`authProvider`) and the base URL run before that, bounded only by
-the abort signal. For a deadline from the call to the parsed result, pass
-`AbortSignal.timeout(ms)`, combined with your own signal when you have one:
+`timeoutInSeconds` starts when the client gives a request to `fetch`. So the wait in
+a [request pacer](#staying-under-the-rate-limit) queue counts against it. Async
+suppliers of headers, credentials (`authProvider`) and the base URL run before
+that. Only the abort signal limits them. For a deadline from the call to the
+parsed result, pass `AbortSignal.timeout(ms)`, combined with your own signal if you have one:
 
 ```typescript
 const deadline = AbortSignal.any([callerSignal, AbortSignal.timeout(10_000)]);
@@ -1026,15 +993,14 @@ const deadline = AbortSignal.any([callerSignal, AbortSignal.timeout(10_000)]);
 await client.projects.list({ workspaceId: "..." }, { abortSignal: deadline });
 ```
 
-The deadline rejects with the signal's `TimeoutError`, and the caller's abort
-with its own reason. Keep `timeoutInSeconds` too when each attempt of a retried
-request needs its own limit.
+The deadline rejects with the `TimeoutError` of the signal. The caller's abort
+rejects with its own reason. When each attempt of a retried request needs its own
+limit, also keep `timeoutInSeconds`.
 
 ### `timeoutMs` shorthand
 
-The axioms doc and most of the JS ecosystem use **milliseconds**
-(`setTimeout(ms)`, `AbortSignal.timeout(ms)`). The generated per-call
-option is `timeoutInSeconds`. The conversion is straightforward:
+JavaScript APIs such as `setTimeout(ms)` and `AbortSignal.timeout(ms)` use
+milliseconds. The generated per-call option is `timeoutInSeconds`. Convert:
 
 ```typescript
 import { createClockifyClient } from "@apet97/clockify115-sdk";
@@ -1050,18 +1016,15 @@ const ms = (n: number) => ({ timeoutInSeconds: n / 1_000 });
 await client.tags.list({ workspaceId }, ms(5_000));
 ```
 
-We don't ship a `timeoutMs` field on `RequestOptions` because
-adding a generated-client-overlapping field would create two ways to spell the
-same thing — small ergonomic gain, real risk of "set both,
-which one wins?" footguns. The conversion is a single division
-when you want it.
+`RequestOptions` has no `timeoutMs` field. A second field for the same value
+would make it unclear which one wins when both are set.
 
 ## Per-request options
 
-The generated client already takes per-call options as its last argument
-(`maxRetries`, `timeoutInSeconds`, `abortSignal`, `queryParams`, `headers`).
-The `request-options` subpath gives them a stable public type and small
-builders so you never reach into generated internals:
+The generated client takes per-call options as its last argument
+(`maxRetries`, `timeoutInSeconds`, `abortSignal`, `queryParams`, `headers`). The
+`request-options` subpath gives them a stable public type and small builders, so
+you do not use generated internals:
 
 ```typescript
 import {
@@ -1082,16 +1045,16 @@ await client.tags.list(
 );
 ```
 
-`ClockifyRequestOptions` omits `addonToken` — auth belongs on the client, not
-on individual calls. Header values are stringified; `withRequestTimeout`
-rejects non-positive timeouts and `withIdempotencyKey` rejects empty keys
-(see [Idempotency keys](#idempotency-keys)).
+`ClockifyRequestOptions` has no `addonToken`. Set auth on the client, not on a
+call. Header values become strings. `withRequestTimeout` rejects a timeout that
+is not positive. `withIdempotencyKey` rejects an empty key (see
+[Idempotency keys](#idempotency-keys)).
 
 ## Operation receipts
 
-`toOperationReceipt()` wraps a generated call in the same receipt vocabulary
-the CLI and MCP surfaces emit — `status`, `headers`, `requestId`, `rateLimit`,
-`changed`, `warnings`, `next` — without swallowing errors:
+`toOperationReceipt()` wraps a generated call in the receipt fields that the CLI
+and MCP return: `status`, `headers`, `requestId`, `rateLimit`, `changed`,
+`warnings` and `next`. Errors still throw:
 
 ```typescript
 import { createClockifyClient, toOperationReceipt } from "@apet97/clockify115-sdk";
@@ -1107,11 +1070,11 @@ const receipt = await toOperationReceipt(client.tags.list({ workspaceId }), {
 console.log(receipt.status, receipt.requestId, receipt.data);
 ```
 
-Errors still throw. Catch them and call `toOperationErrorReceipt()` for the
-matching error receipt with a stable `code`, `retryable` flag, and `recovery`
-hints. For a write, pass `{ write: true }` and decide on `replaySafe`.
-If a write may have applied, both `replaySafe` and `retryable` are false.
-Read the record back by its marker. A create receipt requires the created record's ID.
+Catch an error and call `toOperationErrorReceipt()` to get an error receipt with
+a stable `code`, a `retryable` flag and `recovery` hints. For a write, pass
+`{ write: true }` and decide on `replaySafe`. If the write could have applied,
+`replaySafe` and `retryable` are both false. Read the record back by its marker.
+A create receipt needs the ID of the created record.
 
 ```typescript
 import { toOperationErrorReceipt } from "@apet97/clockify115-sdk";
@@ -1137,14 +1100,14 @@ try {
 
 ## Safe updates
 
-Most Clockify updates replace the whole record: a field you leave out is reset.
-`@apet97/clockify115-sdk/updates` reads the current record, merges your change and
-sends the complete body. It sends nothing when every field you give already has
-that value; a reordered list counts as a change, and so does a policy's
-`hasExpiration`, which no read returns. It throws `UnsafeUpdateError`
-when the record cannot be written back, for example because it lacks a field that
-the update would reset, and `TypeError` for a field it does not know or a value of
-the wrong type.
+Most Clockify updates replace the whole record. A field that you leave out is
+reset. `@apet97/clockify115-sdk/updates` reads the current record, merges your
+change and sends the complete body. It sends nothing when every field that you
+give already has that value. A reordered list counts as a change. So does the
+`hasExpiration` of a policy, which no read returns. It throws `UnsafeUpdateError`
+when it cannot write the record back, for example when the record lacks a field
+that the update would reset. It throws `TypeError` for an unknown field or a
+value of the wrong type.
 
 ```typescript
 import { clientUpdate } from "@apet97/clockify115-sdk/updates";
@@ -1163,20 +1126,20 @@ There is one for each entity: `clientUpdate`, `customFieldUpdate`,
 `webhookUpdate`. Use `update.changed(record, patch)` and
 `update.body(record, patch)` to preview a change or to send it yourself.
 
-A list in the patch replaces the list. An object is merged: the parts of a
-policy's `approve`, `automaticAccrual`, `automaticTimeEntryCreation` and
-`negativeBalance` and of a holiday's `datePeriod` that you leave out stay as they
-are. `timeOffPolicyUpdate` needs `hasExpiration` in every patch, because Clockify
-never returns it. It never returns the color of a holiday either, so pass `color`
-to `holidayUpdate` if it has one.
+A list in the patch replaces the list. An object is merged. The parts that you
+leave out stay as they are, in the `approve`, `automaticAccrual`,
+`automaticTimeEntryCreation` and `negativeBalance` of a policy and the
+`datePeriod` of a holiday. `timeOffPolicyUpdate` needs `hasExpiration` in every
+patch, because Clockify never returns it. Clockify also never returns the color
+of a holiday, so pass `color` to `holidayUpdate` if the holiday has one.
 
-`invoiceUpdate` adds `TAX` to `visibleZeroFields` when the invoice has a tax, and
+`invoiceUpdate` adds `TAX` to `visibleZeroFields` when the invoice has a tax. It
 refuses an invoice with an item that would lose or gain a tax, unless the patch
-sets `taxPercent`: the update would make every item apply only the first tax.
+sets `taxPercent`. The reason: the update makes every item apply only the first tax.
 
-Another write between the read and the update is overwritten: Clockify has no
-conditional writes. An invoice is read back after its update. If only that fails,
-the error says that the invoice was updated.
+Clockify has no conditional writes. So the update overwrites another write
+between the read and the update. The SDK reads an invoice back after its update.
+If only that read fails, the error says that the invoice was updated.
 
 ## Lookups and the running timer
 
@@ -1186,8 +1149,8 @@ them in their list: `findCustomField`, `findExpenseCategory`, `findHoliday`,
 read. `listGroupMembers` reads every member of a user group.
 
 `@apet97/clockify115-sdk/timer` finds and stops the running timer of one user. The
-documented routes for a group's members and for stopping a timer do not work, so
-the client has no method for them.
+documented routes for the members of a group and for stopping a timer do not
+work, so the client has no method for them.
 
 ```typescript
 import { stopRunningEntry } from "@apet97/clockify115-sdk/timer";
@@ -1420,12 +1383,11 @@ Use `parseId("project", value)` for unknown input. The ID check validates 24 hex
 
 ## Operation catalog
 
-`@apet97/clockify115-sdk/operations` describes every operation of the API as data:
-method, path, host, effect, JSON schema of the input, and the MCP tool and CLI
-command that cover it. Use it to find an operation, check input before sending
-it, and call an operation chosen at run time. Import `/operations` to use
-the catalog directly. The workspace's `plan` and `apply` methods also load
-it on demand.
+`@apet97/clockify115-sdk/operations` describes every API operation as data:
+method, path, host, effect, the JSON schema of the input, and the MCP tool and CLI
+command for it. Use it to find an operation, to check input before you send it,
+and to call an operation chosen at run time. Import `/operations` to use the
+catalog directly. The `plan` and `apply` methods of a workspace load it on demand.
 
 ```typescript
 import { callOperation, findOperation, operationInputProblems, searchOperations } from "@apet97/clockify115-sdk/operations";
@@ -1500,10 +1462,9 @@ const client = createClockifyClient({
 });
 ```
 
-`createClockifyClient` still wraps your `fetch` with
-`composedFetch` for `User-Agent` + `X-Request-Id` injection. Pass
-`userAgent: false` or `requestId: false` to opt out if your proxy
-already does that.
+`createClockifyClient` still wraps your `fetch` with `composedFetch`, which adds
+`User-Agent` and `X-Request-Id`. If your proxy adds them, pass `userAgent: false`
+or `requestId: false`.
 
 ## Webhooks
 
@@ -1594,17 +1555,17 @@ if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
 }
 ```
 
-Both accept headers as `Headers`, `Map<string,string>`,
-`Record<string, string|string[]>`, or `Array<[name, value]>`, and accept several
-secrets so a secret can be rotated without rejecting deliveries. They also accept
-the older header name `Clockify-Signature-Token`. The scheme is a **shared
-secret**, not an HMAC over the body: treat it as a credential, and use HTTPS.
+Both take headers as `Headers`, `Map<string,string>`,
+`Record<string, string|string[]>` or `Array<[name, value]>`. Both take several
+secrets, so you can rotate a secret without rejecting deliveries. Both also take
+the older header name `Clockify-Signature-Token`. The scheme is a shared secret,
+not an HMAC over the body. Treat it as a credential and use HTTPS.
 
-Deliveries are at least once and can repeat: a retry carries the same body and a
-different `Idempotency-Key`, so deduplicate by the entity in the body, not by
-that header. Find the deliveries your endpoint missed in the last seven days with
-`undeliveredWebhookEvents`. It reads every page, and throws when `maxPages` stops
-it before the end:
+Delivery is at least once, so a delivery can repeat. A retry has the same body and
+a different `Idempotency-Key`. Deduplicate by the entity in the body, not by that
+header. `undeliveredWebhookEvents` finds the deliveries that your endpoint missed
+in the last seven days. It reads every page. It throws when `maxPages` stops it
+before the end:
 
 ```typescript
 import { undeliveredWebhookEvents } from "@apet97/clockify115-sdk/webhooks";
@@ -1619,8 +1580,8 @@ live deliveries. `constructEvent` does not validate the payload at runtime.
 
 ## Hooks and middleware
 
-`createClockifyClient` accepts lifecycle hooks for observability
-piping (Datadog, Honeycomb, structured logs, retry telemetry):
+`createClockifyClient` takes lifecycle hooks for observability (Datadog,
+Honeycomb, structured logs, retry telemetry):
 
 ```typescript
 const client = createClockifyClient({
@@ -1640,9 +1601,8 @@ const client = createClockifyClient({
 });
 ```
 
-Hooks are best-effort: a hook that throws is logged via
-`console.warn` but never blocks the request. Hooks may be sync or
-return a Promise.
+A hook that throws is logged with `console.warn`. It never blocks the request.
+A hook can be sync or return a Promise.
 
 A response body can be read once. A hook that needs it must read a clone, so
 the caller can still read the original:
@@ -1657,8 +1617,8 @@ const client = createClockifyClient({
 });
 ```
 
-To reuse the composed fetch outside the SDK (e.g. wrap another SDK
-with the same observability layer):
+To use the composed fetch outside the SDK, for example to wrap another SDK with
+the same observability layer:
 
 ```typescript
 import { composedFetch } from "@apet97/clockify115-sdk/composed-fetch";
@@ -1671,10 +1631,10 @@ const myFetch = composedFetch({
 
 ### OpenTelemetry spans
 
-`@apet97/clockify115-sdk/otel-hooks` turns the same lifecycle hooks into
-OpenTelemetry HTTP semantic-convention (v1.27, stable) span
-attributes. Bring your own tracer — the SDK does not depend on
-`@opentelemetry/api` at runtime, only on the convention strings:
+`@apet97/clockify115-sdk/otel-hooks` turns the same hooks into span attributes of
+the OpenTelemetry HTTP semantic conventions (v1.27, stable). Bring your own
+tracer. At runtime, the SDK does not depend on `@opentelemetry/api`, only on the
+convention strings:
 
 ```typescript
 import { createClockifyClient } from "@apet97/clockify115-sdk";
@@ -1694,19 +1654,15 @@ const client = createClockifyClient({
 });
 ```
 
-`otelHooks(...)` returns a plain hooks object, so it composes with any
-other hook set from the section above.
+`otelHooks(...)` returns a plain hooks object, so you can combine it with other hooks.
 
 ## Idempotency keys
 
-Clockify's server does not currently honor `Idempotency-Key`
-headers. The SDK still lets you set the
-header on any write — the value passes through unchanged so that:
+The Clockify server ignores `Idempotency-Key`. You can still set the header on
+any write. The SDK sends the value unchanged, so that:
 
-- Observability layers (CDNs, edge proxies) can use it for
-  client-side dedup.
-- Code is future-ready if/when Clockify adds server-side
-  idempotency support.
+- CDNs and edge proxies can use it for client-side deduplication.
+- Your code works if Clockify adds server-side idempotency.
 
 ```typescript
 import { createClockifyClient } from "@apet97/clockify115-sdk";
@@ -1720,9 +1676,8 @@ const tag = await client.tags.create(
 );
 ```
 
-The header threads through the generated client's `RequestOptions.headers` and is
-sent on the wire as `Idempotency-Key: <uuid>`. See
-`examples/pass-idempotency-key.ts` for a runnable script.
+The header goes through `RequestOptions.headers` of the generated client and is
+sent as `Idempotency-Key: <uuid>`. `examples/pass-idempotency-key.ts` is a runnable script.
 
 ## ESM and CommonJS
 
@@ -1736,14 +1691,13 @@ import { createClockifyClient } from "@apet97/clockify115-sdk";
 const { createClockifyClient } = require("@apet97/clockify115-sdk");
 ```
 
-Both module systems resolve via the modern dual-tier `exports`
-map (`import`/`require`, each `{ types, default }`). TypeScript picks the correct `.d.ts` per consumer's
-`moduleResolution`. Subpaths (`@apet97/clockify115-sdk/iter`,
+Both module systems resolve through the dual `exports` map (`import` and
+`require`, each `{ types, default }`). TypeScript picks the `.d.ts` for the
+consumer's `moduleResolution`. The subpaths (`@apet97/clockify115-sdk/iter`,
 `/webhooks`, `/composed-fetch`, `/create-client`, `/diagnostics`,
-`/with-response`) work in both. The
-`/with-response` subpath ships the `withResponse(...)` helper for
-lifting `HttpResponsePromise` into a flat `{ data, response, headers,
-requestId, status }` shape:
+`/with-response`) work in both. `/with-response` has `withResponse(...)`, which
+turns an `HttpResponsePromise` into a flat `{ data, response, headers, requestId,
+status }`:
 
 ```typescript
 import { createClockifyClient, withResponse } from "@apet97/clockify115-sdk";
@@ -1757,11 +1711,9 @@ console.log(`request ${requestId} returned ${status} with ${tags.length} tags`);
 console.log(`last page: ${headers.get("Last-Page")}`);
 ```
 
-Use `withResponse` when the parsed body alone is not enough — status,
-headers, or a correlation ID for logs. Plain `await client.tags.list(...)`
-stays the right shape for the common case (body only). Errors thrown
-by the wrapped method propagate unchanged; `withResponse` only
-restructures the success path.
+Use `withResponse` when you need the status, the headers or a correlation ID
+for logs. When you need only the body, use `await client.tags.list(...)`.
+`withResponse` changes only the success path. Errors propagate unchanged.
 
 ### Which helper do I use?
 
@@ -1780,15 +1732,16 @@ restructures the success path.
 | Run a bounded-parallel bulk operation with collected failures (`ok` is in completion order, without indexes) | `mapBounded` | `@apet97/clockify115-sdk/bulk` |
 | Run a bulk job over an array or a stream with one outcome per item, its index, cancellation and bounded memory; see [Bulk work](#bulk-work) | `mapBoundedStream` | `@apet97/clockify115-sdk/bulk` |
 
-Archive/delete helpers take an `ArchiveThenDeleteAdapter<TCurrent>` with typed
-`getCurrent`, `archive`, and `delete` callbacks; see the compile-checked
-[`SDK Helper Cookbook`](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md#archive-then-delete). Clients must preserve editable
-state in the replacement-body archive request; see the compile-checked
+The archive and delete helpers take an `ArchiveThenDeleteAdapter<TCurrent>` with
+typed `getCurrent`, `archive` and `delete` callbacks. See the compile-checked
+[`SDK Helper Cookbook`](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md#archive-then-delete).
+For a client, the archive request replaces the body, so it must keep the editable
+state. See the compile-checked
 [`client adapter example`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/archive-then-delete-client-adapter.ts).
 
-The `ensure` helpers are pure (you inject `list`/`create`/`archive`/`delete`),
-so they reuse instead of duplicating on a re-run — Clockify does not enforce
-name uniqueness, so a naive create silently makes a second "Acme".
+The `ensure` helpers are pure: you inject `list`, `create`, `archive` and `delete`.
+On a rerun they reuse the record. Clockify does not enforce unique names, so a
+plain create makes a second "Acme" without an error.
 
 ## Bulk work
 
@@ -1829,11 +1782,11 @@ type BulkOutcome<T, R> =
 - When your loop exits early (`break`, `return` or a throw), the signal of each item in flight aborts. The loop exits
   only after every started `fn` has settled, so no work runs after it. The stream calls `return()` on the input.
 
-Every started item yields exactly one outcome, except when your loop exits early. Then the outcomes the loop has not
-read are dropped: those of the items in flight, which are aborted and awaited, and those of items that had already
-finished and were waiting to be read, up to `concurrency` items in all. So after an early exit an item that was never
-yielded may have run to the end, and a write it made may have been applied. After the stream ends on its own, after
-`stopOnError` or after an abort, an item that was never yielded was never started.
+Every started item yields exactly one outcome, unless your loop exits early. Then the stream drops the outcomes
+that the loop did not read, up to `concurrency` items in all: the items in flight, which are aborted and awaited, and
+the finished items that waited to be read. So after an early exit, an item that was never yielded can have run to the
+end, and its write can have been applied. When the stream ends on its own, after `stopOnError` or after an abort, an
+item that was never yielded never started.
 
 The SDK keeps no state between runs. To resume a job, record each outcome in your own store, and skip the recorded
 items on the next run. Stop with the signal rather than `break`, so that every started item is yielded and recorded:
