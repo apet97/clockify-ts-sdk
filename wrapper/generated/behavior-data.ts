@@ -2,7 +2,7 @@
 import type { ClaimContext, OperationBehavior, OperationName } from "../behavior.js";
 import { deepFreeze } from "../internal/deep-freeze.js";
 
-export const MODEL_SOURCES = /* @__PURE__ */ deepFreeze({ official: "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9", registry: "32a0f25fcbec4ed776f9464637ba66afab711e6456f35bfb44d747306574fcbc" });
+export const MODEL_SOURCES = /* @__PURE__ */ deepFreeze({ official: "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9", registry: "45529b949dc8103ff6d8d309ea73c7160e65a7a1708226dc4e70a157e7d58e42" });
 
 const c0: ClaimContext = {"role":"owner","plan":"TRIAL","tokenType":"apiKey","region":"global","environment":"production"};
 const c1: ClaimContext = {"role":"owner","plan":"ENTERPRISE","tokenType":"apiKey","environment":"developer"};

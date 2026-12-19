@@ -735,7 +735,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         id: workspaceId,
         name: "Mock Workspace",
         hourlyRate: { amount: 0, currency: "USD" },
-        costRate: null,
+        costRate: { amount: 0, currency: "USD" },
         memberships: [],
         workspaceSettings: settings,
         imageUrl: "",
