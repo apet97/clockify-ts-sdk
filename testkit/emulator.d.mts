@@ -295,6 +295,8 @@ export interface EmulatorEvent {
     readonly requestBody: string;
     readonly status: "PENDING" | "SUCCEEDED" | "RETRYING" | "FAILED" | "CANCELLED";
     readonly attempts: readonly { readonly id: string; readonly at: number; readonly statusCode: number }[];
+    /** Virtual epoch milliseconds of the next scheduled attempt, while one is scheduled. */
+    readonly dueAt?: number;
 }
 
 export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role" | "requests"> {

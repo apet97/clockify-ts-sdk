@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add `dueAt` to each `local.events` item while an attempt is scheduled: the virtual epoch milliseconds of its next delivery or redelivery. A test can advance the clock to it to let every pending Clockify redelivery happen. The retry schedule itself is unchanged.
+
 - Add `caller` to every fault: `"addon"` hits only requests that send `X-Addon-Token` (the add-on's own installation or user tokens), `"user"` only requests without one (API keys, `asUser(...).fetch`), and `"any"`, the default and the previous behaviour, either. An add-on test can now aim a rate limit or write failure at the add-on without its simulated users receiving it. New type `EmulatorFaultCaller`.
 
 - Twin fidelity 80.88% -> 89.75% (163,658 of 182,340; held-out 76.46% -> 82.30%; status alone 87.61% -> 94.94%; abstentions 22,451 -> 7,190). The comparable set shrank by 6,031 rows: the twin now answers them with the recorded status, but the recording kept no body, so they leave the score instead of counting as declines. Over the previous 188,371 rows the matches are 86.88%.

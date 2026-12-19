@@ -438,8 +438,10 @@ test("an add-on receiver failure uses the emulator retry clock and preserves the
     assert.deepEqual([delivered.project, delivered.task, delivered.tags], [null, null, []]);
     assert.ok(decodeWebhookPayload("NEW_TIME_ENTRY", delivered).ok);
     assert.equal(local.events[0].status, "RETRYING");
+    assert.equal(local.events[0].dueAt, local.now() + 25);
     await local.advance(25);
     assert.equal(local.events[0].status, "SUCCEEDED");
+    assert.equal(local.events[0].dueAt, undefined);
     assert.deepEqual(calls, [delivered, delivered]);
 });
 
