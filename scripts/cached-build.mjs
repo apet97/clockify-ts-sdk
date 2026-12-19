@@ -39,6 +39,13 @@ function key() {
 
 const cache = process.env.VERIFY_BUILD_CACHE === "1";
 const stamp = join(ROOT, "node_modules/.cache/verify-build", dir + ".key");
+// In the concurrent lanes of verify:full (VERIFY_CODEGEN_DONE=1) the first
+// stage has just built every package; a rebuild would delete dist/ under the
+// tests that read it, so a lane never rebuilds.
+if (cache && process.env.VERIFY_CODEGEN_DONE === "1" && existsSync(join(ROOT, dir, "dist")) && existsSync(stamp)) {
+    console.log(`cached-build: ${name} was built by the first stage of verify:full, build skipped`);
+    process.exit(0);
+}
 if (cache && existsSync(join(ROOT, dir, "dist")) && existsSync(stamp) && readFileSync(stamp, "utf8") === key()) {
     console.log(`cached-build: ${name} is current (inputs unchanged since its last build), build skipped`);
     process.exit(0);

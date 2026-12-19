@@ -112,9 +112,15 @@ mcp-remote-live-proof: mcp-remote-proof live-harness-tests
 mcp-container-service-proof:
 	node mcp/scripts/container-service-proof.mjs
 
+# verify:full runs this once in its first stage and sets VERIFY_CODEGEN_DONE=1
+# for its concurrent lanes, so no lane rewrites wrapper/src while another reads it.
 sdk-codegen-sync:
+ifeq ($(VERIFY_CODEGEN_DONE),1)
+	@echo "sdk-codegen-sync: already run by the first stage of verify:full"
+else
 	node scripts/generate-sdk-from-openapi.mjs --write
 	cd wrapper && npm run sync
+endif
 sdk-codegen: sdk-codegen-sync
 sdk-wrapper-build: sdk-codegen-sync
 	node scripts/cached-build.mjs @apet97/clockify115-sdk
