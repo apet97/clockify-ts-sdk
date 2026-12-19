@@ -2,7 +2,6 @@
 // derived claim with its evidence, the policies, and the contexts in which
 // the public (citable) audit saw each claim's support. Reserved pools are
 // never opened; the audit's sealed totals are not part of this computation.
-import {createHash} from "node:crypto";
 import {readFileSync,readdirSync} from "node:fs";
 import {join} from "node:path";
 import {documents} from "../../model/sources.mjs";
@@ -12,16 +11,12 @@ import {resourceNames} from "../../model/resources.mjs";
 import {check} from "../../model/check.mjs";
 import {publicAudit} from "../../model/audit.mjs";
 import {validate} from "../../model/schema.mjs";
-
-import {BUNDLE,LEDGER,MODEL_ID} from "../paths.mjs";
-const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
+import {sha256Hex} from "../../live/live-evidence-attestation.mjs";
+import {BUNDLE,LEDGER,MODEL_ID,MODEL_INPUTS} from "../paths.mjs";
 
 function authoredInputs(root) {
-    const files=["spec/model/model.schema.json","spec/model/policies.json","spec/model/shared.json","spec/model/sources.json"];
-    for(const folder of ["spec/model/operations/","spec/model/resources/"]) {
-        for(const name of readdirSync(join(root,folder)).sort())files.push(folder+name);
-    }
-    return Object.fromEntries(files.map(file=>[file,sha(readFileSync(join(root,file)))]));
+    const files=MODEL_INPUTS.flatMap(input=>input.endsWith("/")?readdirSync(join(root,input)).sort().map(name=>input+name):[input]);
+    return Object.fromEntries(files.map(file=>[file,sha256Hex(readFileSync(join(root,file)))]));
 }
 
 // Serialize one operation, claim list or policy per line so a review can
@@ -58,7 +53,7 @@ export function generate({root,inputs}) {
     const bundle={
         model:MODEL_ID,
         sources:sources.sources,
-        registry:{file:LEDGER,sha256:sha(readFileSync(join(root,LEDGER)))},
+        registry:{file:LEDGER,sha256:sha256Hex(readFileSync(join(root,LEDGER)))},
         inputs:authoredInputs(root),
         contexts:audit.contexts,
         seen,

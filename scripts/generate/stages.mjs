@@ -4,7 +4,9 @@
 // validates the complete set before replacing any file.
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
-import {LEDGER} from "./paths.mjs";
+import {INPUTS} from "../spec/corrections.mjs";
+import {REFINEMENTS,SDK_SPEC} from "../spec/refinements.mjs";
+import {LEDGER,MODEL_INPUTS} from "./paths.mjs";
 
 // Pools whose rows may decide a generated value. heldOut, other and
 // synthetic records stay closed to every stage.
@@ -14,9 +16,6 @@ export function citableRecordings(root) {
     const {elevation,additional}=JSON.parse(readFileSync(join(root,LEDGER),"utf8"));
     return [...elevation.runs,...additional].filter(r=>CITABLE_POOLS.includes(r.pool)).map(r=>r.cassette).sort();
 }
-
-const model=["spec/model/model.schema.json","spec/model/policies.json","spec/model/shared.json",
-    "spec/model/sources.json","spec/model/operations/","spec/model/resources/"];
 
 const listings=["spec/evidence/cassettes/","spec/evidence/cassettes/elevation/","spec/evidence/recordings/",
     "spec/evidence/fixtures/","wrapper/tests/fixtures/webhook-events/"];
@@ -39,7 +38,7 @@ function anchors(root) {
 // The capture the corrections are written for, and its registry.
 function capture(root) {
     const registry=JSON.parse(readFileSync(join(root,"spec/official/captures.json"),"utf8"));
-    const {capture:id}=JSON.parse(readFileSync(join(root,"spec/model/corrections.json"),"utf8"));
+    const {capture:id}=JSON.parse(readFileSync(join(root,INPUTS.corrections),"utf8"));
     const entry=registry.captures.find(c=>c.id===(id??registry.current));
     return ["spec/official/captures.json",...(entry?[entry.file.path]:[])];
 }
@@ -47,13 +46,11 @@ function capture(root) {
 export function stages(root) {
     return [
         {name:"sdk-spec",layer:1,module:"./stages/sdk-spec.mjs",needs:[],
-            read:["spec/model/corrections.json","spec/model/sdk-names.json","spec/model/exemptions.json",
-                "spec/model/sdk-refinements.json",...capture(root)],
-            outputs:["spec/corrected/clockify.corrected.openapi.yaml"]},
+            read:[...Object.values(INPUTS),REFINEMENTS,...capture(root)],outputs:[SDK_SPEC]},
         {name:"derived",layer:1,module:"./stages/derived.mjs",needs:[],code:["testkit/cassettes.mjs"],list:listings,
             read:evidence(root),outputs:["spec/model/derived/"]},
         {name:"bundle",layer:2,module:"./stages/bundle.mjs",needs:["derived"],code:["testkit/cassettes.mjs"],list:listings,
-            read:[...new Set([...evidence(root),...model,"spec/official/clockify.official.openapi.yaml",
+            read:[...new Set([...evidence(root),...MODEL_INPUTS,"spec/official/clockify.official.openapi.yaml",
                 "spec/corrected/local-spec-provenance.json","spec/evidence/wire-sources.json","spec/evidence/wire-counts.json",
                 ...anchors(root)])],
             outputs:["spec/model/behavior-model.json"]},

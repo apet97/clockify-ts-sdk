@@ -6,7 +6,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ROOT } from "../../official-openapi-report.mjs";
-import { CouldNotRun, exportTree, manifest, manifestText, sha256 } from "./history.mjs";
+import { CouldNotRun, exportTree, manifest, manifestText } from "./history.mjs";
+import { sha256Hex } from "../../live/live-evidence-attestation.mjs";
 import frozen from "../../../spec/migration/fixtures.json" with { type: "json" };
 
 const pin=frozen.oldClient;
@@ -32,8 +33,8 @@ export function buildOldClient(parent) {
     try {
         if (commit!==pin.commit) throw new Error("Pinned commit resolved to "+commit);
         const input=readFileSync(join(dir,"spec/corrected/clockify.corrected.openapi.yaml"));
-        if (sha256(input)!==pin.inputSha256) throw new Error("Corrected input bytes changed at the pinned commit");
-        if (sha256(readFileSync(join(dir,"package-lock.json")))!==pin.lockSha256) throw new Error("Base lockfile changed");
+        if (sha256Hex(input)!==pin.inputSha256) throw new Error("Corrected input bytes changed at the pinned commit");
+        if (sha256Hex(readFileSync(join(dir,"package-lock.json")))!==pin.lockSha256) throw new Error("Base lockfile changed");
         for (const folder of ["wrapper/src","output/ts-sdk"]) {
             if (existsSync(join(dir,folder))) throw new Error("Pinned tree already holds "+folder);
         }
@@ -53,7 +54,7 @@ export function summary(entries) {
     const tree=prefix=>entries.filter(e=>e.path.startsWith(prefix+"/"));
     const synced=tree("wrapper/src");
     return {
-        manifestSha256:sha256(manifestText(entries)),
+        manifestSha256:sha256Hex(manifestText(entries)),
         generated:tree("output/ts-sdk").length,
         synchronized:synced.length,
         synchronizedTypeScript:synced.filter(e=>e.path.endsWith(".ts")).length,
@@ -69,7 +70,7 @@ if (process.argv[1]===new URL(import.meta.url).pathname) {
         const result=summary(first);
         console.log(JSON.stringify(result));
         const stored=readFileSync(resolve(ROOT,pin.file));
-        if (sha256(stored)!==pin.manifestSha256) throw new Error("Frozen manifest "+pin.file+" was edited");
+        if (sha256Hex(stored)!==pin.manifestSha256) throw new Error("Frozen manifest "+pin.file+" was edited");
         if (stored.toString()!==a) throw new Error("Rebuilt base client differs from "+pin.file);
         console.log("Two independent base builds match the frozen manifest "+pin.manifestSha256);
     } catch (error) {

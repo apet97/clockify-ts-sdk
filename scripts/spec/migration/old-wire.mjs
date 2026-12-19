@@ -9,11 +9,12 @@ import { pathToFileURL } from "node:url";
 import { ROOT, parseSpec } from "../../official-openapi-report.mjs";
 import { canonical } from "../schema.mjs";
 import { wireForm } from "../wire-form.mjs";
-import { CouldNotRun, blob, exportTree, sha256 } from "./history.mjs";
+import { CouldNotRun, blob, exportTree } from "./history.mjs";
+import { sha256Hex } from "../../live/live-evidence-attestation.mjs";
 import frozen from "../../../spec/migration/fixtures.json" with { type: "json" };
 
 const pin=frozen.oldWire;
-const digest=value=>sha256(canonical(value));
+const digest=value=>sha256Hex(canonical(value));
 
 function routeDigests(form) {
     const inventory=Object.fromEntries([...form.operations].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,v.wire]));
@@ -24,13 +25,13 @@ function routeDigests(form) {
 }
 
 function fixtureText(doc,bytes,digests) {
-    return JSON.stringify({source:pin.commit,normalizer:pin.normalizer,bytes:sha256(bytes),wire:digests.wire,
+    return JSON.stringify({source:pin.commit,normalizer:pin.normalizer,bytes:sha256Hex(bytes),wire:digests.wire,
         paths:Object.keys(doc.paths).length,operations:Object.keys(digests.routes).length,routes:digests.routes},null,2)+"\n";
 }
 
 export function loadFixture(path=resolve(ROOT,pin.file)) {
     const bytes=readFileSync(path);
-    if (sha256(bytes)!==pin.fileSha256) throw new Error("Frozen wire fixture "+pin.file+" was edited");
+    if (sha256Hex(bytes)!==pin.fileSha256) throw new Error("Frozen wire fixture "+pin.file+" was edited");
     const data=JSON.parse(bytes);
     if (data.wire!==pin.wireSha256 || data.source!==pin.commit || data.bytes!==pin.inputSha256) {
         throw new Error("Frozen wire fixture does not match its pin");
@@ -40,7 +41,7 @@ export function loadFixture(path=resolve(ROOT,pin.file)) {
 
 function baseDocument() {
     const bytes=blob(pin.commit,pin.input);
-    if (sha256(bytes)!==pin.inputSha256) throw new Error("Corrected input bytes changed at the pinned commit");
+    if (sha256Hex(bytes)!==pin.inputSha256) throw new Error("Corrected input bytes changed at the pinned commit");
     return {bytes,doc:parseSpec(bytes.toString("utf8"),pin.input)};
 }
 
