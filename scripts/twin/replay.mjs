@@ -21,7 +21,7 @@ function ids(value, known, key = "") {
     if (value && typeof value === "object") {
         return Object.fromEntries(Object.entries(value).map(([k, item]) => [k, ids(item, known, k)]));
     }
-    return /(?:ids?|tags|users|projects|clients|tasks)$/i.test(key) ? known.get(value) ?? value : value;
+    return /(?:ids?|tags?|users?|projects?|clients?|tasks?|assigned-to)$/i.test(key) ? known.get(value) ?? value : value;
 }
 
 function inputFor({ operationId, method, request, settings, role, tokenType, plan, region }, known) {
