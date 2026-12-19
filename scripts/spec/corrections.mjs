@@ -40,7 +40,7 @@ const ID=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const isText=v=>typeof v==="string" && v.trim().length>0;
 
 // Structural rules every entry meets before any patch is applied.
-export function entryFindings(input,source=INPUTS.corrections) {
+function entryFindings(input,source=INPUTS.corrections) {
     const out=[];
     const fail=(id,rule,message,next,pointer)=>out.push(new Finding({check:"S1",id,rule,source,pointer,message,next}));
     const seen=new Set();

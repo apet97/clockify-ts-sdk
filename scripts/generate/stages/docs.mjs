@@ -21,7 +21,7 @@ function list(values,unit) {
     return text+(seconds?" s":" ms");
 }
 
-export function render(template,policies) {
+function render(template,policies) {
     const byId=new Map(policies.map(p=>[p.id,p]));
     const get=id=>{
         const p=byId.get(id);

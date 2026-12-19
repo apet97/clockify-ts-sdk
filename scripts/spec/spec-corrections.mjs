@@ -107,10 +107,6 @@ function handoverFacts({capture,input,proposal,corpus,totals}) {
     };
 }
 
-export function generate(state) {
-    return handoverFiles(state);
-}
-
 // S4. Two generations in fresh directories, compared with each other and
 // with the committed set.
 export function checkDeterminism(make,root=ROOT) {
@@ -209,7 +205,7 @@ export function runAll({root=ROOT,write=false}={}) {
         const state={input:input.corrections,capture,proposal,exported,byEntry:effect.byEntry,corpus,
             facts:handoverFacts({capture,input:input.corrections,proposal,corpus,totals:s2.totals})};
         state.facts.reserved=s2.reserved;
-        const s4=record("S4",()=>write?{findings:[],files:generate(state)}:checkDeterminism(()=>generate(state),root));
+        const s4=record("S4",()=>write?{findings:[],files:handoverFiles(state)}:checkDeterminism(()=>handoverFiles(state),root));
         files=s4?.files;
     }
     const failed=results.some(r=>r.ran!==false);

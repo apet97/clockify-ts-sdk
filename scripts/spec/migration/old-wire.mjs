@@ -15,7 +15,7 @@ import frozen from "../../../spec/migration/fixtures.json" with { type: "json" }
 const pin=frozen.oldWire;
 const digest=value=>sha256(canonical(value));
 
-export function routeDigests(form) {
+function routeDigests(form) {
     const inventory=Object.fromEntries([...form.operations].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,v.wire]));
     const routes=Object.fromEntries(Object.entries(inventory).map(([key,wire])=>[key,{
         wire:digest(wire),facets:Object.fromEntries(Object.entries(wire).map(([k,v])=>[k,digest(v)])),
@@ -23,7 +23,7 @@ export function routeDigests(form) {
     return {wire:digest(inventory),routes};
 }
 
-export function fixtureText(doc,bytes,digests) {
+function fixtureText(doc,bytes,digests) {
     return JSON.stringify({source:pin.commit,normalizer:pin.normalizer,bytes:sha256(bytes),wire:digests.wire,
         paths:Object.keys(doc.paths).length,operations:Object.keys(digests.routes).length,routes:digests.routes},null,2)+"\n";
 }
@@ -38,14 +38,14 @@ export function loadFixture(path=resolve(ROOT,pin.file)) {
     return data;
 }
 
-export function baseDocument() {
+function baseDocument() {
     const bytes=blob(pin.commit,pin.input);
     if (sha256(bytes)!==pin.inputSha256) throw new Error("Corrected input bytes changed at the pinned commit");
     return {bytes,doc:parseSpec(bytes.toString("utf8"),pin.input)};
 }
 
 // Load the normalizer of the pinned commit from an exported tree.
-export async function pinnedNormalizer(parent) {
+async function pinnedNormalizer(parent) {
     const {dir}=exportTree(pin.normalizer,ROOT,parent);
     try {
         symlinkSync(resolve(ROOT,"node_modules"),join(dir,"node_modules"),"dir");

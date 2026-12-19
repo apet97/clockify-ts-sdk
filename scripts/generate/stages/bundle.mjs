@@ -26,7 +26,7 @@ function authoredInputs(root) {
 
 // Serialize one operation, claim list or policy per line so a review can
 // address one decision and a diff stays local.
-export function bundleText(bundle) {
+function bundleText(bundle) {
     const lines=Object.entries(bundle).map(([key,value])=>{
         const list=Array.isArray(value)?value:key==="policies"?value.policies:key==="shared"?value.claims:undefined;
         const items=list?"[\n"+list.map(item=>"  "+JSON.stringify(item)).join(",\n")+"\n]":JSON.stringify(value);

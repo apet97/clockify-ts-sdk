@@ -7,7 +7,7 @@ const FAMILIES=["effect","clears","lag","pageSize","errors","nullability","repea
 const literal=value=>JSON.stringify(value);
 const comment=text=>text.replaceAll("*/","*\\/").replace(/\s+/g," ").trim();
 
-export function policyModule(policies) {
+function policyModule(policies) {
     const groups=new Map();
     for(const p of policies) {
         const [group,...rest]=p.id.split(".");
@@ -42,7 +42,7 @@ export function policyModule(policies) {
 }
 
 // Contexts are shared by reference so a repeated context costs one entry.
-export function dataModule(bundle) {
+function dataModule(bundle) {
     const used=new Map();
     const context=index=>{
         if(!used.has(index))used.set(index,used.size);

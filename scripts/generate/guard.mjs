@@ -13,7 +13,7 @@ if(!policy)throw new Error("generation guard loaded without a stage policy");
 const {root,stage,read,code,list=[],outputs,aliases={}}=policy;
 const self=fileURLToPath(import.meta.url);
 
-export class LayerViolation extends Error {}
+class LayerViolation extends Error {}
 LayerViolation.prototype.name="LayerViolation";
 
 // A linked folder inside the checkout keeps its checkout name, so module

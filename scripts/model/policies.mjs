@@ -92,7 +92,7 @@ function policyDigest(policy) {
     const source=policy.source.map(({repo,file,hash})=>({repo,file,hash}));
     return sourceHash(canonical({...policy,source}));
 }
-export function meaningDigest(policy) {
+function meaningDigest(policy) {
     const {source,...meaning}=policy;
     return sourceHash(canonical(meaning));
 }

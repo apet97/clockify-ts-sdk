@@ -1,7 +1,7 @@
 // W1-D1 §5.5 and the Sprint 1.1 contract: above 1,000 undecided differences the classification is
 // split by resource for independent source inspection. The split only regroups the report's own
 // dispositions; it never decides anything, so the per-difference rule cannot change.
-export const SPLIT_THRESHOLD=1000;
+const SPLIT_THRESHOLD=1000;
 const undecided=new Set(["deviation","provisional-drop"]);
 
 // The first literal path segment after the version and workspace prefix, e.g. "projects".

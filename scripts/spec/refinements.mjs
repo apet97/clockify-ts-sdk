@@ -27,7 +27,7 @@ export const SDK_SPEC="spec/corrected/clockify.corrected.openapi.yaml";
 const OPS=new Set(["add","remove","replace","order"]);
 export const digest=value=>createHash("sha256").update(canonical(value)).digest("hex").slice(0,16);
 
-export class RefinementError extends Error {
+class RefinementError extends Error {
     constructor(at,message) {
         super(REFINEMENTS+" #"+at+": "+message);
         this.name="RefinementError";
@@ -166,7 +166,7 @@ const media=wire=>wire.replaceAll("/content/*~1*","/content/application~1json");
 
 // A copy of `base` in which a body the SDK serves as application/json in
 // place of the proposal's */* carries the application/json key.
-export function alignMedia(base,doc) {
+function alignMedia(base,doc) {
     const out=structuredClone(base);
     const rename=(from,to)=>{
         const content=from?.content;
@@ -187,7 +187,7 @@ export function alignMedia(base,doc) {
 // evidence a correction itself needs: `overrides` (the correction ids),
 // `reason`, and `evidence` in the corrections.json form (a recording with
 // operation, wire and rows, or a document with source, pointer and quote).
-export function justificationProblems(refinement) {
+function justificationProblems(refinement) {
     const out=[];
     const ids=refinement.overrides;
     if (!Array.isArray(ids) || !ids.length || !ids.every(isText)) out.push("names no overridden correction in `overrides`");

@@ -87,8 +87,6 @@ export function recordedFacts(doc,{corpus=recordings(),operations=modelOperation
     return {totals,violations,contracts};
 }
 
-const responsePart=path=>path.startsWith("/responses");
-
 // S3. Reparse both documents from their serialized text, then require the
 // same wire for every operation.
 export function wireEquality(proposalText,sdkText,parse) {
@@ -132,8 +130,6 @@ export function ineffectiveSiblings(doc) {
     walk(doc,"");
     return out;
 }
-
-export { responsePart };
 
 const within=(path,ancestor)=>path===ancestor || path.startsWith(ancestor+"/");
 const parentPointer=p=>p.slice(0,p.lastIndexOf("/"));
