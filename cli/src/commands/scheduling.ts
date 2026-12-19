@@ -101,7 +101,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     id?: string;
                     userId?: string;
                     projectId?: string;
-                    taskId?: string;
+                    taskId?: string | null;
                     hoursPerDay?: number;
                     period?: { start?: string; end?: string };
                     note?: string;

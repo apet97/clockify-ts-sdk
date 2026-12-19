@@ -486,6 +486,12 @@ test("a $ref's OpenAPI 3.1 `type: [\"null\"]` sibling is recognized as nullable,
     assert.equal(threeOne, threeZero);
 });
 
+test("a reference to a schema declared nullable publishes `| null` unless the reference says otherwise", () => {
+    const model = { doc: { components: { schemas: { Rate: { type: "object", nullable: true, properties: { amount: { type: "number" } } } } } } };
+    assert.equal(typeFromSchema({ $ref: "#/components/schemas/Rate" }, model), "ClockifyApi.Rate | null");
+    assert.equal(typeFromSchema({ $ref: "#/components/schemas/Rate", nullable: false }, model), "ClockifyApi.Rate");
+});
+
 test("every arm of a request union can carry the operation's request body", async () => {
     const model = buildModel(YAML.parse(await readFile(path.join(root, INPUT_OPENAPI), "utf8")));
     const bodyless = model.operations

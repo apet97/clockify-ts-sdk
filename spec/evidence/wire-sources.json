@@ -934,7 +934,7 @@
     ],
     "dependency": {
       "file": "cli/src/commands/expenses.ts",
-      "line": 209,
+      "line": 210,
       "anchor": "};\n            if (opts.project) fields.projectId = opts.project;",
       "wanted": "With project requirements disabled, compare a complete multipart expense with one omitting only file, one omitting only projectId and one omitting both. Read back created expenses."
     }
@@ -1129,7 +1129,7 @@
     ],
     "dependency": {
       "file": "wrapper/lookup.ts",
-      "line": 59,
+      "line": 60,
       "anchor": "(page, request) => client.holidays.list({ workspaceId, page, \"page-size\": PAGE_SIZE }, request),",
       "wanted": "With at least two visible holidays compare page-size=1 and pageSize=1 on pages 1 and 2. Check lengths, distinct IDs and Last-Page."
     }
@@ -1159,7 +1159,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/intent-resolve.ts",
-      "line": 149,
+      "line": 150,
       "anchor": "const clients = (ws: Workspace) => collect(ws, \"client\", ws.iterClients({ archived: false }, pages(\"client\")));",
       "wanted": "List active and archived marked clients by the same search term, comparing omitted, true, false and invalid text. Capture the serialized value. A boolean and its text spelling can have identical wire bytes."
     }
@@ -1174,8 +1174,8 @@
     ],
     "dependency": {
       "file": "wrapper/timer.ts",
-      "line": 67,
-      "anchor": "{ workspaceId, userId, \"in-progress\": true, \"page-size\": 1 },",
+      "line": 81,
+      "anchor": "{ workspaceId, userId, \"in-progress\": true, \"page-size\": paging.running },",
       "wanted": "With a running and a completed entry compare omitted, true, false and invalid text on the same user. Check the returned IDs."
     }
   },
@@ -1254,7 +1254,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/intent-resolve.ts",
-      "line": 168,
+      "line": 169,
       "anchor": "return matches(noun, projects.filter((item) => clientId === undefined || item.clientId === clientId), wanted);",
       "wanted": "Read and list a project bound to a marked client alongside one with no client. Compare the ID with the parent, separately for each operation."
     }
@@ -1274,7 +1274,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/intent-resolve.ts",
-      "line": 172,
+      "line": 173,
       "anchor": "const tasks: unknown[] | undefined = project.tasks;",
       "wanted": "Read and list a project with one known active task with hydration on and off. Check the array and task ID."
     }
@@ -1289,7 +1289,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 164,
+      "line": 166,
       "anchor": "client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,",
       "wanted": "List linked and unlinked projects with hydration on and off. Check object, null or missing."
     }
@@ -1304,7 +1304,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 164,
+      "line": 166,
       "anchor": "client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,",
       "wanted": "List linked and unlinked projects and compare the linked name with the fixture."
     }
@@ -1319,7 +1319,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 164,
+      "line": 166,
       "anchor": "client: nullableObject, clientId: optionalText, clientName: optionalText, note: optionalText, currency: nullableText,",
       "wanted": "List projects with and without an explicit currency, keeping only field presence and kind."
     }
@@ -1334,7 +1334,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 166,
+      "line": 168,
       "anchor": "customFields: records, tasks: records, expenses: records,",
       "wanted": "List a project with a marked field with hydration on and off. Check array membership."
     }
@@ -1349,7 +1349,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 166,
+      "line": 168,
       "anchor": "customFields: records, tasks: records, expenses: records,",
       "wanted": "List a project with a marked expense under both hydration settings. Compare missing, empty and populated arrays."
     }
@@ -1364,7 +1364,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 163,
+      "line": 165,
       "anchor": "...named, billable: flag, public: flag, color: optionalText, template: optionalFlag, favorite: optionalFlag,",
       "wanted": "List a marked favorite and a control as the same user and check for a boolean."
     }
@@ -1379,7 +1379,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 168,
+      "line": 170,
       "anchor": "estimateReset: optional(resetDate),",
       "wanted": "List a project with monthly estimate reset enabled and one with it disabled. Compare keys and value kinds."
     }
@@ -1394,7 +1394,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/intent-resolve.ts",
-      "line": 241,
+      "line": 242,
       "anchor": "return items.filter((task) => task.status !== \"DONE\" && task.active !== false);",
       "wanted": "List an ACTIVE and a DONE task. Record whether a separate active boolean exists and whether it tracks status."
     }
@@ -1429,7 +1429,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/work-intents.ts",
-      "line": 161,
+      "line": 162,
       "anchor": "...(bound.entity?.approved === undefined && current.approvalRequestId === null && { approved: false }),",
       "wanted": "GET and list entries before and after approval. Distinguish missing, null and the linked approval ID."
     }
@@ -1449,7 +1449,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 193,
+      "line": 195,
       "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
       "wanted": "List and batch-read a project entry with hydration toggled. Check object versus ID-only result."
     }
@@ -1469,7 +1469,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 193,
+      "line": 195,
       "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
       "wanted": "List and batch-read a task entry with hydration toggled and compare the nested task ID."
     }
@@ -1489,7 +1489,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 193,
+      "line": 195,
       "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
       "wanted": "List and batch-read a tagged entry with hydration toggled and compare the nested tag IDs."
     }
@@ -1504,7 +1504,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 193,
+      "line": 195,
       "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
       "wanted": "List a kiosk entry and a manual control with hydration toggled. Check object, null or missing."
     }
@@ -1519,7 +1519,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 193,
+      "line": 195,
       "anchor": "kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,",
       "wanted": "List an entry with hydration toggled and compare the nested user ID with the path."
     }
@@ -1534,7 +1534,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 194,
+      "line": 196,
       "anchor": "description: value => value === null || text(value),",
       "wanted": "List entries created with omitted and empty descriptions. Check each JSON state. `wrapper/changes.ts:43` already widens the local feed type, so test whether this can remain a feed-only rule in 1.2."
     }
@@ -1549,7 +1549,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 135,
+      "line": 137,
       "anchor": "offStart: nullable(numeric), offEnd: nullable(numeric), zonedStart: nullableText, zonedEnd: nullableText,",
       "wanted": "List an entry spanning a timezone offset change, checking the start offset key and JSON kind."
     }
@@ -1564,7 +1564,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 135,
+      "line": 137,
       "anchor": "offStart: nullable(numeric), offEnd: nullable(numeric), zonedStart: nullableText, zonedEnd: nullableText,",
       "wanted": "Compare end offset presence and JSON kind on running and completed entries at a timezone boundary."
     }
@@ -1614,8 +1614,8 @@
     ],
     "dependency": {
       "file": "wrapper/workspace-access.ts",
-      "line": 152,
-      "anchor": "const { data: users, partial, lastPageHeader } = await readPage(client.users.list({ workspaceId, \"include-roles\": true, \"page-size\": 200,",
+      "line": 153,
+      "anchor": "const { data: users, partial, lastPageHeader } = await readPage(client.users.list({ workspaceId, \"include-roles\": true, \"page-size\": paging.workspaceRoles,",
       "wanted": "Compare omitted, true and false on one manager account, retaining query and role-key presence. String `\"true\"` and a boolean serialize identically. Internal typing is distinguishable only in SDK tests."
     }
   },
@@ -1629,7 +1629,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/change-value.ts",
-      "line": 151,
+      "line": 153,
       "anchor": "id, name: text, email: optionalText, profilePicture: optionalText, roles: records,",
       "wanted": "List a workspace with a known manager with include-roles on and off. Retain the role container and item types. No dependency established for the three other operations using this DTO."
     }
@@ -1669,8 +1669,8 @@
     ],
     "dependency": {
       "file": "wrapper/changes.ts",
-      "line": 20,
-      "anchor": "type CreationRule = ClockifyApi.EntityCreationPermission | NonNullable<ClockifyApi.EntityCreationPermission[\"value\"]>;",
+      "line": 22,
+      "anchor": "type CreationRule = CreationName | { value?: CreationName; creators?: string[]; [key: string]: unknown };",
       "wanted": "Read settings with a named creator alongside an all-users setting. Capture each of the three property types, `value` and `creators`. Keep the documented string alternative."
     }
   },
@@ -1724,7 +1724,7 @@
     ],
     "dependency": {
       "file": "wrapper/lookup.ts",
-      "line": 72,
+      "line": 73,
       "anchor": "client.customFields.listForWorkspace({ workspaceId, page, \"page-size\": PAGE_SIZE }, request),",
       "wanted": "With at least two entries compare pages 1 and 2 at size 1 against the unpaged IDs and Last-Page. Verify any upper bound independently."
     }
@@ -1959,7 +1959,7 @@
     ],
     "dependency": {
       "file": "mcp/src/tools/reports.ts",
-      "line": 78,
+      "line": 79,
       "anchor": "z.boolean(),",
       "wanted": "Compare matched and unmatched values by field type for each report. Number is documented. Test other arms without inferring a closed union."
     }
@@ -2089,7 +2089,7 @@
     ],
     "dependency": {
       "file": "wrapper/internal/report-entries.ts",
-      "line": 17,
+      "line": 18,
       "anchor": "if (seen.has(id)) continue;",
       "wanted": "List accounts including limited and inactive members with different visibility. Retain each key separately and check ID type."
     }
@@ -2274,7 +2274,7 @@
     ],
     "dependency": {
       "file": "wrapper/scoped-client.ts",
-      "line": 358,
+      "line": 368,
       "anchor": "list: () => this.collect(this.iterProjects()),",
       "wanted": "Compare key presence and nulls for marked active and archived projects with and without hydration across visible roles."
     }
@@ -2304,7 +2304,7 @@
     ],
     "dependency": {
       "file": "wrapper/scoped-client.ts",
-      "line": 359,
+      "line": 369,
       "anchor": "create: async (n) => await this.client.projects.create({ workspaceId, name: n }),",
       "wanted": "Capture the complete creation response for a minimal named project and a fully populated one. Compare their keys with GET."
     }

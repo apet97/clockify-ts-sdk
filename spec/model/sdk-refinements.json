@@ -1670,11 +1670,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1addons~1{addonId}~1webhooks/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1addons~1{addonId}~1webhooks/get/responses/200/content",
    "was": "ed8477b931f6e9f0"
   },
@@ -2005,11 +2000,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests/get/parameters/6/$ref",
    "value": "#/components/parameters/pageSizeQuery"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -2577,11 +2567,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1resubmit-entries-for-approval/post/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1resubmit-entries-for-approval/post/responses/200/content/*~1*",
    "was": "2c1adfe32de313ed"
   },
@@ -2833,11 +2818,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1users~1{userId}/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -3103,16 +3083,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1users~1{userId}~1resubmit-entries-for-approval/post/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1users~1{userId}~1resubmit-entries-for-approval/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1users~1{userId}~1resubmit-entries-for-approval/post/responses/200/content/*~1*",
    "was": "2c1adfe32de313ed"
   },
@@ -3324,11 +3294,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1users~1{userId}~1{type}/post/parameters/3/$ref",
    "value": "#/components/parameters/TimeViewMode"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1users~1{userId}~1{type}/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -3672,11 +3637,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1{approvalRequestId}/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1{approvalRequestId}/patch/responses/200/content/application~1json/example",
    "value": {
@@ -3872,11 +3832,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1audit-log/post/parameters/0/$ref",
    "value": "#/components/parameters/AuditLogworkspaceId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1audit-log/post/responses/401",
-   "was": "123ed0ddb2137483"
   },
   {
    "op": "replace",
@@ -4223,11 +4178,6 @@
    "value": "#/components/parameters/OpenapiWorkspaceId"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1clients/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1clients/post/responses/201/content/application~1json/schema/$ref",
    "was": "de136262fbcd04f8",
@@ -4402,11 +4352,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1clients~1{clientId}/get/parameters/1/$ref",
    "value": "#/components/parameters/ClientId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1clients~1{clientId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "replace",
@@ -4650,11 +4595,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1clients~1{clientId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1clients~1{clientId}/put/responses/200/content/application~1json/schema/$ref",
    "was": "8f1ee7503814c953",
@@ -4832,16 +4772,6 @@
    "value": "#/components/parameters/ClientId"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1clients~1{clientId}/delete/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1clients~1{clientId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1clients~1{clientId}/delete/responses/200/content/application~1json/schema/$ref",
    "was": "8f1ee7503814c953",
@@ -5001,11 +4931,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1cost-rate/put/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -5437,11 +5362,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields/post/responses/201/content/*~1*",
    "was": "35a37e1cda89c46b"
   },
@@ -5481,6 +5401,15 @@
    "value": {
     "$ref": "#/components/responses/Unauthorized"
    }
+  },
+  {
+   "op": "order",
+   "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields/post/responses",
+   "keys": [
+    "201",
+    "401",
+    "403"
+   ]
   },
   {
    "op": "add",
@@ -5666,21 +5595,6 @@
    "value": "#/components/schemas/UpdateCustomFieldRequest"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/put/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/put/responses/500",
-   "was": "cf78910d72fdaab9"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/put/responses/200/content/application~1json/example",
    "value": {
@@ -5732,6 +5646,18 @@
    "value": {
     "$ref": "#/components/responses/NotFound"
    }
+  },
+  {
+   "op": "order",
+   "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/put/responses",
+   "keys": [
+    "200",
+    "400",
+    "401",
+    "403",
+    "404",
+    "500"
+   ]
   },
   {
    "op": "add",
@@ -5906,11 +5832,6 @@
    "value": "#/components/parameters/CustomFieldIdPath"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/delete/responses/401",
    "value": {
@@ -5923,6 +5844,16 @@
    "value": {
     "$ref": "#/components/responses/NotFound"
    }
+  },
+  {
+   "op": "order",
+   "path": "/paths/~1workspaces~1{workspaceId}~1custom-fields~1{customFieldId}/delete/responses",
+   "keys": [
+    "204",
+    "401",
+    "403",
+    "404"
+   ]
   },
   {
    "op": "add",
@@ -6167,11 +6098,6 @@
     "required",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1created/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -6438,11 +6364,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1entities~1deleted/get/responses/200/content/application~1json/schema/$ref",
    "was": "bfad17d674aeab49"
   },
@@ -6703,11 +6624,6 @@
     "required",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1entities~1updated/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -6978,11 +6894,6 @@
    "value": "#/components/parameters/UserIdQuery"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses/get/x-clockify-evidence",
    "value": [
@@ -7130,11 +7041,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses/post/requestBody/$ref",
    "value": "#/components/requestBodies/CreateExpenseMultipart"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -7504,11 +7410,6 @@
    "value": "#/components/parameters/CategoryNameQuery"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories/get/x-clockify-evidence",
    "value": [
@@ -7661,11 +7562,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories/post/requestBody/$ref",
    "value": "#/components/requestBodies/ExpenseCategoryJson"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -7876,11 +7772,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories~1{categoryId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories~1{categoryId}/put/responses/200/content",
    "was": "fc012157b657a218"
   },
@@ -8063,16 +7954,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories~1{categoryId}/delete/parameters/1/$ref",
    "value": "#/components/parameters/CategoryIdPath"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories~1{categoryId}/delete/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories~1{categoryId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -8284,11 +8165,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories~1{categoryId}~1status/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1categories~1{categoryId}~1status/patch/responses/200/content",
    "was": "fc012157b657a218"
   },
@@ -8478,21 +8354,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}/get/parameters/1/$ref",
    "value": "#/components/parameters/ExpenseIdPath"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}/get/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}/get/responses/404",
-   "was": "e2ed4007b459d06c"
   },
   {
    "op": "remove",
@@ -8691,11 +8552,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}/put/responses/200/content",
    "was": "e4b84fa208ceed0d"
   },
@@ -8880,11 +8736,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}/delete/parameters/1/$ref",
    "value": "#/components/parameters/ExpenseIdPath"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -9119,11 +8970,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}~1files~1{fileId}/get/parameters/2/$ref",
    "value": "#/components/parameters/FileIdPath"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1expenses~1{expenseId}~1files~1{fileId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -9541,16 +9387,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1holidays/post/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1holidays/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -10130,11 +9966,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1holidays~1{holidayId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1holidays~1{holidayId}/put/responses/200/content/application~1json/example",
    "value": {
@@ -10367,11 +10198,6 @@
    "value": "#/components/parameters/HolidayId"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1holidays~1{holidayId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1holidays~1{holidayId}/delete/responses/200/content/application~1json/example",
    "value": {
@@ -10595,11 +10421,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1hourly-rate/put/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -10994,11 +10815,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices/get/responses/200/content",
    "was": "efa6505a7a566e5e"
   },
@@ -11173,11 +10989,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -11386,11 +11197,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1info/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1info/post/responses/200/content",
    "was": "a24ea296e2c3905f"
   },
@@ -11549,11 +11355,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1settings/get/parameters/0/$ref",
    "value": "#/components/parameters/InvoicesWorkspaceId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1settings/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -11752,11 +11553,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1settings/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1settings/put/responses/200/description",
    "was": "98c4922bb641c65c"
   },
@@ -11938,16 +11734,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}/get/parameters/1/$ref",
    "value": "#/components/parameters/InvoiceId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}/get/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -12169,11 +11955,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}/put/responses/200/content",
    "was": "3c87a69a5f7eda18"
   },
@@ -12357,11 +12138,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}/delete/parameters/1/$ref",
    "value": "#/components/parameters/InvoiceId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -12558,11 +12334,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1duplicate/post/parameters/1/$ref",
    "value": "#/components/parameters/InvoiceId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1duplicate/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -12792,11 +12563,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1export/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1export/get/responses/200/content",
    "was": "fc6f34e73ab01545"
   },
@@ -13006,11 +12772,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1items/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -13244,11 +13005,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1items~1import/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1items~1import/post/responses/200/content",
    "was": "3c87a69a5f7eda18"
   },
@@ -13470,11 +13226,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1items~1{order}/delete/parameters/2/$ref",
    "value": "#/components/parameters/Order"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1items~1{order}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -13736,11 +13487,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1payments/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1payments/get/responses/200/content",
    "was": "7dcfddce4f02b8ca"
   },
@@ -13946,11 +13692,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1payments/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -14182,11 +13923,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1payments~1{paymentId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1payments~1{paymentId}/delete/responses/200/content",
    "was": "3c87a69a5f7eda18"
   },
@@ -14387,16 +14123,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1status/patch/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1invoices~1{invoiceId}~1status/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -14686,11 +14412,6 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1member-profile~1{userId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1member-profile~1{userId}/get/responses/200/content/application~1json/example",
    "value": {
@@ -14880,11 +14601,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1member-profile~1{userId}/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -15987,11 +15703,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects/post/responses/201/content/application~1json/example",
    "value": {
@@ -16221,11 +15932,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1from-template/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -16556,21 +16262,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/get/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/get/responses/404",
-   "was": "e2ed4007b459d06c"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/get/responses/200/content/application~1json/example",
    "value": {
@@ -16821,16 +16512,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/put/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/put/responses/200/content/application~1json/example",
    "value": {
@@ -17051,16 +16732,6 @@
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/delete/parameters/1/schema/default",
    "was": "12ae32cb1ec02d01"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/delete/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -17318,11 +16989,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields/get/responses/200/content/application~1json/example",
    "value": [
@@ -17384,6 +17050,16 @@
    "value": {
     "$ref": "#/components/responses/NotFound"
    }
+  },
+  {
+   "op": "order",
+   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields/get/responses",
+   "keys": [
+    "200",
+    "401",
+    "403",
+    "404"
+   ]
   },
   {
    "op": "add",
@@ -17613,11 +17289,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields~1{customFieldId}/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields~1{customFieldId}/patch/responses/200/content/application~1json/example",
    "value": {
@@ -17669,6 +17340,16 @@
    "value": {
     "$ref": "#/components/responses/NotFound"
    }
+  },
+  {
+   "op": "order",
+   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields~1{customFieldId}/patch/responses",
+   "keys": [
+    "200",
+    "401",
+    "403",
+    "404"
+   ]
   },
   {
    "op": "add",
@@ -17878,16 +17559,6 @@
    "value": "#/components/parameters/CustomFieldIdPath"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields~1{customFieldId}/delete/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields~1{customFieldId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields~1{customFieldId}/delete/responses/200/content/application~1json/example",
    "value": {
@@ -17939,6 +17610,17 @@
    "value": {
     "$ref": "#/components/responses/NotFound"
    }
+  },
+  {
+   "op": "order",
+   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1custom-fields~1{customFieldId}/delete/responses",
+   "keys": [
+    "200",
+    "400",
+    "401",
+    "403",
+    "404"
+   ]
   },
   {
    "op": "add",
@@ -18116,11 +17798,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1estimate/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -18377,11 +18054,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1memberships/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1memberships/post/responses/200/content/*~1*",
    "was": "95552a5379c1a13e"
   },
@@ -18629,16 +18301,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1memberships/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1memberships/patch/responses/500",
-   "was": "cf78910d72fdaab9"
   },
   {
    "op": "add",
@@ -19147,11 +18809,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/get/responses/200/content",
    "was": "c47d563b86d432ea"
   },
@@ -19413,16 +19070,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/post/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks/post/responses/201/content",
    "was": "7e04fd8b7bb0fee4"
   },
@@ -19658,11 +19305,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/get/parameters/2/$ref",
    "value": "#/components/parameters/TaskId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -19996,11 +19638,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/put/responses/200/content",
    "was": "7e04fd8b7bb0fee4"
   },
@@ -20230,16 +19867,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/delete/parameters/2/$ref",
    "value": "#/components/parameters/TaskId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/delete/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -20503,11 +20130,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}~1cost-rate/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}~1cost-rate/put/responses/200/content",
    "was": "7e04fd8b7bb0fee4"
   },
@@ -20766,11 +20388,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}~1hourly-rate/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1tasks~1{taskId}~1hourly-rate/put/responses/200/content",
    "was": "7e04fd8b7bb0fee4"
   },
@@ -20954,11 +20571,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1template/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -21223,11 +20835,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1users~1{userId}~1cost-rate/put/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -21500,11 +21107,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1projects~1{projectId}~1users~1{userId}~1hourly-rate/put/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -22245,31 +21847,6 @@
   },
   {
    "op": "add",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1detailed/post/responses/400/content",
-   "value": {
-    "application/json": {
-     "schema": {
-      "$ref": "#/components/schemas/ErrorResponse"
-     }
-    }
-   }
-  },
-  {
-   "op": "replace",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1detailed/post/responses/400/description",
-   "was": "80633bb1e98f3269",
-   "value": "Bad request."
-  },
-  {
-   "op": "order",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1detailed/post/responses/400",
-   "keys": [
-    "content",
-    "description"
-   ]
-  },
-  {
-   "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1reports~1detailed/post/responses/401",
    "value": {
     "description": "Unauthorized."
@@ -22736,31 +22313,6 @@
   },
   {
    "op": "add",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1summary/post/responses/400/content",
-   "value": {
-    "application/json": {
-     "schema": {
-      "$ref": "#/components/schemas/ErrorResponse"
-     }
-    }
-   }
-  },
-  {
-   "op": "replace",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1summary/post/responses/400/description",
-   "was": "80633bb1e98f3269",
-   "value": "Bad request."
-  },
-  {
-   "op": "order",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1summary/post/responses/400",
-   "keys": [
-    "content",
-    "description"
-   ]
-  },
-  {
-   "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1reports~1summary/post/responses/401",
    "value": {
     "description": "Unauthorized."
@@ -23064,31 +22616,6 @@
    "path": "/paths/~1workspaces~1{workspaceId}~1reports~1weekly/post/responses/200/description",
    "was": "98c4922bb641c65c",
    "value": "Weekly report generated successfully."
-  },
-  {
-   "op": "add",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1weekly/post/responses/400/content",
-   "value": {
-    "application/json": {
-     "schema": {
-      "$ref": "#/components/schemas/ErrorResponse"
-     }
-    }
-   }
-  },
-  {
-   "op": "replace",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1weekly/post/responses/400/description",
-   "was": "80633bb1e98f3269",
-   "value": "Bad request."
-  },
-  {
-   "op": "order",
-   "path": "/paths/~1workspaces~1{workspaceId}~1reports~1weekly/post/responses/400",
-   "keys": [
-    "content",
-    "description"
-   ]
   },
   {
    "op": "add",
@@ -23468,11 +22995,6 @@
    "value": "#/components/parameters/pageSizeQuery"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1all/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1all/get/responses/200/content/application~1json/example",
    "value": [
@@ -23788,11 +23310,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1projects~1totals/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "order",
    "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1projects~1totals/get/responses/200/content/application~1json/schema",
    "keys": [
@@ -23924,11 +23441,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1projects~1totals/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -24235,11 +23747,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1projects~1totals~1{projectId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1projects~1totals~1{projectId}/get/responses/200/content/application~1json/example",
    "value": {
@@ -24440,11 +23947,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1publish/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1publish/put/x-clockify-evidence",
    "value": [
@@ -24603,11 +24105,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -24852,11 +24349,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring~1{assignmentId}/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -25108,11 +24600,6 @@
    "value": "#/components/parameters/seriesUpdateOptionQuery"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring~1{assignmentId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring~1{assignmentId}/delete/responses/200/content/application~1json/example",
    "value": [
@@ -25351,11 +24838,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1series~1{assignmentId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1series~1{assignmentId}/put/responses/200/content/application~1json/example",
    "value": [
@@ -25548,11 +25030,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1user-filter~1totals/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -25903,11 +25380,6 @@
    "value": "#/components/parameters/endQuery"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1users~1{userId}~1totals/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1users~1{userId}~1totals/get/responses/200/content/application~1json/example",
    "value": {
@@ -26126,11 +25598,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1scheduling~1assignments~1{assignmentId}~1copy/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -26554,11 +26021,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1shared-reports/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1shared-reports/post/responses/200/content/*~1*",
    "was": "295d63b8f4040a3d"
   },
@@ -26744,11 +26206,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1shared-reports~1{sharedReportId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1shared-reports~1{sharedReportId}/put/responses/200/content/*~1*",
    "was": "295d63b8f4040a3d"
   },
@@ -26913,11 +26370,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1shared-reports~1{sharedReportId}/delete/parameters/1/$ref",
    "value": "#/components/parameters/SharedReportId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1shared-reports~1{sharedReportId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "replace",
@@ -27477,11 +26929,6 @@
    "value": "#/components/parameters/OpenapiWorkspaceId"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1tags/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1tags/post/x-clockify-evidence",
    "value": [
@@ -27651,11 +27098,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/get/parameters/1/$ref",
    "value": "#/components/parameters/TagId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/get/responses/500",
-   "was": "cf78910d72fdaab9"
   },
   {
    "op": "add",
@@ -27846,11 +27288,6 @@
    "value": "object"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/put/x-clockify-evidence",
    "value": [
@@ -28020,16 +27457,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/delete/parameters/1/$ref",
    "value": "#/components/parameters/TagId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1tags~1{tagId}/delete/responses/404",
-   "was": "e2ed4007b459d06c"
   },
   {
    "op": "replace",
@@ -28384,11 +27811,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1templates/post/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
    "op": "order",
    "path": "/paths/~1workspaces~1{workspaceId}~1templates/post/responses/200/content/application~1json/schema",
    "keys": [
@@ -28552,11 +27974,6 @@
     "default",
     "type"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1templates~1{templateId}/get/responses/500",
-   "was": "cf78910d72fdaab9"
   },
   {
    "op": "add",
@@ -28919,16 +28336,6 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries/post/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-entries/post/responses/201/content/application~1json/schema/$ref",
    "was": "66c07f14074a2f0b",
@@ -29038,11 +28445,6 @@
     "example",
     "type"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1batch/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "order",
@@ -29208,11 +28610,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1invoiced/patch/requestBody/content/application~1json/schema/type",
    "value": "object"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1invoiced/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -29410,11 +28807,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1status~1in-progress/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1status~1in-progress/get/responses/200/content/*~1*",
    "was": "e14970eac8d6ca29"
   },
@@ -29559,16 +28951,6 @@
      }
     }
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/get/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "replace",
@@ -29738,16 +29120,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/put/parameters/1/$ref",
    "value": "#/components/parameters/TimeEntryId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/put/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "replace",
@@ -29920,21 +29292,6 @@
    "value": "#/components/parameters/TimeEntryId"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/delete/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/delete/responses/404",
-   "was": "e2ed4007b459d06c"
-  },
-  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-entries~1{timeEntryId}/delete/responses/204/description",
    "was": "1c3131b2d3c807d3",
@@ -30054,11 +29411,6 @@
     "example",
     "type"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1assignment/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -30205,11 +29557,6 @@
     "example",
     "type"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1assignment~1user~1{userId}~1policy~1{policyId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "order",
@@ -30379,11 +29726,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1assignment~1{balanceAssignmentId}~1user~1{userId}~1policy~1{policyId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1assignment~1{balanceAssignmentId}~1user~1{userId}~1policy~1{policyId}/put/x-clockify-evidence",
    "value": [
@@ -30537,11 +29879,6 @@
     "example",
     "type"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1assignment~1{balanceAssignmentId}~1user~1{userId}~1policy~1{policyId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -30833,11 +30170,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1policy~1{policyId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1policy~1{policyId}/get/responses/200/content/*~1*",
    "was": "472c0e8ace586db6"
   },
@@ -31068,11 +30400,6 @@
     "examples",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1policy~1{policyId}/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -31362,11 +30689,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1user~1{userId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1balance~1user~1{userId}/get/responses/200/content/*~1*",
    "was": "472c0e8ace586db6"
   },
@@ -31652,11 +30974,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies/get/responses/200/content/application~1json/example",
    "value": [
@@ -31920,16 +31237,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies/post/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies/post/responses/201/content/application~1json/example",
    "value": {
@@ -32142,11 +31449,6 @@
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/get/parameters/1/schema/default",
    "was": "12ae32cb1ec02d01"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -32426,11 +31728,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/put/responses/200/content/application~1json/example",
    "value": {
@@ -32653,11 +31950,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/patch/responses/200/content/application~1json/example",
    "value": {
@@ -32865,11 +32157,6 @@
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/delete/parameters/1/schema/default",
    "was": "12ae32cb1ec02d01"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -33359,11 +32646,6 @@
    "value": "#/components/parameters/TimeViewMode"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests~1{requestId}/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests~1{requestId}/patch/x-clockify-evidence",
    "value": [
@@ -33611,16 +32893,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests~1{requestId}/delete/parameters/3/$ref",
    "value": "#/components/parameters/TimeViewMode"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests~1{requestId}/delete/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests~1{requestId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -33886,11 +33158,6 @@
    "value": "#/components/parameters/TimeViewMode"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1users~1{userId}~1requests/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1users~1{userId}~1requests/post/x-clockify-evidence",
    "value": [
@@ -34038,11 +33305,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1requests/post/parameters/0/$ref",
    "value": "#/components/parameters/TimeOffWorkspaceIdPath"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1time-off~1requests/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -34441,11 +33703,6 @@
    "value": "#/components/parameters/IncludeTeamManagersQuery"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user-groups/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1user-groups/get/responses/200/content/application~1json/example",
    "value": [
@@ -34651,11 +33908,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user-groups/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -34892,16 +34144,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user-groups~1{groupId}/put/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user-groups~1{groupId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1user-groups~1{groupId}/put/responses/200/content/application~1json/example",
    "value": {
@@ -35102,11 +34344,6 @@
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1user-groups~1{groupId}/delete/parameters/1/schema/default",
    "was": "12ae32cb1ec02d01"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user-groups~1{groupId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -35336,11 +34573,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user-groups~1{groupId}~1users/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -35589,11 +34821,6 @@
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1user-groups~1{groupId}~1users~1{userId}/delete/parameters/2/schema/default",
    "was": "12ae32cb1ec02d01"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user-groups~1{groupId}~1users~1{userId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -36289,11 +35516,6 @@
    "value": "#/components/parameters/TimeViewMode"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/get/responses/200/content/application~1json/schema/items/$ref",
    "was": "c0ab0a082b1b80b3",
@@ -36533,16 +35755,6 @@
    "value": "#/components/schemas/TimeEntryCreate"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/post/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/post/responses/201/content/application~1json/schema/$ref",
    "was": "66c07f14074a2f0b",
@@ -36745,16 +35957,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/put/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/put/responses/200/content/application~1json/schema/items/$ref",
    "was": "12459965ee8b78bd",
@@ -36928,21 +36130,6 @@
    "value": "object"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/patch/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/patch/responses/404",
-   "was": "e2ed4007b459d06c"
-  },
-  {
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/patch/responses/200/content/application~1json/schema/$ref",
    "was": "66c07f14074a2f0b",
@@ -37090,11 +36277,6 @@
     "items",
     "type"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "order",
@@ -37329,16 +36511,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries~1{timeEntryId}~1duplicate/post/parameters/3/$ref",
    "value": "#/components/parameters/TimeViewMode"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries~1{timeEntryId}~1duplicate/post/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1user~1{userId}~1time-entries~1{timeEntryId}~1duplicate/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "replace",
@@ -37646,11 +36818,6 @@
     "required",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -38096,11 +37263,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1info/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1users~1info/post/responses/200/content/application~1json/example",
    "value": [
@@ -38324,16 +37486,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}/put/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -38713,11 +37865,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1cost-rate/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1cost-rate/put/responses/200/content/application~1json/example",
    "value": {
@@ -38961,11 +38108,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1custom-field~1{customFieldId}~1value/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1custom-field~1{customFieldId}~1value/put/responses/201/content/application~1json/example",
    "value": "##default"
@@ -39172,16 +38314,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1hourly-rate/put/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1hourly-rate/put/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -39458,11 +38590,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1managers/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1managers/get/responses/200/content/application~1json/example",
    "value": [
@@ -39660,11 +38787,6 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1roles/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1roles/post/responses/201/content/application~1json/example",
    "value": [
@@ -39839,16 +38961,6 @@
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1roles/delete/parameters/1/schema/default",
    "was": "12ae32cb1ec02d01"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1roles/delete/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1users~1{userId}~1roles/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -40028,16 +39140,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks/get/responses/404",
-   "was": "e2ed4007b459d06c"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1webhooks/get/responses/200/content",
    "was": "ed8477b931f6e9f0"
   },
@@ -40203,11 +39305,6 @@
     "example",
     "schema"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks/post/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -40395,16 +39492,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}/get/parameters/1/$ref",
    "value": "#/components/parameters/WebhookId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}/get/responses/400",
-   "was": "4f22eedf724a14fa"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}/get/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "remove",
@@ -40608,11 +39695,6 @@
   },
   {
    "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}/put/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
-   "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}/put/responses/200/content",
    "was": "bd98af84019026d4"
   },
@@ -40785,11 +39867,6 @@
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}/delete/parameters/1/$ref",
    "value": "#/components/parameters/WebhookId"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}/delete/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "add",
@@ -41017,11 +40094,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1logs/post/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "add",
    "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1logs/post/responses/200/content/application~1json/example",
    "value": [
@@ -41203,11 +40275,6 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1statuses/get/responses/403",
-   "was": "2d1b73cf1ba54474"
-  },
-  {
    "op": "order",
    "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1statuses/get/responses/200/content/application~1json/schema",
    "keys": [
@@ -41369,11 +40436,6 @@
    "op": "remove",
    "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1token/patch/parameters/1/schema/default",
    "was": "12ae32cb1ec02d01"
-  },
-  {
-   "op": "remove",
-   "path": "/paths/~1workspaces~1{workspaceId}~1webhooks~1{webhookId}~1token/patch/responses/403",
-   "was": "2d1b73cf1ba54474"
   },
   {
    "op": "replace",
@@ -41736,7 +40798,7 @@
      "required": false,
      "schema": {
       "items": {
-       "$ref": "#/components/schemas/CustomFieldEntityType"
+       "type": "string"
       },
       "type": "array"
      },
@@ -42381,6 +41443,34 @@
      }
     }
    }
+  },
+  {
+   "op": "replace",
+   "path": "/components/parameters/CustomFieldEntityTypeQuery/schema/items",
+   "was": "00404e686415370f",
+   "value": {
+    "$ref": "#/components/schemas/CustomFieldEntityType"
+   },
+   "overrides": [
+    "of-workspace-entity-type-list"
+   ],
+   "reason": "The correction turns entity-type into a list of strings and leaves the values open. The SDK keeps the list and narrows each item to the two entity types Clockify documents for custom fields, TIMEENTRY and USER: the parameter's own example lists exactly these, and the custom field request schema declares the same enum. A request filter narrowed to documented values contradicts no recorded reply.",
+   "evidence": [
+    {
+     "kind": "document",
+     "source": "rest-2026-12-18",
+     "pointer": "/paths/~1v1~1workspaces~1{workspaceId}~1custom-fields/get/parameters/3/example",
+     "quote": "[\"TIMEENTRY\",\"USER\"]",
+     "reason": "The parameter's example lists the two values the SDK enumerates."
+    },
+    {
+     "kind": "document",
+     "source": "rest-2026-12-18",
+     "pointer": "/components/schemas/CustomFieldRequestV1/properties/entityType/enum",
+     "quote": "[\"TIMEENTRY\",\"USER\"]",
+     "reason": "The custom field's own entity type is declared with this enum."
+    }
+   ]
   },
   {
    "op": "add",
@@ -44746,15 +43836,11 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/AssignmentListItem/properties/taskId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/AssignmentListItem/properties/taskId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -46259,11 +45345,6 @@
    "was": "74234e98afe7498f"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/AutomaticLockDtoV1/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "add",
    "path": "/components/schemas/AutomaticLockDtoV1/additionalProperties",
    "value": true
@@ -46378,6 +45459,7 @@
    "keys": [
     "additionalProperties",
     "description",
+    "nullable",
     "properties",
     "type"
    ]
@@ -46388,15 +45470,11 @@
    "was": "74234e98afe7498f"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/AutomaticTimeEntryCreationDto/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/AutomaticTimeEntryCreationDto",
    "keys": [
     "description",
+    "nullable",
     "properties",
     "type"
    ]
@@ -50205,6 +49283,7 @@
      },
      "description": {
       "description": "Represents custom field description.",
+      "nullable": true,
       "type": "string"
      },
      "entityType": {
@@ -50409,15 +49488,11 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/CustomFieldDtoV1/properties/description/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/CustomFieldDtoV1/properties/description",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -50964,11 +50039,6 @@
    "op": "remove",
    "path": "/components/schemas/CustomFieldValueDtoV1/properties/value/default",
    "was": "74234e98afe7498f"
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/CustomFieldValueDtoV1/properties/value/type",
-   "value": "object"
   },
   {
    "op": "order",
@@ -52024,12 +51094,6 @@
     ],
     "type": "string"
    }
-  },
-  {
-   "op": "replace",
-   "path": "/components/schemas/EntityCreationPermission/type",
-   "was": "e9e5c1c9e4f62773",
-   "value": "object"
   },
   {
    "op": "order",
@@ -53285,11 +52349,6 @@
    "was": "19c4023f2634bb9e"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/ExpenseDtoV1/properties/fileId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "replace",
    "path": "/components/schemas/ExpenseDtoV1/properties/fileId/default",
    "was": "12ae32cb1ec02d01",
@@ -53300,6 +52359,7 @@
    "path": "/components/schemas/ExpenseDtoV1/properties/fileId",
    "keys": [
     "default",
+    "nullable",
     "description",
     "type"
    ]
@@ -53363,11 +52423,6 @@
    "was": "9a3889b563a05a9e"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/ExpenseDtoV1/properties/projectId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "replace",
    "path": "/components/schemas/ExpenseDtoV1/properties/projectId/default",
    "was": "12ae32cb1ec02d01",
@@ -53378,6 +52433,7 @@
    "path": "/components/schemas/ExpenseDtoV1/properties/projectId",
    "keys": [
     "default",
+    "nullable",
     "description",
     "type"
    ]
@@ -53403,11 +52459,6 @@
    "was": "9a3889b563a05a9e"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/ExpenseDtoV1/properties/taskId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "replace",
    "path": "/components/schemas/ExpenseDtoV1/properties/taskId/default",
    "was": "12ae32cb1ec02d01",
@@ -53418,6 +52469,7 @@
    "path": "/components/schemas/ExpenseDtoV1/properties/taskId",
    "keys": [
     "default",
+    "nullable",
     "description",
     "type"
    ]
@@ -55251,16 +54303,12 @@
    "was": "74234e98afe7498f"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/HolidayDetailsDto/properties/userGroups/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/HolidayDetailsDto/properties/userGroups",
    "keys": [
     "description",
     "items",
+    "nullable",
     "type"
    ]
   },
@@ -55305,16 +54353,12 @@
    "was": "74234e98afe7498f"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/HolidayDetailsDto/properties/users/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/HolidayDetailsDto/properties/users",
    "keys": [
     "description",
     "items",
+    "nullable",
     "type"
    ]
   },
@@ -55416,11 +54460,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/HourlyRateDtoV1/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/HourlyRateDtoV1/properties/amount/example",
    "was": "751965f4d8a6e3fe"
   },
@@ -55456,6 +54495,7 @@
    "path": "/components/schemas/HourlyRateDtoV1",
    "keys": [
     "description",
+    "nullable",
     "properties",
     "type"
    ]
@@ -56363,6 +55403,7 @@
      "paid": {
       "description": "Represents an invoice paid amount as long.",
       "format": "int64",
+      "nullable": true,
       "type": "integer"
      },
      "status": {
@@ -59710,6 +58751,7 @@
    "path": "/components/schemas/OpenapiRateDto2",
    "value": {
     "description": "Represents hourly rate object.",
+    "nullable": true,
     "properties": {
      "amount": {
       "description": "Represents an amount as integer.",
@@ -59873,6 +58915,7 @@
    "path": "/components/schemas/PoliciesAutomaticTimeEntryCreationDto",
    "value": {
     "description": "Represents automatic time entry creation settings.",
+    "nullable": true,
     "properties": {
      "defaultEntities": {
       "$ref": "#/components/schemas/PoliciesDefaultEntitiesDto"
@@ -60203,15 +59246,11 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/Policy/properties/projectId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/Policy/properties/projectId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -60286,11 +59325,6 @@
    "was": "74234e98afe7498f"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/Policy/properties/userIds/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "replace",
    "path": "/components/schemas/Policy/properties/userIds/description",
    "was": "7b25ee977c88952d",
@@ -60317,6 +59351,7 @@
    "keys": [
     "description",
     "items",
+    "nullable",
     "type",
     "uniqueItems"
    ]
@@ -60587,6 +59622,7 @@
      },
      "duration": {
       "description": "Represents project duration in milliseconds.",
+      "nullable": true,
       "type": "string"
      },
      "estimate": {
@@ -60878,16 +59914,12 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/ProjectTaskTupleDto/properties/taskId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/ProjectTaskTupleDto/properties/taskId",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -61299,6 +60331,11 @@
    "value": "Represents hourly rate object."
   },
   {
+   "op": "add",
+   "path": "/components/schemas/RateDto/nullable",
+   "value": true
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/RateDto/properties/amount/example",
    "was": "751965f4d8a6e3fe"
@@ -61335,6 +60372,7 @@
    "path": "/components/schemas/RateDto",
    "keys": [
     "description",
+    "nullable",
     "properties",
     "type"
    ]
@@ -61354,6 +60392,11 @@
    "path": "/components/schemas/RateDtoV1/description",
    "was": "b4e239cec6ebce83",
    "value": "Represents an hourly or cost rate object."
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/RateDtoV1/nullable",
+   "value": true
   },
   {
    "op": "remove",
@@ -61393,6 +60436,7 @@
    "keys": [
     "additionalProperties",
     "description",
+    "nullable",
     "properties",
     "type"
    ]
@@ -61401,11 +60445,6 @@
    "op": "remove",
    "path": "/components/schemas/CostRateDtoV1/default",
    "was": "74234e98afe7498f"
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/CostRateDtoV1/nullable",
-   "was": "b5bea41b6c623f7c"
   },
   {
    "op": "add",
@@ -61450,6 +60489,7 @@
    "keys": [
     "additionalProperties",
     "description",
+    "nullable",
     "properties",
     "type"
    ]
@@ -61514,11 +60554,6 @@
    "op": "remove",
    "path": "/components/schemas/RecurringAssignmentDto/default",
    "was": "74234e98afe7498f"
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/RecurringAssignmentDto/nullable",
-   "was": "b5bea41b6c623f7c"
   },
   {
    "op": "add",
@@ -61619,6 +60654,7 @@
    "keys": [
     "additionalProperties",
     "description",
+    "nullable",
     "properties",
     "type"
    ]
@@ -62084,15 +61120,11 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/SchedulingAssignment/properties/taskId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/SchedulingAssignment/properties/taskId",
    "keys": [
     "description",
+    "nullable",
     "type"
    ]
   },
@@ -62996,6 +62028,7 @@
       "type": "integer"
      }
     },
+    "nullable": true,
     "type": "object"
    }
   },
@@ -64102,6 +63135,7 @@
      },
      "duration": {
       "description": "Represents a task duration.",
+      "nullable": true,
       "type": "string"
      },
      "estimate": {
@@ -64960,6 +63994,7 @@
    "path": "/components/schemas/TasksRateDtoV1",
    "value": {
     "description": "Represents hourly or cost rate object.",
+    "nullable": true,
     "properties": {
      "amount": {
       "description": "Represents an amount as integer.",
@@ -65199,16 +64234,12 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TemplateDtoImpl/properties/weekStart/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/TemplateDtoImpl/properties/weekStart",
    "keys": [
     "description",
     "format",
+    "nullable",
     "type"
    ]
   },
@@ -65359,8 +64390,7 @@
       "type": "string"
      },
      "value": {
-      "nullable": true,
-      "type": "string"
+      "nullable": true
      }
     },
     "type": "object"
@@ -65437,7 +64467,8 @@
    "value": {
     "properties": {
      "duration": {
-      "type": "string"
+      "type": "string",
+      "nullable": true
      },
      "end": {
       "format": "date-time",
@@ -66023,16 +65054,12 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryDtoImplV1/properties/description/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDtoImplV1/properties/description",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -66079,16 +65106,12 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryDtoImplV1/properties/projectId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDtoImplV1/properties/projectId",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -66096,11 +65119,6 @@
    "op": "remove",
    "path": "/components/schemas/TimeEntryDtoImplV1/properties/tagIds/default",
    "was": "74234e98afe7498f"
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryDtoImplV1/properties/tagIds/nullable",
-   "was": "b5bea41b6c623f7c"
   },
   {
    "op": "remove",
@@ -66123,6 +65141,7 @@
     "description",
     "example",
     "items",
+    "nullable",
     "type"
    ]
   },
@@ -66132,16 +65151,12 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryDtoImplV1/properties/taskId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/TimeEntryDtoImplV1/properties/taskId",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -66404,11 +65419,6 @@
    "was": "5583e62887627d77"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryReportTotals/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "add",
    "path": "/components/schemas/TimeEntryReportTotals/additionalProperties",
    "value": true
@@ -66511,6 +65521,7 @@
    "keys": [
     "additionalProperties",
     "properties",
+    "nullable",
     "type"
    ]
   },
@@ -66683,16 +65694,12 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/projectId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/projectId",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -66700,11 +65707,6 @@
    "op": "remove",
    "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/tagIds/default",
    "was": "74234e98afe7498f"
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/tagIds/nullable",
-   "was": "b5bea41b6c623f7c"
   },
   {
    "op": "remove",
@@ -66727,6 +65729,7 @@
     "description",
     "example",
     "items",
+    "nullable",
     "type"
    ]
   },
@@ -66758,16 +65761,12 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/taskId/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/TimeEntryWithRatesDtoV1/properties/taskId",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
   },
@@ -67163,23 +66162,14 @@
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TimeIntervalDtoV1/properties/duration/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
    "op": "order",
    "path": "/components/schemas/TimeIntervalDtoV1/properties/duration",
    "keys": [
     "description",
     "example",
+    "nullable",
     "type"
    ]
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/TimeIntervalDtoV1/properties/end/nullable",
-   "was": "b5bea41b6c623f7c"
   },
   {
    "op": "order",
@@ -67187,6 +66177,7 @@
    "keys": [
     "description",
     "example",
+    "nullable",
     "format",
     "type"
    ]
@@ -74721,11 +73712,6 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/WorkspaceSettingsDtoV1/properties/lockTimeEntries/nullable",
-   "was": "b5bea41b6c623f7c"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/WorkspaceSettingsDtoV1/properties/lockTimeZone/example",
    "was": "368eb635ba05f299"
   },
@@ -74733,11 +73719,6 @@
    "op": "remove",
    "path": "/components/schemas/WorkspaceSettingsDtoV1/properties/lockTimeZone/default",
    "was": "12ae32cb1ec02d01"
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/WorkspaceSettingsDtoV1/properties/lockTimeZone/nullable",
-   "was": "b5bea41b6c623f7c"
   },
   {
    "op": "order",
@@ -75059,6 +74040,7 @@
    "value": {
     "description": "Workspace feature identifier.",
     "enum": [
+     "ACTIVITY_MONITORING",
      "ADD_TIME_FOR_OTHERS",
      "ADMIN_PANEL",
      "ALERTS",
@@ -75069,6 +74051,7 @@
      "BULK_EDIT",
      "CUSTOM_FIELDS",
      "CUSTOM_REPORTING",
+     "CUSTOM_ROLES",
      "CUSTOM_SUBDOMAIN",
      "CREATION_PERMISSIONS",
      "DECIMAL_FORMAT",
@@ -75092,18 +74075,23 @@
      "PROJECT_TEMPLATES",
      "GRANT_PROJECT_MANAGER_ROLE",
      "PRIVATE_PROJECT_ACCESS",
+     "DEFAULT_BILLABLE_PROJECT",
      "QUICKBOOKS_INTEGRATION",
      "RECURRING_ESTIMATES",
      "RECURRING_INVOICES",
      "REQUIRED_FIELDS",
      "SCHEDULED_REPORTS",
      "SCHEDULING",
+     "SCHEDULING_BILLABLE_AND_COST_AMOUNT",
      "SCREENSHOTS",
      "SSO",
      "SUMMARY_ESTIMATE",
      "TARGETS_AND_REMINDERS",
      "TASK_RATES",
+     "TASK_COST_RATES",
+     "TASK_HOURLY_RATES",
      "TIME_OFF",
+     "TOIL",
      "UNLIMITED_REPORTS",
      "USER_CUSTOM_FIELDS",
      "WHO_CAN_CHANGE_TIMEENTRY_BILLABILITY",
@@ -75120,10 +74108,13 @@
      "KIOSK",
      "KIOSK_SIX_DIGIT_PIN",
      "KIOSK_QR_CODE",
+     "KIOSK_PHOTO_CAPTURE",
      "LIMITED_USERS",
      "FORECASTING",
      "TIME_TRACKING",
      "ATTENDANCE_REPORT",
+     "WEEKLY_OVERTIME_CALCULATION_PERIOD",
+     "MONTHLY_OVERTIME_CALCULATION_PERIOD",
      "WORKSPACE_TRANSFER",
      "FAVORITE_ENTRIES",
      "SPLIT_TIME_ENTRY",
@@ -75137,7 +74128,8 @@
      "XLSX_EXPORT",
      "ONE_MONTH_RANGE_REPORTS",
      "ONE_YEAR_RANGE_REPORTS",
-     "SHARED_REPORTS"
+     "SHARED_REPORTS",
+     "TIME_ENTRY_ROUNDING"
     ],
     "type": "string"
    }
@@ -75193,6 +74185,7 @@
    "value": {
     "additionalProperties": true,
     "description": "Represents hourly rate object.",
+    "nullable": true,
     "properties": {
      "amount": {
       "description": "Represents an amount as integer.",

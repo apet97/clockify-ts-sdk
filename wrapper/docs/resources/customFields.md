@@ -31,7 +31,7 @@
 - `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 - `type` (`ClockifyApi.CustomFieldType`, required)
-- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue`, optional)
+- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `body` (`CreateForWorkspaceCustomFieldsRequestBody`, required)
 - `allowedValues` (`string[]`, optional) — Represents a list of custom field allowed values.
@@ -43,7 +43,7 @@
 - `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 - `type` (`ClockifyApi.CustomFieldType`, required)
-- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue`, optional)
+- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
 
 ### `updateForWorkspace`
 
@@ -59,7 +59,7 @@
 - `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 - `type` (`ClockifyApi.CustomFieldType`, required)
-- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue`, optional)
+- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `customFieldId` (`string`, required) — Represents a custom field identifier across the system.
 - `body` (`UpdateForWorkspaceCustomFieldsRequestBody`, required)
@@ -71,7 +71,7 @@
 - `required` (`boolean`, optional) — Flag to set whether custom field is mandatory or not.
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 - `type` (`ClockifyApi.CustomFieldType`, required)
-- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue`, optional)
+- `workspaceDefaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
 
 ### `deleteForWorkspace`
 
@@ -98,13 +98,13 @@
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `projectId` (`string`, required) — Represents a project identifier across the system.
 - `customFieldId` (`string`, required) — Represents a custom field identifier across the system.
-- `defaultValue` (`ClockifyApi.CustomFieldValue`, optional)
+- `defaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `projectId` (`string`, required) — Represents a project identifier across the system.
 - `customFieldId` (`string`, required) — Represents a custom field identifier across the system.
 - `body` (`UpdateForProjectCustomFieldsRequestBody`, required)
-- `defaultValue` (`ClockifyApi.CustomFieldValue`, optional)
+- `defaultValue` (`ClockifyApi.CustomFieldValue \| null`, optional)
 - `status` (`ClockifyApi.CustomFieldStatus`, optional)
 
 ### `removeFromProject`

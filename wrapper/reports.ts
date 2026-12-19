@@ -94,6 +94,7 @@ export function summaryGroups(report: SummaryReportResponse): GroupOneDto[] {
     return report.groupOne ?? [];
 }
 
+/** The report's totals rows. Recorded detailed and weekly reports carry null rows in `totals`; they are dropped. */
 export function reportTotals(report: DetailedReportResponse | SummaryReportResponse): TimeEntryReportTotals[] {
-    return report.totals ?? [];
+    return (report.totals ?? []).filter((row): row is TimeEntryReportTotals => row !== null);
 }

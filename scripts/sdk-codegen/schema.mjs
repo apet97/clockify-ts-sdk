@@ -90,8 +90,13 @@ export function typeFromSchema(schema, model) {
     const sourceSchema = schema;
     if (schema?.$ref) {
         const refName = refToName(schema.$ref);
-        const type = schema.$ref.split("/").length === 4 ? `ClockifyApi.${refName}` : typeFromSchema(deref(schema, model), model);
-        return withNullable(type, normalizeSchema(sourceSchema));
+        const named = schema.$ref.split("/").length === 4;
+        const type = named ? `ClockifyApi.${refName}` : typeFromSchema(deref(schema, model), model);
+        // A null rule beside the reference decides; otherwise a named schema's
+        // own `nullable: true` holds wherever it is referenced (as on the wire).
+        const site = normalizeSchema(sourceSchema);
+        if (site.nullable === true || Object.hasOwn(schema, "nullable") || !named) return withNullable(type, site);
+        return withNullable(type, normalizeSchema(deref(schema, model)));
     }
     const resolved = normalizeSchema(deref(schema, model));
     if (!resolved) return "unknown";

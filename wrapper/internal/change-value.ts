@@ -71,11 +71,13 @@ const feature = oneOf<ClockifyApi.WorkspacesFeature>({
     FAVORITE_ENTRIES: true, SPLIT_TIME_ENTRY: true, CLIENT_CURRENCY: true, SCHEDULING_FORECASTING: true, SCIM: true,
     UNLIMITED_USER_SEATS: true, BILLABLE_HOURS: true, PROJECT_ESTIMATE: true, CSV_EXPORT: true, XLSX_EXPORT: true,
     ONE_MONTH_RANGE_REPORTS: true, ONE_YEAR_RANGE_REPORTS: true, SHARED_REPORTS: true,
+    ACTIVITY_MONITORING: true, CUSTOM_ROLES: true, DEFAULT_BILLABLE_PROJECT: true, SCHEDULING_BILLABLE_AND_COST_AMOUNT: true,
+    TASK_COST_RATES: true, TASK_HOURLY_RATES: true, TOIL: true, KIOSK_PHOTO_CAPTURE: true,
+    WEEKLY_OVERTIME_CALCULATION_PERIOD: true, MONTHLY_OVERTIME_CALCULATION_PERIOD: true, TIME_ENTRY_ROUNDING: true,
 });
-const creationName = oneOf<NonNullable<ClockifyApi.EntityCreationPermission["value"]>>({
-    ADMINS: true, ADMINS_AND_PROJECT_MANAGERS: true, EVERYONE: true,
-});
-const creationDetails = fields<ClockifyApi.EntityCreationPermission>({ value: optional(creationName), creators: optional(strings) });
+type CreationName = "ADMINS" | "ADMINS_AND_PROJECT_MANAGERS" | "EVERYONE";
+const creationName = oneOf<CreationName>({ ADMINS: true, ADMINS_AND_PROJECT_MANAGERS: true, EVERYONE: true });
+const creationDetails = fields<{ value?: CreationName; creators?: string[] }>({ value: optional(creationName), creators: optional(strings) });
 const creationRule = optional(value => creationName(value) || creationDetails(value));
 const settings = fields<NonNullable<Listed<"workspace">["workspaceSettings"]>>({
     activeBillableHours: optionalFlag, adminOnlyPages: optional(list(oneOf({ PROJECT: true, TEAM: true, REPORTS: true }))),

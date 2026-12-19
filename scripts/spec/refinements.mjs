@@ -14,7 +14,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { ROOT, parseSpec } from "../official-openapi-report.mjs";
-import { loadProposal } from "./corrections.mjs";
+import { effects, loadProposal } from "./corrections.mjs";
+import { inventory } from "./decompose.mjs";
+import { wireForm } from "./wire-form.mjs";
 import { formatPointer, parsePointer } from "./patch.mjs";
 import { canonical, object } from "./schema.mjs";
 import { buildSdkSpec, markConstants } from "./sdk-spec.mjs";
@@ -113,6 +115,142 @@ export function applyRefinements(sdk,refinements) {
         } else parent[last]=structuredClone(r.value);
     });
     return doc;
+}
+
+const within=(path,ancestor)=>path===ancestor || path.startsWith(ancestor+"/");
+const overlaps=(a,b)=>within(a,b) || within(b,a);
+const isText=v=>typeof v==="string" && v.trim().length>0;
+
+// The places where the SDK publishes something other than a correction says.
+// For every wire place a correction changes (spec:corrections' effects), the
+// finished SDK document (`doc`) is read at the same place on the wire form and
+// compared with the proposal under SDK names (`base`). Compared on the wire
+// form, so a refinement that serves the place from another schema (a rewired
+// $ref) is judged by what it publishes. A place whose parent the SDK does not
+// publish at all (an omitted field, or a body restructured with allOf) is not
+// a contradiction and is not reported. Where the SDK serves a `*/*` body as
+// `application/json`, the two are read as one media type.
+// Each override names the correction, the operation, the wire place, the place
+// in `doc` (`target`) and in `base` (`pointer`).
+export function correctionOverrides({capture,proposal,corrections,base,doc}) {
+    const corrected=inventory(capture,proposal);
+    const {byEntry}=effects(capture,proposal,corrections,()=>corrected);
+    const routeOf=new Map(corrected.operations.map(o=>[o.operation,o.key]));
+    const left=wireForm(alignMedia(base,doc)),right=wireForm(doc);
+    const read=(form,key,wire)=>{
+        const op=form.operations.get(key);
+        if (!op) return {parent:undefined};
+        for (const candidate of [wire,media(wire)]) {
+            const parts=parsePointer(candidate),last=parts.pop();
+            let node=op.wire;
+            for (const part of parts) node=object(node) && Object.hasOwn(node,part)?node[part]:undefined;
+            if (object(node)) return {parent:node,key:last,value:Object.hasOwn(node,last)?node[last]:undefined,wire:candidate,op};
+        }
+        return {parent:undefined};
+    };
+    const out=[];
+    for (const [id,uses] of byEntry) for (const use of uses) {
+        const route=routeOf.get(use.operation);
+        const sdk=read(right,route,use.wire);
+        if (!sdk.parent) continue;
+        const want=read(left,route,sdk.wire);
+        if (want.parent && canonical(want.value ?? null)===canonical(sdk.value ?? null) && (want.value===undefined)===(sdk.value===undefined)) continue;
+        out.push({correction:id,operation:sdk.op.operationId,route,wire:sdk.wire,target:right.reader.origin(sdk.parent,sdk.key),
+            pointer:want.parent?left.reader.origin(want.parent,want.key):undefined,proposal:want.value,sdk:sdk.value});
+    }
+    return out;
+}
+
+const ANY="*/*",JSON_MEDIA="application/json";
+const media=wire=>wire.replaceAll("/content/*~1*","/content/application~1json");
+
+// A copy of `base` in which a body the SDK serves as application/json in
+// place of the proposal's */* carries the application/json key.
+export function alignMedia(base,doc) {
+    const out=structuredClone(base);
+    const rename=(from,to)=>{
+        const content=from?.content;
+        if (!object(content) || !object(to?.content) || !Object.hasOwn(content,ANY) || Object.hasOwn(content,JSON_MEDIA)) return;
+        if (Object.hasOwn(to.content,ANY) || !Object.hasOwn(to.content,JSON_MEDIA)) return;
+        from.content=Object.fromEntries(Object.entries(content).map(([k,v])=>[k===ANY?JSON_MEDIA:k,v]));
+    };
+    for (const [path,item] of Object.entries(out.paths ?? {})) for (const [method,op] of Object.entries(item ?? {})) {
+        const mine=doc.paths?.[path]?.[method];
+        if (!object(op) || !object(mine)) continue;
+        rename(op.requestBody,mine.requestBody);
+        for (const [status,response] of Object.entries(op.responses ?? {})) rename(response,mine.responses?.[status]);
+    }
+    return out;
+}
+
+// A refinement that overrides a correction is kept only with the reason and
+// evidence a correction itself needs: `overrides` (the correction ids),
+// `reason`, and `evidence` in the corrections.json form (a recording with
+// operation, wire and rows, or a document with source, pointer and quote).
+export function justificationProblems(refinement) {
+    const out=[];
+    const ids=refinement.overrides;
+    if (!Array.isArray(ids) || !ids.length || !ids.every(isText)) out.push("names no overridden correction in `overrides`");
+    if (!isText(refinement.reason)) out.push("gives no `reason`");
+    const evidence=refinement.evidence;
+    if (!Array.isArray(evidence) || !evidence.length) out.push("cites no `evidence`");
+    else evidence.forEach((e,i)=>{
+        if (e?.kind==="recording") {
+            if (!isText(e.operation) || !isText(e.wire) || !Array.isArray(e.rows) || !e.rows.length || !e.rows.every(isText)) {
+                out.push("evidence "+i+" (recording) needs operation, wire and rows");
+            }
+        } else if (e?.kind==="document") {
+            if (!isText(e.source) || !isText(e.pointer) || e.quote===undefined) out.push("evidence "+i+" (document) needs source, pointer and quote");
+        } else out.push("evidence "+i+" is neither a recording nor a document");
+    });
+    return out;
+}
+
+// Every override must come from a refinement that carries its justification
+// and names the corrections it overrides. Returns messages, empty when the
+// SDK document follows every correction it does not justify departing from.
+export function overrideFindings({overrides,refinements,correctionIds}) {
+    const out=[];
+    const seen=new Set();
+    for (const o of overrides) {
+        const at=[o.target,o.pointer].filter(Boolean);
+        const owners=refinements.map((r,i)=>({r,i})).filter(({r})=>r.op!=="order" && at.some(p=>overlaps(r.path,p)));
+        const why=o.operation+" "+o.wire+" (correction "+o.correction+")";
+        if (!owners.length) {
+            const key="none "+o.target;
+            if (!seen.has(key)) { seen.add(key); out.push("The SDK document departs from "+why+" at "+o.target+" and no refinement there explains it"); }
+            continue;
+        }
+        const justified=owners.filter(({r})=>!justificationProblems(r).length && r.overrides.includes(o.correction));
+        if (justified.length) continue;
+        for (const {r,i} of owners) {
+            const key=i+" "+o.correction;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const problems=justificationProblems(r);
+            const missing=[o.correction];
+            out.push("Refinement #"+i+" ("+r.op+" "+r.path+") overrides "+why+" but "+
+                (problems.length?problems.join(", "):"does not name "+missing.join(", ")+" in `overrides`"));
+        }
+    }
+    refinements.forEach((r,i)=>{
+        if (r.overrides===undefined && r.reason===undefined && r.evidence===undefined) return;
+        for (const p of justificationProblems(r)) out.push("Refinement #"+i+" ("+r.op+" "+r.path+") "+p);
+        for (const id of r.overrides ?? []) if (!correctionIds.has(id)) out.push("Refinement #"+i+" overrides unknown correction "+id);
+    });
+    return out;
+}
+
+// The model:check gate over the committed files.
+export function refinementFindings(root=ROOT) {
+    const {input,capture,proposal,findings}=loadProposal(root);
+    if (!proposal) return ["The corrections do not apply: "+(findings??[]).map(String).join("; ")];
+    const corrections=input.corrections.corrections;
+    const base=buildSdkSpec(proposal,input.names);
+    const {refinements}=readRefinements(root);
+    const doc=applyRefinements(base,refinements);
+    const overrides=correctionOverrides({capture:capture.doc,proposal,corrections,base,doc});
+    return overrideFindings({overrides,refinements,correctionIds:new Set(corrections.map(c=>c.id))});
 }
 
 export function readRefinements(root=ROOT) {

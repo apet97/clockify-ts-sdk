@@ -28084,8 +28084,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/changes.ts",
-        "line": 20,
-        "anchor": "type CreationRule = ClockifyApi.EntityCreationPermission | NonNullable<ClockifyApi.EntityCreationPermission[\"value\"]>;"
+        "line": 22,
+        "anchor": "type CreationRule = CreationName | { value?: CreationName; creators?: string[]; [key: string]: unknown };"
       },
       "wanted": "Read settings with a named creator alongside an all-users setting. Capture each of the three property types, `value` and `creators`. Keep the documented string alternative."
     },

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyRefinements, diffRefinements, digest } from "./refinements.mjs";
+import { applyRefinements, correctionOverrides, diffRefinements, digest, overrideFindings } from "./refinements.mjs";
+import { applyPatch } from "./patch.mjs";
 import { markConstants } from "./sdk-spec.mjs";
 
 const base={components:{schemas:{Entry:{type:"object",properties:{billable:{type:"boolean"},id:{type:"string",default:null}}}}},
@@ -44,4 +45,59 @@ test("constants mark a named enum and refuse an unknown schema", () => {
     const doc={components:{schemas:{Kind:{type:"string",enum:["A"]}}}};
     assert.equal(markConstants(doc,{constants:{Kind:"KINDS"}}).components.schemas.Kind["x-clockify-sdk-constant"],"KINDS");
     assert.throws(()=>markConstants(doc,{constants:{Missing:"MISSING"}}),/no schema Missing/);
+});
+
+// A correction makes Entry.end nullable; the SDK document either follows it,
+// drops it in place, or serves the place from its own schema.
+const ENTRY="/components/schemas/Entry/properties/end";
+const capture={openapi:"3.0.3",info:{title:"t",version:"1"},
+    paths:{"/v1/e":{get:{operationId:"getE",responses:{"200":{description:"OK",
+        content:{"application/json":{schema:{$ref:"#/components/schemas/Entry"}}}}}}}},
+    components:{schemas:{Entry:{type:"object",properties:{end:{type:"string"},id:{type:"string"}}}}}};
+const correction={id:"entry-end-nullable",patch:[{op:"test",path:ENTRY,value:{type:"string"}},{op:"add",path:ENTRY+"/nullable",value:true}]};
+const proposal=applyPatch(capture,correction.patch);
+const overridesOf=doc=>correctionOverrides({capture,proposal,corrections:[correction],base:proposal,doc});
+const ids=new Set([correction.id]);
+const justification={overrides:[correction.id],reason:"Never null for this caller.",
+    evidence:[{kind:"recording",operation:"getE",wire:"/responses/200/content/application~1json/schema/properties/end",rows:["cassette.json#rows/1"]}]};
+
+test("an SDK document that follows the correction has no override", () => {
+    const refinements=diffRefinements(proposal,structuredClone(proposal));
+    assert.deepEqual(overridesOf(applyRefinements(proposal,refinements)),[]);
+});
+
+test("a refinement that drops a corrected nullable is refused without reason and evidence", () => {
+    const target=structuredClone(proposal);
+    delete target.components.schemas.Entry.properties.end.nullable;
+    const refinements=diffRefinements(proposal,target);
+    const overrides=overridesOf(applyRefinements(proposal,refinements));
+    assert.equal(overrides.length,1);
+    assert.equal(overrides[0].correction,"entry-end-nullable");
+    assert.equal(overrides[0].target,ENTRY+"/nullable");
+    const refused=overrideFindings({overrides,refinements,correctionIds:ids});
+    assert.equal(refused.length,1);
+    assert.match(refused[0],/overrides getE .*end\/nullable \(correction entry-end-nullable\).*gives no `reason`, cites no `evidence`/);
+    const kept=refinements.map(r=>({...r,...justification}));
+    assert.deepEqual(overrideFindings({overrides,refinements:kept,correctionIds:ids}),[]);
+    assert.match(overrideFindings({overrides,refinements:kept.map(r=>({...r,evidence:[{kind:"recording",operation:"getE"}]})),correctionIds:ids})[0],
+        /needs operation, wire and rows/);
+    assert.match(overrideFindings({overrides,refinements:kept,correctionIds:new Set()}).join(),/unknown correction entry-end-nullable/);
+});
+
+test("serving a corrected place from another schema is an override too", () => {
+    const target=structuredClone(proposal);
+    target.components.schemas.Mine={type:"object",properties:{end:{type:"string"},id:{type:"string"}}};
+    target.paths["/v1/e"].get.responses["200"].content["application/json"].schema.$ref="#/components/schemas/Mine";
+    const refinements=diffRefinements(proposal,target);
+    const overrides=overridesOf(applyRefinements(proposal,refinements));
+    assert.equal(overrides.length,1);
+    assert.equal(overrides[0].target,"/components/schemas/Mine/properties/end/nullable");
+    assert.equal(overrideFindings({overrides,refinements,correctionIds:ids}).length>=1,true);
+});
+
+test("a field the SDK does not publish at all is not a contradiction", () => {
+    const target=structuredClone(proposal);
+    delete target.components.schemas.Entry.properties.end;
+    const refinements=diffRefinements(proposal,target);
+    assert.deepEqual(overridesOf(applyRefinements(proposal,refinements)),[]);
 });

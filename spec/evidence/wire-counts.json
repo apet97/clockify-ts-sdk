@@ -6,21 +6,21 @@
     },
     "corrected": {
       "file": "spec/corrected/clockify.corrected.openapi.yaml",
-      "sha256": "5a493800d65f00fa56cced184ef0c323f19e56de291a3d5d1b3b17f4fe25c3d6"
+      "sha256": "52a17ab757e3e087a0cdd9debeb929af187564fd6493afb5b221ccfa4f134025"
     }
   },
   "operations": 175,
-  "pointers": 2166,
-  "uses": 5719,
+  "pointers": 2375,
+  "uses": 6168,
   "citations": 244,
   "counts": {
     "deviation": 94,
-    "provisional-drop": 1936,
-    "local-repair": 14,
+    "provisional-drop": 2140,
+    "local-repair": 5,
     "regularity": 70,
-    "documented-correction": 33,
-    "observed-relaxation": 19
+    "documented-correction": 32,
+    "observed-relaxation": 34
   },
-  "citableSHA256": "9c7228b26208957266680374b0ca235e59338d7481bd7ab54574dfa75dd8a0cb",
-  "reportSHA256": "2cd3380b9527cafc255a508f090d69167f8d4eaeb75d4586d0c45abd49c09515"
+  "citableSHA256": "2b02c89b9e7759bb032ffe740f3d6e8ca1ded461942273ab5e44611b5ebd43d1",
+  "reportSHA256": "4d2b25bc1ef165d8e5021d36657200560049d334c053bf79b59368a98dd93960"
 }

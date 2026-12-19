@@ -7,8 +7,9 @@
 // checkout is present, the add-on client) before and after. A change to a
 // policy whose callers keep their own form is refused by model:check. A
 // correction that changes a field's wire type reaches the generated SDK
-// document and the generated TypeScript type. The checkout in use is not
-// touched.
+// document and the generated TypeScript type, and model:check refuses a
+// refinement that keeps the old type where the correction reaches. The
+// checkout in use is not touched.
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {cpSync,existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
@@ -164,7 +165,14 @@ try {
     console.log("SDK type after:  TimeEntryDtoImplV1 "+typeAfter);
     assert.equal(typeBefore,"billable?: boolean;");
     assert.equal(typeAfter,"billable?: string;","the generated SDK type follows the model's wire type");
-    console.log(run(root,process.execPath,["scripts/check-behavior.mjs","model:check"]).trim().split("\n").slice(-2).join("\n"));
+    // The SDK also serves this field from its own TimeEntry schemas: model:check
+    // names each refinement that now publishes something other than the correction.
+    let overridden="";
+    try {run(root,process.execPath,["scripts/check-behavior.mjs","model:check"]);}
+    catch(error) {overridden=String(error.stderr);}
+    assert.match(overridden,/overrides \S+ \S+\/billable\/type \(correction time-entry-dto-impl-v1-billable-type\) but names no overridden correction/,
+        "a refinement that keeps the old type where the correction reaches is refused");
+    console.log("Refused the SDK's own schemas that keep billable boolean: "+overridden.trim().slice(0,400));
     const seen=probe();
     console.log("Callers after:  "+JSON.stringify(seen));
     assert.deepEqual(before.notFoundWaits,[1000,2000,4000,8000]);

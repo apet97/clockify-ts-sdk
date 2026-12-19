@@ -17,7 +17,9 @@ type Projected<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 type NullableFields<T, K extends keyof T> = { [P in keyof T]: P extends K ? T[P] | null : T[P] };
 type ReplaceFields<T, Fields> = { [P in keyof T]: P extends keyof Fields ? Fields[P] : T[P] };
 type RateFields = "costRate" | "hourlyRate";
-type CreationRule = ClockifyApi.EntityCreationPermission | NonNullable<ClockifyApi.EntityCreationPermission["value"]>;
+type CreationName = "ADMINS" | "ADMINS_AND_PROJECT_MANAGERS" | "EVERYONE";
+// Listed replies carry the rule name (the published type, a string) or the detailed form with its creators.
+type CreationRule = CreationName | { value?: CreationName; creators?: string[]; [key: string]: unknown };
 type ListedSettings = ReplaceFields<
     NullableFields<ClockifyApi.WorkspaceSettingsDtoV1, "automaticLock" | "lockTimeEntries" | "lockTimeZone">,
     { entityCreationPermissions: ReplaceFields<ClockifyApi.EntityCreationPermissionsDtoV1,

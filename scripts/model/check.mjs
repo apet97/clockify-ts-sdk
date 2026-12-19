@@ -12,6 +12,7 @@ import {checkResource,resourceNames} from "./resources.mjs";
 import {checkPolicies} from "./policies.mjs";
 import {checkDebts} from "./debts.mjs";
 import {checkRates} from "./rates.mjs";
+import {readRefinements,refinementFindings} from "../spec/refinements.mjs";
 
 export function readModel() {
     const docs=documents(),catalog=routes(docs),ids=catalog.map(route=>route.operationId);
@@ -63,4 +64,11 @@ export function run() {
     console.log((total-handKept.length)+" of "+total+" policies generated from the model, every caller reading the generated module;",
         handKept.length,"hand-kept"+(handKept.length?" (structural, justified in spec/model/hand-kept.json): "+handKept.join(", "):""));
     if(changed.length)console.log("Changed since the inventory:",changed.join(", "));
+    // The SDK's types follow the corrections unless a refinement says why not.
+    const overriding=refinementFindings();
+    if(overriding.length)throw new Error("spec/model/sdk-refinements.json: "+overriding.length+" correction override(s) without a reason and evidence. "+
+        overriding.slice(0,10).join("; ")+(overriding.length>10?"; …":""));
+    const kept=readRefinements().refinements.filter(r=>r.overrides);
+    console.log("SDK refinements follow every correction on the wire;",kept.length,"kept override(s) with reason and evidence"+
+        (kept.length?": "+kept.map(r=>r.overrides.join("+")+" at "+r.path).join(", "):""));
 }
