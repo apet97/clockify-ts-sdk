@@ -2583,6 +2583,17 @@
         {
           "kind": "recording",
           "operation": "createProjectFromTemplate",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-templates-a-20261219171638007.json#rows/8",
+            "spec/evidence/cassettes/elevation/developer-templates-a-20261219171638007.json#rows/9"
+          ],
+          "count": 2,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "createProjectFromTemplate",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214024724146.json#rows/921",
@@ -2612,6 +2623,13 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1from-template/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1from-template/post/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -2629,6 +2647,17 @@
       ],
       "claims": [],
       "evidence": [
+        {
+          "kind": "recording",
+          "operation": "createRecurringAssignment",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-scheduling-a-20261219171655400.json#rows/4",
+            "spec/evidence/cassettes/elevation/developer-scheduling-a-20261219171655400.json#rows/5"
+          ],
+          "count": 2,
+          "files": 1
+        },
         {
           "kind": "recording",
           "operation": "createRecurringAssignment",
@@ -2660,6 +2689,13 @@
               },
               "description": "Created"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -2869,6 +2905,16 @@
         {
           "kind": "recording",
           "operation": "createTimeOffRequestForUser",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json#rows/16"
+          ],
+          "count": 1,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "createTimeOffRequestForUser",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-project-core8-hooks-20261216062159960.json#rows/174",
@@ -2898,7 +2944,79 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1users~1{userId}~1requests/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1users~1{userId}~1requests/post/responses/403",
+          "value": {
+            "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        }
+      ]
+    },
+    {
+      "id": "create-time-off-request-responses-status",
+      "title": "createTimeOffRequest responses: declares the recorded reply statuses",
+      "disposition": "correction",
+      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        "createTimeOffRequest"
+      ],
+      "claims": [],
+      "evidence": [
+        {
+          "kind": "recording",
+          "operation": "createTimeOffRequest",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json#rows/15",
+            "spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json#rows/17"
+          ],
+          "count": 2,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "createTimeOffRequest",
+          "wire": "/responses/403",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json#rows/18"
+          ],
+          "count": 1,
+          "files": 1
+        }
+      ],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests/post/responses",
+          "value": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TimeOffRequestFullV1Dto"
+                  }
+                }
+              },
+              "description": "OK"
+            }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests/post/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
@@ -3821,6 +3939,16 @@
           ],
           "count": 154,
           "files": 52
+        },
+        {
+          "kind": "recording",
+          "operation": "deleteHoliday",
+          "wire": "/responses/404",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/14"
+          ],
+          "count": 1,
+          "files": 1
         }
       ],
       "patch": [
@@ -3845,6 +3973,13 @@
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/delete/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/delete/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ]
@@ -4005,6 +4140,16 @@
         {
           "kind": "recording",
           "operation": "deleteTimeOffPolicy",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json#rows/26"
+          ],
+          "count": 1,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "deleteTimeOffPolicy",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-group-policy-20261213053929127.json#rows/24",
@@ -4023,6 +4168,13 @@
             "200": {
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/delete/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -14823,6 +14975,18 @@
         {
           "kind": "recording",
           "operation": "generateAttendanceReport",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json#rows/46",
+            "spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json#rows/47",
+            "spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json#rows/48"
+          ],
+          "count": 3,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "generateAttendanceReport",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-reports-off-20261214034751591.json#rows/75",
@@ -14847,6 +15011,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1reports~1attendance/post/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -16039,6 +16210,56 @@
       ]
     },
     {
+      "id": "get-holidays-in-period-responses-status",
+      "title": "getHolidaysInPeriod responses: declares the recorded reply statuses",
+      "disposition": "correction",
+      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        "getHolidaysInPeriod"
+      ],
+      "claims": [],
+      "evidence": [
+        {
+          "kind": "recording",
+          "operation": "getWorkspaceHolidaysInPeriod",
+          "wire": "/responses/403",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/7"
+          ],
+          "count": 1,
+          "files": 1
+        }
+      ],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1in-period/get/responses",
+          "value": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/HolidayDtoV1"
+                    }
+                  }
+                }
+              },
+              "description": "OK"
+            }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1in-period/get/responses/403",
+          "value": {
+            "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        }
+      ]
+    },
+    {
       "id": "get-holidays-page-parameter",
       "title": "getHolidays: accepts the documented optional page parameter",
       "disposition": "correction",
@@ -16703,6 +16924,16 @@
           ],
           "count": 161,
           "files": 54
+        },
+        {
+          "kind": "recording",
+          "operation": "getTimeOffPolicy",
+          "wire": "/responses/404",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json#rows/4"
+          ],
+          "count": 1,
+          "files": 1
         }
       ],
       "patch": [
@@ -16727,6 +16958,13 @@
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/get/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/get/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ]
@@ -17890,6 +18128,156 @@
           "op": "add",
           "path": "/components/schemas/HolidayDto/properties/users/nullable",
           "value": true
+        }
+      ]
+    },
+    {
+      "id": "holiday-dto-v1-project-id-nullable",
+      "title": "HolidayDtoV1 projectId: allows null",
+      "disposition": "correction",
+      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        "createHoliday",
+        "getHolidays",
+        "getHolidaysInPeriod",
+        "updateHoliday"
+      ],
+      "claims": [
+        "createHoliday.nullable.response.projectId",
+        "getWorkspaceHolidaysInPeriod.nullable.response:item.projectId",
+        "updateHoliday.nullable.response.projectId"
+      ],
+      "evidence": [
+        {
+          "kind": "recording",
+          "operation": "createHoliday",
+          "wire": "/responses/200/content/application~1json/schema/properties/projectId/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/1",
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/2"
+          ],
+          "count": 2,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "getWorkspaceHolidaysInPeriod",
+          "wire": "/responses/200/content/application~1json/schema/items/properties/projectId/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/5",
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/11"
+          ],
+          "count": 2,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "updateHoliday",
+          "wire": "/responses/200/content/application~1json/schema/properties/projectId/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/8"
+          ],
+          "count": 1,
+          "files": 1
+        }
+      ],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/components/schemas/HolidayDtoV1/properties/projectId",
+          "value": {
+            "type": "string",
+            "description": "Represents projectId for automatic time entry creation.",
+            "example": "65b36d3c525e243c48f9150f",
+            "default": ""
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/schemas/HolidayDtoV1/properties/projectId/nullable",
+          "value": true
+        }
+      ],
+      "accounted": [
+        {
+          "operation": "getHolidays",
+          "wire": "/responses/200/content/application~1json/schema/items/properties/projectId/nullable",
+          "reason": "Shares the changed definition /components/schemas/HolidayDtoV1/properties/projectId/nullable with the witnessed uses. No citable row reaches this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        }
+      ]
+    },
+    {
+      "id": "holiday-dto-v1-task-id-nullable",
+      "title": "HolidayDtoV1 taskId: allows null",
+      "disposition": "correction",
+      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        "createHoliday",
+        "getHolidays",
+        "getHolidaysInPeriod",
+        "updateHoliday"
+      ],
+      "claims": [
+        "createHoliday.nullable.response.taskId",
+        "getWorkspaceHolidaysInPeriod.nullable.response:item.taskId",
+        "updateHoliday.nullable.response.taskId"
+      ],
+      "evidence": [
+        {
+          "kind": "recording",
+          "operation": "createHoliday",
+          "wire": "/responses/200/content/application~1json/schema/properties/taskId/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/1",
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/2"
+          ],
+          "count": 2,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "getWorkspaceHolidaysInPeriod",
+          "wire": "/responses/200/content/application~1json/schema/items/properties/taskId/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/5",
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/11"
+          ],
+          "count": 2,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "updateHoliday",
+          "wire": "/responses/200/content/application~1json/schema/properties/taskId/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/8"
+          ],
+          "count": 1,
+          "files": 1
+        }
+      ],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/components/schemas/HolidayDtoV1/properties/taskId",
+          "value": {
+            "type": "string",
+            "description": "Represents taskId for automatic time entry creation.",
+            "example": "65b36d46fa3df8607e42d21a",
+            "default": ""
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/schemas/HolidayDtoV1/properties/taskId/nullable",
+          "value": true
+        }
+      ],
+      "accounted": [
+        {
+          "operation": "getHolidays",
+          "wire": "/responses/200/content/application~1json/schema/items/properties/taskId/nullable",
+          "reason": "Shares the changed definition /components/schemas/HolidayDtoV1/properties/taskId/nullable with the witnessed uses. No citable row reaches this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
         }
       ]
     },
@@ -19966,6 +20354,67 @@
           "operation": "setHourlyRateForUser",
           "wire": "/responses/200/content/application~1json/schema/properties/workspaceSettings/properties/schedulingSettings/properties/whoCanCreateAssignments/type",
           "reason": "Shares the changed definition /components/schemas/SchedulingAssignmentCreators/type with the witnessed uses. No citable row reaches this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
+        }
+      ]
+    },
+    {
+      "id": "scheduling-projects-totals-dto-v1-task-id-nullable",
+      "title": "SchedulingProjectsTotalsDtoV1 taskId: allows null",
+      "disposition": "correction",
+      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        "getFilteredProjectTotals",
+        "getProjectTotals",
+        "getProjectTotalsForSingleProject"
+      ],
+      "claims": [
+        "getScheduledAssignmentsOnProject.nullable.response.taskId",
+        "getScheduledAssignmentsPerProject.nullable.response:item.taskId"
+      ],
+      "evidence": [
+        {
+          "kind": "recording",
+          "operation": "getScheduledAssignmentsOnProject",
+          "wire": "/responses/200/content/application~1json/schema/properties/taskId/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-scheduling-a-20261219171655400.json#rows/8"
+          ],
+          "count": 1,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "getScheduledAssignmentsPerProject",
+          "wire": "/responses/200/content/application~1json/schema/items/properties/taskId/nullable",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-scheduling-a-20261219171655400.json#rows/9"
+          ],
+          "count": 1,
+          "files": 1
+        }
+      ],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/components/schemas/SchedulingProjectsTotalsDtoV1/properties/taskId",
+          "value": {
+            "type": "string",
+            "description": "Represents task identifier across the system.",
+            "example": "36b687e29ae1f428e7ebe109",
+            "default": ""
+          }
+        },
+        {
+          "op": "add",
+          "path": "/components/schemas/SchedulingProjectsTotalsDtoV1/properties/taskId/nullable",
+          "value": true
+        }
+      ],
+      "accounted": [
+        {
+          "operation": "getProjectTotals",
+          "wire": "/responses/200/content/application~1json/schema/items/properties/taskId/nullable",
+          "reason": "Shares the changed definition /components/schemas/SchedulingProjectsTotalsDtoV1/properties/taskId/nullable with the witnessed uses. No citable row reaches this field of this operation. The change only loosens, so every reply valid under the official form stays valid."
         }
       ]
     },
@@ -22117,6 +22566,16 @@
           ],
           "count": 6,
           "files": 2
+        },
+        {
+          "kind": "recording",
+          "operation": "updateBalance",
+          "wire": "/responses/404",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json#rows/14"
+          ],
+          "count": 1,
+          "files": 1
         }
       ],
       "patch": [
@@ -22134,6 +22593,13 @@
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1policy~1{policyId}/patch/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1policy~1{policyId}/patch/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ]
@@ -22471,6 +22937,16 @@
         {
           "kind": "recording",
           "operation": "updateHoliday",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/9"
+          ],
+          "count": 1,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "updateHoliday",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-calendar-group-holiday-20261213054706377.json#rows/32",
@@ -22479,6 +22955,16 @@
           ],
           "count": 154,
           "files": 52
+        },
+        {
+          "kind": "recording",
+          "operation": "updateHoliday",
+          "wire": "/responses/404",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json#rows/10"
+          ],
+          "count": 1,
+          "files": 1
         }
       ],
       "patch": [
@@ -22500,9 +22986,23 @@
         },
         {
           "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/put/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
           "path": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/put/responses/403",
           "value": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/put/responses/404",
+          "value": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         }
       ]
@@ -22653,6 +23153,16 @@
         {
           "kind": "recording",
           "operation": "updateProjectTemplate",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-templates-a-20261219171638007.json#rows/13"
+          ],
+          "count": 1,
+          "files": 1
+        },
+        {
+          "kind": "recording",
+          "operation": "updateProjectTemplate",
           "wire": "/responses/403",
           "rows": [
             "spec/evidence/cassettes/elevation/capabilities-sweep-member-projects-off-20261214024724146.json#rows/918",
@@ -22678,6 +23188,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1template/patch/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -22805,6 +23322,54 @@
       ]
     },
     {
+      "id": "update-policy-request-v1-required",
+      "title": "UpdatePolicyRequestV1 required: archived and hasExpiration are optional",
+      "disposition": "correction",
+      "reason": "Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.",
+      "operations": [
+        "updatePolicy"
+      ],
+      "claims": [],
+      "evidence": [
+        {
+          "kind": "recording",
+          "operation": "updateTimeOffPolicy",
+          "wire": "/requestBody/content/application~1json/schema/required",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json#rows/7"
+          ],
+          "count": 1,
+          "files": 1
+        }
+      ],
+      "patch": [
+        {
+          "op": "test",
+          "path": "/components/schemas/UpdatePolicyRequestV1/required",
+          "value": [
+            "allowHalfDay",
+            "allowNegativeBalance",
+            "approve",
+            "archived",
+            "everyoneIncludingNew",
+            "hasExpiration",
+            "name"
+          ]
+        },
+        {
+          "op": "replace",
+          "path": "/components/schemas/UpdatePolicyRequestV1/required",
+          "value": [
+            "allowHalfDay",
+            "allowNegativeBalance",
+            "approve",
+            "everyoneIncludingNew",
+            "name"
+          ]
+        }
+      ]
+    },
+    {
       "id": "update-policy-responses-status",
       "title": "updatePolicy responses: declares the recorded reply statuses",
       "disposition": "correction",
@@ -22814,6 +23379,16 @@
       ],
       "claims": [],
       "evidence": [
+        {
+          "kind": "recording",
+          "operation": "updateTimeOffPolicy",
+          "wire": "/responses/400",
+          "rows": [
+            "spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json#rows/8"
+          ],
+          "count": 1,
+          "files": 1
+        },
         {
           "kind": "recording",
           "operation": "updateTimeOffPolicy",
@@ -22842,6 +23417,13 @@
               },
               "description": "OK"
             }
+          }
+        },
+        {
+          "op": "add",
+          "path": "/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/put/responses/400",
+          "value": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         {
@@ -31111,18 +31693,16 @@
           "allowHalfDay",
           "allowNegativeBalance",
           "approve",
-          "archived",
           "everyoneIncludingNew",
-          "hasExpiration",
           "name",
           "userGroups",
           "users"
         ]
       },
       "scan": {
-        "consistentRows": 53,
+        "consistentRows": 54,
         "uses": 1,
-        "context": "API key, Trial plan, global region (the original recording context)"
+        "context": "API key, Trial plan (the original recording context) and Enterprise plan (the developer workspace), global region"
       }
     },
     {
