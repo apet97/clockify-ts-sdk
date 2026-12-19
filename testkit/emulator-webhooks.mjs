@@ -188,11 +188,12 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             return null;
         };
         if (verb === "create" || verb === "update") {
-            if (!body.triggerSource || !body.url || (original && !enabledWebhook(original))) return;
+            // A recorded request may withhold the receiver URL; the reply never shows it either.
+            if (original && !enabledWebhook(original)) return;
             return () => {
                 const hook = {
                     ...original, id: original?.id ?? nextId(), userId: original?.userId ?? callerId, workspaceId, name: body.name,
-                    authToken: original?.authToken ?? "testkit-" + nextId(), url: body.url,
+                    authToken: original?.authToken ?? "testkit-" + nextId(), url: body.url ?? original?.url ?? null,
                     webhookEvent: "NEW_TAG", triggerSource: [], triggerSourceType: "WORKSPACE_ID",
                     ...(!original && { enabled: true, deliveryEnabled: true, planEnabled: true }),
                 };

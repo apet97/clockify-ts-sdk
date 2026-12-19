@@ -124,11 +124,20 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
     if (projects && current && !present(current)) return;
     if (verb === "delete" && current) {
-        if (projects && state.tasks.some(task => task.projectId === id)) return;
+        // Recorded deletes of an archived project succeed and take its tasks and assignments with it.
+        const cascade = projects && current.archived === true;
+        if (projects && !cascade && state.tasks.some(task => task.projectId === id)) return;
         if (projects || tasks) {
             const field = projects ? "projectId" : "taskId";
-            if ([state.entries, state.assignments, state.expenses].some(rows => rows.some(row => row[field] === id))) return;
+            if ([state.entries, ...(cascade ? [] : [state.assignments]), state.expenses].some(rows => rows.some(row => row[field] === id))) return;
         }
+        if (cascade) return () => {
+            for (const table of ["tasks", "assignments"]) {
+                for (let i = state[table].length - 1; i >= 0; i--) if (state[table][i].projectId === id) state[table].splice(i, 1);
+            }
+            view.write(table, id, null);
+            return present(current);
+        };
         if (table === "clients" && [state.projects, state.invoices].some(rows => rows.some(row => row.clientId === id))) return;
         if (table === "tags" && state.entries.some(row => row.tagIds?.includes(id))) return;
         return () => {

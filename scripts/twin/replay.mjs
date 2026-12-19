@@ -4,6 +4,7 @@ import { emulatorRoles } from "../../testkit/emulator-controls.mjs";
 import { lockProfile } from "../../testkit/fixtures.mjs";
 import { project, projection } from "./projection.mjs";
 import { compare } from "./score.mjs";
+import { observe } from "./seed.mjs";
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
     id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role, settings: { timeZone: "Europe/Belgrade" },
@@ -39,12 +40,23 @@ function sender(first, settings, now) {
         ...profile(settings[first.settings]), seed: { users: [...roster.values()] } };
     const local = createClockifyEmulator(options);
     let calls = 0;
-    async function dispatch({ method, role, plan, region, tokenType, settings: label, request }) {
+    let workspacePlan = first.plan, ownerSettings = options.settings;
+    const sameKeys = (a, b) => isDeepStrictEqual(Object.keys(a).sort(), Object.keys(b).sort());
+    async function dispatch({ operationId, method, role, plan, region, tokenType, settings: label, request }) {
         const current = settings[label];
-        let unsupported = plan !== first.plan || region !== first.region || tokenType !== first.tokenType;
+        // The recording switched the plan or the owner's settings between requests: switch the twin's environment too.
+        if (plan !== workspacePlan && local.plans.includes(plan)) {
+            local.configure({ plan });
+            workspacePlan = plan;
+        }
+        let unsupported = plan !== workspacePlan || region !== first.region || tokenType !== first.tokenType;
         let actor = local;
         if (role === "owner") {
-            unsupported ||= !isDeepStrictEqual(current, options.settings);
+            if (!isDeepStrictEqual(current, ownerSettings) && sameKeys(current, ownerSettings)) {
+                local.configure({ settings: current });
+                ownerSettings = current;
+            }
+            unsupported ||= !isDeepStrictEqual(current, ownerSettings);
         } else {
             actor = local.asUser(roster.get(role).id, profile(current));
         }
@@ -56,6 +68,15 @@ function sender(first, settings, now) {
         const init = { method, ...(request.body !== undefined && {
             body: JSON.stringify(request.body), headers: { "Content-Type": "application/json" },
         }) };
+        // Expense writes are multipart forms. The recording kept the form fields but withheld the free-text
+        // notes, so rebuild the form from those fields with a distinct placeholder note for each write.
+        if (["createExpense", "updateExpense"].includes(operationId) && request.body && typeof request.body === "object") {
+            const form = new FormData();
+            for (const [key, value] of Object.entries(request.body)) form.append(key, String(value));
+            if (!form.has("notes")) form.append("notes", "Withheld note " + calls);
+            init.body = form;
+            delete init.headers;
+        }
         calls++;
         const response = await actor.fetch(target, init);
         const text = await response.text();
@@ -65,10 +86,12 @@ function sender(first, settings, now) {
             data: text ? JSON.parse(text) : undefined, empty: !text, unsupported };
     }
     const actorId = role => role === "owner" ? local.userId : roster.get(role).id;
-    return { dispatch, actorId, close: () => local.close(), calls: () => calls, options: structuredClone(options) };
+    return { dispatch, actorId, close: () => local.close(), calls: () => calls, options: structuredClone(options),
+        seed: (row, action, mode, known) => observe(local, row, action, mode, value => ids(value, known)) };
 }
 
-export async function replay(record, run, accept) {
+/** With `seedFrom` (an action lookup), each scored exchange of an open-pool session seeds the state later requests see. */
+export async function replay(record, run, accept, seedFrom) {
     for (const row of run.rows) {
         const label = row.settings;
         const value = run.settings?.[label];
@@ -88,12 +111,21 @@ export async function replay(record, run, accept) {
             const reply = await engine.dispatch(input);
             const projected = project(reply.data, reply.status, mode);
             const score = compare(row, { ...reply, ...projected }, mode);
-            if (input.method === "POST" && reply.status === 201 && !reply.unsupported &&
-                reply.provenance !== "unknown" && typeof reply.data?.id === "string" &&
-                typeof row.response?.id === "string") {
-                known.set(row.response.id, reply.data.id);
+            // An entry the caller creates for itself names the caller. Bind its redacted user ID to the local actor
+            // so later requests by other roles that target this user reach the same local member.
+            const owner = row.response?.userId;
+            if (input.method === "POST" && row.status === 201 && /\/time-entries$/.test(row.request.path) &&
+                typeof owner === "string" && !known.has(owner)) known.set(owner, engine.actorId(row.role));
+            // A POST that created a record, alone or as a one-item list, binds the recorded ID to the local one.
+            const single = value => Array.isArray(value) && value.length === 1 ? value[0] : value;
+            const [made, seen] = [single(reply.data), single(row.response)];
+            if (input.method === "POST" && (reply.status === 201 || (reply.status === 200 && row.status === 200 && !known.has(seen?.id))) &&
+                !reply.unsupported && reply.provenance !== "unknown" && typeof made?.id === "string" &&
+                typeof seen?.id === "string") {
+                known.set(seen.id, made.id);
             }
             accept({ input, reply, projected, score, rewritten:mode.rewritten, options: engine.options });
+            if (seedFrom) engine.seed(row, seedFrom(row), mode, known);
         }
         if (engine.calls() !== run.rows.length) throw new Error("Incomplete dispatch");
         return engine.calls();

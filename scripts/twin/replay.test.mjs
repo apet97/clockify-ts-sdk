@@ -36,8 +36,13 @@ test("a new caller has the selected settings and reads the first caller's record
     assert.ok(lookup.reply.data.some(item => item.id === made.reply.data.id));
     assert.equal(current.reply.data.workspaceSettings.onlyAdminsCreateTag, true);
     assert.notEqual((await trace([read]))[0].score.result, "matched");
+    // A recorded owner-settings switch is applied through the twin's environment controls.
+    const switched = (await trace([{ ...settings, role: "owner", settings:"before" }, { ...settings, role:"owner" }]))[1];
+    assert.notEqual(switched.score.reason, "context-not-representable");
+    assert.equal(switched.reply.data.workspaceSettings.onlyAdminsCreateTag, true);
+    // A region switch has no environment control and stays unrepresentable.
     assert.equal((await trace([{ ...settings, role: "owner", settings:"before" },
-        { ...settings, role:"owner" }]))[1].score.reason, "context-not-representable");
+        { ...settings, role:"owner", region: "eu" }]))[1].score.reason, "context-not-representable");
 });
 
 const mutate = row => ({ ...row, case: "wrong", entity: { role: "admin" }, status: 502, code: 0, path: "/elsewhere",
@@ -102,4 +107,21 @@ test("an absent profile or invalid actor is a recording fault in any position",a
         await assert.rejects(trace(rows),/Unknown settings profile/);
     }
     await assert.rejects(trace([create,{...read,role:"unsupported"}]),/Unrecognised actor/);
+});
+
+test("an open-pool replay seeds later requests from earlier exchanges; without seeding it does not", async () => {
+    const recorded = { ...tag, id: "000000000000000000000600", name: "Example" };
+    const all = { ...owner, operationId: "getWorkspacesWorkspaceIdTags", method: "GET", status: 200,
+        request: { path: tags, query: { "page-size": "50" } }, response: [recorded] };
+    const one = { ...owner, operationId: "getTagById", method: "GET", status: 200,
+        request: { path: tags + "/" + recorded.id, query: {} }, response: recorded };
+    const run = { recordedAt: "2026-12-16T12:00:00Z", settings: { before: emulatorSettings() }, rows: [all, one] };
+    const seeded = [], plain = [];
+    await replay(fixture, run, result => seeded.push(result), () => "tags.list");
+    await replay(fixture, run, result => plain.push(result));
+    // The list itself is never seeded from its own reply.
+    assert.equal(JSON.stringify(seeded[0].reply), JSON.stringify(plain[0].reply));
+    assert.equal(seeded[1].reply.status, 200);
+    assert.equal(seeded[1].score.result, "matched");
+    assert.notEqual(plain[1].reply.status, 200);
 });

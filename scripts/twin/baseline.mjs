@@ -88,7 +88,9 @@ export async function measure(sources) {
                 counts.selected++;
                 if (!present) counts.withoutKeys++;
             }
-            await replay(record, run, ({ score, reply, rewritten }) => add(score, reply.status, rewritten));
+            // Only open pools seed the replay from their own earlier exchanges.
+            await replay(record, run, ({ score, reply, rewritten }) => add(score, reply.status, rewritten),
+                sealed ? undefined : sources.actionFor);
         }
         if (dispatched !== record.calls) throw new Error("Incomplete recording");
         if (!sealed) recordings.push({ file:record.cassette, sha256:record.sha256, pool, rows });

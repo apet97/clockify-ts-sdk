@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Twin fidelity 65.67% -> 80.88% (152,359 of 188,371; held-out 71.38% -> 76.46%; status alone 77.36% -> 87.61%):
+  - Replay (`scripts/twin/`): derive, interrupted and timing sessions seed the twin from their own earlier, already-scored replies (workspace rates and memberships; projects, clients, tags, tasks, custom fields, webhooks and entries; a complete unfiltered admin list also drops records the workspace did not show). Held-out and other sessions are never seeded. The creator of a recorded entry is bound to the local actor; records created as one-item lists bind their IDs. Recorded plan and owner-settings switches go through `local.configure()`, so no recorded context is unrepresentable now. Expense writes are rebuilt as multipart forms from the recorded fields with a placeholder for the withheld notes.
+  - Behaviour change: a webhook create or update no longer needs `url` and `triggerSource` (a missing URL is stored as `null`).
+  - Behaviour change: in `decisions: "model"`, scheduling assignments are answered from state: list and per-project reads filter by period, and create, update, copy, delete and publish work on any admitted input. Default admission is unchanged.
+  - Behaviour change: deleting an archived project also deletes its tasks and assignments instead of abstaining.
+
 - Add live environment switches: `local.configure({ plan, settings, currencies, timeZone, lag, token, planGates })` and `local.environment()`. A patch is validated whole before anything changes. `local.asRole(role)` binds a roster member with that role.
 - Add faults `server-error` (reads too), `timeout-after-write` (commits, then fetch rejects with `TimeoutError`; a loopback reply never arrives), `expired-token` (401 before admission and quota) and `partial-page` (a short page with `Last-Page: false`). Injected fault replies carry `X-Clockify-Emulator-Fault`.
 - Behaviour change: quotas and the 429 text come from the generated behaviour tables (`RATES`). An add-on token's 429 now reads `Too many requests` (claim `rate.addon.message`), not `Too many requests!`. `rateLimit` follows a plan switch unless the test set it.
