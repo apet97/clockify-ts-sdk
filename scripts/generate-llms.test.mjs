@@ -36,7 +36,8 @@ test("a changed model value makes the check fail until regenerated",()=>{
 test("a removed public export makes the check fail",()=>{
     const read=perturbed("spec/surface/sdk-public-api.json",api=>{delete api.subpaths["./money"];});
     const fresh=render({read});
-    assert.match(fresh,/ and 48 subpaths/);
+    const subpaths=Number(/ and (\d+) subpaths/.exec(committed)[1]);
+    assert.match(fresh,new RegExp(` and ${subpaths-1} subpaths`));
     assert.doesNotMatch(fresh,/`operation-receipt`, `money`/);
     assert.equal(check(fresh,committed).length,1);
 });
