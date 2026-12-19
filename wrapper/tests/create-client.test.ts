@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
 import { classifyClockifyError, classifyWriteOutcome } from "../errors.js";
@@ -885,7 +885,7 @@ describe("createClockifyClient", () => {
     });
 
     describe("debug option", () => {
-        let debugSpy: ReturnType<typeof vi.spyOn<Console, "debug">>;
+        let debugSpy: MockInstance<typeof console.debug>;
         beforeEach(() => {
             debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
         });
