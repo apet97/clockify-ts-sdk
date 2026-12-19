@@ -44,13 +44,7 @@ describe("expenses list branch coverage", () => {
             },
         };
         await makeProgram(registerExpensesCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "expenses",
-            "list",
-            "--limit",
-            "999",
+            "node", "clk115", "--json", "expenses", "list", "--limit", "999",
         ]);
         expect(calls[0]).toMatchObject({
             "page-size": 50,
@@ -99,22 +93,8 @@ describe("expenses list branch coverage", () => {
                 registerExpensesCommand,
                 client as unknown as ClockifyClient,
             ).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "expenses",
-                "list",
-                "--start",
-                "2026-06-01",
-                "--end",
-                "2026-06-30",
-                "--with-meta",
-                "--limit",
-                "2",
-                "--page-size",
-                "2",
-                "--max-pages",
-                "3",
+                "node", "clk115", "--json", "expenses", "list", "--start", "2026-06-01", "--end", "2026-06-30",
+                "--with-meta", "--limit", "2", "--page-size", "2", "--max-pages", "3",
             ]);
             const { items: rows, meta } = lastJson() as { items: Array<Record<string, unknown>>; meta: { nextPage: number } };
             expect(meta.nextPage).toBe(4);
@@ -139,12 +119,7 @@ describe("expenses list branch coverage", () => {
         };
         await expect(
             makeProgram(registerExpensesCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "expenses",
-                "list",
-                "--limit",
-                "abc",
+                "node", "clk115", "expenses", "list", "--limit", "abc",
             ]),
         ).rejects.toMatchObject({ code: "commander.invalidArgument" });
         expect(listed).toBe(false);
@@ -163,12 +138,7 @@ describe("expenses list branch coverage", () => {
 
         await expect(
             makeProgram(registerExpensesCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "expenses",
-                "list",
-                "--start",
-                "",
+                "node", "clk115", "expenses", "list", "--start", "",
             ]),
         ).rejects.toThrow(/start/i);
         expect(listed).toBe(false);
@@ -186,12 +156,7 @@ describe("expenses list branch coverage", () => {
         };
         await expect(
             makeProgram(registerExpensesCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "expenses",
-                "list",
-                "--page",
-                "0",
+                "node", "clk115", "expenses", "list", "--page", "0",
             ]),
         ).rejects.toMatchObject({ code: "commander.invalidArgument" });
         expect(listed).toBe(false);

@@ -50,16 +50,7 @@ describe("typed task replacement requests", () => {
             },
         };
 
-        await run(
-            registerTasksCommand,
-            client,
-            "tasks",
-            "update",
-            "p-1",
-            "t-1",
-            "--status",
-            "done",
-        );
+        await run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--status", "done");
 
         expect(gets).toEqual([{ workspaceId: "ws-1", projectId: "p-1", taskId: "t-1" }]);
         expect(updates).toHaveLength(1);
@@ -184,16 +175,7 @@ describe("typed task replacement requests", () => {
         };
 
         await expect(
-            run(
-                registerTasksCommand,
-                client,
-                "tasks",
-                "update",
-                "p-1",
-                "t-1",
-                "--status",
-                "active",
-            ),
+            run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--status", "active"),
         ).rejects.toThrow(/unchanged/i);
         expect(gets).toBe(1);
         expect(updates).toBe(0);
@@ -229,16 +211,7 @@ describe("typed task replacement requests", () => {
             },
         };
 
-        await run(
-            registerTasksCommand,
-            client,
-            "tasks",
-            "update",
-            "p-1",
-            "t-1",
-            "--name",
-            "Repaired",
-        );
+        await run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--name", "Repaired");
         expect(updates[0]).toMatchObject({ body: { name: "Repaired" } });
     });
 
@@ -295,16 +268,7 @@ describe("typed task replacement requests", () => {
         };
 
         await expect(
-            run(
-                registerTasksCommand,
-                client,
-                "tasks",
-                "update",
-                "p-1",
-                "t-1",
-                "--name",
-                "Changed",
-            ),
+            run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--name", "Changed"),
         ).rejects.toThrow(message);
         expect(updates).toBe(0);
     });
@@ -438,15 +402,7 @@ describe("typed client replacement requests", () => {
             },
         };
 
-        await run(
-            registerClientsCommand,
-            client,
-            "clients",
-            "update",
-            "c-1",
-            "--name",
-            "Repaired",
-        );
+        await run(registerClientsCommand, client, "clients", "update", "c-1", "--name", "Repaired");
         expect(updates[0]).toMatchObject({ body: { name: "Repaired" } });
     });
 
@@ -467,14 +423,7 @@ describe("typed client replacement requests", () => {
         };
 
         await expect(
-            run(
-                registerClientsCommand,
-                client,
-                "clients",
-                "update",
-                "c-1",
-                "--no-archived",
-            ),
+            run(registerClientsCommand, client, "clients", "update", "c-1", "--no-archived"),
         ).rejects.toThrow(/unchanged/i);
         expect(gets).toBe(1);
         expect(updates).toBe(0);
@@ -503,15 +452,7 @@ describe("typed client replacement requests", () => {
         };
 
         await expect(
-            run(
-                registerClientsCommand,
-                client,
-                "clients",
-                "update",
-                "c-1",
-                "--name",
-                "Changed",
-            ),
+            run(registerClientsCommand, client, "clients", "update", "c-1", "--name", "Changed"),
         ).rejects.toThrow(message);
         expect(updates).toBe(0);
     });
@@ -528,15 +469,7 @@ describe("typed client replacement requests", () => {
             },
         };
 
-        await run(
-            registerClientsCommand,
-            client,
-            "clients",
-            "update",
-            "c-1",
-            "--name",
-            "Changed",
-        );
+        await run(registerClientsCommand, client, "clients", "update", "c-1", "--name", "Changed");
 
         expect(updates[0]).toMatchObject({ body: { name: "Changed", archived: false } });
         expect(updates[0]?.body).not.toHaveProperty("address");
@@ -564,16 +497,7 @@ describe("typed read compatibility", () => {
             },
         };
 
-        await run(
-            registerExpensesCommand,
-            client,
-            "expenses",
-            "list",
-            "--start",
-            "2026-06-01",
-            "--end",
-            "2026-06-30",
-        );
+        await run(registerExpensesCommand, client, "expenses", "list", "--start", "2026-06-01", "--end", "2026-06-30");
 
         expect(calls[0]).toEqual({ workspaceId: "ws-1", page: 1, "page-size": 50 });
         expect(calls[0]).not.toHaveProperty("start");
@@ -614,18 +538,8 @@ describe("typed webhook create requests", () => {
         };
 
         await run(
-            registerWebhooksCommand,
-            client,
-            "webhooks",
-            "create",
-            "--name",
-            "Hook",
-            "--url",
-            "https://example.com/hook",
-            "--event",
-            "NEW_PROJECT",
-            "--trigger-source",
-            "other-workspace",
+            registerWebhooksCommand, client, "webhooks", "create", "--name", "Hook", "--url",
+            "https://example.com/hook", "--event", "NEW_PROJECT", "--trigger-source", "other-workspace",
         );
 
         expect(calls[0]).toMatchObject({
@@ -694,16 +608,8 @@ describe("typed webhook create requests", () => {
 
             await expect(
                 run(
-                    registerWebhooksCommand,
-                    client,
-                    "webhooks",
-                    "create",
-                    "--name",
-                    "Hook",
-                    "--url",
-                    "https://example.com/hook",
-                    "--event",
-                    event,
+                    registerWebhooksCommand, client, "webhooks", "create", "--name", "Hook", "--url",
+                    "https://example.com/hook", "--event", event,
                 ),
             ).rejects.toThrow(/requires triggerSourceType USER_ID/);
             expect(creates).toBe(0);
@@ -722,20 +628,9 @@ describe("typed webhook create requests", () => {
         };
 
         await run(
-            registerWebhooksCommand,
-            client,
-            "webhooks",
-            "create",
-            "--name",
-            "Hook",
-            "--url",
-            "https://example.com/hook",
-            "--event",
-            "USER_UPDATED",
-            "--trigger-source-type",
-            "USER_ID",
-            "--trigger-source",
-            "u-1",
+            registerWebhooksCommand, client, "webhooks", "create", "--name", "Hook", "--url",
+            "https://example.com/hook", "--event", "USER_UPDATED", "--trigger-source-type", "USER_ID",
+            "--trigger-source", "u-1",
         );
 
         expect(calls[0]).toMatchObject({
@@ -788,30 +683,12 @@ describe("strict shared-report requests", () => {
         };
 
         await run(
-            registerSharedReportsCommand,
-            client,
-            "shared-reports",
-            "create",
-            "--name",
-            "Report",
-            "--type",
-            "summary",
-            "--filter",
-            validFilter,
-            "--public",
+            registerSharedReportsCommand, client, "shared-reports", "create", "--name", "Report", "--type", "summary",
+            "--filter", validFilter, "--public",
         );
         await run(
-            registerSharedReportsCommand,
-            client,
-            "shared-reports",
-            "update",
-            "sr-1",
-            "--name",
-            "Report 2",
-            "--type",
-            "summary",
-            "--filter",
-            validFilter,
+            registerSharedReportsCommand, client, "shared-reports", "update", "sr-1", "--name", "Report 2", "--type",
+            "summary", "--filter", validFilter,
         );
 
         expect(creates[0]).toMatchObject({
@@ -833,6 +710,21 @@ describe("strict shared-report requests", () => {
             body: { name: "Report 2", type: "SUMMARY" },
         });
     });
+
+    const dated = { dateRangeStart: "2026-06-01T00:00:00Z", dateRangeEnd: "2026-06-30T23:59:59Z", exportType: "JSON" };
+    function createReport(filter: string, type = "summary") {
+        const creates: Record<string, unknown>[] = [];
+        const client = {
+            sharedReports: {
+                create: async (request: Record<string, unknown>) => {
+                    creates.push(request);
+                    return { id: "sr-1", name: "Report" };
+                },
+            },
+        };
+        const args = ["shared-reports", "create", "--name", "Report", "--type", type, "--filter", filter];
+        return { done: run(registerSharedReportsCommand, client, ...args), creates };
+    }
 
     it.each([
         [
@@ -860,31 +752,9 @@ describe("strict shared-report requests", () => {
             /unknown filter field.*workspaceId/i,
         ],
     ])("rejects %s before mutation", async (_label, filter, message) => {
-        let creates = 0;
-        const client = {
-            sharedReports: {
-                create: async () => {
-                    creates += 1;
-                    return {};
-                },
-            },
-        };
-
-        await expect(
-            run(
-                registerSharedReportsCommand,
-                client,
-                "shared-reports",
-                "create",
-                "--name",
-                "Report",
-                "--type",
-                "summary",
-                "--filter",
-                filter,
-            ),
-        ).rejects.toThrow(message);
-        expect(creates).toBe(0);
+        const { done, creates } = createReport(filter);
+        await expect(done).rejects.toThrow(message);
+        expect(creates).toHaveLength(0);
     });
 
     it.each([
@@ -893,87 +763,20 @@ describe("strict shared-report requests", () => {
         ["detailed page", { detailedFilter: { page: 1.5 } }],
         ["detailed page size", { detailedFilter: { pageSize: 25.5 } }],
     ])("rejects non-integer %s before mutation", async (_label, nestedFilter) => {
-        let creates = 0;
-        const client = {
-            sharedReports: {
-                create: async () => {
-                    creates += 1;
-                    return {};
-                },
-            },
-        };
-        const filter = JSON.stringify({
-            dateRangeStart: "2026-06-01T00:00:00Z",
-            dateRangeEnd: "2026-06-30T23:59:59Z",
-            exportType: "JSON",
-            ...nestedFilter,
-        });
-
-        await expect(
-            run(
-                registerSharedReportsCommand,
-                client,
-                "shared-reports",
-                "create",
-                "--name",
-                "Report",
-                "--type",
-                "summary",
-                "--filter",
-                filter,
-            ),
-        ).rejects.toThrow(/integer/i);
-        expect(creates).toBe(0);
+        const { done, creates } = createReport(JSON.stringify({ ...dated, ...nestedFilter }));
+        await expect(done).rejects.toThrow(/integer/i);
+        expect(creates).toHaveLength(0);
     });
 
     it("rejects more than three summary groups before mutation", async () => {
-        let creates = 0;
-        const client = {
-            sharedReports: {
-                create: async () => {
-                    creates += 1;
-                    return {};
-                },
-            },
-        };
-        const filter = JSON.stringify({
-            dateRangeStart: "2026-06-01T00:00:00Z",
-            dateRangeEnd: "2026-06-30T23:59:59Z",
-            exportType: "JSON",
-            summaryFilter: { groups: ["CLIENT", "PROJECT", "TASK", "USER"] },
-        });
-
-        await expect(
-            run(
-                registerSharedReportsCommand,
-                client,
-                "shared-reports",
-                "create",
-                "--name",
-                "Report",
-                "--type",
-                "summary",
-                "--filter",
-                filter,
-            ),
-        ).rejects.toThrow(/at most 3/i);
-        expect(creates).toBe(0);
+        const groups = ["CLIENT", "PROJECT", "TASK", "USER"];
+        const { done, creates } = createReport(JSON.stringify({ ...dated, summaryFilter: { groups } }));
+        await expect(done).rejects.toThrow(/at most 3/i);
+        expect(creates).toHaveLength(0);
     });
 
     it("preserves canonical attendance users and open detailed filter objects", async () => {
-        const creates: Record<string, unknown>[] = [];
-        const client = {
-            sharedReports: {
-                create: async (request: Record<string, unknown>) => {
-                    creates.push(request);
-                    return { id: "sr-1", name: "Report" };
-                },
-            },
-        };
-        const filter = JSON.stringify({
-            dateRangeStart: "2026-06-01T00:00:00Z",
-            dateRangeEnd: "2026-06-30T23:59:59Z",
-            exportType: "JSON",
+        const nested = {
             attendanceFilter: {
                 users: { contains: "CONTAINS", ids: ["u-1"], status: "ACTIVE" },
             },
@@ -981,68 +784,21 @@ describe("strict shared-report requests", () => {
                 auditFilter: { futureAuditFlag: true },
                 options: { futureOption: "value" },
             },
-        });
-
-        await run(
-            registerSharedReportsCommand,
-            client,
-            "shared-reports",
-            "create",
-            "--name",
-            "Report",
-            "--type",
-            "summary",
-            "--filter",
-            filter,
-        );
-
-        expect(creates[0]).toMatchObject({
-            body: {
-                filter: {
-                    attendanceFilter: {
-                        users: { contains: "CONTAINS", ids: ["u-1"], status: "ACTIVE" },
-                    },
-                    detailedFilter: {
-                        auditFilter: { futureAuditFlag: true },
-                        options: { futureOption: "value" },
-                    },
-                },
-            },
-        });
+        };
+        const { done, creates } = createReport(JSON.stringify({ ...dated, ...nested }));
+        await done;
+        expect(creates[0]).toMatchObject({ body: { filter: nested } });
     });
 
     it("carries the weekly grouping and the paged/sorted filter fields onto the wire", async () => {
-        const creates: Record<string, unknown>[] = [];
-        const client = {
-            sharedReports: {
-                create: async (request: Record<string, unknown>) => {
-                    creates.push(request);
-                    return { id: "sr-1", name: "Report" };
-                },
-            },
-        };
         const filter = {
-            dateRangeStart: "2026-06-01T00:00:00Z",
-            dateRangeEnd: "2026-06-30T23:59:59Z",
-            exportType: "JSON",
+            ...dated,
             attendanceFilter: { page: 2, pageSize: 25 },
             detailedFilter: { page: 3, pageSize: 50, sortColumn: "DATE", sortOrder: "DESCENDING" },
             weeklyFilter: { group: "PROJECT", subgroup: "TIME" },
         };
-
-        await run(
-            registerSharedReportsCommand,
-            client,
-            "shared-reports",
-            "create",
-            "--name",
-            "Report",
-            "--type",
-            "weekly",
-            "--filter",
-            JSON.stringify(filter),
-        );
-
+        const { done, creates } = createReport(JSON.stringify(filter), "weekly");
+        await done;
         expect((creates[0] as { body?: { filter?: unknown } }).body?.filter).toEqual(filter);
     });
 
@@ -1053,36 +809,8 @@ describe("strict shared-report requests", () => {
         ["summary", { summaryFilter: { groups: ["PROJECT"], injected: true } }],
         ["weekly", { weeklyFilter: { group: "PROJECT", subgroup: "TIME", injected: true } }],
     ])("rejects unknown %s filter fields", async (_label, nestedFilter) => {
-        let creates = 0;
-        const client = {
-            sharedReports: {
-                create: async () => {
-                    creates += 1;
-                    return {};
-                },
-            },
-        };
-        const filter = JSON.stringify({
-            dateRangeStart: "2026-06-01T00:00:00Z",
-            dateRangeEnd: "2026-06-30T23:59:59Z",
-            exportType: "JSON",
-            ...nestedFilter,
-        });
-
-        await expect(
-            run(
-                registerSharedReportsCommand,
-                client,
-                "shared-reports",
-                "create",
-                "--name",
-                "Report",
-                "--type",
-                "summary",
-                "--filter",
-                filter,
-            ),
-        ).rejects.toThrow(/unknown.*filter field/i);
-        expect(creates).toBe(0);
+        const { done, creates } = createReport(JSON.stringify({ ...dated, ...nestedFilter }));
+        await expect(done).rejects.toThrow(/unknown.*filter field/i);
+        expect(creates).toHaveLength(0);
     });
 });

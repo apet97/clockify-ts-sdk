@@ -88,14 +88,7 @@ afterEach(() => {
 describe("reports command", () => {
     it("summary uses the default range, splits groups, and POSTs a summary filter", async () => {
         const { client, captured } = makeClient();
-        await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "summary",
-            "--groups",
-            "project,task",
-        ]);
+        await makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--groups", "project,task"]);
         expect(captured.summary).toHaveLength(1);
         const req = captured.summary[0]!;
         expect(req.workspaceId).toBe("ws-1");
@@ -107,14 +100,7 @@ describe("reports command", () => {
 
     it("summary resolves a project name to an id filter", async () => {
         const { client, captured } = makeClient({ projects: [{ id: "p-9", name: "Website" }] });
-        await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "summary",
-            "--project",
-            "Website",
-        ]);
+        await makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--project", "Website"]);
         expect(captured.projectLists).toHaveLength(1);
         expect(captured.summary[0]!.projects).toMatchObject({
             ids: ["p-9"],
@@ -124,14 +110,7 @@ describe("reports command", () => {
 
     it("summary passes a 24-hex project id through without a list lookup", async () => {
         const { client, captured } = makeClient();
-        await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "summary",
-            "--project",
-            ID,
-        ]);
+        await makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--project", ID]);
         expect(captured.projectLists).toHaveLength(0);
         expect(captured.summary[0]!.projects).toMatchObject({
             ids: [ID],
@@ -141,14 +120,7 @@ describe("reports command", () => {
 
     it("summary resolves a client name to an id filter", async () => {
         const { client, captured } = makeClient({ clients: [{ id: "c-9", name: "Acme" }] });
-        await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "summary",
-            "--client",
-            "Acme",
-        ]);
+        await makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--client", "Acme"]);
         expect(captured.clientLists).toHaveLength(1);
         expect(captured.summary[0]!.clients).toMatchObject({
             ids: ["c-9"],
@@ -158,14 +130,7 @@ describe("reports command", () => {
 
     it("summary passes a 24-hex client id through without a list lookup", async () => {
         const { client, captured } = makeClient();
-        await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "summary",
-            "--client",
-            ID,
-        ]);
+        await makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--client", ID]);
         expect(captured.clientLists).toHaveLength(0);
         expect(captured.summary[0]!.clients).toMatchObject({
             ids: [ID],
@@ -175,28 +140,14 @@ describe("reports command", () => {
 
     it("accepts the live TAG summary group", async () => {
         const { client, captured } = makeClient();
-        await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "summary",
-            "--groups",
-            "TAG",
-        ]);
+        await makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--groups", "TAG"]);
         expect(captured.summary[0]!.summaryFilter).toMatchObject({ groups: ["TAG"] });
     });
 
     it("rejects an unknown summary group before the SDK call", async () => {
         const { client, captured } = makeClient();
         await expect(
-            makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "summary",
-                "--groups",
-                "PROJECT,NOT_REAL",
-            ]),
+            makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--groups", "PROJECT,NOT_REAL"]),
         ).rejects.toThrow(/unknown summary group/i);
         expect(captured.summary).toHaveLength(0);
     });
@@ -204,14 +155,7 @@ describe("reports command", () => {
     it("rejects an unknown period before any SDK call", async () => {
         const { client, captured } = makeClient();
         await expect(
-            makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "summary",
-                "--period",
-                "fortnight",
-            ]),
+            makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--period", "fortnight"]),
         ).rejects.toThrow(/Unknown --period/);
         expect(captured.summary).toHaveLength(0);
     });
@@ -219,28 +163,14 @@ describe("reports command", () => {
     it("rejects an invalid --from date", async () => {
         const { client } = makeClient();
         await expect(
-            makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "summary",
-                "--from",
-                "not-a-date",
-            ]),
+            makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--from", "not-a-date"]),
         ).rejects.toThrow(/--from .* is not a valid date/);
     });
 
     it("--from/--to override the period and reach the wire as the report range", async () => {
         const { client, captured } = makeClient();
         await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "summary",
-            "--from",
-            "2026-06-03",
-            "--to",
-            "2026-06-17",
+            "node", "clk115", "reports", "summary", "--from", "2026-06-03", "--to", "2026-06-17",
         ]);
         expect(captured.summary[0]).toMatchObject({
             dateRangeStart: "2026-06-03T00:00:00.000Z",
@@ -251,27 +181,13 @@ describe("reports command", () => {
     it("rejects an invalid --to date", async () => {
         const { client } = makeClient();
         await expect(
-            makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "summary",
-                "--to",
-                "not-a-date",
-            ]),
+            makeProgram(client).parseAsync(["node", "clk115", "reports", "summary", "--to", "not-a-date"]),
         ).rejects.toThrow(/--to .* is not a valid date/);
     });
 
     it("detailed clamps page size into the detailed filter", async () => {
         const { client, captured } = makeClient();
-        await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "detailed",
-            "--page-size",
-            "99999",
-        ]);
+        await makeProgram(client).parseAsync(["node", "clk115", "reports", "detailed", "--page-size", "99999"]);
         expect(captured.detailed).toHaveLength(1);
         expect(JSON.stringify(captured.detailed[0]!.detailedFilter)).toContain("1000");
     });
@@ -279,14 +195,7 @@ describe("reports command", () => {
     it("weekly defaults to the valid last-week window and upper-cases report group options", async () => {
         const { client, captured } = makeClient();
         await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "weekly",
-            "--group",
-            "project",
-            "--subgroup",
-            "time",
+            "node", "clk115", "reports", "weekly", "--group", "project", "--subgroup", "time",
         ]);
         expect(captured.weekly).toHaveLength(1);
         const start = new Date(String(captured.weekly[0]!.dateRangeStart));
@@ -300,14 +209,7 @@ describe("reports command", () => {
     it("accepts an explicit seven-calendar-day weekly window", async () => {
         const { client, captured } = makeClient();
         await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "weekly",
-            "--from",
-            "2026-07-01",
-            "--to",
-            "2026-07-07",
+            "node", "clk115", "reports", "weekly", "--from", "2026-07-01", "--to", "2026-07-07",
         ]);
         expect(captured.weekly).toHaveLength(1);
         expect(captured.weekly[0]).toMatchObject({
@@ -319,14 +221,7 @@ describe("reports command", () => {
     it("accepts a date-only exclusive seven-day weekly boundary", async () => {
         const { client, captured } = makeClient();
         await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "weekly",
-            "--from",
-            "2026-07-27",
-            "--to",
-            "2026-08-03",
+            "node", "clk115", "reports", "weekly", "--from", "2026-07-27", "--to", "2026-08-03",
         ]);
 
         expect(captured.weekly).toHaveLength(1);
@@ -339,13 +234,7 @@ describe("reports command", () => {
     it("accepts the live exclusive seven-day weekly boundary", async () => {
         const { client, captured } = makeClient();
         await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "weekly",
-            "--from",
-            "2026-07-27T00:00:00.000Z",
-            "--to",
+            "node", "clk115", "reports", "weekly", "--from", "2026-07-27T00:00:00.000Z", "--to",
             "2026-08-03T00:00:00.000Z",
         ]);
 
@@ -360,13 +249,7 @@ describe("reports command", () => {
         const { client, captured } = makeClient();
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "weekly",
-                "--from",
-                "2026-03-23T00:00:00+01:00",
-                "--to",
+                "node", "clk115", "reports", "weekly", "--from", "2026-03-23T00:00:00+01:00", "--to",
                 "2026-03-30T00:00:00+02:00",
             ]),
         ).rejects.toThrow(/full-seconds weekly timestamp/u);
@@ -376,14 +259,7 @@ describe("reports command", () => {
     it("accepts supported lowercase-T and zone-less weekly timestamps", async () => {
         const { client, captured } = makeClient();
         await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "weekly",
-            "--from",
-            " 2026-07-27t00:00:00 ",
-            "--to",
-            " 2026-08-03T00:00:00Z ",
+            "node", "clk115", "reports", "weekly", "--from", " 2026-07-27t00:00:00 ", "--to", " 2026-08-03T00:00:00Z ",
         ]);
 
         expect(captured.weekly[0]).toMatchObject({
@@ -403,16 +279,7 @@ describe("reports command", () => {
     ])("rejects a weekly timestamp form the reports host does not accept (%s)", async (from, to) => {
         const { client, captured } = makeClient();
         await expect(
-            makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "weekly",
-                "--from",
-                from,
-                "--to",
-                to,
-            ]),
+            makeProgram(client).parseAsync(["node", "clk115", "reports", "weekly", "--from", from, "--to", to]),
         ).rejects.toThrow(/full-seconds weekly timestamp/u);
         expect(captured.weekly).toHaveLength(0);
     });
@@ -423,14 +290,7 @@ describe("reports command", () => {
     ])("rejects an explicitly empty weekly %s before resolving the range", async (option, value) => {
         const { client, captured } = makeClient();
         await expect(
-            makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "weekly",
-                option,
-                value,
-            ]),
+            makeProgram(client).parseAsync(["node", "clk115", "reports", "weekly", option, value]),
         ).rejects.toThrow(new RegExp(`${option} must not be empty`, "u"));
         expect(captured.weekly).toHaveLength(0);
     });
@@ -438,14 +298,7 @@ describe("reports command", () => {
     it("accepts a second-precision inclusive weekly window", async () => {
         const { client, captured } = makeClient();
         await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "reports",
-            "weekly",
-            "--from",
-            "2026-03-23T00:00:00Z",
-            "--to",
-            "2026-03-29T23:59:59Z",
+            "node", "clk115", "reports", "weekly", "--from", "2026-03-23T00:00:00Z", "--to", "2026-03-29T23:59:59Z",
         ]);
 
         expect(captured.weekly).toHaveLength(1);
@@ -459,14 +312,7 @@ describe("reports command", () => {
         const { client, captured } = makeClient();
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "weekly",
-                "--from",
-                "2026-03-23T00:00:00Z",
-                "--to",
-                "2026-03-29T23:59:58Z",
+                "node", "clk115", "reports", "weekly", "--from", "2026-03-23T00:00:00Z", "--to", "2026-03-29T23:59:58Z",
             ]),
         ).rejects.toThrow(/exact seven-day interval/u);
         expect(captured.weekly).toHaveLength(0);
@@ -476,14 +322,7 @@ describe("reports command", () => {
         const { client, captured } = makeClient();
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "weekly",
-                "--from",
-                "2026-08-03T23:59:59Z",
-                "--to",
-                "2026-08-11T00:00:00Z",
+                "node", "clk115", "reports", "weekly", "--from", "2026-08-03T23:59:59Z", "--to", "2026-08-11T00:00:00Z",
             ]),
         ).rejects.toThrow(/exact seven-day interval/u);
         expect(captured.weekly).toHaveLength(0);
@@ -493,14 +332,7 @@ describe("reports command", () => {
         const { client, captured } = makeClient();
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "weekly",
-                "--from",
-                "2026-08-03T01:00:00Z",
-                "--to",
-                "2026-08-10T00:00:00Z",
+                "node", "clk115", "reports", "weekly", "--from", "2026-08-03T01:00:00Z", "--to", "2026-08-10T00:00:00Z",
             ]),
         ).rejects.toThrow(/exact seven-day interval/u);
         expect(captured.weekly).toHaveLength(0);
@@ -510,14 +342,7 @@ describe("reports command", () => {
         const { client, captured } = makeClient();
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "weekly",
-                "--from",
-                "2026-07-01",
-                "--to",
-                "2026-07-31",
+                "node", "clk115", "reports", "weekly", "--from", "2026-07-01", "--to", "2026-07-31",
             ]),
         ).rejects.toThrow(/exact seven-day interval/i);
         expect(captured.weekly).toHaveLength(0);
@@ -527,13 +352,7 @@ describe("reports command", () => {
         const { client, captured } = makeClient();
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "weekly",
-                "--from",
-                "2026-07-01T23:00:00.000Z",
-                "--to",
+                "node", "clk115", "reports", "weekly", "--from", "2026-07-01T23:00:00.000Z", "--to",
                 "2026-07-07T00:00:00.000Z",
             ]),
         ).rejects.toThrow(/exact seven-day interval/i);
@@ -543,14 +362,7 @@ describe("reports command", () => {
     it("rejects unknown weekly grouping before the SDK call", async () => {
         const { client, captured } = makeClient();
         await expect(
-            makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "weekly",
-                "--group",
-                "CLIENT",
-            ]),
+            makeProgram(client).parseAsync(["node", "clk115", "reports", "weekly", "--group", "CLIENT"]),
         ).rejects.toThrow(/Unknown --group for the weekly report/i);
         expect(captured.weekly).toHaveLength(0);
     });
@@ -643,12 +455,7 @@ describe("reports --time-view-mode", () => {
         it(`${command} forwards a case-insensitive --time-view-mode as the timeViewMode query value`, async () => {
             const { client, captured } = makeClient();
             await makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                command,
-                "--time-view-mode",
-                "aggregated_time_view",
+                "node", "clk115", "reports", command, "--time-view-mode", "aggregated_time_view",
             ]);
             expect(captured[key][0]!.timeViewMode).toBe("AGGREGATED_TIME_VIEW");
         });
@@ -662,14 +469,7 @@ describe("reports --time-view-mode", () => {
         it(`${command} rejects a value outside the wire enum before the SDK call`, async () => {
             const { client, captured } = makeClient();
             await expect(
-                makeProgram(client).parseAsync([
-                    "node",
-                    "clk115",
-                    "reports",
-                    command,
-                    "--time-view-mode",
-                    "ORIGINAL",
-                ]),
+                makeProgram(client).parseAsync(["node", "clk115", "reports", command, "--time-view-mode", "ORIGINAL"]),
             ).rejects.toThrow(/Unknown --time-view-mode "ORIGINAL"\. Provide one of: TIME_SENSITIVE_VIEW, AGGREGATED_TIME_VIEW\./);
             expect(captured[key]).toHaveLength(0);
         });

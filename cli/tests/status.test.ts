@@ -65,10 +65,7 @@ describe("status command", () => {
             },
         };
         await makeProgram(client as unknown as ClockifyClient, { apiKey: "k" }).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "status",
+            "node", "clk115", "--json", "status",
         ]);
         const out = lastJson();
         expect(out.workspaceId).toBe("(not set)");

@@ -38,19 +38,8 @@ describe("scheduling read and create commands", () => {
             },
         };
         await makeProgram(registerSchedulingCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "scheduling",
-            "list",
-            "--from",
-            "2026-06-01",
-            "--to",
-            "2026-06-07",
-            "--limit",
-            "999",
-            "--name",
-            "Design",
+            "node", "clk115", "--json", "scheduling", "list", "--from", "2026-06-01", "--to", "2026-06-07", "--limit",
+            "999", "--name", "Design",
         ]);
         expect(calls[0]).toMatchObject({ workspaceId: "ws-1", "page-size": 200, name: "Design" });
         const rows = lastJson() as Array<Record<string, unknown>>;
@@ -85,15 +74,7 @@ describe("scheduling read and create commands", () => {
             },
         };
         await makeProgram(registerSchedulingCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "scheduling",
-            "list",
-            "--from",
-            "2026-06-01",
-            "--to",
-            "2026-06-30",
+            "node", "clk115", "--json", "scheduling", "list", "--from", "2026-06-01", "--to", "2026-06-30",
         ]);
         expect(calls[0]).toMatchObject({ "page-size": 25 });
         expect(calls[0]).not.toHaveProperty("name");
@@ -184,22 +165,8 @@ describe("scheduling read and create commands", () => {
                 registerSchedulingCommand,
                 client as unknown as ClockifyClient,
             ).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "scheduling",
-                "create",
-                "--user",
-                "u-1",
-                "--project",
-                "p-1",
-                "--start",
-                CREATE_START,
-                "--end",
-                CREATE_END,
-                "--hours-per-day",
-                "6",
-                "--publish",
+                "node", "clk115", "--json", "scheduling", "create", "--user", "u-1", "--project", "p-1", "--start",
+                CREATE_START, "--end", CREATE_END, "--hours-per-day", "6", "--publish",
             ]),
         ).rejects.toThrow(/after reporting the error response/);
 
@@ -245,21 +212,8 @@ describe("scheduling read and create commands", () => {
                     registerSchedulingCommand,
                     client as unknown as ClockifyClient,
                 ).parseAsync([
-                    "node",
-                    "clk115",
-                    "scheduling",
-                    "create",
-                    "--user",
-                    "u-1",
-                    "--project",
-                    "p-1",
-                    "--start",
-                    CREATE_START,
-                    "--end",
-                    CREATE_END,
-                    "--hours-per-day",
-                    "6",
-                    "--publish",
+                    "node", "clk115", "scheduling", "create", "--user", "u-1", "--project", "p-1", "--start",
+                    CREATE_START, "--end", CREATE_END, "--hours-per-day", "6", "--publish",
                 ]),
             ).rejects.toThrow(/after reporting the error response/);
         } finally {
@@ -286,27 +240,9 @@ describe("scheduling read and create commands", () => {
             },
         };
         await makeProgram(registerSchedulingCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "scheduling",
-            "create",
-            "--user",
-            "u-1",
-            "--project",
-            "p-1",
-            "--start",
-            CREATE_START,
-            "--end",
-            CREATE_END,
-            "--hours-per-day",
-            "8",
-            "--task",
-            "tk-1",
-            "--note",
-            "Plan",
-            "--billable",
-            "--include-non-working-days",
-            "--publish",
+            "node", "clk115", "scheduling", "create", "--user", "u-1", "--project", "p-1", "--start", CREATE_START,
+            "--end", CREATE_END, "--hours-per-day", "8", "--task", "tk-1", "--note", "Plan", "--billable",
+            "--include-non-working-days", "--publish",
         ]);
         expect(calls[0]!.body).toMatchObject({
             taskId: "tk-1",
@@ -333,20 +269,8 @@ describe("scheduling read and create commands", () => {
         };
         await expect(
             makeProgram(registerSchedulingCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "scheduling",
-                "create",
-                "--user",
-                "u-1",
-                "--project",
-                "p-1",
-                "--start",
-                start,
-                "--end",
-                end,
-                "--hours-per-day",
-                "8",
+                "node", "clk115", "scheduling", "create", "--user", "u-1", "--project", "p-1", "--start", start,
+                "--end", end, "--hours-per-day", "8",
             ]),
         ).rejects.toThrow(/RFC3339/);
         expect(calls).toHaveLength(0);

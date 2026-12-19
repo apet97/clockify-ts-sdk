@@ -27,17 +27,7 @@ describe("project and task read command branches", () => {
             },
         };
         await makeProgram(registerProjectsCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "projects",
-            "list",
-            "--limit",
-            "999",
-            "--name",
-            "Web",
-            "--archived",
-            "--client",
+            "node", "clk115", "--json", "projects", "list", "--limit", "999", "--name", "Web", "--archived", "--client",
             "c-1",
         ]);
         expect(calls[0]).toMatchObject({
@@ -64,16 +54,7 @@ describe("project and task read command branches", () => {
             },
         };
         await makeProgram(registerProjectsCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "projects",
-            "create",
-            "Website",
-            "--client",
-            "c-1",
-            "--color",
-            "#123456",
+            "node", "clk115", "--json", "projects", "create", "Website", "--client", "c-1", "--color", "#123456",
             "--billable",
         ]);
         expect(calls[0]!.body).toMatchObject({
@@ -105,30 +86,13 @@ describe("project and task read command branches", () => {
             },
         };
         await makeProgram(registerProjectsCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "projects",
-            "create",
-            "Minimal",
+            "node", "clk115", "--json", "projects", "create", "Minimal",
         ]);
         expect(calls[0]!.body).toEqual({ name: "Minimal" });
 
         await makeProgram(registerProjectsCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "projects",
-            "update",
-            "p-3",
-            "--client",
-            "c-1",
-            "--color",
-            "#abcdef",
-            "--note",
-            "",
-            "--no-billable",
-            "--no-archived",
+            "node", "clk115", "--json", "projects", "update", "p-3", "--client", "c-1", "--color", "#abcdef", "--note",
+            "", "--no-billable", "--no-archived",
         ]);
         expect(calls[2]!.body).toMatchObject({
             clientId: "c-1",
@@ -154,16 +118,7 @@ describe("project and task read command branches", () => {
             },
         };
         await makeProgram(registerTasksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tasks",
-            "list",
-            "p-1",
-            "--limit",
-            "10",
-            "--name",
-            "QA",
+            "node", "clk115", "--json", "tasks", "list", "p-1", "--limit", "10", "--name", "QA",
         ]);
         expect(calls[0]).toMatchObject({
             workspaceId: "ws-1",
@@ -188,19 +143,8 @@ describe("project and task read command branches", () => {
             },
         };
         await makeProgram(registerTasksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tasks",
-            "create",
-            "p-1",
-            "QA",
-            "--estimate",
-            "PT8H",
-            "--billable",
-            "--assignee",
-            "u-1",
-            "u-2",
+            "node", "clk115", "--json", "tasks", "create", "p-1", "QA", "--estimate", "PT8H", "--billable",
+            "--assignee", "u-1", "u-2",
         ]);
         expect(calls[0]!.body).toMatchObject({
             name: "QA",
