@@ -9,7 +9,7 @@ Use this skill when you change the generated request emitter, transport, error c
 
 The models and their references predate AM-4. Where they treat a verified Clockify 429 as a refusal or let a PUT, DELETE or batch write be sent again after one, the SDK no longer does: every answered write, a 429 included, is `possibly-committed`, a batch write answered 429 is `unknown`, and no write is resent (see `wrapper/CHANGELOG.md`). Those properties check the older, looser rules until the models are updated.
 
-Sync commit: `8dfe3f79fa936da4ef35a72e0fecd63f0fe16aa2`
+Sync commit: `4e5823abc8fb6cb49b513a6fdf7edfb295796211`
 
 ## Run the checks
 
