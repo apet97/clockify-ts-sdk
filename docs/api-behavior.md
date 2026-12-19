@@ -148,7 +148,7 @@ creates in a Trial workspace. A complete list 15 s later contained all 130 accep
 the spelling without the exclamation mark for add-ons. The add-on response body remains unmeasured.
 
 The SDK retries reads by default. It never sends a write again after an answer, a 429 included: a PUT or DELETE
-opt-in (`retryMutationMethods`, or `retryPolicy.retryableMethods`) repeats only an operation with observed evidence
+opt-in on the client or in its retry policy repeats only an operation with observed evidence
 that a repeat is harmless, and none has it today. A custom list of statuses cannot override this rule.
 The SDK never retries POST or PATCH. Pass `{ write: true }` to `toOperationErrorReceipt` for a write.
 An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to false.
