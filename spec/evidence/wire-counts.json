@@ -6,7 +6,7 @@
     },
     "corrected": {
       "file": "spec/corrected/clockify.corrected.openapi.yaml",
-      "sha256": "b36157a9b55b481e76c03d05f5bac5163ed32cca70d37801bb692b882688d707"
+      "sha256": "5a493800d65f00fa56cced184ef0c323f19e56de291a3d5d1b3b17f4fe25c3d6"
     }
   },
   "operations": 175,
@@ -21,6 +21,6 @@
     "documented-correction": 33,
     "observed-relaxation": 19
   },
-  "citableSHA256": "15a52120530d7b058fac1fa8d43b42431d35503b78b21ea070cc246af7af9d7a",
-  "reportSHA256": "45ee1c3f3a98ad02084e4181485fdcef94a4e25321e969d7deac8663e0c5da96"
+  "citableSHA256": "9c7228b26208957266680374b0ca235e59338d7481bd7ab54574dfa75dd8a0cb",
+  "reportSHA256": "2cd3380b9527cafc255a508f090d69167f8d4eaeb75d4586d0c45abd49c09515"
 }

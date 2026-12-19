@@ -36,14 +36,22 @@ function anchors(root) {
     return [...new Set(files)].sort().concat("spec/evidence/policy-baseline.json");
 }
 
+// The capture the corrections are written for, and its registry.
+function capture(root) {
+    const registry=JSON.parse(readFileSync(join(root,"spec/official/captures.json"),"utf8"));
+    const {capture:id}=JSON.parse(readFileSync(join(root,"spec/model/corrections.json"),"utf8"));
+    const entry=registry.captures.find(c=>c.id===(id??registry.current));
+    return ["spec/official/captures.json",...(entry?[entry.file.path]:[])];
+}
+
 export function stages(root) {
     return [
+        {name:"sdk-spec",layer:1,module:"./stages/sdk-spec.mjs",needs:[],
+            read:["spec/model/corrections.json","spec/model/sdk-names.json","spec/model/exemptions.json",
+                "spec/model/sdk-refinements.json",...capture(root)],
+            outputs:["spec/corrected/clockify.corrected.openapi.yaml"]},
         {name:"derived",layer:1,module:"./stages/derived.mjs",needs:[],code:["testkit/cassettes.mjs"],list:listings,
             read:evidence(root),outputs:["spec/model/derived/"]},
-        // Layer slot for the corrections track: the proposed contract, the SDK
-        // spec and the patch list are generated here, in memory, from
-        // corrections.json and the official snapshot. Until that code lands the
-        // SDK spec is the reviewed spec/corrected input, an identity proposal.
         {name:"bundle",layer:2,module:"./stages/bundle.mjs",needs:["derived"],code:["testkit/cassettes.mjs"],list:listings,
             read:[...new Set([...evidence(root),...model,"spec/official/clockify.official.openapi.yaml",
                 "spec/corrected/local-spec-provenance.json","spec/evidence/wire-sources.json","spec/evidence/wire-counts.json",

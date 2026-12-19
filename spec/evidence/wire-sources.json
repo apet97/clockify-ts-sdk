@@ -2044,8 +2044,8 @@
     ],
     "dependency": {
       "file": "scripts/sdk-codegen/schema.mjs",
-      "line": 10,
-      "anchor": "if (!Array.isArray(schema?.enum) || schema.enum.length === 0) {",
+      "line": 7,
+      "anchor": "if (!Array.isArray(schema.enum) || schema.enum.length === 0) {",
       "wanted": "Regenerate against a nested-only enum and verify the constant and its import in wrapper/internal/capability-entity.ts:5. Wire data cannot distinguish equivalent declarations."
     }
   },

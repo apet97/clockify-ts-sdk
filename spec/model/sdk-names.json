@@ -1,5 +1,5 @@
 {
-  "purpose": "SDK names for the proposed contract. Names only: S3 requires the SDK spec's wire form to equal the proposal's for every operation.",
+  "purpose": "SDK names for the proposed contract. Names only: S3 requires the SDK spec's wire form to equal the proposal's for every operation. `constants` names the enum schemas the SDK also exports as a value list.",
   "pathPrefix": "/v1",
   "operations": {
     "addInvoiceItem": {
@@ -1705,5 +1705,10 @@
     "WorkspaceDtoV1": "Workspace",
     "authors": "AuditLogAuthorsFilter"
   },
-  "securitySchemes": {}
+  "securitySchemes": {},
+  "constants": {
+    "AuditLogAction": "AUDIT_LOG_ACTIONS",
+    "ChangeTrackerDocumentType": "CHANGE_TRACKER_DOCUMENT_TYPES",
+    "CustomFieldType": "CUSTOM_FIELD_TYPES"
+  }
 }

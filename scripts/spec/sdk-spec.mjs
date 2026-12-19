@@ -9,6 +9,8 @@ import { object } from "./schema.mjs";
 const NAME=/^[A-Za-z_][A-Za-z0-9_.-]*$/;
 const OPERATION_KEYS=new Set(["route","operationId","pathVariables","tags","group","method"]);
 
+const CONSTANT=/^[A-Z][A-Z0-9_]*$/;
+
 // Structural rules of sdk-names.json. Returns messages, empty when valid.
 export function namesProblems(names,proposal) {
     const out=[];
@@ -39,6 +41,12 @@ export function namesProblems(names,proposal) {
     for (const [kind,map] of [["schemas",names.schemas],["securitySchemes",names.securitySchemes]]) {
         for (const [from,to] of Object.entries(map)) if (!NAME.test(from) || typeof to!=="string" || !NAME.test(to)) {
             out.push(kind+": invalid alias "+from);
+        }
+    }
+    if (names.constants!==undefined) {
+        if (!object(names.constants)) out.push("constants must map schema names to constant names");
+        else for (const [schema,constant] of Object.entries(names.constants)) {
+            if (!NAME.test(schema) || typeof constant!=="string" || !CONSTANT.test(constant)) out.push("constants: invalid entry "+schema);
         }
     }
     return out;
@@ -121,6 +129,18 @@ export function buildSdkSpec(proposal,names) {
     }
     doc={...doc,paths};
     if (!path0(doc)) throw new Error("The SDK spec has no paths");
+    return doc;
+}
+
+// Marks the enum schemas the SDK also exports as a value list (`export
+// const`), named in sdk-names.json `constants`. Runs on the finished SDK
+// document, after the refinements; the generator reads the mark.
+export function markConstants(doc,names) {
+    for (const [schema,constant] of Object.entries(names.constants ?? {})) {
+        const target=doc.components?.schemas?.[schema];
+        if (!object(target)) throw new Error("sdk-names.json constants: no schema "+schema+" in the SDK document");
+        target["x-clockify-sdk-constant"]=constant;
+    }
     return doc;
 }
 
