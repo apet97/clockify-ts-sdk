@@ -184,6 +184,18 @@ test("a fault aimed at a caller skips the other caller's requests", async () => 
     assert.throws(() => local.inject({ kind: "proxy-429", caller: "someone", remaining: 1 }), /caller/);
 });
 
+test("clearFaults drops only the queued faults that match", async () => {
+    const { local } = capture();
+    local.inject({ kind: "clockify-429", caller: "addon", remaining: 2 });
+    local.inject({ kind: "server-error", caller: "addon", remaining: 1 });
+    assert.equal(local.clearFaults(fault => fault.kind === "clockify-429"), 1);
+    assert.equal((await call(local, "/tags")).status, 500);
+    assert.equal((await call(local, "/tags")).status, 200);
+    local.inject({ kind: "proxy-429", remaining: 1 });
+    assert.equal(local.clearFaults(), 1);
+    assert.equal((await call(local, "/tags")).status, 200);
+});
+
 test("component actions send the add-on origin, views omit it as a browser does, and each request has a fresh header token", async () => {
     const { local, requests } = capture({ role: "admin" });
     const origin = new URL(manifest.baseUrl).origin;

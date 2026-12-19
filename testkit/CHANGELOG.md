@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add `local.clearFaults(match?)`: drop the queued faults that match, or every queued fault, and return how many were dropped.
 - Add `dueAt` to each `local.events` item while an attempt is scheduled: the virtual epoch milliseconds of its next delivery or redelivery. A test can advance the clock to it to let every pending Clockify redelivery happen. The retry schedule itself is unchanged.
 
 - Add `caller` to every fault: `"addon"` hits only requests that send `X-Addon-Token` (the add-on's own installation or user tokens), `"user"` only requests without one (API keys, `asUser(...).fetch`), and `"any"`, the default and the previous behaviour, either. An add-on test can now aim a rate limit or write failure at the add-on without its simulated users receiving it. New type `EmulatorFaultCaller`.

@@ -119,7 +119,17 @@ export function faultControls(initial = []) {
         const rates = previous && waiting("stale-rates");
         if (rates) rates.target = { kind: "written", id: row.id, previous };
     }
-    return { inject, take, expired, stored, get rateWrites() { return rateWrites; } };
+    /** Drop the queued faults that match, or all of them, and return how many were dropped. */
+    function clear(match = () => true) {
+        let dropped = 0;
+        for (let index = queue.length - 1; index >= 0; index--) {
+            if (!match({ ...queue[index] })) continue;
+            queue.splice(index, 1);
+            dropped++;
+        }
+        return dropped;
+    }
+    return { inject, clear, take, expired, stored, get rateWrites() { return rateWrites; } };
 }
 
 const rateFields = ["hourlyRate", "costRate"];

@@ -109,7 +109,7 @@ assert.equal(await received[3].text(), await hook.text());
 
 ## Inject a fault
 
-Both emulators accept `faults` at creation or `local.inject({ kind: "after-write", operation: "tags.create", remaining: 1 })` later. Queue up to 100 controls. Each consumes 1 to 10,000 matching requests. Use `operation` to limit a refusal, write failure or page fault to one SDK operation.
+Both emulators accept `faults` at creation or `local.inject({ kind: "after-write", operation: "tags.create", remaining: 1 })` later. Queue up to 100 controls. Each consumes 1 to 10,000 matching requests. Use `operation` to limit a refusal, write failure or page fault to one SDK operation. `local.clearFaults(match)` drops the queued controls that match, or all of them, and returns how many it dropped, for example to end a rate limit once virtual time has passed it.
 
 Use `caller` to choose whose requests a fault may hit. `caller: "addon"` hits only requests that send `X-Addon-Token`, that is the add-on's own installation or user tokens. `caller: "user"` hits only requests without one, such as a person's API key or `asUser(id, options).fetch`. The default, `"any"`, takes the next matching request from either. In an add-on test, aim faults at the add-on so the test's own simulated users never receive them: `local.inject({ kind: "clockify-429", caller: "addon", remaining: 1 })`.
 
