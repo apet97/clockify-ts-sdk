@@ -386,7 +386,8 @@ function entries({ verb, params, body, query, page, entity, source, fromTimer },
         const { start } = timer.timeInterval;
         const end = stamp(body.end);
         const zone = timer.timeInterval.timeZone;
-        const updated = { ...timer, isLocked: entity.locked,
+        // Recorded stops (1,399 of 1,399 successful replies) answer a string description, also for a timer started without one.
+        const updated = { ...timer, description: timer.description ?? "", isLocked: entity.locked,
             timeInterval: { start, end, duration: isoDuration(start, end), ...(zone && { timeZone: zone }) } };
         return () => {
             view.write("entries", timer.id, updated);

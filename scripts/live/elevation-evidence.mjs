@@ -80,9 +80,20 @@ function pinnedFingerprint() {
     return digest;
 }
 
+function developerFingerprint() {
+    const pin = parse(readFileSync(path.join(evidenceDir, "developer-workspace-fingerprint.json")));
+    if (pin.schemaVersion !== 1 || pin.algorithm !== "sha256" || !/^[0-9a-f]{64}$/.test(pin.workspaceIdSha256)) {
+        throw new Error("inconsistent developer fingerprint");
+    }
+    return pin.workspaceIdSha256;
+}
+
 export function validateElevationCassette(run) {
-    if (!fields(run, ["schemaVersion", "workspaceIdSha256", "feature", "recordedAt", "settings", "rows"])
-        || run.schemaVersion !== 1 || run.workspaceIdSha256 !== pinnedFingerprint()) {
+    // Developer-workspace sessions (scripts/live/developer-sessions.mjs) name their environment and carry its own pin.
+    const developer = run?.environment === "developer";
+    const keys = ["schemaVersion", "workspaceIdSha256", "feature", "recordedAt", "settings", "rows", ...(developer ? ["environment"] : [])];
+    if (!fields(run, keys) || run.schemaVersion !== 1
+        || run.workspaceIdSha256 !== (developer ? developerFingerprint() : pinnedFingerprint())) {
         throw new Error("invalid cassette or workspace fingerprint");
     }
     if (typeof run.feature !== "string" || !/^[a-z0-9-]+$/.test(run.feature)
