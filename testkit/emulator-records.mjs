@@ -13,6 +13,8 @@ import { expenseCategory } from "./emulator-categories.mjs";
 import { draftInvoice } from "./emulator-invoices.mjs";
 import { expense } from "./emulator-expenses.mjs";
 import { prepareField } from "./emulator-fields.mjs";
+import { timeOff } from "./emulator-timeoff.mjs";
+import { directory } from "./emulator-directory.mjs";
 
 const maxPageSize = 200;
 const defaultPageSize = 50;
@@ -397,8 +399,18 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         return rows.slice(start, start + size);
     }
     const input = { table, verb, params, query, body, page, entity: prediction.entity, source: prediction.httpSource ?? prediction.source };
-    if (table === "templateDeprecated" || (table === "projects" &&
-        ["updateTemplate", "setMembers", "updateMemberships"].includes(verb))) return projectControl(action, params, request, ctx);
+    // With model decisions, families the recorded controls leave open are answered from state.
+    const modeled = ctx.environment?.decisions === "model";
+    const fromState = () => modeled ? directory(action, { ...request, params }, ctx) : undefined;
+    if (table === "templateDeprecated") return action === "templateDeprecated.getTemplates" ?
+        projectControl(action, params, request, ctx) ?? fromState() : fromState();
+    if (table === "projects" && ["updateTemplate", "setMembers", "updateMemberships"].includes(verb)) return projectControl(action, params, request, ctx);
+    if (["timeOff", "balances", "balanceAssignment", "timeOffPolicies"].includes(table) && verb !== "list" || action === "timeOff.list") {
+        const control = calendarAction(action) ? calendarRequest(action, params, request, ctx) : undefined;
+        return control ?? (modeled ? timeOff(action, { ...request, params }, ctx) : undefined);
+    }
+    const listed = fromState();
+    if (listed !== undefined) return listed;
     if (["clients", "tags", "projects", "tasks"].includes(table)) return namedRecord(input, ctx);
     if (table === "userGroups") return namedRecord({ ...input, table: "groups" }, ctx);
     if (calendarAction(action)) return calendarRequest(action, params, request, ctx);

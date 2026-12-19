@@ -1,0 +1,194 @@
+// Reads and small writes that need only local state: user directories, holidays in a period,
+// scheduling capacity, deprecated templates, expense and invoice lists, invoice items.
+// Admission and the behaviour model decide the status; these handlers compute the body.
+import { administers, holdsRole } from "./emulator-controls.mjs";
+
+const day = 86_400_000;
+const text = value => typeof value === "string" && value.trim() !== "";
+const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+const find = (rows, id) => rows?.find(row => row.id === id);
+
+/** A workspace member as user lists show one. */
+export function memberView({ memberships, roles, ...user }) {
+    return { customFields: [], ...user, memberships: [] };
+}
+
+function sized(rows, page, size) {
+    const number = Number(page ?? 1), limit = Number(size ?? 50);
+    if (!Number.isSafeInteger(number) || number < 1 || !Number.isSafeInteger(limit) || limit < 1) return;
+    return rows.slice((number - 1) * limit, number * limit);
+}
+
+function days(start, end) {
+    const from = Date.parse(start.slice(0, 10) + "T00:00:00Z"), to = Date.parse(end);
+    const rows = [];
+    for (let at = from; at <= to && rows.length < 366; at += day) rows.push(new Date(at).toISOString().slice(0, 10));
+    return rows;
+}
+
+function capacity(user, assignments, start, end, workspaceId) {
+    const dates = days(start, end);
+    return {
+        userId: user.id, userName: user.name ?? "", userImage: "", userStatus: user.status ?? "ACTIVE", workspaceId,
+        capacityPerDay: 28_800, workingDays: "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY",
+        totalHoursPerDay: dates.map(date => ({ date, totalHours: assignments.filter(row => row.userId === user.id &&
+            row.period.start.slice(0, 10) <= date && date <= row.period.end.slice(0, 10))
+            .reduce((sum, row) => sum + (row.hoursPerDay ?? 0), 0) })),
+    };
+}
+
+function projectTotals(project, assignments, start, end, state, workspaceId) {
+    const rows = assignments.filter(row => row.projectId === project.id);
+    const dates = days(start, end);
+    return {
+        projectId: project.id, projectName: project.name, projectArchived: project.archived === true,
+        projectBillable: project.billable === true, projectColor: project.color ?? "",
+        clientName: find(state.clients, project.clientId)?.name ?? "", taskId: null, taskName: null, workspaceId,
+        milestones: [],
+        assignments: dates.map(date => ({ date, hasAssignment: rows.some(row =>
+            row.period.start.slice(0, 10) <= date && date <= row.period.end.slice(0, 10)) })),
+        totalHours: rows.reduce((sum, row) => sum + (row.hoursPerDay ?? 0), 0),
+    };
+}
+
+function template(body, userId, workspaceId, nextId) {
+    const links = Array.isArray(body?.projectsAndTasks) ? body.projectsAndTasks : [];
+    return { id: nextId(), name: body.name, userId, workspaceId,
+        projectsAndTasks: links.map(link => ({ projectId: link.projectId, taskId: link.taskId ?? null })),
+        weekStart: body.weekStart ?? null, entries: [] };
+}
+
+/** Compute a reply from local state. Undefined means the request is outside what state can answer. */
+export function directory(action, { params, query = {}, body = {} }, ctx) {
+    const { state, workspaceId, userId, role, nextId, view } = ctx;
+    if (action.startsWith("templateDeprecated.")) state.templates ??= [];
+    const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
+    switch (action) {
+        case "users.filterWorkspaceUsers": {
+            let rows = state.users.filter(user => (body.status ?? "ACTIVE") === "ALL" || user.status === (body.status ?? "ACTIVE"));
+            if (text(body.email)) rows = rows.filter(user => user.email?.includes(body.email));
+            if (text(body.name)) rows = rows.filter(user => user.name?.toLowerCase().includes(body.name.toLowerCase()));
+            return sized(rows, body.page, body.pageSize)?.map(memberView);
+        }
+        case "users.findUserTeamManagers": {
+            if (!find(state.users, params.userId)) return;
+            const rows = state.users.filter(user => user.id !== params.userId && user.status === "ACTIVE" &&
+                user.roles?.some(binding => binding?.role === "TEAM_MANAGER" &&
+                    (!Array.isArray(binding.entities) || binding.entities.some(item => item?.id === params.userId))));
+            return sized(rows, query.page, query["page-size"])?.map(memberView);
+        }
+        case "holidays.listInPeriod": {
+            const target = query["assigned-to"] ?? userId;
+            if (!instant(query.start) || !instant(query.end)) return;
+            const groups = state.groups.filter(group => group.userIds?.includes(target)).map(group => group.id);
+            return state.holidays.filter(row => (row.everyoneIncludingNew || row.userIds?.includes(target) ||
+                row.userGroupIds?.some(id => groups.includes(id))) &&
+                (!row.datePeriod || (row.datePeriod.endDate >= query.start.slice(0, 10) &&
+                    row.datePeriod.startDate <= query.end.slice(0, 10))));
+        }
+        case "scheduling.getUserCapacity": {
+            const user = find(state.users, params.userId);
+            if (!user || !instant(query.start) || !instant(query.end)) return;
+            return capacity(user, state.assignments.filter(row => overlaps(row, query.start, query.end)), query.start, query.end, workspaceId);
+        }
+        case "scheduling.getUsersCapacityFiltered": {
+            if (!instant(body.start) || !instant(body.end)) return;
+            const rows = state.users.filter(user => user.status === "ACTIVE");
+            const assignments = state.assignments.filter(row => overlaps(row, body.start, body.end));
+            return sized(rows, body.page, body.pageSize)?.map(user => capacity(user, assignments, body.start, body.end, workspaceId));
+        }
+        case "scheduling.listPerProject":
+        case "schedulingDeprecated.getProjectTotals": {
+            const input = action === "scheduling.listPerProject" ? body : query;
+            if (!instant(input.start) || !instant(input.end)) return;
+            const assignments = state.assignments.filter(row => (administers(role) || row.userId === userId) &&
+                overlaps(row, input.start, input.end));
+            const projects = view.read("projects").filter(project => assignments.some(row => row.projectId === project.id));
+            const rows = projects.map(project => projectTotals(project, assignments, input.start, input.end, state, workspaceId));
+            return sized(rows, input.page, input.pageSize ?? input["page-size"]);
+        }
+        case "templateDeprecated.getTemplates": {
+            let rows = state.templates.filter(row => row.userId === userId);
+            if (text(query.name)) rows = rows.filter(row => row.name.toLowerCase().includes(query.name.toLowerCase()));
+            return sized(rows, query.page, query["page-size"]);
+        }
+        case "templateDeprecated.createMany": {
+            if (!Array.isArray(body) || !body.length || body.some(item => !text(item?.name))) return;
+            return () => {
+                const rows = body.map(item => template(item, userId, workspaceId, nextId));
+                state.templates.push(...rows);
+                return rows;
+            };
+        }
+        case "templateDeprecated.getTemplate": return find(state.templates, params.templateId);
+        case "templateDeprecated.update": {
+            const current = find(state.templates, params.templateId);
+            if (!current) return;
+            return () => Object.assign(current, text(body.name) ? { name: body.name } : {});
+        }
+        case "templateDeprecated.delete1": {
+            const current = find(state.templates, params.templateId);
+            if (!current) return;
+            return () => {
+                state.templates.splice(state.templates.indexOf(current), 1);
+                return current;
+            };
+        }
+        case "expenses.list": {
+            const wanted = query["user-id"];
+            const rows = state.expenses.filter(row => (!wanted || row.userId === wanted) &&
+                (administers(role) || holdsRole(role, "team_manager") || row.userId === userId));
+            const page = sized(rows, query.page, query["page-size"]);
+            return page && { expenses: page };
+        }
+        case "expenseReport.generateDetailedReportV1": {
+            if (!instant(body.dateRangeStart) || !instant(body.dateRangeEnd)) return;
+            const rows = state.expenses.filter(row => (administers(role) || row.userId === userId) &&
+                (!row.date || (row.date >= body.dateRangeStart && row.date <= body.dateRangeEnd)));
+            const codes = (ctx.workspace.currencies ?? []).map(row => row.code);
+            const total = rows.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
+            return { totals: { _id: "", totalAmount: total, numOfCurrencies: codes.length,
+                totalAmountByCurrency: rows.length ? [{ currency: codes[0], amount: total }] : [] } };
+        }
+        case "invoices.list":
+            if (!administers(role)) return;
+            return { total: state.invoices.length, invoices: sized(state.invoices, query.page, query["page-size"]) ?? [] };
+        case "invoices.filter": {
+            if (!administers(role)) return;
+            const clients = Array.isArray(body.clients?.ids) && body.clients.ids.length ? body.clients.ids : undefined;
+            const rows = state.invoices.filter(row => !clients || clients.includes(row.clientId));
+            return { total: rows.length, invoices: sized(rows, body.page, body.pageSize) ?? [] };
+        }
+        case "invoiceSettings.get":
+            if (!administers(role)) return;
+            return state.invoiceSettings ??= { defaults: { companyId: null, defaultImportExpenseType: "CATEGORY",
+                defaultImportTimeType: "PROJECT", dueDays: 30, itemTypeId: null, notes: "", subject: "", tax: 0, tax2: 0,
+                taxType: "SIMPLE" }, exportFields: {}, labels: {} };
+        case "invoiceItems.create":
+        case "invoiceItems.delete": {
+            const invoice = find(state.invoices, params.invoiceId);
+            if (!invoice || !administers(role)) return;
+            const items = invoice.items ??= [];
+            const total = rows => rows.reduce((sum, item) => sum + Math.round((item.unitPrice ?? 0) * (item.quantity ?? 0) / 100), 0);
+            if (action === "invoiceItems.create") {
+                if (typeof body.quantity !== "number" || typeof body.unitPrice !== "number") return;
+                return () => {
+                    items.push({ order: items.length + 1, description: body.description ?? "", quantity: body.quantity,
+                        unitPrice: body.unitPrice, itemType: body.itemType ?? null });
+                    invoice.amount = total(items);
+                    const { items: _, ...shown } = invoice;
+                    return shown;
+                };
+            }
+            const order = Number(params.order);
+            if (!Number.isSafeInteger(order) || order < 1 || order > items.length) return;
+            return () => {
+                items.splice(order - 1, 1);
+                items.forEach((item, index) => { item.order = index + 1; });
+                invoice.amount = total(items);
+                const { items: _, ...shown } = invoice;
+                return shown;
+            };
+        }
+    }
+}

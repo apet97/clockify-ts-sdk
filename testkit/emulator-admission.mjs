@@ -561,6 +561,58 @@ const simpleReads = new Set([
     "scheduling.list", "scheduling.listPerProject", "schedulingDeprecated.getProjectTotals", "scheduling.getUsersCapacityFiltered",
 ]);
 
+/** Who a stored or requested time-off policy covers, in the model's vocabulary. */
+function policyScope(policy, seed) {
+    const users = policy.userIds ?? policy.users?.ids ?? [];
+    const groups = policy.userGroupIds ?? policy.userGroups?.ids ?? [];
+    if (policy.everyoneIncludingNew || users.length) return;
+    if (!groups.length) return "none";
+    if (groups.every(id => byId(seed, "groups", id)?.userIds?.length === 0)) return "emptyGroup";
+}
+
+// Policies outside the recorded empty-group controls: facts from the request or the stored policy.
+function policyFacts(action, params, { body = {} }, { seed }) {
+    if (!action.startsWith("timeOffPolicies.") && action !== "balances.listForPolicy") return;
+    const policy = action === "timeOffPolicies.create" ? body : byId(seed, "policies", params.policyId);
+    if (!plain(policy) || (action === "timeOffPolicies.create" && !nonempty(body.name))) return;
+    const scope = policyScope(policy, seed);
+    return { ...(scope && { policyScope: scope }), archived: policy.archived === true };
+}
+
+const timeOffActions = new Set(["timeOff.submit", "timeOff.submitForUser", "timeOff.withdraw", "timeOff.changeTimeOffRequestStatus",
+    "balances.update", "balanceAssignment.createBalanceAssignment", "balanceAssignment.updateBalanceAssignment",
+    "balanceAssignment.deleteBalanceAssignment"]);
+
+function timeOffFacts(action, params, request, ctx) {
+    const { seed, userId } = ctx;
+    if (action.startsWith("timeOff.") && !byId(seed, "policies", params.policyId)) return;
+    if (action === "timeOff.withdraw" || action === "timeOff.changeTimeOffRequestStatus") {
+        const row = byId(seed, "timeOffRequests", params.requestId);
+        const actor = row && subject(userId, row.userId);
+        return actor ? { subject: actor, approvalState: row.status?.statusType } : undefined;
+    }
+    if (action === "timeOff.submitForUser") {
+        const actor = subject(userId, params.userId);
+        return actor ? { subject: actor } : undefined;
+    }
+    return {};
+}
+
+function templateFacts(verb, params, { body, query = {} }, { seed }) {
+    if (verb === "getTemplates") return Object.keys(query).every(key => ["name", "page", "page-size"].includes(key)) ? {} : undefined;
+    if (verb === "createMany") {
+        if (!Array.isArray(body) || !body.length) return { empty: true };
+        const project = byId(seed, "projects", body[0]?.projectsAndTasks?.[0]?.projectId);
+        if (!project || !nonempty(body[0].name)) return;
+        return { empty: false, project: true, visibility: project.public ? "public" : "private", archived: project.archived === true };
+    }
+    const row = byId(seed, "templates", params.templateId);
+    const project = row && byId(seed, "projects", row.projectsAndTasks?.[0]?.projectId);
+    if (!row) return;
+    return { empty: false, project: Boolean(project), ...(project && { visibility: project.public ? "public" : "private",
+        archived: project.archived === true }) };
+}
+
 function requestFacts({ action, params }, request, ctx) {
     const { seed, settings, scope, userId } = ctx;
     const { query = {}, body = {} } = request;
@@ -570,16 +622,22 @@ function requestFacts({ action, params }, request, ctx) {
     if (filters && (!Object.entries(query).every(([key, value]) => Object.hasOwn(filters, key) && filters[key](value)) ||
         (query.start && query.end && Date.parse(query.start) > Date.parse(query.end)))) return;
     if (simpleReads.has(action)) return {};
-    if (action === "templateDeprecated.getTemplates") return projectControlFacts(action, params, request, ctx);
+    if (action === "templateDeprecated.getTemplates") {
+        return projectControlFacts(action, params, request, ctx) ??
+            (ctx.decisions === "model" ? templateFacts("getTemplates", params, request, ctx) : undefined);
+    }
     if (action.startsWith("timeEntries.")) return timeFacts(action, params, query, body, ctx);
     const [resource, verb] = action.split(".");
     if (["invoices", "invoicePayments", "invoiceItems", "invoiceSettings"].includes(resource)) {
         return invoiceFacts(action, params, request, ctx);
     }
     if (calendarAction(action)) {
-        const facts = calendarFacts(action, params, request, ctx);
+        const facts = calendarFacts(action, params, request, ctx) ?? (ctx.decisions === "model" ? policyFacts(action, params, request, ctx) : undefined);
         return facts && managerFacts(facts, ctx);
     }
+    // Answered from state only when the caller asked for model decisions.
+    if (ctx.decisions === "model" && timeOffActions.has(action)) return timeOffFacts(action, params, request, ctx);
+    if (ctx.decisions === "model" && resource === "templateDeprecated") return templateFacts(verb, params, request, ctx);
     if (resource === "userGroups") return groupFacts(verb, params, query, body, seed);
     if (resource === "sharedReports") {
         if (verb !== "delete" && !summaryInput(body)) return;
@@ -715,7 +773,7 @@ export function predictClockifyRequest(request, options) {
     }
     for (const [key, rows] of Object.entries(seed)) {
         if (!["users", "entries", "projects", "tasks", "tags", "clients", "invoices", "expenses", "approvals",
-            "webhooks", "customFields", "assignments", "expenseCategories", "sharedReports", "groups", "memberProfiles", "holidays", "policies", "templates"].includes(key)) continue;
+            "webhooks", "customFields", "assignments", "expenseCategories", "sharedReports", "groups", "memberProfiles", "holidays", "policies", "templates", "timeOffRequests"].includes(key)) continue;
         if (!Array.isArray(rows) || rows.some((row) => !plain(row) ||
             (row.workspaceId != null && row.workspaceId !== workspaceId))) {
             return unknown("A seed record is invalid or belongs to another workspace.", action);
@@ -759,7 +817,8 @@ export function predictClockifyRequest(request, options) {
         }
         return unknown("No matching owner control for this field, operation and workspace.", action);
     }
-    const entity = requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope, now: options.now });
+    const entity = requestFacts(route, request, { role, userId, workspaceId, settings, recordedSettings, seed, scope, now: options.now,
+        decisions: options.decisions });
     if (!entity) {
         const gate = predictClockifyResponse(action, { plan });
         return gate.evidence === "documented" && gate.status === "restricted" ? gate : unknown(missing, action);

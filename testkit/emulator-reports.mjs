@@ -142,13 +142,16 @@ function filterReason(name, filter) {
     }
 }
 
-function generalRequest(verb, body, { workspace, userId, role }) {
+function generalRequest(verb, body, { workspace, userId, role, state, environment }) {
+    const modeled = environment?.decisions === "model";
     if (body.amounts !== undefined) {
         return "Recordings of the amounts field keep only totals, so its row, group and per-currency amounts are unrecorded.";
     }
     const extra = Object.keys(body).find((key) => !generalFields.includes(key) && key !== verb + "Filter");
     if (extra !== undefined) return "No recording covers the report field " + JSON.stringify(extra) + " outside the one-minute control.";
-    const { dateRangeStart, dateRangeEnd, timeZone, rounding = false, exportType = "JSON" } = body;
+    const { dateRangeStart, dateRangeEnd, rounding = false, exportType = "JSON" } = body;
+    // A request without a zone reads in the caller's profile zone, as the recorded entry offsets show.
+    const timeZone = body.timeZone ?? (modeled ? state.users.find(user => user.id === userId)?.settings?.timeZone : undefined);
     const settings = workspace.workspaceSettings, measure = body.amountShown ?? "EARNED";
     if (exportType !== "JSON") return "Recorded reports use exportType JSON.";
     if (!knownZone(timeZone)) return "A report needs an IANA timeZone; no recording shows the default zone.";
@@ -170,13 +173,14 @@ function generalRequest(verb, body, { workspace, userId, role }) {
     }
     if (body.description !== undefined && typeof body.description !== "string") return "description must be text.";
     const own = body.users?.ids.length === 1 && body.users.ids[0] === userId;
-    if (!administers(role) && (!own || measure !== "HIDE_AMOUNT" || body.clients)) {
+    if (!administers(role) && !modeled && (!own || measure !== "HIDE_AMOUNT" || body.clients)) {
         return "A non-admin role has recorded general reports only for its own rows with HIDE_AMOUNT and no clients filter; " +
             "the rows it sees for other users are unrecorded.";
     }
     // The default currency first, then the others in workspace order.
     const codes = [defaults[0].code, ...currencies.filter(row => row !== defaults[0]).map(row => row.code)];
-    return { from, to, round, measure, currency: codes, description: body.description };
+    const visible = administers(role) || settings.onlyAdminsSeeBillableRates !== true;
+    return { from, to, round, measure, currency: codes, description: body.description, visible };
 }
 
 function reportRows(body, { from, to, round, measure, currency, description }, { view, state, workspace, workspaceId }) {
@@ -262,20 +266,29 @@ function summaryReport(body, ctx) {
     const request = generalRequest("summary", body, ctx);
     if (typeof request === "string") return request;
     const filter = body.summaryFilter ?? {}, { groups } = filter;
-    if (Object.keys(filter).length !== 1 || !summaryGroups.some((known) => isDeepStrictEqual(groups, known))) {
+    const modeled = ctx.environment?.decisions === "model";
+    const known = modeled ? [...summaryGroups, ["PROJECT", "TASK"]] : summaryGroups;
+    if (Object.keys(filter).length !== 1 || !known.some((item) => isDeepStrictEqual(groups, item))) {
         return "summaryFilter needs only groups, either PROJECT or PROJECT and USER, outside the one-minute control.";
     }
     const rows = reportRows(body, request, ctx);
     if (typeof rows === "string") return rows;
     const { measure, currency } = request, totals = reportTotals(rows, measure, currency);
     if (!totals) return measure === "HIDE_AMOUNT" ? { totals: [], groupOne: [] } : "An empty report is recorded only with HIDE_AMOUNT.";
-    if (rows.some((row) => row.detail.projectId === null)) {
+    if (!modeled && rows.some((row) => row.detail.projectId === null)) {
         return "No computed recording shows the summary group of entries without a project.";
     }
     const projects = byName(rows, "projectId", ctx.view.read("projects"));
     const groupOne = projects?.map(({ id, name, items }) => {
-        const group = { currency: items[0].currency, ...reportGroup(items, measure, currency), _id: id, name };
+        // A group of entries without a project has a null ID and no name, as recorded.
+        const group = { currency: items[0].currency, ...reportGroup(items, measure, currency), _id: id, ...(id !== null && { name }) };
         if (groups.length === 1) return group;
+        if (groups[1] === "TASK") {
+            const children = byName(items, "taskId", ctx.view.read("tasks"))?.map((task) =>
+                ({ currency: task.items[0].currency, ...reportGroup(task.items, measure, currency), _id: task.id,
+                    ...(task.id !== null && { name: task.name }) }));
+            return children && { ...group, children };
+        }
         const children = byName(items, "userId", ctx.state.users)?.map((user) =>
             ({ ...reportGroup(user.items, measure, currency), _id: user.id, name: user.name }));
         return children && { ...group, children };
@@ -284,10 +297,60 @@ function summaryReport(body, ctx) {
     return { totals: [{ _id: "", ...totals }], groupOne };
 }
 
+/**
+ * A weekly report computed from entries. Child day cells count every entry; parent and total day cells
+ * count only priced entries unless amounts are hidden, as the recorded weekly reports show.
+ */
+function weeklyReport(body, ctx) {
+    const request = generalRequest("weekly", body, ctx);
+    if (typeof request === "string") return request;
+    const filter = body.weeklyFilter ?? {};
+    if (Object.keys(filter).length !== 2 || !["USER", "PROJECT"].includes(filter.group) || filter.subgroup !== "TIME") {
+        return "weeklyFilter needs group USER or PROJECT and subgroup TIME.";
+    }
+    const rows = reportRows(body, request, ctx);
+    if (typeof rows === "string") return rows;
+    const { measure, currency: codes, from, to, visible } = request;
+    const hidden = measure === "HIDE_AMOUNT";
+    const count = Math.max(1, Math.round((to - from + 1) / day));
+    if (count > 31) return "Weekly reports are recorded for one week.";
+    const first = Date.parse(String(body.dateRangeStart).slice(0, 10) + "T00:00:00Z");
+    const dates = Array.from({ length: count }, (_, i) => new Date(first + i * day).toISOString().slice(0, 10));
+    const index = (row) => Math.min(count - 1, Math.max(0, Math.floor((row.start - from) / day)));
+    const priced = (row) => hidden || row.value !== 0;
+    const label = (code) => visible ? code : null;
+    const sum = (items, part) => items.reduce((total, row) => total + part(row), 0);
+    const amounts = (items, all) => (all ? codes : codes.filter(code => items.some(row => (row.currency ?? codes[0]) === code)))
+        .map(code => ({ currency: label(code), amount: Math.round(sum(items.filter(row => (row.currency ?? codes[0]) === code), row => row.value)) }));
+    const cells = (items, counted, totals = false) => dates.map((date, i) => {
+        const inDay = items.filter(row => index(row) === i && counted(row));
+        if (!inDay.length) return { date, duration: 0, amount: 0, ...(totals && { amountByCurrency: [] }) };
+        return { date, duration: sum(inDay, row => row.seconds), amount: Math.round(sum(inDay, row => row.value)),
+            amountByCurrency: amounts(inDay, totals) };
+    });
+    const group = (items) => {
+        const { duration, amounts: shown, amount } = reportGroup(items, measure, codes);
+        return { duration, amounts: shown, ...((visible || !hidden) && { amount: hidden ? sum(items, row => row.value) : amount }) };
+    };
+    const [outer, inner] = filter.group === "USER" ? ["userId", "projectId"] : ["projectId", "userId"];
+    const records = key => key === "userId" ? ctx.state.users : ctx.view.read("projects");
+    const parents = byName(rows, outer, records(outer));
+    const groupOne = parents?.map(({ id, name, items }) => {
+        const children = byName(items, inner, records(inner))?.map(child => ({ ...group(child.items), _id: child.id,
+            ...(child.id !== null && { name: child.name }), days: cells(child.items, () => true) }));
+        return children && { ...group(items), _id: id, ...(id !== null && { name }), days: cells(items, priced), children };
+    });
+    if (!groupOne?.every(Boolean)) return "Two weekly groups share a name; no recording shows their order.";
+    const totals = reportTotals(rows, measure, codes);
+    return { totals: [totals && { _id: "", ...totals }], totalsByDay: cells(rows, priced, true), groupOne };
+}
+
 function byName(rows, key, records) {
-    const groups = [...Map.groupBy(rows, (row) => row.detail[key])].map(([id, items]) =>
-        ({ id, name: records.find((record) => record.id === id).name, items }));
-    groups.sort((a, b) => (a.name < b.name) - (a.name > b.name));
+    const groups = [...Map.groupBy(rows, (row) => row.detail[key] ?? null)].map(([id, items]) =>
+        ({ id, name: id === null ? null : records.find((record) => record.id === id)?.name, items }));
+    if (groups.some(group => group.id !== null && typeof group.name !== "string")) return null;
+    // Named groups by descending name; the group without a record comes last.
+    groups.sort((a, b) => (a.name === null) - (b.name === null) || (a.name < b.name) - (a.name > b.name));
     return groups.some((group, index) => index > 0 && group.name === groups[index - 1].name) ? null : groups;
 }
 
@@ -300,7 +363,8 @@ export function report({ verb, query, body, page }, ctx, control) {
     switch (verb) {
         case "detailed": return detailedReport(body, page, ctx);
         case "summary": return summaryReport(body, ctx);
-        case "weekly": return "Weekly reports are answered only for the recorded one-minute control.";
+        case "weekly": return ctx.environment?.decisions === "model" ? weeklyReport(body, ctx) :
+            "Weekly reports are answered only for the recorded one-minute control.";
         case "attendance": return "Attendance reports have no modeled answer.";
         default: return assertNever(verb);
     }

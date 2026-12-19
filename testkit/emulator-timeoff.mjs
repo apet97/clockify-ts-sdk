@@ -1,0 +1,169 @@
+// Time-off policies, requests, balances and balance assignments, answered from local state.
+// Admission and the behaviour model decide the status; these handlers only compute the body.
+import { administers, holdsRole } from "./emulator-controls.mjs";
+
+const text = value => typeof value === "string" && value.trim() !== "";
+const ids = filter => Array.isArray(filter?.ids) ? filter.ids.filter(text) : [];
+const defaultBalance = 0;
+
+/** A policy as the recorded replies show it. Input keys outside the record are dropped. */
+function policyRecord(body, current, { workspaceId, nextId }) {
+    const approve = body.approve ?? current?.approve ?? {};
+    return {
+        id: current?.id ?? nextId(), workspaceId,
+        name: body.name ?? current?.name,
+        allowNegativeBalance: body.allowNegativeBalance ?? current?.allowNegativeBalance ?? false,
+        allowHalfDay: body.allowHalfDay ?? current?.allowHalfDay ?? false,
+        archived: body.archived ?? current?.archived ?? false,
+        timeUnit: body.timeUnit ?? current?.timeUnit ?? "DAYS",
+        userIds: body.users ? ids(body.users) : current?.userIds ?? [],
+        userGroupIds: body.userGroups ? ids(body.userGroups) : current?.userGroupIds ?? [],
+        everyoneIncludingNew: body.everyoneIncludingNew ?? current?.everyoneIncludingNew ?? false,
+        approve: { requiresApproval: approve.requiresApproval ?? false, teamManagers: approve.teamManagers ?? false,
+            specificMembers: approve.specificMembers ?? false, userIds: Array.isArray(approve.userIds) ? approve.userIds : [] },
+        projectId: current?.projectId ?? null, automaticTimeEntryCreation: current?.automaticTimeEntryCreation ?? null,
+    };
+}
+
+function members(policy, state) {
+    if (policy.everyoneIncludingNew) return state.users.filter(user => user.status === "ACTIVE").map(user => user.id);
+    const fromGroups = state.groups.filter(group => policy.userGroupIds?.includes(group.id)).flatMap(group => group.userIds ?? []);
+    return [...new Set([...(policy.userIds ?? []), ...fromGroups])];
+}
+
+function balanceRow(policy, userId, state, workspaceId) {
+    const used = state.timeOffRequests.filter(row => row.policyId === policy.id && row.userId === userId &&
+        ["PENDING", "APPROVED"].includes(row.status?.statusType)).reduce((sum, row) => sum + (row.balanceDiff ?? 0), 0);
+    const granted = (state.balanceAssignments ?? []).filter(row => row.policyId === policy.id && row.userId === userId)
+        .reduce((sum, row) => sum + (Number(row.balance) || 0), defaultBalance);
+    const user = state.users.find(row => row.id === userId);
+    return { id: policy.id + userId, workspaceId, policyId: policy.id, policyName: policy.name, policyArchived: policy.archived,
+        policyTimeUnit: policy.timeUnit, userId, userName: user?.name ?? "", balance: granted - used, used, total: granted,
+        negativeBalanceLimit: null };
+}
+
+function request(policy, userId, body, { state, workspaceId, nextId, userId: caller }) {
+    const period = body?.timeOffPeriod?.period ?? {};
+    const start = typeof period.start === "string" ? period.start : null;
+    const end = typeof period.end === "string" ? period.end : start;
+    const days = start && end ? Math.max(1, Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1) : 1;
+    const name = id => state.users.find(user => user.id === id)?.name ?? "";
+    return {
+        id: nextId(), workspaceId, policyId: policy.id, policyName: policy.name, userId, userName: name(userId),
+        requesterUserId: caller, requesterUserName: name(caller), note: body?.note ?? "", timeUnit: policy.timeUnit,
+        balanceDiff: days,
+        status: { statusType: policy.approve?.requiresApproval ? "PENDING" : "APPROVED", changedByUserId: null,
+            changedByUserName: null, changedForUserName: null, changedAt: null, note: null },
+        timeOffPeriod: { period: { start, end }, halfDay: false, halfDayPeriod: "NOT_DEFINED", halfDayHours: null },
+    };
+}
+
+/** Compute a time-off reply. Undefined means the request is outside what local state can answer. */
+export function timeOff(action, { params, query, body = {} }, ctx) {
+    const { state, workspaceId, role, userId } = ctx;
+    state.balanceAssignments ??= [];
+    const policy = state.policies.find(row => row.id === params.policyId);
+    const sized = (rows, page = query?.page ?? body.page, size = query?.["page-size"] ?? body.pageSize) => {
+        const number = Number(page ?? 1), limit = Number(size ?? 50);
+        if (!Number.isSafeInteger(number) || number < 1 || !Number.isSafeInteger(limit) || limit < 1) return;
+        return rows.slice((number - 1) * limit, number * limit);
+    };
+    switch (action) {
+        case "timeOffPolicies.create": {
+            if (!text(body.name) || state.policies.some(row => row.name === body.name)) return;
+            const record = policyRecord(body, undefined, ctx);
+            return () => {
+                state.policies.push(record);
+                return record;
+            };
+        }
+        case "timeOffPolicies.get": return policy && policyRecord({}, policy, ctx);
+        case "timeOffPolicies.update": {
+            if (!policy || !text(body.name)) return;
+            const record = policyRecord(body, policy, ctx);
+            return () => Object.assign(policy, record);
+        }
+        case "timeOffPolicies.updateStatus": {
+            if (!policy || !["ACTIVE", "ARCHIVED"].includes(body.status)) return;
+            return () => Object.assign(policy, policyRecord({ archived: body.status === "ARCHIVED" }, policy, ctx));
+        }
+        case "timeOffPolicies.delete": {
+            if (!policy) return;
+            return () => {
+                state.policies.splice(state.policies.indexOf(policy), 1);
+                return policyRecord({}, policy, ctx);
+            };
+        }
+        case "timeOff.submit":
+        case "timeOff.submitForUser": {
+            const target = params.userId ?? userId;
+            if (!policy || policy.archived || !state.users.some(user => user.id === target)) return;
+            const record = request(policy, target, body, ctx);
+            return () => {
+                state.timeOffRequests.push(record);
+                return record;
+            };
+        }
+        case "timeOff.withdraw": {
+            const record = state.timeOffRequests.find(row => row.id === params.requestId && row.policyId === params.policyId);
+            if (!record) return;
+            return () => {
+                state.timeOffRequests.splice(state.timeOffRequests.indexOf(record), 1);
+                const { timeUnit, ...rest } = record;
+                return { ...rest, status: { ...record.status, statusType: "WITHDRAWN" } };
+            };
+        }
+        case "timeOff.changeTimeOffRequestStatus": {
+            const record = state.timeOffRequests.find(row => row.id === params.requestId && row.policyId === params.policyId);
+            if (!record || !text(body.status)) return;
+            return () => {
+                record.status = { ...record.status, statusType: body.status, changedByUserId: userId, note: body.note ?? null };
+                return record;
+            };
+        }
+        case "timeOff.list": {
+            const everyone = administers(role) || holdsRole(role, "team_manager");
+            let rows = state.timeOffRequests.filter(row => everyone || row.userId === userId);
+            const wanted = Array.isArray(body.users) ? body.users.filter(text) : [];
+            if (wanted.length) rows = rows.filter(row => wanted.includes(row.userId));
+            const statuses = Array.isArray(body.statuses) ? body.statuses.filter(value => value !== "ALL") : [];
+            if (statuses.length) rows = rows.filter(row => statuses.includes(row.status?.statusType));
+            const page = sized(rows);
+            return page && { count: rows.length, requests: page };
+        }
+        case "balances.getForUser": {
+            const rows = state.policies.filter(row => members(row, state).includes(params.userId))
+                .map(row => balanceRow(row, params.userId, state, workspaceId));
+            const page = sized(rows);
+            return page && { count: rows.length, balances: page };
+        }
+        case "balances.listForPolicy": {
+            if (!policy) return;
+            const rows = members(policy, state).map(id => balanceRow(policy, id, state, workspaceId));
+            const page = sized(rows);
+            return page && { count: rows.length, balances: page };
+        }
+        case "balances.update": return policy ? () => null : undefined;
+        case "balanceAssignment.getBalanceAssignmentsForUserAndPolicy":
+            return state.balanceAssignments.filter(row => row.userId === params.userId && row.policyId === params.policyId);
+        case "balanceAssignment.createBalanceAssignment": {
+            if (!state.policies.some(row => row.id === body.policyId) || !Array.isArray(body.userIds)) return;
+            return () => {
+                const rows = body.userIds.map(target => ({ id: ctx.nextId(), workspaceId, userId: target, policyId: body.policyId,
+                    balance: body.balance, note: body.note ?? "" }));
+                state.balanceAssignments.push(...rows);
+                return rows;
+            };
+        }
+        case "balanceAssignment.updateBalanceAssignment":
+        case "balanceAssignment.deleteBalanceAssignment": {
+            const record = state.balanceAssignments.find(row => row.id === params.balanceAssignmentId);
+            if (!record) return;
+            return () => {
+                if (action.startsWith("balanceAssignment.delete")) state.balanceAssignments.splice(state.balanceAssignments.indexOf(record), 1);
+                else record.balance = Number(record.balance) + Number(body.balanceChange ?? 0);
+                return null;
+            };
+        }
+    }
+}

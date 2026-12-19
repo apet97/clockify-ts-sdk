@@ -248,7 +248,7 @@ export function createClockifyEmulator(options = {}, addon) {
     const view = replica(clock, state, options.visibilityDelayMs, samples, totals);
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
-    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings };
+    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
     const assignment = id => rosterAssignment(state.users, id, workspaceId);
@@ -356,7 +356,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
         let prediction = self || rate ? { status: "supported", http: 200 } :
-            predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
+            predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString(),
+                decisions: environment.decisions });
         let modeled = false;
         if (environment.decisions === "model" && prediction.http === null &&
             !(prediction.status === "restricted" && prediction.requiredPlan)) {
