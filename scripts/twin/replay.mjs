@@ -119,9 +119,9 @@ export async function replay(record, run, accept, seedFrom) {
             // A POST that created a record, alone or as a one-item list, binds the recorded ID to the local one.
             const single = value => Array.isArray(value) && value.length === 1 ? value[0] : value;
             const [made, seen] = [single(reply.data), single(row.response)];
-            if (input.method === "POST" && reply.status >= 200 && reply.status < 300 && reply.status === row.status &&
+            if (input.method === "POST" && (reply.status === 201 || (reply.status === 200 && row.status === 200 && !known.has(seen?.id))) &&
                 !reply.unsupported && reply.provenance !== "unknown" && typeof made?.id === "string" &&
-                typeof seen?.id === "string" && (reply.status === 201 || !known.has(seen.id))) {
+                typeof seen?.id === "string") {
                 known.set(seen.id, made.id);
             }
             accept({ input, reply, projected, score, rewritten:mode.rewritten, options: engine.options });
