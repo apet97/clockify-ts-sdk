@@ -235,7 +235,7 @@ test("the inventory separates transport defaults, outer dispatches and journal r
     assert.equal(find("retry.plan").value,0);
     const reapply=find("retry.planReapply429");
     assert.equal(reapply.value,false);
-    assert.ok(uses(reapply.id,"wrapper/internal/plan-engine.ts",127));
+    assert.ok(uses(reapply.id,"wrapper/internal/plan-engine.ts",130));
     assert.ok(uses(reapply.id,"wrapper/internal/plan-journal.ts",122));
     assert.deepEqual(reapply.respondsTo,find("retry.after429").respondsTo);
     assert.notEqual(reapply.stage,"target");
