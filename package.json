@@ -71,6 +71,7 @@
     "docs:llms:check": "node scripts/generate-llms.mjs --check"
   },
   "proofs": {
+    "verify:quick": "Run only the tests, type-checks and cheap checks that the changed files can affect (the edit loop).",
     "proofs:check": "Check the command list and detect a deleted script.",
     "verify:contracts": "Run the API, SDK, CLI, MCP, testkit, documentation and package gates.",
     "verify:testkit": "Build, lint, type-check and test the local testkit and its consumer.",
