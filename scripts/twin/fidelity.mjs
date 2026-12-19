@@ -1,7 +1,8 @@
 // npm run twin:fidelity — replay every recorded exchange through the twin and
 // print one fidelity score. Exit 0 when measured, 2 when it could not run.
-import { mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { checkPools, measure } from "./baseline.mjs";
 import { baselineSources } from "./sources.mjs";
 
@@ -64,16 +65,6 @@ export function render(f) {
     ].join("\n");
 }
 
-function write(file, data) {
-    const temporary = file + "." + process.pid;
-    try {
-        writeFileSync(temporary, data, { flag: "wx" });
-        renameSync(temporary, file);
-    } finally {
-        rmSync(temporary, { force: true });
-    }
-}
-
 function invoked() {
     try {
         return !!process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
@@ -89,9 +80,8 @@ if (invoked()) {
         const result = fidelity(report);
         const markdown = render(result);
         const out = fileURLToPath(new URL("../../output/", import.meta.url));
-        mkdirSync(out, { recursive: true });
-        write(out + "twin-fidelity.json", JSON.stringify(result, null, 2) + "\n");
-        write(out + "twin-fidelity.md", markdown);
+        writeFileAtomic(out + "twin-fidelity.json", JSON.stringify(result, null, 2) + "\n");
+        writeFileAtomic(out + "twin-fidelity.md", markdown);
         console.log(markdown.split("\n").slice(2, 7).join("\n"));
         console.log("\nTop mismatch families:");
         for (const r of result.topFamilies) {

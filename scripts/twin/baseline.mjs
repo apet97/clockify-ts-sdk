@@ -1,5 +1,6 @@
-import { realpathSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
+import { writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { projection, checkRetained, showsExtension } from "./projection.mjs";
 import { recorderChange } from "../model/retained.mjs";
@@ -148,16 +149,6 @@ export function summary({ fingerprint, extensions, projectionHashes, includingOw
     ].join("\n");
 }
 
-function write(file, data) {
-    const temporary = file + "." + process.pid;
-    try {
-        writeFileSync(temporary, data, { flag:"wx" });
-        renameSync(temporary, file);
-    } finally {
-        rmSync(temporary, {force:true});
-    }
-}
-
 export function checkPools({ totals, pools }) {
     const expected = { historical:[1211,27,1], heldOut:[61829,1,441], other:[2068,1,36], timing:[783,0,3],
         derive:[115170,2,384], interrupted:[28064,3,43] };
@@ -184,9 +175,8 @@ if (invoked()) {
         checkPools(report);
         const markdown = summary(report);
         const out = fileURLToPath(new URL("../../output/", import.meta.url));
-        mkdirSync(out, {recursive:true});
-        write(out + "twin-baseline.json", JSON.stringify(report) + "\n");
-        write(out + "twin-baseline.md", markdown);
+        writeFileAtomic(out + "twin-baseline.json", JSON.stringify(report) + "\n");
+        writeFileAtomic(out + "twin-baseline.md", markdown);
         console.log(markdown.split("\n").slice(2,7).join("\n"));
     } catch (error) {
         console.error(error.message);
