@@ -63,6 +63,24 @@ const invoiceDateSchema = z
         "must be a valid date or RFC3339 datetime",
     );
 
+const invoiceSortInput = {
+    sortColumn: z.enum(INVOICE_SORT_COLUMNS).optional().describe("Sort column: ID | CLIENT | DUE_ON | ISSUE_DATE | AMOUNT | BALANCE."),
+    sortOrder: z.enum(INVOICE_SORT_ORDERS).optional().describe("Sort order: ASCENDING | DESCENDING."),
+};
+
+/** Clockify answers an invoice list as a bare array or as `{ invoices, total }`. */
+function invoicePage(
+    tool: string,
+    response: { invoices?: unknown[]; total?: number } | unknown[],
+    args: { page?: number | undefined; pageSize?: number | undefined },
+    workspaceId: string,
+) {
+    const invoices = Array.isArray(response) ? response : (response.invoices ?? []);
+    const total = Array.isArray(response) ? invoices.length : (response.total ?? invoices.length);
+    const page = args.page ?? 1, pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
+    return successResult(tool, invoices, { workspaceId, count: invoices.length, total, page, pageSize });
+}
+
 export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -76,14 +94,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 pageSize: zPageSize,
                 status: z.enum(INVOICE_STATUSES).optional(),
                 statuses: zStringList(z.array(z.enum(INVOICE_STATUSES))).optional(),
-                sortColumn: z
-                    .enum(INVOICE_SORT_COLUMNS)
-                    .optional()
-                    .describe("Sort column: ID | CLIENT | DUE_ON | ISSUE_DATE | AMOUNT | BALANCE."),
-                sortOrder: z
-                    .enum(INVOICE_SORT_ORDERS)
-                    .optional()
-                    .describe("Sort order: ASCENDING | DESCENDING."),
+                ...invoiceSortInput,
             },
         },
         async (args) => {
@@ -100,17 +111,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             if (args.sortColumn) req["sort-column"] = args.sortColumn;
             if (args.sortOrder) req["sort-order"] = args.sortOrder;
             const response: { invoices?: unknown[]; total?: number } | unknown[] = await ctx.client.invoices.list(req);
-            const invoices = Array.isArray(response) ? response : (response.invoices ?? []);
-            const total = Array.isArray(response)
-                ? invoices.length
-                : (response.total ?? invoices.length);
-            return successResult("clockify_invoices_list", invoices, {
-                workspaceId: ctx.workspaceId,
-                count: invoices.length,
-                total,
-                page: args.page ?? 1,
-                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
-            });
+            return invoicePage("clockify_invoices_list", response, args, ctx.workspaceId);
         },
     );
 
@@ -446,14 +447,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     .boolean()
                     .optional()
                     .describe("When true, invoiceNumber must match exactly."),
-                sortColumn: z
-                    .enum(INVOICE_SORT_COLUMNS)
-                    .optional()
-                    .describe("Sort column: ID | CLIENT | DUE_ON | ISSUE_DATE | AMOUNT | BALANCE."),
-                sortOrder: z
-                    .enum(INVOICE_SORT_ORDERS)
-                    .optional()
-                    .describe("Sort order: ASCENDING | DESCENDING."),
+                ...invoiceSortInput,
             },
         },
         async (args) => {
@@ -467,17 +461,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 ...(args.sortColumn ? { sortColumn: args.sortColumn } : {}),
                 ...(args.sortOrder ? { sortOrder: args.sortOrder } : {}),
             });
-            const invoices = Array.isArray(response) ? response : (response.invoices ?? []);
-            const total = Array.isArray(response)
-                ? invoices.length
-                : (response.total ?? invoices.length);
-            return successResult("clockify_invoices_info", invoices, {
-                workspaceId: ctx.workspaceId,
-                count: invoices.length,
-                total,
-                page: args.page ?? 1,
-                pageSize: args.pageSize ?? DEFAULT_PAGE_SIZE,
-            });
+            return invoicePage("clockify_invoices_info", response, args, ctx.workspaceId);
         },
     );
 }

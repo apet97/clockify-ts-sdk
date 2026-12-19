@@ -4,7 +4,7 @@ import { resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, timeOffPeriodInput, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import {
     dispatchedWrite,
@@ -114,25 +114,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
             description: "Submit a time-off request against a policy.",
             inputSchema: {
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),
-                start: z
-                    .string()
-                    .min(1)
-                    .describe(
-                        "yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies.",
-                    ),
-                end: z
-                    .string()
-                    .min(1)
-                    .optional()
-                    .describe(
-                        "RFC3339 end, for HOURS-unit policies. DAYS-unit policies pass days instead.",
-                    ),
-                days: zNumberLike(z.number().int())
-                    .optional()
-                    .describe(
-                        "Day count, for DAYS-unit policies. HOURS-unit policies pass end instead.",
-                    ),
-                note: z.string().optional(),
+                ...timeOffPeriodInput,
                 isHalfDay: z.boolean().optional(),
                 halfDayPeriod: z
                     .enum(["FIRST_HALF", "SECOND_HALF", "NOT_DEFINED"])

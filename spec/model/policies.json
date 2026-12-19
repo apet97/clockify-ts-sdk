@@ -132,7 +132,7 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/users.ts",
-          "line": 30,
+          "line": 29,
           "hash": "e5e7420d0b1dc3733abc0c3f0d1d9bcbf449c331c2954c105e82f2fe112306c0"
         },
         {
@@ -2444,7 +2444,7 @@
         {
           "repo": "C",
           "file": "mcp/src/arg-shapes.ts",
-          "line": 25,
+          "line": 26,
           "hash": "46d20d7fad9a8dc3ae217fb07c56e81e5d302a7a1bfaac234ee65269d053b3a6"
         }
       ],
@@ -2464,7 +2464,7 @@
         {
           "repo": "C",
           "file": "mcp/src/arg-shapes.ts",
-          "line": 26,
+          "line": 27,
           "hash": "7b902a09635f6c8aa906ba493b4d83b90b766c090f382bcdd954c36356fbb5fd"
         }
       ],

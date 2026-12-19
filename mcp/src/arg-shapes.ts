@@ -1,4 +1,5 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
+import { toMinor } from "@apet97/clockify115-sdk/money";
 import { z } from "zod";
 
 export function zStringList<S extends z.ZodType = z.ZodArray<z.ZodString>>(
@@ -31,3 +32,27 @@ export const zTimeViewMode = z
     .describe(
         "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501).",
     );
+
+/** Input of the set-rate tools: a rate in major units, stored by Clockify as integer minor units. */
+export const rateInput = {
+    rateKind: z.enum(["HOURLY", "COST"]).describe("HOURLY = billable rate; COST = internal cost rate."),
+    amount: zNumberLike(z.number()).describe("Rate in major units, e.g. 75 for $75/hr."),
+    since: z.string().optional().describe("Effective-from date (ISO)."),
+};
+
+export function ratePreview<Ids extends object>(
+    args: { rateKind: "HOURLY" | "COST"; amount: number; since?: string | undefined },
+    ids: Ids,
+) {
+    const amountMinor = toMinor(args.amount, "major");
+    const since = args.since ? { since: args.since } : {};
+    return { rateKind: args.rateKind, amountMajor: args.amount, amountMinor, request: { ...ids, amount: amountMinor, ...since } };
+}
+
+/** The period of a time-off request: DAYS-unit policies take a date and days, HOURS-unit ones an RFC3339 range. */
+export const timeOffPeriodInput = {
+    start: z.string().min(1).describe("yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies."),
+    end: z.string().min(1).optional().describe("RFC3339 end, for HOURS-unit policies. DAYS-unit policies pass days instead."),
+    days: zNumberLike(z.number().int()).optional().describe("Day count, for DAYS-unit policies. HOURS-unit policies pass end instead."),
+    note: z.string().optional(),
+};

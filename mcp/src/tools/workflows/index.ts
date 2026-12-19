@@ -2,7 +2,7 @@ import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-ev
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zNumberLike, zStringList } from "../../arg-shapes.js";
+import { timeOffPeriodInput, zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { offeredActions, offeredTools } from "../../read-only.js";
 import { defineGuardedTool, defineTool, successResult } from "../../result.js";
@@ -354,25 +354,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 policy: z.string().optional(),
                 policy_id: z.string().optional(),
-                start: z
-                    .string()
-                    .min(1)
-                    .describe(
-                        "yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies.",
-                    ),
-                end: z
-                    .string()
-                    .min(1)
-                    .optional()
-                    .describe(
-                        "RFC3339 end, for HOURS-unit policies. DAYS-unit policies pass days instead.",
-                    ),
-                days: zNumberLike(z.number().int())
-                    .optional()
-                    .describe(
-                        "Day count, for DAYS-unit policies. HOURS-unit policies pass end instead.",
-                    ),
-                note: z.string().optional(),
+                ...timeOffPeriodInput,
                 half_day: z.boolean().optional(),
                 half_day_period: z
                     .enum(["FIRST_HALF", "SECOND_HALF"])
