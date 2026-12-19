@@ -7,9 +7,9 @@ description: Check bounded TLA+ properties for Clockify SDK request retries, wri
 
 Use this skill when you change the generated request emitter, transport, error classification, write helpers, iterator, stream, composition, batch command, testkit lifecycle, fault controls or MCP request handlers. Check the [coverage record](references/coverage.md) and the [bounds and assumptions](references/bounds.md) before you change a model.
 
-The models and their references predate AM-4. Where they treat a verified Clockify 429 as a refusal or let a PUT, DELETE or batch write be sent again after one, the SDK no longer does: every answered write, a 429 included, is `possibly-committed`, a batch write answered 429 is `unknown`, and no write is resent (see `wrapper/CHANGELOG.md`). Those properties check the older, looser rules until the models are updated.
+The models follow AM-4: a write is sent once, whatever it is answered. Every answered write, a 429 with Clockify's own message and any other 4xx included, is `possibly-committed`; only a send that never left the client is definitely failed. An ambiguous write is read back (found, absent after a settled second search, or unreadable) or reported as possibly committed. Reads repeat within one budget per call that both retry loops spend. `formal/sdk/AmbiguousWrite.tla` states the rule end to end for the SDK, plan apply, `clk115 batch` and the add-on client, and the default suite also runs a planted resend-after-429 bug that TLC must catch.
 
-Sync commit: `8dfe3f79fa936da4ef35a72e0fecd63f0fe16aa2`
+Sync commit: `8e1bc5c96356a5a13ef36be8cbb6712ea40faa97`
 
 ## Run the checks
 
@@ -32,6 +32,6 @@ The coverage command lists each source, symbol, model and operator. Run `--list`
 - **DRIFT** means a pin, a source file, an exact ordered code fragment, a coverage name or the generated runtime disagrees with the reviewed version. Review the full file, including code between anchors.
 - **UNEXPECTED** requires investigation. Use the [triage steps](references/triage.md) to distinguish a product defect from a model error.
 
-For write changes, check that only a fresh, verified Clockify refusal can authorize a later physical write. Check both retry layers, the batch worker and the bounded marker search. For page changes, check rejection before yield, all accepted fingerprints, caller truncation and the safety limit. For testkit changes, check replies to earlier installations, delivery timeouts and the number of matching reads that consume each fault.
+For write changes, check that no write of the write class is sent twice, that only an opted-in harmless-write PUT or DELETE repeats, that both retry layers spend one budget, and that an ambiguous write ends confirmed, confirmed absent or flagged. Check both retry layers, plan apply, the batch worker and the bounded marker search. For page changes, check rejection before yield, all accepted fingerprints, caller truncation and the safety limit. For testkit changes, check replies to earlier installations, delivery timeouts and the number of matching reads that consume each fault.
 
 Advance both pins together only after source review. Rerun the checks with matching pins and account for every result in the [findings record](references/findings.md).

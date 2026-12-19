@@ -4,12 +4,12 @@
 
 | Property | Bounded promise |
 | --- | --- |
-| P1 · `NoUnsafeRedispatch` | A write has permission for one initial dispatch. Only an opted-in PUT or DELETE can be sent again. Every extra send must consume a distinct verified refusal from the immediately preceding physical dispatch. An idempotency key grants no permission. |
-| P1b · `RetryBudget` | Dispatches are bounded by (1 + generated budget) × (1 + composed budget). |
-| `RefusalInspection` | The SDK recognizes exactly the complete Clockify 429 samples within the inclusive 64 KiB limit. The expected wire evidence is separate from the inspection logic. |
-| `GeneratedRespectsPolicy`, `ComposedRespectsPolicy` | For writes the retrying layer must have its own method permission, a verified refusal and remaining attempts. The composed layer must also enable status 429. |
-| `AtMostOneApplication` | A logical write applies at most once, including when both loops can retry. |
-| `UncertainStopsWrites` | The dispatch count stays at its value when the first uncertain write result occurs. This includes all marker searches and their results. |
+| P1 · `WriteSentAtMostOnce` | A call of the write repeat class (every POST and PATCH, every raw or passthrough write, and every PUT or DELETE without observed harmless-write evidence) is sent at most once, whatever it is answered, a 429 included (AM-4). |
+| P1a · `NoUnsafeRedispatch` | A write is sent more than once only when it is a harmless-write PUT or DELETE and the caller opted in through `retryMutationMethods` or the composed method set. An idempotency key grants no permission. |
+| P1b · `RetryBudget` | Dispatches never exceed 1 + `Limit`: one budget per call, which the generated and composed loops spend together. A composed policy raises the budget only when the call is repeatable and the caller fixed no budget. |
+| `GeneratedRespectsPolicy`, `ComposedRespectsPolicy` | A loop waits to repeat a write only for a harmless-write PUT or DELETE that the caller opted in. The composed layer must also list status 429 before it repeats after one. |
+| `AtMostOneApplication` | A write of the write class applies at most once, including when both loops can retry. |
+| `UncertainStopsWrites` | For the write class, the dispatch count stays at its value when the first uncertain result occurs. This includes all marker searches and their results. |
 | `ReadbackBound` | At most two marker searches start. |
 | `ReadbackOrder` | Only an uncertain typed or raw write reaches readback. The second search requires a first absence. A terminal absence requires both searches. A found or unreadable result ends the search. |
 | P2 · `AuthStaysOnTrustedOrigin` | Auth headers stay on an allowed Clockify, loopback or explicitly trusted origin, including when the server redirects. |
@@ -17,14 +17,14 @@
 | P3b · `AbortCancelsPassthroughBody` | A pending passthrough body read still follows caller cancellation after headers and timer cleanup, subject to A8. L1 checks reachability of the signal. |
 | P3c · `AbandonedResponseIsReleased` | A response that resolves after its caller has abandoned the attempt goes to the discard handler of the layer that stopped waiting. A transport can also fail to answer. |
 | P4 · `ReplayIsComplete` | Each retry has a fresh Request copy. A disturbed body fails before replay. |
-| P5 · `WriteOutcomeSound` | A definite failure implies zero applications and no earlier uncertain outcome. This covers raw, promoted and add-on errors. |
-| `RefusalEvidence` | Verified 429, complete ordinary 4xx, proven connect failure, a pre-dispatch block and a timeout marked `NOT_SENT` are definite. An earlier uncertainty mark overrides these cases. An unverified 429, returned redirect, server error, I/O failure, unmarked timeout, abort, cut, oversize, decode failure or missing ID remains uncertain. |
+| P5 · `WriteOutcomeSound` | For the write class, a definite failure implies zero applications and no earlier uncertain outcome. This covers raw, promoted and add-on errors. |
+| `RefusalEvidence` | Only a write that never reached Clockify is definite: a proven connect failure, a pre-dispatch block or a timeout marked `NOT_SENT`. An earlier uncertainty mark overrides these cases. Every answered write stays uncertain (`possibly-committed`): any 429, verified or not, any other 4xx, a returned redirect, server error, I/O failure, unmarked timeout, abort, cut, oversize, decode failure or missing ID. |
 | P5b · `ErrorBodyKeepsStatus` | A failed error-body read retains its HTTP class. The cause can be interruption or overflow. |
 | P5c · `StrictDecodeKeepsStatus` | Invalid UTF-8 or invalid strict JSON in a successful response rejects with its 2xx context. |
 | P5d · `BodyCutKeepsStatus` | A failed 2xx read retains its status and the distinction between a failed read and invalid JSON. |
 | P5e · `BodyCutEndsWrite` | Losing a 2xx answer in a hook or while reading the body ends all write sends. |
 | `AnsweredTimeoutKeepsStatus` | A timeout after a write was answered 2xx keeps that status. |
-| `ForeignErrorKeepsStatus` | A stream exception that claims a 429 cannot replace the outer 2xx status or turn an interrupted read into refusal evidence. |
+| `ForeignErrorKeepsStatus` | A stream exception that claims a 429 cannot replace the outer 2xx status. |
 | `Empty404Uncertain` | An empty 404 on the limited-users POST leaves the write uncertain. |
 | `CreateIdChecked` | A missing required ID leaves the write uncertain. A usable custom ID succeeds. |
 | `RawErrorInspected` | Failed raw responses retain their status. An incomplete inspection leaves the outcome uncertain. |
@@ -32,6 +32,20 @@
 | P6 · `BlockedRedirectIsTerminal` | No later dispatch follows a blocked redirect, even when a timeout wins during an async error hook. |
 
 `TypeOK` checks model types. The [bounds](bounds.md) define the input classes.
+
+## Ambiguous writes (AM-4, end to end)
+
+`AmbiguousWrite` follows one call through the SDK (`runWrite`), plan apply, `clk115 batch` and the add-on client. Answers are `ok`, a 429, another error reply, a 5xx, a timeout, a disconnect, a create with no usable ID, and a send that never left the client.
+
+| Property | Bounded promise |
+| --- | --- |
+| `NoBlindResend` | A write is never sent again unless a settled read-back confirmed it absent. Only plan apply resends, and only then. |
+| `WriteSentAtMostOnce` | A write is sent once, or twice in plan apply after a confirmed absence. |
+| `NoDuplicateApplication` | The client's own repeats never apply a write twice. Requires A16b. |
+| `ReadBudgetBounded` | A read is sent at most 1 + `Limit` times: one budget per call shared by the generated and composed loops, three waits in `batch`, three attempts in the add-on client. |
+| `OutcomeTruthful` | `created` means applied; `notSent` and `absent` mean not applied. |
+| `AmbiguousEnds` | An ambiguous write ends `created` (found by read-back), `absent` (confirmed absent) or `flagged` (possibly committed, unknown or stopped). |
+| `Terminates`, `AmbiguousResolves` | Under weak fairness every call ends, and every ambiguous write reaches one of those three ends. |
 
 ## Page walks
 
@@ -82,11 +96,12 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | --- | --- |
 | `InvalidBatchSendsNothing` | One bad row means that no row is sent. |
 | `AppliedAtMostOnce` | The write of a row applies at most once. |
-| `ResentOnlyAfter429` | A write can wait for a resend only after a verified Clockify 429. A read can wait after either 429 class. The stop signal and wait budget apply to both. |
+| `ReadsResentOnlyAfter429` | Only a read waits out a 429 and is sent again, within the stop signal and the wait budget. |
+| `WriteSentOnce` | A write row is sent at most once (AM-4). |
 | `StopIsFinal` | After an interrupt, a result that could not be written, an unknown outcome, a 429 that was not waited out or, with `--on-error stop`, any outcome but `ok`, no row starts and no waiting row is sent again. |
-| `UnknownStopsBatch` | The worker sets the stop signal when it reports an unknown write, including a proxy 429 or a create with no required ID in its reply. This also holds for the last row. |
+| `UnknownStopsBatch` | The worker sets the stop signal when it reports an unknown write, including a write answered 429 or another error reply, or a create with no required ID in its reply. This also holds for the last row. |
 | `SkippedWasNotSent` | A row reported as `skipped` was never sent. |
-| `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it did not. A lost or abandoned write, a proxy 429 or a create missing its required ID must be `unknown`. |
+| `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it was never sent. A lost or abandoned write, a write answered 429 or another error reply, or a create missing its required ID must be `unknown`. |
 | `EveryRowReportedOnce` | When the command ends, every row of a valid batch has exactly one result. |
 | `QuitEnds` | After the second interrupt, every unfinished state allows a worker to advance, even when nobody reads the output. |
 

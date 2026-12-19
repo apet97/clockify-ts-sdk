@@ -31,7 +31,7 @@ TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "8dfe3f79fa936da4ef35a72e0fecd63f0fe16aa2";
+const SYNC_COMMIT = "8e1bc5c96356a5a13ef36be8cbb6712ea40faa97";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -40,6 +40,8 @@ const SDK = "sdk/SdkRequestLifecycle.tla";
 const LINKS = "sdk/RequestLinks.tla";
 const LINKS_CFG = "sdk/request-links.cfg";
 const COMPOSE = "sdk/WorkPackageComposition.tla";
+const AMBIG = "sdk/AmbiguousWrite.tla";
+const AMBIG_CFG = "sdk/ambiguous-write.cfg";
 const CONFIRM = "mcp/RemoteConfirmation.tla";
 const API_KEY = "mcp/ApiKeyConfirmation.tla";
 const VERIFY_KEY = "mcp/KeyVerification.tla";
@@ -80,6 +82,10 @@ const DEFAULT_RUNS = [
     { id: "addon-lifecycle", spec: ADDON, cfg: ADDON_CFG, expect: "pass" },
     { id: "fault-controls", spec: FAULTS, cfg: FAULTS_CFG, expect: "pass" },
     { id: "iter-pages", spec: ITER, cfg: ITER_CFG, expect: "pass" },
+    { id: "ambiguous-write", spec: AMBIG, cfg: AMBIG_CFG, expect: "pass" },
+    // Planted bug, checked on every run: TLC must find the duplicate a resend after a 429 causes.
+    { id: "planted-resend-after-429", spec: AMBIG, cfg: "sdk/ambiguous-write-resend-429.cfg",
+        breaks: "AM-4 reverted: a write answered 429 is sent again", expect: { mutant: true, invariant: "NoDuplicateApplication" } },
 ];
 
 const MUTANT_RUNS = [
@@ -97,13 +103,13 @@ const MUTANT_RUNS = [
     m("mut-iter-wrong-first", ITER, ITER_CFG, { WrongFirstSeen: "TRUE" }, "FirstSeenAccurate", "report the previous page for a non-adjacent repeat"),
     m("mut-iter-extra-request", ITER, ITER_CFG, { ExtraRequest: "TRUE" }, "RequestsWithinLimit", "read one page past the selected limit"),
     m("mut-batch-missing-create-id", BATCH, BATCH_CFG, { AcceptMissingId: "TRUE" }, "OutcomeIsTruthful", "report success for a POST create without its required ID"),
-    m("mut-batch-resend-proxy429", BATCH, BATCH_CFG, { ResendProxy429: "TRUE" }, "ResentOnlyAfter429", "treat an unverified 429 as permission to resend a write"),
-    m("mut-batch-reject-proxy429", BATCH, BATCH_CFG, { ProxyIsRejected: "TRUE" }, "OutcomeIsTruthful", "report a proxy 429 as a rejected write"),
+    m("mut-batch-resend-429", BATCH, BATCH_CFG, { ResendWrite429: "TRUE" }, "WriteSentOnce", "AM-4 reverted: a write answered 429 waits and is sent again"),
+    m("mut-batch-reply-rejected", BATCH, BATCH_CFG, { ReplyIsRejected: "TRUE" }, "OutcomeIsTruthful", "AM-4 reverted: a write answered 429 or another 4xx is reported as rejected"),
     m("mut-batch-delay-stop", BATCH, BATCH_CFG, { KeepGoingOnUnknown: "TRUE" }, "UnknownStopsBatch", "leave the stop signal clear when reporting an unknown write"),
-    m("mut-batch-resend-unknown", BATCH, BATCH_CFG, { ResendUnknown: "TRUE" }, "ResentOnlyAfter429", "send a row again after an unknown outcome"),
+    m("mut-batch-resend-unknown", BATCH, BATCH_CFG, { ResendUnknown: "TRUE" }, "ReadsResentOnlyAfter429", "send a row again after an unknown outcome"),
     m("mut-batch-apply-twice", BATCH, BATCH_CFG, { ResendUnknown: "TRUE" }, "AppliedAtMostOnce", "the same, seen as a duplicate write"),
-    m("mut-batch-resend-refused", BATCH, BATCH_CFG, { ResendRefused: "TRUE" }, "ResentOnlyAfter429", "send a row again after any 4xx"),
-    m("mut-batch-unbounded-waits", BATCH, BATCH_CFG, { UnboundedWaits: "TRUE" }, "ResentOnlyAfter429", "wait for a rate limit without a limit"),
+    m("mut-batch-resend-refused", BATCH, BATCH_CFG, { ResendRefused: "TRUE" }, "ReadsResentOnlyAfter429", "send a row again after any 4xx"),
+    m("mut-batch-unbounded-waits", BATCH, BATCH_CFG, { UnboundedWaits: "TRUE" }, "ReadsResentOnlyAfter429", "wait for a rate limit without a limit"),
     m("mut-batch-unknown-goes-on", BATCH, BATCH_CFG, { KeepGoingOnUnknown: "TRUE" }, "StopIsFinal", "--on-error continue passes over an unknown outcome"),
     m("mut-batch-limit-goes-on", BATCH, BATCH_CFG, { KeepGoingOnLimit: "TRUE" }, "StopIsFinal", "--on-error continue passes over a rate limit that outlasted the waits"),
     m("mut-batch-ignore-stop", BATCH, BATCH_CFG, { IgnoreStop: "TRUE" }, "StopIsFinal", "take a row without reading the stop signal"),
@@ -170,20 +176,21 @@ const MUTANT_RUNS = [
     m("mut-key-expiry", API_KEY, API_KEY_CFG, { IgnoreExpiry: "TRUE" }, "ExpiryRespected", "dispatch an expired preview"),
     m("mut-key-capacity", API_KEY, API_KEY_CFG, { IgnoreCapacity: "TRUE" }, "CapacityBound", "insert without checking capacity"),
     m("mut-sdk-trust-stream-error", SDK, "sdk/sdk-full.cfg", { MUT_TrustStreamError: "TRUE", MethodChoices: '{"POST"}' }, "ForeignErrorKeepsStatus", "use a stream exception that claims a verified 429 instead of the outer 2xx"),
-    m("mut-sdk-limited-404", SDK, "sdk/sdk-full.cfg", { MUT_TrustEmpty404: "TRUE", MethodChoices: '{"POST"}' }, "Empty404Uncertain", "treat an empty 404 on POST limited-users as a refusal"),
     m("mut-sdk-invalid-utf8", SDK, "sdk/sdk-full.cfg", { MUT_AllowBadUtf8: "TRUE", MethodChoices: '{"POST"}' }, "StrictDecodeKeepsStatus", "accept invalid UTF-8 after replacement"),
     m("mut-sdk-accept-raw-error", SDK, "sdk/sdk-full.cfg", { MUT_AcceptRawFailure: "TRUE", MethodChoices: '{"POST"}' }, "RawErrorInspected", "accept a failed raw Response as a successful ID-less write"),
     m("mut-sdk-disable-create-id", SDK, "sdk/sdk-full.cfg", { MUT_DisableCreateId: "TRUE", MethodChoices: '{"POST"}' }, "CreateIdChecked", "allow false to suppress the required create ID"),
     m("mut-sdk-ignore-extractor", SDK, "sdk/sdk-full.cfg", { MUT_IgnoreExtractor: "TRUE", MethodChoices: '{"POST"}' }, "CreateIdChecked", "ignore a valid custom create ID"),
     m("mut-sdk-no-composed-deadline", SDK, "sdk/sdk-full.cfg", { MUT_NoComposedDeadline: "TRUE", MethodChoices: '{"DELETE"}' }, "ComposedAttemptBounded", "stop the standalone deadline before inspecting a retryable 429"),
     m("mut-sdk-opt-in-post", SDK, "sdk/sdk-full.cfg", { MUT_OptInAllWrites: "TRUE", MethodChoices: '{"POST"}' }, "NoUnsafeRedispatch",
-        "let retryMutationMethods authorize a POST after a verified refusal"),
+        "executeRequest drops isRetryableMutation: retryMutationMethods repeats a harmless-class POST"),
     m("mut-sdk-opt-in-patch", SDK, "sdk/sdk-deep.cfg", { MUT_OptInAllWrites: "TRUE", MethodChoices: '{"PATCH"}' }, "NoUnsafeRedispatch",
-        "let retryMutationMethods authorize a PATCH after a verified refusal"),
-    m("mut-sdk-resend-proxy429", SDK, "sdk/sdk-full.cfg", { MUT_GRetryProxy429: "TRUE" }, "NoUnsafeRedispatch",
-        "retry a write after an unverified 429 in the generated loop"),
-    m("mut-composed-resend-proxy429", SDK, "sdk/sdk-full.cfg", { MUT_CRetryProxy429: "TRUE" }, "UncertainStopsWrites",
-        "retry a write after an unverified 429 in the composed loop"),
+        "executeRequest drops isRetryableMutation: retryMutationMethods repeats a harmless-class PATCH"),
+    m("mut-sdk-ignore-repeat-class", SDK, "sdk/sdk-full.cfg", { MUT_IgnoreRepeatClass: "TRUE" }, "NoUnsafeRedispatch",
+        "AM-4 reverted in executeRequest: retryMutationMethods alone makes a PUT or DELETE repeatable, without harmless-write evidence"),
+    m("mut-sdk-resend-429", SDK, "sdk/sdk-full.cfg", { MUT_GRetry429: "TRUE" }, "WriteSentAtMostOnce",
+        "AM-4 reverted in the generated loop: an opted-in PUT or DELETE answered 429 is sent again"),
+    m("mut-composed-resend-429", SDK, "sdk/sdk-full.cfg", { MUT_CRetry429: "TRUE" }, "AtMostOneApplication",
+        "AM-4 reverted in the composed loop: a PUT or DELETE answered 429 is sent again and applies twice"),
     m("mut-sdk-resend-5xx", SDK, "sdk/sdk-full.cfg", { MUT_GRetry5xx: "TRUE" }, "UncertainStopsWrites",
         "send a write again after a server failure"),
     m("mut-composed-resend-5xx", SDK, "sdk/sdk-full.cfg", { MUT_CRetry5xx: "TRUE" }, "NoUnsafeRedispatch",
@@ -208,20 +215,16 @@ const MUTANT_RUNS = [
         "dispatch another write after two empty marker searches"),
     m("mut-sdk-readback-third", SDK, "sdk/sdk-full.cfg", { MUT_ReadbackThird: "TRUE" }, "ReadbackBound",
         "confirm the second absence with a third lookup"),
-    m("mut-sdk-refusal-reused", SDK, "sdk/sdk-full.cfg", { MUT_ReuseRefusal: "TRUE" }, "NoUnsafeRedispatch",
-        "spend a composed refusal again in the generated loop after an intervening ordinary 4xx"),
     m("mut-sdk-disabled-429", SDK, "sdk/sdk-full.cfg", { MUT_IgnoreStatusPolicy: "TRUE" }, "ComposedRespectsPolicy",
-        "retry a verified refusal when the policy excludes 429"),
+        "repeat a harmless write after a 429 when the policy's statuses exclude 429"),
     m("mut-sdk-borrow-opt-in", SDK, "sdk/sdk-full.cfg", { MUT_UseComposedOptIn: "TRUE" }, "GeneratedRespectsPolicy",
         "let a composed method choice enable an unrequested generated retry"),
-    m("mut-sdk-oversized-429", SDK, "sdk/sdk-full.cfg", { MUT_TrustLarge429: "TRUE" }, "NoUnsafeRedispatch",
-        "trust a matching message in 65,537 bytes as permission to resend"),
-    m("mut-sdk-reject-at-cap", SDK, "sdk/sdk-full.cfg", { MUT_RejectAtCap: "TRUE" }, "RefusalInspection",
-        "discard an exact 65,536-byte Clockify refusal"),
     m("mut-sdk-skip-confirm", SDK, "sdk/sdk-full.cfg", { MUT_SkipConfirm: "TRUE" }, "ReadbackOrder",
         "return absent before waiting for the second marker search"),
-    m("mut-sdk-proxy429-definite", SDK, "sdk/sdk-full.cfg", { MUT_ProxyIsDefinite: "TRUE" }, "WriteOutcomeSound",
-        "classify a proxy 429 as a refusal"),
+    m("mut-sdk-429-definite", SDK, "sdk/sdk-full.cfg", { MUT_RateLimitIsDefinite: "TRUE" }, "WriteOutcomeSound",
+        "AM-4 reverted in errors.ts classifyWriteOutcome: a 429 is definitely-failed"),
+    m("mut-sdk-error-reply-definite", SDK, "sdk/sdk-full.cfg", { MUT_ErrorReplyIsDefinite: "TRUE" }, "WriteOutcomeSound",
+        "AM-4 reverted in errors.ts classifyWriteOutcome: a complete 4xx reply is definitely-failed"),
     m("mut-sdk-incomplete-definite", SDK, "sdk/sdk-full.cfg", { MUT_IncompleteIsDefinite: "TRUE" }, "RefusalEvidence",
         "treat an interrupted HTTP error body as proof of refusal"),
     m("mut-sdk-missing-id-definite", SDK, "sdk/sdk-full.cfg", { MUT_MissingIdIsDefinite: "TRUE" }, "RefusalEvidence",
@@ -255,7 +258,7 @@ const MUTANT_RUNS = [
     m("mut-idem-post", SDK, "sdk/sdk-full.cfg", { MUT_IdemKeyRetriesPost: "TRUE" }, "NoUnsafeRedispatch",
         "enable retries for POST carrying Idempotency-Key"),
     m("mut-composed-budget", SDK, "sdk/sdk-full.cfg", { MUT_ComposedIgnoresBudget: "TRUE" }, "RetryBudget",
-        "use the default composed retry limit even when the configured budget is zero"),
+        "runWithRetries counts its own retries instead of spending the call's one RepeatBudget"),
     m("mut-composed-post", SDK, "sdk/sdk-full.cfg", { MUT_ComposedAllowsPost: "TRUE" }, "NoUnsafeRedispatch",
         "accept POST in mergeRetryPolicy and in the composed method check"),
     m("mut-dispatch-after-abort", SDK, "sdk/sdk-full.cfg", { MUT_IgnoreAbort: "TRUE" }, "NoDispatchAfterAbort",
@@ -276,6 +279,14 @@ const MUTANT_RUNS = [
         "parseBody rejects before errorForResponse can retain the received status"),
     m("mut-body-signal-detached", SDK, "sdk/sdk-full.cfg", { MUT_BodySignalDetached: "TRUE" }, "AbortCancelsPassthroughBody",
         "request.ts timed attempt sent with `signal: controller.signal` only (fbfa7d55 reverted): after headers, a caller abort no longer cancels a client.fetch() body read"),
+    m("mut-ambiguous-resend-429", AMBIG, AMBIG_CFG, { ResendAfter429: "TRUE" }, "NoBlindResend",
+        "AM-4 reverted: a write answered 429 is sent again without a read-back"),
+    m("mut-ambiguous-trust-first-absence", AMBIG, AMBIG_CFG, { TrustFirstAbsence: "TRUE" }, "NoDuplicateApplication",
+        "plan apply resends after one empty search, before lag.confirmedAbsent waits out the visibility lag"),
+    m("mut-ambiguous-separate-budgets", AMBIG, AMBIG_CFG, { SeparateBudgets: "TRUE" }, "ReadBudgetBounded",
+        "the generated and composed loops each keep a counter and the inner one restarts per outer attempt"),
+    m("mut-ambiguous-reply-refusal", AMBIG, AMBIG_CFG, { ReplyIsRefusal: "TRUE" }, "OutcomeTruthful",
+        "AM-4 reverted: a write answered 429 or another 4xx is reported as never applied"),
     links("core-template", "core keeps template", "AbortReachesTransport", "dispatchTemplate omits the template from keepAbortable"),
     links("core-sent", "core keeps sent", "AbortReachesTransport", "dispatchTemplate omits the attempt from keepAbortable"),
     links("property-request", "passthrough keeps property request", "AbortReachesTransport", "client.fetch() keeps no property Request"),
@@ -552,7 +563,19 @@ const ANCHORS = [
         "return retry.readMethods.includes(method);",
         'function isRetryableMutation(method: string): boolean {\n    return retry.optInMethods.includes(method);',
     ]),
-    ...gen("Verified requires an own message with one of two exact values", [
+    ...gen("RepeatOptions: the repeat class comes from the declared effect and observed harmless-write evidence; a raw write is never repeatable (AM-4)", [
+        "export function repeatClass(",
+        'const effect = operation.effect ?? (isReadOnlyMethod(operation.method.toUpperCase()) ? "read" : undefined);',
+        'if (effect === "read") return "read";',
+        'if (operation.operationId === undefined || effect === undefined || tokenType === undefined) return "write";',
+        'if (own.some((claim) => claim.repeat !== "safe")) return "write";',
+        '? "harmless-write" : "write";',
+        "const canRetry = (): boolean => budget.spent < budget.limit;",
+        "budget.spent++;",
+        "fixed: options.explicitRetries,",
+        "repeat: repeatClass({ method }, clientTokenType(clientOptions, requestOptions)),",
+    ]),
+    ...gen("Verified names Clockify's own 429 message. It is not evidence that a write was refused", [
         "export function isClockifyRateLimitBody(body: unknown): boolean {",
         'if (typeof body !== "object" || body === null || !Object.hasOwn(body, "message")) return false;',
         'const message: unknown = Reflect.get(body, "message");',
@@ -579,7 +602,7 @@ const ANCHORS = [
         "void reader.cancel(error).catch(() => undefined);",
         "reader.releaseLock();",
     ]),
-    ...gen("CPost and GOnCResolved share one status gate and bounded refusal inspection", [
+    ...gen("CPost and GOnCResolved share one status gate. The body is never evidence", [
         "export function shouldRetryResponse(response: Response, repeatable: boolean, statuses: readonly number[]): boolean {",
         "return repeatable && statuses.includes(response.status);",
     ]),
@@ -631,7 +654,7 @@ const ANCHORS = [
         "if (read && latched(error, BODY_READ_FAILED) === true) throw error;",
         "throw new FinalResponseError(error);",
     ]),
-    ...gen("GCatch stops on a final response, blocked redirect, terminal error, caller abort or any write", [
+    ...gen("GCatch stops on a final response, blocked redirect, terminal error, caller abort or a call that may not repeat", [
         "} catch (cause) {\n            if (cause instanceof FinalResponseError || isBlockedRedirectError(cause) || isTerminalTransportError(cause)) throw cause;",
         "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;",
         "assertNotAborted(template.signal);",
@@ -723,7 +746,7 @@ const ANCHORS = [
         'if ((response.status >= 300 && response.status < 400) || response.type === "opaqueredirect") {',
         "throw RedirectNotAllowedError.blockedResponse(response.status, location);",
     ]),
-    a("wrapper/composed-fetch.ts", "ComposedRetryable and CBudget use the configured method, status and retry sets", [
+    a("wrapper/composed-fetch.ts", "ComposedRetryable and CRepeatable use the configured method, status and retry sets", [
         "const retryableMethods = (\n        user.retryableMethods ?? retry.readMethods\n    ).map((method) => method.toUpperCase());",
         'const unsafeMethod = retryableMethods.find(\n        (method) => method === "POST" || method === "PATCH",\n    );',
         'if (unsafeMethod !== undefined) {\n        throw new TypeError("composedFetch: retryableMethods cannot include " + unsafeMethod);',
@@ -757,7 +780,7 @@ const ANCHORS = [
         "const response = requireResponse(await baseFetch(sent));",
         "return transport.keepAbortable(response, template, sent, ...(input instanceof Request ? [input] : []));",
     ]),
-    a("wrapper/composed-fetch.ts", "CPost checks eligibility and response proof before backoff. Exceptions retry reads only", [
+    a("wrapper/composed-fetch.ts", "CPost repeats only a repeatable call, on a configured status or a transport failure, from the call's one budget (Limit)", [
         "const canRetry = repeatable && mayRetry();",
         "response = await dispatch(input, template.redirect, ctx, hooks, send, signal, canRetry && readAhead);",
         "if (!canRetry || !transport.shouldRetryResponse(response, repeatable, policy.retryableStatusCodes)) {",
@@ -887,7 +910,7 @@ const ANCHORS = [
         'return Reflect.get(err, NOT_SENT) === true ? "definitely-failed" : "possibly-committed";',
         'if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError" ||\n        err instanceof ResponseTooLargeError || err.cause instanceof ResponseTooLargeError)) {\n        return "possibly-committed";',
     ]),
-    a("wrapper/errors.ts", "RefusalEvidence requires verified 429 or complete ordinary 4xx. Connection failures need explicit proof", [
+    a("wrapper/errors.ts", "RefusalEvidence: only a connection that was never made proves a write failed. Every answered write is possibly-committed (AM-4)", [
         "const promoted = promoteApiError(err);",
         'if (!(promoted instanceof ClockifyApiError)) return "unknown";',
         "const status = promoted.statusCode;",
@@ -1005,6 +1028,26 @@ const ANCHORS = [
         'if (value && typeof value === "object" && "id" in value) {',
         "const id = value.id;",
         'return typeof id === "string" && id.trim() ? id : undefined;',
+    ]),
+    a("wrapper/internal/plan-engine.ts", "DecideWrite and Absent: a reservation is sent once. Only a read-back that finds it not applied permits one more send (AmbiguousWrite)", [
+        'maxRetries: retry.plan, retryMutationMethods: false, jsonDecoding: "strict",',
+        'const reapply = classifyWriteOutcome(error) === "definitely-failed" || (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);',
+        'const status = reapply ? "failed" : "reconcile";',
+        "for (let resent = false; ;) {",
+        "const result = await readBackChange(client, workspaceId, env.userId, item, env.lag);",
+        'if (result.outcome === "applied") {',
+        'if (result.outcome === "unknown") return { ...outcome, reason: result.reason };',
+        'if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };',
+        'await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });',
+        "outcome = await dispatch(client, workspaceId, journal, item);",
+        "resent = true;",
+    ]),
+    a("wrapper/internal/plan-readback.ts", "Search: a create is not applied only after resolveUncertainWrite's settled, twice-empty, complete search (AmbiguousWrite)", [
+        'if (matches.length > 1) return { status: "unreadable", reason: "More than one record matches this create.", error: undefined };',
+        "const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change), { lag });",
+        'case "found": return { outcome: "applied", entityId: String(found.value.id) };',
+        'case "absent": return { outcome: "not-applied" };',
+        'case "unreadable": return { outcome: "unknown", reason: found.reason };',
     ]),
     a("wrapper/internal/redirect-not-allowed-error.ts", "CBlockedBeforeSend lacks the status that accompanies a returned redirect", [
         'this.name = "RedirectNotAllowedError";',
@@ -1218,7 +1261,7 @@ const ANCHORS = [
             '                        ? { ...described(row), outcome: "skipped" as Outcome }\n' +
             "                        : await attempt(sdk, client, row, control);",
     ]),
-    a("cli/src/commands/batch.ts", "Answer and Wake permit both 429 classes for reads. Writes require verified refusal and a live stop signal", [
+    a("cli/src/commands/batch.ts", "Answer and Wake: only a read waits out a 429. A write answered 429 or any other error reply is unknown and stops the batch (AM-4)", [
         "const RATE_LIMIT_WAITS = policy.retry.batchWaits;",
         "const FIRST_WAIT_MS = policy.retry.batchBase;",
         "const LONGEST_WAIT_MS = policy.retry.batchCap;",
@@ -1347,12 +1390,12 @@ const COVERAGE = [
     ["testkit/addon.mjs", "emulateAddon, receiver, dispatch, issueInstallation, sendLifecycle, nextStatus", ADDON, "Init, Dispatch, Timeout, Expire, Finish, NextStatus, StaleIgnored, SettingsPreserveStatus, OnlyInstallRevives, DispatchBounded"],
     ["testkit/emulator-faults.mjs", "faultControls, control, inject, stored, matches, take", FAULTS, "Init, Stored, Matches, Take, TargetBound, MatchingReadsOnly, ConsumptionBound"],
     [GENERATED, "request, makePassthroughRequest, validatedBaseUrl, runAttempts, executeRequest, dispatchTemplate, isBlockedRedirectError, isTerminalTransportError, abortable, discardBody, abortableDelay", SDK, "GStart, GenMayRetry, GeneratedRespectsPolicy, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
-    [GENERATED, "isReadOnlyMethod, isRetryableMutation, isClockifyRateLimitBody, shouldRetryResponse, readResponse, parseBody, markBodyError, localBodyError, bodyReadFailure", SDK, "ReadOnly, MutationOptIn, ReadRetry, Verified, RateAnswers, RefusalInspection, ReadFault, LocalBodyError, BodyReadFailed, GConsumeDone, GStrictDecodeFailed, GBodyReadFailed, GErrorBodyReadFailed, GLimitedUser404, ForeignErrorKeepsStatus, Empty404Uncertain"],
+    [GENERATED, "repeatClass, isReadOnlyMethod, isRetryableMutation, isClockifyRateLimitBody, shouldRetryResponse, readResponse, parseBody, markBodyError, localBodyError, bodyReadFailure", SDK, "RepeatOptions, GRepeatable, Limit, Spendable, WriteSentAtMostOnce, ReadOnly, MutationOptIn, ReadRetry, Verified, RateAnswers, ReadFault, LocalBodyError, BodyReadFailed, GConsumeDone, GStrictDecodeFailed, GBodyReadFailed, GErrorBodyReadFailed, GLimitedUser404, ForeignErrorKeepsStatus, Empty404Uncertain"],
     [EMITTER, "writeCore, operationSpecSource, requestRuntimeSourceWithTimeoutAndRetry", SDK, "ExpectsId, GenMayRetry, Verified, RateAnswers, ReadFault, GOnCResolved, GCatch, BodySigAborted, TimerFires"],
     [GENERATED, "makePassthroughRequest, retargetRequest, runAttempts, cloneForAttempt, cancelUpload, dispatchTemplate, keepAbortable, parseBody", LINKS, "Kept, Clones, Roots, Active, Start, Dispatch, RespondRetryable, BackoffDone, RespondFinal, ReadDone, CallRejects"],
     [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry", LINKS, "Kept, Clones, Preflight, FreePending, FreeTemplates, ReleaseOnReturn"],
     ["wrapper/composed-fetch.ts", "composedFetch, dispatch, runWithRetries", LINKS, "Kept, Clones, Roots, Start, HookDone, Dispatch, RespondRetryable, RespondFinal"],
-    ["wrapper/composed-fetch.ts", "composedFetch, dispatch, runWithRetries, safeHook, timedAttempt, assertNotRedirect, mergeRetryPolicy", SDK, "CDispatch, CRespond, ComposedDeadline, ComposedAttemptBounded, CInflightAborted, CLateResponse, CPost, CSleep, LatchBlocked, CBudget, ComposedRetryable, CSigAborted, ComposedRespectsPolicy"],
+    ["wrapper/composed-fetch.ts", "composedFetch, dispatch, runWithRetries, safeHook, timedAttempt, assertNotRedirect, mergeRetryPolicy", SDK, "CDispatch, CRespond, ComposedDeadline, ComposedAttemptBounded, CInflightAborted, CLateResponse, CPost, CSleep, LatchBlocked, CRepeatable, Limit, ComposedRetryable, CSigAborted, ComposedRespectsPolicy"],
     ["wrapper/internal/redirect-not-allowed-error.ts", "RedirectNotAllowedError, followNotAllowed, blockedResponse", SDK, "CBlockedBeforeSend, LatchBlocked, WrapCause, Classify"],
     ["wrapper/internal/authenticated-boundary-fetch.ts", "authenticatedBoundaryFetch, validateClockifyBaseUrl", SDK, "HostRejected, PassthroughRejectsFollow, CBlockedBeforeSend, CDispatch"],
     ["wrapper/create-client.ts", "createClockifyClient", SDK, "GenMayRetry, ComposedRetryable"],
@@ -1375,9 +1418,16 @@ const COVERAGE = [
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
-    [GENERATED, "isClockifyRateLimitBody, readResponse", BATCH, "Answer, ResentOnlyAfter429"],
-    ["wrapper/errors.ts", "promoteApiError, classifyWriteOutcome", BATCH, "Answer, OutcomeIsTruthful"],
-    ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Answer, UnknownStopsBatch, OutcomeIsTruthful, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
+    ["wrapper/errors.ts", "promoteApiError, classifyWriteOutcome", BATCH, "Answer, OutcomeIsTruthful, WriteSentOnce"],
+    ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Answer, ReadsResentOnlyAfter429, WriteSentOnce, UnknownStopsBatch, OutcomeIsTruthful, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
+    [GENERATED, "repeatClass, runAttempts, executeRequest", AMBIG, "Limit, CanRepeat, Spend, ReadBudgetBounded"],
+    ["wrapper/composed-fetch.ts", "runWithRetries", AMBIG, "Limit, CanRepeat, Spend"],
+    ["wrapper/errors.ts", "classifyWriteOutcome, failedToConnect", AMBIG, "Attempt, DecideWrite"],
+    ["wrapper/write-outcome.ts", "runWrite, failure, resolveUncertainWrite", AMBIG, "DecideWrite, Settle, Search, ConfirmWait, OutcomeTruthful, AmbiguousEnds"],
+    ["wrapper/lag.ts", "confirmedAbsent", AMBIG, "Search, ConfirmWait"],
+    ["wrapper/internal/plan-engine.ts", "dispatch, settleOutcome", AMBIG, "Attempt, DecideWrite, Absent, NoBlindResend, WriteSentAtMostOnce"],
+    ["wrapper/internal/plan-readback.ts", "readBackChange, searchCreated", AMBIG, "Search, Absent"],
+    ["cli/src/commands/batch.ts", "attempt", AMBIG, "ReadRepeats, DecideRead, DecideWrite"],
     ["wrapper/bulk.ts", "mapBoundedStream, streamBounded, start, pull, onAbort", STREAM, "Pull, PullItem, PullEnd, PullError, Settle, Yield, End, ConsumerNext, ConsumerLeave, ReturnDone, Abort"],
     ["cli/src/interrupts.ts", "watchInterrupts", BATCH, "Interrupt, Write"],
     ["cli/src/stdout.ts", "writeLine", BATCH, "LoseOutput, Write"],

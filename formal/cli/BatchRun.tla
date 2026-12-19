@@ -1,10 +1,15 @@
 ------------------------------ MODULE BatchRun ------------------------------
 EXTENDS Naturals, FiniteSets
 
+\* AM-4: only a read waits out a 429 and is sent again. A write is sent once.
+\* Any answer to a write except a 2xx (a 429 with or without Clockify's
+\* message, another 4xx, a lost answer, a create without an ID) leaves its
+\* outcome unknown and stops the batch. Only a write that never left the
+\* client (a refused connect) is "rejected".
 CONSTANTS Rows, Workers, MaxWaits,
-          ResendUnknown, ResendProxy429, ResendRefused, KeepGoingOnUnknown, KeepGoingOnLimit,
+          ResendUnknown, ResendWrite429, ResendRefused, KeepGoingOnUnknown, KeepGoingOnLimit,
           IgnoreStop, WakeIgnoresStop, SkipSends, HideRefused, UnboundedWaits,
-          SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, ProxyIsRejected, AcceptMissingId,
+          SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, ReplyIsRejected, AcceptMissingId,
           KeepGoingOnOutput, WaitForReader, GivenUp
 
 R == 1..Rows
@@ -46,20 +51,24 @@ Advance(w) ==
     /\ sends' = [sends EXCEPT ![row[w]] = @ + 1]
     /\ UNCHANGED <<mode, valid, kind, stopped, signals, out, row, waits, applied, maybe, outcome, halted, badResend, lateStart, wrong>>
 
+\* Answers: ok; notSent (a refused connect); refused (another 4xx); rate (a 429
+\* within the wait cap, whatever its message); busy (a 429 that asks for longer
+\* than the cap); lost (no answer); postMissingId (a create without an ID).
 Answer(w, answer, hit) ==
     LET r == row[w]
         isWrite == kind[r] = "write"
-        uncertain == isWrite /\ answer \in {"lost", "proxy429", "postMissingId"}
+        uncertain == isWrite /\ answer \notin {"ok", "notSent"}
         commits == isWrite /\ (answer = "ok" \/ (uncertain /\ hit))
-        retryable == answer = "clockify429" \/ (answer = "proxy429" /\ (~isWrite \/ ResendProxy429))
-        rateStop == retryable \/ answer = "busy"
+        retryable == answer = "rate" /\ (~isWrite \/ ResendWrite429)
+        rateStop == ~isWrite /\ answer \in {"rate", "busy"}
         wait == retryable /\ ~stopped /\ (UnboundedWaits \/ waits[w] < MaxWaits)
         resend == wait \/ (ResendUnknown /\ isWrite /\ answer = "lost") \/ (ResendRefused /\ answer = "refused")
         final == CASE answer = "ok" \/ (AcceptMissingId /\ answer = "postMissingId") -> "ok"
-                   [] uncertain -> IF (answer = "lost" /\ LostIsRejected) \/ (answer = "proxy429" /\ ProxyIsRejected)
-                                   THEN "rejected" ELSE "unknown"
-                   [] isWrite -> "rejected"
-                   [] OTHER -> "failed"
+                   [] ~isWrite -> "failed"
+                   [] answer = "notSent" -> "rejected"
+                   [] (answer = "lost" /\ LostIsRejected) \/ (answer \in {"refused", "rate", "busy"} /\ ReplyIsRejected)
+                      -> "rejected"
+                   [] OTHER -> "unknown"
         stops == \/ (final = "unknown" /\ ~KeepGoingOnUnknown)
                  \/ (rateStop /\ ~KeepGoingOnLimit)
                  \/ (mode = "stop" /\ final # "ok")
@@ -69,9 +78,7 @@ Answer(w, answer, hit) ==
     /\ maybe' = [maybe EXCEPT ![r] = @ \/ uncertain]
     /\ IF resend
        THEN /\ phase' = [phase EXCEPT ![w] = "waiting"] /\ waits' = [waits EXCEPT ![w] = @ + 1]
-            /\ badResend' = (badResend \/ stopped \/ waits[w] >= MaxWaits
-                               \/ answer \notin {"clockify429", "proxy429"}
-                               \/ (isWrite /\ answer # "clockify429"))
+            /\ badResend' = (badResend \/ stopped \/ waits[w] >= MaxWaits \/ answer # "rate" \/ isWrite)
             /\ UNCHANGED <<outcome, wrong, stopped, halted>>
        ELSE /\ phase' = [phase EXCEPT ![w] = "writing"]
             /\ IF HideRefused /\ final = "rejected" THEN UNCHANGED <<outcome, wrong>> ELSE Report(r, final)
@@ -130,7 +137,7 @@ Step(w) == Take(w) \/ Advance(w) \/ Wake(w) \/ GiveUp(w) \/ Write(w) \/ Finish(w
 
 Next ==
     \/ \E w \in Workers : Step(w)
-    \/ \E w \in Workers, a \in {"ok", "refused", "clockify429", "proxy429", "busy", "lost", "postMissingId"},
+    \/ \E w \in Workers, a \in {"ok", "notSent", "refused", "rate", "busy", "lost", "postMissingId"},
           hit \in BOOLEAN : Answer(w, a, hit)
     \/ Interrupt \/ LoseOutput
     \/ (Ended /\ UNCHANGED vars)
@@ -138,7 +145,8 @@ Spec == Init /\ [][Next]_vars
 
 InvalidBatchSendsNothing == ~valid => \A r \in R : sends[r] = 0
 AppliedAtMostOnce == \A r \in R : applied[r] <= 1
-ResentOnlyAfter429 == ~badResend /\ \A r \in R : sends[r] <= 1 + MaxWaits
+ReadsResentOnlyAfter429 == ~badResend /\ \A r \in R : sends[r] <= 1 + MaxWaits
+WriteSentOnce == \A r \in R : kind[r] = "write" => sends[r] <= 1
 StopIsFinal == ~lateStart
 UnknownStopsBatch == (\E r \in R : outcome[r] = "unknown") => stopped
 SkippedWasNotSent == \A r \in R : outcome[r] = "skipped" => sends[r] = 0
