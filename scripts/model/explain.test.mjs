@@ -67,7 +67,7 @@ test("operation aliases retain the context of each alternative, counted scans an
     }
 });
 
-test("current verb gates distinguish read effects, opt-ins and future 429 policy",()=>{
+test("current verb gates distinguish read effects, opt-ins and the shipped 429 policy",()=>{
     const read=show("projects.get"),report=show("generateDetailedReportV1");
     assert.match(read,/GET .+projects/);
     assert.match(read,/retry.readMethods includes GET/);
@@ -76,8 +76,9 @@ test("current verb gates distinguish read effects, opt-ins and future 429 policy
     assert.match(report,/addon.readMethods excludes POST/);
     assert.match(report,/"kind":"read"/);
     assert.match(show("updateProject"),/retry.optInMethods includes PUT/);
-    assert.match(report,/\[target\] retry.after429 .*reads-only/);
-    assert.match(report,/\[target\] addon.replayAfter429 .*reads-only/);
+    assert.match(report,/\[current\] retry.after429 .*reads-only/);
+    assert.match(report,/\[current\] addon.replayAfter429 .*reads-only/);
+    assert.doesNotMatch(report,/\[target\]|Migration targets|planned change/);
     assert.match(report,/\[current\] addon.nonRead429 .*false/);
     assert.match(report,/\[unknown\] rate.addon.applied/);
     assert.match(report,/application after a 429 is unknown/i);
@@ -89,7 +90,7 @@ test("the guard and the full client spend one budget per call",()=>{
     const output=show("timeEntries.deleteMany");
     assert.match(output,/\[current\] addon\.peerRetries = 0 retries .*bridge\.workspace.*bridge\.client default/);
     assert.match(output,/\[current\] retry\.optInMethods .*DELETE.*bridge\.client/);
-    assert.match(output,/\[target\] addon\.replayAfter429 .*bridge\.client/);
+    assert.match(output,/\[current\] addon\.replayAfter429 .*bridge\.client/);
     assert.match(output,/maxRetries overrides the default and fixes the budget\. A failed repeat check ends the call/);
 });
 

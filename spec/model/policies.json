@@ -659,9 +659,7 @@
         "rate.addon.applied",
         "rate.apiKey.applied"
       ],
-      "reason": "A replayable body is not proof that replay is harmless.",
-      "migration": "In 1.2 stop repeating writes in the standalone client, bridge.client and CSV importer, including new attempts after an empty list. Keep a single budget for fenced reads and stop on a denied check. Update the formal client cases.",
-      "stage": "target"
+      "reason": "A replayable body is not proof that replay is harmless."
     },
     {
       "id": "retry.after429",
@@ -710,9 +708,7 @@
         "rate.apiKey.applied",
         "rate.addon.applied"
       ],
-      "reason": "A rate response does not establish that the server ignored a write.",
-      "migration": "In 1.2 remove opt-in PUT and DELETE repeats on a message match. Apply the rule to both fetch layers, error promotion, CLI batch and plan journal resume. Keep an ambiguous create unresolved after restart.",
-      "stage": "target"
+      "reason": "A rate response does not establish that the server ignored a write."
     },
     {
       "id": "lag.notFoundPause",

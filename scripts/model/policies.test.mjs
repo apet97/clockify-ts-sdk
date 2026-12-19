@@ -16,7 +16,7 @@ function fixture(){
     ];
     const index=new Map(claims.map(claim=>[claim.id,{claim}]));
     const base={source,usedBy:["client"],reason:"Bound waiting."};
-    const replay={...base,unit:"methods",value:"reads-only",stage:"target",migration:"Remove write retries."};
+    const replay={...base,unit:"methods",value:"reads-only"};
     const value=["apiKey","addon"].map((token,n)=>({pattern:"^Too many requests"+(n?"":"!") + "$",sample:"Too many requests"+(n?"":"!"),
         flags:"",id:"limit."+token,input:"ownMessage",source:0,statuses:[429],claim:"rate."+token+".message"}));
     const policies=[{...replay,id:"retry.after429",respondsTo:["rate.apiKey.applied"]},
@@ -47,7 +47,7 @@ test("policy references resolve to exact source lines and message samples, inclu
         p=>p[3].value[0].pattern="^(?:Too many requests!|Rate exceeded)$",
         p=>p[3].value[1].flags="m",
         p=>p[0].source[0].line=1,p=>p[0].source[0].file="../private",
-        p=>p[0].source[0].hash="a".repeat(64),p=>delete p[0].migration,p=>delete p[0].stage,p=>p[2].stage="target",
+        p=>p[0].source[0].hash="a".repeat(64),p=>p[0].stage="target",p=>p[0].migration="Remove write retries.",p=>p[2].stage="target",
     ]) {
         const x=fixture();
         change(x.policies);
@@ -102,9 +102,14 @@ test("the published retry policies rest on unresolved write outcomes and preserv
     }
 });
 
-test("method eligibility distinguishes live clients, migration targets and explicit single sends",()=>{
+test("method eligibility distinguishes live clients, shipped 429 rules and explicit single sends",()=>{
     const find=id=>data.policies.find(p=>p.id===id);
-    for(const id of ["retry.after429","addon.replayAfter429"])assert.equal(find(id).stage,"target");
+    // AM-4 shipped: neither client repeats a write after a 429, so neither rule is a planned change.
+    for(const id of ["retry.after429","addon.replayAfter429"]) {
+        assert.equal(find(id).stage,undefined,id);
+        assert.equal(find(id).migration,undefined,id);
+        assert.equal(find(id).value,"reads-only",id);
+    }
     for(const id of ["retry.readMethods","addon.readMethods"]) {
         const p=find(id);
         assert.equal(p.unit,"http-methods");
@@ -183,7 +188,7 @@ test("the migration inventory cannot lose decisions, change their meaning or swa
         p=>p("deadlines.write").source=p("paging.cap").source,
         p=>p("errors.match").value.splice(2),
         p=>p("errors.match").value[0].pattern="^(?:Too many requests!|Rate exceeded)$",
-        p=>p("retry.after429").migration="Leave it as is.",
+        p=>p("retry.after429").stage="target",
         p=>p("addon.fencedMethods").value="all",
     ]) {
         const copy=structuredClone(data);

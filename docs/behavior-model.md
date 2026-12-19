@@ -43,9 +43,11 @@ another plan.
 The operation view includes shared questions and both SDKs' policy inventories.
 Read the caller and unit before using a value. For example, the SDK excludes
 POST from its read-method list even when a particular POST generates a report.
-A policy marked `target` describes a proposed migration. The current add-on
-client can repeat some writes after a 429. A response with that status or a
-matching message alone cannot establish whether a write took effect.
+A policy marked `target` describes a proposed migration; none is open now.
+After a 429 neither the SDK nor the add-on client sends a write again
+(`retry.after429` and `addon.replayAfter429` are `reads-only`). A response with
+that status or a matching message alone cannot establish whether a write took
+effect.
 
 For add-on jobs, use the bound workspace (`ctx.clockify` or `bridge.workspace`).
 It forces the generated retry count to zero. The bridge can still retry reads

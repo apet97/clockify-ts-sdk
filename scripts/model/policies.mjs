@@ -62,11 +62,13 @@ export function checkPolicyLinks(file,index,read=source) {
         if(id==="errors.match")checkMatches(policy,index,need);
         if(id==="errors.rateStatus")need(policy.unit==="statuses" && policy.value.length===1 &&
             policy.value[0]===429 && ["apiKey","addon"].every(t=>respondsTo.includes("rate."+t+".status")),"status");
-        const target=["retry.after429","addon.replayAfter429"].includes(id);
-        need(target===(policy.stage==="target"),"migration stage");
-        if(target) {
+        // A target policy is a planned change and says how to get there. AM-4 shipped the two 429 rules:
+        // they are current, each answers whether its token's rate response applied the write.
+        need(policy.stage!=="target" || policy.migration?.trim(),"migration text");
+        if(["retry.after429","addon.replayAfter429"].includes(id)) {
             const token=id==="retry.after429"?"apiKey":"addon";
-            need(respondsTo.includes("rate."+token+".applied") && policy.migration?.trim(),"retry migration");
+            need(policy.stage===undefined && policy.migration===undefined && policy.value==="reads-only" &&
+                respondsTo.includes("rate."+token+".applied"),"429 rule shipped as current");
         }
     }
     for(const id of ["errors.match","errors.rateStatus","retry.after429","addon.replayAfter429"]) {
