@@ -39,7 +39,8 @@ test("POST adds an empty group, PATCH replaces the owner, and both survive a fre
             { memberships: [], userGroups: filter };
         await send(local, 403, method, resource + "/memberships", input, member);
         assert.deepEqual(await send(local, 200, "GET", resource), before);
-        const link = { userId: created.id, membershipStatus: "ACTIVE" };
+        // A new project's owner membership carries null rates, so the linked group does too.
+        const link = { userId: created.id, membershipStatus: "ACTIVE", costRate: null, hourlyRate: null };
         const saved = await send(local, 200, method, resource + "/memberships", input);
         assert.deepEqual(saved.memberships, method === "POST" ? [...before.memberships, link] : [link]);
         assert.deepEqual(await send(local, 200, "GET", resource), saved);

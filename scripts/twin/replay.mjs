@@ -6,7 +6,7 @@ import { project, projection } from "./projection.mjs";
 import { compare } from "./score.mjs";
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
-    id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role,
+    id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role, settings: { timeZone: "Europe/Belgrade" },
     roles: role === "member" ? [] : role.split("+").map(name => ({
         role: name === "admin" ? "WORKSPACE_ADMIN" : name.toUpperCase(),
     })),

@@ -388,3 +388,62 @@ export const MATCHERS = deep([
         "source": 26
     }
 ]);
+
+export const RATES = deep({
+    "apiKey": {
+        "FREE": {
+            "limit": 30,
+            "windowMs": 3600000,
+            "claim": "rate.apiKey.FREE",
+            "label": "documented"
+        },
+        "TRIAL": {
+            "limit": 20,
+            "windowMs": 1000,
+            "claim": "rate.apiKey.TRIAL",
+            "label": "documented"
+        },
+        "BASIC": {
+            "limit": 20,
+            "windowMs": 1000,
+            "claim": "rate.apiKey.BASIC",
+            "label": "documented"
+        },
+        "STANDARD": {
+            "limit": 20,
+            "windowMs": 1000,
+            "claim": "rate.apiKey.STANDARD",
+            "label": "documented"
+        },
+        "PRO": {
+            "limit": 20,
+            "windowMs": 1000,
+            "claim": "rate.apiKey.PRO",
+            "label": "documented"
+        },
+        "ENTERPRISE": {
+            "limit": 50,
+            "windowMs": 1000,
+            "claim": "rate.apiKey.ENTERPRISE",
+            "label": "documented"
+        }
+    },
+    "addonToken": {
+        "limit": 50,
+        "windowMs": 1000,
+        "claim": "rate.addon.limit",
+        "label": "documented"
+    },
+    "messages": {
+        "apiKey": {
+            "text": "Too many requests!",
+            "claim": "rate.apiKey.message",
+            "label": "unknown"
+        },
+        "addonToken": {
+            "text": "Too many requests",
+            "claim": "rate.addon.message",
+            "label": "documented"
+        }
+    }
+});

@@ -3,10 +3,11 @@ import { matchRoute, predictClockifyRequest, emulatorEvidence, emulatorProfile }
 import { changedEntries, rememberEntryReceipt } from "./emulator-entry-controls.mjs";
 import { expenseForm } from "./emulator-expenses.mjs";
 import { assertNever } from "./entry-shapes.mjs";
+import { emulatorPlans, environmentPatch, expiredTokenBody, planGateBody, roleBindings } from "./emulator-environment.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
-import { createClock, limiter, replica } from "./emulator-time.mjs";
+import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
 import { webhookQueue } from "./emulator-webhooks.mjs";
 import { lockProfile } from "./fixtures.mjs";
 import { MOCK_ROLE_FIXTURES } from "./mock-clockify-server.mjs";
@@ -18,6 +19,7 @@ export { parseTotalVisibility } from "./emulator-totals.mjs";
 
 const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
+const faultMarker = "X-Clockify-Emulator-Fault";
 const notVisible = Symbol("not visible yet");
 const maxBodyBytes = 1_048_576;
 const maxRequests = 10_000;
@@ -30,6 +32,13 @@ const heldReads = new Set(["timeEntries.get", "expenses.get", "clients.get", "ta
 
 class ConnectionClosed extends TypeError {
     code = "ECONNRESET";
+}
+
+/** The write committed, then the caller's deadline passed before any reply arrived. */
+class CommittedTimeout extends DOMException {
+    constructor() {
+        super("The request timed out after the write was committed.", "TimeoutError");
+    }
 }
 
 function json(status, data, headers, kind) {
@@ -55,7 +64,7 @@ function queryObject(params) {
     }));
 }
 
-function listener(dispatch) {
+function listener(dispatch, held) {
     return async (req, res) => {
         let response;
         try {
@@ -73,6 +82,12 @@ function listener(dispatch) {
                 await dispatch(req.method, new URL(req.url, origin), Buffer.concat(chunks), new Headers(req.headers));
         } catch (error) {
             if (error instanceof ConnectionClosed) return res.destroy();
+            if (error instanceof CommittedTimeout) {
+                // Hold the reply until the client gives up or the server closes.
+                held.add(res);
+                res.once("close", () => held.delete(res));
+                return;
+            }
             response = unknown("The request could not be processed.");
         }
         res.writeHead(response.status, Object.fromEntries(response.headers));
@@ -154,10 +169,11 @@ export function createClockifyEmulator(options = {}, addon) {
     const base = Object.fromEntries(Object.entries({ clients, tags, projects, tasks, entries, customFields })
         .filter(([, list]) => list !== undefined));
     const combined = role === "team_manager+project_manager";
+    const held = new Set();
     const mock = seedWorkspace({
         role: role === "admin" ? "owner" : combined ? "team_manager" : role, now, workspaceId: options.workspaceId, userId: options.userId, seed: base,
         scenarios, lockSchedule, customFieldType,
-    }, listener(dispatch));
+    }, listener(dispatch, held));
     const { workspaceId, userId, workspace, requests } = mock;
     const caller = mock.state.users.find(user => user.id === userId);
     if (role === "admin") caller.roles = [{ role: "WORKSPACE_ADMIN" }];
@@ -180,7 +196,11 @@ export function createClockifyEmulator(options = {}, addon) {
     }
     const nextId = uniqueIds(state);
     const clock = createClock(now);
-    const budget = limiter(clock, plan, addon ? "addonToken" : tokenType, options.rateLimit);
+    const credential = addon ? "addonToken" : tokenType;
+    const budget = limiter(clock, plan, credential, options.rateLimit);
+    const modeledBudget = options.rateLimit === undefined || options.rateLimit === true;
+    const environment = { tokenExpired: false, planGates: "abstain" };
+    if (options.planGates !== undefined) environment.planGates = environmentPatch({ planGates: options.planGates }).planGates;
     const faults = faultControls(options.faults);
     const actors = options.readAfterWrite === "actor-upper-bound";
     const measured = actors || options.readAfterWrite === "upper-bound";
@@ -262,6 +282,9 @@ export function createClockifyEmulator(options = {}, addon) {
             return reply;
         }
         const token = incoming.get("X-Addon-Token");
+        if (route && (environment.tokenExpired || faults.expired(route.action))) {
+            return finish(json(401, expiredTokenBody(credential), { [faultMarker]: "expired-token" }, "synthetic"));
+        }
         const refusal = addon?.refusal(token, route?.action);
         if (refusal) return finish(json(refusal.status, refusal.body, {}, "synthetic"));
         const self = route?.action === "users.getCurrentUser" && method === "GET" &&
@@ -284,8 +307,9 @@ export function createClockifyEmulator(options = {}, addon) {
         if (users.get(userId) !== actor || !valid(actor, assignment(userId))) {
             return unknown("The local actor or role changed. Bind the caller again.");
         }
-        const quota = retryAfter => json(429, { code: 429, message: "Too many requests!" },
-            retryAfter === undefined ? {} : { "Retry-After": String(retryAfter) }, "synthetic");
+        const quota = (retryAfter, kind) => json(429, { code: 429, message: quotaMessage(credential) }, {
+            ...(retryAfter !== undefined && { "Retry-After": String(retryAfter) }), ...(kind && { [faultMarker]: kind }),
+        }, "synthetic");
         const seed = { ...state };
         if (!self && method === "GET") {
             for (const table of ["clients", "tags", "projects", "tasks", "entries"]) {
@@ -310,6 +334,9 @@ export function createClockifyEmulator(options = {}, addon) {
         if (absent && held.some(key => removedIds.has(route.params[key]))) {
             return finish(unknown("No recording shows a read of a deleted record."), prediction);
         }
+        if (http === null && status === "restricted" && prediction.requiredPlan && environment.planGates === "refuse") {
+            return finish(json(403, planGateBody, { "X-Clockify-Emulator-Plan": prediction.requiredPlan }, "synthetic"), prediction);
+        }
         if (http === null && !absent) return finish(unknown(reason), prediction);
         const headers = {};
         let prepared;
@@ -326,23 +353,27 @@ export function createClockifyEmulator(options = {}, addon) {
         if (status === "restricted") return finish(json(http, { code, message: reason }, {}, "observed"), prediction);
         const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? 1) : 0;
         const fault = faults.take(route.action, prepared, page, role);
-        const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, {}, "synthetic");
+        const marked = fault.kind === "none" ? {} : { [faultMarker]: fault.kind };
+        const failure = () => json(fault.status, { code: fault.status, message: "Service unavailable." }, marked, "synthetic");
         const invisible = () => json(400, { code: 501, message: (fault.resource === "clients" ? "Client" : "Record") +
-            " doesn't belong to Workspace" }, {}, "synthetic");
+            " doesn't belong to Workspace" }, marked, "synthetic");
         switch (fault.kind) {
-            case "clockify-429": return finish(quota(fault.retryAfter));
-            case "proxy-429": return finish(json(429, { message: "Rate exceeded" }, {}, "synthetic"));
+            case "clockify-429": return finish(quota(fault.retryAfter, fault.kind));
+            case "proxy-429": return finish(json(429, { message: "Rate exceeded" }, marked, "synthetic"));
+            case "server-error":
             case "before-write": return finish(failure());
-            case "not-visible": return finish(fault.status === 400 ? invisible() : json(404, null, {}, "synthetic"));
-            case "stale-rates": return finish(json(http, staleRates(prepared, fault.target.previous), headers, "synthetic"));
+            case "not-visible": return finish(fault.status === 400 ? invisible() : json(404, null, marked, "synthetic"));
+            case "stale-rates": return finish(json(http, staleRates(prepared, fault.target.previous), { ...headers, ...marked }, "synthetic"));
             case "skip-page":
-            case "repeat-page": {
-                const rows = prepareRequest(route, request, prediction, local, headers, fault.kind);
-                return finish(json(http, rows, { "Last-Page": "false" }, "synthetic"));
+            case "repeat-page":
+            case "partial-page": {
+                const rows = prepareRequest(route, request, prediction, local, headers, fault.kind === "partial-page" ? fault : fault.kind);
+                return finish(json(http, rows, { "Last-Page": "false", ...marked }, "synthetic"));
             }
             case "none":
             case "after-write":
-            case "disconnect-after-write": break;
+            case "disconnect-after-write":
+            case "timeout-after-write": break;
             default: return assertNever(fault.kind);
         }
         const write = typeof prepared === "function";
@@ -364,14 +395,17 @@ export function createClockifyEmulator(options = {}, addon) {
             rememberEntryReceipt(entryReceipts, route.action, method, http, response, route.params);
             if (entryReceipts.size && !actor.receiptSettings) actor.receiptSettings = structuredClone(settings);
         }
-        const reply = method !== "GET" && route.action.startsWith("timeEntries.") ? withoutRates(response) : response;
-        const result = fault.kind === "disconnect-after-write" ? Response.error() :
+        // Entry writes omit rates. The POST batch read keeps them, as every recorded reply shows.
+        const reply = method !== "GET" && route.action.startsWith("timeEntries.") &&
+            route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
+        const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
             fault.kind === "after-write" ? failure() : json(http, reply, headers, self || rate ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);
             if (addon) await hooks.committed(route, response ?? removed, request.body);
         }
+        if (fault.kind === "timeout-after-write") throw new CommittedTimeout();
         if (result.status === 0) throw new ConnectionClosed("Connection closed after the write.");
         return result;
     }
@@ -385,8 +419,60 @@ export function createClockifyEmulator(options = {}, addon) {
         return dispatch(request.method, new URL(request.url), bytes, request.headers, actor, request.signal);
     }
 
+    /** Bind a local roster member that holds one role, adding one when the roster has none. */
+    function asRole(wanted, options = {}) {
+        if (wanted === identity.role) return { role: wanted, userId, fetch: (input, init) => localFetch(input, init) };
+        const bindings = roleBindings(wanted);
+        let found = state.users.find(user => user.id !== userId && assignment(user.id)?.role === wanted && assignment(user.id).named);
+        if (!found) {
+            if (wanted === "owner") throw new TypeError("The roster already has an owner. Create the emulator with role owner.");
+            const id = nextId();
+            found = { id, name: "Local " + wanted.replaceAll("_", " "), email: id + "@example.invalid", status: "ACTIVE",
+                roles: bindings, settings: { timeZone: "UTC" } };
+            state.users.push(found);
+        }
+        const { settings: current = settings, scope: localScope, recordedSettings: recorded = recordedSettings } = options;
+        return asUser(found.id, { settings: current, ...(localScope && { scope: localScope }), ...(recorded && { recordedSettings: recorded }) });
+    }
+
+    /** Switch the live environment. The patch is validated in full before anything changes. */
+    function configure(patch) {
+        const next = environmentPatch(patch);
+        if (next.plan !== undefined) {
+            workspace.featureSubscriptionType = next.plan;
+            for (const actor of users.values()) actor.identity.plan = next.plan;
+            if (modeledBudget) for (const actor of users.values()) actor.budget.reset(modeledQuota(next.plan, credential));
+        }
+        if (next.settings) Object.assign(settings, next.settings);
+        if (next.currencies) {
+            const previous = new Map((workspace.currencies ?? []).map(row => [row.code, row.id]));
+            workspace.currencies = next.currencies.map(row => ({ id: previous.get(row.code) ?? nextId(), ...row }));
+        }
+        if (next.timeZone) {
+            const caller = state.users.find(user => user.id === userId);
+            caller.settings = { ...caller.settings, timeZone: next.timeZone };
+        }
+        if (next.lag) for (const [resource, delay] of Object.entries(next.lag)) view.delay(resource, delay);
+        if (next.token) environment.tokenExpired = next.token === "expired";
+        if (next.planGates) environment.planGates = next.planGates;
+        return environmentView();
+    }
+
+    const environmentView = () => structuredClone({
+        role: identity.role, plan: identity.plan, tokenType: credential, region, timeZone: state.users.find(user => user.id === userId)?.settings?.timeZone ?? null,
+        currencies: workspace.currencies ?? [], rateLimit: budget.policy, token: environment.tokenExpired ? "expired" : "valid",
+        planGates: environment.planGates, settings,
+    });
+
+    async function close() {
+        for (const res of held) res.destroy();
+        await mock.close();
+    }
+
     return {
-        ...mock, role, settings, ...(recordedSettings && { recordedSettings }), scope, events: hooks.events, rateLimit: budget.policy,
-        now: clock.now, advance: clock.advance, fetch: (input, init) => localFetch(input, init), asUser, inject: faults.inject,
+        ...mock, close, role, settings, ...(recordedSettings && { recordedSettings }), scope, events: hooks.events,
+        get rateLimit() { return budget.policy; },
+        now: clock.now, advance: clock.advance, fetch: (input, init) => localFetch(input, init), asUser, asRole, inject: faults.inject,
+        configure, environment: environmentView, plans: emulatorPlans,
     };
 }

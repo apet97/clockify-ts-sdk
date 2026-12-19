@@ -302,7 +302,7 @@ test("a report reads entries through the time entry visibility delay", { skip: !
     assert.deepEqual((await report(local)).body, { totals: [null], timeentries: [] });
     await local.advance(2000);
     const { timeentries: [row] } = (await report(local)).body;
-    assert.deepEqual([row._id, row.timeInterval], [id, { start: "2026-12-01T12:34:00Z", end: "2026-12-01T12:35:00Z", duration: 60 }]);
+    assert.deepEqual([row._id, row.timeInterval], [id, { start: "2026-12-01T12:34:00Z", end: "2026-12-01T12:35:00Z", duration: 60, timeZone: "UTC" }]);
 });
 
 test("a created entry takes zero or project USD rates, which write replies omit and members read as null", { skip: !measured }, async () => {
@@ -370,7 +370,7 @@ test("report requests and entries outside the recordings stay unknown and name t
     }
     const euro = seeded();
     euro.workspace.currencies.push({ id: "b".repeat(24), code: "EUR", isDefault: false });
-    assert.match((await report(euro, {}, 501)).body.message, /USD/);
+    assert.match((await report(euro, {}, 501)).body.message, /one default currency/);
     const custom = seeded({ settings: { ...seeded().settings, round: { round: "Round to nearest", minutes: "7" } } });
     assert.match((await report(custom, { rounding: true }, 501)).body.message, /round/);
 });

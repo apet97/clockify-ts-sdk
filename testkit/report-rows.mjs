@@ -59,27 +59,30 @@ export function reportAmounts(seconds, billable, hourlyRate, costRate, measure) 
 }
 
 const sum = (rows, part) => rows.reduce((total, row) => total + part(row), 0);
-const usd = (amount) => [{ currency: "USD", amount }];
+const single = (amount, currency) => [{ currency, amount }];
 
-/** Total priced rows the way a one-currency USD workspace reports them, or null when no row matches. */
-export function reportTotals(rows, measure) {
+/**
+ * Total priced rows the way a one-currency workspace reports them, or null when no row matches.
+ * Recordings show USD only; another single default currency is inferred to report the same way.
+ */
+export function reportTotals(rows, measure, currency = "USD") {
     if (!rows.length) return null;
     const hidden = measure === "HIDE_AMOUNT", value = sum(rows, (row) => row.value);
     return {
         totalTime: sum(rows, (row) => row.seconds),
         totalBillableTime: measure === "EARNED" ? sum(rows, (row) => (row.billable ? row.seconds : 0)) : 0,
         entriesCount: rows.length,
-        amounts: hidden ? [] : [{ type: measure, value, amountByCurrency: usd(Math.round(value)) }],
-        numOfCurrencies: 1, totalAmount: hidden ? 0 : value, totalAmountByCurrency: hidden ? {} : usd(value),
+        amounts: hidden ? [] : [{ type: measure, value, amountByCurrency: single(Math.round(value), currency) }],
+        numOfCurrencies: 1, totalAmount: hidden ? 0 : value, totalAmountByCurrency: hidden ? {} : single(value, currency),
     };
 }
 
 /** Total priced rows for one report group: whole display amounts beside the unrounded amount. */
-export function reportGroup(rows, measure) {
+export function reportGroup(rows, measure, currency = "USD") {
     const value = sum(rows, (row) => row.value), shown = Math.round(value);
     return {
         duration: sum(rows, (row) => row.seconds),
         ...(measure === "HIDE_AMOUNT" ? { amounts: [] } :
-            { amounts: [{ type: measure, value: shown, amountByCurrency: usd(shown) }], amount: value }),
+            { amounts: [{ type: measure, value: shown, amountByCurrency: single(shown, currency) }], amount: value }),
     };
 }

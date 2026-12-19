@@ -17,7 +17,7 @@ function bounded(value, min, max, name) {
     return value;
 }
 
-function control({ kind, remaining, operation, status, resource, retryAfter, page }) {
+function control({ kind, remaining, operation, status, resource, retryAfter, page, rows }) {
     bounded(remaining, 1, maxOccurrences, "remaining");
     const count = { kind, remaining };
     if (operation !== undefined && (typeof operation !== "string" || !operation.trim())) {
@@ -35,7 +35,15 @@ function control({ kind, remaining, operation, status, resource, retryAfter, pag
             return { ...count, operation, retryAfter };
         case "proxy-429":
         case "disconnect-after-write":
+        case "timeout-after-write":
+        case "expired-token":
             return { ...count, operation };
+        case "server-error":
+            return { ...count, operation, status: bounded(status ?? 500, minServerStatus, maxServerStatus, "status") };
+        case "partial-page":
+            if (page !== undefined) bounded(page, 1, maxPage, "page");
+            if (rows !== undefined) bounded(rows, 0, maxPage, "rows");
+            return { ...count, operation, page, rows };
         case "before-write":
         case "after-write":
             return { ...count, operation, status: bounded(status ?? defaultFaultStatus, minServerStatus, maxServerStatus, "status") };
@@ -55,10 +63,14 @@ function matches(fault, action, prepared, page, role) {
             return (fault.kind !== "stale-rates" || role === "owner") && fault.target.kind === "written" &&
                 action === fault.resource + ".get" && prepared?.id === fault.target.id;
         case "clockify-429":
-        case "proxy-429": return true;
+        case "proxy-429":
+        case "server-error": return true;
+        case "expired-token": return false;
         case "before-write":
         case "after-write":
-        case "disconnect-after-write": return typeof prepared === "function";
+        case "disconnect-after-write":
+        case "timeout-after-write": return typeof prepared === "function";
+        case "partial-page": return page > 0 && (fault.page === undefined || page === fault.page);
         case "repeat-page":
         case "skip-page": return fault.page === undefined ? page > 1 : page === fault.page;
         default: return assertNever(fault.kind);
@@ -84,6 +96,13 @@ export function faultControls(initial = []) {
         if (--fault.remaining === 0) queue.splice(index, 1);
         return fault;
     }
+    /** Credentials are checked before admission, quota and every other fault. */
+    function expired(action) {
+        const index = queue.findIndex(fault => fault.kind === "expired-token" && (!fault.operation || fault.operation === action));
+        if (index < 0) return false;
+        if (--queue[index].remaining === 0) queue.splice(index, 1);
+        return true;
+    }
     function stored(action, row, previous) {
         if (!queue.length || !row?.id) return;
         const resource = action.split(".")[0];
@@ -93,7 +112,7 @@ export function faultControls(initial = []) {
         const rates = previous && waiting("stale-rates");
         if (rates) rates.target = { kind: "written", id: row.id, previous };
     }
-    return { inject, take, stored, get rateWrites() { return rateWrites; } };
+    return { inject, take, expired, stored, get rateWrites() { return rateWrites; } };
 }
 
 const rateFields = ["hourlyRate", "costRate"];

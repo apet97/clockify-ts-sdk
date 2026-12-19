@@ -540,7 +540,8 @@ test("Clockify 429 with and without Retry-After and a proxy 429 all precede the 
     const { local, requests } = capture();
     const send = () => call(local, "/tags", write({ name: "Accepted once" }));
     const before = local.state.tags.length;
-    const provider = { code: 429, message: "Too many requests!" };
+    // The add-on quota refusal text comes from the behaviour model (rate.addon.message).
+    const provider = { code: 429, message: "Too many requests" };
     const cases = [[{ kind: "clockify-429", retryAfter: 3 }, "3", provider], [{ kind: "clockify-429" }, null, provider],
         [{ kind: "proxy-429" }, null, { message: "Rate exceeded" }]];
     for (const [control, header, body] of cases) {

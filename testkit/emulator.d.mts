@@ -201,9 +201,49 @@ type RequestFault = { readonly operation?: string } & (
     | { readonly kind: "clockify-429"; readonly retryAfter?: number }
     | { readonly kind: "proxy-429" }
     | { readonly kind: "before-write" | "after-write"; readonly status?: number }
+    /** Any admitted request, read or write, fails with a 5xx (default 500) before it commits. */
+    | { readonly kind: "server-error"; readonly status?: number }
     | { readonly kind: "disconnect-after-write" }
+    /** The write commits, then fetch rejects with a TimeoutError. A loopback reply never arrives. */
+    | { readonly kind: "timeout-after-write" }
+    /** 401 before admission, quota or any other fault. */
+    | { readonly kind: "expired-token" }
     | { readonly kind: "repeat-page" | "skip-page"; readonly page?: number }
+    /** A short page with Last-Page false. Rows keeps that many (default half the page size, always fewer than a full page). */
+    | { readonly kind: "partial-page"; readonly page?: number; readonly rows?: number }
 );
+
+export type EmulatorPlan = "FREE" | "TRIAL" | "BASIC" | "STANDARD" | "PRO" | "ENTERPRISE";
+
+/** A live switch. configure() validates the whole patch before it changes anything. */
+export interface EmulatorEnvironmentPatch {
+    /** Changes plan gates and, unless the test fixed rateLimit, the modeled quota. */
+    readonly plan?: EmulatorPlan;
+    /** Merged into the primary caller's workspace settings. */
+    readonly settings?: Readonly<EmulatorRow>;
+    /** Replaces workspace currencies. Exactly one is the default; an existing code keeps its ID. */
+    readonly currencies?: readonly { readonly code: string; readonly isDefault?: boolean }[];
+    /** The primary caller's IANA zone, stamped on the entries it writes. */
+    readonly timeZone?: string;
+    /** Synthetic read lag per resource in milliseconds. Zero turns it off. */
+    readonly lag?: Partial<Record<EmulatorResource, number>>;
+    readonly token?: "valid" | "expired";
+    /** abstain (default) answers a documented plan gate with a local 501; refuse answers a synthetic 403. */
+    readonly planGates?: "abstain" | "refuse";
+}
+
+export interface EmulatorEnvironment {
+    readonly role: EmulatorRole;
+    readonly plan: string;
+    readonly tokenType: "apiKey" | "addonToken";
+    readonly region: string;
+    readonly timeZone: string | null;
+    readonly currencies: readonly { readonly id: string; readonly code: string; readonly isDefault: boolean }[];
+    readonly rateLimit: EmulatorRateLimit | false;
+    readonly token: "valid" | "expired";
+    readonly planGates: "abstain" | "refuse";
+    readonly settings: EmulatorRow;
+}
 
 /** Each fault applies to a bounded number of matching requests. */
 export type EmulatorFault = { readonly remaining: number } & (
@@ -224,6 +264,7 @@ export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>
     readonly totalVisibility?: "upper-bound";
     /** Defaults to the documented quota for one caller. */
     readonly rateLimit?: boolean | EmulatorRateLimit;
+    readonly planGates?: "abstain" | "refuse";
     /** Local receiver only. Hook URLs are never contacted. */
     readonly onWebhook?: (request: Request) => Response | Promise<Response>;
     /** A delay for each retry after a failed attempt. An empty list disables retries. */
@@ -261,6 +302,18 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     readonly rateLimit: EmulatorRateLimit | false;
     /** Queue a fault on the shared workspace without changing any record. */
     inject(fault: EmulatorFault): void;
+    /** Switch plan, settings, currencies, time zone, lag, token state or plan gates on the live emulator. */
+    configure(patch: EmulatorEnvironmentPatch): EmulatorEnvironment;
+    /** A snapshot of the current environment. */
+    environment(): EmulatorEnvironment;
+    /** The plans with a modeled quota. */
+    readonly plans: readonly EmulatorPlan[];
+    /** Bind a roster member holding this role, adding one when needed, with the primary caller's settings by default. */
+    asRole(role: EmulatorRole, options?: Partial<Pick<EmulatorRequestContext, "settings" | "scope" | "recordedSettings">>): {
+        readonly role: EmulatorRole;
+        readonly userId: string;
+        readonly fetch: typeof globalThis.fetch;
+    };
     /** Epoch milliseconds on the local deterministic clock. */
     now(): number;
     /** Advance the virtual clock and run all due local deliveries in order. */

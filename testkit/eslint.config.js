@@ -6,7 +6,7 @@ export default [
             sourceType: "module",
             globals: Object.fromEntries([
                 "process", "Buffer", "URL", "URLSearchParams", "Headers", "Request", "Response", "fetch", "crypto",
-                "console", "structuredClone", "TextEncoder", "TextDecoder", "setTimeout", "clearTimeout", "AbortController",
+                "console", "structuredClone", "TextEncoder", "TextDecoder", "setTimeout", "clearTimeout", "AbortController", "AbortSignal", "DOMException",
             ].map((name) => [name, "readonly"])),
         },
         rules: {

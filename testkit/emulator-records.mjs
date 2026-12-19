@@ -95,6 +95,12 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         const visible = projects ? projectRateView(row, ctx) : row;
         return visible && hidden && (projects || tasks) ? { ...visible, duration: null } : visible;
     };
+    // Recorded client reads and creates name the currency; updates and deletes return its ID only.
+    const coded = (row) => {
+        if (table !== "clients" || !row || row.currencyId == null) return row;
+        const code = ctx.workspace.currencies?.find(currency => currency.id === row.currencyId)?.code;
+        return code ? { ...row, currencyCode: code } : row;
+    };
     if (verb === "list") {
         let rows = view.read(table);
         if (projects && !administers(role)) rows = rows.filter((project) => project.public ||
@@ -108,15 +114,12 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         if ((missingStatus || (hidden && tasks)) && rows.length) return;
         rows = listed(rows, query);
         if (!rows) return;
-        if (table === "groups" && query.includeTeamManagers !== "true") {
-            rows = rows.map(({ teamManagers: _managers, ...group }) => group);
-        }
-        return page(rows);
+        return page(rows)?.map(coded);
     }
     if (missingStatus) return;
     if (verb === "get") {
         const row = find(view.read(table), id);
-        return row ? present(projects ? withDuration(row) : row) : ctx.notVisible;
+        return row ? coded(present(projects ? withDuration(row) : row)) : ctx.notVisible;
     }
     const current = !tasks || params.taskId ? find(state[table], id) : undefined;
     if (projects && current && !present(current)) return;
@@ -153,6 +156,9 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         record.status = body.status ?? current?.status ?? "ACTIVE";
         record.duration ??= "PT0S";
         record.billable ??= find(state.projects, params.projectId)?.billable;
+        record.userGroupIds ??= [];
+        record.hourlyRate ??= null;
+        record.costRate ??= null;
     } else if (table === "groups") {
         record.workspaceId = workspaceId;
         record.userIds = [];
@@ -162,12 +168,23 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         record.archived = body.archived ?? (table === "tags" ? false : Boolean(current?.archived));
         if (projects) {
             record.public = visibility;
-            if (!current) record.memberships = [{ userId, membershipStatus: "ACTIVE" }];
+            // A new project carries unset member rates. An admin's project shows a zero rate in the default
+            // currency; recordings of other creators show a null rate, which is stored as seen.
+            if (!current) {
+                const currency = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
+                record.memberships = [{ userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }];
+                if (!administers(role)) record.hourlyRate = null;
+                else if (currency) record.hourlyRate = { amount: 0, currency };
+                record.costRate = null;
+            }
             record.template ??= false;
             record.billable = body.billable ?? (current ? false : measuredProjectBillable(
                 role, body.isPublic, ctx.workspace.workspaceSettings.defaultBillableProjects, ctx.recordedSettings));
             if (record.billable === undefined) return;
             record.clientId ??= "";
+        } else if (table === "clients" && !current) {
+            const currency = ctx.workspace.currencies?.find(row => row.isDefault);
+            if (currency?.id) record.currencyId = currency.id;
         }
     }
     return () => {
@@ -175,7 +192,7 @@ function namedRecord({ table, verb, params, body, query, page, source }, ctx) {
         if (projects) record.duration = projectDuration(record.id, state.entries);
         view.write(table, record.id, record);
         if (table === "tags" && verb === "create") hooks.newTag(record);
-        return present(record);
+        return verb === "create" ? coded(present(record)) : present(record);
     };
 }
 
@@ -308,7 +325,9 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         if (!timer) return;
         const { start } = timer.timeInterval;
         const end = stamp(body.end);
-        const updated = { ...timer, isLocked: entity.locked, timeInterval: { start, end, duration: isoDuration(start, end) } };
+        const zone = timer.timeInterval.timeZone;
+        const updated = { ...timer, isLocked: entity.locked,
+            timeInterval: { start, end, duration: isoDuration(start, end), ...(zone && { timeZone: zone }) } };
         return () => {
             view.write("entries", timer.id, updated);
             return updated;
@@ -324,12 +343,15 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
     if (verb === "createForUser" && !find(state.users, params.userId)) return;
     const start = stamp(body.start);
     const end = body.end ? stamp(body.end) : null;
+    // Recorded entry writes carry the caller's own zone, not the target user's.
+    const timeZone = find(state.users, userId)?.settings?.timeZone;
     const record = {
         userId: current?.userId ?? params.userId ?? userId, workspaceId,
         description: body.description ?? null, billable: measuredEntryBillable(source) ?? body.billable ?? false, type: "REGULAR",
         projectId: body.projectId ?? null, taskId: body.taskId ?? null,
         tagIds: body.tagIds ?? (verb === "update" && administers(ctx.role) ? [] : null),
-        timeInterval: { start, end, duration: end ? isoDuration(start, end) : null }, isLocked: end !== null && entity.locked,
+        timeInterval: { start, end, duration: end ? isoDuration(start, end) : null, ...(timeZone && { timeZone }) },
+        isLocked: end !== null && entity.locked,
         customFieldValues: body.customFields ?? (entity.requiredCustomField === undefined ? [] :
             state.customFields.filter((f) => f.entityType === "TIMEENTRY" && f.status === "VISIBLE")
                 .map((f) => ({ customFieldId: f.id }))),
@@ -357,6 +379,11 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) || size < 1) return;
         if (pageFault === "skip-page") return [];
         const start = (pageFault === "repeat-page" ? offset - 1 : offset) * size;
+        if (pageFault?.kind === "partial-page") {
+            // A short page that still claims more: the rows it drops are not repeated on the next page.
+            headers["Last-Page"] = "false";
+            return rows.slice(start, start + Math.min(size - 1, pageFault.rows ?? Math.floor(size / 2)));
+        }
         headers["Last-Page"] = String(start + size >= rows.length);
         return rows.slice(start, start + size);
     }
