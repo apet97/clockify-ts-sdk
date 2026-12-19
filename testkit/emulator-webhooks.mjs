@@ -78,8 +78,10 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
             return;
         }
         pending++;
+        event.dueAt = clock.now() + delay;
         clock.schedule(delay, () => {
             pending--;
+            delete event.dueAt;
             return deliver(event, target);
         });
     }

@@ -295,6 +295,8 @@ export interface EmulatorEvent {
     readonly requestBody: string;
     readonly status: "PENDING" | "SUCCEEDED" | "RETRYING" | "FAILED" | "CANCELLED";
     readonly attempts: readonly { readonly id: string; readonly at: number; readonly statusCode: number }[];
+    /** Virtual epoch milliseconds of the next scheduled attempt, while one is scheduled. */
+    readonly dueAt?: number;
 }
 
 export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role" | "requests"> {
@@ -319,6 +321,8 @@ export interface ClockifyEmulator extends Omit<SeededWorkspace, "state" | "role"
     readonly rateLimit: EmulatorRateLimit | false;
     /** Queue a fault on the shared workspace without changing any record. */
     inject(fault: EmulatorFault): void;
+    /** Drop the queued faults that match, or every queued fault, and return how many were dropped. */
+    clearFaults(match?: (fault: EmulatorFault) => boolean): number;
     /** Switch plan, settings, currencies, time zone, lag, token state or plan gates on the live emulator. */
     configure(patch: EmulatorEnvironmentPatch): EmulatorEnvironment;
     /** A snapshot of the current environment. */

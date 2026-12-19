@@ -548,6 +548,6 @@ export function createClockifyEmulator(options = {}, addon) {
         ...mock, close, role, settings, ...(recordedSettings && { recordedSettings }), scope, events: hooks.events,
         get rateLimit() { return budget.policy; },
         now: clock.now, advance: clock.advance, fetch: (input, init) => localFetch(input, init), asUser, asRole, inject: faults.inject,
-        configure, environment: environmentView, plans: emulatorPlans,
+        clearFaults: faults.clear, configure, environment: environmentView, plans: emulatorPlans,
     };
 }
