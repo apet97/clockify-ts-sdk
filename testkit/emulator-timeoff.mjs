@@ -1,8 +1,8 @@
 // Time-off policies, requests, balances and balance assignments, answered from local state.
 // Admission and the behaviour model decide the status; these handlers only compute the body.
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { text } from "./emulator-values.mjs";
 
-const text = value => typeof value === "string" && value.trim() !== "";
 const ids = filter => Array.isArray(filter?.ids) ? filter.ids.filter(text) : [];
 const defaultBalance = 0;
 

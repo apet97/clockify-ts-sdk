@@ -1,12 +1,14 @@
 // W1-D1 §5.5 and the Sprint 1.1 contract: above 1,000 undecided differences the classification is
 // split by resource for independent source inspection. The split only regroups the report's own
 // dispositions; it never decides anything, so the per-difference rule cannot change.
-export const SPLIT_THRESHOLD=1000;
+import { parsePointer } from "./patch.mjs";
+
+const SPLIT_THRESHOLD=1000;
 const undecided=new Set(["deviation","provisional-drop"]);
 
 // The first literal path segment after the version and workspace prefix, e.g. "projects".
 export function resourceOf(officialPointer) {
-    const path=officialPointer.split("/")[2]?.replaceAll("~1","/").replaceAll("~0","~");
+    const path=parsePointer(officialPointer)[1];
     if(!path)throw new Error("No official path in "+officialPointer);
     const segment=path.split("/").find(s=>s && s!=="v1" && s!=="workspaces" && !s.startsWith("{"));
     return segment??"workspace";

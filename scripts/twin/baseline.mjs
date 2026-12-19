@@ -1,5 +1,5 @@
-import { realpathSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { pathToFileURL, fileURLToPath } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { projection, checkRetained, showsExtension } from "./projection.mjs";
 import { recorderChange } from "../model/retained.mjs";
@@ -148,16 +148,6 @@ export function summary({ fingerprint, extensions, projectionHashes, includingOw
     ].join("\n");
 }
 
-function write(file, data) {
-    const temporary = file + "." + process.pid;
-    try {
-        writeFileSync(temporary, data, { flag:"wx" });
-        renameSync(temporary, file);
-    } finally {
-        rmSync(temporary, {force:true});
-    }
-}
-
 export function checkPools({ totals, pools }) {
     const expected = { historical:[1211,27,1], heldOut:[61829,1,441], other:[2068,1,36], timing:[783,0,3],
         derive:[115170,2,384], interrupted:[28064,3,43] };
@@ -170,23 +160,14 @@ export function checkPools({ totals, pools }) {
     if (totals.rows !== 209125 || totals.http !== 209091) throw new Error("Baseline inventory changed");
 }
 
-function invoked() {
-    try {
-        return !!process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
-    } catch {
-        return false; // An import may have arbitrary command-line arguments.
-    }
-}
-
-if (invoked()) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     try {
         const report = await measure(baselineSources());
         checkPools(report);
         const markdown = summary(report);
         const out = fileURLToPath(new URL("../../output/", import.meta.url));
-        mkdirSync(out, {recursive:true});
-        write(out + "twin-baseline.json", JSON.stringify(report) + "\n");
-        write(out + "twin-baseline.md", markdown);
+        writeFileAtomic(out + "twin-baseline.json", JSON.stringify(report) + "\n");
+        writeFileAtomic(out + "twin-baseline.md", markdown);
         console.log(markdown.split("\n").slice(2,7).join("\n"));
     } catch (error) {
         console.error(error.message);

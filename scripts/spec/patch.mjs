@@ -1,6 +1,7 @@
 // RFC 6902 JSON Patch and RFC 6901 pointers, strict. Errors carry the rule
 // that failed so a caller can tell a stale test from an invalid pointer.
 import { isDeepStrictEqual } from "node:util";
+import { segment, unsegment } from "./schema.mjs";
 
 export class PatchError extends Error {
     constructor(rule,message,detail={}) {
@@ -17,10 +18,14 @@ export function parsePointer(pointer) {
     if (typeof pointer!=="string" || (pointer!=="" && !pointer.startsWith("/")) || /~(?![01])/.test(pointer)) {
         throw new PatchError("invalid-pointer","Invalid JSON pointer "+JSON.stringify(pointer),{pointer});
     }
-    return pointer==="" ? [] : pointer.slice(1).split("/").map(s=>s.replaceAll("~1","/").replaceAll("~0","~"));
+    return pointer==="" ? [] : pointer.slice(1).split("/").map(unsegment);
 }
 
-export const formatPointer=parts=>parts.map(p=>"/"+String(p).replaceAll("~","~0").replaceAll("/","~1")).join("");
+export const formatPointer=parts=>parts.map(p=>"/"+segment(p)).join("");
+
+// `path` is `ancestor` or lies below it; two pointers overlap when either holds the other.
+export const within=(path,ancestor)=>path===ancestor || path.startsWith(ancestor+"/");
+export const overlaps=(a,b)=>within(a,b) || within(b,a);
 
 const index=(array,token,pointer,{append=false}={})=>{
     if (append && token==="-") return array.length;

@@ -1,6 +1,7 @@
 // Answer a request the strict admission cannot place, from the observed
 // outcomes in the behaviour model and facts read from local state.
 import { OUTCOMES } from "./emulator-behavior.generated.mjs";
+import { find } from "./emulator-values.mjs";
 
 const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
 
@@ -34,7 +35,13 @@ export function modelDecision(action, { role, plan, facts = {} }) {
 }
 
 const has = value => value !== undefined && value !== null && value !== "";
-const find = (rows, id) => rows?.find(row => row.id === id);
+
+// Visibility, archive state and, for a private project, whether the caller is a member.
+function projectFacts(facts, project, userId) {
+    facts.visibility = project.public ? "public" : "private";
+    facts.archived = project.archived === true;
+    if (!project.public) facts.projectMember = project.memberships?.some(m => m.userId === userId) ?? false;
+}
 
 /** Facts in the vocabulary of the model's outcome contexts, read from state only. */
 export function stateFacts({ action, params }, { body, query }, { state, userId }) {
@@ -59,11 +66,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId 
             const projectId = body?.projectId ?? entry?.projectId;
             facts.project = has(projectId);
             const project = find(state.projects, projectId);
-            if (project) {
-                facts.visibility = project.public ? "public" : "private";
-                facts.archived = project.archived === true;
-                if (!project.public) facts.projectMember = project.memberships?.some(m => m.userId === userId) ?? false;
-            }
+            if (project) projectFacts(facts, project, userId);
             const taskId = body?.taskId ?? entry?.taskId;
             facts.task = has(taskId);
             const task = find(state.tasks, taskId);
@@ -74,11 +77,7 @@ export function stateFacts({ action, params }, { body, query }, { state, userId 
         }
     } else if (["projects", "tasks"].includes(entity)) {
         const project = find(state.projects, params.projectId);
-        if (project) {
-            facts.visibility = project.public ? "public" : "private";
-            facts.archived = project.archived === true;
-            if (!project.public) facts.projectMember = project.memberships?.some(m => m.userId === userId) ?? false;
-        }
+        if (project) projectFacts(facts, project, userId);
     } else if (entity === "expenses") {
         const expense = find(state.expenses, params.expenseId);
         const subject = self(expense?.userId ?? body?.userId ?? query?.["user-id"]);

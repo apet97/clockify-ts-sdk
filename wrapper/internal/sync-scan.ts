@@ -139,7 +139,7 @@ export function scanLimits(options: SyncOptions): SyncOptions {
     const { pageSize = paging.sync, maxPages } = options;
     if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > paging.sync ||
         (maxPages !== undefined && (!Number.isSafeInteger(maxPages) || maxPages < 1))) {
-        throw new RangeError("Expected pageSize 1–200 and an optional positive maxPages.");
+        throw new RangeError(`Expected pageSize 1–${paging.sync} and an optional positive maxPages.`);
     }
     return { pageSize, ...(maxPages !== undefined && { maxPages }) };
 }

@@ -3,9 +3,10 @@
 import {existsSync,readFileSync,readdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {isDirectInvocation} from "./live/live-evidence-attestation.mjs";
 
 const ROOT=fileURLToPath(new URL("../",import.meta.url)).replace(/\/$/,"");
-export const OUTPUT="llms.txt";
+const OUTPUT="llms.txt";
 const RAW="https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/";
 
 // Hand-written pages the index links to. Each must exist; the description is the one line an agent reads.
@@ -49,8 +50,7 @@ function policyIndex(model) {
 }
 
 function claimIndex(model) {
-    const claims=Array.isArray(model.shared.claims)?model.shared.claims:Object.values(model.shared.claims).flat();
-    const byId=new Map(claims.map(c=>[c.id,c]));
+    const byId=new Map(model.shared.claims.map(c=>[c.id,c]));
     return id=>{
         const claim=byId.get(id);
         if(!claim)throw new Error("behaviour model has no shared claim "+id);
@@ -152,7 +152,7 @@ export function check(expected,actual) {
     return expected===actual?[]:["llms.txt differs from a fresh build. Run npm run docs:llms and review the diff."];
 }
 
-if(process.argv[1]===fileURLToPath(import.meta.url)) {
+if(isDirectInvocation(process.argv[1], import.meta.filename)) {
     const mode=process.argv[2];
     try {
         if(!["--write","--check"].includes(mode) || process.argv.length>3) {

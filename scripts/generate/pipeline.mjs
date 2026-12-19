@@ -4,13 +4,19 @@ import {spawnSync} from "node:child_process";
 import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {stages as declared} from "./stages.mjs";
-import {checkOutput} from "./validate.mjs";
 
 export class GenerationError extends Error {
     constructor(stage,message) {
         super("model:generate — stage "+stage+": "+message);
         this.stage=stage;
     }
+}
+
+// Checks on a complete generated file before anything is replaced.
+function checkOutput(path,text) {
+    if(typeof text!=="string" || !text.length)throw new Error("empty output");
+    if(!text.endsWith("\n"))throw new Error("missing final newline");
+    if(path.endsWith(".json"))JSON.parse(text);
 }
 
 const owns=(entry,path)=>entry.endsWith("/")?path.startsWith(entry) && !path.slice(entry.length).includes("/"):path===entry;
@@ -86,7 +92,7 @@ export function build(root,{list=declared(root),only}={}) {
         }
         const files=runStage(root,stage,inputs,list);
         for(const [path,text] of files) {
-            try {checkOutput(path,text,{root,inputs});}
+            try {checkOutput(path,text);}
             catch(error) {throw new GenerationError(stage.name,"invalid "+path+": "+error.message);}
             all.set(path,text);
         }

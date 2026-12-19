@@ -6,7 +6,8 @@ import { ROOT, operationKey } from "../official-openapi-report.mjs";
 import { recordings } from "../model/recordings.mjs";
 import { pairedFacts } from "./facts.mjs";
 import { wireForm } from "./wire-form.mjs";
-import { canonical, object } from "./schema.mjs";
+import { canonical, object, segment } from "./schema.mjs";
+import { overlaps, within } from "./patch.mjs";
 import { possiblyNarrower } from "./decisions.mjs";
 import { quotation } from "../model/sources.mjs";
 
@@ -87,8 +88,6 @@ export function recordedFacts(doc,{corpus=recordings(),operations=modelOperation
     return {totals,violations,contracts};
 }
 
-const responsePart=path=>path.startsWith("/responses");
-
 // S3. Reparse both documents from their serialized text, then require the
 // same wire for every operation.
 export function wireEquality(proposalText,sdkText,parse) {
@@ -127,21 +126,17 @@ export function ineffectiveSiblings(doc) {
             if (extra.length) out.push({pointer:at,keys:extra});
             return;
         }
-        for (const [k,v] of Object.entries(node)) walk(v,at+"/"+k.replaceAll("~","~0").replaceAll("/","~1"));
+        for (const [k,v] of Object.entries(node)) walk(v,at+"/"+segment(k));
     };
     walk(doc,"");
     return out;
 }
 
-export { responsePart };
-
-const within=(path,ancestor)=>path===ancestor || path.startsWith(ancestor+"/");
 const parentPointer=p=>p.slice(0,p.lastIndexOf("/"));
-const related=(a,b)=>within(a,b) || within(b,a);
 
 function violationAt(wire,observation,path) {
     const events=pairedFacts(wire,wire,observation).official;
-    for (const [at,{state}] of events) if (state==="violation" && related(at,path)) return true;
+    for (const [at,{state}] of events) if (state==="violation" && overlaps(at,path)) return true;
     return false;
 }
 
@@ -208,7 +203,7 @@ export function evidenceFindings({input,captureDoc,proposalDoc,byEntry,corpus=re
         const witnessed=new Set();
         for (const evidence of recordingsCited) {
             const official=sdkToOfficial.get(evidence.operation);
-            const mine=uses.filter(u=>u.operation===official && related(u.wire,evidence.wire));
+            const mine=uses.filter(u=>u.operation===official && overlaps(u.wire,evidence.wire));
             if (!mine.length) {
                 fail(entry.id,"unrelated-witness","The witness at "+evidence.wire+" of "+evidence.operation+" is not a field this entry changes",
                     "Cite rows that fail at the changed field.",evidence.wire);
@@ -242,7 +237,7 @@ export function evidenceFindings({input,captureDoc,proposalDoc,byEntry,corpus=re
             }
             if (!documentOk(entry.id,evidence)) continue;
             const global=evidence.pointer.startsWith("/info/");
-            const hits=uses.filter(u=>global || related(parentPointer(u.pointer),parentPointer(evidence.pointer)) ||
+            const hits=uses.filter(u=>global || overlaps(parentPointer(u.pointer),parentPointer(evidence.pointer)) ||
                 within(parentPointer(evidence.pointer),parentPointer(parentPointer(u.pointer))));
             if (!hits.length) {
                 fail(entry.id,"unrelated-document","The quote at "+evidence.pointer+" does not concern a field this entry changes",

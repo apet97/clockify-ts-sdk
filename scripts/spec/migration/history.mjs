@@ -2,11 +2,11 @@
 // migration comparison goes through these helpers, so a missing commit is
 // reported as "could not run" rather than as a failed comparison.
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, lstatSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ROOT } from "../../official-openapi-report.mjs";
+import { sha256Hex } from "../../live/live-evidence-attestation.mjs";
 
 export class CouldNotRun extends Error {
     constructor(message,options) {
@@ -14,8 +14,6 @@ export class CouldNotRun extends Error {
         this.name="CouldNotRun";
     }
 }
-
-export const sha256 = data => createHash("sha256").update(data).digest("hex");
 
 export function commit(rev,repo=ROOT) {
     try {
@@ -64,7 +62,7 @@ export function manifest(base,folders) {
                 if (info.isDirectory()) walk([...parts,name]);
                 else if (info.isFile()) {
                     const data=readFileSync(join(at,name));
-                    entries.push({path:[...parts,name].join("/"),bytes:data.length,sha256:sha256(data)});
+                    entries.push({path:[...parts,name].join("/"),bytes:data.length,sha256:sha256Hex(data)});
                 }
             }
         };

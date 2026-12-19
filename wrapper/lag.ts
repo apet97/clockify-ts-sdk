@@ -1,11 +1,12 @@
 import { clockifyErrorDetail, isAbortError, isClockifyApiError } from "./errors.js";
 import { errorsMatchLagNewRecord as newRecord, lag as lagPolicy } from "./generated/behavior-policy.js";
 import { assertNever } from "./internal/assert-never.js";
+import { matches } from "./internal/policy-match.js";
 import * as transport from "./src/core/request.js";
 import type { ReadbackOutcome } from "./write-outcome.js";
 
 const isNewRecordRefusal = (status: number, detail: string): boolean =>
-    newRecord.statuses.includes(status) && new RegExp(newRecord.pattern, newRecord.flags).test(detail);
+    newRecord.statuses.includes(status) && matches(newRecord, detail);
 
 type Read<T> = () => Promise<T>;
 

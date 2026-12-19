@@ -1,9 +1,9 @@
 // Dated captures of the public OpenAPI document. Loading checks the pinned
 // bytes; refreshing is the only writer and runs only when asked.
-import { readFileSync, renameSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readFileSync, rmSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { ROOT, OFFICIAL_OPENAPI_URL, parseSpec } from "../official-openapi-report.mjs";
-import { sha256Hex } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation, sha256Hex, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { canonical, object } from "./schema.mjs";
 import { wireForm, paired } from "./wire-form.mjs";
 
@@ -122,13 +122,6 @@ export function delta(before,after) {
     return {routes,schemas:members("schemas"),changedPaths:paths,operations:[a.operations.size,b.operations.size]};
 }
 
-function writeAtomic(path,bytes) {
-    mkdirSync(dirname(path),{recursive:true});
-    const temp=path+".tmp-"+process.pid;
-    writeFileSync(temp,bytes);
-    renameSync(temp,path);
-}
-
 // The only writer. Every check runs before the first byte is written; the
 // registry is replaced last, so an interrupted refresh leaves the previous
 // capture current.
@@ -168,11 +161,11 @@ export async function refreshOfficial({fetchImpl=globalThis.fetch,root=ROOT,toda
     const next={...data,current:id,captures:[...data.captures,capture]};
     const written=[];
     try {
-        writeAtomic(resolve(root,file),bytes);
+        writeFileAtomic(resolve(root,file),bytes);
         written.push(file);
-        writeAtomic(resolve(root,deltaFile),JSON.stringify({from:data.current,to:id,...change},null,2)+"\n");
+        writeFileAtomic(resolve(root,deltaFile),JSON.stringify({from:data.current,to:id,...change},null,2)+"\n");
         written.push(deltaFile);
-        writeAtomic(resolve(root,CAPTURES),JSON.stringify(next,null,2)+"\n");
+        writeFileAtomic(resolve(root,CAPTURES),JSON.stringify(next,null,2)+"\n");
     } catch (error) {
         for (const f of written) rmSync(resolve(root,f),{force:true});
         throw error;
@@ -197,4 +190,4 @@ export async function run() {
     }
 }
 
-if (process.argv[1]===new URL(import.meta.url).pathname) await run();
+if (isDirectInvocation(process.argv[1], import.meta.filename)) await run();

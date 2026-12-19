@@ -450,8 +450,8 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
         const control = calendarAction(action) ? calendarRequest(action, params, request, ctx) : undefined;
         return control ?? (modeled ? timeOff(action, { ...request, params }, ctx) : undefined);
     }
-    const listed = fromState();
-    if (listed !== undefined) return listed;
+    const stated = fromState();
+    if (stated !== undefined) return stated;
     if (modeled && /^(projects\.updateUser(Hourly|Cost)Rate|tasks\.update(Billable|Cost)Rate|projects\.updateEstimate)$/.test(action)) {
         return rateWrite(action, params, body, ctx);
     }

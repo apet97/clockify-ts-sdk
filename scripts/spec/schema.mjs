@@ -6,7 +6,10 @@ const facets = new Set(["type","format","default","pattern","minimum","maximum",
 const flags = new Set(["uniqueItems","writeOnly","readOnly","exclusiveMinimum","exclusiveMaximum","nullable"]);
 const sets = new Set(["oneOf","allOf","anyOf"]);
 export const object = v => !!v && typeof v === "object" && !Array.isArray(v);
+export const isText = v => typeof v === "string" && v.trim().length > 0;
+// One RFC 6901 reference token, escaped and unescaped.
 export const segment = s => String(s).replaceAll("~","~0").replaceAll("/","~1");
+export const unsegment = s => s.replaceAll("~1","/").replaceAll("~0","~");
 export const canonical = value => JSON.stringify(value,(_,v)=>object(v)
     ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
 export const order = (a,b) => canonical(a)<canonical(b) ? -1 : canonical(a)>canonical(b) ? 1 : 0;
@@ -72,7 +75,7 @@ export class WireReader {
             }
             for (const name of fragment.split("/")) {
                 if (/~(?![01])/.test(name)) throw new Error("Malformed reference "+$ref);
-                const key = name.replaceAll("~1","/").replaceAll("~0","~");
+                const key = unsegment(name);
                 if (node == null || !Object.hasOwn(node,key)) throw new Error("Broken reference "+$ref);
                 node = node[key];
             }
