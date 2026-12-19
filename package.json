@@ -61,6 +61,8 @@
     "model:explain": "node scripts/check-behavior.mjs model:explain",
     "model:generate": "node scripts/generate/cli.mjs generate",
     "model:drift": "node scripts/generate/cli.mjs drift",
+    "docs:llms": "node scripts/generate-llms.mjs --write",
+    "docs:llms:check": "node scripts/generate-llms.mjs --check",
     "model:single-source": "node scripts/generate/single-source.mjs"
   },
   "proofs": {
