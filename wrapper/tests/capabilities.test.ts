@@ -8,6 +8,8 @@ import { capabilityActions, canPerform, type CapabilityContext, type WorkspaceRo
 import { createClockifyClient } from "../create-client.js";
 import { findOperation, operations } from "../operations.js";
 
+import { noMatchingRecords } from "./create-searches.js";
+
 const root = path.resolve(import.meta.dirname, "../..");
 const matrix = path.join(root, "spec/evidence/role-access-matrix.json");
 const read = (p: string) => readFileSync(path.join(root, p), "utf8");
@@ -188,10 +190,10 @@ describe("evidence-backed predictions", () => {
     it("checks a proposed project against the actual visibility in the POST, including an omitted flag", async () => {
         const { rows } = capture("sweep-visibility-private");
         const workspace = rows[0]!.response!;
-        const local = createClockifyClient({ apiKey: "offline", fetch: async (request, init) => {
+        const local = createClockifyClient({ apiKey: "offline", fetch: noMatchingRecords(async (request, init) => {
             expect(new Request(request, init).method).toBe("GET");
             return Response.json(workspace);
-        } });
+        }) });
         const member = local.workspace(workspace.id!).withContext({ role: "member" });
         const { items } = await member.plan([
             { key: "default", action: "projects.create", body: { name: "No preference" }, entity: { visibility: "public" } },
@@ -866,7 +868,7 @@ describe("evidence-backed predictions", () => {
     it("requires separate evidence for tasks embedded in a project creation", async () => {
         const member = capture("sweep-member-tasks-off").rows.find((r) => r.case === "probe" &&
             r.role === "member" && r.operationId === "getWorkspaceInfo")!.response!;
-        const local = createClockifyClient({ apiKey: "mock", fetch: async () => Response.json(member) });
+        const local = createClockifyClient({ apiKey: "mock", fetch: noMatchingRecords(async () => Response.json(member)) });
         const bound = await local.workspace(member.id!).withSettings("member");
         const create = { action: "projects.create", body: { name: "One", isPublic: true } } as const;
         const nested = { key: "nested", action: create.action, body: {
@@ -886,10 +888,10 @@ describe("evidence-backed predictions", () => {
         const manager = reads.find((r) => r.role === "team_manager")!.response!;
         const member = reads.find((r) => r.role === "member")!.response!;
         let calls = 0;
-        const client = createClockifyClient({ apiKey: "mock", fetch: async () => {
+        const client = createClockifyClient({ apiKey: "mock", fetch: noMatchingRecords(async () => {
             calls++;
             return Response.json(manager);
-        } });
+        }) });
         const bound = await client.workspace(manager.id!).withSettings("team_manager");
         const changes = [{ key: "new", action: "projects.create", body: { name: "New", isPublic: true } }] as const;
         const plan = await bound.plan(changes);

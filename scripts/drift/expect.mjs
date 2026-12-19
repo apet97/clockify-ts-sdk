@@ -48,6 +48,10 @@ export function uncheckable(subject, value) {
             return v.nullable === "no" ? undefined : 'nullability is checked only as {"field":…,"nullable":"no"}';
         case "echo":
             return text(v.from) && text(v.to) ? undefined : 'an echo needs "from" and "to" paths';
+        case "identity":
+            return v.rule === "echo" && text(v.from) && text(v.to) ? undefined : 'an identity is checked only as {"rule":"echo","from":…,"to":…}';
+        case "clears":
+            return text(v.field) && v.onOmit === "reset" && Object.hasOwn(v, "to") ? undefined : 'a clear is checked only as {"field":…,"onOmit":"reset","to":…}';
         case "generated":
             return text(v.to) ? undefined : 'a generated value needs a "to" path';
         case "filter":
@@ -59,16 +63,35 @@ export function uncheckable(subject, value) {
     }
 }
 
+/** A claim's comparator kind: its subject, or its family when the family is the check (clears). */
+export const subjectOf = (claim) => claim.subject ?? (claim.family === "clears" ? "clears" : undefined);
+
+/** SDK policies the suite reads its probe parameters from, so a planted value changes what is expected. */
+export const PLANTABLE_POLICIES = Object.freeze(["paging.start", "paging.cap"]);
+
+/** A policy value from the (possibly planted) model. */
+export function policyValue(model, id) {
+    const policy = model.policies?.policies?.find((p) => p.id === id);
+    if (!policy) throw new Error(`drift: the model has no policy ${id}`);
+    return policy.value;
+}
+
 /**
  * Replace one claim's value: the planted-drift hook used by tests and `--plant`. Refuses a value the suite would not
- * check, so a plant can never pass by being skipped.
+ * check, so a plant can never pass by being skipped. A policy in PLANTABLE_POLICIES takes a positive integer.
  */
 export function plantExpectation(model, claimId, value) {
-    for (const entry of model.operations) {
+    if (PLANTABLE_POLICIES.includes(claimId)) {
+        if (!Number.isSafeInteger(value) || value < 1) throw new TypeError(`drift: cannot plant ${claimId}=${JSON.stringify(value)}: a paging policy needs a positive integer`);
+        const policy = model.policies.policies.find((p) => p.id === claimId);
+        policy.value = value;
+        return policy;
+    }
+    for (const entry of [...model.operations, { operation: { claims: { shared: model.shared?.claims ?? [] } } }]) {
         for (const list of [...Object.values(entry.operation.claims), entry.derived?.claims ?? []]) {
             const claim = list.find((c) => c.id === claimId);
             if (claim) {
-                const why = claim.conflict ? "the claim has conflicting evidence, so the suite skips it" : uncheckable(claim.subject, value);
+                const why = claim.conflict ? "the claim has conflicting evidence, so the suite skips it" : uncheckable(subjectOf(claim), value);
                 if (why) throw new TypeError(`drift: cannot plant ${claimId}=${JSON.stringify(value)}: ${why}`);
                 claim.value = value;
                 if (claim.label === "unknown") claim.label = "inferred";
@@ -81,18 +104,29 @@ export function plantExpectation(model, claimId, value) {
 
 const SCOPE = ["role", "tokenType", "environment", "region", "plan"];
 
-/** The claim in the probe context, or undefined. Scope must not contradict; the SDK decides conditions and label. */
-export function applicable(claim, context) {
+/** Scope keys a transferred claim may differ in: the SDK applies it in every environment. */
+const TRANSFERABLE = new Set(["environment", "region"]);
+
+/**
+ * The claim in the probe context, or undefined. Scope must not contradict; the SDK decides conditions and label.
+ * A claim in `transfer` (one the SDK acts on everywhere) is judged across environments and regions; its check says so.
+ */
+export function applicable(claim, context, transfer) {
     if (claim.label === "unknown" || claim.conflict || claim.value === undefined) return undefined;
-    const own = claim.context ?? {};
+    const moved = transfer?.has(claim.id) ?? false;
+    const own = { ...(claim.context ?? {}) };
+    let transferredFrom;
     for (const key of SCOPE) {
-        if (own[key] !== undefined && context[key] !== undefined && own[key] !== context[key]) return undefined;
+        if (own[key] === undefined || context[key] === undefined || own[key] === context[key]) continue;
+        if (!moved || !TRANSFERABLE.has(key)) return undefined;
+        transferredFrom ??= own[key];
+        delete own[key];
     }
     const { request, ...rest } = own;
     const placed = inContext({ ...claim, context: rest }, { ...context, request: undefined });
     if (!placed) return undefined;
     if (request && !requestMatches(request, context.request ?? {})) return undefined;
-    return placed;
+    return transferredFrom === undefined ? placed : { ...placed, transferredFrom };
 }
 
 function requestMatches(pattern, request) {
@@ -106,6 +140,7 @@ function matchValue(pattern, value) {
             return pattern.$type === kind;
         }
         if (Object.hasOwn(pattern, "$len")) return value != null && value.length === pattern.$len;
+        if (Object.hasOwn(pattern, "$exists")) return (value !== undefined) === pattern.$exists;
         if (!value || typeof value !== "object") return false;
         return Object.entries(pattern).every(([k, p]) => matchValue(p, value[k]));
     }
@@ -127,8 +162,8 @@ function mostSpecific(claims, context) {
 const TRANSIENT = new Set([401, 408, 425, 429]);
 export const isTransient = (status) => TRANSIENT.has(status) || status >= 500;
 
-/** Check the reply against the model. `reply` is { status, body } or { failure }. */
-export function compareReply(op, context, reply) {
+/** Check the reply against the model. `reply` is { status, body } or { failure }. `transfer`: see applicable. */
+export function compareReply(op, context, reply, transfer) {
     const checks = [];
     const add = (check) => checks.push({ operationId: op.operationId, ...check });
     if (reply.failure) {
@@ -163,17 +198,20 @@ export function compareReply(op, context, reply) {
         add({ check: "status", result: "inconclusive", observed: reply.status, reason: "non-success reply and no model outcome for this context" });
         return checks;
     }
-    if (reply.status < 200 || reply.status >= 300) return checks;
+    if (reply.status < 200 || reply.status >= 300 || reply.status === 204) return checks;
     if (reply.body === null || reply.body === undefined || reply.body === "") {
         add({ check: "body", result: "inconclusive", observed: reply.status, reason: "empty reply where a JSON body was expected" });
         return checks;
     }
     for (const claim of op.claims) {
-        const placed = applicable(claim, context);
+        const placed = applicable(claim, context, transfer);
         if (!placed) continue;
-        if (placed.subject === "presence" && placed.value.presence === "always") add(fieldCheck(placed, reply.body, "presence"));
-        else if (placed.subject === "nullable" && placed.value.nullable === "no") add(fieldCheck(placed, reply.body, "nullable"));
-        else if (placed.subject === "echo") add(echoCheck(placed, reply.body, context.request ?? {}));
+        const note = placed.transferredFrom === undefined ? (c) => c : (c) => ({ ...c, transferredFrom: placed.transferredFrom });
+        const kind = subjectOf(placed);
+        if (kind === "presence" && placed.value.presence === "always") add(fieldCheck(placed, reply.body, "presence"));
+        else if (kind === "nullable" && placed.value.nullable === "no") add(fieldCheck(placed, reply.body, "nullable"));
+        else if (kind === "echo" || (kind === "identity" && placed.value.rule === "echo")) add(note(echoCheck(placed, reply.body, context.request ?? {})));
+        else if (kind === "clears" && !uncheckable("clears", placed.value)) add(note(clearsCheck(placed, reply.body)));
         else if (placed.subject === "generated") add(generatedCheck(placed, reply.body));
         else if (placed.subject === "filter") {
             const check = filterCheck(placed, reply.body, context.request ?? {});
@@ -233,14 +271,39 @@ function fieldCheck(claim, body, kind) {
 
 const pick = (value, dotted) => dotted.split(".").reduce((v, k) => (v == null ? undefined : v[k]), value);
 
+/** Every value at a dotted path; `list[]` walks each item. */
+function pickAll(value, dotted) {
+    let nodes = [value];
+    for (const token of dotted.split(".")) {
+        const list = token.endsWith("[]");
+        const key = list ? token.slice(0, -2) : token;
+        nodes = nodes.flatMap((node) => {
+            const next = node == null || typeof node !== "object" ? undefined : node[key];
+            return list ? (Array.isArray(next) ? next : []) : [next];
+        });
+    }
+    return nodes.filter((v) => v !== undefined);
+}
+
 function echoCheck(claim, body, request) {
     const sent = pick(request, claim.value.from);
-    const got = pick(body, claim.value.to);
+    const many = claim.value.to.includes("[]");
+    const got = many ? pickAll(body, claim.value.to) : [pick(body, claim.value.to)].filter((v) => v !== undefined);
     const base = { check: "echo", claim: claim.id, label: claim.label, field: claim.value.to };
     if (sent === undefined) return { ...base, result: "inconclusive", reason: `the probe did not send ${claim.value.from}` };
-    return JSON.stringify(sent) === JSON.stringify(got)
+    return got.some((v) => JSON.stringify(sent) === JSON.stringify(v))
         ? { ...base, result: "pass", expected: "echoed", observed: "echoed" }
-        : { ...base, result: "drift", expected: "echoed", observed: got === undefined ? "absent" : "different value" };
+        : { ...base, result: "drift", expected: "echoed", observed: got.length === 0 ? "absent" : "different value" };
+}
+
+/** A clears claim: after an update that omits the field, the reply holds the claimed value. */
+function clearsCheck(claim, body) {
+    const { field, to } = claim.value;
+    const got = pick(body, field);
+    const base = { check: "clears", claim: claim.id, label: claim.label, field, expected: `omitted ${field} becomes ${JSON.stringify(to)}` };
+    return JSON.stringify(got) === JSON.stringify(to)
+        ? { ...base, result: "pass", observed: JSON.stringify(got) }
+        : { ...base, result: "drift", observed: got === undefined ? "absent" : `kept another ${typeof got} value` };
 }
 
 function generatedCheck(claim, body) {

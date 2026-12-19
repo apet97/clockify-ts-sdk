@@ -10,8 +10,10 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createClockifyEmulator, type ClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
+import { planDigest } from "../internal/plan-digest.js";
+import { reconcilePlan } from "../internal/plan-report.js";
 import { createClockifyLag } from "../lag.js";
-import { createSQLitePlanJournal, describePlan, type WorkspaceChange, type WorkspacePlan } from "../plan.js";
+import { createSQLitePlanJournal, describePlan, MemoryPlanJournal, type WorkspaceChange, type WorkspacePlan } from "../plan.js";
 
 const lag = createClockifyLag({ scale: 0 });
 const entry = (description: string, projectId: string) => ({
@@ -106,20 +108,153 @@ describe("recovering uncertain writes in the twin", () => {
         expect(result.report?.items[0]).toMatchObject({ verdict: "match", applied: { state: "committed" } });
     });
 
-    it("keeps an ambiguous match unresolved and never resends it", async () => {
+    it("never takes an identical record that existed before the plan as the result of an uncommitted create", async () => {
         const { local, ws, writes } = twin();
         const projectId = String(local.state.projects[2]!.id);
         const twinEntry = entry("duplicate", projectId);
-        await ws.timeEntries.create(twinEntry.body);
+        const old = await ws.timeEntries.create(twinEntry.body);
+        local.inject({ kind: "before-write", operation: "timeEntries.create", status: 503, remaining: 1 });
+        const plan = await ws.plan([twinEntry]);
+        expect(plan.items[0]!.existing).toEqual([old.id]);
+        const result = await ws.apply(plan, { budget: 1, lag, report: true });
+        expect(result.results[0]).toMatchObject({ status: "applied" });
+        expect(result.results[0]!.entityId).not.toBe(old.id);
+        expect(local.state.entries.filter((row) => row.description === "duplicate")).toHaveLength(2);
+        expect(result.report).toMatchObject({ converged: true, counts: { match: 1 } });
+        expect(result.report!.items[0]!.applied.entityId).toBe(result.results[0]!.entityId);
+        expect(writes().filter((r) => r.action === "timeEntries.create")).toHaveLength(3);
+    });
+
+    it("attributes a committed create with a pre-existing twin to the new record, without resending", async () => {
+        const { local, ws, writes } = twin();
+        const projectId = String(local.state.projects[2]!.id);
+        const twinEntry = entry("duplicate", projectId);
+        const old = await ws.timeEntries.create(twinEntry.body);
         local.inject({ kind: "disconnect-after-write", operation: "timeEntries.create", remaining: 1 });
         const plan = await ws.plan([twinEntry]);
         const result = await ws.apply(plan, { budget: 1, lag, report: true });
+        expect(result.results[0]).toMatchObject({ status: "applied", resolution: "read-back" });
+        expect(result.results[0]!.entityId).not.toBe(old.id);
+        expect(writes()).toHaveLength(2);
+        expect(local.state.entries.filter((row) => row.description === "duplicate")).toHaveLength(2);
+    });
+
+    it("does not give a sibling's record to a same-body create that got a 429", async () => {
+        const { local, ws, writes } = twin();
+        const projectId = String(local.state.projects[2]!.id);
+        const first = entry("standup", projectId);
+        const plan = await ws.plan([first, { ...first, key: "standup-2" }]);
+        const result = await ws.apply(plan, {
+            budget: 2, lag, report: true,
+            onProgress: (item) => {
+                if (item.position === 1) local.inject({ kind: "clockify-429", operation: "timeEntries.create", remaining: 1 });
+            },
+        });
+        expect(result.complete).toBe(true);
+        const [a, b] = result.results;
+        expect(b).toMatchObject({ status: "applied" });
+        expect(b!.entityId).not.toBe(a!.entityId);
+        expect(local.state.entries.filter((row) => row.description === "standup")).toHaveLength(2);
+        expect(writes()).toHaveLength(3);
+        expect(result.report).toMatchObject({ converged: true, counts: { match: 2 } });
+    });
+
+    it("keeps an ambiguous match unresolved and never resends it", async () => {
+        const projectId = (local: ClockifyEmulator) => String(local.state.projects[2]!.id);
+        // The create lands twice (a duplicating proxy), then the answer is lost: two new records match.
+        const { local, ws, writes } = twin((local) => {
+            let armed = true;
+            return async (input, init) => {
+                const request = new Request(input, init);
+                const response = await local.fetch(request.clone());
+                if (armed && local.requests.at(-1)?.action === "timeEntries.create") {
+                    armed = false;
+                    await local.fetch(request);
+                    throw new TypeError("fetch failed");
+                }
+                return response;
+            };
+        });
+        const plan = await ws.plan([entry("duplicate", projectId(local))]);
+        const result = await ws.apply(plan, { budget: 1, lag, report: true });
         expect(result.complete).toBe(false);
-        expect(result.results[0]).toMatchObject({ status: "reconcile", reason: "More than one record matches this create." });
+        expect(result.results[0]).toMatchObject({ status: "reconcile", reason: "More than one new record matches this create." });
         expect(writes()).toHaveLength(2);
         expect((await ws.apply(plan, { budget: 1, lag })).results[0]?.status).toBe("reconcile");
         expect(writes()).toHaveLength(2);
         expect(result.report).toMatchObject({ converged: false, counts: { unknown: 1 } });
+    });
+
+    it("refuses to send a create when a matching record appeared after review", async () => {
+        const { local, ws, writes } = twin();
+        const twinEntry = entry("late", String(local.state.projects[2]!.id));
+        const plan = await ws.plan([twinEntry]);
+        await ws.timeEntries.create(twinEntry.body);
+        const journal = new MemoryPlanJournal();
+        await expect(ws.apply(plan, { budget: 1, lag, journal })).rejects.toMatchObject({ code: "stale", key: twinEntry.key });
+        expect(writes()).toHaveLength(1);
+        // Nothing was sent, so the item is released rather than left to reconcile.
+        expect((await journal.read(plan.items[0]!.journalKey))?.state).toBe("failed");
+    });
+
+    it("lets two workers share a journal: the second never takes the first one's create as a late match", async () => {
+        const { local, ws, writes } = twin();
+        const plan = await ws.plan([
+            { action: "projects.create", key: "alpha", body: { name: "Alpha" } },
+            { action: "clients.create", key: "acme", body: { name: "Acme" } },
+        ]);
+        local.inject({ kind: "disconnect-after-write", operation: "projects.create", remaining: 1 });
+        const journal = new MemoryPlanJournal();
+        await Promise.all([1, 2].map(() => ws.apply(plan, { budget: 2, journal, lag })));
+        expect(writes()).toHaveLength(2);
+        const settled = await ws.apply(plan, { budget: 2, journal, lag, report: true });
+        expect(settled).toMatchObject({ complete: true, skipped: 2, report: { converged: true, counts: { match: 2 } } });
+        expect(writes()).toHaveLength(2);
+    });
+
+    it("never attributes a match when the plan has no snapshot", async () => {
+        const { ws, writes } = twin(timeoutAfterCommit("clients.create"));
+        const plan = await ws.plan([{ action: "clients.create", key: "acme", body: { name: "Acme" } }]);
+        const { existing: _existing, ...item } = plan.items[0]!;
+        const { id: _id, ...content } = { ...plan, items: [item] };
+        const legacy = { ...content, id: await planDigest(content) } as WorkspacePlan;
+        const result = await ws.apply(legacy, { budget: 1, lag });
+        expect(result.results[0]).toMatchObject({ status: "reconcile", reason: "The plan has no snapshot of records that matched before this create." });
+        expect(writes()).toHaveLength(1);
+    });
+
+    it("marks two creates that the journal ties to one record as unknown, and names fields a read cannot verify", async () => {
+        const { local, ws } = twin();
+        const standup = entry("standup", String(local.state.projects[2]!.id));
+        const journal = new MemoryPlanJournal();
+        const plan = await ws.plan([standup, { ...standup, key: "standup-2" }]);
+        await ws.apply(plan, { budget: 2, lag, journal });
+        const [first, second] = plan.items;
+        const firstRecord = (await journal.read(first!.journalKey))!;
+        const secondRecord = (await journal.read(second!.journalKey))!;
+        await journal.compareAndSet(second!.journalKey, secondRecord.revision,
+            { ...secondRecord, revision: secondRecord.revision + 1, entityId: firstRecord.entityId! });
+        const report = await ws.reconcile(plan, { journal });
+        expect(report.items.map((item) => [item.verdict, item.reason])).toEqual([
+            ["unknown", "Another create in this plan resolved to the same record."],
+            ["unknown", "Another create in this plan resolved to the same record."],
+        ]);
+    });
+
+    it("names the create fields a read cannot verify, so a match does not imply them", async () => {
+        const workspaceId = "a".repeat(24);
+        const projectId = "b".repeat(24);
+        const client = createClockifyClient({ apiKey: "offline", retryPolicy: false,
+            fetch: async () => Response.json({ id: projectId, workspaceId, name: "Estimated" }) });
+        const item = {
+            change: { action: "projects.create", key: "p", body: { name: "Estimated", estimate: { estimate: "PT1H", type: "MANUAL" } } },
+            kind: "create", before: null, changed: ["name", "estimate"], journalKey: "k", fingerprint: "f",
+            request: { body: { name: "Estimated", estimate: { estimate: "PT1H", type: "MANUAL" } } },
+        } as unknown as WorkspacePlan["items"][number];
+        const journal = new MemoryPlanJournal();
+        await journal.compareAndSet("k", undefined, { revision: 1, fingerprint: "f", state: "committed", entityId: projectId });
+        const report = await reconcilePlan(client, workspaceId, { id: "x", items: [item] } as unknown as WorkspacePlan, journal);
+        expect(report.items[0]).toMatchObject({ verdict: "match", unverified: ["estimate"] });
     });
 
     it("reports drift when Clockify no longer shows a committed value", async () => {

@@ -6,6 +6,7 @@
 import { OPERATIONS } from "./generated/behavior-data.js";
 import { policy } from "./generated/behavior-policy.js";
 import type { DeepReadonly } from "./internal/deep-freeze.js";
+import { canonical } from "./internal/plan-digest.js";
 import type { OPERATION_NAMES } from "./operations-data.js";
 
 export { policy };
@@ -79,7 +80,8 @@ const CONDITIONS = ["role", "settings", "state", "request"] as const;
 // Where evidence was gathered. Outside the seen contexts a claim is at best inferred.
 const SCOPE = ["role", "plan", "tokenType", "environment", "region"] as const;
 
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+// Key order carries no meaning in a condition: { archived, visibility } is the same state as { visibility, archived }.
+const same = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
 
 /**
  * The claim as it applies to `context`, or `undefined` when one of its

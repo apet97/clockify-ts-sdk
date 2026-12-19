@@ -2,9 +2,12 @@
 // compared with the behaviour model (expect.mjs) and with the corrected
 // response schema through the existing live-differential validator.
 //
-// Safe on a schedule: reads, plus create-and-delete of the run's own marked
-// tag. The only other write is deleting marked tags left by an earlier run
-// that crashed more than an hour ago. No probe touches existing data.
+// Safe on a schedule: reads, plus create, change and delete of the run's own
+// marked records (two tags, a project, a task, a time entry and the run user's
+// rate on that project). The only other writes delete marked tags and projects
+// left by an earlier run that crashed more than an hour ago. No probe touches
+// existing data. Besides the model claims each reply is compared with, the run
+// checks the behaviours the SDK acts on (assumptions.mjs).
 
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -14,8 +17,10 @@ import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 
 import { createClockifyClient } from "../../wrapper/dist/esm/create-client.js";
+import { entryListBounds } from "../../wrapper/dist/esm/dates.js";
 import { diffOperation, responseSchemaFor } from "../lib/live-differential.mjs";
-import { compareReply, indexModel } from "./expect.mjs";
+import { assumptionCheck, SDK_ASSUMPTIONS, TRANSFERRED_CLAIMS, wallClockMs } from "./assumptions.mjs";
+import { compareReply, indexModel, isTransient, policyValue } from "./expect.mjs";
 import { DriftRefusal, guardRequestUrl } from "./targets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -55,6 +60,11 @@ function refusalIn(error) {
     return undefined;
 }
 
+const ok = (reply) => reply.status >= 200 && reply.status < 300;
+const idOf = (reply) => (ok(reply) && typeof reply.body?.id === "string" ? reply.body.id : undefined);
+const listed = (reply, id) => Array.isArray(reply.body) && reply.body.some((row) => row?.id === id);
+const MINUTE = 60_000;
+
 /**
  * Run the suite.
  * @param {object} options
@@ -63,6 +73,7 @@ function refusalIn(error) {
  * @param {string} options.workspaceId  already checked against the pin list
  * @param {object} options.target       the pinned target (environment, routing, host)
  * @param {object} options.model        the behaviour model bundle (possibly with a planted expectation)
+ * @param {object} [options.projectBody] extra create fields for the marked project (billable true makes the clear meaningful)
  */
 export async function runSuite({
     fetch: transport,
@@ -73,16 +84,19 @@ export async function runSuite({
     role = "owner",
     minIntervalMs = 250,
     retryDelayMs = 1000,
-    maxRequests = 60,
-    deadlineMs = 180_000,
+    maxRequests = 120,
+    deadlineMs = 300_000,
     visibilityAttempts = 4,
     excluded = {},
+    projectBody = { isPublic: true, billable: true },
     now = () => Date.now(),
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
     const ops = indexModel(model);
     const started = now();
     const steps = [];
+    const unchecked = new Map();
+    const headersSeen = new Set();
     let requests = 0;
     let last = 0;
     let stop;
@@ -107,64 +121,104 @@ export async function runSuite({
         userAgent: "clockify-drift-probe",
     });
     const baseContext = { role, tokenType: "apiKey", environment: target.environment, region: target.region };
+    const skip = (id, reason) => { if (!unchecked.has(id)) unchecked.set(id, reason); };
 
-    async function call(operationId, args, { state, query, body } = {}) {
+    /** Send one SDK call. A twin abstention (501 emulator_unknown) is recorded without checks. */
+    async function send(operationId, args) {
         const op = ops.get(operationId);
         if (!op) throw new Error(`drift: ${operationId} is not in the model`);
         const [resource, method] = op.action.split(".");
-        let reply;
-        if (stop) reply = { failure: stop };
-        else {
-            try {
-                const { data, rawResponse } = await client[resource][method](args, { timeoutInSeconds: 30 }).withRawResponse();
-                reply = { status: rawResponse.status, body: data };
-            } catch (error) {
-                const refusal = refusalIn(error);
-                if (refusal) {
-                    if (refusal.code === "workspace_not_pinned" || refusal.code === "host_not_pinned") throw refusal;
-                    stop = refusal.message;
-                    reply = { failure: stop };
-                } else if (error?.name !== "ClockifyApiTimeoutError" && typeof error?.statusCode === "number") {
-                    reply = { status: error.statusCode, body: error.body };
-                } else {
-                    reply = { failure: error?.name === "ClockifyApiTimeoutError" ? "timeout" : (error?.name ?? "error") };
-                }
+        if (stop) return { op, reply: { failure: stop } };
+        try {
+            const { data, rawResponse } = await client[resource][method](args, { timeoutInSeconds: 30 }).withRawResponse();
+            const headers = rawResponse.headers;
+            for (const name of ["x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after", "last-page"]) {
+                if (headers?.get?.(name) != null) headersSeen.add(name);
+            }
+            return { op, reply: { status: rawResponse.status, body: data, headers } };
+        } catch (error) {
+            const refusal = refusalIn(error);
+            if (refusal) {
+                if (refusal.code === "workspace_not_pinned" || refusal.code === "host_not_pinned") throw refusal;
+                stop = refusal.message;
+                return { op, reply: { failure: stop } };
+            }
+            if (error?.name !== "ClockifyApiTimeoutError" && typeof error?.statusCode === "number") {
+                return { op, reply: { status: error.statusCode, body: error.body } };
+            }
+            return { op, reply: { failure: error?.name === "ClockifyApiTimeoutError" ? "timeout" : (error?.name ?? "error") } };
+        }
+    }
+
+    /**
+     * Send one SDK call and compare the reply with every model claim that applies.
+     * `assumption` names the SDK assumption this probe serves, so a twin abstention marks it unchecked.
+     */
+    async function call(operationId, args, { state, query, body, compare = true, assumption } = {}) {
+        const { op, reply } = await send(operationId, args);
+        const abstained = reply.status === 501 && reply.body?.code === "emulator_unknown";
+        let checks = [];
+        if (abstained) {
+            if (assumption) skip(assumption, `the twin has no recorded control for ${op.action}`);
+        } else if (compare) {
+            const context = { ...baseContext, ...(state ? { state } : {}), request: { ...(query ? { query } : {}), ...(body ? { body } : {}) } };
+            checks = compareReply(op, context, reply, TRANSFERRED_CLAIMS).map((c) =>
+                c.claim && Object.hasOwn(excluded, c.claim) && c.result !== "pass" ? { ...c, result: "excluded", reason: excluded[c.claim] } : c);
+            if (ok(reply) && !checks.some((c) => c.result === "drift" || c.result === "inconclusive")) {
+                const shape = shapeCheck(operationId, reply.body);
+                if (shape) checks.push(shape);
             }
         }
-        const context = { ...baseContext, ...(state ? { state } : {}), request: { ...(query ? { query } : {}), ...(body ? { body } : {}) } };
-        const checks = compareReply(op, context, reply).map((c) =>
-            c.claim && Object.hasOwn(excluded, c.claim) && c.result !== "pass" ? { ...c, result: "excluded", reason: excluded[c.claim] } : c);
-        if (reply.status >= 200 && reply.status < 300 && !checks.some((c) => c.result === "drift" || c.result === "inconclusive")) {
-            const shape = shapeCheck(operationId, reply.body);
-            if (shape) checks.push(shape);
+        steps.push({ operationId, action: op.action, status: reply.status ?? null, failure: reply.failure ?? null,
+            ...(abstained && { abstained: true }), checks });
+        return { ...reply, abstained };
+    }
+    const note = (check) => steps.at(-1).checks.push(check);
+
+    /** Read a list until `seen` holds or the bounded attempts run out; only the last read is kept as a step. */
+    async function readUntil(read, seen) {
+        let reply;
+        for (let attempt = 0; attempt < visibilityAttempts && !stop; attempt += 1) {
+            if (attempt) {
+                steps.pop();
+                await sleep(Math.min(retryDelayMs * 2 ** attempt, 8000));
+            }
+            reply = await read();
+            if (reply.abstained || seen(reply)) break;
         }
-        steps.push({ operationId, action: op.action, status: reply.status ?? null, failure: reply.failure ?? null, checks });
         return reply;
     }
 
-    const marker = `${MARKER_PREFIX}${now()}-${randomBytes(4).toString("hex")}`;
-    let createdId;
-    let deleted = false;
+    const stamp = now();
+    const runPrefix = `${MARKER_PREFIX}${stamp}-`;
+    const mark = () => `${runPrefix}${randomBytes(4).toString("hex")}`;
+    const marker = mark();
+    const secondMarker = mark();
+    const created = { tags: [], project: undefined, task: undefined, entry: undefined };
+    const removed = new Set();
     let swept = 0;
+    let createdId;
     try {
-        await call("getCurrentUser", {});
-        await call("getWorkspaceInfo", { workspaceId });
+        const me = await call("getCurrentUser", {});
+        const userId = typeof me.body?.id === "string" ? me.body.id : undefined;
+        const timeZone = typeof me.body?.settings?.timeZone === "string" ? me.body.settings.timeZone : undefined;
+        const info = await call("getWorkspaceInfo", { workspaceId });
+        const settings = info.body?.workspaceSettings ?? {};
 
-        const created = await call("postWorkspacesWorkspaceIdTags", { workspaceId, name: marker }, { body: { name: marker } });
-        if (created.status >= 200 && created.status < 300 && typeof created.body?.id === "string") createdId = created.body.id;
+        // Tags: create, read-after-write, filters, two-page walk, change and delete.
+        const tag = await call("postWorkspacesWorkspaceIdTags", { workspaceId, name: marker }, { body: { name: marker } });
+        createdId = idOf(tag);
+        if (createdId) created.tags.push(createdId);
 
         if (createdId) {
             // Bounded read-after-write. The model gives no lag bound for tag creation,
             // so failing to see the tag within the bound is inconclusive, never drift.
             const strict = { name: marker, "strict-name-search": "true" };
-            let visible = false;
-            for (let attempt = 0; attempt < visibilityAttempts && !visible && !stop; attempt += 1) {
-                if (attempt) await sleep(Math.min(retryDelayMs * 2 ** attempt, 8000));
-                const list = await call("getWorkspacesWorkspaceIdTags", { workspaceId, name: marker, "strict-name-search": true }, { query: strict });
-                visible = Array.isArray(list.body) && list.body.some((t) => t?.id === createdId);
-                if (!visible && attempt + 1 < visibilityAttempts) steps.pop();
-            }
-            steps.at(-1).checks.push({
+            const list = await readUntil(
+                () => call("getWorkspacesWorkspaceIdTags", { workspaceId, name: marker, "strict-name-search": true }, { query: strict }),
+                (reply) => listed(reply, createdId));
+            const visible = listed(list, createdId);
+            note({
                 operationId: "postWorkspacesWorkspaceIdTags",
                 check: "visibility",
                 result: visible ? "pass" : "inconclusive",
@@ -177,33 +231,280 @@ export async function runSuite({
             const prefixQuery = { name: MARKER_PREFIX, "strict-name-search": "false" };
             const marked = await call("getWorkspacesWorkspaceIdTags", { workspaceId, name: MARKER_PREFIX, "strict-name-search": false }, { query: prefixQuery });
             if (Array.isArray(marked.body)) {
-                for (const tag of marked.body.slice(0, 10)) {
-                    const m = typeof tag?.name === "string" && MARKER.exec(tag.name);
-                    if (m && tag.id !== createdId && now() - Number(m[1]) > STALE_AFTER_MS && typeof tag.id === "string") {
-                        await client.tags.delete({ workspaceId, tagId: tag.id }).catch(() => undefined);
+                for (const old of marked.body.slice(0, 10)) {
+                    const m = typeof old?.name === "string" && MARKER.exec(old.name);
+                    if (m && !created.tags.includes(old.id) && now() - Number(m[1]) > STALE_AFTER_MS && typeof old.id === "string") {
+                        await client.tags.delete({ workspaceId, tagId: old.id }).catch(() => undefined);
                         swept += 1;
                     }
                 }
             }
+            await pageWalk();
             await call("getWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId }, { state: { archived: false } });
             await call("putWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId, name: marker, archived: true },
                 { state: { archived: false }, body: { name: marker, archived: true } });
-            const removed = await call("deleteWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId }, { state: { archived: true } });
-            deleted = removed.status >= 200 && removed.status < 300;
+            const gone = await call("deleteWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: createdId }, { state: { archived: true } });
+            if (ok(gone)) removed.add(createdId);
         }
 
+        await errorShape();
         await call("getWorkspacesWorkspaceIdClients", { workspaceId, "page-size": 5 });
-        await call("getWorkspaceProjects", { workspaceId, "page-size": 5 });
+        const cap = policyValue(model, "paging.cap");
+        const projects = await call("getWorkspaceProjects", { workspaceId, "page-size": cap }, { assumption: "paging.cap" });
+        if (!projects.abstained) {
+            const fits = ok(projects) && Array.isArray(projects.body) && projects.body.length <= cap;
+            note(assumptionCheck("paging.cap", "getWorkspaceProjects", {
+                result: fits ? "pass" : isTransient(projects.status) || projects.failure ? "inconclusive" : "drift",
+                expected: `page-size ${cap} accepted, at most ${cap} rows`,
+                observed: projects.failure ?? (ok(projects) ? `${Array.isArray(projects.body) ? projects.body.length : "no"} rows` : `status ${projects.status}`),
+            }));
+        }
+
+        await projectLifecycle({ userId, timeZone, settings });
     } finally {
-        if (createdId && !deleted) {
-            cleaning = true;
-            await client.tags.delete({ workspaceId, tagId: createdId }).then(() => { deleted = true; }, () => undefined);
+        cleaning = true;
+        // Cleanup outlasts a rate limit: a few spaced attempts, and a 404 on a delete means the record is gone.
+        const persist = async (send, { gone = false } = {}) => {
+            for (let attempt = 0; attempt < 5; attempt += 1) {
+                if (attempt) await sleep(Math.min(Math.max(retryDelayMs, 250) * 2 ** attempt, 8000));
+                try {
+                    await send();
+                    return true;
+                } catch (error) {
+                    if (refusalIn(error)) return false;
+                    if (gone && error?.statusCode === 404) return true;
+                }
+            }
+            return false;
+        };
+        if (created.entry && !removed.has(created.entry)) {
+            if (await persist(() => client.timeEntries.delete({ workspaceId, timeEntryId: created.entry }), { gone: true })) removed.add(created.entry);
+        }
+        if (created.task && !removed.has(created.task.id)) {
+            const { id: taskId, projectId, name } = created.task;
+            await persist(() => client.tasks.update({ workspaceId, projectId, taskId, name, status: "DONE" }));
+            if (await persist(() => client.tasks.delete({ workspaceId, projectId, taskId }), { gone: true })) removed.add(taskId);
+        }
+        if (created.project && !removed.has(created.project.id)) {
+            const { id: projectId, name } = created.project;
+            await persist(() => client.projects.update({ workspaceId, projectId, name, archived: true, isPublic: true }));
+            if (await persist(() => client.projects.delete({ workspaceId, projectId }), { gone: true })) removed.add(projectId);
+        }
+        for (const tagId of created.tags) {
+            if (!removed.has(tagId) && await persist(() => client.tags.delete({ workspaceId, tagId }), { gone: true })) removed.add(tagId);
         }
     }
+    for (const assumption of SDK_ASSUMPTIONS) if (assumption.unchecked) skip(assumption.id, assumption.unchecked);
+    const mine = [...created.tags, created.project?.id, created.task?.id, created.entry].filter(Boolean);
     return {
         steps,
         requests,
-        marker: { prefix: MARKER_PREFIX, cleanedUp: !createdId || deleted, sweptLeftovers: swept },
+        marker: { prefix: MARKER_PREFIX, cleanedUp: mine.every((id) => removed.has(id)), sweptLeftovers: swept },
         stopped: stop ?? null,
+        unchecked: [...unchecked].map(([id, reason]) => ({ id, reason })),
+        headers: [...headersSeen].sort(),
     };
+
+    /** Two marked tags walked one row per page from the model's first page number. */
+    async function pageWalk() {
+        const second = await call("postWorkspacesWorkspaceIdTags", { workspaceId, name: secondMarker }, { body: { name: secondMarker } });
+        const secondId = idOf(second);
+        if (!secondId) return skip("paging.origin", "the second marked tag was not created");
+        created.tags.push(secondId);
+        const first = policyValue(model, "paging.start");
+        const query = { name: runPrefix, "strict-name-search": "false" };
+        // The page past the end is expected empty, so the name filter is not judged on it.
+        const page = (n, filtered = true) => call("getWorkspacesWorkspaceIdTags",
+            { workspaceId, name: runPrefix, "strict-name-search": false, page: n, "page-size": 1 },
+            { query: { ...(filtered && query), page: String(n), "page-size": "1" }, assumption: "paging.origin" });
+        const pages = [];
+        pages.push(await readUntil(() => page(first), (reply) => Array.isArray(reply.body) && reply.body.length > 0));
+        pages.push(await page(first + 1));
+        pages.push(await page(first + 2, false));
+        if (pages.some((p) => p.abstained)) return undefined;
+        if (pages.some((p) => !ok(p) || !Array.isArray(p.body))) {
+            note(assumptionCheck("paging.origin", "getWorkspacesWorkspaceIdTags", { result: "inconclusive", reason: "a page read did not return a list" }));
+            return undefined;
+        }
+        const ids = pages.map((p) => p.body.map((row) => row?.id));
+        const mineOnly = ids.flat().every((id) => created.tags.includes(id));
+        const walked = ids[0].length === 1 && ids[1].length === 1 && ids[2].length === 0 && ids[0][0] !== ids[1][0];
+        note(assumptionCheck("paging.origin", "getWorkspacesWorkspaceIdTags", {
+            result: !mineOnly ? "inconclusive" : walked ? "pass" : "drift",
+            expected: `pages ${first}, ${first + 1}, ${first + 2} of size 1 hold 1, 1, 0 distinct rows`,
+            observed: `${ids.map((row) => row.length).join(", ")} rows${ids[0][0] !== undefined && ids[0][0] === ids[1][0] ? ", repeated" : ""}`,
+            ...(!mineOnly && { reason: "another record matched the run's own marker" }),
+        }));
+        const flags = pages.map((p) => p.headers?.get?.("last-page") ?? null);
+        if (flags.every((flag) => flag === null)) {
+            skip("paging.last-page", "no Last-Page header was sent, so iterPages relies on page length");
+        } else {
+            // Any page before the last page holding rows must not claim to be the last.
+            const lastWithRows = ids.findLastIndex((row) => row.length > 0);
+            const early = flags.slice(0, Math.max(lastWithRows, 0)).some((flag) => String(flag).toLowerCase() === "true");
+            note(assumptionCheck("paging.last-page", "getWorkspacesWorkspaceIdTags", {
+                result: early ? "drift" : "pass",
+                expected: "Last-Page true only after the last row",
+                observed: flags.map((flag) => flag ?? "absent").join(", "),
+            }));
+        }
+        return undefined;
+    }
+
+    /** A read of a record that does not exist: the refusal shape the SDK's error mapping reads. */
+    async function errorShape() {
+        const reply = await call("getWorkspacesWorkspaceIdTagsTagId", { workspaceId, tagId: "0".repeat(24) },
+            { compare: false, assumption: "errors.numeric-code" });
+        if (reply.abstained) return;
+        const shaped = reply.body && typeof reply.body === "object" && Number.isInteger(reply.body.code) && typeof reply.body.message === "string";
+        const refused = reply.status >= 400 && reply.status < 500 && !isTransient(reply.status);
+        note(assumptionCheck("errors.numeric-code", "getWorkspacesWorkspaceIdTagsTagId", {
+            result: reply.failure || isTransient(reply.status) ? "inconclusive" : refused && shaped ? "pass" : "drift",
+            expected: "4xx with a numeric code and a message",
+            observed: reply.failure ?? `status ${reply.status}, ${shaped ? "numeric code and message" : "another body shape"}`,
+        }));
+    }
+
+    async function projectLifecycle({ userId, timeZone, settings }) {
+        const name = mark();
+        const body = { name, ...projectBody };
+        const project = await call("createProject", { workspaceId, ...body }, { body, assumption: "clears.project-billable" });
+        const projectId = idOf(project);
+        if (!projectId) {
+            for (const id of ["clears.project-billable", "money.minor-units", "entries.window", "entries.wall-clock"]) skip(id, "the marked project was not created");
+            return;
+        }
+        created.project = { id: projectId, name };
+        const open = { visibility: "public", archived: false, managed: true };
+        await call("getProjectById", { workspaceId, projectId }, { state: open });
+
+        const taskName = mark();
+        const task = await call("addTaskOnProject", { workspaceId, projectId, name: taskName }, { state: open, body: { name: taskName } });
+        const taskId = idOf(task);
+        if (taskId) {
+            created.task = { id: taskId, projectId, name: taskName };
+            const query = { name: taskName, "strict-name-search": "true" };
+            await call("findTasksOnProject", { workspaceId, projectId, name: taskName, "strict-name-search": true }, { state: open, query });
+            await call("getTaskById", { workspaceId, projectId, taskId }, { state: { ...open, taskStatus: "ACTIVE" } });
+        }
+
+        const amount = 12345;
+        const rateBody = { amount };
+        if (userId) {
+            const rate = await call("updateProjectUserHourlyRate", { workspaceId, projectId, userId, ...rateBody },
+                { state: { ...open, subject: "self" }, body: rateBody, assumption: "money.minor-units" });
+            if (!rate.abstained && !ok(rate)) skip("money.minor-units", `the rate update was refused (status ${rate.status ?? rate.failure})`);
+        } else skip("money.minor-units", "the current user has no ID");
+
+        await entryLifecycle({ userId, timeZone, settings, projectId, taskId });
+
+        if (taskId) {
+            const done = { name: taskName, status: "DONE" };
+            await call("updateTaskOnProject", { workspaceId, projectId, taskId, ...done }, { state: { ...open, taskStatus: "ACTIVE" }, body: done });
+            const gone = await call("deleteTaskFromProject", { workspaceId, projectId, taskId }, { state: { ...open, taskStatus: "DONE" } });
+            if (ok(gone)) removed.add(taskId);
+        }
+
+        // updateProject.omit.billable: the request shape the claim recorded, billable left out.
+        const before = project.body?.billable;
+        const archive = { name, archived: true, isPublic: true };
+        const updated = await call("updateProject", { workspaceId, projectId, ...archive }, { state: open, body: archive, assumption: "clears.project-billable" });
+        if (!updated.abstained && ok(updated) && before === false) {
+            const clears = steps.at(-1).checks.find((c) => c.check === "clears");
+            if (clears) clears.reason = "vacuous: the project was created with billable false";
+        }
+        const after = await call("getProjectById", { workspaceId, projectId }, { state: { ...open, archived: true } });
+        if (ok(updated) && ok(after) && typeof after.body?.billable === "boolean") {
+            const claim = ops.get("updateProject").claims.find((c) => c.id === "updateProject.omit.billable");
+            const to = claim?.value?.to;
+            note(assumptionCheck("clears.project-billable", "getProjectById", {
+                result: after.body.billable === to ? "pass" : "drift",
+                expected: `billable ${JSON.stringify(to)} in a later read`,
+                observed: `billable ${after.body.billable === to ? JSON.stringify(to) : "kept"}`,
+            }));
+        }
+        const deleted = await call("deleteProject", { workspaceId, projectId }, { state: { ...open, archived: true } });
+        if (ok(deleted)) removed.add(projectId);
+    }
+
+    async function entryLifecycle({ userId, timeZone, settings, projectId, taskId }) {
+        if (!userId) {
+            skip("entries.window", "the current user has no ID");
+            skip("entries.wall-clock", "the current user has no ID");
+            return;
+        }
+        // A one-minute entry yesterday, on a whole minute, for the run user only.
+        const day = 86_400_000;
+        const start = Math.floor((now() - day) / MINUTE) * MINUTE;
+        const description = mark();
+        const body = {
+            start: new Date(start).toISOString(), end: new Date(start + MINUTE).toISOString(), description,
+            ...(settings.forceProjects || settings.forceTasks ? { projectId } : {}),
+            ...(settings.forceTasks && taskId ? { taskId } : {}),
+            ...(settings.forceTags && created.tags[1] ? { tagIds: [created.tags[1]] } : {}),
+        };
+        const self = { subject: "self", approved: false, locked: false, project: body.projectId !== undefined };
+        const linked = self.project ? { visibility: "public", archived: false } : {};
+        const creating = { ...self, ...linked, requiredCustomField: false, kiosk: false, task: body.taskId !== undefined, mode: "manual" };
+        const entry = await call("postWorkspacesWorkspaceIdTimeEntries", { workspaceId, ...body },
+            { state: creating, body, assumption: "entries.window" });
+        const entryId = idOf(entry);
+        if (!entryId) {
+            if (!entry.abstained) skip("entries.window", "the marked time entry was not created");
+            skip("entries.wall-clock", "the marked time entry was not created");
+            return;
+        }
+        created.entry = entryId;
+        await call("getWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { workspaceId, timeEntryId: entryId }, { state: self });
+
+        // A read meant to miss the entry can be empty, so its rows are not judged against the model.
+        const list = (bounds, compare = true) => call("getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+            { workspaceId, userId, ...bounds, "page-size": 200 },
+            { state: { subject: "self" }, query: { ...bounds, "page-size": "200" }, assumption: "entries.window", compare });
+        const window = entryListBounds({ start: body.start, end: body.end });
+        const found = await readUntil(() => list(window), (reply) => listed(reply, entryId));
+        if (!found.abstained) {
+            const seen = listed(found, entryId);
+            note(assumptionCheck("entries.window", "getWorkspacesWorkspaceIdUserUserIdTimeEntries", {
+                result: seen ? "pass" : ok(found) ? "drift" : "inconclusive",
+                expected: "the entry is listed inside entryListBounds",
+                observed: found.failure ?? (seen ? "listed" : ok(found) ? "not listed" : `status ${found.status}`),
+            }));
+            if (seen) await wallClock({ timeZone, start, entryId, list });
+        } else skip("entries.wall-clock", "the twin has no recorded control for the entry list");
+
+        const changed = { ...body, end: new Date(start + 2 * MINUTE).toISOString() };
+        await call("putWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { workspaceId, timeEntryId: entryId, ...changed }, { state: self, body: changed });
+        const gone = await call("deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { workspaceId, timeEntryId: entryId }, { state: self });
+        if (ok(gone)) removed.add(entryId);
+    }
+
+    /** Distinguish wall-clock bounds from instant bounds; only possible when the user's zone is offset at that instant. */
+    async function wallClock({ timeZone, start, entryId, list }) {
+        let wall;
+        try {
+            wall = timeZone ? wallClockMs(start, timeZone) : undefined;
+        } catch {
+            wall = undefined;
+        }
+        if (wall === undefined) return skip("entries.wall-clock", "the user's time zone is unknown");
+        if (Math.abs(wall - start) < 5 * MINUTE) return skip("entries.wall-clock", "the user's zone has no offset at the probe instant, so wall-clock and instant bounds agree");
+        const around = (ms) => ({ start: new Date(ms - MINUTE / 2).toISOString(), end: new Date(ms + MINUTE + MINUTE / 2).toISOString() });
+        const asWall = await list(around(wall));
+        const asInstant = await list(around(start), false);
+        if (asWall.abstained || asInstant.abstained) return skip("entries.wall-clock", "the twin has no recorded control for offset bounds");
+        if (!ok(asWall) || !ok(asInstant)) {
+            note(assumptionCheck("entries.wall-clock", "getWorkspacesWorkspaceIdUserUserIdTimeEntries", { result: "inconclusive", reason: "a bounded list read failed" }));
+            return undefined;
+        }
+        const byWall = listed(asWall, entryId);
+        const byInstant = listed(asInstant, entryId);
+        const reading = byWall && !byInstant ? "wall-clock" : byInstant && !byWall ? "instant" : byWall ? "both" : "neither";
+        note(assumptionCheck("entries.wall-clock", "getWorkspacesWorkspaceIdUserUserIdTimeEntries", {
+            result: reading === "wall-clock" ? "pass" : reading === "both" ? "inconclusive" : "drift",
+            expected: "bounds read as wall-clock time in the user's zone (Z ignored)",
+            observed: `bounds read as ${reading}`,
+        }));
+        return undefined;
+    }
 }

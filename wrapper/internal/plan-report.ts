@@ -3,7 +3,7 @@ import type { ClockifyApiClient } from "../src/index.js";
 import { clientUpdate, projectUpdate, tagUpdate, taskUpdate, timeEntryUpdate } from "../updates.js";
 
 import { inspectMutation, type PlanJournal } from "./plan-journal.js";
-import { differences, locate, resourceOf } from "./plan-readback.js";
+import { differences, locate, resourceOf, unechoed } from "./plan-readback.js";
 
 type Json = Record<string, unknown>;
 
@@ -95,8 +95,15 @@ export async function reconcilePlan(
     client: ClockifyApiClient, workspaceId: string, plan: WorkspacePlan, journal: PlanJournal, userId?: string,
 ): Promise<ReconciliationReport> {
     const items: ReconciliationItem[] = [];
-    for (const item of plan.items) {
-        const record = await inspectMutation(journal, item.journalKey, item.fingerprint);
+    const records = [];
+    for (const item of plan.items) records.push(await inspectMutation(journal, item.journalKey, item.fingerprint));
+    const owners = new Map<string, number>();
+    for (const [index, item] of plan.items.entries()) {
+        const id = item.kind === "create" ? records[index]?.entityId : undefined;
+        if (id) owners.set(id, (owners.get(id) ?? 0) + 1);
+    }
+    for (const [index, item] of plan.items.entries()) {
+        const record = records[index];
         const resource = resourceOf(item.change);
         const desired = desiredOf(item);
         const applied = { state: record?.state ?? "none", ...(record?.entityId && { entityId: record.entityId }) } as const;
@@ -123,9 +130,16 @@ export async function reconcilePlan(
         } else {
             verdict = unresolved ? "unknown" : settled ? "missing" : item.kind === "create" ? "not-applied" : "missing";
         }
+        const shared = item.kind === "create" && record?.entityId !== undefined && (owners.get(record.entityId) ?? 0) > 1;
+        if (shared) verdict = "unknown";
+        const unverified = item.kind === "create" && observed.status === "present"
+            ? Object.keys(desired!).filter((key) => unechoed.has(key) && desired![key] !== undefined)
+            : [];
         items.push({
             key: item.change.key, action: item.change.action, kind: item.kind, desired, applied, observed, verdict,
             ...(differing.length && { differences: differing }),
+            ...(unverified.length && { unverified }),
+            ...(shared && { reason: "Another create in this plan resolved to the same record." }),
         });
     }
     const count = (verdict: ReconciliationItem["verdict"]) => items.filter((item) => item.verdict === verdict).length;

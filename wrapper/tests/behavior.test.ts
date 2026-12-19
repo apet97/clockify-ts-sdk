@@ -80,6 +80,12 @@ describe("inContext", () => {
         expect(inContext(observed, { role: "member" })).toBeUndefined();
     });
 
+    it("compares a state condition regardless of key order", () => {
+        const stated: Claim = { id: "s", label: "inferred", context: { state: { archived: false, visibility: "public" } } };
+        expect(inContext(stated, { state: { visibility: "public", archived: false } })).toBe(stated);
+        expect(inContext(stated, { state: { visibility: "private", archived: false } })).toBeUndefined();
+    });
+
     it("treats a conflict as unknown and never raises a label", () => {
         expect(inContext({ ...observed, conflict: true }, { role: "owner" })?.label).toBe("unknown");
         expect(inContext({ id: "u", label: "unknown" }, { plan: "TRIAL" })?.label).toBe("unknown");

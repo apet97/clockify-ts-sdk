@@ -51,6 +51,7 @@ function session() {
     const reads: string[] = [];
     const writes: Array<{ method: string; path: string; body: unknown }> = [];
     const failures = new Map<number, Response>();
+    const uncertain = new Set<string>();
     const state = {
         userId, workspaceId, plan: "PRO", settings: { ...settings } as Record<string, unknown>,
         hidden: false, owner: false, tagName: "Existing", invalidateAfterWrite: false, damageClaim: false,
@@ -86,9 +87,17 @@ function session() {
         const request = new Request(input, init);
         const path = new URL(request.url).pathname.replace(/^\/api\/v1/, "");
         const { method } = request;
+        // Searches for records that match a create. None match, and the search cannot tell whether
+        // a create that got a failure reply landed, so that create stays unresolved.
+        if (method === "GET" && /\/(?:tags|clients|projects|tasks|time-entries)$/u.test(path)) {
+            const name = new URL(request.url).searchParams.get("name");
+            return name !== null && uncertain.has(name) ? Response.json({}, { status: 400 }) : Response.json([]);
+        }
         if (method === "GET") return read(path);
         const body = await request.text();
         writes.push({ method, path, body: body ? JSON.parse(body) : null });
+        const name = (writes.at(-1)!.body as { name?: unknown } | null)?.name;
+        if (method === "POST" && failures.has(writes.length) && typeof name === "string") uncertain.add(name);
         if (state.invalidateAfterWrite) state.tagName = "Changed concurrently";
         if (state.damageClaim) {
             const db = new DatabaseSync(journal);
