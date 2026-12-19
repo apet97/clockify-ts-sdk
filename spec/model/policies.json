@@ -3261,12 +3261,6 @@
           "file": "addon-sdk/src/define/webhooks.ts",
           "line": 122,
           "hash": "334088e945c417a04d54d71583e7b3358222a56ae371d3f252c3876087466013"
-        },
-        {
-          "repo": "A",
-          "file": "addon-sdk/src/define/webhooks.ts",
-          "line": 129,
-          "hash": "68792459e5bbb0ef2accad37e9d60e59df5d4db9b1ee2bf1ba783545d61d725e"
         }
       ],
       "value": 60000,
