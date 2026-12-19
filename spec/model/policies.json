@@ -2935,7 +2935,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/define/context.ts",
-          "line": 189,
+          "line": 191,
           "hash": "800e8c223bcc0e7eecad1f72d09afa64514a3160403b9d3830db931e68e404b4"
         },
         {
@@ -3016,7 +3016,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/define/context.ts",
-          "line": 187,
+          "line": 189,
           "hash": "f91b73165932b1ba0a58fc3c476af31a2ed7484e7f5dd0aeffc9c85f0ca38702"
         },
         {
