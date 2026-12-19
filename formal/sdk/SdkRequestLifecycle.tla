@@ -3,7 +3,7 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS
     GenMaxRetries, ComposedMaxRetries, RmmChoices, PolicyChoices, MethodChoices,
-    PassthroughBodyRead, MUT_TrustStreamError, MUT_TrustEmpty404, MUT_AllowBadUtf8,
+    PassthroughBodyRead, MUT_TrustStreamError, MUT_AllowBadUtf8,
     MUT_AcceptRawFailure, MUT_DisableCreateId, MUT_IgnoreExtractor, MUT_NoComposedDeadline,
     REVERT_F1, REVERT_F1_RESIDUAL, REVERT_ErrorBodyDropsStatus,
     MUT_StrictJsonReturnsText, REVERT_StrictReadDropsStatus, REVERT_StrictCutIsDecodeError,
@@ -14,17 +14,20 @@ CONSTANTS
     MUT_BodyCutIsDefinite, MUT_BodyCutRetriesPost, MUT_SentFailureIsNeverSent,
     MUT_BodyCutRetriesWrite, MUT_TimeoutIgnoresUnsentMark,
     MUT_TimeoutRetriesAnsweredWrite, MUT_BodyTimeoutRetriesWrite,
-    MUT_CRetryProxy429, MUT_GRetryProxy429, MUT_CRetry5xx, MUT_GRetry5xx,
+    MUT_CRetry429, MUT_GRetry429, MUT_CRetry5xx, MUT_GRetry5xx,
     MUT_CRetryIO, MUT_GRetryIO, MUT_RetryOversized, MUT_RetryDecode, MUT_RetryMissingId,
-    MUT_ReuseRefusal, MUT_ReadbackResends, MUT_ReadbackThird,
-    MUT_ProxyIsDefinite, MUT_IncompleteIsDefinite, MUT_MissingIdIsDefinite,
+    MUT_ReadbackResends, MUT_ReadbackThird,
+    MUT_RateLimitIsDefinite, MUT_ErrorReplyIsDefinite, MUT_IncompleteIsDefinite, MUT_MissingIdIsDefinite,
     MUT_IgnorePriorMark, MUT_IgnoreStatusPolicy, MUT_RetryTimeout,
-    MUT_TrustLarge429, MUT_RejectAtCap, MUT_UseComposedOptIn, MUT_SkipConfirm, MUT_RetryConnect
+    MUT_IgnoreRepeatClass, MUT_UseComposedOptIn, MUT_SkipConfirm, MUT_RetryConnect
 
 ReadOnly == {"GET", "HEAD", "OPTIONS"}
 MutationOptIn == {"PUT", "DELETE"}
 Writes == MutationOptIn \cup {"POST", "PATCH"}
-GAttempts == 0..GenMaxRetries
+\* AM-4: one repeat budget per call, shared by both loops. Its limit is at most
+\* the larger configured count, so attempts index up to that.
+MaxBudget == IF GenMaxRetries > ComposedMaxRetries THEN GenMaxRetries ELSE ComposedMaxRetries
+GAttempts == 0..MaxBudget
 Statuses == {"limited404", "2xx", "3xx", "4xx", "clockify429", "proxy429", "5xx"}
 RateLimits == {"clockify429", "proxy429"}
 Transport == {"timeout", "io", "connect", "abort", "redirect", "blocked", "oversized", "typeError"}
@@ -32,9 +35,11 @@ BodyFailures == {"bodyCut", "errorBodyCut", "oversized", "decodeError", "missing
 ReadbackPhases == {"settle", "readback1", "confirmWait", "readback2"}
 ReadResults == {"found", "absent", "unreadable"}
 
-\* Wire evidence is independent of the SDK's inspection. Only the first
-\* two samples establish refusal. Keep boundary values literal so changing
-\* the reader limit cannot move the expected result along with it.
+\* Wire evidence is independent of the SDK's inspection. Only the first two
+\* samples carry Clockify's own message within the 429 read limit. Since AM-4
+\* the message only names the cause: no 429 proves that a write was ignored.
+\* Keep boundary values literal so changing the reader limit cannot move the
+\* expected result along with it.
 RefusalLimit == 65536
 ResponseLimit == 32 * 1024 * 1024
 RefusalBodies(wire) ==
@@ -47,38 +52,30 @@ RefusalBodies(wire) ==
         [message |-> "unknown",            bytes |-> 64,    complete |-> TRUE],
         [message |-> "none",               bytes |-> 0,     complete |-> TRUE]}
 Verified(sample) ==
-    /\ sample.complete /\ (sample.bytes <= RefusalLimit \/ MUT_TrustLarge429)
-    /\ ~MUT_RejectAtCap \/ sample.bytes # RefusalLimit
+    /\ sample.complete /\ sample.bytes <= RefusalLimit
     /\ sample.message \in {"Too many requests", "Too many requests!"}
 RateAnswers(wire) ==
     {IF Verified(sample) THEN "clockify429" ELSE "proxy429" : sample \in RefusalBodies(wire)}
 
 VARIABLES
-    method, rmm, policy, genMax, cMax, allow429, idem, path, redirectMode, body, host,
+    method, rmm, policy, genMax, cMax, allow429, idem, path, redirectMode, body, host, repeat, fixed,
     gpc, gAttempt, gResp, winner, bodyRead, reportedStatus, final,
     cpc, cAttempt, cOut, cTemplateUsed, cApplied, cBlocked, cLate,
-    userAborted, dispatches, applied, refusalFor, consumedRefusals,
+    userAborted, dispatches, applied, spent,
     uncertainSeen, dispatchesAtUncertainty, readbackCount, readbackResult,
     dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
     dispatchAfterBlocked, cutSeen, dispatchAfterCut, unsentTimeout
 
-env == <<method, rmm, policy, genMax, cMax, allow429, idem, path, redirectMode, body, host>>
+env == <<method, rmm, policy, genMax, cMax, allow429, idem, path, redirectMode, body, host, repeat, fixed>>
 result == <<bodyRead, reportedStatus, final>>
 gvars == <<gpc, gAttempt, gResp, winner, result>>
 cvars == <<cpc, cAttempt, cOut, cTemplateUsed, cApplied, cBlocked, cLate>>
-physical == <<dispatches, applied, refusalFor, consumedRefusals>>
+physical == <<dispatches, applied>>
 history == <<uncertainSeen, dispatchesAtUncertainty>>
 marker == <<readbackCount, readbackResult>>
 ghost == <<dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
            dispatchAfterBlocked, cutSeen, dispatchAfterCut, unsentTimeout>>
-vars == <<env, gvars, cvars, userAborted, physical, history, marker, ghost>>
-
-GenMayRetry ==
-    /\ genMax > 0
-    /\ \/ method \in ReadOnly
-       \/ (rmm \/ (MUT_UseComposedOptIn /\ policy = "putdelete"))
-           /\ (method \in MutationOptIn \/ MUT_OptInAllWrites)
-       \/ MUT_IdemKeyRetriesPost /\ method = "POST" /\ idem
+vars == <<env, gvars, cvars, userAborted, physical, spent, history, marker, ghost>>
 
 Standalone == path = "composed"
 Typed == path \in {"request", "create", "limitedUsers"}
@@ -89,7 +86,41 @@ ComposedRetryable ==
       [] policy = "readonly" -> ReadOnly
       [] policy = "putdelete" -> ReadOnly \cup MutationOptIn
                                  \cup (IF MUT_ComposedAllowsPost THEN {"POST"} ELSE {})
-CBudget == IF MUT_ComposedIgnoresBudget THEN ComposedMaxRetries ELSE cMax
+
+\* AM-4 repeat classes (request.ts repeatClass). A read may repeat. A
+\* harmless write has observed evidence that a repeat is harmless for the
+\* caller's token type and may repeat only when the caller opts in. Every
+\* other write, including any raw (passthrough or composed) write, is sent
+\* once. A harmless POST or PATCH is modelled so the method gates are checked.
+RepeatOptions ==
+    IF method \in ReadOnly THEN {"read"}
+    ELSE IF path \in {"passthrough", "composed"} THEN {"write"}
+    ELSE {"write", "harmless"}
+
+\* executeRequest: repeatable = read || (harmless-write && retryMutationMethods && PUT/DELETE).
+GRepeatable ==
+    /\ ~Standalone
+    /\ \/ repeat = "read"
+       \/ /\ rmm \/ (MUT_UseComposedOptIn /\ policy = "putdelete")
+          /\ repeat = "harmless" \/ MUT_IgnoreRepeatClass
+          /\ method \in MutationOptIn \/ MUT_OptInAllWrites
+       \/ MUT_IdemKeyRetriesPost /\ method = "POST" /\ idem
+\* runWithRetries: the policy's methods and a read or harmless class.
+CRepeatable == RetryPath /\ method \in ComposedRetryable /\ repeat # "write"
+\* The call's one budget (RepeatBudget). A per-call maxRetries fixes it at
+\* the generated limit. Otherwise a repeatable composed loop raises it to the
+\* larger of the two. A standalone composed fetch owns its budget.
+Limit ==
+    LET g == IF GRepeatable THEN genMax ELSE 0
+        c == IF CRepeatable THEN cMax ELSE 0
+    IN CASE Standalone -> c
+         [] fixed -> g
+         [] OTHER -> IF g > c THEN g ELSE c
+Spendable == spent < Limit
+GenMayRetry == GRepeatable /\ Spendable
+\* The pre-AM-4 opt-in that broken variants reuse to resend a write: an
+\* opted-in PUT or DELETE within the generated count, whatever its class.
+WriteMutantGate == rmm /\ method \in MutationOptIn /\ gAttempt < genMax
 
 CSigAborted(g) == userAborted \/ winner[g] # "none"
 BodySigAborted == IF MUT_BodySignalDetached THEN winner[gAttempt] # "none" ELSE CSigAborted(gAttempt)
@@ -104,9 +135,10 @@ Mappings == {"raw", "promote", "addon"}
 Marked == {"marked", "marked-promote", "marked-addon"}
 Classify(mapping) ==
     CASE mapping \in Marked /\ ~MUT_IgnorePriorMark -> "possibly-committed"
-      [] final \in {"4xx", "clockify429", "connect", "blocked"} -> "definitely-failed"
+      [] final \in {"connect", "blocked"} -> "definitely-failed"
       [] final = "timeout" /\ unsentTimeout -> "definitely-failed"
-      [] final = "proxy429" /\ MUT_ProxyIsDefinite -> "definitely-failed"
+      [] final \in RateLimits /\ MUT_RateLimitIsDefinite -> "definitely-failed"
+      [] final = "4xx" /\ MUT_ErrorReplyIsDefinite -> "definitely-failed"
       [] final = "io" /\ MUT_StatuslessIsDefinite -> "definitely-failed"
       [] final = "bodyCut" /\ MUT_BodyCutIsDefinite -> "definitely-failed"
       [] final = "errorBodyCut" /\ gResp = "4xx" /\ MUT_IncompleteIsDefinite -> "definitely-failed"
@@ -136,6 +168,8 @@ Init ==
                           ELSE {"manual", "error", "follow"})
     /\ body \in (IF path = "passthrough" THEN {"ok", "disturbed"} ELSE {"ok"})
     /\ host \in IF Standalone THEN {"trusted"} ELSE {"trusted", "untrusted", "untrusted-optin"}
+    /\ repeat \in RepeatOptions
+    /\ fixed \in (IF RetryPath /\ ~Standalone THEN BOOLEAN ELSE {FALSE})
     /\ gpc = "start" /\ gAttempt = 0 /\ gResp = "none" /\ bodyRead = "none"
     /\ reportedStatus = "none" /\ final = "pending"
     /\ winner = [g \in GAttempts |-> "none"]
@@ -146,8 +180,7 @@ Init ==
     /\ cApplied = [g \in GAttempts |-> FALSE]
     /\ cBlocked = [g \in GAttempts |-> FALSE]
     /\ cLate = [g \in GAttempts |-> "none"]
-    /\ userAborted = FALSE /\ dispatches = 0 /\ applied = 0
-    /\ refusalFor = 0 /\ consumedRefusals = 0
+    /\ userAborted = FALSE /\ dispatches = 0 /\ applied = 0 /\ spent = 0
     /\ uncertainSeen = FALSE /\ dispatchesAtUncertainty = 0
     /\ readbackCount = 0 /\ readbackResult = "none"
     /\ dispatchedAfterAbort = FALSE /\ authLeaked = FALSE /\ replayFailedAfterDispatch = FALSE
@@ -162,9 +195,11 @@ RecordUncertainty(condition) ==
 GSettle(outcome, status, readState) ==
     /\ final' = outcome /\ reportedStatus' = status /\ bodyRead' = readState
     /\ gpc' = IF method \in Writes /\ ~Standalone THEN "classify" ELSE "done"
+    /\ UNCHANGED spent
 
+\* runAttempts spends one unit of the call's budget for every repeat.
 GRetry ==
-    /\ gpc' = "sleep"
+    /\ gpc' = "sleep" /\ spent' = spent + 1
     /\ UNCHANGED result
 
 WrapCause(cause) ==
@@ -172,8 +207,9 @@ WrapCause(cause) ==
       [] cause = "redirect" /\ REVERT_F1 -> "io"
       [] OTHER -> cause
 
-\* Transport exceptions are retryable only on reads. The two timeout
-\* locations are separate so a hook race and a cut body have distinct tests.
+\* Transport exceptions repeat only a repeatable call. The broken variants
+\* send a write class again. The two timeout locations are separate so a hook
+\* race and a cut body have distinct tests.
 FaultyCatch(cause) ==
     \/ MUT_GRetryIO /\ cause = "io"
     \/ MUT_RetryConnect /\ cause = "connect"
@@ -185,8 +221,8 @@ GCatch(cause) ==
     IF cause = "blocked" THEN GSettle("blocked", "none", "none")
     ELSE IF cause = "redirect" /\ ~REVERT_F1 THEN GSettle("redirect", "3xx", "none")
     ELSE IF cause = "abort" \/ (userAborted /\ cause # "timeout") THEN GSettle("abort", "none", "none")
-    ELSE IF ~userAborted /\ GenMayRetry /\ gAttempt < genMax /\ cause # "oversized"
-              /\ (method \in ReadOnly \/ FaultyCatch(cause))
+    ELSE IF ~userAborted /\ cause # "oversized"
+              /\ (GenMayRetry \/ (WriteMutantGate /\ FaultyCatch(cause)))
       THEN GRetry
       ELSE GSettle(WrapCause(cause), IF cause = "timeout" /\ LostAnswer THEN "2xx" ELSE "none", "none")
 
@@ -200,7 +236,7 @@ GStart ==
             /\ cpc' = [cpc EXCEPT ![gAttempt] = "hook"]
             /\ cAttempt' = [cAttempt EXCEPT ![gAttempt] = 0]
             /\ UNCHANGED <<result, cOut, cTemplateUsed, cApplied, cBlocked, cLate>>
-    /\ UNCHANGED <<env, gAttempt, gResp, winner, userAborted, physical, history, marker, ghost>>
+    /\ UNCHANGED <<spent, env, gAttempt, gResp, winner, userAborted, physical, history, marker, ghost>>
 
 GAbandonOnSignal ==
     /\ gpc \in {"wait", "consume"} /\ CSigAborted(gAttempt)
@@ -218,7 +254,7 @@ GAbandonOnSignal ==
 GLateResponse(g) ==
     /\ cLate[g] = "abandoned" /\ cpc[g] = "resolved"
     /\ cLate' = [cLate EXCEPT ![g] = IF REVERT_GenLateResponseLeaks THEN "leaked" ELSE "discarded"]
-    /\ UNCHANGED <<env, gvars, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cBlocked,
+    /\ UNCHANGED <<spent, env, gvars, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cBlocked,
                    userAborted, physical, history, marker, ghost>>
 
 GOnCRejected ==
@@ -226,19 +262,20 @@ GOnCRejected ==
     /\ GCatch(cOut[gAttempt])
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, physical, history, marker, ghost>>
 
+\* shouldRetryResponse: a repeatable call repeats on any of these statuses.
+\* The body is never evidence.
 ReadRetry(s) == s \in RateLimits \cup {"5xx", "408"}
 
 GOnCResolved ==
     /\ gpc = "wait" /\ ~CSigAborted(gAttempt) /\ cpc[gAttempt] = "resolved"
     /\ LET s == cOut[gAttempt]
-           retry == IF method \in ReadOnly THEN ReadRetry(s)
-                    ELSE \/ s = "clockify429"
-                         \/ MUT_GRetryProxy429 /\ s = "proxy429"
-                         \/ MUT_GRetry5xx /\ s = "5xx"
-                         \/ MUT_ReuseRefusal /\ refusalFor # 0 /\ s = "4xx" /\ ~cApplied[gAttempt]
-       IN IF GenMayRetry /\ gAttempt < genMax /\ retry
+           retry == \/ GenMayRetry /\ ReadRetry(s)
+                    \/ /\ WriteMutantGate
+                       /\ \/ MUT_GRetry429 /\ s \in RateLimits
+                          \/ MUT_GRetry5xx /\ s = "5xx"
+       IN IF retry
             THEN /\ GRetry /\ UNCHANGED gResp
-            ELSE /\ gpc' = "consume" /\ gResp' = s /\ UNCHANGED result
+            ELSE /\ gpc' = "consume" /\ gResp' = s /\ UNCHANGED <<result, spent>>
     /\ UNCHANGED <<env, gAttempt, winner, cvars, userAborted, physical, history, marker, ghost>>
 
 Consuming == gpc = "consume" /\ ~CSigAborted(gAttempt)
@@ -250,14 +287,13 @@ RawFailure == path = "passthrough" /\ method \in Writes /\ gResp # "2xx"
 GConsumeDone ==
     /\ Consuming /\ gResp # "limited404" /\ ~RawFailure
     /\ method \in Writes /\ gResp = "2xx" => cApplied[gAttempt]
-    /\ method \in Writes /\ gResp = "4xx" => ~cApplied[gAttempt]
     /\ GSettle(IF gResp = "2xx" THEN "ok" ELSE gResp, gResp, IF PassesBody THEN "pending" ELSE "none")
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, physical, history, marker, ghost>>
 
 GStrictDecodeFailed ==
     /\ TypedSuccess
     /\ \E error \in {"invalidStrictJson", "invalidUtf8"} :
-        IF MUT_RetryDecode /\ GenMayRetry /\ gAttempt < genMax
+        IF MUT_RetryDecode /\ WriteMutantGate
         THEN GRetry
         ELSE GSettle(IF MUT_StrictJsonReturnsText \/ (MUT_AllowBadUtf8 /\ error = "invalidUtf8")
                      THEN "ok" ELSE "decodeError", gResp, error)
@@ -285,7 +321,7 @@ GMissingId ==
 
 GLimitedUser404 ==
     /\ Consuming /\ gResp = "limited404"
-    /\ GSettle(IF MUT_TrustEmpty404 THEN "4xx" ELSE "limited404", "4xx", "empty404")
+    /\ GSettle("limited404", "4xx", "empty404")
     /\ RecordUncertainty(TRUE)
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, physical, marker, ghost>>
 
@@ -313,10 +349,11 @@ BodyReadFailed(fault) == ~LocalBodyError(fault)
 GBodyReadFailed ==
     /\ TypedSuccess
     /\ \E fault \in ReadFaults(ResponseLimit, "bodyCut") \cup {"foreign429"} :
-       LET retry == IF ~BodyReadFailed(fault) THEN fault = "oversized" /\ MUT_RetryOversized /\ GenMayRetry
-                    ELSE (GenMayRetry /\ (method \in ReadOnly \/ MUT_BodyCutRetriesWrite))
-                         \/ (MUT_BodyCutRetriesPost /\ method = "POST")
-       IN IF retry /\ gAttempt < genMax THEN GRetry
+       LET retry == IF ~BodyReadFailed(fault) THEN fault = "oversized" /\ MUT_RetryOversized /\ WriteMutantGate
+                    ELSE \/ repeat = "read" /\ GenMayRetry
+                         \/ MUT_BodyCutRetriesWrite /\ WriteMutantGate
+                         \/ MUT_BodyCutRetriesPost /\ method = "POST" /\ gAttempt < genMax
+       IN IF retry THEN GRetry
           ELSE IF fault = "foreign429" THEN
               IF LocalBodyError(fault) THEN GSettle("clockify429", "clockify429", "foreignError")
               ELSE GSettle("bodyCut", gResp, "foreignError")
@@ -342,9 +379,9 @@ GSleepAbort ==
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, physical, history, marker, ghost>>
 
 GSleepDone ==
-    /\ gpc = "sleep" /\ ~userAborted /\ gAttempt < genMax
+    /\ gpc = "sleep" /\ ~userAborted /\ gAttempt < MaxBudget
     /\ gAttempt' = gAttempt + 1 /\ gpc' = "start" /\ gResp' = "none"
-    /\ UNCHANGED <<env, result, winner, cvars, userAborted, physical, history, marker, ghost>>
+    /\ UNCHANGED <<spent, env, result, winner, cvars, userAborted, physical, history, marker, ghost>>
 
 CReject(g, why) ==
     /\ cpc' = [cpc EXCEPT ![g] = "rejected"]
@@ -355,7 +392,7 @@ CReject(g, why) ==
 CBlockedBeforeSend(g) ==
     /\ cpc[g] = "hook" /\ ~CSigAborted(g) /\ ~RetryPath
     /\ CReject(g, "blocked")
-    /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, cLate,
+    /\ UNCHANGED <<spent, env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, cLate,
                    userAborted, physical, history, marker, ghost>>
 
 \* Count the permission at the actual send, independently of either
@@ -373,9 +410,6 @@ CDispatch(g) ==
        ELSE /\ cpc' = [cpc EXCEPT ![g] = "inflight"]
             /\ cOut' = [cOut EXCEPT ![g] = "none"]
             /\ dispatches' = dispatches + 1
-            /\ consumedRefusals' = consumedRefusals +
-                 (IF method \in Writes /\ dispatches > 0 /\ refusalFor = dispatches THEN 1 ELSE 0)
-            /\ refusalFor' = IF MUT_ReuseRefusal THEN refusalFor ELSE 0
             /\ \E hit \in (IF method \in Writes THEN BOOLEAN ELSE {FALSE}) :
                  /\ cApplied' = [cApplied EXCEPT ![g] = hit]
                  /\ applied' = applied + (IF hit THEN 1 ELSE 0)
@@ -385,12 +419,12 @@ CDispatch(g) ==
             /\ dispatchAfterCut' = (dispatchAfterCut \/ cutSeen)
             /\ cTemplateUsed' = [cTemplateUsed EXCEPT ![g] = RetryPath /\ MUT_DispatchTemplateNoClone]
             /\ UNCHANGED <<replayFailedAfterDispatch, blockedSeen, cutSeen, unsentTimeout>>
-    /\ UNCHANGED <<env, gvars, cAttempt, cBlocked, cLate, userAborted, history, marker>>
+    /\ UNCHANGED <<spent, env, gvars, cAttempt, cBlocked, cLate, userAborted, history, marker>>
 
-\* The body check is part of identifying the physical response. A 429
-\* without a complete verified refusal can have applied. A typed 2xx or
-\* 4xx with a cut body can also go either way. GConsumeDone constrains
-\* only a complete answer. A never-connected attempt cannot have applied.
+\* AM-4: any answer except a 2xx can accompany an applied write, a 429 with
+\* Clockify's message and a complete 4xx included. A 2xx means it applied
+\* (GConsumeDone checks the typed paths). A never-connected attempt cannot
+\* have applied.
 Responses(g) ==
     (Statuses \ (IF path = "limitedUsers" THEN {} ELSE {"limited404"})) \cup {"io", "oversized"}
     \cup (IF ~cApplied[g] \/ MUT_SentFailureIsNeverSent THEN {"connect"} ELSE {})
@@ -402,9 +436,7 @@ LatchBlocked(g) ==
 CRespond(g) ==
     /\ cpc[g] = "inflight" /\ ~CSigAborted(g)
     /\ \E s \in Responses(g) :
-         /\ cApplied[g] => s # "clockify429"
-         /\ ~Typed /\ method \in Writes /\ s \in {"2xx", "4xx"} =>
-              cApplied[g] = (s = "2xx")
+         /\ ~Typed /\ method \in Writes /\ s = "2xx" => cApplied[g]
          /\ cpc' = [cpc EXCEPT ![g] = "post"]
          /\ IF s = "3xx" /\ redirectMode = "manual"
               THEN \E intercept \in (IF RetryPath THEN {TRUE} ELSE BOOLEAN) :
@@ -421,10 +453,9 @@ CRespond(g) ==
               THEN /\ \E answer \in RateAnswers(s) : cOut' = [cOut EXCEPT ![g] = answer]
                    /\ UNCHANGED <<blockedSeen, authLeaked, cBlocked>>
             ELSE /\ cOut' = [cOut EXCEPT ![g] = s] /\ UNCHANGED <<blockedSeen, authLeaked, cBlocked>>
-         /\ refusalFor' = IF method \in Writes /\ s = "clockify429" THEN dispatches ELSE refusalFor
-         /\ RecordUncertainty(s \in {"limited404", "3xx", "5xx", "proxy429", "io", "oversized"})
-    /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cLate, userAborted, dispatches, applied,
-                   consumedRefusals, marker, dispatchedAfterAbort, replayFailedAfterDispatch,
+         /\ RecordUncertainty(s \in {"limited404", "3xx", "4xx", "5xx", "clockify429", "proxy429", "io", "oversized"})
+    /\ UNCHANGED <<spent, env, gvars, cAttempt, cTemplateUsed, cApplied, cLate, userAborted, physical,
+                   marker, dispatchedAfterAbort, replayFailedAfterDispatch,
                    dispatchAfterBlocked, cutSeen, dispatchAfterCut, unsentTimeout>>
 
 CInflightAborted(g) ==
@@ -432,7 +463,7 @@ CInflightAborted(g) ==
     /\ cpc' = [cpc EXCEPT ![g] = "post"] /\ cOut' = [cOut EXCEPT ![g] = "abort"]
     /\ \E ignoresSignal \in (IF RetryPath THEN {TRUE} ELSE BOOLEAN) :
          cLate' = [cLate EXCEPT ![g] = IF ignoresSignal THEN "pending" ELSE @]
-    /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, userAborted,
+    /\ UNCHANGED <<spent, env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, userAborted,
                    physical, history, marker, ghost>>
 
 CLateResponse(g) ==
@@ -442,22 +473,25 @@ CLateResponse(g) ==
                                         [] RetryPath /\ REVERT_LateResponseLeaks -> "leaked"
                                         [] ~RetryPath /\ REVERT_GenLateResponseLeaks -> "leaked"
                                         [] OTHER -> "discarded"]
-    /\ UNCHANGED <<env, gvars, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cBlocked, userAborted,
+    /\ UNCHANGED <<spent, env, gvars, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cBlocked, userAborted,
                    physical, history, marker, ghost>>
 
+\* A repeatable call repeats on a configured status or a non-terminal
+\* transport failure, spending the call's budget. The broken variants resend
+\* an opted-in PUT or DELETE of the write class, as before AM-4.
 CPost(g) ==
     /\ cpc[g] = "post"
     /\ LET o == cOut[g]
-           retry == IF method \in ReadOnly
-                    THEN o \in {"io", "connect", "408", "5xx"} \/ (o \in RateLimits /\ allow429)
-                    ELSE \/ o = "clockify429" /\ (allow429 \/ MUT_IgnoreStatusPolicy)
-                         \/ MUT_CRetryProxy429 /\ o = "proxy429"
-                         \/ MUT_CRetry5xx /\ o = "5xx"
-                         \/ MUT_CRetryIO /\ o = "io"
-       IN IF RetryPath /\ ~CSigAborted(g) /\ cAttempt[g] < CBudget
-                /\ method \in ComposedRetryable /\ retry
-            THEN cpc' = [cpc EXCEPT ![g] = "sleep"]
-            ELSE cpc' = [cpc EXCEPT ![g] = IF o \in Transport THEN "rejected" ELSE "resolved"]
+           status == IF o \in RateLimits THEN allow429 \/ MUT_IgnoreStatusPolicy
+                     ELSE o \in {"io", "connect", "408", "5xx"}
+           budget == IF MUT_ComposedIgnoresBudget THEN cAttempt[g] < ComposedMaxRetries ELSE Spendable
+           mutant == /\ policy = "putdelete" /\ method \in MutationOptIn /\ cAttempt[g] < cMax
+                     /\ \/ MUT_CRetry429 /\ o \in RateLimits
+                        \/ MUT_CRetry5xx /\ o = "5xx"
+                        \/ MUT_CRetryIO /\ o = "io"
+       IN IF RetryPath /\ ~CSigAborted(g) /\ ((CRepeatable /\ budget /\ status) \/ mutant)
+            THEN cpc' = [cpc EXCEPT ![g] = "sleep"] /\ spent' = spent + 1
+            ELSE cpc' = [cpc EXCEPT ![g] = IF o \in Transport THEN "rejected" ELSE "resolved"] /\ UNCHANGED spent
     /\ UNCHANGED <<env, gvars, cOut, cAttempt, cTemplateUsed, cApplied, cBlocked, cLate, userAborted,
                    physical, history, marker, ghost>>
 
@@ -465,11 +499,11 @@ CSleep(g) ==
     /\ cpc[g] = "sleep"
     /\ IF CSigAborted(g)
          THEN CReject(g, "abort")
-       ELSE /\ cAttempt[g] < ComposedMaxRetries
+       ELSE /\ cAttempt[g] < MaxBudget
             /\ cpc' = [cpc EXCEPT ![g] = "hook"]
             /\ UNCHANGED cOut
     /\ cAttempt' = [cAttempt EXCEPT ![g] = IF CSigAborted(g) THEN @ ELSE @ + 1]
-    /\ UNCHANGED <<env, gvars, cTemplateUsed, cApplied, cBlocked, cLate, userAborted,
+    /\ UNCHANGED <<spent, env, gvars, cTemplateUsed, cApplied, cBlocked, cLate, userAborted,
                    physical, history, marker, ghost>>
 
 Abort ==
@@ -479,7 +513,7 @@ Abort ==
     /\ userAborted' = TRUE
     /\ winner' = IF gpc \in {"wait", "consume"} /\ winner[gAttempt] = "none"
                    THEN [winner EXCEPT ![gAttempt] = "caller"] ELSE winner
-    /\ UNCHANGED <<env, gpc, gAttempt, gResp, result, cvars, physical, history, marker, ghost>>
+    /\ UNCHANGED <<spent, env, gpc, gAttempt, gResp, result, cvars, physical, history, marker, ghost>>
 
 \* The timer runs through consume. A queued attempt can prove NOT_SENT
 \* only when the pacer sees the original, writable attempt Request.
@@ -488,7 +522,7 @@ TimerFires ==
     /\ winner' = [winner EXCEPT ![gAttempt] = "timeout"]
     /\ unsentTimeout' \in (IF MUT_TimeoutIgnoresUnsentMark THEN {TRUE}
                            ELSE IF ~RetryPath /\ cpc[gAttempt] = "hook" THEN BOOLEAN ELSE {FALSE})
-    /\ UNCHANGED <<env, gpc, gAttempt, gResp, result, cvars, userAborted, physical, history, marker,
+    /\ UNCHANGED <<spent, env, gpc, gAttempt, gResp, result, cvars, userAborted, physical, history, marker,
                    dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
                    dispatchAfterBlocked, cutSeen, dispatchAfterCut>>
 
@@ -500,25 +534,25 @@ ComposedDeadline ==
     /\ CReject(gAttempt, "timeout")
     /\ cLate' = [cLate EXCEPT ![gAttempt] = IF cpc[gAttempt] = "inflight" THEN "pending" ELSE @]
     /\ RecordUncertainty(TRUE)
-    /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, userAborted, physical, marker, ghost>>
+    /\ UNCHANGED <<spent, env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, userAborted, physical, marker, ghost>>
 
 BodyReadDone ==
     /\ bodyRead = "pending" /\ ~BodySigAborted
     /\ bodyRead' = "done"
-    /\ UNCHANGED <<env, gpc, gAttempt, gResp, winner, reportedStatus, final, cvars,
+    /\ UNCHANGED <<spent, env, gpc, gAttempt, gResp, winner, reportedStatus, final, cvars,
                    userAborted, physical, history, marker, ghost>>
 
 BodyReadCancelled ==
     /\ bodyRead = "pending" /\ BodySigAborted
     /\ bodyRead' = "cancelled"
-    /\ UNCHANGED <<env, gpc, gAttempt, gResp, winner, reportedStatus, final, cvars,
+    /\ UNCHANGED <<spent, env, gpc, gAttempt, gResp, winner, reportedStatus, final, cvars,
                    userAborted, physical, history, marker, ghost>>
 
 Resolve(readBack) ==
     /\ gpc = "classify"
     /\ gpc' = IF readBack /\ WriteOutcome = "possibly-committed" THEN "settle" ELSE "done"
     /\ RecordUncertainty(WriteOutcome = "possibly-committed")
-    /\ UNCHANGED <<env, gAttempt, gResp, winner, result, cvars, userAborted, physical, marker, ghost>>
+    /\ UNCHANGED <<spent, env, gAttempt, gResp, winner, result, cvars, userAborted, physical, marker, ghost>>
 
 \* Each wait either finishes, starting one lookup, or fails (including
 \* cancellation). A failed search or an invalid found record is unreadable.
@@ -527,7 +561,7 @@ WaitForMarker ==
     /\ \/ /\ gpc' = IF gpc = "settle" THEN "readback1" ELSE "readback2"
           /\ readbackCount' = readbackCount + 1 /\ UNCHANGED readbackResult
        \/ /\ gpc' = "done" /\ readbackResult' = "unreadable" /\ UNCHANGED readbackCount
-    /\ UNCHANGED <<env, gAttempt, gResp, winner, result, cvars, userAborted, physical, history, ghost>>
+    /\ UNCHANGED <<spent, env, gAttempt, gResp, winner, result, cvars, userAborted, physical, history, ghost>>
 
 ReadMarker ==
     /\ gpc \in {"readback1", "readback2"}
@@ -537,7 +571,7 @@ ReadMarker ==
        ELSE /\ gpc' = IF readbackResult' = "absent" /\ ~MUT_SkipConfirm /\ (gpc = "readback1" \/ MUT_ReadbackThird)
                       THEN "confirmWait" ELSE "done"
             /\ UNCHANGED result
-    /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, physical, history, readbackCount, ghost>>
+    /\ UNCHANGED <<spent, env, gAttempt, gResp, winner, cvars, userAborted, physical, history, readbackCount, ghost>>
 
 Quiescent ==
     /\ gpc = "done" /\ bodyRead # "pending"
@@ -560,7 +594,7 @@ Spec == Init /\ [][Next]_vars
 TypeOK ==
     /\ method \in Writes \cup ReadOnly
     /\ gpc \in {"start", "wait", "consume", "sleep", "classify", "done"} \cup ReadbackPhases
-    /\ gAttempt \in 0..genMax
+    /\ gAttempt \in GAttempts /\ repeat \in RepeatOptions /\ spent \in Nat
     /\ gResp \in Statuses \cup {"408", "none"} /\ reportedStatus \in Statuses \cup {"408", "none"}
     /\ final \in Statuses \cup Transport \cup BodyFailures \cup {"ok", "pending", "timeout", "408"}
     /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead", "invalidStrictJson", "failedRead", "missingId",
@@ -570,35 +604,32 @@ TypeOK ==
          /\ cOut[g] \in Statuses \cup Transport \cup {"none", "408"}
          /\ cBlocked[g] \in BOOLEAN /\ cApplied[g] \in BOOLEAN
          /\ cLate[g] \in {"none", "abandoned", "pending", "discarded", "leaked", "rejected"}
-         /\ winner[g] \in {"none", "caller", "timeout"} /\ cAttempt[g] \in 0..cMax
-    /\ consumedRefusals \in 0..dispatches /\ refusalFor \in {0, dispatches}
+         /\ winner[g] \in {"none", "caller", "timeout"} /\ cAttempt[g] \in GAttempts
     /\ uncertainSeen \in BOOLEAN /\ dispatchesAtUncertainty \in 0..dispatches
     /\ cutSeen \in BOOLEAN /\ dispatchAfterCut \in BOOLEAN /\ unsentTimeout \in BOOLEAN
     /\ readbackCount \in Nat /\ readbackResult \in ReadResults \cup {"none"}
 
+\* AM-4: a write of the write class is sent at most once, by either loop.
+WriteSentAtMostOnce == method \in Writes /\ repeat = "write" => dispatches <= 1
+\* Only an opted-in harmless PUT or DELETE is ever sent again.
 NoUnsafeRedispatch ==
     method \in Writes /\ dispatches > 1 =>
-        /\ method \in MutationOptIn
+        /\ repeat = "harmless" /\ method \in MutationOptIn
         /\ (rmm \/ policy = "putdelete")
-        /\ consumedRefusals = dispatches - 1
 
-AtMostOneApplication == method \in Writes => applied <= 1
-RetryBudget == dispatches <= (1 + genMax) * (1 + cMax)
-UncertainStopsWrites == uncertainSeen => dispatches = dispatchesAtUncertainty
-
-RefusalInspection ==
-    method \in Writes /\ cpc[gAttempt] = "post" /\ cOut[gAttempt] \in RateLimits =>
-        (cOut[gAttempt] = "clockify429") = (refusalFor = dispatches)
+AtMostOneApplication == method \in Writes /\ repeat = "write" => applied <= 1
+\* Both loops spend one budget per call.
+RetryBudget == dispatches <= 1 + Limit
+UncertainStopsWrites == repeat = "write" /\ uncertainSeen => dispatches = dispatchesAtUncertainty
 
 GeneratedRespectsPolicy ==
     method \in Writes /\ gpc = "sleep" =>
-        /\ rmm /\ method \in MutationOptIn /\ gAttempt < genMax
-        /\ cpc[gAttempt] = "resolved" /\ cOut[gAttempt] = "clockify429"
+        repeat = "harmless" /\ rmm /\ method \in MutationOptIn
 
 ComposedRespectsPolicy ==
     \A g \in GAttempts : cpc[g] = "sleep" /\ method \in Writes =>
-        /\ policy = "putdelete" /\ allow429 /\ method \in MutationOptIn
-        /\ cAttempt[g] < cMax /\ cOut[g] = "clockify429"
+        /\ policy = "putdelete" /\ method \in MutationOptIn /\ repeat = "harmless"
+        /\ cOut[g] \in RateLimits => allow429
 
 ReadbackBound == readbackCount <= 2
 
@@ -617,10 +648,12 @@ AbortCancelsPassthroughBody == (bodyRead = "pending" /\ userAborted) => BodySigA
 ReplayIsComplete == ~replayFailedAfterDispatch
 AbandonedResponseIsReleased == \A g \in GAttempts : cLate[g] # "leaked"
 BlockedRedirectIsTerminal == ~dispatchAfterBlocked
-BodyCutEndsWrite == ~dispatchAfterCut
+BodyCutEndsWrite == repeat = "write" => ~dispatchAfterCut
 
+\* Scoped to the write class: a harmless write may have applied on an earlier
+\* attempt of the same call (exclusions.md).
 WriteOutcomeSound ==
-    Settled /\ method \in Writes =>
+    Settled /\ method \in Writes /\ repeat = "write" =>
         \A mapping \in Mappings \cup Marked :
             Classify(mapping) = "definitely-failed" => applied = 0 /\ ~uncertainSeen
 
@@ -628,7 +661,7 @@ RefusalEvidence ==
     Settled /\ method \in Writes /\ final \notin {"ok", "typeError"} =>
         /\ \A mapping \in Marked : Classify(mapping) = "possibly-committed"
         /\ \A mapping \in Mappings :
-            IF final \in {"clockify429", "4xx", "connect", "blocked"} \/ (final = "timeout" /\ unsentTimeout)
+            IF final \in {"connect", "blocked"} \/ (final = "timeout" /\ unsentTimeout)
               THEN Classify(mapping) = "definitely-failed"
               ELSE Classify(mapping) = "possibly-committed"
 

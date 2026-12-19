@@ -48,6 +48,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 - The README, `docs/api-behavior.md` and the `rate_limited` and `rate_limited_retry_after` recovery text (`errorCodeEntry`, `docs/error-codes.md`, `docs/troubleshooting.md`) no longer describe the pre-AM-4 rules: a 429 on a write is `possibly-committed`, never `definitely-failed`, and `retryMutationMethods` repeats nothing today. The recovery text now says to retry a read and read a write's record back. No runtime change.
 - On Node 22.13, an `AbortSignal.timeout` given to a `composedFetch` call with a URL and no retry policy cancels the body read again.
+- The TLA+ models under `formal/` check AM-4 instead of the older rules, so `node formal/verify.mjs` passes again. `SdkRequestLifecycle` sends a write of the write class at most once and spends one repeat budget per call across both retry loops; `BatchRun` waits out a 429 for reads only and reports any answered write `unknown`. The new `AmbiguousWrite` model follows one call through the SDK, plan apply, `clk115 batch` and the add-on client: a write is sent once, an ambiguous one ends found, confirmed absent or flagged, plan apply resends only after a settled read-back confirmed absence, and every call terminates. The default suite runs a planted resend-after-429 bug that TLC must catch. No runtime change.
 
 ## [0.15.0] — Local candidate
 

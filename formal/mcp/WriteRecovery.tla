@@ -28,6 +28,9 @@ Fail(i,write,class) ==
 \* rate limit is not a 403, so neither is explained; only a write's handler reports an acknowledged write.
 \* limited: the error is a rate limit. Between errorResult and explainForbidden, invokeTool has a rate-limited
 \* read offer the same call again (offerRepeatWhenRateLimited), unless its recovery names another tool.
+\* AM-4: any answer to a dispatched write except a 2xx flags it, a 429 and every other 4xx included (the SDK
+\* classifies them possibly-committed); an error reply's own advice is appended as text only. When
+\* explainForbidden replaces an unspecific recovery, it keeps the read-back advice of a flagged invocation.
 ErrorResult(i,answered,limited,offered,forbidden) ==
     /\ phase[i] = "running" /\ phase' = [phase EXCEPT ![i] = "done"]
     /\ ~(forbidden /\ (answered \/ limited))
@@ -38,9 +41,9 @@ ErrorResult(i,answered,limited,offered,forbidden) ==
                    ELSE IF override /\ offered # "read" /\ ~KeepWriteAction THEN "none" ELSE offered
            repeat == limited /\ (risk[i] = "read" \/ RepeatWrite)
            shown == IF repeat /\ kept = "none" THEN risk[i] ELSE kept
-           specific == shown # "none" \/ (i \in flagged /\ ~ForbiddenDropsReadBack)
+           specific == shown # "none"
            replaced == forbidden /\ ~specific
-           verify == (answered \/ override) /\ ~replaced
+           verify == (answered \/ override) /\ ~(replaced /\ ForbiddenDropsReadBack)
            action == IF replaced THEN "none" ELSE shown
            delay == limited /\ (~verify \/ OfferUnsafeDelay)
            unsafe == answered \/ i \in uncertain
