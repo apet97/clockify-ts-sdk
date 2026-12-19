@@ -1208,7 +1208,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "postWorkspacesWorkspaceIdTimeEntries.lag", label: "unknown" }],
         pageSize: [{ id: "postWorkspacesWorkspaceIdTimeEntries.pageSize", label: "unknown" }],
         errors: [{ id: "postWorkspacesWorkspaceIdTimeEntries.errors", label: "unknown" }, { id: "postWorkspacesWorkspaceIdTimeEntries.refusal.applied", label: "unknown", subject: "applied", of: "postWorkspacesWorkspaceIdTimeEntries.errors" }],
-        nullability: [{ id: "postWorkspacesWorkspaceIdTimeEntries.nullability", label: "unknown" }, { id: "debt.description-on-read", label: "unknown" }],
+        nullability: [{ id: "postWorkspacesWorkspaceIdTimeEntries.nullability", label: "unknown" }, { id: "debt.description-on-read", label: "unknown" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.approvalStatus", label: "unknown", subject: "nullable", field: "response.approvalStatus" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response.currentApprovalLevel" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response.detailedApprovalStatus" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response.timeInterval.zonedStart" }, { id: "postWorkspacesWorkspaceIdTimeEntries.developer.response.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response.timeInterval.zonedEnd" }],
         repeatSafe: [{ id: "postWorkspacesWorkspaceIdTimeEntries.repeatSafe", label: "unknown" }],
     },
     "timeEntries.getMultipleTimeEntries": {
@@ -1248,7 +1248,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.pageSize", label: "unknown" }],
         errors: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.errors", label: "unknown" }],
-        nullability: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.nullability", label: "unknown" }],
+        nullability: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.nullability", label: "unknown" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.approvalStatus", label: "unknown", subject: "nullable", field: "response.approvalStatus" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response.currentApprovalLevel" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response.detailedApprovalStatus" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response.timeInterval.zonedStart" }, { id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response.timeInterval.zonedEnd" }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "timeEntries.update": {
@@ -1258,7 +1258,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.lag", label: "unknown" }],
         pageSize: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.pageSize", label: "unknown" }],
         errors: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.errors", label: "unknown" }],
-        nullability: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.nullability", label: "unknown" }],
+        nullability: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.nullability", label: "unknown" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.approvalStatus", label: "unknown", subject: "nullable", field: "response.approvalStatus" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response.currentApprovalLevel" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response.detailedApprovalStatus" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response.timeInterval.zonedStart" }, { id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response.timeInterval.zonedEnd" }],
         repeatSafe: [{ id: "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId.repeatSafe", label: "unknown" }],
     },
     "timeEntries.delete": {
@@ -1518,7 +1518,7 @@ export const OPERATIONS: Readonly<Record<OperationName, OperationBehavior>> = /*
         lag: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.lag", label: "inferred", value: {"applicable":false} }],
         pageSize: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.pageSize", label: "unknown" }],
         errors: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.errors", label: "unknown" }],
-        nullability: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.nullability", label: "unknown" }],
+        nullability: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.nullability", label: "unknown" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.approvalStatus", label: "unknown", subject: "nullable", field: "response[].approvalStatus" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.currentApprovalLevel", label: "unknown", subject: "nullable", field: "response[].currentApprovalLevel" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.detailedApprovalStatus", label: "unknown", subject: "nullable", field: "response[].detailedApprovalStatus" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.timeInterval.zonedStart", label: "unknown", subject: "presence", field: "response[].timeInterval.zonedStart" }, { id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.developer.response:item.timeInterval.zonedEnd", label: "unknown", subject: "presence", field: "response[].timeInterval.zonedEnd" }],
         repeatSafe: [{ id: "getWorkspacesWorkspaceIdUserUserIdTimeEntries.repeatSafe", label: "inferred", value: {"repeat":"safe"} }],
     },
     "timeEntries.createForUser": {

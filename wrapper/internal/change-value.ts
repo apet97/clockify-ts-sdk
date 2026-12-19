@@ -191,6 +191,7 @@ const checks = {
     timeEntries: {
         id, workspaceId: id, userId: id, billable: flag, isLocked: flag, timeInterval: interval,
         projectId: nullableText, taskId: nullableText, tagIds: nullable(strings), approvalRequestId: nullableText,
+        approvalStatus: nullableText, detailedApprovalStatus: nullableText, currentApprovalLevel: nullable(numeric),
         hourlyRate: nullableRate, costRate: nullableRate, customFieldValues: records, kioskId: nullableText,
         kiosk: nullableObject, project: nullableObject, tags: records, task: nullableObject, user: nullableObject,
         description: value => value === null || text(value),

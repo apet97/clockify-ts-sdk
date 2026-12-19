@@ -1,4 +1,4 @@
-import { isoDuration, projectDuration } from "./entry-shapes.mjs";
+import { entryReply, isoDuration, projectDuration } from "./entry-shapes.mjs";
 import {
     accountStates, defaultAccounts, listInstant, measuredEntryBillable, measuredProjectBillable,
     measuredProjectVisibility, measuredReport, membershipStates, privateSummary,
@@ -294,12 +294,12 @@ function entryRates({ userId, projectId, taskId, billable }, { state, workspace 
         costRate: rate(rateSet(project?.costRate) ? project.costRate.amount : 0) };
 }
 
-function entries({ verb, params, body, query, page, entity, source }, ctx) {
+function entries({ verb, params, body, query, page, entity, source, fromTimer }, ctx) {
     const { state, view, nextId, workspaceId, userId, notVisible } = ctx;
     const { timeEntryId: id } = params;
     const visible = view.read("entries");
     const masked = !administers(ctx.role) && ctx.workspace.workspaceSettings.onlyAdminsSeeBillableRates === true;
-    const shown = row => masked && row ? { ...row, hourlyRate: null, costRate: null } : row;
+    const shown = row => entryReply(masked && row ? { ...row, hourlyRate: null, costRate: null } : row);
     if (verb === "get") return shown(find(visible, id)) ?? notVisible;
     if (verb === "listInProgress") {
         if (visible.some(row => !listInstant(row.timeInterval?.start) ||
@@ -343,7 +343,7 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
     if (verb === "markInvoiced") return () => null;
     if (verb === "startTimer") {
         const [{ id: timeEntryId, ...input }] = body;
-        const update = entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: [] }, entity }, ctx);
+        const update = entries({ verb: "update", params: { timeEntryId }, body: { ...input, tagIds: [] }, entity, fromTimer: true }, ctx);
         if (update) return () => [update()];
         return;
     }
@@ -369,7 +369,7 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         return () => {
             const copy = { ...structuredClone(current), id: nextId() };
             view.write("entries", copy.id, copy, ctx.role);
-            return copy;
+            return entryReply(copy);
         };
     }
     if (verb === "updateForUser") {
@@ -382,7 +382,7 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
             timeInterval: { start, end, duration: isoDuration(start, end), ...(zone && { timeZone: zone }) } };
         return () => {
             view.write("entries", timer.id, updated);
-            return updated;
+            return entryReply(updated);
         };
     }
     if (!["create", "createForUser", "update"].includes(verb)) return;
@@ -413,7 +413,9 @@ function entries({ verb, params, body, query, page, entity, source }, ctx) {
         record.id = current?.id ?? nextId();
         const own = ctx.role === "owner" && verb === "create" && record.userId === ctx.userId;
         view.write("entries", record.id, record, ctx.role, own ? "create" : undefined);
-        return record;
+        // An update reply reports both statuses as UNSUBMITTED; a later read of the same entry reports null.
+        return verb === "update" && !fromTimer ?
+            { ...entryReply(record), approvalStatus: "UNSUBMITTED", detailedApprovalStatus: "UNSUBMITTED" } : entryReply(record);
     };
 }
 

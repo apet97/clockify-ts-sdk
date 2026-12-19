@@ -280,9 +280,9 @@ test("the owner and an admin read running entries with a null end and duration, 
         for (const id of [own.id, other.id]) {
             const read = get(e, "/time-entries/" + id);
             if (role === "owner" || role === "admin") {
-                // A local write stamps the caller's zone; the seeded entry has none.
-                assert.deepEqual((await json(read, 200)).timeInterval,
-                    { start, end: null, duration: null, ...(id === own.id && { timeZone: "UTC" }) });
+                // A local write stamps the caller's zone and replies with zoned wall-clock times; the seeded entry has none.
+                assert.deepEqual((await json(read, 200)).timeInterval, { start, end: null, duration: null,
+                    ...(id === own.id && { timeZone: "UTC", zonedStart: "2026-12-16T11:00:00", zonedEnd: null }) });
             } else assert.equal((await json(read, 501)).code, "emulator_unknown");
         }
     }

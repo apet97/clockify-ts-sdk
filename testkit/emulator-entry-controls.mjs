@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { entrySecond } from "./entry-shapes.mjs";
+import { entryReply, entrySecond } from "./entry-shapes.mjs";
 import { assignedTask } from "./emulator-controls.mjs";
 
 export const compactSettingsKeys = 30;
@@ -108,7 +108,8 @@ export function ownerDeleteShape(id, request, context) {
         Object.keys(request.query ?? {}).length || settings.automaticLock !== null || settings.lockTimeEntries !== null ||
         entryReceipt?.status !== 200 || !["GET", "PUT", "PATCH"].includes(entryReceipt.method)) return;
     const entry = target(seed.entries, id);
-    if (!entry || !isDeepStrictEqual(entry, entryReceipt.entry) || entry.workspaceId !== workspaceId ||
+    // The receipt is a read reply: the stored entry plus the fields every reply carries.
+    if (!entry || ![entry, entryReply(entry)].some(form => isDeepStrictEqual(form, entryReceipt.entry)) || entry.workspaceId !== workspaceId ||
         !text(entry.userId) || entry.type !== "REGULAR" || entry.billable !== false || entry.isLocked !== false ||
         isApproved(entry, seed) || entry.approvalRequestId != null || entry.approvalStatus != null || entry.invoiced ||
         entry.kioskId != null || entry.customFields != null || entry.invoiceId != null || entry.isAutoTracked ||

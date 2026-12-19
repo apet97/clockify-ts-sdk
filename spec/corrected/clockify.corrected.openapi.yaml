@@ -21624,13 +21624,39 @@ components:
       type: object
     TimeEntriesTimeEntry:
       properties:
+        approvalStatus:
+          description: Grouped approval status. Null on an entry never submitted; UNSUBMITTED on an update reply (developer workspace, 2026-12-19). Absent with hydrated=true.
+          enum:
+            - PENDING
+            - APPROVED
+            - UNSUBMITTED
+            - REJECTED
+            - WITHDRAWN_APPROVAL
+            - WITHDRAWN_SUBMISSION
+          nullable: true
+          type: string
         billable:
           type: boolean
+        currentApprovalLevel:
+          description: Current level in a multi-level approval flow. Null on an entry never submitted.
+          nullable: true
+          type: integer
         customFieldValues:
           items:
             $ref: "#/components/schemas/TimeEntriesCustomFieldValueDto"
           type: array
         description:
+          nullable: true
+          type: string
+        detailedApprovalStatus:
+          description: Detailed approval status. Null on an entry never submitted; UNSUBMITTED on an update reply (developer workspace, 2026-12-19). Absent with hydrated=true.
+          enum:
+            - PENDING
+            - APPROVED
+            - UNSUBMITTED
+            - REJECTED
+            - WITHDRAWN_APPROVAL
+            - WITHDRAWN_SUBMISSION
           nullable: true
           type: string
         id:
@@ -21677,10 +21703,33 @@ components:
         start:
           format: date-time
           type: string
+        timeZone:
+          description: The time zone of the user who owns the entry.
+          nullable: true
+          type: string
+        zonedEnd:
+          description: End as wall-clock time in timeZone, without an offset (for example 2026-12-19T13:49:00).
+          nullable: true
+          type: string
+        zonedStart:
+          description: Start as wall-clock time in timeZone, without an offset (for example 2026-12-19T13:19:00).
+          nullable: true
+          type: string
       type: object
     TimeEntry:
       properties:
         approvalRequestId:
+          nullable: true
+          type: string
+        approvalStatus:
+          description: Grouped approval status. Null on an entry never submitted; UNSUBMITTED on an update reply (developer workspace, 2026-12-19). Absent with hydrated=true.
+          enum:
+            - PENDING
+            - APPROVED
+            - UNSUBMITTED
+            - REJECTED
+            - WITHDRAWN_APPROVAL
+            - WITHDRAWN_SUBMISSION
           nullable: true
           type: string
         billable:
@@ -21688,12 +21737,27 @@ components:
         costRate:
           $ref: "#/components/schemas/OpenapiRateDto"
           nullable: true
+        currentApprovalLevel:
+          description: Current level in a multi-level approval flow. Null on an entry never submitted.
+          nullable: true
+          type: integer
         customFieldValues:
           items:
             additionalProperties: true
             type: object
           type: array
         description:
+          nullable: true
+          type: string
+        detailedApprovalStatus:
+          description: Detailed approval status. Null on an entry never submitted; UNSUBMITTED on an update reply (developer workspace, 2026-12-19). Absent with hydrated=true.
+          enum:
+            - PENDING
+            - APPROVED
+            - UNSUBMITTED
+            - REJECTED
+            - WITHDRAWN_APPROVAL
+            - WITHDRAWN_SUBMISSION
           nullable: true
           type: string
         hourlyRate:

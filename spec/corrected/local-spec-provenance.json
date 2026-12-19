@@ -39,9 +39,10 @@
       "start/end on the user time-entry list read as wall-clock time in the user's zone with the Z ignored: inferred from 7 Z-suffixed windows for one user in one zone (America/Los_Angeles), measured live 2026-12-10; numeric offsets not measured",
       "TimeEntry and TimeEntriesTimeEntry description nullable: 1,717 recorded POST and PUT time-entry responses in 112 runs (2026-12-13 to 2026-12-16, spec/evidence/cassettes) have description null",
       "DateTimeInterval.start required: each of the 41,645 recorded time entries under spec/evidence has timeInterval.start",
-      "POST /workspaces/{workspaceId}/limited-users x-clockify-empty-not-found-is-ambiguous: on 2026-10-26 a production probe received an empty 404 after Clockify had added the member, so the SDK reports the write as possibly committed"
+      "POST /workspaces/{workspaceId}/limited-users x-clockify-empty-not-found-is-ambiguous: on 2026-10-26 a production probe received an empty 404 after Clockify had added the member, so the SDK reports the write as possibly committed",
+      "TimeEntry and TimeEntriesTimeEntry approvalStatus, detailedApprovalStatus and currentApprovalLevel (optional, nullable) and TimeEntriesTimeIntervalDto timeZone, zonedStart and zonedEnd: live developer workspace replies of 2026-12-19, spec/evidence/drift/time-entry-approval-fields-2026-12-19.json"
     ],
-    "sha256": "52a17ab757e3e087a0cdd9debeb929af187564fd6493afb5b221ccfa4f134025",
-    "bytes": 843138
+    "sha256": "48b464f25ac837337929cf92cfec1d3691007b09e50c119a5ae35e5330de94bd",
+    "bytes": 845715
   }
 }
