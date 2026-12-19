@@ -1,8 +1,10 @@
 import { strict as assert } from "node:assert";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { createClockifyEmulator } from "../../testkit/index.mjs";
-import { compareReply, indexModel, loadModel } from "./expect.mjs";
+import { compareReply, indexModel, loadModel, plantExpectation } from "./expect.mjs";
 import { drift, TWIN_WORKSPACE_ID } from "./run.mjs";
 
 const checks = (report) => report.steps.flatMap((s) => s.checks.map((c) => ({ ...c, action: s.action })));
@@ -38,6 +40,28 @@ test("a planted status expectation is drift", async () => {
     assert.equal(report.verdict, "drift");
     const found = checks(report).find((c) => c.result === "drift");
     assert.deepEqual([found.check, found.expected, found.observed], ["status", [404], 200]);
+});
+
+test("a plant the suite cannot check is refused, not dropped", async () => {
+    const claim = "postWorkspacesWorkspaceIdTags.presence.response.archived";
+    for (const value of ['{"field":"response.archived","presence":"never"}', '{"field":"response.archived","presence":"sometimes"}', '"always"']) {
+        await assert.rejects(drift({ mode: "twin", plant: [`${claim}=${value}`] }), /cannot plant .*(presence is checked only|must be a JSON object)/s, value);
+    }
+    await assert.rejects(drift({ mode: "twin", plant: [`${claim}={not json`] }), /--plant expects/);
+    await assert.rejects(drift({ mode: "twin", plant: ["no.such.claim={}"] }), /no claim no\.such\.claim/);
+    const model = loadModel();
+    const outcome = "getWorkspacesWorkspaceIdTagsTagId.outcome.ae78ef73b69df9a04cde";
+    assert.throws(() => plantExpectation(model, outcome, { status: "404" }), /integer "status"/);
+    assert.equal(plantExpectation(model, outcome, { status: 404 }).value.status, 404);
+});
+
+test("the CLI exits non-zero with a clear message for an uncheckable plant", () => {
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL("./run.mjs", import.meta.url)), "--twin", "--plant",
+        'postWorkspacesWorkspaceIdTags.presence.response.archived={"field":"response.archived","presence":"never"}'], { encoding: "utf8" });
+    assert.equal(result.status, 3, result.stderr);
+    assert.match(result.stderr, /^drift: cannot plant postWorkspacesWorkspaceIdTags\.presence\.response\.archived=.*presence is checked only/);
+    assert.doesNotMatch(result.stderr, /at .*\.mjs:\d+/, "no stack trace");
+    assert.equal(result.stdout, "");
 });
 
 function countingFetch() {

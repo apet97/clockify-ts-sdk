@@ -30,19 +30,53 @@ export function indexModel(model) {
     return operations;
 }
 
-/** Replace one claim's value: the planted-drift hook used by tests and `--plant`. */
+const text = (v) => typeof v === "string" && v.length > 0;
+
+/**
+ * Why the suite cannot check a claim of this subject with this value, or undefined when compareReply checks it.
+ * It must agree with compareReply: a value it skips would make a planted expectation silently unchecked.
+ */
+export function uncheckable(subject, value) {
+    const v = value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
+    if (!v) return "the value must be a JSON object";
+    switch (subject) {
+        case "outcome":
+            return Number.isInteger(v.status) ? undefined : 'an outcome is checked only with an integer "status"';
+        case "presence":
+            return v.presence === "always" ? undefined : 'presence is checked only as {"field":…,"presence":"always"}';
+        case "nullable":
+            return v.nullable === "no" ? undefined : 'nullability is checked only as {"field":…,"nullable":"no"}';
+        case "echo":
+            return text(v.from) && text(v.to) ? undefined : 'an echo needs "from" and "to" paths';
+        case "generated":
+            return text(v.to) ? undefined : 'a generated value needs a "to" path';
+        case "filter":
+            return text(v.option) && text(v.field) && (v.match === "equal" || v.match === "contains")
+                ? undefined
+                : 'a filter needs "option", "field" and "match" "equal" or "contains"';
+        default:
+            return `the suite has no check for ${subject} claims`;
+    }
+}
+
+/**
+ * Replace one claim's value: the planted-drift hook used by tests and `--plant`. Refuses a value the suite would not
+ * check, so a plant can never pass by being skipped.
+ */
 export function plantExpectation(model, claimId, value) {
     for (const entry of model.operations) {
         for (const list of [...Object.values(entry.operation.claims), entry.derived?.claims ?? []]) {
             const claim = list.find((c) => c.id === claimId);
             if (claim) {
+                const why = claim.conflict ? "the claim has conflicting evidence, so the suite skips it" : uncheckable(claim.subject, value);
+                if (why) throw new TypeError(`drift: cannot plant ${claimId}=${JSON.stringify(value)}: ${why}`);
                 claim.value = value;
                 if (claim.label === "unknown") claim.label = "inferred";
                 return claim;
             }
         }
     }
-    throw new Error(`drift: no claim ${claimId} to plant`);
+    throw new TypeError(`drift: no claim ${claimId} to plant`);
 }
 
 const SCOPE = ["role", "tokenType", "environment", "region", "plan"];

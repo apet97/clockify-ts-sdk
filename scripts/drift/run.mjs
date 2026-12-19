@@ -46,7 +46,13 @@ export async function drift({ mode, env = process.env, plant = [], twinOptions =
         const at = spec.indexOf("=");
         if (at < 1) throw new TypeError(`--plant expects <claimId>=<json>, got ${spec}`);
         const id = spec.slice(0, at);
-        plantExpectation(model, id, JSON.parse(spec.slice(at + 1)));
+        let value;
+        try {
+            value = JSON.parse(spec.slice(at + 1));
+        } catch {
+            throw new TypeError(`--plant expects <claimId>=<json>, got ${spec}`);
+        }
+        plantExpectation(model, id, value);
         planted.push(id);
     }
     let secrets = [];
@@ -96,7 +102,16 @@ async function main() {
         console.error("drift: pass exactly one of --live or --twin");
         process.exit(EXIT.refused);
     }
-    const { report, markdown, exitCode } = await drift({ mode: values.live ? "live" : "twin", plant: values.plant ?? [] });
+    let result;
+    try {
+        result = await drift({ mode: values.live ? "live" : "twin", plant: values.plant ?? [] });
+    } catch (error) {
+        // A plant the suite cannot check is a usage error: say why and stop before any request.
+        if (!(error instanceof TypeError) || !/plant/.test(error.message)) throw error;
+        console.error(error.message);
+        process.exit(EXIT.refused);
+    }
+    const { report, markdown, exitCode } = result;
     if (values.out) {
         fs.mkdirSync(values.out, { recursive: true });
         fs.writeFileSync(path.join(values.out, "drift-report.json"), `${JSON.stringify(report, null, 2)}\n`);
