@@ -251,8 +251,14 @@ export interface EmulatorEnvironment {
     readonly settings: EmulatorRow;
 }
 
+/**
+ * Whose requests a fault may hit. `addon`: requests that send `X-Addon-Token` (the add-on's installation or user
+ * tokens). `user`: requests without one, such as a person's API key or `asUser(...).fetch`. `any` (the default): both.
+ */
+export type EmulatorFaultCaller = "any" | "addon" | "user";
+
 /** Each fault applies to a bounded number of matching requests. */
-export type EmulatorFault = { readonly remaining: number } & (
+export type EmulatorFault = { readonly remaining: number; readonly caller?: EmulatorFaultCaller } & (
     | RequestFault
     | { readonly kind: "not-visible"; readonly resource: EmulatorResource; readonly status?: 400 | 404 }
     | { readonly kind: "stale-rates" }

@@ -89,6 +89,7 @@ const MUTANT_RUNS = [
     m("mut-fault-owner", FAULTS, FAULTS_CFG, { IgnoreOwner: "TRUE" }, "MatchingReadsOnly", "serve stale rates to a member"),
     m("mut-fault-target", FAULTS, FAULTS_CFG, { IgnoreTarget: "TRUE" }, "MatchingReadsOnly", "consume read lag on a different record"),
     m("mut-fault-retained", FAULTS, FAULTS_CFG, { KeepConsumed: "TRUE" }, "ConsumptionBound", "retain a control after its final occurrence"),
+    m("mut-fault-caller", FAULTS, FAULTS_CFG, { IgnoreCaller: "TRUE" }, "MatchingReadsOnly", "deliver a fault aimed at one caller to the other"),
     m("mut-iter-yield-skipped", ITER, ITER_CFG, { YieldSkipped: "TRUE" }, "SkippedNeverYielded", "yield a page that failed its number or empty-page check"),
     m("mut-iter-miss-nonadjacent", ITER, ITER_CFG, { AdjacentOnly: "TRUE" }, "RepeatedNeverAccepted", "compare only with the preceding page"),
     m("mut-iter-notify-safety", ITER, ITER_CFG, { NotifySafety: "TRUE" }, "SafeLimitNeverNotifiesTruncated", "call onTruncated on a safety failure"),
@@ -408,17 +409,19 @@ const ANCHORS = [
         "if (next !== status) status = next;",
         "if (type === \"DELETED\") tokens.revoke();",
     ]),
-    a("testkit/emulator-faults.mjs", "Stored binds a waiting control. Take consumes only matching reads", [
+    a("testkit/emulator-faults.mjs", "Stored binds a waiting control. Take consumes only matching reads from the aimed caller", [
         "const maxFaults = 100;",
         "const maxOccurrences = 10_000;",
         "bounded(remaining, 1, maxOccurrences, \"remaining\");",
         "return { ...count, resource, status: status ?? 404, target: { kind: \"next\" } };",
         "return { ...count, resource: \"projects\", target: { kind: \"next\" } };",
+        "const aimed = (fault, caller) => fault.caller === \"any\" || fault.caller === caller;",
+        "if (!aimed(fault, caller)) return false;",
         "return (fault.kind !== \"stale-rates\" || role === \"owner\") && fault.target.kind === \"written\" &&",
         "action === fault.resource + \".get\" && prepared?.id === fault.target.id;",
         "bounded(queue.length + 1, 1, maxFaults, \"Queued faults\");",
         "queue.push(control(fault));",
-        "const index = queue.findIndex(fault => matches(fault, action, prepared, page, role));",
+        "const index = queue.findIndex(fault => matches(fault, action, prepared, page, role, caller));",
         "if (index < 0) return none;",
         "if (--fault.remaining === 0) queue.splice(index, 1);",
         "if (!queue.length || !row?.id) return;",
@@ -1345,7 +1348,7 @@ function gen(model, fragments) {
 
 const COVERAGE = [
     ["testkit/addon.mjs", "emulateAddon, receiver, dispatch, issueInstallation, sendLifecycle, nextStatus", ADDON, "Init, Dispatch, Timeout, Expire, Finish, NextStatus, StaleIgnored, SettingsPreserveStatus, OnlyInstallRevives, DispatchBounded"],
-    ["testkit/emulator-faults.mjs", "faultControls, control, inject, stored, matches, take", FAULTS, "Init, Stored, Matches, Take, TargetBound, MatchingReadsOnly, ConsumptionBound"],
+    ["testkit/emulator-faults.mjs", "faultControls, control, inject, stored, aimed, matches, take", FAULTS, "Init, Stored, Aimed, Matches, Take, TargetBound, MatchingReadsOnly, ConsumptionBound"],
     [GENERATED, "request, makePassthroughRequest, validatedBaseUrl, runAttempts, executeRequest, dispatchTemplate, isBlockedRedirectError, isTerminalTransportError, abortable, discardBody, abortableDelay", SDK, "GStart, GenMayRetry, GeneratedRespectsPolicy, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
     [GENERATED, "isReadOnlyMethod, isRetryableMutation, isClockifyRateLimitBody, shouldRetryResponse, readResponse, parseBody, markBodyError, localBodyError, bodyReadFailure", SDK, "ReadOnly, MutationOptIn, ReadRetry, Verified, RateAnswers, RefusalInspection, ReadFault, LocalBodyError, BodyReadFailed, GConsumeDone, GStrictDecodeFailed, GBodyReadFailed, GErrorBodyReadFailed, GLimitedUser404, ForeignErrorKeepsStatus, Empty404Uncertain"],
     [EMITTER, "writeCore, operationSpecSource, requestRuntimeSourceWithTimeoutAndRetry", SDK, "ExpectsId, GenMayRetry, Verified, RateAnswers, ReadFault, GOnCResolved, GCatch, BodySigAborted, TimerFires"],
