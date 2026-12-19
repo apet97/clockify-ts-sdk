@@ -53,6 +53,20 @@ after checking the job lease. On the full `bridge.client`, setting `maxRetries`
 per request can start a new attempt even after the job check failed. Leave
 that override unset. See `addon.peerRetries` in the operation view.
 
+## Read it from code
+
+`behavior(operation)` from `@apet97/clockify115-sdk/behavior` returns the
+compact view of one SDK operation: its `effect` (the first claim's
+`value.kind` is `read`, `create`, `update`, `delete` or `action`),
+`repeatSafe`, `lag`, `errors` and the other claim lists, each claim with its
+evidence label. `inContext(claim, context)` weakens a label outside the
+role, plan or token the evidence covers. The add-on creator's request
+workflow (`create-clockify-addon --workflow propose`) uses these views to
+write the plan of API effects that a reviewer approves: for each operation
+an add-on declares, whether it writes and whether a retry is safe, with the
+label as it stands. A write whose `repeatSafe` is not `safe` is listed as a
+risk, because a retry after a lost reply could apply it twice.
+
 ## Separate a response from its cause and effect
 
 ```sh
