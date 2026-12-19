@@ -34,7 +34,7 @@ function inputFor({ operationId, method, request, settings, role, tokenType, pla
 
 // A sender receives requests and run context only. The scorer cannot reach mutable emulator state.
 function sender(first, settings, now) {
-    const options = { now, rateLimit: false, role: "owner", plan: first.plan, region: first.region,
+    const options = { now, rateLimit: false, decisions: "model", role: "owner", plan: first.plan, region: first.region,
         tokenType: first.tokenType, workspaceId: first.request.path.split("/")[2],
         ...profile(settings[first.settings]), seed: { users: [...roster.values()] } };
     const local = createClockifyEmulator(options);

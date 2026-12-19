@@ -230,6 +230,11 @@ export interface EmulatorEnvironmentPatch {
     readonly token?: "valid" | "expired";
     /** abstain (default) answers a documented plan gate with a local 501; refuse answers a synthetic 403. */
     readonly planGates?: "abstain" | "refuse";
+    /**
+     * recorded (default) answers only contexts a recording covers. model also answers others from the
+     * behaviour model's observed outcomes when every matching outcome agrees; those replies are synthetic.
+     */
+    readonly decisions?: "recorded" | "model";
 }
 
 export interface EmulatorEnvironment {
@@ -242,6 +247,7 @@ export interface EmulatorEnvironment {
     readonly rateLimit: EmulatorRateLimit | false;
     readonly token: "valid" | "expired";
     readonly planGates: "abstain" | "refuse";
+    readonly decisions: "recorded" | "model";
     readonly settings: EmulatorRow;
 }
 
@@ -265,6 +271,7 @@ export interface ClockifyEmulatorOptions extends Partial<EmulatorRequestContext>
     /** Defaults to the documented quota for one caller. */
     readonly rateLimit?: boolean | EmulatorRateLimit;
     readonly planGates?: "abstain" | "refuse";
+    readonly decisions?: "recorded" | "model";
     /** Local receiver only. Hook URLs are never contacted. */
     readonly onWebhook?: (request: Request) => Response | Promise<Response>;
     /** A delay for each retry after a failed attempt. An empty list disables retries. */

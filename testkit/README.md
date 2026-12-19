@@ -140,6 +140,7 @@ Every injected fault reply carries `X-Clockify-Emulator-Fault: <kind>`.
 | `timeZone` | The primary caller's IANA zone. Entries it writes carry it in `timeInterval.timeZone`, as recorded replies do. |
 | `lag` | Read lag in milliseconds per resource, for example `{ tags: 500 }`. Zero turns it off. Writes commit immediately. |
 | `token` | `expired` refuses every request with 401 until set back to `valid`. |
+| `decisions` | `recorded` (default) answers only contexts a recording covers and otherwise returns a local 501. `model` also answers other contexts: it reads entity facts from local state, finds the behaviour model's observed outcomes for the role and plan that agree with them, and answers when the most specific ones agree on a status. A success then runs the normal state transition; a refusal returns that status and code. These replies are `synthetic` and carry `X-Clockify-Emulator-Decision: model`. Also a creation option. |
 
 `local.asRole(role)` binds a roster member that holds `role`, adding one when the roster has none, and returns its `fetch`.
 

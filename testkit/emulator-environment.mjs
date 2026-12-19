@@ -3,7 +3,7 @@ import { RATES } from "./emulator-behavior.generated.mjs";
 
 export const emulatorPlans = Object.freeze(Object.keys(RATES.apiKey));
 const lagResources = ["tags", "clients", "projects", "tasks", "timeEntries"];
-const patchKeys = ["plan", "settings", "currencies", "timeZone", "lag", "token", "planGates"];
+const patchKeys = ["plan", "settings", "currencies", "timeZone", "lag", "token", "planGates", "decisions"];
 const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const maxLagMs = 86_400_000;
 
@@ -68,6 +68,10 @@ export function environmentPatch(patch) {
     if (patch.planGates !== undefined) {
         if (patch.planGates !== "abstain" && patch.planGates !== "refuse") throw new TypeError("Set planGates to abstain or refuse.");
         out.planGates = patch.planGates;
+    }
+    if (patch.decisions !== undefined) {
+        if (patch.decisions !== "recorded" && patch.decisions !== "model") throw new TypeError("Set decisions to recorded or model.");
+        out.decisions = patch.decisions;
     }
     return out;
 }

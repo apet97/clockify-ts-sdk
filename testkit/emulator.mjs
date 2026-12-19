@@ -5,6 +5,7 @@ import { expenseForm } from "./emulator-expenses.mjs";
 import { assertNever } from "./entry-shapes.mjs";
 import { emulatorPlans, environmentPatch, expiredTokenBody, planGateBody, roleBindings } from "./emulator-environment.mjs";
 import { faultControls, prepareRate, staleRates } from "./emulator-faults.mjs";
+import { modelDecision, stateFacts } from "./emulator-outcomes.mjs";
 import { prepareRequest } from "./emulator-records.mjs";
 import { rosterAssignment } from "./emulator-controls.mjs";
 import { createClock, limiter, modeledQuota, quotaMessage, replica } from "./emulator-time.mjs";
@@ -20,6 +21,9 @@ export { parseTotalVisibility } from "./emulator-totals.mjs";
 const origin = "https://api.clockify.me";
 const marker = "X-Clockify-Emulator";
 const faultMarker = "X-Clockify-Emulator-Fault";
+const decisionMarker = "X-Clockify-Emulator-Decision";
+const modelMessage = status => status === 404 ? "Not found" : status === 401 ? "Unauthorized" :
+    status === 403 ? "Forbidden" : "The request was refused.";
 const notVisible = Symbol("not visible yet");
 const maxBodyBytes = 1_048_576;
 const maxRequests = 10_000;
@@ -199,7 +203,8 @@ export function createClockifyEmulator(options = {}, addon) {
     const credential = addon ? "addonToken" : tokenType;
     const budget = limiter(clock, plan, credential, options.rateLimit);
     const modeledBudget = options.rateLimit === undefined || options.rateLimit === true;
-    const environment = { tokenExpired: false, planGates: "abstain" };
+    const environment = { tokenExpired: false, planGates: "abstain", decisions: "recorded" };
+    if (options.decisions !== undefined) environment.decisions = environmentPatch({ decisions: options.decisions }).decisions;
     if (options.planGates !== undefined) environment.planGates = environmentPatch({ planGates: options.planGates }).planGates;
     const faults = faultControls(options.faults);
     const actors = options.readAfterWrite === "actor-upper-bound";
@@ -325,8 +330,21 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const entryReceipt = entryReceipts.get(route.params.timeEntryId);
         const rate = (addon || faults.rateWrites) && prepareRate(route, request, local);
-        const prediction = self || rate ? { status: "supported", http: 200 } :
+        let prediction = self || rate ? { status: "supported", http: 200 } :
             predictClockifyRequest(request, { ...identity, seed, entryReceipt, now: new Date(clock.now()).toISOString() });
+        let modeled = false;
+        if (environment.decisions === "model" && prediction.http === null &&
+            !(prediction.status === "restricted" && prediction.requiredPlan)) {
+            const facts = { ...stateFacts(route, request, local), ...prediction.entity };
+            const decided = modelDecision(route.action, { role, plan: identity.plan, facts });
+            if (decided) {
+                modeled = true;
+                prediction = decided.status < 400 ?
+                    { ...prediction, status: "supported", http: decided.status, entity: facts } :
+                    { ...prediction, status: "restricted", http: decided.status, code: decided.code ?? decided.status,
+                        reason: modelMessage(decided.status) };
+            }
+        }
         const { http, status, reason, code } = prediction;
         const held = heldReads.has(route.action) ? Object.keys(route.params).filter(key => key !== "workspaceId") : [];
         const absent = held.length > 0 && addon?.installation(token) &&
@@ -344,13 +362,22 @@ export function createClockifyEmulator(options = {}, addon) {
             const { id, name, email, settings, memberships } = state.users.find(row => row.id === userId);
             prepared = { id, name, email, settings, ...(request.query["include-memberships"] === "true" && { memberships }) };
         } else if (status === "supported") {
-            prepared = rate?.commit ?? prepareRequest(route, request, prediction, local, headers);
+            try {
+                prepared = rate?.commit ?? prepareRequest(route, request, prediction, local, headers);
+            } catch (error) {
+                // A model decision can admit input the strict admission never let through.
+                if (!modeled) throw error;
+                prepared = undefined;
+            }
             if (prepared === undefined) return finish(unknown("No modeled response body or state transition for this request."), prediction);
             if (typeof prepared === "string") return finish(unknown(prepared), prediction);
         }
         if (!budget.allow()) return finish(quota(), prediction);
         if (absent) return finish(json(400, { code: 501, message: "Record doesn't belong to Workspace" }, {}, "observed"));
-        if (status === "restricted") return finish(json(http, { code, message: reason }, {}, "observed"), prediction);
+        if (status === "restricted") {
+            return finish(json(http, { code, message: reason }, modeled ? { [decisionMarker]: "model" } : {},
+                modeled ? "synthetic" : "observed"), prediction);
+        }
         const page = headers["Last-Page"] ? Number(request.query.page ?? request.body?.detailedFilter?.page ?? 1) : 0;
         const fault = faults.take(route.action, prepared, page, role);
         const marked = fault.kind === "none" ? {} : { [faultMarker]: fault.kind };
@@ -378,7 +405,13 @@ export function createClockifyEmulator(options = {}, addon) {
         }
         const write = typeof prepared === "function";
         const removed = addon && method === "DELETE" && addon.snapshot(route);
-        const response = write ? prepared() : prepared;
+        let response;
+        try {
+            response = write ? prepared() : prepared;
+        } catch (error) {
+            if (!modeled) throw error;
+            return finish(unknown("The model admitted a request whose state transition is not modeled."), prediction);
+        }
         if (response === notVisible) return finish(invisible());
         if (method !== "GET" && route.action.startsWith("timeEntries.")) {
             const touched = changedEntries(route.action, route.params, request, response);
@@ -399,7 +432,8 @@ export function createClockifyEmulator(options = {}, addon) {
         const reply = method !== "GET" && route.action.startsWith("timeEntries.") &&
             route.action !== "timeEntries.getMultipleTimeEntries" ? withoutRates(response) : response;
         const result = fault.kind === "disconnect-after-write" || fault.kind === "timeout-after-write" ? Response.error() :
-            fault.kind === "after-write" ? failure() : json(http, reply, headers, self || rate ? "synthetic" : "observed");
+            fault.kind === "after-write" ? failure() : json(http, reply, { ...headers, ...(modeled && { [decisionMarker]: "model" }) },
+                self || rate || modeled ? "synthetic" : "observed");
         finish(result, prediction);
         if (write) {
             if (method !== "DELETE") faults.stored(route.action, response, rate?.previous);
@@ -455,13 +489,14 @@ export function createClockifyEmulator(options = {}, addon) {
         if (next.lag) for (const [resource, delay] of Object.entries(next.lag)) view.delay(resource, delay);
         if (next.token) environment.tokenExpired = next.token === "expired";
         if (next.planGates) environment.planGates = next.planGates;
+        if (next.decisions) environment.decisions = next.decisions;
         return environmentView();
     }
 
     const environmentView = () => structuredClone({
         role: identity.role, plan: identity.plan, tokenType: credential, region, timeZone: state.users.find(user => user.id === userId)?.settings?.timeZone ?? null,
         currencies: workspace.currencies ?? [], rateLimit: budget.policy, token: environment.tokenExpired ? "expired" : "valid",
-        planGates: environment.planGates, settings,
+        planGates: environment.planGates, decisions: environment.decisions, settings,
     });
 
     async function close() {

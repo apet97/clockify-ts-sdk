@@ -41,6 +41,20 @@ export function twinModule(bundle) {
         if(!m)throw new Error("twin needs matcher "+id);
         return {text:m.sample,claim,label:claims.get(claim)?.label ?? "unknown"};
     };
+    // Observed API-key outcomes per operation, keyed by role, plan and the
+    // entity facts the recording established. The twin answers a context the
+    // strict admission cannot place from these when their statuses agree.
+    const outcomes={};
+    for(const {operation,derived} of bundle.operations) {
+        const rows=[];
+        for(const c of derived?.claims??[]) {
+            if(c.subject!=="outcome" || c.label!=="observed" || !Number.isInteger(c.value?.status) || !c.context.role)continue;
+            if((c.context.tokenType??"apiKey")!=="apiKey" || (c.context.environment??"production")!=="production" || c.context.settings)continue;
+            rows.push([c.context.role,c.context.plan??null,c.context.state??{},c.value.status,c.value.code??null]);
+        }
+        rows.sort((a,b)=>JSON.stringify(a)<JSON.stringify(b)?-1:JSON.stringify(a)>JSON.stringify(b)?1:0);
+        if(rows.length)outcomes[operation.action]=rows;
+    }
     const plans=["FREE","TRIAL","BASIC","STANDARD","PRO","ENTERPRISE"];
     const rates={apiKey:Object.fromEntries(plans.map(p=>[p,quota("rate.apiKey."+p)])),addonToken:quota("rate.addon.limit"),
         messages:{apiKey:message("http.apiKey.limit","rate.apiKey.message"),addonToken:message("http.addon.limit","rate.addon.message")}};
@@ -48,7 +62,10 @@ export function twinModule(bundle) {
         "export const PAGING = deep("+JSON.stringify(paging,null,4)+");\n\n"+
         "export const ERRORS = deep("+JSON.stringify(errors,null,4)+");\n\n"+
         "export const MATCHERS = deep("+JSON.stringify(matchers,null,4)+");\n\n"+
-        "export const RATES = deep("+JSON.stringify(rates,null,4)+");\n";
+        "export const RATES = deep("+JSON.stringify(rates,null,4)+");\n\n"+
+        "// [role, plan, entity facts, status, code]\n"+
+        "export const OUTCOMES = deep({\n"+Object.keys(outcomes).sort().map(a=>"    "+JSON.stringify(a)+": [\n"+
+            outcomes[a].map(r=>"        "+JSON.stringify(r)).join(",\n")+"\n    ]").join(",\n")+"\n});\n";
 }
 
 export function generate({inputs}) {
