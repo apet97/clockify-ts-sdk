@@ -237,12 +237,19 @@ export function overrideFindings({overrides,refinements,correctionIds}) {
     return out;
 }
 
+// The proposal under SDK names, before any refinement, or why the
+// corrections do not apply.
+function sdkBase(root) {
+    const {input,capture,proposal,findings}=loadProposal(root);
+    if (!proposal) return {problem:"The corrections do not apply: "+(findings??[]).map(String).join("; ")};
+    return {input,capture,proposal,base:buildSdkSpec(proposal,input.names)};
+}
+
 // The model:check gate over the committed files.
 export function refinementFindings(root=ROOT) {
-    const {input,capture,proposal,findings}=loadProposal(root);
-    if (!proposal) return ["The corrections do not apply: "+(findings??[]).map(String).join("; ")];
+    const {problem,input,capture,proposal,base}=sdkBase(root);
+    if (problem) return [problem];
     const corrections=input.corrections.corrections;
-    const base=buildSdkSpec(proposal,input.names);
     const {refinements}=readRefinements(root);
     const doc=applyRefinements(base,refinements);
     const overrides=correctionOverrides({capture:capture.doc,proposal,corrections,base,doc});
@@ -256,9 +263,9 @@ export function readRefinements(root=ROOT) {
 // The proposal, under SDK names, with the refinements applied and the
 // exported value lists marked: the document the code generator reads.
 export function sdkDocument(root=ROOT) {
-    const {input,proposal,findings}=loadProposal(root);
-    if (!proposal) throw new Error("The corrections do not apply: "+(findings??[]).map(String).join("; "));
-    return markConstants(applyRefinements(buildSdkSpec(proposal,input.names),readRefinements(root).refinements),input.names);
+    const {problem,input,base}=sdkBase(root);
+    if (problem) throw new Error(problem);
+    return markConstants(applyRefinements(base,readRefinements(root).refinements),input.names);
 }
 
 if (process.argv[1]===new URL(import.meta.url).pathname) {
@@ -271,9 +278,8 @@ if (process.argv[1]===new URL(import.meta.url).pathname) {
     const target=parseSpec(readFileSync(file,"utf8"),file);
     // The constant marks come from sdk-names.json, not from the refinements.
     for (const schema of Object.values(target.components?.schemas ?? {})) if (object(schema)) delete schema["x-clockify-sdk-constant"];
-    const {input,proposal,findings}=loadProposal(ROOT);
-    if (!proposal) throw new Error("The corrections do not apply: "+(findings??[]).map(String).join("; "));
-    const base=buildSdkSpec(proposal,input.names);
+    const {problem,base}=sdkBase(ROOT);
+    if (problem) throw new Error(problem);
     const current=readRefinements(ROOT);
     const refinements=diffRefinements(base,target);
     const result=applyRefinements(base,refinements);

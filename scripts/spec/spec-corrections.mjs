@@ -4,9 +4,8 @@
 //   node scripts/spec/spec-corrections.mjs           check, and compare the committed handover
 //   node scripts/spec/spec-corrections.mjs --write   regenerate the handover after the checks pass
 // Exit 0 when every check passes, 1 when one fails, 2 when one could not run.
-import { chmodSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { ROOT, parseSpec } from "../official-openapi-report.mjs";
 import { recordings, sealedProposal } from "../model/recordings.mjs";
 import { loadProposal, effects, Finding } from "./corrections.mjs";
@@ -68,9 +67,9 @@ export function checkNames(proposal,proposalText,names) {
     return {findings:out,sdk};
 }
 
-function claimSet(root) {
+function claimSet(root,operations) {
     const claims=new Map();
-    for (const op of modelOperations(root)) {
+    for (const op of operations) {
         const derived=JSON.parse(readFileSync(resolve(root,"spec/model/derived",op.operationId+".json"),"utf8"));
         for (const c of derived.claims) claims.set(c.id,c);
     }
@@ -78,7 +77,7 @@ function claimSet(root) {
 }
 
 // The facts the handover limits state, measured here, not copied.
-function handoverFacts({capture,input,proposal,corpus,totals}) {
+function handoverFacts({capture,input,proposal,corpus,totals,operations}) {
     const previous=loadCapture("rest-2026-11-29");
     const change=delta(previous.doc,capture.doc);
     // The frozen wire digests of the old SDK file (spec/migration, A.1),
@@ -97,7 +96,7 @@ function handoverFacts({capture,input,proposal,corpus,totals}) {
         }
     }
     return {
-        sdkToOfficial:new Map(modelOperations().map(o=>[o.operationId,o.official.operationId])),
+        sdkToOfficial:new Map(operations.map(o=>[o.operationId,o.official.operationId])),
         regularities:input.regularities.length,rows:totals.rows,elevationRows,accepted:totals.accepted,success,emptySuccess,
         operations:Object.keys(old).length,
         oldDistance:{routes:Object.keys(old).filter(k=>!now[k] || old[k].wire!==now[k].wire).length,
@@ -107,30 +106,16 @@ function handoverFacts({capture,input,proposal,corpus,totals}) {
     };
 }
 
-// S4. Two generations in fresh directories, compared with each other and
-// with the committed set.
+// S4. Two generations, compared with each other and with the committed set.
 export function checkDeterminism(make,root=ROOT) {
     const out=[];
-    const dirs=[0,1].map(()=>mkdtempSync(join(tmpdir(),"spec-corrections-")));
-    try {
-        const sets=dirs.map(dir=>{
-            const files=make();
-            for (const [path,text] of files) {
-                mkdirSync(dirname(join(dir,path)),{recursive:true});
-                writeFileSync(join(dir,path),text);
-            }
-            return files;
-        });
-        for (const path of new Set([...sets[0].keys(),...sets[1].keys()])) {
-            const [a,b]=dirs.map(d=>existsSync(join(d,path))?readFileSync(join(d,path)):null);
-            if (!a || !b || !a.equals(b)) out.push(finding("S4",{rule:"nondeterministic",source:path,message:"Two generations of "+path+" differ",
-                next:"Remove the order, time or environment dependence from the generator."}));
-        }
-        out.push(...compareCommitted(sets[0],root));
-        return {findings:out,files:sets[0]};
-    } finally {
-        for (const dir of dirs) rmSync(dir,{recursive:true,force:true});
+    const first=make(),second=make();
+    for (const path of new Set([...first.keys(),...second.keys()])) {
+        if (first.get(path)!==second.get(path)) out.push(finding("S4",{rule:"nondeterministic",source:path,message:"Two generations of "+path+" differ",
+            next:"Remove the order, time or environment dependence from the generator."}));
     }
+    out.push(...compareCommitted(first,root));
+    return {findings:out,files:first};
 }
 
 export function compareCommitted(files,root=ROOT) {
@@ -186,15 +171,15 @@ export function runAll({root=ROOT,write=false}={}) {
     const loaded=record("S1",()=>loadProposal(root));
     if (!loaded?.proposal) return {results,checks:{}};
     const {input,capture,proposal,proposalText,exported}=loaded;
-    const corpus=recordings();
+    const corpus=recordings(),operations=modelOperations(root);
     const s2=record("S2",()=>checkRecordings(proposal,{corpus,acknowledged:input.corrections.reserved?.acknowledged}));
     record("S3",()=>checkNames(proposal,proposalText,input.names));
     const effect=record("S5",()=>{
         const {byEntry,unexplained}=effects(capture.doc,proposal,input.corrections.corrections,inventory);
         const findings=unexplained.map(u=>finding("S5",{rule:"unexplained",source:"spec/model/corrections.json",pointer:u.pointer,
             message:"The proposal changes "+u.wire+" of "+u.operation+" but no correction owns the change",next:"Give the change an entry."}));
-        const {claims,audit}=claimSet(root);
-        for (const f of evidenceFindings({input:input.corrections,captureDoc:capture.doc,proposalDoc:proposal,byEntry,corpus,claims,audit,
+        const {claims,audit}=claimSet(root,operations);
+        for (const f of evidenceFindings({input:input.corrections,captureDoc:capture.doc,proposalDoc:proposal,byEntry,corpus,operations,claims,audit,
             exists:file=>existsSync(resolve(root,file)),read:file=>readFileSync(resolve(root,file),"utf8")})) {
             findings.push(finding("S5",{source:"spec/model/corrections.json",...f}));
         }
@@ -203,7 +188,7 @@ export function runAll({root=ROOT,write=false}={}) {
     let files;
     if (s2 && effect) {
         const state={input:input.corrections,capture,proposal,exported,byEntry:effect.byEntry,corpus,
-            facts:handoverFacts({capture,input:input.corrections,proposal,corpus,totals:s2.totals})};
+            facts:handoverFacts({capture,input:input.corrections,proposal,corpus,totals:s2.totals,operations})};
         state.facts.reserved=s2.reserved;
         const s4=record("S4",()=>write?{findings:[],files:handoverFiles(state)}:checkDeterminism(()=>handoverFiles(state),root));
         files=s4?.files;
