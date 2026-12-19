@@ -89,6 +89,7 @@
               "managerBillableEdit",
               "managerEntryVisibility",
               "measure",
+              "missingId",
               "mode",
               "notifyUsers",
               "onlyAdminCanEdit",
@@ -275,6 +276,19 @@
             "factor": {"type":"integer","minimum":1}
           },
           "required": ["rule","field","base","factor"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "rule": {"const":"redelivery"},
+            "refusals": {"type":"array","items":{"type":"integer","minimum":0,"maximum":599},"minItems":1,"uniqueItems":true},
+            "events": {"type":"integer","minimum":1},
+            "attemptsAtLeast": {"type":"integer","minimum":1},
+            "firstRetrySeconds": {"type":"object","properties":{"min":{"type":"integer","minimum":0},"max":{"type":"integer","minimum":0}},"required":["min","max"],"additionalProperties":false},
+            "observedMinutes": {"type":"integer","minimum":0}
+          },
+          "required": ["rule","refusals","events","attemptsAtLeast","firstRetrySeconds","observedMinutes"],
           "additionalProperties": false
         },
         {

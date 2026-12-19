@@ -169,6 +169,34 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "findTasksOnProject.missing-id.outcome",
+        "family": "errors",
+        "subject": "outcome",
+        "statement": "A well-formed ID that names no record was answered with this status and code.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer",
+          "state": {
+            "missingId": true
+          }
+        },
+        "label": "observed",
+        "value": {
+          "status": 404,
+          "code": 501
+        },
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/unknown-ids.json#rows/2"
+            ]
+          }
+        ]
       }
     ],
     "nullability": [

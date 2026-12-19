@@ -9,7 +9,7 @@ const root = new URL("../../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
 // Measured developer-workspace rows decide the model's invoice unit claims only; the twin does not replay them.
-const measuredFiles = ["spec/evidence/recordings/invoice-units.json"];
+const measuredFiles = ["spec/evidence/recordings/invoice-units.json", "spec/evidence/recordings/unknown-ids.json"];
 const matrix = "spec/evidence/role-access-matrix.json";
 
 export function checkInputs(expected, actual) {
