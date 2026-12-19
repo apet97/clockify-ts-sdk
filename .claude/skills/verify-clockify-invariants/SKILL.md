@@ -7,6 +7,8 @@ description: Check bounded TLA+ properties for Clockify SDK request retries, wri
 
 Use this skill when you change the generated request emitter, transport, error classification, write helpers, iterator, stream, composition, batch command, testkit lifecycle, fault controls or MCP request handlers. Check the [coverage record](references/coverage.md) and the [bounds and assumptions](references/bounds.md) before you change a model.
 
+The models and their references predate AM-4. Where they treat a verified Clockify 429 as a refusal or let a PUT, DELETE or batch write be sent again after one, the SDK no longer does: every answered write, a 429 included, is `possibly-committed`, a batch write answered 429 is `unknown`, and no write is resent (see `wrapper/CHANGELOG.md`). Those properties check the older, looser rules until the models are updated.
+
 Sync commit: `8dfe3f79fa936da4ef35a72e0fecd63f0fe16aa2`
 
 ## Run the checks

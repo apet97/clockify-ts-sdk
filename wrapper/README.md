@@ -289,8 +289,8 @@ for response headers; the caller's abort signal keeps cancelling the body read
 (`response.text()`, `response.json()`, the stream) after `fetch()` resolves.
 
 Only `GET`, `HEAD` and `OPTIONS` retry by default, for status `408`, `429`,
-`500`, `502`, `503` or `504`. With `retryMutationMethods`, `PUT` and `DELETE`
-can retry only after a [verified Clockify 429](#classifying-write-outcomes).
+`500`, `502`, `503` or `504`. A write that got an answer, a 429 included, is
+never sent again (AM-4); see [Retries](#retries).
 Retry and timeout controls are
 validated before dispatch. Retryable bodies must be cloneable: the SDK builds
 one finalized `Request` template, preflights replayability, and dispatches a
@@ -765,10 +765,15 @@ By default the SDK retries GET, HEAD and OPTIONS up to **2 times** on 408, 429,
 500, 502, 503 or 504. It uses `Retry-After` or `X-RateLimit-Reset` when present.
 Otherwise the delay starts at 1 s and doubles up to 60 s with ±20% jitter.
 
-Writes have no automatic retries by default. Even with an explicit policy, PUT
-and DELETE can retry only after a verified Clockify 429 within the retry budget.
-A timeout, lost connection, 5xx or unverified 429 ends the write. Adding a status
-to `retryableStatusCodes` cannot override this rule.
+Writes are never sent again after an answer, including a 429 with Clockify's
+`Too many requests!` message (AM-4). A timeout, lost connection, 5xx or any 429
+ends the write, and adding a status to `retryableStatusCodes` cannot change that.
+`retryMutationMethods` (and `PUT` or `DELETE` in `retryPolicy.retryableMethods`)
+allows a repeat only for an operation whose behaviour-model evidence shows that
+repeating it is harmless for the caller's token type. No operation has that
+evidence today, so the option repeats nothing, and a raw `client.fetch` write is
+never repeated. After a 429 on a write, read the record back before you send it
+again.
 
 A connection that drops while the body of a 2xx is read is a transport failure
 too. A `GET`, `HEAD` or `OPTIONS` is sent again, like one that failed before
@@ -787,11 +792,11 @@ rejects as a connection error that keeps the status; a timeout rejects with the
 from `client.fetch()` or a binary operation, is never read ahead, so a cut
 there is the caller's own read error.
 
-To enable PUT and DELETE retries after a verified refusal, choose one retry layer.
+The two retry layers take the same opt-in for PUT and DELETE, which today
+changes nothing because no operation has harmless-repeat evidence:
 
-- For generated methods set `retryMutationMethods: true` on the client or on one request.
-- For `composedFetch` add `"PUT"` or `"DELETE"` to `retryPolicy.retryableMethods`
-  and include 429 if you override `retryableStatusCodes`.
+- For generated methods, `retryMutationMethods: true` on the client or on one request.
+- For `composedFetch`, `"PUT"` or `"DELETE"` in `retryPolicy.retryableMethods`.
 
 `POST`/`PATCH` are never auto-retried by either layer, regardless
 of these options — they are not idempotent enough to retry blindly. Supplying
@@ -820,17 +825,18 @@ const client = createClockifyClient({
 });
 ```
 
-### Opt in to mutation retries
+### After a write is answered 429
+
+No option resends it. Read the record back, then decide:
 
 ```typescript
-// Typed methods: opt in per client or per request.
-const client = createClockifyClient({ retryMutationMethods: true });
-await client.tags.update(request, { retryMutationMethods: true });
+import { runWrite } from "@apet97/clockify115-sdk/write-outcome";
 
-// composedFetch's own retry layer (only relevant if you also pass retryPolicy):
-const withCustomPolicy = createClockifyClient({
-    retryPolicy: { retryableMethods: ["GET", "HEAD", "OPTIONS", "PUT", "DELETE"] },
-});
+const result = await runWrite(() => client.tags.update(request));
+if (result.status === "possibly-committed") {
+    // result.cause is "rate-limited" (with retryAfterMs) for a 429: read the tag back
+    // and send the update again only if it did not apply.
+}
 ```
 
 ### Disable
@@ -870,14 +876,15 @@ await client.tags.list({ workspaceId: "..." }, { maxRetries: 0 });
 
 | Classification | When to expect it |
 | --- | --- |
-| `"possibly-committed"` | A timeout or abort after dispatch, a lost connection, a 3xx or 5xx, an oversized or unreadable answer, or an unverified 429. Read the record back. |
-| `"definitely-failed"` | A confirmed refusal, including a verified Clockify 429, or proof the call never went out. |
+| `"possibly-committed"` | Any answered write: a 429 (with or without Clockify's rate-limit message), another 4xx, a 3xx or 5xx; also a timeout or abort after dispatch, a lost connection, or an oversized or unreadable answer. Read the record back. |
+| `"definitely-failed"` | Proof the call never went out (for example a known connect failure or a timeout before dispatch). An answered write, a 429 or other 4xx included, is never `definitely-failed` (AM-4). |
 | `"unknown"` | An error the SDK cannot classify. Investigate before sending another write. |
 
-For a 429, `isClockifyRateLimitBody` requires a JSON object whose own `message` is
-exactly `Too many requests!` or `Too many requests`. The transport requires complete,
-valid UTF-8 JSON within 64 KiB. An empty body or a proxy message such as
-`Rate exceeded` leaves the write uncertain. An empty 404 after
+`isClockifyRateLimitBody` tells Clockify's own 429 (a JSON object whose own `message`
+is exactly `Too many requests!` or `Too many requests`, complete valid UTF-8 JSON
+within 64 KiB) from a proxy's, such as `Rate exceeded`. It changes how long a read
+waits, not the write outcome: either kind of 429 leaves a write uncertain, and
+`runWrite` reports it with cause `rate-limited`. An empty 404 after
 `workspaces.addLimitedUsersWithInfo` can also mean the member was added.
 Read back the member before acting.
 
@@ -912,9 +919,9 @@ The first search waits twice the write deadline from the uncertain answer.
 
 ## Staying under the rate limit
 
-The SDK can retry a read after a 429. It never retries POST. A verified
-Clockify refusal establishes that the create did not take effect. For any
-other 429 on a write, check the record before proceeding. A bulk job using
+The SDK can retry a read after a 429. It never sends a write again after a
+429, whatever the message: the write may have taken effect, so check the record
+before proceeding. A bulk job using
 `mapBounded` with concurrency 4 and 100 ms latency sends about 40 requests
 per second, twice the rate measured with a Trial key.
 

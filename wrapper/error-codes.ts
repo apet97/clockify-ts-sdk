@@ -109,7 +109,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Clockify rate-limited the caller.",
-        "recovery": "Wait for Retry-After or X-RateLimit-Reset when present; otherwise retry with exponential backoff.",
+        "recovery": "Wait for Retry-After or X-RateLimit-Reset when present; otherwise retry a read with exponential backoff. Never resend a write answered 429: it may have applied, so read the record back first.",
         "reachable": true
     },
     {
@@ -166,7 +166,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "Clockify returned 429 with a Retry-After or X-RateLimit-Reset header naming when the caller may resume.",
-        "recovery": "Read the Retry-After seconds or X-RateLimit-Reset epoch from response headers, wait that long, then retry the same request once.",
+        "recovery": "Read the Retry-After seconds or X-RateLimit-Reset epoch from response headers, wait that long, then retry a read once. Never resend a write answered 429: it may have applied, so read the record back first.",
         "reachable": true
     },
     {

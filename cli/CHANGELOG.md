@@ -19,6 +19,7 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ### Fixed
 
+- The README's `batch` section matches the code: `rejected` means the write was never sent, and a write answered 429 or another 4xx is `unknown` and never resent (AM-4).
 - `changes apply` closes the plan journal also when the plan stops while the journal is still opening. A journal read after close fails with "The journal is closed."
 
 ## [0.3.0] — 2026-12-14

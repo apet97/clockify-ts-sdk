@@ -45,6 +45,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Fixed
 
+- The README, `docs/api-behavior.md` and the `rate_limited` and `rate_limited_retry_after` recovery text (`errorCodeEntry`, `docs/error-codes.md`, `docs/troubleshooting.md`) no longer describe the pre-AM-4 rules: a 429 on a write is `possibly-committed`, never `definitely-failed`, and `retryMutationMethods` repeats nothing today. The recovery text now says to retry a read and read a write's record back. No runtime change.
 - On Node 22.13, an `AbortSignal.timeout` given to a `composedFetch` call with a URL and no retry policy cancels the body read again.
 
 ## [0.15.0] — Local candidate

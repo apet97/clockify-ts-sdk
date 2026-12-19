@@ -129,7 +129,7 @@ Save a unique marker before you create a record. A response can be lost after Cl
 | Status | Meaning | Next step |
 | --- | --- | --- |
 | `created` | Clockify acknowledged the write and the response passed the ID check. | Keep the result. |
-| `refused` | Clockify refused the write or the SDK established that the request never left. | Check the reason. A `not-sent` result has status code 0. |
+| `refused` | The SDK established that the request never left (reason `not-sent`, status code 0). | Fix the cause and send it. |
 | `possibly-committed` | Clockify may have applied the change. | Search for the marker. Do not resend the write. |
 
 The generated client marks operations that return a newly created record with `Operation.expectsId`.
@@ -137,20 +137,23 @@ For these operations, `runWrite`, `toOperationReceipt` and CLI batch require a n
 A receipt with a missing ID throws `ClockifyResponseDecodeError`. For a custom promise, set
 `expectsId: true` on the receipt or supply `WriteOptions.extractId` for a different response shape.
 Use `extractId: false` for a write that returns no ID. A missing ID, a timeout after dispatch, a lost
-connection, a 3xx or 5xx response, an oversized or unreadable body and an unverified 429 all leave the result uncertain.
+connection, a 3xx or 5xx response, an oversized or unreadable body, any 429 and any other 4xx all leave the result
+uncertain (AM-4): `runWrite` reports a 429 as `possibly-committed` with cause `rate-limited`, and another 4xx with
+cause `error-reply`.
 
-A 429 counts as a `rate-limited` refusal only when its complete UTF-8 JSON body fits in 64 KiB and has the
-exact `message` value `Too many requests!` or `Too many requests`. A proxy message or an empty body cannot
-establish refusal. **Seen elsewhere** in a production probe on 2026-11-19, an API key sent 300
+`isClockifyRateLimitBody` recognizes Clockify's own 429: a complete UTF-8 JSON body within 64 KiB whose `message` is
+exactly `Too many requests!` or `Too many requests`. That match does not make a write a refusal. **Seen elsewhere** in a production probe on 2026-11-19, an API key sent 300
 creates in a Trial workspace. A complete list 15 s later contained all 130 accepted entries and none of the
 170 entries that received 429. The probe saw `{"code":429,"message":"Too many requests!"}`. Clockify documents
 the spelling without the exclamation mark for add-ons. The add-on response body remains unmeasured.
 
-The SDK retries reads by default. An explicit PUT or DELETE retry policy permits another attempt only
-after a verified 429 and within the retry budget. A custom list of statuses cannot override this rule.
+The SDK retries reads by default. It never sends a write again after an answer, a 429 included: a PUT or DELETE
+opt-in (`retryMutationMethods`, or `retryPolicy.retryableMethods`) repeats only an operation with observed evidence
+that a repeat is harmless, and none has it today. A custom list of statuses cannot override this rule.
 The SDK never retries POST or PATCH. Pass `{ write: true }` to `toOperationErrorReceipt` for a write.
 An uncertain write sets both `receipt.replaySafe` and `receipt.retryable` to false.
-The CLI batch command can resubmit a row after a verified refusal. It stops on an uncertain write.
+The CLI batch command retries only reads after a 429. A write answered 429 or another 4xx is `unknown`; the batch
+never resends it and stops.
 
 An empty 404 from `workspaces.addLimitedUsersWithInfo` is uncertain. On 2026-10-26, a production
 probe received that response after Clockify added the member. Check the workspace membership before taking action.

@@ -16,6 +16,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- The `rate_limited` and `rate_limited_retry_after` diagnoses say to retry a read once and to read a write's record back instead of resending it (AM-4).
 - Tool page sizes and page ceilings, body and timeout limits, the rate-limit wait budget, the forwarded `Retry-After` bounds, the audit window and the membership-status and invoice-status error matchers are read from the SDK's generated behaviour policy (`@apet97/clockify115-sdk/behavior`). The values are the same.
 - The README describes time-entry list bounds with a numeric offset, as recorded: Clockify turns them into UTC and then reads them as wall-clock time. The behavior is the same.
 - Require SDK 0.15. List tools report an incomplete walk when an empty page claims that another page follows. Repeated page errors identify both page numbers.
