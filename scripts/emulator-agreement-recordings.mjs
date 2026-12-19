@@ -662,7 +662,15 @@ function reportDifferences(action, trial, row) {
     const retained = (items) => items === undefined ? undefined :
         JSON.parse(JSON.stringify(items, (key, value) =>
             value === "redacted" || (key === "name" && value === "Example") ? undefined : value));
-    const differences = keys.filter((key) => !isDeepStrictEqual(retained(row.response?.[key]), retained(trial.body?.[key])));
+    // A field the recording redacted is not evidence, so the prediction's copy is dropped too.
+    const unredacted = (predicted, recorded) => {
+        if (Array.isArray(predicted) && Array.isArray(recorded)) return predicted.map((item, index) => unredacted(item, recorded[index]));
+        if (!record(predicted) || !record(recorded)) return predicted;
+        return Object.fromEntries(Object.entries(predicted).filter(([key]) => recorded[key] !== "redacted")
+            .map(([key, value]) => [key, unredacted(value, recorded[key])]));
+    };
+    const differences = keys.filter((key) =>
+        !isDeepStrictEqual(retained(row.response?.[key]), retained(unredacted(trial.body?.[key], row.response?.[key]))));
     if (row.lastPage !== undefined && String(row.lastPage) !== trial.lastPage) differences.push("Last-Page");
     return differences;
 }

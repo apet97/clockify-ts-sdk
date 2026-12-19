@@ -140,6 +140,16 @@
         "./emulator": 2785097,
         "./addon": 2602246,
         "./cassettes": 16315
+      },
+      "exceptions": {
+        ".": {
+          "acceptedBytes": 16422,
+          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin."
+        },
+        "./addon": {
+          "acceptedBytes": 225851,
+          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin."
+        }
       }
     }
   }

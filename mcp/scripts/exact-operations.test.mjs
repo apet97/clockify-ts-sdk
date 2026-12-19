@@ -93,6 +93,15 @@ function businessArgs(tool, all) {
     const args = sample(tool.inputSchema, all);
     delete args.confirm_token;
     delete args.dry_run;
+    // A required ID list needs at least one value: the required-list rule refuses an empty one.
+    for (const group of ["path", "query"]) {
+        const schema = tool.inputSchema.properties[group];
+        for (const name of schema?.required ?? []) {
+            const field = schema.properties[name];
+            if (Array.isArray(args[group]?.[name]) && args[group][name].length === 0)
+                args[group][name] = [sample(field.items, all, name)];
+        }
+    }
     if (tool._meta.operationId === "uploadImage") {
         args.body = { filename: "image.png", contentType: "image/png", dataBase64: "AP8=" };
     }
