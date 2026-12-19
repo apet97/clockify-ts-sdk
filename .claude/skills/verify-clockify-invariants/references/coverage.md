@@ -1,6 +1,6 @@
-# Source review at the skill’s sync commit
+# Source review of the pinned covered sources
 
-Use `node formal/verify.mjs --coverage` for the exact source functions and TLA+ operators. The runner looks for source symbol names and TLA+ definitions, checks ordered fragments verbatim and compares the covered files with the Git revision. Each fragment must occur after the end of the previous fragment in that group. The name check uses declaration patterns, so review the function bodies as well. It compares the complete generated `wrapper/src/core/request.ts` with the raw template returned by `requestRuntimeSourceWithTimeoutAndRetry` in `scripts/sdk-codegen/emitter.mjs`. This check includes the banner and the final newline.
+Use `node formal/verify.mjs --coverage` for the exact source functions and TLA+ operators. The runner looks for source symbol names and TLA+ definitions, checks ordered fragments verbatim and compares each top-level declaration of the covered files with its reviewed content pin in `formal/reviewed-source.pins`. Each fragment must occur after the end of the previous fragment in that group. The name check uses declaration patterns, so review the function bodies as well. It compares the complete generated `wrapper/src/core/request.ts` with the raw template returned by `requestRuntimeSourceWithTimeoutAndRetry` in `scripts/sdk-codegen/emitter.mjs`. This check includes the banner and the final newline.
 
 ## SDK and CLI correspondence
 

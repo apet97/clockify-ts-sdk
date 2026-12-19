@@ -9,3 +9,5 @@ spec/evidence/emulator-agreement.json linguist-generated=true
 spec/official/*.json -text
 spec/migration/*.json -text
 spec/handover/* -text
+# A content pin file: each branch re-pins the declarations it changed; keep both sides' lines.
+formal/reviewed-source.pins merge=union

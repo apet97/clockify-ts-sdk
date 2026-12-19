@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { firstMissingFragment, generatedRequestMatches, missingCoverageNames, syncIssues } from "./sync.mjs";
+import { firstMissingFragment, formatPins, generatedRequestMatches, missingCoverageNames, pinIssues } from "./sync.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -17,13 +17,15 @@ const HELP = `Formal verification runner (TLA+ / TLC).
   node formal/verify.mjs --list       run IDs
   node formal/verify.mjs --coverage   covered sources, functions and model actions
   node formal/verify.mjs --anchors    code anchors, coverage names and the generated runtime only, without TLC
+  node formal/verify.mjs --pins       compare the covered sources with their reviewed content pins, without TLC
+  node formal/verify.mjs --pin        after reviewing covered changes, pin the covered sources by content
   node formal/verify.mjs --trace      print the counterexample of every violation
 
 Exit codes, highest priority first:
   3  Java 11+ or the pinned tla2tools.jar is missing (checked first; nothing runs)
   1  unexpected result: a violated property, a finding that no longer reproduces, a mutant
      that was not caught, a parse error, a deadlock or a crash
-  4  a sync pin, a covered source or a code anchor has drifted
+  4  a reviewed-source pin, a covered source or a code anchor has drifted
   2  only documented open findings reproduced
   0  everything passed and no finding is open
 
@@ -31,7 +33,8 @@ TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "4e5823abc8fb6cb49b513a6fdf7edfb295796211";
+// Covered sources are pinned by content (see sync.mjs), so a merge never re-pins a commit.
+const PINS = path.join(FORMAL, "reviewed-source.pins");
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -1037,7 +1040,7 @@ const ANCHORS = [
         'const reapply = classifyWriteOutcome(error) === "definitely-failed" || (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);',
         'const status = reapply ? "failed" : "reconcile";',
         "for (let resent = false; ;) {",
-        "const result = await readBackChange(client, workspaceId, env.userId, item, env.lag);",
+        "const result = await readBackChange(client, workspaceId, env.userId, item, env.lag, claimed);",
         'if (result.outcome === "applied") {',
         'if (result.outcome === "unknown") return { ...outcome, reason: result.reason };',
         'if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };',
@@ -1046,8 +1049,8 @@ const ANCHORS = [
         "resent = true;",
     ]),
     a("wrapper/internal/plan-readback.ts", "Search: a create is not applied only after resolveUncertainWrite's settled, twice-empty, complete search (AmbiguousWrite)", [
-        'if (matches.length > 1) return { status: "unreadable", reason: "More than one record matches this create.", error: undefined };',
-        "const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change), { lag });",
+        'if (fresh.length > 1) return { status: "unreadable", reason: "More than one new record matches this create.", error: undefined };',
+        "const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change, excluded), { lag });",
         'case "found": return { outcome: "applied", entityId: String(found.value.id) };',
         'case "absent": return { outcome: "not-applied" };',
         'case "unreadable": return { outcome: "unknown", reason: found.reason };',
@@ -1445,6 +1448,11 @@ const COVERAGE = [
     ["mcp/src/http-node.ts", "toClockifyMcpNodeHandler", DRAIN, "Arrive, ClientDisconnect, HandlerRunning"],
 ];
 const COVERED_FILES = [...new Set([...COVERAGE.map(([file]) => file), ...ANCHORS.map(anchor => anchor.file)])];
+// The generated runtime is untracked; generatedRequestMatches ties it to the pinned emitter.
+const PINNED_FILES = COVERED_FILES.filter((file) => file !== GENERATED).sort();
+const MODELS = new Map(PINNED_FILES.map((file) => [file, [...new Set(COVERAGE.filter(([f]) => f === file).map(([, , spec]) => "formal/" + spec))]]));
+const readCovered = (file) => existsSync(path.join(ROOT, file)) ? readFileSync(path.join(ROOT, file), "utf8") : undefined;
+const pinDrift = () => pinIssues(existsSync(PINS) ? readFileSync(PINS, "utf8") : "", PINNED_FILES, readCovered, MODELS);
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -1457,6 +1465,16 @@ if (flag("--coverage")) {
         console.log(`${file}: ${functions} -> formal/${spec}: ${actions}`);
     }
     process.exit(0);
+}
+if (flag("--pin")) {
+    writeFileSync(PINS, formatPins(PINNED_FILES, readCovered));
+    console.log(`Pinned ${PINNED_FILES.length} covered sources in ${path.relative(ROOT, PINS)}.`);
+    process.exit(0);
+}
+if (flag("--pins")) {
+    const drift = pinDrift();
+    console.log(drift.length > 0 ? "DRIFT: " + drift.join("\n       ") : `${PINNED_FILES.length} covered sources match their reviewed pins.`);
+    process.exit(drift.length > 0 ? 4 : 0);
 }
 if (flag("--anchors")) {
     const drift = checkAnchors();
@@ -1627,9 +1645,8 @@ function traceExcerpt(out) {
 
 const jar = checkToolchain();
 const drift = checkAnchors();
-const skill = path.join(ROOT, ".claude/skills/verify-clockify-invariants/SKILL.md");
-const sync = syncIssues(ROOT, SYNC_COMMIT, existsSync(skill) ? readFileSync(skill, "utf8") : "", COVERED_FILES);
-console.log(`TLC: ${jar} (${JAR_VERSION})   sync commit: ${SYNC_COMMIT}   runs: ${runs.length}`);
+const sync = pinDrift();
+console.log(`TLC: ${jar} (${JAR_VERSION})   reviewed sources: ${PINNED_FILES.length} pinned by content   runs: ${runs.length}`);
 const t0 = Date.now();
 const CORES = Math.max(2, cpus().length);
 const HEAVY = new Set(["api-key-confirm", "sdk-full", "sdk-deep", "confirm-deep", "confirm-race", "confirm-clients"]);
@@ -1693,5 +1710,5 @@ if (findings.length > 0) {
 }
 const worst = Math.max(0, ...results.map((r) => order[r.verdict]));
 const exitCode = worst === 2 ? 1 : drift.length > 0 || sync.length > 0 ? 4 : worst === 1 ? 2 : 0;
-console.log(`\nexit ${exitCode} (${{ 0: "all clear", 1: "UNEXPECTED result -- see above", 2: "only known findings", 4: "source or sync drift -- review the correspondence before advancing the pin" }[exitCode]})`);
+console.log(`\nexit ${exitCode} (${{ 0: "all clear", 1: "UNEXPECTED result -- see above", 2: "only known findings", 4: "source drift -- review the correspondence, then pin with --pin" }[exitCode]})`);
 process.exit(exitCode);

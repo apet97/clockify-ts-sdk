@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { firstMissingFragment, generatedRequestMatches, missingCoverageNames, syncIssues } from "./sync.mjs";
+import { declarationDigests, firstMissingFragment, formatPins, generatedRequestMatches, missingCoverageNames, parsePins, pinIssues } from "./sync.mjs";
 
 test("anchors match distinct ordered source fragments verbatim", () => {
     const source = 'if (message === "Too many requests!") {\n    retry();\n}';
@@ -23,32 +20,45 @@ test("coverage must name current source symbols and model definitions", () => {
         ["source symbol oldRead", "TLA+ operator OldRead"]);
 });
 
-test("the skill must identify exactly the runner's sync revision", () => {
-    for (const skill of ["Sync commit: `cccccccc`", "", "Sync commit: `aaaaaaaa`\nSync commit: `aaaaaaaa`"]) {
-        assert.ok(syncIssues(process.cwd(), "aaaaaaaa", skill, []).some(issue => issue.includes("skill")));
-    }
+test("reviewed sources are pinned by declaration content, so a move passes and an edit needs review", () => {
+    const files = { "src/a.ts": 'import { x } from "./x.js";\nexport function covered() {\n    return 1;\n}\nconst LIMIT = 2;\n' };
+    const read = (file) => files[file];
+    const pins = formatPins(["src/a.ts"], read);
+    assert.doesNotMatch(pins, /import/, "imports are not pinned");
+    assert.deepEqual(pinIssues(pins, ["src/a.ts"], read), []);
+    // Moved, reindented, new imports or blank lines: still the reviewed content.
+    files["src/a.ts"] = 'import { x, y } from "./x.js";\n\nconst LIMIT = 2;\n\nexport function covered() { return 1; }\n';
+    assert.deepEqual(pinIssues(pins, ["src/a.ts"], read), []);
+    const issue = (text, pattern) => {
+        files["src/a.ts"] = text;
+        assert.ok(pinIssues(pins, ["src/a.ts"], read, new Map([["src/a.ts", ["formal/A.tla"]]])).some((i) =>
+            pattern.test(i) && i.includes("formal/A.tla") && i.includes("--pin")), String(pattern));
+    };
+    issue("export function covered() { return 2; }\nconst LIMIT = 2;\n", /src\/a\.ts#covered changed/);
+    issue("export function covered() { return 1; }\nconst LIMIT = 2;\nfunction extra() {}\n", /src\/a\.ts#extra is new/);
+    issue("export function covered() { return 1; }\n", /src\/a\.ts#LIMIT was removed/);
+    delete files["src/a.ts"];
+    assert.match(pinIssues(pins, ["src/a.ts"], read)[0], /covered source src\/a\.ts is missing/);
+    assert.match(pinIssues(pins, [], read)[0], /no longer covered/);
 });
 
-test("an edit outside the anchors still invalidates the reviewed source", (t) => {
-    const root = mkdtempSync(path.join(tmpdir(), "formal-sync-"));
-    t.after(() => rmSync(root, { recursive: true, force: true }));
-    const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
-    const source = path.join(root, "source.ts");
-    git("init", "--quiet");
-    writeFileSync(source, "function covered() { return 1; }\n");
-    git("add", "source.ts");
-    const baseline = git("write-tree");
-    const check = (files = ["source.ts"]) => syncIssues(root, baseline, `Sync commit: \`${baseline}\``, files);
-    assert.deepEqual(check(), []);
-    writeFileSync(source, "function covered() { return 2; }\n");
-    assert.ok(check().some(issue => issue.includes("source.ts")));
-    git("add", "source.ts");
-    assert.ok(check().some(issue => issue.includes("source.ts")));
-    writeFileSync(source, "function covered() { return 1; }\n");
-    assert.ok(check().some(issue => issue.includes("source.ts")));
-    writeFileSync(path.join(root, "new.ts"), "export const added = true;\n");
-    assert.ok(check(["new.ts"]).some(issue => issue.includes("new.ts")));
-    assert.ok(syncIssues(root, "aaaaaaaa", "Sync commit: `aaaaaaaa`", ["source.ts"]).length);
+test("a union merge of two re-pinned branches accepts either reviewed digest of a declaration", () => {
+    const one = formatPins(["a.ts"], () => "function f() { return 1; }\n");
+    const two = formatPins(["a.ts"], () => "function f() { return 2; }\n");
+    const merged = one + two.split("\n").filter((l) => !l.startsWith("#")).join("\n");
+    assert.equal(parsePins(merged).get("a.ts#f").size, 2);
+    assert.deepEqual(pinIssues(merged, ["a.ts"], () => "function f() { return 2; }\n"), []);
+    assert.equal(pinIssues(merged, ["a.ts"], () => "function f() { return 3; }\n").length, 1);
+});
+
+test("SQL statements are pinned by table name", () => {
+    const sql = "-- schema\nCREATE TABLE t (\n  id text\n);\nCREATE INDEX t_id ON t (id);\n";
+    assert.deepEqual([...declarationDigests("m.sql", sql).keys()], ["t", "t_id"]);
+});
+
+test("the pin file is merged with git's union driver", () => {
+    const attributes = readFileSync(new URL("../.gitattributes", import.meta.url), "utf8");
+    assert.match(attributes, /^formal\/reviewed-source\.pins merge=union$/m);
 });
 
 test("generated request code between anchors must match the tracked emitter", () => {
