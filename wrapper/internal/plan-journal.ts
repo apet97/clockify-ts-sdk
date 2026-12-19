@@ -15,6 +15,16 @@ export interface JournalRecord {
      * the write deadline from then, so `recoverPending` acts only on an older reservation.
      */
     readonly reservedAt?: UnbrandedNumber;
+    /**
+     * For a pending or reconcile create: the IDs that matched it when it was reserved. A later plan
+     * may count this create's own record as existing, so read-back compares with this snapshot.
+     */
+    readonly baseline?: readonly PlanEntityId[];
+    /**
+     * For a reconcile create: the one new record that matched it on read-back. It stays in reconcile,
+     * and is never sent again, until the candidate is adopted (`applied`) or rejected (`not-applied`).
+     */
+    readonly candidate?: PlanEntityId;
 }
 
 /**
@@ -53,6 +63,13 @@ function snapshot(value: unknown): JournalRecord {
     const { revision, fingerprint, state } = value;
     const entityId = Object.hasOwn(value, "entityId") ? value.entityId : undefined;
     const reservedAt = Object.hasOwn(value, "reservedAt") ? value.reservedAt : undefined;
+    const baseline = Object.hasOwn(value, "baseline") ? value.baseline : undefined;
+    const candidate = Object.hasOwn(value, "candidate") ? value.candidate : undefined;
+    const open = state === "pending" || state === "reconcile";
+    if (
+        (baseline !== undefined && (!Array.isArray(baseline) || !baseline.every(text))) ||
+        (candidate !== undefined && !text(candidate))
+    ) throw new PlanJournalError("invalid-record");
     if (
         typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1 ||
         !text(fingerprint) || (entityId !== undefined && !text(entityId)) ||
@@ -62,6 +79,8 @@ function snapshot(value: unknown): JournalRecord {
     return {
         revision, fingerprint, state, ...(entityId !== undefined && { entityId }),
         ...(reservedAt !== undefined && state === "pending" && { reservedAt }),
+        ...(baseline !== undefined && open && { baseline: [...(baseline as string[])] }),
+        ...(candidate !== undefined && state === "reconcile" && { candidate }),
     };
 }
 
@@ -132,12 +151,15 @@ interface Reservation {
  */
 export async function reserveMutation(
     journal: PlanJournal, key: string, fingerprint: string, reservedAt: number = Date.now(),
+    baseline?: readonly PlanEntityId[],
 ): Promise<Reservation> {
     let current = await inspectMutation(journal, key, fingerprint);
     if (!current || current.state === "failed") {
         const revision = (current?.revision ?? 0) + 1;
         if (revision >= Number.MAX_SAFE_INTEGER) throw new PlanJournalError("invalid-record");
-        const pending: JournalRecord = { revision, fingerprint, state: "pending", reservedAt };
+        const pending: JournalRecord = {
+            revision, fingerprint, state: "pending", reservedAt, ...(baseline && { baseline: [...baseline] }),
+        };
         if (await save(journal, key, current?.revision, pending)) return { decision: "write", record: pending };
 
         current = await inspectMutation(journal, key, fingerprint);
@@ -150,8 +172,12 @@ type FinalState = Exclude<JournalRecord["state"], "pending">;
 
 async function settle(
     journal: PlanJournal, key: string, expected: JournalRecord, state: FinalState, entityId?: PlanEntityId,
+    candidate?: PlanEntityId,
 ): Promise<JournalRecord> {
-    const next = snapshot({ revision: expected.revision + 1, fingerprint: expected.fingerprint, state, entityId });
+    const next = snapshot({
+        revision: expected.revision + 1, fingerprint: expected.fingerprint, state, entityId,
+        ...(expected.baseline && { baseline: expected.baseline }), ...(candidate !== undefined && { candidate }),
+    });
     const current = await inspectMutation(journal, key, expected.fingerprint);
     if (current?.revision !== expected.revision || current.state !== expected.state || current.entityId !== expected.entityId ||
         !(await save(journal, key, expected.revision, next))) {
@@ -191,6 +217,21 @@ export async function resolveMutation(
         throw new PlanJournalError("invalid-transition");
     }
     return settle(journal, key, record, "committed", entityId ?? record.entityId);
+}
+
+/**
+ * Record the one new record a create's read-back found. The create stays in reconcile with it, and
+ * is never sent again, until `resolveMutation` adopts or rejects it.
+ */
+export async function offerCandidate(
+    journal: PlanJournal, key: string, expected: JournalRecord, candidate: PlanEntityId,
+): Promise<JournalRecord> {
+    const record = snapshot(expected);
+    if ((record.state !== "pending" && record.state !== "reconcile") || !text(candidate)) {
+        throw new PlanJournalError("invalid-transition");
+    }
+    if (record.state === "reconcile" && record.candidate === candidate) return record;
+    return settle(journal, key, record, "reconcile", record.entityId, candidate);
 }
 
 const defaults = new WeakMap<object, PlanJournal>();

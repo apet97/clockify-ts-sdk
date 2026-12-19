@@ -216,7 +216,7 @@ describe("SDK permission and plan workflows", () => {
     // AM-4: a Clockify error reply does not prove that the create was refused, so both stay unresolved. The
     // read-back finds one new matching tag but cannot tell whether this create made it: it is offered as a
     // candidate, never adopted, and nothing is sent again.
-    it.each([["rejected", "reconcile"], ["lost", "reconcile"]])("surfaces %s writes and their candidate without retrying", async (failure, status) => {
+    it.each([["rejected", "reconcile"], ["lost", "reconcile"]])("surfaces %s writes and their candidate without retrying, even on a re-apply", async (failure, status) => {
         const { state, call, preview } = await setup();
         const changes = [tag, next, { ...tag, key: "last", body: { name: "Unsent" } }];
         const args = await preview(changes);
@@ -224,6 +224,13 @@ describe("SDK permission and plan workflows", () => {
         const result = await call(apply, args);
         expect(result).toMatchObject({ ok: false, recovery: { retryable: false }, changed: { created: [{ id: "4".repeat(24) }] },
             plan: { complete: false, results: [{ key: tag.key, status: "applied" }, { key: next.key, status, candidate: CANDIDATE }] } });
+        expect(state.writes).toEqual(["Design", "Analysis"]);
+        // A new plan now sees the candidate as an existing tag. The create stays in reconcile with its
+        // candidate until someone adopts or rejects it: no second POST.
+        const again = await call(apply, await preview(changes));
+        expect(again).toMatchObject({ ok: false, plan: { results: [
+            { key: tag.key, status: "skipped" }, { key: next.key, status: "reconcile", candidate: CANDIDATE },
+        ] } });
         expect(state.writes).toEqual(["Design", "Analysis"]);
     });
 
