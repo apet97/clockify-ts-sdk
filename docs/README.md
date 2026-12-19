@@ -32,5 +32,6 @@ Then:
 | [`openapi-operations.md`](./openapi-operations.md) | All 175 operations of the Clockify API with their method, path and SDK method. |
 | [`mcp-host-compatibility.md`](./mcp-host-compatibility.md) | Setting up the MCP server in Claude, Cursor, VS Code, Codex and other hosts. |
 | [`mcp-remote-operations.md`](./mcp-remote-operations.md) | Running the MCP server as a shared HTTP service. |
+| [`maintainers/twin-and-spec.md`](./maintainers/twin-and-spec.md) | Maintainers: how the twin baseline scores recordings and how `spec:decompose` compares API contracts. |
 | [`../examples/README.md`](../examples/README.md) | Each common job as an SDK script, a CLI command and an MCP tool. |
 | [`resources/`](../wrapper/docs/resources/) | Every SDK method, one page per resource. |
