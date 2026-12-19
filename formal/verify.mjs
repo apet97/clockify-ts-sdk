@@ -31,7 +31,7 @@ TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "4e5823abc8fb6cb49b513a6fdf7edfb295796211";
+const SYNC_COMMIT = "c19f31910f5488eeda8abfb34098c80a5a47b6d0";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -1037,7 +1037,7 @@ const ANCHORS = [
         'const reapply = classifyWriteOutcome(error) === "definitely-failed" || (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);',
         'const status = reapply ? "failed" : "reconcile";',
         "for (let resent = false; ;) {",
-        "const result = await readBackChange(client, workspaceId, env.userId, item, env.lag);",
+        "const result = await readBackChange(client, workspaceId, env.userId, item, env.lag, claimed);",
         'if (result.outcome === "applied") {',
         'if (result.outcome === "unknown") return { ...outcome, reason: result.reason };',
         'if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };',
@@ -1046,8 +1046,8 @@ const ANCHORS = [
         "resent = true;",
     ]),
     a("wrapper/internal/plan-readback.ts", "Search: a create is not applied only after resolveUncertainWrite's settled, twice-empty, complete search (AmbiguousWrite)", [
-        'if (matches.length > 1) return { status: "unreadable", reason: "More than one record matches this create.", error: undefined };',
-        "const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change), { lag });",
+        'if (fresh.length > 1) return { status: "unreadable", reason: "More than one new record matches this create.", error: undefined };',
+        "const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change, excluded), { lag });",
         'case "found": return { outcome: "applied", entityId: String(found.value.id) };',
         'case "absent": return { outcome: "not-applied" };',
         'case "unreadable": return { outcome: "unknown", reason: found.reason };',
