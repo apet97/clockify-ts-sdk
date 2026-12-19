@@ -3,6 +3,7 @@
 import {existsSync,readFileSync,readdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {isDirectInvocation} from "./live/live-evidence-attestation.mjs";
 
 const ROOT=fileURLToPath(new URL("../",import.meta.url)).replace(/\/$/,"");
 const OUTPUT="llms.txt";
@@ -151,7 +152,7 @@ export function check(expected,actual) {
     return expected===actual?[]:["llms.txt differs from a fresh build. Run npm run docs:llms and review the diff."];
 }
 
-if(process.argv[1]===fileURLToPath(import.meta.url)) {
+if(isDirectInvocation(process.argv[1], import.meta.filename)) {
     const mode=process.argv[2];
     try {
         if(!["--write","--check"].includes(mode) || process.argv.length>3) {

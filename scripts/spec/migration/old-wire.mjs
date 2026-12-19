@@ -10,7 +10,7 @@ import { ROOT, parseSpec } from "../../official-openapi-report.mjs";
 import { canonical } from "../schema.mjs";
 import { wireForm } from "../wire-form.mjs";
 import { CouldNotRun, blob, exportTree } from "./history.mjs";
-import { sha256Hex } from "../../live/live-evidence-attestation.mjs";
+import { isDirectInvocation, sha256Hex } from "../../live/live-evidence-attestation.mjs";
 import frozen from "../../../spec/migration/fixtures.json" with { type: "json" };
 
 const pin=frozen.oldWire;
@@ -81,7 +81,7 @@ export async function reproduce({normalizer=wireForm}={}) {
     return {wire:fixture.wire,routes:Object.keys(fixture.routes).length};
 }
 
-if (process.argv[1]===new URL(import.meta.url).pathname) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     try {
         const result=await reproduce();
         console.log("Pinned and current normalizers reproduce wire "+result.wire+" over "+result.routes+" routes");

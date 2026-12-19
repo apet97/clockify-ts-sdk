@@ -12,6 +12,7 @@ import { wireForm } from "../wire-form.mjs";
 import { recordings } from "../../model/recordings.mjs";
 import { get, parsePointer, formatPointer } from "../patch.mjs";
 import { canonical } from "../schema.mjs";
+import { isDirectInvocation } from "../../live/live-evidence-attestation.mjs";
 
 // Follow a wire path to its schema node; return the official pointer of the
 // failing facet and of the node that holds it.
@@ -136,6 +137,6 @@ export function draft() {
     return {capture:capture.id,totals,drafts};
 }
 
-if (process.argv[1]===new URL(import.meta.url).pathname) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     process.stdout.write(JSON.stringify(draft(),null,1)+"\n");
 }

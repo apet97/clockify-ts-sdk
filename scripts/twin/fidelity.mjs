@@ -1,8 +1,7 @@
 // npm run twin:fidelity — replay every recorded exchange through the twin and
 // print one fidelity score. Exit 0 when measured, 2 when it could not run.
-import { realpathSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { fileURLToPath } from "node:url";
+import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { checkPools, measure } from "./baseline.mjs";
 import { baselineSources } from "./sources.mjs";
 
@@ -65,15 +64,7 @@ export function render(f) {
     ].join("\n");
 }
 
-function invoked() {
-    try {
-        return !!process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
-    } catch {
-        return false;
-    }
-}
-
-if (invoked()) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     try {
         const report = await measure(baselineSources());
         checkPools(report);

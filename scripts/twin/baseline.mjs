@@ -1,6 +1,5 @@
-import { realpathSync } from "node:fs";
-import { pathToFileURL, fileURLToPath } from "node:url";
-import { writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { fileURLToPath } from "node:url";
+import { isDirectInvocation, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { baselineSources, measureDeliveries } from "./sources.mjs";
 import { projection, checkRetained, showsExtension } from "./projection.mjs";
 import { recorderChange } from "../model/retained.mjs";
@@ -161,15 +160,7 @@ export function checkPools({ totals, pools }) {
     if (totals.rows !== 209125 || totals.http !== 209091) throw new Error("Baseline inventory changed");
 }
 
-function invoked() {
-    try {
-        return !!process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
-    } catch {
-        return false; // An import may have arbitrary command-line arguments.
-    }
-}
-
-if (invoked()) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     try {
         const report = await measure(baselineSources());
         checkPools(report);

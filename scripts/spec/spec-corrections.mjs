@@ -17,6 +17,7 @@ import { buildSdkSpec, namesProblems } from "./sdk-spec.mjs";
 import { createHash } from "node:crypto";
 import { canonical } from "./schema.mjs";
 import { wireForm } from "./wire-form.mjs";
+import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
 
 const finding=(check,f)=>new Finding({check,ran:true,...f});
 
@@ -198,7 +199,7 @@ export function runAll({root=ROOT,write=false}={}) {
     return {results,files,totals:s2?.totals,reserved:s2?.reserved};
 }
 
-if (process.argv[1]===new URL(import.meta.url).pathname) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     const write=process.argv.includes("--write");
     const {results,totals,reserved}=runAll({write});
     for (const r of results) console.error(r.toString());

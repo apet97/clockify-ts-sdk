@@ -20,6 +20,7 @@ import { wireForm } from "./wire-form.mjs";
 import { formatPointer, overlaps, parsePointer } from "./patch.mjs";
 import { canonical, isText, object } from "./schema.mjs";
 import { buildSdkSpec, markConstants } from "./sdk-spec.mjs";
+import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
 
 export const REFINEMENTS="spec/model/sdk-refinements.json";
 export const SDK_SPEC="spec/corrected/clockify.corrected.openapi.yaml";
@@ -268,7 +269,7 @@ export function sdkDocument(root=ROOT) {
     return markConstants(applyRefinements(base,readRefinements(root).refinements),input.names);
 }
 
-if (process.argv[1]===new URL(import.meta.url).pathname) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     const at=process.argv.indexOf("--from");
     if (at<0 || !process.argv[at+1]) {
         console.error("Usage: node scripts/spec/refinements.mjs --from <openapi.yaml|json>");

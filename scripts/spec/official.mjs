@@ -3,7 +3,7 @@
 import { readFileSync, rmSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT, OFFICIAL_OPENAPI_URL, parseSpec } from "../official-openapi-report.mjs";
-import { sha256Hex, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
+import { isDirectInvocation, sha256Hex, writeFileAtomic } from "../live/live-evidence-attestation.mjs";
 import { canonical, object } from "./schema.mjs";
 import { wireForm, paired } from "./wire-form.mjs";
 
@@ -190,4 +190,4 @@ export async function run() {
     }
 }
 
-if (process.argv[1]===new URL(import.meta.url).pathname) await run();
+if (isDirectInvocation(process.argv[1], import.meta.filename)) await run();
