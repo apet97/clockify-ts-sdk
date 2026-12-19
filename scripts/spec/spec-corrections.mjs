@@ -88,9 +88,11 @@ function handoverFacts({capture,input,proposal,corpus,totals,operations}) {
     const now=Object.fromEntries([...wireForm(previous.doc).operations].map(([k,v])=>[k,{wire:digest(v.wire),
         facets:Object.fromEntries(Object.entries(v.wire).map(([f,x])=>[f,digest(x)]))}]));
     const differs=facet=>Object.keys(old).filter(k=>!now[k] || old[k].facets[facet]!==now[k].facets[facet]).length;
-    let elevationRows=0,success=0,emptySuccess=0;
+    let elevationRows=0,developerRows=0,success=0,emptySuccess=0;
     for (const {record,run} of corpus.runs(CITABLE)) for (const row of run.rows) {
-        if (record.pool==="derive") elevationRows++;
+        // Developer-workspace sessions share the derive pool, not the Trial setup.
+        if (record.pool==="derive" && record.feature?.startsWith("developer-")) developerRows++;
+        else if (record.pool==="derive") elevationRows++;
         if (record.pool!=="historical" && row.status>=200 && row.status<300) {
             success++;
             if (row.response==null) emptySuccess++;
@@ -98,7 +100,7 @@ function handoverFacts({capture,input,proposal,corpus,totals,operations}) {
     }
     return {
         sdkToOfficial:new Map(operations.map(o=>[o.operationId,o.official.operationId])),
-        regularities:input.regularities.length,rows:totals.rows,elevationRows,accepted:totals.accepted,success,emptySuccess,
+        regularities:input.regularities.length,rows:totals.rows,elevationRows,developerRows,accepted:totals.accepted,success,emptySuccess,
         operations:Object.keys(old).length,
         oldDistance:{routes:Object.keys(old).filter(k=>!now[k] || old[k].wire!==now[k].wire).length,
             parameters:differs("parameters"),responses:differs("responses"),requestBody:differs("requestBody"),security:differs("security")},

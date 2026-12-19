@@ -90,8 +90,9 @@ export function limits(f) {
         "Recordings can loosen the official schema. They cannot tighten it. The "+f.regularities+
             " regularities in list D are narrower forms that held in every retained reply; none is offered as a correction.",
         "Of the "+f.rows+" citable rows, "+f.elevationRows+" form the original Trial elevation corpus, recorded with one API key on a Trial "+
-            "workspace in the global region. The other "+(f.rows-f.elevationRows)+" are historical status-only, interrupted and timing rows "+
-            "from the same setup. Supplemental add-on scope recordings and developer-environment evidence are not cited here.",
+            "workspace in the global region, and "+f.developerRows+" come from developer-workspace sessions, recorded with one API key on an "+
+            "Enterprise workspace in the global region. The other "+(f.rows-f.elevationRows-f.developerRows)+" are historical status-only, "+
+            "interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.",
         "The recorder keeps a fixed list of field names written from the earlier SDK spec. A field Clockify returns that is not on the list cannot be found in these recordings.",
         "Recorded requests were built by the SDK's own client. They show what Clockify accepted ("+f.accepted+" accepted requests), "+
             "not what else it accepts or refuses. The recording check is strong for replies and weak for requests.",
