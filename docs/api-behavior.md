@@ -532,7 +532,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A delivery that is not accepted is sent again. [Measured](../spec/evidence/recordings/webhook-redelivery.json) on
   2026-12-19 in the developer workspace: 500, 429, 404 and no answer are all redelivered; a 4xx does not stop it.
   Clockify waits about 8 seconds for an answer (the log shows `statusCode` 0). Redeliveries are sent by a sweep that runs
-  about once a minute: the second attempt came 18 to 46 seconds after the first, the third about 11 minutes later.
+  about once a minute: the second attempt came 18 to 61 seconds after the first, the third 11 minutes and the fourth 31 minutes after the one
+  before (52 events over 42 minutes, claim `delivery.redelivery`).
   The owner reports (2026-12-19, not measured) that redelivery continues for 24 hours and then stops; the model keeps
   that as `delivery.redelivery-window`, labelled unknown. Each attempt has a new `Idempotency-Key`, so the header
   identifies the attempt, not the event: deduplicate on the record and event type. The log has one row per event, with the body that was sent,
