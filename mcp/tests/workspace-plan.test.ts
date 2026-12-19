@@ -61,6 +61,8 @@ async function setup(connect = full) {
                 id: PROJECT, workspaceId: WS, name: "Draft", public: false, billable: false, archived: false, note: "Internal",
             });
             if (path === prefix + "/tags/" + TAG) return Response.json({ id: TAG, workspaceId: WS, name: state.name, archived: false });
+            // Planning a create searches for records that already match it (wrapper plan read-back).
+            if (path === prefix + "/tags" || path === prefix + "/projects") return Response.json([]);
         } else {
             const { name } = await request.json() as { name: string };
             state.writes.push(name);
