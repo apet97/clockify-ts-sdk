@@ -885,241 +885,86 @@ describe("createClockifyClient", () => {
     });
 
     describe("debug option", () => {
+        let debugSpy: ReturnType<typeof vi.spyOn<Console, "debug">>;
+        beforeEach(() => {
+            debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
+        });
+        afterEach(() => debugSpy.mockRestore());
+
+        const okJson = () => new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+        const failing = () => vi.fn(async () => { throw new TypeError("fetch failed"); });
+        const unavailableThenOk = () => {
+            let call = 0;
+            return vi.fn(async () => (++call === 1 ? new Response("", { status: 503 }) : okJson()));
+        };
+        const listTags = (fetchMock: ReturnType<typeof vi.fn>, options: Partial<CreateClockifyClientOptions> = {}) =>
+            createClockifyClient({ apiKey: "test", fetch: fetchMock as typeof fetch, ...options } as CreateClockifyClientOptions)
+                .tags.list({ workspaceId: "ws-1" });
+        const line = (prefix: string) => debugSpy.mock.calls.map((c) => String(c[0])).find((msg) => msg.startsWith(`[clockify] ${prefix}`));
+        const sdkLines = () => debugSpy.mock.calls.filter((c) => typeof c[0] === "string" && (c[0] as string).startsWith("[clockify]"));
+
         it("debug: true wires console.debug logging on requests + responses", async () => {
-            const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
-            const fetchMock = vi.fn(
-                async () =>
-                    new Response(JSON.stringify([]), {
-                        status: 200,
-                        headers: { "content-type": "application/json" },
-                    }),
-            );
-
-            const client = createClockifyClient({
-                apiKey: "test",
-                fetch: fetchMock as typeof fetch,
-                debug: true,
-            });
-            await client.tags.list({ workspaceId: "ws-1" });
-
-            const allCalls = debugSpy.mock.calls.map((c) => String(c[0]));
-            expect(allCalls.some((msg) => msg.startsWith("[clockify] →"))).toBe(true);
-            expect(allCalls.some((msg) => msg.startsWith("[clockify] ←"))).toBe(true);
-
-            debugSpy.mockRestore();
+            await listTags(vi.fn(async () => okJson()), { debug: true });
+            expect(line("→")).toBeDefined();
+            expect(line("←")).toBeDefined();
         });
 
         it("debug: true still delivers the user's non-wrapped hooks (onMetric)", async () => {
-            const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
-            const fetchMock = vi.fn(
-                async () =>
-                    new Response(JSON.stringify([]), {
-                        status: 200,
-                        headers: { "content-type": "application/json" },
-                    }),
-            );
             const names: string[] = [];
-
-            const client = createClockifyClient({
-                apiKey: "test",
-                fetch: fetchMock as typeof fetch,
-                debug: true,
-                hooks: { onMetric: (m) => void names.push(m.name) },
-            });
-            await client.tags.list({ workspaceId: "ws-1" });
-
+            await listTags(vi.fn(async () => okJson()), { debug: true, hooks: { onMetric: (m) => void names.push(m.name) } });
             expect(names).toContain("request.duration");
-
-            debugSpy.mockRestore();
         });
 
         it("debug: false (default) does NOT log to console.debug", async () => {
-            const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
-            const fetchMock = vi.fn(
-                async () =>
-                    new Response(JSON.stringify([]), {
-                        status: 200,
-                        headers: { "content-type": "application/json" },
-                    }),
-            );
-
-            const client = createClockifyClient({
-                apiKey: "test",
-                fetch: fetchMock as typeof fetch,
-            });
-            await client.tags.list({ workspaceId: "ws-1" });
-
-            const sdkCalls = debugSpy.mock.calls.filter(
-                (c) => typeof c[0] === "string" && (c[0] as string).startsWith("[clockify]"),
-            );
-            expect(sdkCalls).toHaveLength(0);
-
-            debugSpy.mockRestore();
+            await listTags(vi.fn(async () => okJson()));
+            expect(sdkLines()).toHaveLength(0);
         });
 
         it("debug: true composes with user-provided hooks", async () => {
-            const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
             const userBefore = vi.fn();
             const userAfter = vi.fn();
-            const fetchMock = vi.fn(
-                async () =>
-                    new Response("[]", {
-                        status: 200,
-                        headers: { "content-type": "application/json" },
-                    }),
-            );
-
-            const client = createClockifyClient({
-                apiKey: "test",
-                fetch: fetchMock as typeof fetch,
-                debug: true,
-                hooks: {
-                    beforeRequest: userBefore,
-                    afterResponse: userAfter,
-                },
-            });
-            await client.tags.list({ workspaceId: "ws-1" });
-
+            await listTags(vi.fn(async () => okJson()), { debug: true, hooks: { beforeRequest: userBefore, afterResponse: userAfter } });
             expect(userBefore).toHaveBeenCalledOnce();
             expect(userAfter).toHaveBeenCalledOnce();
-            const sdkCalls = debugSpy.mock.calls.filter(
-                (c) => typeof c[0] === "string" && (c[0] as string).startsWith("[clockify]"),
-            );
-            expect(sdkCalls.length).toBeGreaterThanOrEqual(2);
-
-            debugSpy.mockRestore();
+            expect(sdkLines().length).toBeGreaterThanOrEqual(2);
         });
 
         it("debug: true logs errors via ✘ prefix on network failures", async () => {
-            const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
-            const fetchMock = vi.fn(async () => {
-                throw new TypeError("fetch failed");
-            });
-
-            const client = createClockifyClient({
-                apiKey: "test",
-                fetch: fetchMock as typeof fetch,
-                debug: true,
-                maxRetries: 0,
-            });
-            await expect(client.tags.list({ workspaceId: "ws-1" })).rejects.toBeDefined();
-
-            const allCalls = debugSpy.mock.calls.map((c) => String(c[0]));
-            expect(allCalls.some((msg) => msg.startsWith("[clockify] →"))).toBe(true);
-            expect(allCalls.some((msg) => msg.startsWith("[clockify] ✘"))).toBe(true);
-
-            debugSpy.mockRestore();
+            await expect(listTags(failing(), { debug: true, maxRetries: 0 })).rejects.toBeDefined();
+            expect(line("→")).toBeDefined();
+            expect(line("✘")).toBeDefined();
         });
 
         it("debug: true renders [no-id] on request/response lines when requestId is disabled", async () => {
-            const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
-            const fetchMock = vi.fn(
-                async () =>
-                    new Response("[]", {
-                        status: 200,
-                        headers: { "content-type": "application/json" },
-                    }),
-            );
-
-            const client = createClockifyClient({
-                apiKey: "test",
-                fetch: fetchMock as typeof fetch,
-                debug: true,
-                requestId: false,
-            });
-            await client.tags.list({ workspaceId: "ws-1" });
-
-            const allCalls = debugSpy.mock.calls.map((c) => String(c[0]));
-            const request = allCalls.find((msg) => msg.startsWith("[clockify] →"));
-            const response = allCalls.find((msg) => msg.startsWith("[clockify] ←"));
-            expect(request).toContain("[no-id]");
-            expect(response).toContain("[no-id]");
-
-            debugSpy.mockRestore();
+            await listTags(vi.fn(async () => okJson()), { debug: true, requestId: false });
+            expect(line("→")).toContain("[no-id]");
+            expect(line("←")).toContain("[no-id]");
         });
 
         it("debug: true renders [no-id] on the error line when requestId is disabled", async () => {
-            const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
-            const fetchMock = vi.fn(async () => {
-                throw new TypeError("fetch failed");
-            });
-
-            const client = createClockifyClient({
-                apiKey: "test",
-                fetch: fetchMock as typeof fetch,
-                debug: true,
-                requestId: false,
-                maxRetries: 0,
-            });
-            await expect(client.tags.list({ workspaceId: "ws-1" })).rejects.toBeDefined();
-
-            const errorLine = debugSpy.mock.calls
-                .map((c) => String(c[0]))
-                .find((msg) => msg.startsWith("[clockify] ✘"));
-            expect(errorLine).toContain("[no-id]");
-
-            debugSpy.mockRestore();
+            await expect(listTags(failing(), { debug: true, requestId: false, maxRetries: 0 })).rejects.toBeDefined();
+            expect(line("✘")).toContain("[no-id]");
         });
 
         it("debug: true logs a ↺ retry line, and still runs the user's onRetry hook", async () => {
-            const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
             const userRetry = vi.fn();
-            let call = 0;
-            const fetchMock = vi.fn(async () => {
-                call += 1;
-                return call === 1
-                    ? new Response("", { status: 503 })
-                    : new Response("[]", {
-                          status: 200,
-                          headers: { "content-type": "application/json" },
-                      });
-            });
-
-            const client = createClockifyClient({
-                apiKey: "test",
-                fetch: fetchMock as typeof fetch,
+            await listTags(unavailableThenOk(), {
                 debug: true,
                 requestId: false,
                 retryPolicy: { maxRetries: 1, computeDelay: () => 0 },
                 hooks: { onRetry: userRetry },
             });
-            await client.tags.list({ workspaceId: "ws-1" });
-
-            const retryLine = debugSpy.mock.calls
-                .map((c) => String(c[0]))
-                .find((msg) => msg.startsWith("[clockify] ↺"));
+            const retryLine = line("↺");
             expect(retryLine).toBeDefined();
             expect(retryLine).toContain("retry attempt");
             expect(retryLine).toContain("[no-id]");
             expect(userRetry).toHaveBeenCalled();
-
-            debugSpy.mockRestore();
         });
 
         it("debug: true tolerates a caller with no onRetry hook at all", async () => {
-            const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
-            let call = 0;
-            const fetchMock = vi.fn(async () => {
-                call += 1;
-                return call === 1
-                    ? new Response("", { status: 503 })
-                    : new Response("[]", {
-                          status: 200,
-                          headers: { "content-type": "application/json" },
-                      });
-            });
-
-            const client = createClockifyClient({
-                apiKey: "test",
-                fetch: fetchMock as typeof fetch,
-                debug: true,
-                retryPolicy: { maxRetries: 1, computeDelay: () => 0 },
-            });
-
-            await expect(client.tags.list({ workspaceId: "ws-1" })).resolves.toBeDefined();
+            const fetchMock = unavailableThenOk();
+            await expect(listTags(fetchMock, { debug: true, retryPolicy: { maxRetries: 1, computeDelay: () => 0 } })).resolves.toBeDefined();
             expect(fetchMock).toHaveBeenCalledTimes(2);
-
-            debugSpy.mockRestore();
         });
     });
 
