@@ -48,7 +48,7 @@
       "bucket": "unit-only",
       "probedAt": "2026-06-10",
       "fixture": "spec/evidence/fixtures/invoice-item.unitprice.json",
-      "note": "Not re-probed by the in-repo prober because it is a write op. Measured live on 2026-12-10 in the role-test workspace: quantity is x100 on the wire and unitPrice is plain minor units ({quantity: 100, unitPrice: 5000} printed 1.00 x 50.00 = 50.00 on the invoice; amount = quantity*unitPrice/100). This corrects the earlier unitPrice minor*100 belief."
+      "note": "Not re-probed by the in-repo prober because it is a write op. Measured live on 2026-12-10 in the role-test workspace: quantity is x100 on the wire and unitPrice is plain minor units ({quantity: 100, unitPrice: 5000} printed 1.00 x 50.00 = 50.00 on the invoice; amount = quantity*unitPrice/100). This corrects the earlier unitPrice minor*100 belief. Re-recorded 2026-12-19 in the developer workspace as spec/evidence/recordings/invoice-units.json (pool measured): a 1.5-hour entry at rate 5000 imports as quantity 150, unitPrice 5000, and the model's addInvoiceItem.scale.* claims cite those rows."
     }
   ],
   "elevation": {
@@ -8284,6 +8284,13 @@
       "feature": "scopes",
       "pool": "supplemental",
       "calls": 311
+    },
+    {
+      "cassette": "spec/evidence/recordings/invoice-units.json",
+      "sha256": "ff168d046607691647282213d547ab7bc60472cceb8400b701f26b1390d25739",
+      "feature": "units",
+      "pool": "measured",
+      "calls": 16
     },
     {
       "cassette": "spec/evidence/role-access-matrix.json",

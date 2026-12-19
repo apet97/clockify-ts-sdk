@@ -23,7 +23,8 @@ function scope(c,scan,files,contexts) {
     let rows=0;
     for(const pool of Object.keys(scan.pools).sort()) {
         const n=scan.pools[pool];
-        if(!derivationPools.includes(pool) || !Number.isSafeInteger(n) || n<1)throw new Error("Invalid audit pool");
+        // A measured recording is open too, but only the claims that cite it read it.
+        if(![...derivationPools,"measured"].includes(pool) || !Number.isSafeInteger(n) || n<1)throw new Error("Invalid audit pool");
         rows+=n;
         pools[pool]=c.label==="unknown"?{supports:0,contradicts:0,unresolved:n}:{supports:n,contradicts:0,unresolved:0};
     }

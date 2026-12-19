@@ -1,0 +1,37 @@
+# Migrating to 1.0
+
+The next release of `@apet97/clockify115-sdk` is 1.0.0, with the CLI and the testkit released alongside it. This page collects every breaking change of that release and what to change. Each change is also in the package changelog under "Breaking changes", with the reason: [SDK](../wrapper/CHANGELOG.md), [CLI](../cli/CHANGELOG.md), [testkit](../testkit/CHANGELOG.md).
+
+## SDK
+
+| Change | What to do |
+|---|---|
+| `@apet97/clockify115-sdk/lag` no longer exports its ten timing constants. | Read `policy.lag` from `@apet97/clockify115-sdk/behavior`, for example `policy.lag.uncertainCreate` for `UNCERTAIN_CREATE_SETTLE_MS`. The changelog maps all ten names. |
+| A write is never sent again after it was answered, including after a 429. `classifyWriteOutcome` calls an answered 4xx or 429 `possibly-committed`, not `definitely-failed`. | Read the record back (or use `runWrite` with `readBack`) before you send the write again, and branch on `runWrite`'s `cause` instead of the removed `proxy-rate-limit`. Plan items in this state go to reconcile. |
+| `retryMutationMethods` repeats a PUT or DELETE only with observed evidence that repeating it is harmless. No operation has that evidence, so it repeats nothing. | Remove the option if you set it only for 429 replays. |
+| Reads repeat by the operation's declared effect, and one retry budget covers the typed client and a composed retry policy. | Set `maxRetries` per call if you relied on the two loops spending separate budgets. |
+| A required query list (`time-entry-ids`, the entity-change `type`) must hold a non-blank string; an empty list throws `TypeError` before sending. | Check the list before the call, or catch the `TypeError`. |
+| `TimeEntry.description` is `string \| null`, `DateTimeInterval.start` is required, and generated response types say `\| null` wherever recordings show `null`. | Handle `null` before string or date calls. A test double of a time entry must set `timeInterval.start`. |
+| `MAX_WALK_PAGES`, `LAST_PAGE`, `DEFAULT_REPORT_PAGE_SIZE` and `MAX_REPORT_PAGE_SIZE` are typed `number`, not literal types. | Compare at run time or widen your own type to `number`. The values are unchanged. |
+
+The invoice money helpers (`invoiceItemToWire`, `invoiceItemFromWire`, `invoiceUpdate`) keep their behaviour. Their scales now come from the behaviour model (policies `money.invoiceQuantity`, `money.invoiceUnitPrice` and `money.invoicePercent`), recorded in `spec/evidence/recordings/invoice-units.json`.
+
+## CLI
+
+| Change | What to do |
+|---|---|
+| `batch --on-error continue` stops at a write answered 429 or another 4xx; that row's outcome is `unknown`, and no batch write is resent after a 429. | Read the record back before sending the row again. Expect a batch to stop at the first answered error. |
+| `rejected` in `batch` output means the write was never sent. A 4xx answer, `rejected` before, is now `unknown`. | Treat only `rejected` rows as safe to resend. |
+
+## Testkit
+
+| Change | What to do |
+|---|---|
+| An add-on token's 429 reads `Too many requests`, an API key's `Too many requests!`. | Match the message per token type, or the status 429 alone. |
+| A webhook create or update no longer needs `url` and `triggerSource`; a missing URL is stored as `null`. | Assert the stored `null` instead of a refusal. |
+| Deleting an archived project also deletes its tasks and assignments. | Expect them gone after the delete. |
+| In `decisions: "model"`, scheduling assignments are answered from local state. | Seed the assignments a model-mode test reads. |
+| Non-admin workspace reads show member `costRate` (and, with `onlyAdminsSeeBillableRates`, `hourlyRate`) as `null`. | Read rates as an admin, or handle `null`. |
+| New records carry the recorded extra fields: entry `timeInterval.timeZone`, project and task null rates, client `currencyId` and `currencyCode`. | Compare only the fields a test asserts. |
+| Replay reports say `body-not-retained` and `request-withheld` instead of `status-only` and `no-request`. | Rename the two labels in report consumers. |
+| Lifecycle calls no longer carry `clockify-signature`, and webhook deliveries no longer carry `clockify-webhook-signature`. | Verify a lifecycle call by `x-addon-lifecycle-token` and a delivery by `clockify-signature`. |

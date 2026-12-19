@@ -1,3 +1,4 @@
+import { money as moneyPolicy } from "./generated/behavior-policy.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import type { ClockifyApi, ClockifyRequestBody } from "./requests.js";
 
@@ -69,10 +70,10 @@ export function invoiceUpdateBodyFromExisting(
         ...(taxType !== undefined ? { taxType } : {}),
         ...(visibleZeroFields !== undefined ? { visibleZeroFields } : {}),
         ...(typeof existing.discount === "number"
-            ? { discountPercent: existing.discount / 100 }
+            ? { discountPercent: existing.discount / moneyPolicy.invoicePercent }
             : {}),
-        ...(typeof existing.tax === "number" ? { taxPercent: existing.tax / 100 } : {}),
-        ...(typeof existing.tax2 === "number" ? { tax2Percent: existing.tax2 / 100 } : {}),
+        ...(typeof existing.tax === "number" ? { taxPercent: existing.tax / moneyPolicy.invoicePercent } : {}),
+        ...(typeof existing.tax2 === "number" ? { tax2Percent: existing.tax2 / moneyPolicy.invoicePercent } : {}),
         ...definedOnly(patch),
     };
 

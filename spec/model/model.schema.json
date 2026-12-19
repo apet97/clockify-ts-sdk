@@ -268,6 +268,17 @@
         },
         {
           "type": "object",
+          "properties": {
+            "rule": {"const":"scale"},
+            "field": {"type":"string","minLength":1,"pattern":"^[A-Za-z_][.A-Za-z0-9_\\[\\]-]*$"},
+            "base": {"enum":["hours","rate","percent"]},
+            "factor": {"type":"integer","minimum":1}
+          },
+          "required": ["rule","field","base","factor"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "properties": {"kind":{"enum":["field-alias","ignored-input","implicit-effect","note"]},"pattern":{"$ref":"#/$defs/pattern"}},
           "required": ["kind","pattern"],
           "additionalProperties": false
@@ -459,7 +470,8 @@
             "limit",
             "scope",
             "aggregation",
-            "identity"
+            "identity",
+            "scale"
           ]
         },
         "evidence": {"type":"array","items":{"$ref":"#/$defs/evidence"},"minItems":0},

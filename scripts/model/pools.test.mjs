@@ -24,7 +24,7 @@ test("every assignment agrees with the pre-migration partition by file",()=>{
     const tally={};
     for(const row of [...runs,...ledger.additional]) {
         const {cassette,pool,sha256,calls}=row;
-        if (pool==="supplemental" || pool==="synthetic") {
+        if (pool==="supplemental" || pool==="synthetic" || pool==="measured") {
             assert.equal(pinned[cassette],sha256);
         } else {
             const expected=partition(row);
@@ -35,7 +35,7 @@ test("every assignment agrees with the pre-migration partition by file",()=>{
         pair[1]+=calls;
     }
     assert.deepEqual(tally,{derive:[384,115170],heldOut:[441,61829],timing:[3,783],
-        historical:[1,1211],other:[36,2068],interrupted:[43,28064],supplemental:[3,313],synthetic:[11,0]});
+        historical:[1,1211],other:[36,2068],interrupted:[43,28064],supplemental:[3,313],synthetic:[11,0],measured:[1,16]});
     const path="spec/evidence/live-probe-ledger.json";
     assert.equal(createHash("sha256").update(readFileSync(new URL("../../"+path,import.meta.url))).digest("hex"),pinned[path]);
 });

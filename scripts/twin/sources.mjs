@@ -8,6 +8,8 @@ const hash = data => createHash("sha256").update(data).digest("hex");
 const root = new URL("../../", import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const scopeFile = "spec/evidence/recordings/addon-scopes.json";
+// Measured developer-workspace rows decide the model's invoice unit claims only; the twin does not replay them.
+const measuredFiles = ["spec/evidence/recordings/invoice-units.json"];
 const matrix = "spec/evidence/role-access-matrix.json";
 
 export function checkInputs(expected, actual) {
@@ -29,12 +31,13 @@ export function baselineSources() {
     for (const dir of ["spec/evidence/recordings/", "spec/evidence/fixtures/",
         "spec/evidence/cassettes/", "wrapper/tests/fixtures/webhook-events/"]) {
         for (const name of readdirSync(new URL(dir, root))) {
+            if (name.startsWith(".")) continue;
             if (dir + name !== "spec/evidence/cassettes/elevation") paths.push(dir + name);
         }
     }
     const actual = paths.sort().map(file => [file, hash(read(file))]);
     checkInputs(Object.entries(pinned), actual);
-    const synthetic = paths.filter(path => ![scopeFile, matrix, "spec/evidence/live-probe-ledger.json"].includes(path)
+    const synthetic = paths.filter(path => ![scopeFile, matrix, "spec/evidence/live-probe-ledger.json", ...measuredFiles].includes(path)
         && !Object.hasOwn(deliveries, path));
     const scopes = [];
     const { answers } = JSON.parse(read(scopeFile));

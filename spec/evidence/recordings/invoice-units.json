@@ -1,0 +1,500 @@
+{
+ "description": "Wire units of invoice money fields, recorded on developer.clockify.me with one owner API key. A 1.5-hour billable entry on a project with hourly rate 5000 is imported into an invoice; a manual item is sent with the imported item's wire numbers; then tax, tax2 and discount are set one at a time. Every record was removed.",
+ "environment": "developer",
+ "recordedAt": "2026-12-19T12:53:12.829Z",
+ "producer": "scripts/live/invoice-units-probe.mjs",
+ "context": {
+  "role": "owner",
+  "plan": "ENTERPRISE",
+  "tokenType": "apiKey"
+ },
+ "rows": [
+  {
+   "case": "client",
+   "operationId": "postWorkspacesWorkspaceIdClients",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/clients",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients",
+    "body": {
+     "name": "zz-sdk-units-1797684781817"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "project",
+   "operationId": "createProject",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/projects",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects",
+    "body": {
+     "name": "zz-sdk-units-1797684781817",
+     "clientId": "000000000000000000000002",
+     "billable": true,
+     "isPublic": false,
+     "hourlyRate": {
+      "amount": 5000
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000003",
+    "clientId": "000000000000000000000002",
+    "billable": true,
+    "hourlyRate": {
+     "amount": 5000,
+     "currency": "USD"
+    }
+   }
+  },
+  {
+   "case": "entry",
+   "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/time-entries",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries",
+    "body": {
+     "start": "2023-10-11T10:00:00Z",
+     "end": "2023-10-11T11:30:00Z",
+     "projectId": "000000000000000000000003",
+     "billable": true,
+     "description": "zz-sdk-units-1797684781817"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000004",
+    "projectId": "000000000000000000000003",
+    "billable": true,
+    "timeInterval": {
+     "start": "2023-10-11T10:00:00Z",
+     "end": "2023-10-11T11:30:00Z",
+     "duration": "PT1H30M"
+    }
+   }
+  },
+  {
+   "case": "invoice",
+   "operationId": "addInvoice",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices",
+   "status": 201,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-sdk-units-1797684781817",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "currency": "USD",
+    "clientId": "000000000000000000000002"
+   }
+  },
+  {
+   "case": "import",
+   "operationId": "importInvoiceItems",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000005/items/import",
+    "body": {
+     "from": "2023-10-11T00:00:00Z",
+     "to": "2023-10-12T00:00:00Z",
+     "importExpenses": false,
+     "roundTimeEntryDuration": false,
+     "timeEntryGroupType": "DETAILED",
+     "timeEntryFieldsForDetailedGroup": [
+      "DESCRIPTION"
+     ],
+     "projectFilter": {
+      "contains": "CONTAINS",
+      "ids": [
+       "000000000000000000000003"
+      ],
+      "status": "ACTIVE"
+     }
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "subtotal": 7500,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 7500,
+    "currency": "USD",
+    "clientId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "TIME_ENTRY_IMPORT",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": [
+       "000000000000000000000004"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "case": "manual-item",
+   "operationId": "addInvoiceItem",
+   "method": "POST",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}/items",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000005/items",
+    "body": {
+     "description": "zz-sdk-units-1797684781817-line",
+     "quantity": 150,
+     "unitPrice": 5000,
+     "itemType": "Service",
+     "applyTaxes": "TAX1TAX2"
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "subtotal": 15000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 15000,
+    "currency": "USD",
+    "clientId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "TIME_ENTRY_IMPORT",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": [
+       "000000000000000000000004"
+      ]
+     },
+     {
+      "order": 2,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "NOT_IMPORTED",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "tax",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000005",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-sdk-units-1797684781817",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z",
+     "taxPercent": 10,
+     "tax2Percent": 0,
+     "discountPercent": 0
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "subtotal": 15000,
+    "discount": 0,
+    "tax": 1000,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 15000,
+    "currency": "USD",
+    "clientId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "TIME_ENTRY_IMPORT",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": [
+       "000000000000000000000004"
+      ]
+     },
+     {
+      "order": 2,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "NOT_IMPORTED",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "tax2",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000005",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-sdk-units-1797684781817",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z",
+     "taxPercent": 0,
+     "tax2Percent": 3,
+     "discountPercent": 0
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "subtotal": 15000,
+    "discount": 0,
+    "tax": 0,
+    "tax2": 300,
+    "taxType": "SIMPLE",
+    "discountAmount": 0,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 15000,
+    "currency": "USD",
+    "clientId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "TIME_ENTRY_IMPORT",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": [
+       "000000000000000000000004"
+      ]
+     },
+     {
+      "order": 2,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "NOT_IMPORTED",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "discount",
+   "operationId": "updateInvoice",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000005",
+    "body": {
+     "clientId": "000000000000000000000002",
+     "currency": "USD",
+     "number": "zz-sdk-units-1797684781817",
+     "issuedDate": "2023-10-12T00:00:00Z",
+     "dueDate": "2023-10-26T00:00:00Z",
+     "taxPercent": 0,
+     "tax2Percent": 0,
+     "discountPercent": 5
+    }
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "subtotal": 15000,
+    "discount": 500,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 750,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 14250,
+    "currency": "USD",
+    "clientId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "TIME_ENTRY_IMPORT",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": [
+       "000000000000000000000004"
+      ]
+     },
+     {
+      "order": 2,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "NOT_IMPORTED",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "read-back",
+   "operationId": "getInvoiceById",
+   "method": "GET",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000005"
+   },
+   "response": {
+    "id": "000000000000000000000005",
+    "subtotal": 15000,
+    "discount": 500,
+    "tax": 0,
+    "tax2": 0,
+    "taxType": "SIMPLE",
+    "discountAmount": 750,
+    "taxAmount": 0,
+    "tax2Amount": 0,
+    "amount": 14250,
+    "currency": "USD",
+    "clientId": "000000000000000000000002",
+    "items": [
+     {
+      "order": 1,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "TIME_ENTRY_IMPORT",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": [
+       "000000000000000000000004"
+      ]
+     },
+     {
+      "order": 2,
+      "quantity": 150,
+      "unitPrice": 5000,
+      "amount": 7500,
+      "importType": "NOT_IMPORTED",
+      "applyTaxes": "TAX1TAX2",
+      "timeEntryIds": []
+     }
+    ]
+   }
+  },
+  {
+   "case": "cleanup.invoice",
+   "operationId": "deleteInvoice",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/invoices/000000000000000000000005"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.entry",
+   "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+   "status": 204,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/time-entries/000000000000000000000004"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.project-archive",
+   "operationId": "updateProject",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003",
+    "body": {
+     "archived": true
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.project",
+   "operationId": "deleteProject",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/projects/{projectId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/projects/000000000000000000000003"
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.client-archive",
+   "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+   "method": "PUT",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002",
+    "body": {
+     "archived": true,
+     "name": "zz-sdk-units-1797684781817"
+    }
+   },
+   "response": null
+  },
+  {
+   "case": "cleanup.client",
+   "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+   "method": "DELETE",
+   "path": "/workspaces/{workspaceId}/clients/{clientId}",
+   "status": 200,
+   "request": {
+    "path": "/workspaces/000000000000000000000001/clients/000000000000000000000002"
+   },
+   "response": null
+  }
+ ]
+}

@@ -61,6 +61,11 @@ export function checkPolicyLinks(file,index,read=source) {
             need(text && /\w/.test(text) && hash===sourceHash(text),"source changed "+key+":"+line);
         }
         if(id==="errors.match")checkMatches(policy,index,need);
+        // A money scale is the factor of the observed claims it answers, so a re-recorded change reaches the SDK.
+        if(id.startsWith("money."))need(policy.unit==="multiplier" && respondsTo.length>0 && respondsTo.every(key=>{
+            const claim=index.get(key).claim;
+            return claim.label==="observed" && claim.value?.rule==="scale" && claim.value.factor===policy.value;
+        }),"money scale must equal the factor of each observed scale claim it answers");
         if(id==="errors.rateStatus")need(policy.unit==="statuses" && policy.value.length===1 &&
             policy.value[0]===429 && ["apiKey","addon"].every(t=>respondsTo.includes("rate."+t+".status")),"status");
         // A target policy is a planned change and says how to get there. AM-4 shipped the two 429 rules:

@@ -36,6 +36,8 @@ export function registry(bytes=read(path)) {
     for(const folder of ["spec/evidence/cassettes/elevation/","spec/evidence/recordings/","spec/evidence/cassettes/",
         "spec/evidence/fixtures/","wrapper/tests/fixtures/webhook-events/"]) {
         for(const item of readdirSync(new URL(folder,root),{withFileTypes:true})) {
+            // Tool and OS dotfiles (.DS_Store, .claude) are not evidence.
+            if(item.name.startsWith("."))continue;
             if(folder+item.name==="spec/evidence/cassettes/elevation" && item.isDirectory()) continue;
             if(!item.isFile()) throw new Error("Unexpected entry in recording folder");
             files.add(folder+item.name);
@@ -58,6 +60,7 @@ export function checkMembership(records,paths) {
 
 function supplement(feature,data) {
     if(feature==="control") return [];
+    if(feature==="units") return measuredUnits(data);
     if(feature==="matrix") return data.rows.map(({method,route:path,code,status,role,plan})=>({
         operationId:route({method,route:path}),role,plan,code,status,
     }));
@@ -69,6 +72,20 @@ function supplement(feature,data) {
         return {operationId:route(answer),mode,status,environment:"developer",tokenType:"addon",
             ...(/^\d+$/.test(code)?{code:Number(code)}:{}),message};
     }));
+}
+
+// A measured recording keeps whole requests and projected responses from one
+// API key in the developer workspace. Its rows carry that run's context.
+function measuredUnits(data) {
+    const {role,plan,tokenType}=data.context??{};
+    if(data.environment!=="developer" || !Array.isArray(data.rows) || role!=="owner" || typeof plan!=="string" ||
+        tokenType!=="apiKey") throw new Error("Invalid measured recording");
+    return data.rows.map(({case:name,method,path,status,request,response})=>{
+        if(!Number.isInteger(status) || !request || typeof request.path!=="string") throw new Error("Invalid measured row");
+        const operationId=route({method,route:path});
+        if(!matchesPath(path,request.path,operationId)) throw new Error("Invalid recorded request path");
+        return {case:name,operationId,method,path,status,request,response,role,plan,tokenType,environment:"developer"};
+    });
 }
 
 // The combined probe labels a seat for the whole run. During identification
@@ -108,7 +125,7 @@ export function decode(record,bytes) {
     const data=JSON.parse(bytes);
     // These formats predate elevation metadata. Their complete bytes and
     // counts are pinned, including any dates present in the original file.
-    const extra=["supplemental","historical","synthetic"].includes(record.pool);
+    const extra=["supplemental","historical","synthetic","measured"].includes(record.pool);
     if(!extra && (data.schemaVersion!==1 ||
         ["feature","recordedAt","workspaceIdSha256"].some(k=>data[k]!==record[k]))) throw new Error("Recording metadata mismatch");
     const run=extra?{recordedAt:data.recordedAt,rows:supplement(record.feature,data)}:data;
@@ -142,6 +159,8 @@ export function checkPurpose(record,purpose) {
     const {pool,feature}=record;
     if (pool==="supplemental") {
         if(!supplemental.has(feature) || purpose!==supplemental.get(feature)) throw new Error("Invalid supplemental purpose");
+    } else if (pool==="measured") {
+        if(feature!=="units" || purpose!=="units") throw new Error("Invalid measured purpose");
     } else {
         if(pool==="historical" && purpose!=="outcome") throw new Error("Only historical status/code");
         if(pool==="interrupted" && purpose==="sequence") throw new Error("No interrupted sequences");
@@ -150,8 +169,11 @@ export function checkPurpose(record,purpose) {
 }
 
 export const derivationPools=Object.freeze(["derive","timing","interrupted","historical","supplemental"]);
+// Measured recordings are open and citable, but only a claim that names one
+// of their rows reads them: no derivation scans them by default.
+const citablePools=Object.freeze([...derivationPools,"measured"]);
 function citable(pool) {
-    if(!derivationPools.includes(pool)) throw new Error("Pool is not citable");
+    if(!citablePools.includes(pool)) throw new Error("Pool is not citable");
 }
 
 // No file path from a claim reaches the filesystem. Select a verified entry

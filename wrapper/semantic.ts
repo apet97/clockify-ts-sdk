@@ -60,8 +60,9 @@ const MONTHS = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** The calendar day of an instant in an IANA time zone, as YYYY-MM-DD. Daylight saving changes are respected. */
 export function dayOf(instant: string, timeZone: string): string {
-    const ms = Date.parse(instant);
-    if (!Number.isFinite(ms)) throw new RangeError("Expected an ISO instant.");
+    // An instant without Z or an offset would be read in the machine's own zone.
+    const ms = /(?:Z|[+-]\d\d:?\d\d)$/i.test(instant) ? Date.parse(instant) : Number.NaN;
+    if (!Number.isFinite(ms)) throw new RangeError("Expected an ISO instant with Z or an offset.");
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(ms);
     const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
     const day = `${part("year")}-${part("month")}-${part("day")}`;
@@ -80,10 +81,10 @@ export const SEMANTIC_CATALOG = deepFreeze({
         project: { key: "id" }, user: { key: "id" }, client: { key: "id" }, task: { key: "id" }, tag: { key: "id" },
     },
     dimensions: {
-        day: { rule: "The calendar day of the entry start in the requested IANA time zone (default the workspace or user zone).", summaryGroup: "DATE" },
+        day: { rule: "The calendar day of the entry start in the requested IANA time zone. measure requires the zone: pass the workspace or user zone that Clockify's reports use.", summaryGroup: "DATE" },
         project: { rule: "projectId; entries without a project group under null.", summaryGroup: "PROJECT" },
         user: { rule: "userId of the entry owner.", summaryGroup: "USER" },
-        client: { rule: "clientId of the entry's project; entries without a client group under null.", summaryGroup: "CLIENT" },
+        client: { rule: "clientId of the entry's project; entries without a client group under null. A summary report groups by it; measure does not, because entry facts carry no client.", summaryGroup: "CLIENT" },
         currency: { rule: "Every money metric is grouped by currency. Totals in different currencies are never added.", summaryGroup: null },
     },
     metrics: {
@@ -325,8 +326,10 @@ export interface MetricGroup {
     readonly seconds: UnbrandedNumber | null;
     /** Entries counted, for the entries metric. Null for every other metric. */
     readonly count: UnbrandedNumber | null;
-    /** One unrounded total per currency, sorted by code. Present every total with presentMoney. */
+    /** One unrounded total per currency, sorted by code, only when every member is known (else empty). Present every total with presentMoney. */
     readonly money: readonly Money[];
+    /** The known part of the money totals per currency, for display beside the unknown count. Equals money when complete. */
+    readonly knownMoney: readonly Money[];
     /** Members whose value is unknown. When above zero there is no complete total. */
     readonly unknown: UnbrandedNumber;
     readonly reasons: readonly UnknownReason[];
@@ -336,14 +339,24 @@ export interface MetricGroup {
     readonly knownSeconds: UnbrandedNumber;
 }
 
-/** Aggregate one metric by a dimension. Currencies stay separate and unknown members are counted, never added as zero. */
+const GROUP_BY: ReadonlySet<string> = new Set<GroupBy>(["none", "day", "project", "user"]);
+
+/**
+ * Aggregate one metric by a dimension. Currencies stay separate and unknown members are counted, never added as zero.
+ * Grouping by day needs `timeZone` (the workspace or user zone that Clockify's reports use); without it this throws.
+ */
 export function measure(
-    metric: MetricName, entries: Iterable<EntryFacts>, options: { groupBy?: GroupBy; timeZone?: string } = {},
+    metric: MetricName, entries: Iterable<EntryFacts>,
+    options: { groupBy?: Exclude<GroupBy, "day">; timeZone?: string } | { groupBy: "day"; timeZone: string } = {},
 ): readonly MetricGroup[] {
-    const { groupBy = "none", timeZone = "UTC" } = options;
+    const { groupBy = "none", timeZone } = options;
+    if (!GROUP_BY.has(groupBy)) throw new TypeError(`measure: unknown groupBy ${JSON.stringify(groupBy)}; use none, day, project or user.`);
+    if (groupBy === "day" && (typeof timeZone !== "string" || timeZone === "")) {
+        throw new TypeError("measure: groupBy \"day\" needs a timeZone, the workspace or user zone that Clockify's reports use.");
+    }
     const groups = new Map<string | null, { seconds: bigint; count: bigint; money: Map<string, bigint>; unknown: number; reasons: Set<UnknownReason> }>();
     for (const facts of entries) {
-        const key = groupBy === "none" ? null : groupBy === "day" ? dayOf(facts.start, timeZone)
+        const key = groupBy === "none" ? null : groupBy === "day" ? dayOf(facts.start, timeZone!)
             : groupBy === "project" ? facts.projectId : facts.userId;
         let group = groups.get(key);
         if (!group) groups.set(key, group = { seconds: 0n, count: 0n, money: new Map(), unknown: 0, reasons: new Set() });
@@ -361,12 +374,17 @@ export function measure(
         seconds: isDuration && group.unknown === 0 ? Number(group.seconds) : null,
         count: metric === "entries" ? Number(group.count) : null,
         knownSeconds: Number(group.seconds),
-        money: Object.freeze([...group.money].sort(([a], [b]) => a.localeCompare(b))
-            .map(([currency, value]) => money(Number(value) / 3600, currency))),
+        ...moneyTotals(group.money, group.unknown === 0),
         unknown: group.unknown,
         reasons: Object.freeze([...group.reasons].sort()),
         complete: group.unknown === 0,
     }));
+}
+
+function moneyTotals(sums: Map<string, bigint>, complete: boolean): { money: readonly Money[]; knownMoney: readonly Money[] } {
+    const knownMoney = Object.freeze([...sums].sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, value]) => money(Number(value) / 3600, currency)));
+    return { money: complete ? knownMoney : Object.freeze([]), knownMoney };
 }
 
 /**

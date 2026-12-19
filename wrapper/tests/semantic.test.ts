@@ -90,8 +90,12 @@ describe("one meaning for every number", () => {
         }
         expect(measure("duration", paths.api(fixed), { groupBy: "day", timeZone: "America/New_York" }).map((g) => [g.key, g.seconds]))
             .toEqual([["2026-03-08", 10801], ["2026-03-09", 61]]);
-        expect(measure("duration", paths.api(fixed), { groupBy: "day" }).map((g) => [g.key, g.seconds]))
+        expect(measure("duration", paths.api(fixed), { groupBy: "day", timeZone: "UTC" }).map((g) => [g.key, g.seconds]))
             .toEqual([["2026-03-08", 7200], ["2026-03-09", 3662]]);
+        // Reports group by the workspace or user zone, so a day grouping without a zone is refused, not read as UTC.
+        expect(() => measure("duration", paths.api(fixed), { groupBy: "day" } as never)).toThrow(/needs a timeZone/);
+        expect(() => measure("duration", paths.api(fixed), { groupBy: "client" } as never)).toThrow(/unknown groupBy "client"/);
+        expect(() => dayOf("2026-03-08T23:30:00", "UTC")).toThrow(RangeError);
         expect(measure("duration", paths.api(fixed), { groupBy: "day", timeZone: "Asia/Tokyo" }).map((g) => g.key))
             .toEqual(["2026-03-08", "2026-03-09", "2026-03-10"]);
 
@@ -133,7 +137,8 @@ describe("one meaning for every number", () => {
         const facts = reportRowFacts(hidden);
         expect(entryMetric("earned", facts)).toEqual({ known: false, reason: "hidden" });
         const [group] = measure("earned", [facts, ...paths.api(fixed.slice(1, 2))]);
-        expect(group).toMatchObject({ complete: false, unknown: 1, reasons: ["hidden"], money: [money(9999 / 2, "USD")] });
+        // An incomplete group has no money total; the known part is kept apart.
+        expect(group).toMatchObject({ complete: false, unknown: 1, reasons: ["hidden"], money: [], knownMoney: [money(9999 / 2, "USD")] });
     });
 
     it("rounds once, half away from zero, and only at presentation", () => {
@@ -216,8 +221,9 @@ describe("properties of the semantic layer", () => {
             const [group] = measure("earned", paths.api(rows));
             const expected = reference(rows);
             if (!rows.length) return;
-            expect(group!.money).toEqual(expected.money);
-            expect(new Set(group!.money.map((m) => m.currency)).size).toBe(group!.money.length);
+            expect(group!.knownMoney).toEqual(expected.money);
+            expect(group!.money).toEqual(expected.unknown ? [] : expected.money);
+            expect(new Set(group!.knownMoney.map((m) => m.currency)).size).toBe(group!.knownMoney.length);
             expect(group!.unknown).toBe(expected.unknown);
         }), { numRuns: 300 });
     });
@@ -229,7 +235,8 @@ describe("properties of the semantic layer", () => {
             const extended = [...known, ...extra.map((w, i) => ({ ...w, id: `unknown-${i}` }))];
             const [base] = measure("earned", paths.api(known));
             const [mixed] = measure("earned", paths.api(extended));
-            expect(mixed!.money).toEqual(base?.money ?? []);
+            expect(mixed!.money).toEqual([]);
+            expect(mixed!.knownMoney).toEqual(base?.money ?? []);
             expect(mixed!.complete).toBe(false);
             expect(mixed!.unknown).toBe(extra.length);
             const [duration] = measure("billableDuration", paths.api(extended.map((w) => ({ ...w, billable: null }))));

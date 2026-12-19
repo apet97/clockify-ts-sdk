@@ -93,7 +93,7 @@ that inference as permission to resend a create.
 
 | Label | How to interpret it |
 | --- | --- |
-| `documented` | The external snapshot has the quoted text at the indicated JSON pointer. |
+| `documented` | The external snapshot has the quoted text at the indicated JSON pointer. An operation's `effect.kind` (`read`, `create`, `update`, `delete`, `action`) is the documented summary's leading verb classified by a fixed table (`documentedEffect` in `scripts/model/operations.mjs`): treat the kind as that classification of the quote, not as an observed effect. |
 | `observed` | A cited recording satisfies the rule in the stated context. A conflict keeps every recorded alternative. |
 | `inferred` | The named rule connects the conclusion to other claims. Check the parents and the limits of any scan. |
 | `unknown` | There is no supported value. The output names the missing evidence or consequence. |
@@ -101,7 +101,12 @@ that inference as permission to resend a create.
 Claims live in [spec/model](../spec/model). The operation files and
 `shared.json` supply authored claims. The files in `derived/` reflect the
 registered recordings. The maps in `resources/` refer to claims by ID.
-`policies.json` records choices made by the SDKs. A policy source beginning
+`policies.json` records choices made by the SDKs. A `money.*` policy must equal
+the factor of the observed `scale` claims it answers (`addInvoiceItem.scale.*`,
+`updateInvoice.scale.*`), whose rows are in the open `measured` pool
+(`spec/evidence/recordings/invoice-units.json`, recorded with
+`scripts/live/invoice-units-probe.mjs` in the developer workspace). Only claims
+that cite a measured row read it; no derivation scans that pool. A policy source beginning
 with `C/` is in this repository. `A/` means the sibling `addon-ts-sdk`
 checkout. Keep both present for the complete source-line check.
 

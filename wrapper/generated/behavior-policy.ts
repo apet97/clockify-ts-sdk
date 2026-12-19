@@ -461,5 +461,14 @@ export const batch = /* @__PURE__ */ deepFreeze({
     "rows": 1000,
 });
 
+export const money = /* @__PURE__ */ deepFreeze({
+    /** Send an invoice item quantity in hundredths of an hour or unit, and read it back the same way. Unit: multiplier. Policy `money.invoiceQuantity`. */
+    "invoiceQuantity": 100,
+    /** Send an invoice item unit price in the minor units of an hourly rate, unscaled. Unit: multiplier. Policy `money.invoiceUnitPrice`. */
+    "invoiceUnitPrice": 1,
+    /** Divide the tax, tax2 and discount an invoice reads back by this factor to get the percent a replacement sends. Unit: multiplier. Policy `money.invoicePercent`. */
+    "invoicePercent": 100,
+});
+
 /** Every SDK choice, grouped by policy family. */
-export const policy = /* @__PURE__ */ deepFreeze({ errors, addon, retry, lag, deadlines, paging, dates, batch });
+export const policy = /* @__PURE__ */ deepFreeze({ errors, addon, retry, lag, deadlines, paging, dates, batch, money });

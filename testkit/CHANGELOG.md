@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes below. [`docs/migration-1.0.md`](../docs/migration-1.0.md) collects them with what to change.
+
+### Breaking changes
+
+Each item below is also listed, in context, with the change that made it. A test that asserted the old answer fails.
+
+- An add-on token's 429 reads `Too many requests` (claim `rate.addon.message`), not `Too many requests!`; quotas come from the generated `RATES` table and `rateLimit` follows a plan switch unless the test set it. Migration: match the message per token type, or match the status 429 alone.
+- A webhook create or update no longer needs `url` and `triggerSource`; a missing URL is stored as `null` instead of being refused. Migration: a test that expected the refusal should assert the stored `null`, or validate the input itself.
+- Deleting an archived project also deletes its tasks and assignments, where the twin abstained before. Migration: read tasks and assignments of the project again after the delete; expect them gone.
+- In `decisions: "model"`, scheduling assignments are answered from local state: list and per-project reads filter by period, and create, update, copy, delete and publish succeed on any admitted input. Default admission is unchanged. Migration: seed the assignments a model-mode test reads, or keep the default admission.
+- A non-admin `GET /workspaces/{id}` shows member `costRate` as `null`, and member `hourlyRate` as `null` when `onlyAdminsSeeBillableRates` is on. Migration: read rates as an admin, or handle `null`.
+- Entry writes stamp the caller's zone in `timeInterval.timeZone`; new projects carry `costRate: null`, null member rates and, for an admin creator, a zero `hourlyRate`; new tasks carry `userGroupIds: []` and null rates; new clients carry the default `currencyId` and `currencyCode`. Migration: compare these records with the new fields, or pick the fields a test asserts.
+- Local replay reports name rows `body-not-retained` and `request-withheld` instead of `status-only` and `no-request`, and every dispatched row needs an ISO UTC timestamp, a valid role and known settings. Migration: rename the two labels in report consumers.
+- Lifecycle calls send only `content-type`, `traceparent`, `user-agent` and `x-addon-lifecycle-token`, and webhook deliveries no longer send `clockify-webhook-signature`, as recorded live. Migration: verify a lifecycle call by its `x-addon-lifecycle-token` and a delivery by its `clockify-signature`.
+
+### Changes
+
 - Twin fidelity 80.88% -> 89.75% (163,658 of 182,340; held-out 76.46% -> 82.30%; status alone 87.61% -> 94.94%; abstentions 22,451 -> 7,190). The comparable set shrank by 6,031 rows: the twin now answers them with the recorded status, but the recording kept no body, so they leave the score instead of counting as declines. Over the previous 188,371 rows the matches are 86.88%.
   - In `decisions: "model"`, these families are answered from local state: time-off policies, requests, balances and balance assignments; deprecated templates; user filters and team managers; holidays in a period; scheduling capacity and project totals; expense lists and the expense report totals; invoice lists, settings and items; approval lists; entity change lists (from a journal of record writes); member, task and estimate rate writes; project updates with client, billable, colour and note; weekly reports (USER or PROJECT groups) and summary reports grouped by PROJECT and TASK or with projectless entries, computed from entries; general reports by non-admin roles and without a `timeZone` (the caller's profile zone). Manager reads whose role permission is not recorded are left to the observed outcomes when those agree. Default admission and replies are unchanged.
   - Behaviour change: a non-admin `GET /workspaces/{id}` shows member `costRate` as `null`, and member `hourlyRate` as `null` when `onlyAdminsSeeBillableRates` is on, as the recorded non-admin reads show.

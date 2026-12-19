@@ -148,7 +148,7 @@ export function checkElevationEvidence({ dir = evidenceDir, register = false, po
     const assignments = new Map(existing.map(entry => [entry.cassette,entry.pool]));
     const runs = [];
     const entries = readdirSync(path.join(dir, directory), { withFileTypes: true });
-    for (const file of entries.sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0)) {
+    for (const file of entries.filter((entry) => !entry.name.startsWith(".")).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0)) {
         if (!file.isFile() || !/^[a-z0-9][a-z0-9._-]*\.json$/.test(file.name)) {
             throw new Error("unexpected file in elevation cassettes");
         }
