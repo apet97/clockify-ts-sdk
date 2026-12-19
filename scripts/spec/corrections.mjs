@@ -6,9 +6,9 @@ import { resolve } from "node:path";
 import { ROOT } from "../official-openapi-report.mjs";
 import { sha256Hex } from "../live/live-evidence-attestation.mjs";
 import { loadCapture } from "./official.mjs";
-import { PatchError, applyOperation, formatPointer, get, parsePointer } from "./patch.mjs";
+import { PatchError, applyOperation, formatPointer, get, overlaps, parsePointer, within } from "./patch.mjs";
 import { reapply } from "./patch-oracle.mjs";
-import { canonical } from "./schema.mjs";
+import { canonical, isText } from "./schema.mjs";
 
 export const INPUTS={
     corrections:"spec/model/corrections.json",
@@ -37,7 +37,6 @@ export function readInputs(root=ROOT) {
 }
 
 const ID=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const isText=v=>typeof v==="string" && v.trim().length>0;
 
 // Structural rules every entry meets before any patch is applied.
 function entryFindings(input,source=INPUTS.corrections) {
@@ -71,7 +70,6 @@ function entryFindings(input,source=INPUTS.corrections) {
     return out;
 }
 
-const within=(path,ancestor)=>path===ancestor || path.startsWith(ancestor+"/");
 const parent=pointer=>formatPointer(parsePointer(pointer).slice(0,-1));
 const last=pointer=>parsePointer(pointer).at(-1);
 
@@ -198,7 +196,7 @@ export function applyCorrections(input,capture,{source=INPUTS.corrections}={}) {
         const {mutated,read}=touched(entry);
         for (const [path,kind] of [...mutated.map(p=>[p,"change"]),...read.map(p=>[p,"test"])]) {
             for (const [other,owner] of claims) {
-                if (owner.id!==entry.id && (within(path,other) || within(other,path)) && (kind==="change" || owner.kind==="change")) {
+                if (owner.id!==entry.id && overlaps(path,other) && (kind==="change" || owner.kind==="change")) {
                     fail(entry.id,"conflict","Overlaps "+owner.id+" at "+other,"Merge the two corrections or separate their targets.",path);
                 }
             }
@@ -271,7 +269,7 @@ export function effects(captureDoc,proposalDoc,corrections,inventory) {
     const unexplained=[];
     for (const change of differences) {
         for (const use of change.uses) {
-            const hit=owners.find(({paths})=>paths.some(m=>[use.corrected,change.pointer].some(p=>within(p,m) || within(m,p))));
+            const hit=owners.find(({paths})=>paths.some(m=>[use.corrected,change.pointer].some(p=>overlaps(p,m))));
             const item={operation:use.operation,wire:use.wire,pointer:change.pointer,from:use.from,to:use.to};
             if (hit) byEntry.get(hit.entry.id).push(item);
             else unexplained.push(item);

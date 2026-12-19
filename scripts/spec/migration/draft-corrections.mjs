@@ -13,15 +13,13 @@ import { recordings } from "../../model/recordings.mjs";
 import { get, parsePointer, formatPointer } from "../patch.mjs";
 import { canonical } from "../schema.mjs";
 
-const decode=t=>t.replaceAll("~1","/").replaceAll("~0","~");
-
 // Follow a wire path to its schema node; return the official pointer of the
 // failing facet and of the node that holds it.
 export function locate(form,route,path) {
     const entry=form.operations.get(route);
     const status=/^\/responses\/(\d{3})$/.exec(path);
     if (status) return {kind:"status",status:status[1],node:entry.pointer+"/responses",pointer:entry.pointer+"/responses/"+status[1]};
-    const tokens=path.slice(1).split("/").map(decode);
+    const tokens=parsePointer(path);
     const facet=tokens.pop();
     let node=entry.wire;
     for (const t of tokens) node=node[t];

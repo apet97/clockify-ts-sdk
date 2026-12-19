@@ -17,8 +17,8 @@ import { ROOT, parseSpec } from "../official-openapi-report.mjs";
 import { effects, loadProposal } from "./corrections.mjs";
 import { inventory } from "./decompose.mjs";
 import { wireForm } from "./wire-form.mjs";
-import { formatPointer, parsePointer } from "./patch.mjs";
-import { canonical, object } from "./schema.mjs";
+import { formatPointer, overlaps, parsePointer } from "./patch.mjs";
+import { canonical, isText, object } from "./schema.mjs";
 import { buildSdkSpec, markConstants } from "./sdk-spec.mjs";
 
 export const REFINEMENTS="spec/model/sdk-refinements.json";
@@ -116,10 +116,6 @@ export function applyRefinements(sdk,refinements) {
     });
     return doc;
 }
-
-const within=(path,ancestor)=>path===ancestor || path.startsWith(ancestor+"/");
-const overlaps=(a,b)=>within(a,b) || within(b,a);
-const isText=v=>typeof v==="string" && v.trim().length>0;
 
 // The places where the SDK publishes something other than a correction says.
 // For every wire place a correction changes (spec:corrections' effects), the
