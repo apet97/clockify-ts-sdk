@@ -2,11 +2,9 @@
 // scheduling capacity, deprecated templates, expense and invoice lists, invoice items.
 // Admission and the behaviour model decide the status; these handlers compute the body.
 import { administers, holdsRole } from "./emulator-controls.mjs";
+import { find, instant, text } from "./emulator-values.mjs";
 
 const day = 86_400_000;
-const text = value => typeof value === "string" && value.trim() !== "";
-const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
-const find = (rows, id) => rows?.find(row => row.id === id);
 
 const changeTables = { PROJECTS: "projects", TAGS: "tags", CLIENTS: "clients", TASKS: "tasks", TIME_ENTRIES: "entries" };
 const changeCodes = { projects: "PROJECT", tags: "TAG", clients: "CLIENT", tasks: "TASK", entries: "TIME_ENTRY" };

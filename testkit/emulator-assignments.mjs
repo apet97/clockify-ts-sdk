@@ -1,10 +1,10 @@
 import { isDeepStrictEqual as equal } from "node:util";
 import { administers } from "./emulator-controls.mjs";
+import { instant, text } from "./emulator-values.mjs";
 
 const period = { start: "2099-06-15T00:00:00Z", end: "2099-06-17T00:00:00Z" };
 const single = { seriesUpdateOption: "THIS_ONE" };
 const repeat = { repeat: false, weeks: 1 };
-const text = value => typeof value === "string" && value.trim() !== "";
 
 function draft(row, project) {
     return row && text(row.id) && text(row.userId) && text(row.projectId) &&
@@ -49,7 +49,6 @@ function listed({ id, workspaceId, userId, projectId, taskId, billable, hoursPer
     return { id, workspaceId, userId, projectId, clientId: project?.clientId ?? null, taskId, billable, hoursPerDay, period };
 }
 
-const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 const overlaps = (row, { start, end }) => (!instant(start) || Date.parse(row.period.end) >= Date.parse(start)) &&
     (!instant(end) || Date.parse(row.period.start) <= Date.parse(end));
 
