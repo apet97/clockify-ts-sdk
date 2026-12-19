@@ -119,9 +119,9 @@ function weeklyDays(start, includeTime, visible, all = false) {
 
 const filters = ["users", "projects", "clients"];
 const summaryGroups = [["PROJECT"], ["PROJECT", "USER"]];
-const generalFields = ["dateRangeStart", "dateRangeEnd", "timeZone", "amountShown", "rounding", "exportType", ...filters];
+const generalFields = ["dateRangeStart", "dateRangeEnd", "timeZone", "amountShown", "rounding", "exportType", "description", ...filters];
 const recordedInstant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
-const wholeRate = (rate, currency) => rate?.currency === currency && Number.isSafeInteger(rate.amount) && rate.amount >= 0;
+const wholeRate = (rate, codes) => codes.includes(rate?.currency) && Number.isSafeInteger(rate.amount) && rate.amount >= 0;
 const stamp = (instant) => new Date(instant).toISOString().replace(".000Z", "Z");
 
 function knownZone(timeZone) {
@@ -163,26 +163,31 @@ function generalRequest(verb, body, { workspace, userId, role }) {
     }
     const invalid = filters.map((name) => filterReason(name, body[name])).find(Boolean);
     if (invalid) return invalid;
-    const [currency, ...others] = workspace.currencies ?? [];
-    if (others.length || typeof currency?.code !== "string" || currency.isDefault !== true) {
-        return "General reports are modeled only for a workspace with one default currency; no recording shows how " +
-            "several currencies combine.";
+    const currencies = workspace.currencies ?? [];
+    const defaults = currencies.filter(row => row.isDefault === true);
+    if (defaults.length !== 1 || currencies.some(row => typeof row?.code !== "string")) {
+        return "General reports need workspace currencies with exactly one default.";
     }
+    if (body.description !== undefined && typeof body.description !== "string") return "description must be text.";
     const own = body.users?.ids.length === 1 && body.users.ids[0] === userId;
     if (!administers(role) && (!own || measure !== "HIDE_AMOUNT" || body.clients)) {
         return "A non-admin role has recorded general reports only for its own rows with HIDE_AMOUNT and no clients filter; " +
             "the rows it sees for other users are unrecorded.";
     }
-    return { from, to, round, measure, currency: currency.code };
+    // The default currency first, then the others in workspace order.
+    const codes = [defaults[0].code, ...currencies.filter(row => row !== defaults[0]).map(row => row.code)];
+    return { from, to, round, measure, currency: codes, description: body.description };
 }
 
-function reportRows(body, { from, to, round, measure, currency }, { view, state, workspace, workspaceId }) {
+function reportRows(body, { from, to, round, measure, currency, description }, { view, state, workspace, workspaceId }) {
     const [users, projects, clients] = filters.map((name) => body[name]?.ids);
     const known = new Map(view.read("projects").map((project) => [project.id, project]));
     const tags = view.read("tags"), costs = workspace.workspaceSettings.isCostRateActive === true;
     const rows = [];
     for (const entry of view.read("entries")) {
         const project = known.get(entry.projectId);
+        if (description && !(typeof entry.description === "string" &&
+            entry.description.toLowerCase().includes(description.toLowerCase()))) continue;
         if (entry.workspaceId !== workspaceId || (users && !users.includes(entry.userId)) ||
             (projects && !projects.includes(entry.projectId)) || (clients && !clients.includes(project?.clientId))) continue;
         const start = Date.parse(entry.timeInterval?.start);
@@ -210,19 +215,22 @@ function reportRows(body, { from, to, round, measure, currency }, { view, state,
             return id + " needs at most one known tag; no recording shows the order of several tags.";
         }
         if (measure !== "HIDE_AMOUNT" && (!wholeRate(entry.hourlyRate, currency) || !wholeRate(entry.costRate, currency) ||
+            entry.hourlyRate.currency !== entry.costRate.currency ||
             (!entry.billable && entry.hourlyRate.amount !== 0) || (!costs && entry.costRate.amount !== 0))) {
-            return id + " needs integer " + currency + " hourlyRate and costRate for amounts, with hourlyRate 0 when it is not billable " +
+            return id + " needs integer hourlyRate and costRate in one workspace currency (" + currency.join(", ") +
+                ") for amounts, with hourlyRate 0 when it is not billable " +
                 "and costRate 0 when cost rates are off.";
         }
         const seconds = round ? round(elapsed) : elapsed;
         const { value, fields } = reportAmounts(seconds, entry.billable, entry.hourlyRate?.amount, entry.costRate?.amount, measure);
-        rows.push({ start, seconds, value, billable: entry.billable, detail: {
+        const rowCurrency = entry.hourlyRate?.currency ?? currency[0];
+        rows.push({ start, seconds, value, billable: entry.billable, currency: rowCurrency, detail: {
             _id: entry.id, description: entry.description, userId: entry.userId,
             timeInterval: { start: stamp(start), end: stamp(start + seconds * 1000), duration: seconds,
                 ...(entry.timeInterval.timeZone && { timeZone: entry.timeInterval.timeZone }) },
             billable: entry.billable, projectId: entry.projectId ?? null, taskId: entry.taskId ?? null,
             ...(tag ? { tags: [{ _id: tag.id, name: tag.name }] } : { tagIds: null }),
-            approvalRequestId: null, type: "REGULAR", isLocked: false, currency,
+            approvalRequestId: null, type: "REGULAR", isLocked: false, currency: rowCurrency,
             ...(text(project?.clientId) && { clientId: project.clientId }), ...fields,
         } });
     }
@@ -247,7 +255,7 @@ function detailedReport(body, page, ctx) {
         return "An empty detailed report is recorded only with HIDE_AMOUNT and EARNED.";
     }
     if (rows.length ? (number - 1) * pageSize >= rows.length : number !== 1) return "No recording shows a page past the last entry.";
-    return { totals: [totals], timeentries: page(rows.map((row) => row.detail), false, filter, maxReportPageSize) };
+    return { totals: [totals && { _id: "", ...totals }], timeentries: page(rows.map((row) => row.detail), false, filter, maxReportPageSize) };
 }
 
 function summaryReport(body, ctx) {
@@ -266,14 +274,14 @@ function summaryReport(body, ctx) {
     }
     const projects = byName(rows, "projectId", ctx.view.read("projects"));
     const groupOne = projects?.map(({ id, name, items }) => {
-        const group = { currency, ...reportGroup(items, measure, currency), _id: id, name };
+        const group = { currency: items[0].currency, ...reportGroup(items, measure, currency), _id: id, name };
         if (groups.length === 1) return group;
         const children = byName(items, "userId", ctx.state.users)?.map((user) =>
             ({ ...reportGroup(user.items, measure, currency), _id: user.id, name: user.name }));
         return children && { ...group, children };
     });
     if (!groupOne?.every(Boolean)) return "Two summary groups share a name; no recording shows their order.";
-    return { totals: [totals], groupOne };
+    return { totals: [{ _id: "", ...totals }], groupOne };
 }
 
 function byName(rows, key, records) {
@@ -300,7 +308,7 @@ export function report({ verb, query, body, page }, ctx, control) {
 
 function minuteReport(verb, input, { entry, user, tag, project }, page) {
     const { visible, hidden, start, amountShown } = input;
-    const total = totals(input);
+    const total = { _id: "", ...totals(input) };
     const base = { duration: 60, amounts: total.amounts, ...(!hidden && { amount: 0 }) };
     if (verb === "summary") {
         const group = { ...base, _id: entry.projectId, currency: "USD", ...(project && { name: project.name }) };

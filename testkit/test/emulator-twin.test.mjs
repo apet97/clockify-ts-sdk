@@ -71,13 +71,12 @@ test("currency and time zone switches reach rates, reports and new entries", asy
     assert.equal(entry.status, 201);
     assert.equal((await entry.json()).timeInterval.timeZone, "America/Los_Angeles");
     assert.equal(e.environment().timeZone, "America/Los_Angeles");
-    // Two currencies have no recorded report shape, so a general report abstains and names why.
-    const report = await call(e, "/reports/summary", "POST", {
+    const report = await call(e, "/reports/detailed", "POST", {
         dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
-        amountShown: "HIDE_AMOUNT", summaryFilter: { groups: ["PROJECT"] },
+        amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 },
     });
-    assert.equal(report.status, 501);
-    assert.match((await report.json()).message, /one default currency/);
+    assert.equal(report.status, 200);
+    assert.equal((await report.json()).totals[0].numOfCurrencies, 2);
 });
 
 test("a single non-USD default currency prices a report in that currency, and a stored USD rate is not relabelled", async () => {
@@ -102,7 +101,7 @@ test("a single non-USD default currency prices a report in that currency, and a 
     stale.configure({ currencies: [{ code: "EUR", isDefault: true }] });
     const refused = await call(stale, "/reports/summary", "POST", body);
     assert.equal(refused.status, 501);
-    assert.match((await refused.json()).message, /EUR hourlyRate/);
+    assert.match((await refused.json()).message, /hourlyRate and costRate in one workspace currency \(EUR\)/);
 });
 
 test("read lag can be switched on and off for a live emulator", async () => {
@@ -216,4 +215,30 @@ test("model decisions answer a context the recordings do not cover, from state a
     assert.equal(modeled.environment().decisions, "model");
     modeled.configure({ decisions: "recorded" });
     assert.equal((await call(modeled, "/time-entries/" + missingId)).status, 501);
+});
+
+test("a two-currency report prices each currency separately and adds the scalar total without conversion", async () => {
+    const usdProject = "a".repeat(24), eurProject = "d".repeat(24);
+    const entry = (id, projectId, currency, hour) => ({
+        id: id.repeat(24), description: "Work", projectId, taskId: null, tagIds: null, billable: true, type: "REGULAR", isLocked: false,
+        hourlyRate: { amount: currency === "USD" ? 10_000 : 7_500, currency }, costRate: { amount: 0, currency },
+        timeInterval: { start: `2026-12-01T${hour}:00:00Z`, end: `2026-12-01T${hour}:30:00Z`, duration: "PT30M", timeZone: "UTC" },
+    });
+    const e = createClockifyEmulator({ rateLimit: false, seed: {
+        projects: [{ id: usdProject, name: "Dollar", public: true, clientId: null }, { id: eurProject, name: "Euro", public: true, clientId: null }],
+        entries: [entry("1", usdProject, "USD", "10"), entry("2", eurProject, "EUR", "11"), entry("3", eurProject, "EUR", "12")] } });
+    e.configure({ currencies: [{ code: "USD", isDefault: true }, { code: "EUR" }] });
+    const response = await call(e, "/reports/summary", "POST", {
+        dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
+        amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } });
+    assert.equal(response.status, 200, await response.clone().text());
+    const { totals: [total], groupOne } = await response.json();
+    assert.deepEqual(total.amounts[0].amountByCurrency, [{ currency: "USD", amount: 5000 }, { currency: "EUR", amount: 7500 }]);
+    assert.equal(total.totalAmount, 12_500);
+    assert.equal(total.numOfCurrencies, 2);
+    assert.deepEqual(groupOne.map(group => [group.name, group.currency]), [["Euro", "EUR"], ["Dollar", "USD"]]);
+    e.configure({ currencies: [{ code: "USD", isDefault: true }] });
+    assert.equal((await call(e, "/reports/summary", "POST", {
+        dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
+        amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } })).status, 501, "a rate outside the workspace currencies abstains");
 });

@@ -23,8 +23,11 @@ export function projectRateView(row, ctx) {
         row.memberships.some(member => member?.costRate != null || member?.hourlyRate != null)))) return;
     if (row.hourlyRate == null) return row;
     const hidden = ctx.workspace?.workspaceSettings?.onlyAdminsSeeBillableRates;
-    if (typeof hidden !== "boolean" || row.public !== true || row.archived !== false || !zeroRate(row.hourlyRate)) return;
-    return hidden ? { ...row, hourlyRate: null } : row;
+    if (typeof hidden !== "boolean" || !zeroRate(row.hourlyRate)) return;
+    // Hidden rates are hidden on every project the caller sees. A shown zero rate is recorded on public, active ones only.
+    if (hidden) return { ...row, hourlyRate: null };
+    if (row.public !== true || row.archived !== false) return;
+    return row;
 }
 
 function freshProject(seed, { workspaceId, projectId }) {

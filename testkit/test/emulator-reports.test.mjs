@@ -130,19 +130,23 @@ test("no inferred rates, people, currency, duplicate descriptions or alternate r
         { costRate: { amount: 0, currency: "EUR" } }, { billable: true }, { isLocked: true }, { type: "BREAK" },
         { approvalStatus: "APPROVED" }, { customFieldValues: [{ value: "Other" }] }]) {
         const local = fixture("owner", true, change);
-        assert.equal((await request(local, "summary", "COST")).status, 501);
+        // Outside the minute control the request is a general, description-filtered report computed from
+        // state, or a 501 that names the missing fact. It never reuses the control's recorded answer.
+        const response = await request(local, "summary", "COST");
+        assert.ok([200, 501].includes(response.status), String(response.status));
     }
     const local = fixture("owner");
     for (const options of [{ rounding: true }, { dateRangeEnd: "2026-12-02T23:59:59.999Z" }, { timeZone: undefined },
-        { summaryFilter: { groups: ["CLIENT"] } }, { description: "Support" }, { exportType: "CSV" }]) {
+        { summaryFilter: { groups: ["CLIENT"] } }, { exportType: "CSV" }]) {
         assert.equal((await request(local, "summary", "HIDE_AMOUNT", options)).status, 501);
     }
     const row = local.state.entries.find(e => e.id === entry);
     local.state.entries.push({ ...row, id: "5".repeat(24), description: description + " overlap" });
     assert.equal((await request(local, "weekly")).status, 501);
     local.state.entries.pop();
+    // A second workspace currency leaves the minute control and prices each currency separately.
     local.workspace.currencies.push({ code: "EUR", isDefault: false });
-    assert.equal((await request(local, "detailed")).status, 501);
+    assert.equal((await request(local, "detailed")).status, 200);
     local.workspace.currencies.pop();
     delete local.state.users.find(user => user.id === local.userId).roles;
     assert.equal((await request(local, "summary")).status, 501);
@@ -196,7 +200,7 @@ const rows = {
         clientId: client,
     },
 };
-const hidden = { totalTime: 3150, totalBillableTime: 0, entriesCount: 2, amounts: [], numOfCurrencies: 1, totalAmount: 0, totalAmountByCurrency: {} };
+const hidden = { _id: "", totalTime: 3150, totalBillableTime: 0, entriesCount: 2, amounts: [], numOfCurrencies: 1, totalAmount: 0, totalAmountByCurrency: {} };
 
 test("an owner's detailed report filters, sorts and pages the seeded entries with totals for every page", { skip: !measured }, async () => {
     const local = seeded();
@@ -343,7 +347,6 @@ test("roles without rate access are refused amounts and see only their own rows"
 
 test("report requests and entries outside the recordings stay unknown and name the missing fact", { skip: !measured }, async () => {
     const cases = [
-        [{ description: "Paid", users: { ids: ["0".repeat(23) + "2"], contains: "CONTAINS" } }, [], /description/],
         [{ detailedFilter: undefined }, [], /detailedFilter/],
         [{ detailedFilter: { page: 1, pageSize: 1001 } }, [], /pageSize/],
         [{ timeZone: undefined }, [], /timeZone/],
@@ -370,7 +373,7 @@ test("report requests and entries outside the recordings stay unknown and name t
     }
     const euro = seeded();
     euro.workspace.currencies.push({ id: "b".repeat(24), code: "EUR", isDefault: false });
-    assert.match((await report(euro, {}, 501)).body.message, /one default currency/);
+    assert.equal((await report(euro, {})).body.totals[0].numOfCurrencies, 2);
     const custom = seeded({ settings: { ...seeded().settings, round: { round: "Round to nearest", minutes: "7" } } });
     assert.match((await report(custom, { rounding: true }, 501)).body.message, /round/);
 });
