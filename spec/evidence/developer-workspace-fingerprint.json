@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "sha256",
+  "workspaceIdSha256": "5c6c23d8e43014286aa8df936a528671be1a5be92e5315a51a752bf432f7a4a1",
+  "purpose": "Non-reversible identity pin for the developer workspace that scripts/live/developer-sessions.mjs records twin-coverage sessions in."
+}

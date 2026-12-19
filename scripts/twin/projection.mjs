@@ -9,7 +9,8 @@ export function projection(record, row, settings = {}) {
     const { operationId } = row;
     const feature = record.feature.replace(/-(?:incomplete|mismatch)$/, "");
     const label = record.cassette.split("/").at(-1).slice(feature.length + 1).replace(/-\d+\.json$/, "");
-    const reports = label.startsWith("sweep-") || ["reports", "domain"].includes(feature) ||
+    // Developer-workspace sessions record with the report vocabulary (scripts/live/developer-recording.mjs).
+    const reports = label.startsWith("sweep-") || ["reports", "domain"].includes(feature) || feature.startsWith("developer-") ||
         ["access", "access-public-entry"].includes(label);
     const fullWorkspace = operationId === "getWorkspaceInfo" &&
         Object.hasOwn(settings[row.settings] ?? {}, "auditLogSettings");

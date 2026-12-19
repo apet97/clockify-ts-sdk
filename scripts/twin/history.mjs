@@ -51,8 +51,22 @@ export function checkMigration(previous, next) {
     }
 }
 
+// New recordings change the input and add rows. The entry names its predecessor and
+// states how many rows it adds; no earlier row may disappear.
+export function checkEvidenceAddition(previous, next) {
+    if (previous.input === next.input) throw new Error("Expected a new input for added evidence");
+    if (!Number.isSafeInteger(next.addedRows) || next.addedRows <= 0) throw new Error("Invalid added row count");
+    if (next.total[0] !== previous.total[0] + next.addedRows) throw new Error("Added evidence must only add rows");
+    for (const pool of ["heldOut","other"]) if (next[pool][0] < previous[pool][0]) throw new Error("Added evidence removed rows from "+pool);
+}
+
 export function checkMigrations(runs=history.runs) {
     for (const [index,entry] of runs.entries()) {
+        if (entry.evidenceAddedFrom !== undefined) {
+            if (!index || entry.evidenceAddedFrom !== runs[index-1].commit) throw new Error("Invalid evidence predecessor");
+            checkEvidenceAddition(runs[index-1], entry);
+            continue;
+        }
         if (entry.migrationFrom !== undefined || (index && entry.input!==runs[index-1].input)) {
             if (!index || entry.migrationFrom!==runs[index-1].commit) throw new Error("Invalid migration predecessor");
             checkMigration(runs[index-1],entry);

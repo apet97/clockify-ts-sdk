@@ -1,0 +1,769 @@
+{
+  "schemaVersion": 1,
+  "workspaceIdSha256": "5c6c23d8e43014286aa8df936a528671be1a5be92e5315a51a752bf432f7a4a1",
+  "environment": "developer",
+  "feature": "developer-holidays",
+  "recordedAt": "2026-12-19T17:19:44.830Z",
+  "settings": {
+    "profile-567da7e903dd": {
+      "timeRoundingInReports": false,
+      "onlyAdminsSeeBillableRates": true,
+      "onlyAdminsCanChangeBillableStatus": false,
+      "onlyAdminsCreateProject": true,
+      "lockTimeEntries": null,
+      "lockTimeZone": "Europe/Belgrade",
+      "forceProjects": true,
+      "forceTasks": false,
+      "forceTags": false,
+      "forceDescription": false,
+      "onlyAdminsSeeAllTimeEntries": false,
+      "onlyAdminsSeePublicProjectsEntries": false,
+      "onlyAdminsSeeProjectStatus": false,
+      "adminOnlyPages": [],
+      "automaticLock": null,
+      "onlyAdminsCreateTag": false,
+      "timeApprovalEnabled": true,
+      "approvalSettings": {
+        "approvalEnabled": true,
+        "approvalPeriod": "WEEKLY",
+        "approvalRoles": [
+          "ADMIN",
+          "TEAM_MANAGER"
+        ]
+      },
+      "onlyAdminsCreateTask": false,
+      "timeTrackingMode": "DEFAULT",
+      "taskBillableEnabled": false,
+      "taskRateEnabled": false,
+      "invoicingEnabled": true,
+      "expensesEnabled": true,
+      "schedulingEnabled": true,
+      "canManagerEditUsersTime": false,
+      "weekStart": "MONDAY",
+      "entityCreationPermissions": {
+        "whoCanCreateTasks": "EVERYONE",
+        "whoCanCreateProjectsAndClients": "ADMINS",
+        "whoCanCreateTags": "EVERYONE"
+      },
+      "isCostRateActive": true,
+      "isProjectPublicByDefault": true
+    }
+  },
+  "rows": [
+    {
+      "operationId": "getWorkspaceInfo",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000001",
+        "name": "Example",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "costRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "memberships": [
+          {
+            "userId": "000000000000000000000002",
+            "hourlyRate": {
+              "amount": 1200,
+              "currency": "USD"
+            },
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000003",
+            "hourlyRate": {
+              "amount": 50,
+              "currency": "USD"
+            },
+            "costRate": null,
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000004",
+            "hourlyRate": {
+              "amount": 50,
+              "currency": "USD"
+            },
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000005",
+            "hourlyRate": {
+              "amount": 50,
+              "currency": "USD"
+            },
+            "costRate": null,
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000006",
+            "hourlyRate": {
+              "amount": 50,
+              "currency": "USD"
+            },
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000007",
+            "hourlyRate": {
+              "amount": 50,
+              "currency": "USD"
+            },
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000008",
+            "hourlyRate": {
+              "amount": 50,
+              "currency": "USD"
+            },
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000009",
+            "hourlyRate": {
+              "amount": 50,
+              "currency": "USD"
+            },
+            "costRate": null,
+            "membershipStatus": "INACTIVE"
+          },
+          {
+            "userId": "000000000000000000000010",
+            "hourlyRate": {
+              "amount": 50,
+              "currency": "USD"
+            },
+            "costRate": {
+              "amount": 0,
+              "currency": "USD"
+            },
+            "membershipStatus": "ACTIVE"
+          },
+          {
+            "userId": "000000000000000000000011",
+            "hourlyRate": null,
+            "costRate": null,
+            "membershipStatus": "ACTIVE"
+          }
+        ],
+        "workspaceSettings": {
+          "timeRoundingInReports": false,
+          "onlyAdminsSeeBillableRates": true,
+          "onlyAdminsCanChangeBillableStatus": false,
+          "onlyAdminsCreateProject": true,
+          "lockTimeEntries": null,
+          "lockTimeZone": "Europe/Belgrade",
+          "forceProjects": true,
+          "forceTasks": false,
+          "forceTags": false,
+          "forceDescription": false,
+          "onlyAdminsSeeAllTimeEntries": false,
+          "onlyAdminsSeePublicProjectsEntries": false,
+          "onlyAdminsSeeProjectStatus": false,
+          "adminOnlyPages": [],
+          "automaticLock": null,
+          "onlyAdminsCreateTag": false,
+          "timeApprovalEnabled": true,
+          "approvalSettings": {
+            "approvalEnabled": true,
+            "approvalPeriod": "WEEKLY",
+            "approvalRoles": [
+              "ADMIN",
+              "TEAM_MANAGER"
+            ]
+          },
+          "onlyAdminsCreateTask": false,
+          "timeTrackingMode": "DEFAULT",
+          "taskBillableEnabled": false,
+          "taskRateEnabled": false,
+          "invoicingEnabled": true,
+          "expensesEnabled": true,
+          "schedulingEnabled": true,
+          "canManagerEditUsersTime": false,
+          "weekStart": "MONDAY",
+          "entityCreationPermissions": {
+            "whoCanCreateTasks": "EVERYONE",
+            "whoCanCreateProjectsAndClients": "ADMINS",
+            "whoCanCreateTags": "EVERYONE"
+          },
+          "isCostRateActive": true,
+          "isProjectPublicByDefault": true
+        },
+        "featureSubscriptionType": "redacted",
+        "currencies": [
+          {
+            "id": "000000000000000000000012",
+            "code": "USD",
+            "isDefault": true
+          }
+        ]
+      },
+      "case": "workspace",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-1797700784845-b-holiday",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ],
+            "status": "ACTIVE"
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          },
+          "automaticTimeEntryCreation": {
+            "enabled": false
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000013",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-1797700784845-b-holiday",
+        "userIds": [
+          "000000000000000000000002"
+        ],
+        "userGroupIds": [],
+        "everyoneIncludingNew": false,
+        "automaticTimeEntryCreation": false,
+        "projectId": null,
+        "taskId": null
+      },
+      "case": "holiday-create",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-1797700784845-b-annual",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ],
+            "status": "ACTIVE"
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          },
+          "automaticTimeEntryCreation": {
+            "enabled": false
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000014",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-1797700784845-b-annual",
+        "userIds": [
+          "000000000000000000000002"
+        ],
+        "userGroupIds": [],
+        "everyoneIncludingNew": false,
+        "automaticTimeEntryCreation": false,
+        "projectId": null,
+        "taskId": null
+      },
+      "case": "holiday-create",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "createHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays",
+        "query": {},
+        "body": {
+          "name": "Example",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ],
+            "status": "ACTIVE"
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          },
+          "automaticTimeEntryCreation": {
+            "enabled": false
+          }
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "holiday-create",
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "createHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/holidays",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-1797700784845-b-holiday",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ],
+            "status": "ACTIVE"
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          },
+          "automaticTimeEntryCreation": {
+            "enabled": false
+          }
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "holiday-create",
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWorkspaceHolidaysInPeriod",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays/in-period",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/in-period",
+        "query": {
+          "assigned-to": "000000000000000000000002",
+          "start": "2098-10-11T00:00:00Z",
+          "end": "2098-10-24T00:00:00Z"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000013",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-1797700784845-b-holiday",
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "userGroupIds": [],
+          "everyoneIncludingNew": false,
+          "automaticTimeEntryCreation": false,
+          "projectId": null,
+          "taskId": null
+        },
+        {
+          "id": "000000000000000000000014",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-1797700784845-b-annual",
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "userGroupIds": [],
+          "everyoneIncludingNew": false,
+          "automaticTimeEntryCreation": false,
+          "projectId": null,
+          "taskId": null
+        }
+      ],
+      "case": "holiday-read",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspaceHolidaysInPeriod",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays/in-period",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/in-period",
+        "query": {
+          "assigned-to": "000000000000000000000002",
+          "start": "2098-10-32T00:00:00Z",
+          "end": "2098-10-34T00:00:00Z"
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "holiday-read",
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWorkspaceHolidaysInPeriod",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays/in-period",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/in-period",
+        "query": {
+          "assigned-to": "000000000000000000000015",
+          "start": "2098-10-11T00:00:00Z",
+          "end": "2098-10-24T00:00:00Z"
+        }
+      },
+      "status": 403,
+      "response": {
+        "code": 403
+      },
+      "case": "holiday-read",
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 403
+    },
+    {
+      "operationId": "updateHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000013",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-1797700784845-b-holiday-moved",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ],
+            "status": "ACTIVE"
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          },
+          "automaticTimeEntryCreation": {
+            "enabled": false
+          }
+        }
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000013",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-1797700784845-b-holiday-moved",
+        "userIds": [
+          "000000000000000000000002"
+        ],
+        "userGroupIds": [],
+        "everyoneIncludingNew": false,
+        "automaticTimeEntryCreation": false,
+        "projectId": null,
+        "taskId": null
+      },
+      "case": "holiday-update",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "updateHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000013",
+        "query": {},
+        "body": {
+          "name": "Example",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ],
+            "status": "ACTIVE"
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          },
+          "automaticTimeEntryCreation": {
+            "enabled": false
+          }
+        }
+      },
+      "status": 400,
+      "response": {
+        "code": 501
+      },
+      "case": "holiday-update",
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "updateHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000015",
+        "query": {},
+        "body": {
+          "name": "zz-sdk-test-1797700784845-b-holiday",
+          "everyoneIncludingNew": false,
+          "users": {
+            "contains": "CONTAINS",
+            "ids": [
+              "000000000000000000000002"
+            ],
+            "status": "ACTIVE"
+          },
+          "userGroups": {
+            "contains": "CONTAINS",
+            "ids": [],
+            "status": "ACTIVE"
+          },
+          "automaticTimeEntryCreation": {
+            "enabled": false
+          }
+        }
+      },
+      "status": 404,
+      "response": null,
+      "case": "holiday-update",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "getWorkspaceHolidaysInPeriod",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays/in-period",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/in-period",
+        "query": {
+          "assigned-to": "000000000000000000000002",
+          "start": "2098-10-11T00:00:00Z",
+          "end": "2098-10-24T00:00:00Z"
+        }
+      },
+      "status": 200,
+      "response": [
+        {
+          "id": "000000000000000000000013",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-1797700784845-b-holiday-moved",
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "userGroupIds": [],
+          "everyoneIncludingNew": false,
+          "automaticTimeEntryCreation": false,
+          "projectId": null,
+          "taskId": null
+        },
+        {
+          "id": "000000000000000000000014",
+          "workspaceId": "000000000000000000000001",
+          "name": "zz-sdk-test-1797700784845-b-annual",
+          "userIds": [
+            "000000000000000000000002"
+          ],
+          "userGroupIds": [],
+          "everyoneIncludingNew": false,
+          "automaticTimeEntryCreation": false,
+          "projectId": null,
+          "taskId": null
+        }
+      ],
+      "case": "holiday-update",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000013",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000013",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-1797700784845-b-holiday-moved",
+        "userIds": [
+          "000000000000000000000002"
+        ],
+        "userGroupIds": [],
+        "everyoneIncludingNew": false,
+        "automaticTimeEntryCreation": {
+          "enabled": false
+        },
+        "users": null,
+        "userGroups": null
+      },
+      "case": "holiday-delete",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000014",
+        "query": {}
+      },
+      "status": 200,
+      "response": {
+        "id": "000000000000000000000014",
+        "workspaceId": "000000000000000000000001",
+        "name": "zz-sdk-test-1797700784845-b-annual",
+        "userIds": [
+          "000000000000000000000002"
+        ],
+        "userGroupIds": [],
+        "everyoneIncludingNew": false,
+        "automaticTimeEntryCreation": {
+          "enabled": false
+        },
+        "users": null,
+        "userGroups": null
+      },
+      "case": "holiday-delete",
+      "region": "global",
+      "tokenType": "apiKey"
+    },
+    {
+      "operationId": "deleteHoliday",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/holidays/{holidayId}",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/000000000000000000000015",
+        "query": {}
+      },
+      "status": 404,
+      "response": {
+        "code": 501
+      },
+      "case": "holiday-delete",
+      "region": "global",
+      "tokenType": "apiKey",
+      "code": 501
+    },
+    {
+      "operationId": "getWorkspaceHolidaysInPeriod",
+      "role": "owner",
+      "plan": "ENTERPRISE",
+      "settings": "profile-567da7e903dd",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/holidays/in-period",
+      "request": {
+        "path": "/workspaces/000000000000000000000001/holidays/in-period",
+        "query": {
+          "assigned-to": "000000000000000000000002",
+          "start": "2098-10-11T00:00:00Z",
+          "end": "2098-10-24T00:00:00Z"
+        }
+      },
+      "status": 200,
+      "response": [],
+      "case": "holiday-delete",
+      "region": "global",
+      "tokenType": "apiKey"
+    }
+  ]
+}
