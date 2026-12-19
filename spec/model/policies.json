@@ -6,163 +6,136 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 549,
           "hash": "c3dd4407a7f676c4856b8f10fddd430209d6f89fc00ccff39dcb01cf8bcbbd27"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 524,
           "hash": "bd8079651c55452373d344497377fbe2d4b909b92a75d316fcbde4c7c52ea8db"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 409,
           "hash": "8a621d0ed88d0560be24499cd60823eea5744be3c68f49633e6217758c8cfdd2"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 410,
           "hash": "c4be7eae8d45f6bf0dbaca2349074a62f49a440219c466dd9e65b56bdf7ca1f9"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 361,
           "hash": "863871862f03de5146d82c19fd4a84532304f78b2020dd092378247e9f0140f5"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 366,
           "hash": "deacfb918ec7d344a4f60460a66f8f98a45701a395b2016013d7927032700dfc"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 369,
           "hash": "4d405e2dff49cd215182b22ffec2db35a3f027748e6a49269e4f0131f9588b0b"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 371,
           "hash": "30b7497c5d6239b8a6a722e9e26a2952391d3f992a54b72e3950e8f43f34d106"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 376,
           "hash": "234115d8baaa1d7fb7fce45005b170d5e5953317fe3adfcb0e3c3662bee8bee0"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 381,
           "hash": "aeb3b74f7fef6664f8589780821471b1489c50fa876ab5639193dce794b92cac"
         },
         {
           "repo": "C",
           "file": "scripts/generate-error-docs.mjs",
-          "line": 77,
           "hash": "279ab754364847ec5272e4c4a28fe6cb024de5afdeb53aeca7fea8ed2ccd0078"
         },
         {
           "repo": "C",
           "file": "scripts/generate-error-docs.mjs",
-          "line": 78,
           "hash": "e2832a7e827345042f4c0b7c6ffa4a92dce151af7fa6f909a3e2ac1b48e7e75d"
         },
         {
           "repo": "C",
           "file": "scripts/generate-error-docs.mjs",
-          "line": 79,
           "hash": "c83406a2a9319e0c8495120782545fe89fb3b66ef5183cdef534a7b3ff40f374"
         },
         {
           "repo": "C",
           "file": "scripts/generate-error-docs.mjs",
-          "line": 80,
           "hash": "b6d2096c0e7afa7aa293b002d222993df1bd3ca4bcf3bc7ddd06f3fa4d80d28e"
         },
         {
           "repo": "C",
           "file": "scripts/generate-error-docs.mjs",
-          "line": 83,
           "hash": "8f48b09ff18c2e77931c2c40ababac9d2a9cfc736e0b14c11a1d6c6f85562ac8"
         },
         {
           "repo": "C",
           "file": "scripts/generate-error-docs.mjs",
-          "line": 86,
           "hash": "df546535c5a930dc291bede13132963c9b9140e0b7356b33402a84a871472ac9"
         },
         {
           "repo": "C",
           "file": "scripts/generate-error-docs.mjs",
-          "line": 87,
           "hash": "b287d9195ad2c3b528f692df7be90b6434b15ca4ad9cc7418aa3b697da0b4bc3"
         },
         {
           "repo": "C",
           "file": "scripts/generate-error-docs.mjs",
-          "line": 88,
           "hash": "ca91de5719a0de8616ae2d082375e4ff6a1ef4e147b9e59bb4be9629bd007995"
         },
         {
           "repo": "C",
           "file": "scripts/generate-error-docs.mjs",
-          "line": 89,
           "hash": "c898b85849851f55cf7fbbfbb4610c7e9e88268659b7c579a03b32dd8aedc1ee"
         },
         {
           "repo": "C",
           "file": "wrapper/lag.ts",
-          "line": 2,
           "hash": "850e144c818b1ef0d328bdeeeff9a0c5e7ac5b948ae194282f825fcb34515fa2"
         },
         {
           "repo": "C",
           "file": "wrapper/timer.ts",
-          "line": 43,
           "hash": "07e3e253addf5142329a8f82f3ac7cbbbe096f6252c92e9b9a67576092cc4c18"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/users.ts",
-          "line": 30,
           "hash": "e5e7420d0b1dc3733abc0c3f0d1d9bcbf449c331c2954c105e82f2fe112306c0"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/invoices/invoices.ts",
-          "line": 33,
           "hash": "4c2bb580d5c9333d9f5952bf682db89736710e85acbe4286153c00ae4db7ee8d"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
-          "line": 65,
           "hash": "92951766c2d0bb379900e99b7bacdc545b13a933f7813d81050d19d4303505d7"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
-          "line": 84,
           "hash": "f4d46ebe3a90e2154da918bb21951a2948d3c332320b1e7018031036f764c41b"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
-          "line": 99,
           "hash": "b9a73ba4aeed0853e4ceabe4def3d8522c1b0b2f877743890a38888d0a2f185a"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/failures.ts",
-          "line": 102,
           "hash": "b05d0b2657f400b8dcca58e7f92bba7ab3ad3f9d57a1e81413bc8f4f739229aa"
         }
       ],
@@ -575,19 +548,16 @@
         {
           "repo": "C",
           "file": "cli/src/commands/api.ts",
-          "line": 352,
           "hash": "78eacc2ad3a4200c6e86962ee33181e436555ffc8b9d498b5ac80b7655a1dd33"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 304,
           "hash": "eebdd5873cc1aef1fa1c9d59f70f346c09ef6974d7e16ee1827536522c7e2d39"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 349,
           "hash": "83186c059753240fa3424ebd146a4ab3bcb4690283570d22f6ba55561c594d55"
         }
       ],
@@ -612,37 +582,31 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 27,
           "hash": "c09c5a6697c4e4631eae5dbe45dc40408659377254e999ebcd90906926e52028"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 275,
           "hash": "cf9b1863f57a7b3ddbb0fdd70352d5ea15fc730327bba4452d80e25f42ee37f0"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 713,
           "hash": "d35c1d5adbe3ad09e66743276c184f974600a8d770796c747ec9be21bd8ab633"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 124,
           "hash": "ee4f755ae875405f15d01bc734fd81fb8bc8a78fb22c1f69eb0e70d4465233ef"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 63,
           "hash": "602c060141c2b50eb6455b1ea6f227da110abc701de478be43720d2d2e98efc6"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 349,
           "hash": "83186c059753240fa3424ebd146a4ab3bcb4690283570d22f6ba55561c594d55"
         }
       ],
@@ -666,31 +630,26 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 549,
           "hash": "c3dd4407a7f676c4856b8f10fddd430209d6f89fc00ccff39dcb01cf8bcbbd27"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 713,
           "hash": "d35c1d5adbe3ad09e66743276c184f974600a8d770796c747ec9be21bd8ab633"
         },
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 261,
           "hash": "6a370a3a1324d2470baaf055b478684217c87025b4f079aea4070b8da06afeeb"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
-          "line": 115,
           "hash": "3de4ba03427a56971a33d4dcac450a0c0dae3208c0565663de98f7a5569d38d6"
         },
         {
           "repo": "C",
           "file": "wrapper/errors.ts",
-          "line": 298,
           "hash": "61cbf4ef9b1e4f28df5f7c9fb052270b7fbd51f38e80298c406c113c648e7415"
         }
       ],
@@ -715,7 +674,6 @@
         {
           "repo": "C",
           "file": "wrapper/lag.ts",
-          "line": 58,
           "hash": "515d44b659917c8643d7508234e5952c642a70d87f441a9d4b85bb900248f7b3"
         }
       ],
@@ -735,7 +693,6 @@
         {
           "repo": "C",
           "file": "wrapper/lag.ts",
-          "line": 51,
           "hash": "d00a28eed8039f362f5add0c937875e38531f13dfa6cf0464679c6f1dad5da61"
         }
       ],
@@ -755,7 +712,6 @@
         {
           "repo": "C",
           "file": "wrapper/lag.ts",
-          "line": 69,
           "hash": "b40303d841f7ce885aafac24acfa12a86899aacd17cb37f844eca1fd6966f1ca"
         }
       ],
@@ -775,7 +731,6 @@
         {
           "repo": "C",
           "file": "wrapper/lag.ts",
-          "line": 88,
           "hash": "c76cfa394a46f568656061c067b3ed350c67d2dd02fa3f24bf40fd0d0b9f809e"
         }
       ],
@@ -795,31 +750,26 @@
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "line": 138,
           "hash": "41a48115ab8dbff2df1e92468ecaddabc65ebd2fc4155096f6180db67ffd198a"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 113,
           "hash": "db8a59d8c767ca18e262d2608eab3e0f75f840c0158b6ac809efe8f14ff6725e"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 145,
           "hash": "dfa5a8143e75a709d97c2faa8d10d4196db413affb6cee5466151016dfd4dd68"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 35,
           "hash": "46568a0d13343441421d19b447320e6ea4b14b988fa18f9b879ecaa0fe2d850b"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 144,
           "hash": "142d3466b59fbd14ec2e265f15f4728c7fdc772e49f2b1e39534d6223b9d5a6f"
         }
       ],
@@ -840,13 +790,11 @@
         {
           "repo": "C",
           "file": "wrapper/lag.ts",
-          "line": 79,
           "hash": "56c47938dcc7d3815d34f19dd93bf232ffac74afb3802d3c60122cc2527d45d2"
         },
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 35,
           "hash": "46568a0d13343441421d19b447320e6ea4b14b988fa18f9b879ecaa0fe2d850b"
         }
       ],
@@ -867,7 +815,6 @@
         {
           "repo": "C",
           "file": "wrapper/tests/lag.test.ts",
-          "line": 40,
           "hash": "64447deca81e36edd15cbb3507b3541e9c0f49a2cd73d28da0f7367363ab1f21"
         }
       ],
@@ -887,7 +834,6 @@
         {
           "repo": "C",
           "file": "wrapper/tests/lag.test.ts",
-          "line": 41,
           "hash": "4ba929d557315ccd6bc8b7d2947a8a34e2dcd0bd730b3a21f039ec964bb0f619"
         }
       ],
@@ -907,7 +853,6 @@
         {
           "repo": "C",
           "file": "wrapper/lag.ts",
-          "line": 93,
           "hash": "d976d6be80d042cbdb7c1dccc304eac1b092de602ab97683cd149a1ca3ff7ed7"
         }
       ],
@@ -927,7 +872,6 @@
         {
           "repo": "C",
           "file": "wrapper/lag.ts",
-          "line": 92,
           "hash": "42da98c7ef938523b69ee13f766cb99c0724272957e009bb6d83ac1aab8371be"
         }
       ],
@@ -947,7 +891,6 @@
         {
           "repo": "C",
           "file": "wrapper/lag.ts",
-          "line": 36,
           "hash": "59717c92e648e2ab15f344eac649292ff52c5222ecba471c76a59aedfa26b699"
         }
       ],
@@ -967,13 +910,11 @@
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "line": 141,
           "hash": "ad7e6bdd2fa9808762720b937f45b26b54043cf5bf76642462c2ef5182ff0b44"
         },
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "line": 144,
           "hash": "36b811e8d15ab03af75307d50792da651c58de60006552e3dbedc312f68a7376"
         }
       ],
@@ -993,7 +934,6 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 263,
           "hash": "906fbeb610622ced0586a6116bebe29af41d3dd2b739411ec44d140ce5046aef"
         }
       ],
@@ -1014,13 +954,11 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 534,
           "hash": "6b654c39c6a8a43796c8183db93c32550561f8dd355626a1836101866324c7ee"
         },
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 185,
           "hash": "d994f2fd6568e3a765a1b35beda37116146524fadf47a8ffebfe7fba97140b9e"
         }
       ],
@@ -1050,7 +988,6 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 879,
           "hash": "0a2dd41aab296d738e30e112cd3ba7bf2093dc4cc2c81cb106c1978dd0aaa065"
         }
       ],
@@ -1070,7 +1007,6 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 880,
           "hash": "1815afd7c2a2550e37c077dd328eb1b18364800abbb729bd1028077f855801d2"
         }
       ],
@@ -1090,7 +1026,6 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 881,
           "hash": "5ad3676f2570469a463c953f425b2fc0626793a5949f81967064a0a3e207f64f"
         }
       ],
@@ -1110,7 +1045,6 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 184,
           "hash": "a00e37f407a61b195d55a61c58050355da3705743fea9e556f70bc07bdd3943c"
         }
       ],
@@ -1130,7 +1064,6 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 184,
           "hash": "a00e37f407a61b195d55a61c58050355da3705743fea9e556f70bc07bdd3943c"
         }
       ],
@@ -1150,7 +1083,6 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 184,
           "hash": "a00e37f407a61b195d55a61c58050355da3705743fea9e556f70bc07bdd3943c"
         }
       ],
@@ -1170,7 +1102,6 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 184,
           "hash": "a00e37f407a61b195d55a61c58050355da3705743fea9e556f70bc07bdd3943c"
         }
       ],
@@ -1190,7 +1121,6 @@
         {
           "repo": "C",
           "file": "wrapper/rate-limit.ts",
-          "line": 87,
           "hash": "8bf084b311c4f6337097d13eb9323e38fa937966355e59c3b6a6aad488281984"
         }
       ],
@@ -1211,7 +1141,6 @@
         {
           "repo": "C",
           "file": "wrapper/rate-limit.ts",
-          "line": 88,
           "hash": "6e3311974a06f0dc01805925d5789d3ebbfa8fc4dde666c369a327216b1e7b0a"
         }
       ],
@@ -1232,7 +1161,6 @@
         {
           "repo": "C",
           "file": "wrapper/rate-limit.ts",
-          "line": 89,
           "hash": "afdec04eed508a71771651a9da9692d8a3df81ccbfa4f8dff7b60d9a041b1795"
         }
       ],
@@ -1253,7 +1181,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
-          "line": 33,
           "hash": "8ecfa0c72d8e2323acf5b5697521af8ff26b2f60416b6bd829ca400470989c7a"
         }
       ],
@@ -1274,7 +1201,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
-          "line": 34,
           "hash": "f3a29ae5f407d8f78b06bfbdad1970761408064c87c11e3994d3d7c4fbcf5643"
         }
       ],
@@ -1295,7 +1221,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
-          "line": 35,
           "hash": "f7792c1bd3c4ec0a506c6f7d08323f3a74f60e94134a893bee40438cee7b75fe"
         }
       ],
@@ -1315,7 +1240,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
-          "line": 107,
           "hash": "560f73a35e83377994806876f9152e767b8645273f193369da6e45c13f7bb20c"
         }
       ],
@@ -1335,7 +1259,6 @@
         {
           "repo": "C",
           "file": "mcp/src/rate-limit-budget.ts",
-          "line": 13,
           "hash": "784a2b25c357d6330f7621d10420b49730061a54ce05be6c7d8171c43c1d9631"
         }
       ],
@@ -1356,7 +1279,6 @@
         {
           "repo": "C",
           "file": "mcp/src/rate-limit-budget.ts",
-          "line": 14,
           "hash": "b4b48b8a34696be4dc09bb9f8e2d425e9c90657fced4a12eed66954b7db54e24"
         }
       ],
@@ -1377,7 +1299,6 @@
         {
           "repo": "C",
           "file": "wrapper/sync.ts",
-          "line": 100,
           "hash": "637f1f2591c967c043e0d1a66f8d18bd446da54a840d2f577af9e307a4888e0b"
         }
       ],
@@ -1396,7 +1317,6 @@
         {
           "repo": "C",
           "file": "wrapper/internal/change-feed.ts",
-          "line": 19,
           "hash": "57866940213bfbef15172d11a917943c20129a40f1e6b0110ebd5bffdadf312a"
         }
       ],
@@ -1415,7 +1335,6 @@
         {
           "repo": "C",
           "file": "wrapper/internal/change-feed.ts",
-          "line": 18,
           "hash": "e865e4e64387fde35b9d6ab0dc6e321f1506ee0c87d0f51ec88854442f280f36"
         }
       ],
@@ -1434,13 +1353,11 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 554,
           "hash": "252741b3a82bcca341ebea29d5c18c90afcceb64de13305d828685f57a9ce4f1"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 714,
           "hash": "a6d6d45a1257489d9516e6fc61034f4f5ebe9f27a69a2b5d9d10beb99975464b"
         }
       ],
@@ -1460,19 +1377,16 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 555,
           "hash": "06501cf7a11b3098287feb9ba75039e3d327aea073aa679282f40992bae4089f"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 714,
           "hash": "a6d6d45a1257489d9516e6fc61034f4f5ebe9f27a69a2b5d9d10beb99975464b"
         },
         {
           "repo": "C",
           "file": "wrapper/write-outcome.ts",
-          "line": 170,
           "hash": "5117a14ee1878354359560993efd6e61ea038e5b17f47fae05c589d7c1d1b84b"
         }
       ],
@@ -1493,7 +1407,6 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 823,
           "hash": "fb06cdb667834e6e216c9c633de0662e81afa110b62d0e556ad4e956dc1dd183"
         }
       ],
@@ -1513,13 +1426,11 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 553,
           "hash": "6474ec1c28b1fb4a37f19e8dc0754c4a7eab175aee6acf5b0756de8ba139fef9"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/api.ts",
-          "line": 14,
           "hash": "e6dba45e233a5eb3fd4daab9ce433214ae7280675ad997e180d6991eeee719c3"
         }
       ],
@@ -1540,13 +1451,11 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 552,
           "hash": "ea231797cbc9317786dbe53dfedf4250d26c238f9fc2bd2f2629c9d00cb5018d"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/api.ts",
-          "line": 15,
           "hash": "ab8cf547b4c97a95d0752de844cd588ec1bdb111dff279c55477ecb90b93ff12"
         }
       ],
@@ -1569,7 +1478,6 @@
         {
           "repo": "C",
           "file": "wrapper/webhooks.ts",
-          "line": 23,
           "hash": "adbe9b6575442c1eb49c2b08372f7a3601c63a355940102df10c80e3a73eb82b"
         }
       ],
@@ -1589,7 +1497,6 @@
         {
           "repo": "C",
           "file": "mcp/src/http-limits.ts",
-          "line": 3,
           "hash": "315061e1b076d6ef757edf539f259ae86dae493f5147510be0bc3df0e2b08081"
         }
       ],
@@ -1609,7 +1516,6 @@
         {
           "repo": "C",
           "file": "mcp/src/http-limits.ts",
-          "line": 12,
           "hash": "81c91a078a079491816c6347f5e292e13ceff11564bc1842099634c57f5f0286"
         }
       ],
@@ -1629,7 +1535,6 @@
         {
           "repo": "C",
           "file": "mcp/src/http-limits.ts",
-          "line": 13,
           "hash": "d76c156456c47df2ccf19a5d5df64870fab7e12a33a289d41581d103f9aaa46b"
         }
       ],
@@ -1649,7 +1554,6 @@
         {
           "repo": "C",
           "file": "wrapper/iter.ts",
-          "line": 92,
           "hash": "08821c527a22d538b063b08fe56da871554c8ef3dd12e6847b9507f1598da142"
         }
       ],
@@ -1669,7 +1573,6 @@
         {
           "repo": "C",
           "file": "wrapper/iter.ts",
-          "line": 93,
           "hash": "3cb98406e4a038780fb71949777288bb3c498bcbffe3b877a9a75fe54f68dda7"
         }
       ],
@@ -1689,7 +1592,6 @@
         {
           "repo": "C",
           "file": "wrapper/iter.ts",
-          "line": 94,
           "hash": "5b5a35bcb998eec9bb57b578de96f1ca659a1b75afe0d1f0b8c976e2c399bf67"
         }
       ],
@@ -1709,7 +1611,6 @@
         {
           "repo": "C",
           "file": "wrapper/iter.ts",
-          "line": 157,
           "hash": "be0f59408df82eacef8090b3facbb2ec9c2a1c5ad174484a5a59ca02c27a00d7"
         }
       ],
@@ -1729,25 +1630,21 @@
         {
           "repo": "C",
           "file": "wrapper/lookup.ts",
-          "line": 13,
           "hash": "5ffcb5ae21f45a55d2fa1cc1e8b2947ce59ce41a09f79b99aceece5dd2ff330c"
         },
         {
           "repo": "C",
           "file": "wrapper/internal/intent-resolve.ts",
-          "line": 14,
           "hash": "437b3c77e24ff9fb4b0e48fa986b7fad1bb2c1b07af1e29e97fea19d4f7ac292"
         },
         {
           "repo": "C",
           "file": "wrapper/internal/intent-lookup.ts",
-          "line": 79,
           "hash": "d76a41b258dd1c59b91e571edbdf14fa713e2736b1f00e7bf83c749f51b3e428"
         },
         {
           "repo": "C",
           "file": "wrapper/internal/intent-lookup.ts",
-          "line": 103,
           "hash": "d1d53818784f7f840f4bd379b0afa14f1cefb0e340a5305e1254e38238226fe7"
         }
       ],
@@ -1769,13 +1666,11 @@
         {
           "repo": "C",
           "file": "wrapper/lookup.ts",
-          "line": 14,
           "hash": "5259e2955e6e9221625d8da7a0193319e47478e9372235ecf90a25af14177f2c"
         },
         {
           "repo": "C",
           "file": "wrapper/internal/intent-resolve.ts",
-          "line": 13,
           "hash": "26d7ff9c85dbf08dd2a7be10b6f86885721273e221dc5a312b95fa5fbe0ec17b"
         }
       ],
@@ -1796,7 +1691,6 @@
         {
           "repo": "C",
           "file": "wrapper/internal/intent-lookup.ts",
-          "line": 33,
           "hash": "a9599d307954e89d449334615e64571692ce2982deacd2deeaebba30f1518912"
         }
       ],
@@ -1816,13 +1710,11 @@
         {
           "repo": "C",
           "file": "wrapper/internal/report-entries.ts",
-          "line": 9,
           "hash": "45f657d2701e1799708b1c388ca1c7eca7098fa90a95677213481fe75b85a5ed"
         },
         {
           "repo": "C",
           "file": "wrapper/internal/work-intents.ts",
-          "line": 45,
           "hash": "370481f30e520b913c214db36a119439f82cf51b9e00694e4ab566d1a5432526"
         }
       ],
@@ -1843,13 +1735,11 @@
         {
           "repo": "C",
           "file": "wrapper/workspace-access.ts",
-          "line": 153,
           "hash": "6fe535f903d28a48b12c6cda5d8acae8f4779dc7bfcf0788025c3ca74d490fb0"
         },
         {
           "repo": "C",
           "file": "wrapper/workspace-access.ts",
-          "line": 155,
           "hash": "62941a251dbdaa40ef5d5b9b31f81b25046595baea38ecb4cb3b86dbc0966854"
         }
       ],
@@ -1869,7 +1759,6 @@
         {
           "repo": "C",
           "file": "wrapper/expense-list.ts",
-          "line": 151,
           "hash": "1159e7cc8b5b9678f2675cdc95bf594922c5a35533ba0c407a81cd72fc39addd"
         }
       ],
@@ -1889,13 +1778,11 @@
         {
           "repo": "C",
           "file": "wrapper/expense-list.ts",
-          "line": 37,
           "hash": "10bfd9bb2ec85686ff0ff753143f6c4c9aff991c42ff2682eceda4ea10f6f108"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/expenses.ts",
-          "line": 30,
           "hash": "9e666c2395c8706c72f11365d0ae17d2846249e371a93a9a793fdbc3f9251866"
         }
       ],
@@ -1916,7 +1803,6 @@
         {
           "repo": "C",
           "file": "wrapper/expense-list.ts",
-          "line": 40,
           "hash": "3ed7046d43713e4809daf2c871b7040963b3a4098b454a1918649b0f4057be95"
         }
       ],
@@ -1936,13 +1822,11 @@
         {
           "repo": "C",
           "file": "wrapper/expense-list.ts",
-          "line": 38,
           "hash": "7db78fb9f19d47b4f1fab5a984b9e534c323c2de799b483b3b417d81c3c0fc87"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/expenses.ts",
-          "line": 19,
           "hash": "06455cf153623c200be7c5a100c60a54e75167305a4b113cc778cf43f99b6da7"
         }
       ],
@@ -1963,7 +1847,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/expenses.ts",
-          "line": 28,
           "hash": "005cf440106f934b8742fe6a1f368a8f8e86da1fee399736e5f086f740fd622b"
         }
       ],
@@ -1983,19 +1866,16 @@
         {
           "repo": "C",
           "file": "wrapper/expense-list.ts",
-          "line": 41,
           "hash": "8247a37295c54e1655f73aec2a875d2f9860ea62cba3577295ceeafcc2dbbb33"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/expenses.ts",
-          "line": 29,
           "hash": "ee5c4c2b7d8424114062d8e5f7d9150d7068b07b0429f1825784f41d0d8d3eb9"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/expenses.ts",
-          "line": 20,
           "hash": "ee5c4c2b7d8424114062d8e5f7d9150d7068b07b0429f1825784f41d0d8d3eb9"
         }
       ],
@@ -2017,19 +1897,16 @@
         {
           "repo": "C",
           "file": "wrapper/expense-list.ts",
-          "line": 39,
           "hash": "20d66b894dea71c0b9c5e5bc6deedb8a4f1c483ce926d985e941a8ac34ff3fce"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/expenses.ts",
-          "line": 31,
           "hash": "bcb77a140e6fafb17228dd1d54205c9a46e263a0f32560e3e6eca6cbd77fafc8"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/expenses.ts",
-          "line": 21,
           "hash": "bcb77a140e6fafb17228dd1d54205c9a46e263a0f32560e3e6eca6cbd77fafc8"
         }
       ],
@@ -2051,19 +1928,16 @@
         {
           "repo": "C",
           "file": "wrapper/expense-list.ts",
-          "line": 42,
           "hash": "2b094ed34f9d4fe4d70aa4da3da023d8d8ca40c49ddbfc925568ba4f2cfe7649"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/expenses.ts",
-          "line": 32,
           "hash": "2d0dd05d133df231e87f13330a1e08e104b1b3e4562ed94c425fc520338421bf"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/expenses.ts",
-          "line": 22,
           "hash": "2d0dd05d133df231e87f13330a1e08e104b1b3e4562ed94c425fc520338421bf"
         }
       ],
@@ -2085,13 +1959,11 @@
         {
           "repo": "C",
           "file": "wrapper/expense-list.ts",
-          "line": 43,
           "hash": "8c0078fb88d9fa339f64728890ef9590ccdd43d568e3f44ebebac87f87c4c979"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/expenses.ts",
-          "line": 18,
           "hash": "bed79707f6759fb63ff90d2af845c3b1c880c4b296492e7625e9aeaae08cca4e"
         }
       ],
@@ -2112,7 +1984,6 @@
         {
           "repo": "C",
           "file": "wrapper/webhooks.ts",
-          "line": 311,
           "hash": "7720e00b3808c6bf499ba734816d5f0b7cabde2553c4eae620a5937fff9f8801"
         }
       ],
@@ -2132,7 +2003,6 @@
         {
           "repo": "C",
           "file": "wrapper/webhooks.ts",
-          "line": 25,
           "hash": "f9b1ea0bac980081b7793937e5433e7bd169294c3d81846c65a28ff8652282a0"
         }
       ],
@@ -2152,7 +2022,6 @@
         {
           "repo": "C",
           "file": "wrapper/webhooks.ts",
-          "line": 24,
           "hash": "e33f418278d75924dd1ee5b11327c80adf9d8b39d8be1f02d243fc6f23ae327b"
         }
       ],
@@ -2172,7 +2041,6 @@
         {
           "repo": "C",
           "file": "wrapper/webhooks.ts",
-          "line": 26,
           "hash": "96b41f2230269b96e11b903d859a4697e2ea4fc5fbd12b8135484a97626ed61f"
         }
       ],
@@ -2192,7 +2060,6 @@
         {
           "repo": "C",
           "file": "wrapper/internal/report-pages.ts",
-          "line": 56,
           "hash": "c00e52b3ee0ad733f2114132f7078b02efd7ee252339f82baffd0e454df320cd"
         }
       ],
@@ -2212,13 +2079,11 @@
         {
           "repo": "C",
           "file": "wrapper/internal/report-pages.ts",
-          "line": 18,
           "hash": "0e5268caab76b03c08772756c99eda364701fca6e1fbc3629e22f82a8bc882ce"
         },
         {
           "repo": "C",
           "file": "wrapper/internal/report-pages.ts",
-          "line": 40,
           "hash": "2aa5e5f9c55e788b155b7f2224b7af4b2f07e5c17158c64f7f2dd2163b59d174"
         }
       ],
@@ -2238,13 +2103,11 @@
         {
           "repo": "C",
           "file": "wrapper/internal/report-pages.ts",
-          "line": 19,
           "hash": "a721ffbe9316759c494558844c96b084a83bf9ed39e3e4f36926e1705decad6e"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/reports.ts",
-          "line": 22,
           "hash": "7992baa614578f7b5ac50b72f641ec3c57fc90bf4f0c1ec3d22401cf125d8fc3"
         }
       ],
@@ -2265,19 +2128,16 @@
         {
           "repo": "C",
           "file": "wrapper/internal/report-pages.ts",
-          "line": 20,
           "hash": "88d750729f02d569c2a95a7b0c757d4346a84aeede8d2c2b8c393d29214b2e02"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/reports.ts",
-          "line": 23,
           "hash": "c6df9f3a992c2722010346dcc434b8a616c15f934f5ac370816ea2ee765721fa"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/reports.ts",
-          "line": 38,
           "hash": "646778b1e098fc20651f19f7c230cf0e1b973373a34d63748cf94dd2d190efb5"
         }
       ],
@@ -2299,13 +2159,11 @@
         {
           "repo": "C",
           "file": "wrapper/internal/sync-scan.ts",
-          "line": 139,
           "hash": "98be3eb5a3bf8fbd1e1bb69b3882f5b71c24f6ace7228f0e293108413434a970"
         },
         {
           "repo": "C",
           "file": "wrapper/internal/sync-scan.ts",
-          "line": 140,
           "hash": "e24c6d176adacfbf3f144279d6fad35f7851a50bdeaf752623fc757969099fce"
         }
       ],
@@ -2325,7 +2183,6 @@
         {
           "repo": "C",
           "file": "wrapper/internal/change-feed.ts",
-          "line": 17,
           "hash": "a9089cea5cdd438f4721b6ef1c0e1942157027d0165a2f5b05b0a641c56d93f6"
         }
       ],
@@ -2344,7 +2201,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/helpers.ts",
-          "line": 33,
           "hash": "07943076c4b3f39d102e43fd8e1af4ca14ad5f1c2cb66eb9378e815f1c1f7b6c"
         }
       ],
@@ -2364,7 +2220,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/timeoff.ts",
-          "line": 24,
           "hash": "db839910b1fbe26b703d3c895fc4ccd74fe96eff736a9a98b7287e8366012347"
         }
       ],
@@ -2384,7 +2239,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/helpers.ts",
-          "line": 34,
           "hash": "20f039441b5c0783b0dd438c4364417851896d6b7a31a15421d13a125644849a"
         }
       ],
@@ -2404,7 +2258,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/api.ts",
-          "line": 17,
           "hash": "1d291a0c4b12ff1b2d32e54fded9791f4c863af99f3396a9a5698f5ed571005c"
         }
       ],
@@ -2424,7 +2277,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/api.ts",
-          "line": 18,
           "hash": "017770c61a6e024b5649adef57848e800a58d93738f74a7718fe0c6c55781216"
         }
       ],
@@ -2444,7 +2296,6 @@
         {
           "repo": "C",
           "file": "mcp/src/arg-shapes.ts",
-          "line": 25,
           "hash": "46d20d7fad9a8dc3ae217fb07c56e81e5d302a7a1bfaac234ee65269d053b3a6"
         }
       ],
@@ -2464,7 +2315,6 @@
         {
           "repo": "C",
           "file": "mcp/src/arg-shapes.ts",
-          "line": 26,
           "hash": "7b902a09635f6c8aa906ba493b4d83b90b766c090f382bcdd954c36356fbb5fd"
         }
       ],
@@ -2485,7 +2335,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/paging.ts",
-          "line": 4,
           "hash": "fb7e7b15cdb9044845b49a7b1901c15a7a4e76b1691cd6677623612c8e7a76fa"
         }
       ],
@@ -2505,13 +2354,11 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/audit.ts",
-          "line": 13,
           "hash": "4fcf4b6cb356a205a06c6f2e1ea578ce90dfea080b0dd9d48001c54fc00f0e89"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/auditlog.ts",
-          "line": 22,
           "hash": "4fcf4b6cb356a205a06c6f2e1ea578ce90dfea080b0dd9d48001c54fc00f0e89"
         }
       ],
@@ -2532,7 +2379,6 @@
         {
           "repo": "C",
           "file": "wrapper/dates.ts",
-          "line": 277,
           "hash": "554a22c52f1c65e1eed73d37f7cf97859cee2d6b1c98e6adb17d74e5a98947d7"
         }
       ],
@@ -2553,7 +2399,6 @@
         {
           "repo": "C",
           "file": "wrapper/dates.ts",
-          "line": 278,
           "hash": "d349590169e2ab5a38e51ef4027139a38f1ad25a0e9bda6592ed7d860a7b726b"
         }
       ],
@@ -2573,7 +2418,6 @@
         {
           "repo": "C",
           "file": "wrapper/dates.ts",
-          "line": 279,
           "hash": "711321ad7b7fe2096807617527d39ff1fb340a842067d9c87325b469a43049e5"
         }
       ],
@@ -2593,7 +2437,6 @@
         {
           "repo": "C",
           "file": "wrapper/dates.ts",
-          "line": 280,
           "hash": "5aad0e116a5cd6d4e1ac0859c63f63f8ee65e45ffccf8eacc02c38ba2d1dfd57"
         }
       ],
@@ -2613,7 +2456,6 @@
         {
           "repo": "C",
           "file": "wrapper/dates.ts",
-          "line": 281,
           "hash": "3a92bc8d8d87c3e7f3155cc127bc3950adf61d01cc75e80a662888d310fca1e1"
         }
       ],
@@ -2633,7 +2475,6 @@
         {
           "repo": "C",
           "file": "wrapper/dates.ts",
-          "line": 282,
           "hash": "754e8f18dac08bae023f03a93a4470f8e3b864cd6bdbad11c5ef29b745642a33"
         }
       ],
@@ -2653,7 +2494,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/audit.ts",
-          "line": 12,
           "hash": "5a829dce79684399b4c0a70af57de833871b66acbd8d2a599573bac3f73a7dc1"
         }
       ],
@@ -2673,7 +2513,6 @@
         {
           "repo": "C",
           "file": "mcp/src/admin.ts",
-          "line": 38,
           "hash": "da1d7f46a460fb03cf3e339c2c2b9615441eac48024da0df52c0b107d097c3ce"
         }
       ],
@@ -2693,7 +2532,6 @@
         {
           "repo": "C",
           "file": "mcp/src/exact/dispatch.ts",
-          "line": 31,
           "hash": "c6e699f334e134124b00957e4de90aa81bb751bd921403d56a861722431a4526"
         }
       ],
@@ -2713,7 +2551,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
-          "line": 161,
           "hash": "a373df1dbd761f810f3a52aa6f0d34bdd324364733cd1e7a1d015fe5c8a63ef1"
         }
       ],
@@ -2733,7 +2570,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
-          "line": 36,
           "hash": "eacee5c0cf0e8f11a7c3c9045315d6dd175ecef12954c707470e9cffdb03aadf"
         }
       ],
@@ -2753,7 +2589,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
-          "line": 37,
           "hash": "1bc5138f90115ae954fa02d2873675457f2d8575ce03ccc6e267fe9bc7b687d5"
         }
       ],
@@ -2773,7 +2608,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 316,
           "hash": "2f1376afc875f5b3b873207dc6738bba8782be3c1b1a19a7bb4bd60c87446d29"
         }
       ],
@@ -2793,7 +2627,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 354,
           "hash": "d136217d24622912be4a984b62ec0f45babac361d2c800df707f18a70be99d75"
         }
       ],
@@ -2813,7 +2646,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/shared/retry.ts",
-          "line": 3,
           "hash": "1664fee342ee1ad18f7fcb27c695d744ee78920233f0bb5940b3b0af9fedb56c"
         }
       ],
@@ -2834,7 +2666,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/index.ts",
-          "line": 262,
           "hash": "45990094008cb983064aefa1dfef55c5c7ad16926aecc370669b67a1e29e3f87"
         }
       ],
@@ -2855,31 +2686,26 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 314,
           "hash": "56d6ba23b25237640fb26029e10f9f16a911db23a8cfb576ad4f85d84efce65b"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 261,
           "hash": "e16b2ba06b466863111a95a2cb55ee44256dee6a1e87389d547e5f3f81e1803c"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 319,
           "hash": "f718c6dd30f889d4f1cd4522b36d7823e4357b9992add205518fc671c999589e"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/define/context.ts",
-          "line": 188,
           "hash": "f91b73165932b1ba0a58fc3c476af31a2ed7484e7f5dd0aeffc9c85f0ca38702"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify115/guard.ts",
-          "line": 349,
           "hash": "83186c059753240fa3424ebd146a4ab3bcb4690283570d22f6ba55561c594d55"
         }
       ],
@@ -2899,7 +2725,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 194,
           "hash": "fd6c2fa24ac05d35c7adb174edf1035272c2d7ad6a4c32cb831a07941a5d88c8"
         }
       ],
@@ -2919,13 +2744,11 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 195,
           "hash": "789b36b791e2238b4d9644973c74356e9b4d87f29603259cc9dbc676a4a121ec"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/options.ts",
-          "line": 12,
           "hash": "3a4b24d6f4d18b86f37156fd19df5f7394eef20fd0f4044dc8e8f40f040f0804"
         }
       ],
@@ -2946,7 +2769,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 199,
           "hash": "f65f851c6e04e47cf792bac8632d39afd614cf8af5de77803dba72599544835f"
         }
       ],
@@ -2966,7 +2788,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 116,
           "hash": "dc81e6d09d35db3f58474464b90847bc9696a8905f5cc4765dfcf9e150ad2117"
         }
       ],
@@ -2992,13 +2813,11 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 98,
           "hash": "fcf274ad7b0cd72edff485dd5bc0acfa7ea879a3cd2dba8fd58600d0c23e3b88"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 335,
           "hash": "9adae42d5164689f3442453e2c8b727d62f6a235d0a42f0db0d0b7819d993976"
         }
       ],
@@ -3018,13 +2837,11 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 98,
           "hash": "fcf274ad7b0cd72edff485dd5bc0acfa7ea879a3cd2dba8fd58600d0c23e3b88"
         },
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 335,
           "hash": "9adae42d5164689f3442453e2c8b727d62f6a235d0a42f0db0d0b7819d993976"
         }
       ],
@@ -3044,7 +2861,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 315,
           "hash": "7afcb9c3c52beb47bc9ae95ccaa1427709da6cf26047a0742e5660f9d8d45a54"
         }
       ],
@@ -3064,7 +2880,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/ledger.ts",
-          "line": 162,
           "hash": "e4f8ee16a23f6d3b740c82efccf17f7af4f7864bdf5c540f80556f1aa044ae67"
         }
       ],
@@ -3084,7 +2899,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/adapters/body-limit.ts",
-          "line": 4,
           "hash": "01cb1e1047feab494ecf4a254cc105d72e769bfd5ed81fcaa51940071ea2c304"
         }
       ],
@@ -3104,7 +2918,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/define/webhooks.ts",
-          "line": 82,
           "hash": "dc25f128066065c750b53e49749c94fcfc1fc7d72edfae68458d7293c007f762"
         }
       ],
@@ -3124,7 +2937,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/define/webhooks.ts",
-          "line": 27,
           "hash": "52c78bd9f021eba3f352563685642bb19b3b8642afe3ffce868727b3d4403eb6"
         }
       ],
@@ -3144,7 +2956,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/options.ts",
-          "line": 3,
           "hash": "1f97be00455f1b9a7f797177cc2b84cfbd28dce67843867c58db6959328134f7"
         }
       ],
@@ -3164,7 +2975,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/options.ts",
-          "line": 4,
           "hash": "0c13edb4fc057ea642e3887ed5a23e0e4790089809277f38d73195ac889ba4ba"
         }
       ],
@@ -3184,7 +2994,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/options.ts",
-          "line": 5,
           "hash": "265078f8ff023cc6daa788baae39ebb2f64f80ff370784936f5589b2cb877348"
         }
       ],
@@ -3204,7 +3013,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/options.ts",
-          "line": 6,
           "hash": "e12196dee85956c1a09ce4daf839b77bfa529f40e49716928b0c78bc37105eab"
         }
       ],
@@ -3224,7 +3032,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/options.ts",
-          "line": 7,
           "hash": "ada3dcdebd12443272d825a01df1a152cbefb1b9d9f09b3ed1c759bafd40aa82"
         }
       ],
@@ -3244,7 +3051,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/options.ts",
-          "line": 8,
           "hash": "e571805a98eec253d2ce676473b514a38e5479b65b1abad85d0ae631d649b77b"
         }
       ],
@@ -3264,7 +3070,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/jobs/options.ts",
-          "line": 9,
           "hash": "1bd9c6abdaadba0638689e363efca59e566c189e2d1578dd171d150731e8673d"
         }
       ],
@@ -3284,7 +3089,6 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 27,
           "hash": "c09c5a6697c4e4631eae5dbe45dc40408659377254e999ebcd90906926e52028"
         }
       ],
@@ -3304,7 +3108,6 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 29,
           "hash": "6f747d2b0504d6e112c5b2ff211335843da9c78e39c789c4f8f6cf4979465a57"
         }
       ],
@@ -3324,7 +3127,6 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/handlers/jobs.import.ts",
-          "line": 33,
           "hash": "c9a5a79c072de8a103c24f7251f12f0f32e8f6448cc0528f797d4090f8f82861"
         }
       ],
@@ -3344,7 +3146,6 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/lib/clockify.ts",
-          "line": 185,
           "hash": "d1d31bf834f53e5bc62772843bfa5bb110f409623300b0bd77d9800c618561c4"
         }
       ],
@@ -3364,7 +3165,6 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/lib/rows.ts",
-          "line": 11,
           "hash": "8743438afee6dac16534e058e703050f1527ccd6d67ff8864dcf8822c7c875c9"
         }
       ],
@@ -3383,7 +3183,6 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/lib/rows.ts",
-          "line": 13,
           "hash": "a1e57d71b940dd1b384602bde027b28f94d7ad5d55e14a4f00eec342b06b8692"
         }
       ],
@@ -3402,37 +3201,31 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/lib/clockify.ts",
-          "line": 12,
           "hash": "8b1cc9b25c12fd71a4bbc3e149e60edee3e140eb87cf3100fe1ba9adb2c72fb9"
         },
         {
           "repo": "A",
           "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
-          "line": 38,
           "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
         },
         {
           "repo": "A",
           "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
-          "line": 36,
           "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
         },
         {
           "repo": "A",
           "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
-          "line": 10,
           "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
         },
         {
           "repo": "A",
           "file": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
-          "line": 10,
           "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
         },
         {
           "repo": "A",
           "file": "examples/weekly-report/src/lib/clockify.ts",
-          "line": 16,
           "hash": "5971fa8450fb106e3e65f083c2315a18468ec855f5ab7b16af2698ad161e0011"
         }
       ],
@@ -3456,37 +3249,31 @@
         {
           "repo": "A",
           "file": "examples/csv-time-import/src/lib/clockify.ts",
-          "line": 13,
           "hash": "20580f56a2dfdb7484f03c125a969738ad090ab419c5e941170fabdf20acb88a"
         },
         {
           "repo": "A",
           "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
-          "line": 39,
           "hash": "2e3bf55b0d3dca7cc64a461c4380b22d01bc3a2c7836daea2ceade64b8a8b174"
         },
         {
           "repo": "A",
           "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
-          "line": 37,
           "hash": "2e3bf55b0d3dca7cc64a461c4380b22d01bc3a2c7836daea2ceade64b8a8b174"
         },
         {
           "repo": "A",
           "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
-          "line": 11,
           "hash": "2e3bf55b0d3dca7cc64a461c4380b22d01bc3a2c7836daea2ceade64b8a8b174"
         },
         {
           "repo": "A",
           "file": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
-          "line": 11,
           "hash": "2e3bf55b0d3dca7cc64a461c4380b22d01bc3a2c7836daea2ceade64b8a8b174"
         },
         {
           "repo": "A",
           "file": "examples/weekly-report/src/lib/clockify.ts",
-          "line": 17,
           "hash": "9a3b40dd421c0c5ae57379dae8cadcd75befcce93388144c46a47ce521d12674"
         }
       ],
@@ -3510,7 +3297,6 @@
         {
           "repo": "A",
           "file": "examples/client-approval/src/lib/requests.ts",
-          "line": 13,
           "hash": "1803df405930896e95b37f3e83a0ac69ff81ee0e293a09e28671ad019d1360e9"
         }
       ],
@@ -3531,7 +3317,6 @@
         {
           "repo": "A",
           "file": "examples/client-approval/src/lib/requests.ts",
-          "line": 15,
           "hash": "d9fa0b1a786a50c0fd68f80162a12302c46bff288c08cea71f2f6345ab3c41ad"
         }
       ],
@@ -3551,13 +3336,11 @@
         {
           "repo": "A",
           "file": "examples/required-fields-audit/src/handlers/jobs.backfill.ts",
-          "line": 8,
           "hash": "ff27d91481b63be37c6a7800bb5612f631caf21d811d2eee63ac52a903d3b51d"
         },
         {
           "repo": "A",
           "file": "examples/required-fields-audit-pg/src/handlers/jobs.backfill.ts",
-          "line": 8,
           "hash": "ff27d91481b63be37c6a7800bb5612f631caf21d811d2eee63ac52a903d3b51d"
         }
       ],
@@ -3577,7 +3360,6 @@
         {
           "repo": "A",
           "file": "examples/weekly-report/src/lib/clockify.ts",
-          "line": 18,
           "hash": "edc40ed82c5ee052b9312e8b161ecbcaea1eac00e1c22448907190f5a90f4d73"
         }
       ],
@@ -3597,7 +3379,6 @@
         {
           "repo": "A",
           "file": "examples/weekly-report/src/lib/clockify.ts",
-          "line": 19,
           "hash": "78a66879b237ebc4a31960f12410cea2bf38449a55ffadfee99a82529d71cc00"
         }
       ],
@@ -3617,13 +3398,11 @@
         {
           "repo": "A",
           "file": "examples/budget-alerts/src/handlers/jobs.recompute.ts",
-          "line": 41,
           "hash": "cf69bff358715f18230e2028e9bfe093c6dc811a6833d56d191b6e9166c89b8f"
         },
         {
           "repo": "A",
           "file": "examples/retainer-pace/src/handlers/jobs.reconcile.ts",
-          "line": 40,
           "hash": "cf69bff358715f18230e2028e9bfe093c6dc811a6833d56d191b6e9166c89b8f"
         }
       ],
@@ -3661,25 +3440,21 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 535,
           "hash": "7b7454440ae4604b52f2b2c9d4674f9f498396987f20319b99977d7e3af97af7"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 538,
           "hash": "9c376d07a4980cddb70de2abfbb441a6450aca63a2ca4f99f28501fab499c4c4"
         },
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 174,
           "hash": "11237a6a369dbce559d72a6ae48032f5063d8cb213cf7dfd4cadd87902c67bab"
         },
         {
           "repo": "C",
           "file": "mcp/src/rate-limit-budget.ts",
-          "line": 16,
           "hash": "21677e4634a4a7c6219b948b385f6842a3faf6bd96c4426e5c258332b01094ad"
         }
       ]
@@ -3707,7 +3482,6 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 542,
           "hash": "76d92fd6c69943867bf207b9bbb41c9fc82ee7f318af6f12e1aafb4a96c9a204"
         }
       ]
@@ -3729,13 +3503,11 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 268,
           "hash": "4ff18259b85f28820583c71003c332fe60a78850bebb15f02b73a4f659ff0947"
         },
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 1016,
           "hash": "4ff18259b85f28820583c71003c332fe60a78850bebb15f02b73a4f659ff0947"
         }
       ]
@@ -3755,7 +3527,6 @@
         {
           "repo": "C",
           "file": "wrapper/composed-fetch.ts",
-          "line": 101,
           "hash": "8e1a9af54ead1aeadbf56dfa29850943663592ea3d04b16acbcbd73ebea6057b"
         }
       ]
@@ -3775,7 +3546,6 @@
         {
           "repo": "C",
           "file": "wrapper/create-client.ts",
-          "line": 280,
           "hash": "2f728309306b4ad1bf2c56caf3fbedcd6a75d5458152e105b7154c245458279d"
         }
       ]
@@ -3796,7 +3566,6 @@
         {
           "repo": "C",
           "file": "wrapper/internal/plan-engine.ts",
-          "line": 175,
           "hash": "63796726dc11f3ea4db8b73f109107741316b11b530c131739af81228e4b88f7"
         }
       ]
@@ -3817,7 +3586,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/batch.ts",
-          "line": 115,
           "hash": "3de4ba03427a56971a33d4dcac450a0c0dae3208c0565663de98f7a5569d38d6"
         }
       ]
@@ -3841,7 +3609,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 124,
           "hash": "ee4f755ae875405f15d01bc734fd81fb8bc8a78fb22c1f69eb0e70d4465233ef"
         }
       ]
@@ -3861,7 +3628,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/client/index.ts",
-          "line": 301,
           "hash": "db90f8cb74f574a5d708b580a4e5496dcd6cb642118f58998b88cb3609927fee"
         }
       ]
@@ -3881,7 +3647,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/api.ts",
-          "line": 16,
           "hash": "4956a37e9ac3fdaa55bf48a9fb18085d3907451feec63de7a408f045fe17be03"
         }
       ]
@@ -3901,13 +3666,11 @@
         {
           "repo": "C",
           "file": "cli/src/commands/api.ts",
-          "line": 252,
           "hash": "568d37e2ec8ee6f98bef9e9fc417c6ef937bfb942d99020dd8d97b72de1b15d8"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/api.ts",
-          "line": 255,
           "hash": "228b51c25f686fee8ac67dada051f37065d0ecb75766efdc90dfb0577be4055c"
         }
       ]
@@ -3927,7 +3690,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/api.ts",
-          "line": 236,
           "hash": "fb3bd1692ac596e6a8ada9aa2f4120df160dea3959c0ab96ec7fdf7cfd19ffac"
         }
       ]
@@ -3947,7 +3709,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/paging.ts",
-          "line": 46,
           "hash": "da38dcb368c3a92d137432158d0f1b28d11523f500ce95fcd41377a8ce4fdf60"
         }
       ]
@@ -3967,7 +3728,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/invoices/payments.ts",
-          "line": 12,
           "hash": "12e66c52dfd78160d059f6938beea1e6a478d34afb004f08c35ae1e8fce51dd0"
         }
       ]
@@ -3987,7 +3747,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/invoices/payments.ts",
-          "line": 13,
           "hash": "b5fe9d7e2404341eaa053286795596c2a5b808b8d2e334368b7fffff14d20a13"
         }
       ]
@@ -4007,7 +3766,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/scheduling.ts",
-          "line": 25,
           "hash": "2cf79bd840e5982364f5926e8e4f9912f3b743f47e9c4528e36b0b4fb13eaed9"
         }
       ]
@@ -4027,7 +3785,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/access.ts",
-          "line": 9,
           "hash": "ab738500090623d35f22b4480140b19318e7a6b3a0ab484bfe24a62d572069e5"
         }
       ]
@@ -4047,7 +3804,6 @@
         {
           "repo": "A",
           "file": "examples/client-approval/src/lib/approvers.ts",
-          "line": 13,
           "hash": "69c8c5c18b3bb2c48f2cc785c09a51684ad45fb04ba696587890f2e489e4add7"
         }
       ]
@@ -4068,13 +3824,11 @@
         {
           "repo": "A",
           "file": "examples/required-fields-audit/src/lib/entries.ts",
-          "line": 13,
           "hash": "86575284a2fb6c8d433e579d8dd0858f144848de1a23480221fce2981775d532"
         },
         {
           "repo": "A",
           "file": "examples/required-fields-audit-pg/src/lib/entries.ts",
-          "line": 13,
           "hash": "86575284a2fb6c8d433e579d8dd0858f144848de1a23480221fce2981775d532"
         }
       ]
@@ -4095,7 +3849,6 @@
         {
           "repo": "C",
           "file": "wrapper/internal/plan-engine.ts",
-          "line": 178,
           "hash": "bfcaff0742b0fa7d9294e6abc679ad0a117168d2f8b873b4879e995fa2d52e36"
         }
       ]
@@ -4115,13 +3868,11 @@
         {
           "repo": "C",
           "file": "mcp/src/rate-limit-budget.ts",
-          "line": 81,
           "hash": "0ac92ae4010f26be5d0458b92481fbaf1f44e7e1c8a025a11bee5438bbe21f1b"
         },
         {
           "repo": "C",
           "file": "mcp/src/rate-limit-budget.ts",
-          "line": 85,
           "hash": "8caed89d332fef720765fe7fdf0ca0e15e1667f84323beadb939ffdeb451c8e4"
         }
       ]
@@ -4143,7 +3894,6 @@
         {
           "repo": "C",
           "file": "scripts/sdk-codegen/emitter.mjs",
-          "line": 149,
           "hash": "19ce9065bc0294f714072c0d28bb3ae50a9160cb4da097ac87511df9cffe6d00"
         }
       ]
@@ -4164,7 +3914,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/shared/retry.ts",
-          "line": 10,
           "hash": "8b5130ce496c730675afc131a7c64706103161640694c3a8af0faf8ebda85825"
         }
       ]
@@ -4186,13 +3935,11 @@
         {
           "repo": "C",
           "file": "wrapper/timer.ts",
-          "line": 82,
           "hash": "183cde7bc3a618b6a5039e8e302af40177bac5bcff19a9c0c240725684180720"
         },
         {
           "repo": "C",
           "file": "cli/src/commands/status.ts",
-          "line": 87,
           "hash": "8f2da2a0cad29b1165206355fbbedf17d379c5f7fcf77627b6bbe91009fa4ce1"
         }
       ]
@@ -4210,7 +3957,6 @@
         {
           "repo": "C",
           "file": "cli/src/commands/webhook-delivery.ts",
-          "line": 37,
           "hash": "7549801abbb6da9be87148205043f40c8a0dd7a55ab9b0349ba0d2e2733e7614"
         }
       ],
@@ -4231,7 +3977,6 @@
         {
           "repo": "C",
           "file": "mcp/src/apps/report-app/paging.ts",
-          "line": 3,
           "hash": "5fb40b591a994e559923fee3b1f8d6fba558f4694807730e249c200093a30ac3"
         }
       ]
@@ -4251,7 +3996,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/resolve.ts",
-          "line": 418,
           "hash": "c5ff11f09724f75670a00b0feff043695aac3bbcdd5104f6b4144ff3995688d6"
         }
       ]
@@ -4271,7 +4015,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/resolve.ts",
-          "line": 370,
           "hash": "fd2e0e394ea9f25aac14b64f27c2ce9fbe326d36181ade243101784dc151ab57"
         }
       ]
@@ -4292,7 +4035,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/resolve.ts",
-          "line": 369,
           "hash": "c9d4093754d9fb500d777f69c1afdc0c964fd323021a492bb5f2d2aa4a530edc"
         }
       ]
@@ -4312,7 +4054,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/review.ts",
-          "line": 19,
           "hash": "7858057001997010e1814b868b71efa5433468b6a4c72893c5bafe28d5871298"
         }
       ]
@@ -4332,7 +4073,6 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/demo.ts",
-          "line": 25,
           "hash": "d6afec45c627719d4701f281c5bde8f4023b7ee9226e5a4b0b9d5d6cf1465079"
         }
       ]
@@ -4352,31 +4092,26 @@
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/demo.ts",
-          "line": 178,
           "hash": "6731f629a7c35d2ec323b67a1ffed28a7b3c224d0c10148f201faec9dab10b2e"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/demo.ts",
-          "line": 249,
           "hash": "6731f629a7c35d2ec323b67a1ffed28a7b3c224d0c10148f201faec9dab10b2e"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/demo.ts",
-          "line": 260,
           "hash": "6731f629a7c35d2ec323b67a1ffed28a7b3c224d0c10148f201faec9dab10b2e"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/demo.ts",
-          "line": 270,
           "hash": "6731f629a7c35d2ec323b67a1ffed28a7b3c224d0c10148f201faec9dab10b2e"
         },
         {
           "repo": "C",
           "file": "mcp/src/tools/workflows/demo.ts",
-          "line": 284,
           "hash": "6731f629a7c35d2ec323b67a1ffed28a7b3c224d0c10148f201faec9dab10b2e"
         }
       ]
@@ -4396,7 +4131,6 @@
         {
           "repo": "C",
           "file": "mcp/src/http-auth.ts",
-          "line": 113,
           "hash": "2b60c3888fc29a475c6a90abd7841deb661f7fd4bf86a78db82d93fc09225e96"
         }
       ]
@@ -4416,13 +4150,11 @@
         {
           "repo": "C",
           "file": "mcp/src/http-auth.ts",
-          "line": 123,
           "hash": "3abac510d025c10858e8fad103605e9089bdf21dd6eb42cb98af7093aaeab728"
         },
         {
           "repo": "C",
           "file": "mcp/src/http-auth.ts",
-          "line": 125,
           "hash": "5313ce6e9e72545c1286ac20d87933e3482e005869bd55fc8394b071d3ba56fa"
         }
       ]
@@ -4442,7 +4174,6 @@
         {
           "repo": "C",
           "file": "mcp/src/http-auth.ts",
-          "line": 112,
           "hash": "8df0aa4069fd7c89b5f09b681056925f64266751a09a001aa7e536ab6f3d0216"
         }
       ]
@@ -4462,7 +4193,6 @@
         {
           "repo": "A",
           "file": "examples/weekly-report/src/lib/store.ts",
-          "line": 124,
           "hash": "085edce8cafeb087247a4ce4fd755e93950eeb742ed1b7cae3cb29ece9d0aea0"
         }
       ]
@@ -4482,7 +4212,6 @@
         {
           "repo": "A",
           "file": "examples/client-approval/src/handlers/webhooks.entries.ts",
-          "line": 6,
           "hash": "abe5afcaf9ab02043d794ce39759b464ed4b652892924c418804ffa3b859896c"
         }
       ]
@@ -4502,7 +4231,6 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/clockify/clockify-webhook-idempotency.ts",
-          "line": 238,
           "hash": "3eafb28feecbf4d3eebff9c6dfd84dc7f8739ec6cbe07bfb021e758d1b7df79d"
         }
       ]
@@ -4513,19 +4241,16 @@
         {
           "repo": "C",
           "file": "wrapper/money.ts",
-          "line": 71,
           "hash": "c7c091d1fcfc0f0b5d4a0a3bd69a24985369c8fe47192acbc6dfc74f37e57477"
         },
         {
           "repo": "C",
           "file": "wrapper/money.ts",
-          "line": 96,
           "hash": "2bc4892ae53fe1a332a60a4c406a8a205c5ae9aa212dba4dc273e83bd46dd02b"
         },
         {
           "repo": "C",
           "file": "wrapper/money.ts",
-          "line": 108,
           "hash": "24e62609e67e0ff63e2bef1ca4026827d38026f494af92e2aef809a04dbc7678"
         }
       ],
@@ -4547,13 +4272,11 @@
         {
           "repo": "C",
           "file": "wrapper/money.ts",
-          "line": 98,
           "hash": "1c8c0020c729784b48ccbb55c84ddf4a5c53ec6895c079f95c60a0b2666e6b92"
         },
         {
           "repo": "C",
           "file": "wrapper/money.ts",
-          "line": 109,
           "hash": "6edb5c4b5380a717ace863f92562ed45ef92aeff1ea19ff0c61622e9a7226f90"
         }
       ],
@@ -4575,25 +4298,21 @@
         {
           "repo": "C",
           "file": "wrapper/invoice-body.ts",
-          "line": 73,
           "hash": "fb6bf8cb994fe71a06a1c05816ed723b237e12039b9786a5eff27092b1fcb587"
         },
         {
           "repo": "C",
           "file": "wrapper/invoice-body.ts",
-          "line": 75,
           "hash": "31eb91bb74ebbc1d376584e83c93f74b17748fc370e1c18c6a282262750f91d1"
         },
         {
           "repo": "C",
           "file": "wrapper/invoice-body.ts",
-          "line": 76,
           "hash": "86abe1a08f49de97af0da27b3829c5649df08f345dad204890896fdfc19a2731"
         },
         {
           "repo": "C",
           "file": "wrapper/updates.ts",
-          "line": 613,
           "hash": "35bafbcda9c15b949e26ebac412d02c0262496366c20a907308ece4b0d783158"
         }
       ],

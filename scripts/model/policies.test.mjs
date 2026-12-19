@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {validate} from "./schema.mjs";
-import {checkPolicies,checkPolicyLinks,handKept,readsGenerated,sourceHash} from "./policies.mjs";
+import {checkPolicies,checkPolicyLinks,handKept,locateSources,readsGenerated,sourceHash} from "./policies.mjs";
 
 function fixture(){
-    const source=[{repo:"C",file:"wrapper/errors.ts",line:2,hash:sourceHash("  const LIMIT = 100; ")}];
+    const source=[{repo:"C",file:"wrapper/errors.ts",hash:sourceHash("  const LIMIT = 100; ")}];
     const read=()=>"// first line\nconst LIMIT = 100;\n";
     const claims=[
         {id:"rate.apiKey.applied",label:"unknown",subject:"applied"},
@@ -46,7 +46,7 @@ test("policy references resolve to exact source lines and message samples, inclu
         p=>p[3].value[0].input="other",p=>p[3].value[1].statuses=[400],
         p=>p[3].value[0].pattern="^(?:Too many requests!|Rate exceeded)$",
         p=>p[3].value[1].flags="m",
-        p=>p[0].source[0].line=1,p=>p[0].source[0].file="../private",
+        p=>p[0].source[0].line=2,p=>p[0].source[0].file="../private",p=>p[0].source.push(p[0].source[0]),
         p=>p[0].source[0].hash="a".repeat(64),p=>p[0].stage="target",p=>p[0].migration="Remove write retries.",p=>p[2].stage="target",
         p=>p[2].migration="In 1.2 do not reopen an ambiguous write.",p=>p[3].reason="In 1.2 the callers will be generated.",
         p=>p[2].reason="A planned change.",
@@ -196,7 +196,7 @@ test("the raw CLI, MCP tools and add-on applications make distinct paging and re
     assert.ok(!find("deadlines.read").usedBy.includes("CLI API"));
     assert.ok(find("paging.lookupSize").source.some(s=>s.file==="wrapper/internal/intent-lookup.ts"));
     const precedence=find("addon.auditPrecedence").source;
-    assert.deepEqual([precedence.length,new Set(precedence.map(s=>s.line)).size],[2,1],"one anchor in each audit example");
+    assert.deepEqual([precedence.length,new Set(precedence.map(s=>s.file)).size],[2,2],"one anchor in each audit example");
 });
 
 test("the migration inventory cannot lose decisions, change their meaning or swap unrelated anchors",()=>{
@@ -240,7 +240,7 @@ test("legacy numeric values are represented in the first source line or its unit
         const dir=new URL(first.repo==="C"?"../../":"../../../addon-ts-sdk/",import.meta.url);
         if(first.repo==="A" && !existsSync(dir))continue;
         const text=readFileSync(new URL(first.file,dir),"utf8");
-        const raw=text.split(/\r?\n/)[first.line-1];
+        const raw=text.split(/\r?\n/).find(l=>/\w/.test(l) && sourceHash(l)===first.hash);
         const key=id.slice(id.indexOf(".")+1);
         if(/generated\/behavior-policy|clockify115-sdk\/behavior["']|\/behavior\.js["']/.test(text) && new RegExp("\\b"+key+"\\b").test(raw)) {
             if(Math.abs(value)>=10)assert.doesNotMatch(raw,new RegExp("\\b"+value+"\\b"),id+" reads the policy and repeats no literal");
@@ -272,7 +272,7 @@ test("legacy numeric values are represented in the first source line or its unit
 
 test("the inventory separates transport defaults, outer dispatches and journal retries",()=>{
     const find=id=>data.policies.find(p=>p.id===id);
-    const uses=(id,path,line)=>find(id)?.source.some(s=>s.file===path && s.line===line)??false;
+    const uses=(id,path)=>find(id)?.source.some(s=>s.file===path)??false;
     // The outer composed policy sets the inner loop's retries from the model.
     assert.ok(readsInFile("retry.composedInner","wrapper/create-client.ts"));
     assert.ok(readsInFile("retry.transport","scripts/sdk-codegen/emitter.mjs"));
@@ -281,7 +281,7 @@ test("the inventory separates transport defaults, outer dispatches and journal r
     const reapply=find("retry.planReapply429");
     assert.equal(reapply.value,false);
     assert.ok(readsInFile(reapply.id,"wrapper/internal/plan-engine.ts"));
-    assert.ok(!uses(reapply.id,"wrapper/internal/plan-journal.ts",122),"the journal only consumes the engine's outcome");
+    assert.ok(!uses(reapply.id,"wrapper/internal/plan-journal.ts"),"the journal only consumes the engine's outcome");
     assert.deepEqual(reapply.respondsTo,find("retry.after429").respondsTo);
     assert.notEqual(reapply.stage,"target");
     assert.ok(find("retry.after429").usedBy.includes("plan journal"));
@@ -388,7 +388,27 @@ test("model:check names the hand-kept policies and refuses any that spec/model/h
 test("a caller counts as moved only when its anchored line reads that policy, not a sibling of the same family",()=>{
     const p=data.policies.find(x=>x.id==="paging.walk");
     const text="import { paging } from \"./generated/behavior-policy.js\";\nconst SIZE = paging.cap;\nconst WALK = paging.walk;\n";
-    assert.equal(readsGenerated(p,{repo:"C",file:"x.ts",line:2},()=>text),false);
-    assert.equal(readsGenerated(p,{repo:"C",file:"x.ts",line:3},()=>text),true);
-    assert.equal(readsGenerated(p,{repo:"C",file:"x.ts",line:3},()=>text.replace("./generated/behavior-policy.js","./local.js")),false);
+    const at=line=>({repo:"C",file:"x.ts",hash:sourceHash(line)});
+    assert.equal(readsGenerated(p,at("const SIZE = paging.cap;"),()=>text),false);
+    assert.equal(readsGenerated(p,at("const WALK = paging.walk;"),()=>text),true);
+    assert.equal(readsGenerated(p,at("const WALK = paging.walk;"),()=>text.replace("./generated/behavior-policy.js","./local.js")),false);
+});
+
+test("a citation finds its line by content: a move passes, a change, deletion or uncited copy fails naming the file",()=>{
+    const {policies,index}=fixture();
+    const check=text=>checkPolicyLinks({policies},index,()=>text);
+    const base="// first line\nconst LIMIT = 100;\n";
+    check(base);
+    check("// moved\n\n\n// down\n    const LIMIT = 100;\n");
+    assert.deepEqual(locateSources(policies[0],()=>"\n\n\nconst LIMIT = 100;\n").lines,[4],"the line number is derived");
+    for(const [text,reason] of [
+        ["// first line\nconst LIMIT = 101;\n",/source line changed or removed in C\/wrapper\/errors\.ts .*npm run model:cite -- C wrapper\/errors\.ts <line>/],
+        ["// first line\n",/source line changed or removed in C\/wrapper\/errors\.ts/],
+        [base+"const LIMIT = 100;\n",/cited 1× but found 2× in C\/wrapper\/errors\.ts .*lines 2, 3/],
+        [null,/source file C\/wrapper\/errors\.ts is missing/],
+    ])assert.throws(()=>check(text),reason);
+    // Two citations of one text match two copies, each to its own derived line.
+    const twice={...policies[0],source:[policies[0].source[0],policies[0].source[0]]};
+    assert.deepEqual(locateSources(twice,()=>"const LIMIT = 100;\n\nconst LIMIT = 100;\n"),{lines:[1,3],problems:[]});
+    assert.match(locateSources(twice,()=>base).problems[0],/cited 2× but found 1×/);
 });

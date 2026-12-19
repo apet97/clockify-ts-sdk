@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {check} from "./check.mjs";
 import {publicAudit} from "./audit.mjs";
 import {explain} from "./explain.mjs";
+import {locateSources} from "./policies.mjs";
 
 const model=check(),audit=publicAudit(model);
 const show=q=>explain(model,audit,q);
@@ -62,7 +63,8 @@ test("operation aliases retain the context of each alternative, counted scans an
     assert.doesNotMatch(out,/heldOut|sealed/i);
     for(const {id,source,usedBy,unit,reason,migration} of model.policies.policies) {
         assert.ok(ids.has(id),id);
-        for(const s of source)assert.ok(out.includes(s.repo+"/"+s.file+":"+s.line),id);
+        const {lines}=locateSources({id,source});
+        for(const [i,s] of source.entries())assert.ok(out.includes(s.repo+"/"+s.file+":"+lines[i]),id);
         for(const x of [unit,reason,...usedBy,migration].filter(Boolean))assert.ok(out.includes(x),id);
     }
 });

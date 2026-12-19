@@ -8,10 +8,51 @@ import baseline from "../../spec/evidence/policy-baseline.json" with {type:"json
 import {exportName} from "../generate/stages/runtime.mjs";
 
 export const sourceHash=text=>createHash("sha256").update(text.trim()).digest("hex");
-function source(repo,file) {
+// Without the paired add-on checkout an add-on file reads as undefined; a missing file reads as null.
+export function source(repo,file) {
     const root=repo==="C"?ROOT:resolve(ROOT,"../addon-ts-sdk");
     if(repo==="A" && !existsSync(root))return;
-    return readFileSync(resolve(root,file),"utf8");
+    const path=resolve(root,file);
+    return existsSync(path)?readFileSync(path,"utf8"):null;
+}
+
+// A citation names its caller line by the sha256 of the line's trimmed text, never by number,
+// so a line that moves still passes and a merge never re-points citations. The citations of
+// one text in one file match the lines with that text one to one, in order: a changed or
+// deleted line fails, and so does an uncited copy of a cited line. A line without a word
+// character (a closing brace) cannot be cited. Line numbers are derived output, for messages
+// and model:explain. Returns one line number per citation (undefined for an unread add-on
+// file) and the problems found.
+export function locateSources(policy,read=source) {
+    const lines=[],problems=[],groups=new Map(),texts=new Map();
+    for(const [i,{repo,file,hash}] of policy.source.entries()) {
+        const key=repo+"/"+file;
+        if(!texts.has(key)) {
+            const text=read(repo,file);
+            texts.set(key,typeof text==="string"?text.split(/\r?\n/):text);
+        }
+        const group=key+"#"+hash;
+        if(!groups.has(group))groups.set(group,{repo,file,hash,cited:[]});
+        groups.get(group).cited.push(i);
+    }
+    for(const {repo,file,hash,cited} of groups.values()) {
+        const text=texts.get(repo+"/"+file);
+        // The add-on source check runs in the paired checkout.
+        if(text===undefined && repo==="A")continue;
+        const where=repo+"/"+file,short=hash.slice(0,12);
+        if(!text) {
+            problems.push("source file "+where+" is missing — cite the file that now holds the caller in spec/model/policies.json");
+            continue;
+        }
+        const found=text.flatMap((line,n)=>/\w/.test(line) && sourceHash(line)===hash?[n+1]:[]);
+        if(!found.length)problems.push("source line changed or removed in "+where+" (sha256 "+short+"…) — find the line that "+
+            "now applies "+policy.id+", print its citation with npm run model:cite -- "+repo+" "+file+" <line> and replace this hash "+
+            "in spec/model/policies.json");
+        else if(found.length!==cited.length)problems.push("source text cited "+cited.length+"× but found "+found.length+"× in "+
+            where+" (sha256 "+short+"…, lines "+found.join(", ")+") — cite each copy that applies "+policy.id+" once, or remove the extra copy");
+        else cited.forEach((i,n)=>{lines[i]=found[n];});
+    }
+    return {lines,problems};
 }
 
 function checkMatches(policy,index,need) {
@@ -42,7 +83,12 @@ function checkMatches(policy,index,need) {
 const PLANNED=/\b(?:in|from|until|by) \d+\.\d+\b|\bplanned\b|\bwill\b/i;
 export function checkPolicyLinks(file,index,read=source) {
     const {policies}=validate("policies",file);
-    const ids=new Set(),unknownOnly=[],localOnly=[],sources=new Map();
+    const ids=new Set(),unknownOnly=[],localOnly=[],files=new Map();
+    const cached=(repo,file)=>{
+        const key=repo+"/"+file;
+        if(!files.has(key))files.set(key,read(repo,file));
+        return files.get(key);
+    };
     for(const policy of policies) {
         const {id,respondsTo}=policy;
         const need=(ok,reason)=>{if(!ok)throw new Error("Invalid policy "+id+" — "+reason);};
@@ -51,16 +97,9 @@ export function checkPolicyLinks(file,index,read=source) {
         for(const key of respondsTo)need(index.has(key),"missing claim "+key);
         if(policy.localOnly)localOnly.push(id);
         else if(respondsTo.every(key=>index.get(key).claim.label==="unknown"))unknownOnly.push(id);
-        for(const {repo,file,line,hash} of policy.source) {
-            need(/^(?:[\w-]+\/)+[\w.-]+\.(?:ts|mjs)$/.test(file),"source path");
-            const key=repo+"/"+file;
-            if(!sources.has(key))sources.set(key,read(repo,file)?.split(/\r?\n/));
-            const lines=sources.get(key);
-            // The add-on source check runs in the paired checkout.
-            if(!lines && repo==="A")continue;
-            const text=lines?.[line-1];
-            need(text && /\w/.test(text) && hash===sourceHash(text),"source changed "+key+":"+line);
-        }
+        for(const {file} of policy.source)need(/^(?:[\w-]+\/)+[\w.-]+\.(?:ts|mjs)$/.test(file),"source path");
+        const {problems}=locateSources(policy,cached);
+        need(!problems.length,problems.join("; "));
         if(id==="errors.match")checkMatches(policy,index,need);
         // A money scale is the factor of the observed claims it answers, so a re-recorded change reaches the SDK.
         if(id.startsWith("money."))need(policy.unit==="multiplier" && respondsTo.length>0 && respondsTo.every(key=>{
@@ -107,13 +146,14 @@ function meaningDigest(policy) {
 // differs from the inventory may change only when every caller follows the
 // model. Such a caller's file imports a generated behaviour module and the
 // anchored line reads that policy: a member access by its key, or its
-// generated item export.
+// generated item export. Every copy of a cited text is the same line, so the first one stands for all.
 const GENERATED=/generated\/behavior-policy(?:\.js)?["']|@apet97\/clockify115-sdk\/behavior["']|\/behavior\.js["']/;
-export function readsGenerated(policy,{repo,file,line},read) {
+export function readsGenerated(policy,{repo,file,hash},read) {
     const text=read(repo,file);
     if(text===undefined)return repo==="A";
+    if(text===null)return false;
     const key=policy.id.slice(policy.id.indexOf(".")+1);
-    const anchored=text.split(/\r?\n/)[line-1]??"";
+    const anchored=text.split(/\r?\n/).find(line=>/\w/.test(line) && sourceHash(line)===hash)??"";
     const item=exportName(policy.id);
     const member=new RegExp("(?:\\."+key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"|\\b"+item+"\\w*)\\b");
     return GENERATED.test(text) && member.test(anchored);
@@ -129,10 +169,11 @@ export function checkPolicies(file,index,{inventory=baseline,read=source,allowed
         if(!meaning && policyDigest(policy)===inventory.decisions[policy.id])continue;
         // A listed structural policy keeps its rule in code, so its anchors may move while its meaning holds.
         const known=new Set(inventory.anchors[policy.id]),kept=!meaning && Object.hasOwn(allowed,policy.id);
-        for(const anchor of policy.source) {
+        const {lines}=locateSources(policy,read);
+        for(const [i,anchor] of policy.source.entries()) {
             if(kept || !meaning && known.has(anchor.repo+"/"+anchor.file+"#"+anchor.hash) || readsGenerated(policy,anchor,read))continue;
             throw new Error("Changed policy since caller inventory: "+policy.id+" — the "+(meaning?"":"moved ")+"caller "+
-                anchor.file+":"+anchor.line+" does not read "+policy.id+" from the generated behaviour module");
+                anchor.file+":"+(lines[i]??"?")+" does not read "+policy.id+" from the generated behaviour module");
         }
         (meaning?changed:moved).push(policy.id);
     }
