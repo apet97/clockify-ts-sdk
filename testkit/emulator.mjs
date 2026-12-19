@@ -246,9 +246,18 @@ export function createClockifyEmulator(options = {}, addon) {
         throw new TypeError("Total visibility needs upper-bound, completed samples and no explicit timeEntries delay.");
     }
     const view = replica(clock, state, options.visibilityDelayMs, samples, totals);
+    // A change journal of record writes, read by the entity change lists.
+    const journal = [];
+    const replicaWrite = view.write;
+    view.write = (table, id, next, ...rest) => {
+        const previous = state[table]?.find(row => row.id === id);
+        replicaWrite(table, id, next, ...rest);
+        journal.push({ table, id, at: clock.now(), kind: next === null ? "deleted" : previous ? "updated" : "created",
+            document: structuredClone(next ?? previous ?? null) });
+    };
     const hooks = webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         onWebhook: options.onWebhook, webhookRetryMs: options.webhookRetryMs });
-    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment };
+    const local = { state, view, workspace, workspaceId, userId, role, hooks, nextId, notVisible, recordedSettings, environment, journal };
     const scope = { kiosk: false, ...options.scope };
     const identity = { role, userId, workspaceId, plan, tokenType, region, settings, recordedSettings, scope };
     const assignment = id => rosterAssignment(state.users, id, workspaceId);

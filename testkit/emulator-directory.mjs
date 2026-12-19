@@ -8,6 +8,23 @@ const text = value => typeof value === "string" && value.trim() !== "";
 const instant = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 const find = (rows, id) => rows?.find(row => row.id === id);
 
+const changeTables = { PROJECTS: "projects", TAGS: "tags", CLIENTS: "clients", TASKS: "tasks", TIME_ENTRIES: "entries" };
+const changeCodes = { projects: "PROJECT", tags: "TAG", clients: "CLIENT", tasks: "TASK", entries: "TIME_ENTRY" };
+
+/** Billable and cost amounts of the entries an approval request covers. */
+function approvalAmounts(row, state) {
+    const start = Date.parse(row.dateRange?.start), end = Date.parse(row.dateRange?.end);
+    let billableAmount = 0, costAmount = 0;
+    for (const entry of state.entries) {
+        const at = Date.parse(entry.timeInterval?.start), until = Date.parse(entry.timeInterval?.end);
+        if (entry.userId !== row.owner?.userId || !(at >= start && at <= end) || !Number.isFinite(until)) continue;
+        const hours = (until - at) / 3_600_000;
+        if (entry.billable) billableAmount += Math.round(hours * (entry.hourlyRate?.amount ?? 0));
+        costAmount += Math.round(hours * (entry.costRate?.amount ?? 0));
+    }
+    return { billableAmount, costAmount };
+}
+
 /** A workspace member as user lists show one. */
 export function memberView({ memberships, roles, ...user }) {
     return { customFields: [], ...user, memberships: [] };
@@ -64,6 +81,26 @@ export function directory(action, { params, query = {}, body = {} }, ctx) {
     if (action.startsWith("templateDeprecated.")) state.templates ??= [];
     const overlaps = (row, start, end) => Date.parse(row.period.end) >= Date.parse(start) && Date.parse(row.period.start) <= Date.parse(end);
     switch (action) {
+        case "entityChangesExperimental.listCreated":
+        case "entityChangesExperimental.listUpdated":
+        case "entityChangesExperimental.listDeleted": {
+            const types = [query.type].flat();
+            const tables = types.map(type => changeTables[type]);
+            if (!ctx.journal || tables.some(table => !table) || !instant(query.start) || !instant(query.end)) return;
+            const kind = action.slice("entityChangesExperimental.list".length).toLowerCase();
+            const from = Date.parse(query.start), to = Date.parse(query.end);
+            const rows = ctx.journal.filter(row => row.kind === kind && tables.includes(row.table) && row.at >= from && row.at <= to);
+            const limit = Number(query.limit ?? 50);
+            if (!Number.isSafeInteger(limit) || limit < 1) return;
+            return rows.slice(0, limit).map(row => kind === "deleted" ? { id: row.id, deletedAt: new Date(row.at).toISOString(),
+                documentCode: changeCodes[row.table], document: row.document } : row.document);
+        }
+        case "approvals.list": {
+            const status = query.status;
+            const rows = state.approvals.filter(row => (!status || status === "ALL" || row.status?.state === status) &&
+                (administers(role) || holdsRole(role, "team_manager") || row.owner?.userId === userId));
+            return sized(rows, query.page, query["page-size"])?.map(row => ({ ...row, ...approvalAmounts(row, state) }));
+        }
         case "users.filterWorkspaceUsers": {
             let rows = state.users.filter(user => (body.status ?? "ACTIVE") === "ALL" || user.status === (body.status ?? "ACTIVE"));
             if (text(body.email)) rows = rows.filter(user => user.email?.includes(body.email));
