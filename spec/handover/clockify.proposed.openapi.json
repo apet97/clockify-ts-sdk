@@ -3315,6 +3315,9 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Get holidays in a specific period",
@@ -3380,6 +3383,9 @@
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          },
+          "404": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Delete a holiday",
@@ -3446,8 +3452,14 @@
             },
             "description": "OK"
           },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          },
+          "404": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Update a holiday",
@@ -5411,6 +5423,9 @@
             },
             "description": "OK"
           },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
@@ -6906,6 +6921,9 @@
             },
             "description": "OK"
           },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
@@ -7626,6 +7644,9 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -9878,6 +9899,9 @@
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          },
+          "404": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Update a balance",
@@ -10239,6 +10263,9 @@
           "200": {
             "description": "OK"
           },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
@@ -10299,6 +10326,9 @@
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
+          },
+          "404": {
+            "description": "Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Get a time off policy",
@@ -10433,6 +10463,9 @@
             },
             "description": "OK"
           },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
@@ -10524,6 +10557,12 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
+          },
+          "403": {
+            "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
           }
         },
         "summary": "Create a time off request",
@@ -10822,6 +10861,9 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -13853,6 +13895,9 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "description": "Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."
           },
           "403": {
             "description": "Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."
@@ -27949,13 +27994,15 @@
             "type": "string",
             "description": "Represents projectId for automatic time entry creation.",
             "example": "65b36d3c525e243c48f9150f",
-            "default": ""
+            "default": "",
+            "nullable": true
           },
           "taskId": {
             "type": "string",
             "description": "Represents taskId for automatic time entry creation.",
             "example": "65b36d46fa3df8607e42d21a",
-            "default": ""
+            "default": "",
+            "nullable": true
           },
           "userGroupIds": {
             "uniqueItems": true,
@@ -30988,7 +31035,8 @@
             "type": "string",
             "description": "Represents task identifier across the system.",
             "example": "36b687e29ae1f428e7ebe109",
-            "default": ""
+            "default": "",
+            "nullable": true
           },
           "taskName": {
             "type": "string",
@@ -33405,9 +33453,7 @@
           "allowHalfDay",
           "allowNegativeBalance",
           "approve",
-          "archived",
           "everyoneIncludingNew",
-          "hasExpiration",
           "name"
         ],
         "type": "object",

@@ -8,26 +8,26 @@ Document: https://docs.clockify.me/openapi.json, captured 2026-12-18, 1328545 by
 
 | Item | Count |
 | --- | ---: |
-| Corrections offered | 225 |
-| Observed in recordings | 200 |
+| Corrections offered | 231 |
+| Observed in recordings | 206 |
 | Documented by Clockify's own text | 25 |
-| JSON Patch operations | 531 |
-| Official operations changed | 165 |
+| JSON Patch operations | 556 |
+| Official operations changed | 167 |
 | Local deviations not offered | 65 |
 | Upstream resolutions | 0 |
 | Prose inconsistencies | 2 |
 | Regularities, not offered | 84 |
 
-Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still contradict the proposal. They are reported, not used to write corrections.
+Reserved recordings, aggregate only: 72 held-out and 4 other facet checks still contradict the proposal. They are reported, not used to write corrections.
 
 ## Limits of this evidence
 
 1. Recordings can loosen the official schema. They cannot tighten it. The 84 regularities in list D are narrower forms that held in every retained reply; none is offered as a correction.
-2. Of the 145228 citable rows, 115170 form the original Trial elevation corpus, recorded with one API key on a Trial workspace in the global region. The other 30058 are historical status-only, interrupted and timing rows from the same setup. Supplemental add-on scope recordings and developer-environment evidence are not cited here.
+2. Of the 145383 citable rows, 115170 form the original Trial elevation corpus, recorded with one API key on a Trial workspace in the global region, and 155 come from developer-workspace sessions, recorded with one API key on an Enterprise workspace in the global region. The other 30058 are historical status-only, interrupted and timing rows from the Trial setup. Supplemental add-on scope recordings are not cited here.
 3. The recorder keeps a fixed list of field names written from the earlier SDK spec. A field Clockify returns that is not on the list cannot be found in these recordings.
-4. Recorded requests were built by the SDK's own client. They show what Clockify accepted (117370 accepted requests), not what else it accepts or refuses. The recording check is strong for replies and weak for requests.
+4. Recorded requests were built by the SDK's own client. They show what Clockify accepted (117487 accepted requests), not what else it accepts or refuses. The recording check is strong for replies and weak for requests.
 5. No REST recording of the original corpus keeps an error message, so no correction here rests on one. This does not apply to the supplemental add-on scope recordings, which do keep message templates.
-6. 21932 of 117370 successful replies in the citable rows store no body. They show a status and nothing else.
+6. 21939 of 117487 successful replies in the citable rows store no body. They show a status and nothing else.
 7. How far the SDK's own corrected file differed from the official document was unknown before Sprint 1.1 measured it. Measured: 174 of 175 routes differ (parameter sets 168, response sets 159, request bodies 96, security 8; groups overlap). Nothing is offered because the old file had it.
 8. The official document moves. The 2026-12-18 capture changed the resolved responses of 23 operations and 5 schemas against the 2026-11-29 capture. Every correction tests the exact 2026-12-18 bytes (SHA-256 e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02) and fails by itself when that text changes.
 
@@ -121,7 +121,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### AssignmentDtoV1 taskId: allows null
 
-- ID: `assignment-dto-v1-task-id-nullable`. Label: observed. Witness rows: 625.
+- ID: `assignment-dto-v1-task-id-nullable`. Label: observed. Witness rows: 633.
 - Operations: `copyAssignment` (POST /v1/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy), `createRecurring` (POST /v1/workspaces/{workspaceId}/scheduling/assignments/recurring), `deleteRRecurringAssignment` (DELETE /v1/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}), `editRecurring` (PATCH /v1/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}), `editRecurringPeriod` (PUT /v1/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/AssignmentDtoV1/properties/taskId/nullable`: absent → `true`.
@@ -133,7 +133,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### AssignmentHydratedDtoV1 taskId: allows null
 
-- ID: `assignment-hydrated-dto-v1-task-id-nullable`. Label: observed. Witness rows: 930.
+- ID: `assignment-hydrated-dto-v1-task-id-nullable`. Label: observed. Witness rows: 933.
 - Operations: `getAllAssignments` (GET /v1/workspaces/{workspaceId}/scheduling/assignments/all).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/AssignmentHydratedDtoV1/properties/taskId/nullable`: absent → `true`.
@@ -145,7 +145,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### AutomaticLockDtoV1: allows null
 
-- ID: `automatic-lock-dto-v1-nullable`. Label: observed. Witness rows: 1780.
+- ID: `automatic-lock-dto-v1-nullable`. Label: observed. Witness rows: 1785.
 - Operations: `addLimitedUsers` (POST /v1/workspaces/{workspaceId}/limited-users), `addUsers` (POST /v1/workspaces/{workspaceId}/users), `createWorkspace` (POST /v1/workspaces), `getWorkspaceOfUser` (GET /v1/workspaces/{workspaceId}), `getWorkspacesOfUser` (GET /v1/workspaces), `removeMember` (DELETE /v1/workspaces/{workspaceId}/users/{userId}), `setCostRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/cost-rate), `setHourlyRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/hourly-rate), `setWorkspaceCostRate` (PUT /v1/workspaces/{workspaceId}/cost-rate), `setWorkspaceHourlyRate` (PUT /v1/workspaces/{workspaceId}/hourly-rate), `updateUserStatus` (PUT /v1/workspaces/{workspaceId}/users/{userId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/AutomaticLockDtoV1/nullable`: absent → `true`.
@@ -158,7 +158,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### AutomaticTimeEntryCreationDto: allows null
 
-- ID: `automatic-time-entry-creation-dto-nullable`. Label: observed. Witness rows: 825.
+- ID: `automatic-time-entry-creation-dto-nullable`. Label: observed. Witness rows: 834.
 - Operations: `createPolicy` (POST /v1/workspaces/{workspaceId}/time-off/policies), `deleteHoliday` (DELETE /v1/workspaces/{workspaceId}/holidays/{holidayId}), `findPoliciesForWorkspace` (GET /v1/workspaces/{workspaceId}/time-off/policies), `getPolicy` (GET /v1/workspaces/{workspaceId}/time-off/policies/{id}), `updatePolicy` (PUT /v1/workspaces/{workspaceId}/time-off/policies/{id}), `updatePolicyStatus` (PATCH /v1/workspaces/{workspaceId}/time-off/policies/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/AutomaticTimeEntryCreationDto/nullable`: absent → `true`.
@@ -193,7 +193,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### changeTimeOffRequestStatus responses: declares the recorded reply statuses
 
-- ID: `change-time-off-request-status-responses-status`. Label: observed. Witness rows: 36.
+- ID: `change-time-off-request-status-responses-status`. Label: observed. Witness rows: 37.
 - Operations: `changeTimeOffRequestStatus` (PATCH /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests~1{requestId}/patch/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -217,7 +217,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### CostRateDtoV1: allows null
 
-- ID: `cost-rate-dto-v1-nullable`. Label: observed. Witness rows: 35573.
+- ID: `cost-rate-dto-v1-nullable`. Label: observed. Witness rows: 35620.
 - Operations: `addLimitedUsers` (POST /v1/workspaces/{workspaceId}/limited-users), `addUsers` (POST /v1/workspaces/{workspaceId}/users), `addUsersCostRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate), `addUsersHourlyRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate), `addUsersToProject` (POST /v1/workspaces/{workspaceId}/projects/{projectId}/memberships), `createNewProject` (POST /v1/workspaces/{workspaceId}/projects), `createProjectFromTemplate` (POST /v1/workspaces/{workspaceId}/projects/from-template), `createTask` (POST /v1/workspaces/{workspaceId}/projects/{projectId}/tasks), `createWorkspace` (POST /v1/workspaces), `deleteProject` (DELETE /v1/workspaces/{workspaceId}/projects/{projectId}), `deleteTask` (DELETE /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `filterUsersOfWorkspace` (POST /v1/workspaces/{workspaceId}/users/info), `getInProgressTimeEntries` (GET /v1/workspaces/{workspaceId}/time-entries/status/in-progress), `getLoggedUser` (GET /v1/user), `getManagersOfUser` (GET /v1/workspaces/{workspaceId}/users/{userId}/managers), `getMultipleTimeEntries` (POST /v1/workspaces/{workspaceId}/time-entries/batch), `getProject` (GET /v1/workspaces/{workspaceId}/projects/{projectId}), `getProjects` (GET /v1/workspaces/{workspaceId}/projects), `getTask` (GET /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `getTasks` (GET /v1/workspaces/{workspaceId}/projects/{projectId}/tasks), `getTimeEntries` (GET /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `getTimeEntry` (GET /v1/workspaces/{workspaceId}/time-entries/{id}), `getUsersOfWorkspace` (GET /v1/workspaces/{workspaceId}/users), `getWorkspaceOfUser` (GET /v1/workspaces/{workspaceId}), `getWorkspacesOfUser` (GET /v1/workspaces), `removeMember` (DELETE /v1/workspaces/{workspaceId}/users/{userId}), `setCostRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/cost-rate), `setHourlyRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/hourly-rate), `setTaskCostRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{id}/cost-rate), `setTaskHourlyRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{id}/hourly-rate), `setWorkspaceCostRate` (PUT /v1/workspaces/{workspaceId}/cost-rate), `setWorkspaceHourlyRate` (PUT /v1/workspaces/{workspaceId}/hourly-rate), `updateEstimate` (PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/estimate), `updateIsProjectTemplate` (PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/template), `updateMemberships` (PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/memberships), `updateProject` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}), `updateTask` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `updateUserStatus` (PUT /v1/workspaces/{workspaceId}/users/{userId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/CostRateDtoV1/nullable`: absent → `true`.
@@ -313,7 +313,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### createHoliday responses: declares the recorded reply statuses
 
-- ID: `create-holiday-responses-status`. Label: observed. Witness rows: 372.
+- ID: `create-holiday-responses-status`. Label: observed. Witness rows: 374.
 - Operations: `createHoliday` (POST /v1/workspaces/{workspaceId}/holidays).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1holidays/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -386,7 +386,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### createPolicy responses: declares the recorded reply statuses
 
-- ID: `create-policy-responses-status`. Label: observed. Witness rows: 374.
+- ID: `create-policy-responses-status`. Label: observed. Witness rows: 375.
 - Operations: `createPolicy` (POST /v1/workspaces/{workspaceId}/time-off/policies).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -399,25 +399,27 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### createProjectFromTemplate responses: declares the recorded reply statuses
 
-- ID: `create-project-from-template-responses-status`. Label: observed. Witness rows: 5.
+- ID: `create-project-from-template-responses-status`. Label: observed. Witness rows: 7.
 - Operations: `createProjectFromTemplate` (POST /v1/workspaces/{workspaceId}/projects/from-template).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1projects~1from-template/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1projects~1from-template/post/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
-- Recorded context: API key, TRIAL, global.
-- Excerpt: POST /v1/workspaces/{workspaceId}/projects/from-template → 403, `status 403 (body not quoted)`, recorded 2026-12-14.
-- Excerpt: POST /v1/workspaces/{workspaceId}/projects/from-template → 403, `status 403 (body not quoted)`, recorded 2026-12-14.
+- Recorded context: API key, ENTERPRISE, global; API key, TRIAL, global.
+- Excerpt: POST /v1/workspaces/{workspaceId}/projects/from-template → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
+- Excerpt: POST /v1/workspaces/{workspaceId}/projects/from-template → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
 - Excerpt: POST /v1/workspaces/{workspaceId}/projects/from-template → 403, `status 403 (body not quoted)`, recorded 2026-12-14.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
 
 ### createRecurring responses: declares the recorded reply statuses
 
-- ID: `create-recurring-responses-status`. Label: observed. Witness rows: 145.
+- ID: `create-recurring-responses-status`. Label: observed. Witness rows: 147.
 - Operations: `createRecurring` (POST /v1/workspaces/{workspaceId}/scheduling/assignments/recurring).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring/post/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
-- Recorded context: API key, TRIAL, global.
-- Excerpt: POST /v1/workspaces/{workspaceId}/scheduling/assignments/recurring → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
-- Excerpt: POST /v1/workspaces/{workspaceId}/scheduling/assignments/recurring → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
+- Recorded context: API key, ENTERPRISE, global; API key, TRIAL, global.
+- Excerpt: POST /v1/workspaces/{workspaceId}/scheduling/assignments/recurring → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
+- Excerpt: POST /v1/workspaces/{workspaceId}/scheduling/assignments/recurring → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
 - Excerpt: POST /v1/workspaces/{workspaceId}/scheduling/assignments/recurring → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
 
@@ -448,7 +450,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### createTimeEntry responses: declares the recorded reply statuses
 
-- ID: `create-time-entry-responses-status`. Label: observed. Witness rows: 632.
+- ID: `create-time-entry-responses-status`. Label: observed. Witness rows: 634.
 - Operations: `createTimeEntry` (POST /v1/workspaces/{workspaceId}/time-entries).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-entries/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -461,14 +463,28 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### createTimeOffRequestForOther responses: declares the recorded reply statuses
 
-- ID: `create-time-off-request-for-other-responses-status`. Label: observed. Witness rows: 34.
+- ID: `create-time-off-request-for-other-responses-status`. Label: observed. Witness rows: 35.
 - Operations: `createTimeOffRequestForOther` (POST /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1users~1{userId}~1requests/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1users~1{userId}~1requests/post/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
-- Recorded context: API key, TRIAL, global.
+- Recorded context: API key, ENTERPRISE, global; API key, TRIAL, global.
+- Excerpt: POST /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
 - Excerpt: POST /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests → 403, `status 403 (body not quoted)`, recorded 2026-12-16.
 - Excerpt: POST /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests → 403, `status 403 (body not quoted)`, recorded 2026-12-16.
-- Excerpt: POST /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/users/{userId}/requests → 403, `status 403 (body not quoted)`, recorded 2026-12-16.
+- Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
+
+### createTimeOffRequest responses: declares the recorded reply statuses
+
+- ID: `create-time-off-request-responses-status`. Label: observed. Witness rows: 3.
+- Operations: `createTimeOffRequest` (POST /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/requests).
+- Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests/post/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
+- Recorded context: API key, ENTERPRISE, global.
+- Excerpt: POST /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/requests → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
+- Excerpt: POST /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/requests → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
+- Excerpt: POST /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/requests → 403, `status 403 (body not quoted)`, recorded 2026-12-19.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
 
 ### createUserGroup responses: declares the recorded reply statuses
@@ -647,10 +663,11 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### deleteHoliday responses: declares the recorded reply statuses
 
-- ID: `delete-holiday-responses-status`. Label: observed. Witness rows: 154.
+- ID: `delete-holiday-responses-status`. Label: observed. Witness rows: 155.
 - Operations: `deleteHoliday` (DELETE /v1/workspaces/{workspaceId}/holidays/{holidayId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/delete/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/delete/responses/404`: absent → `{"description":"Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - Recorded context: API key, TRIAL, global.
 - Excerpt: DELETE /v1/workspaces/{workspaceId}/holidays/{holidayId} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Excerpt: DELETE /v1/workspaces/{workspaceId}/holidays/{holidayId} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
@@ -695,12 +712,13 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### deletePolicy responses: declares the recorded reply statuses
 
-- ID: `delete-policy-responses-status`. Label: observed. Witness rows: 164.
+- ID: `delete-policy-responses-status`. Label: observed. Witness rows: 165.
 - Operations: `deletePolicy` (DELETE /v1/workspaces/{workspaceId}/time-off/policies/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/delete/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/delete/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
-- Recorded context: API key, TRIAL, global.
-- Excerpt: DELETE /v1/workspaces/{workspaceId}/time-off/policies/{id} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
+- Recorded context: API key, ENTERPRISE, global; API key, TRIAL, global.
+- Excerpt: DELETE /v1/workspaces/{workspaceId}/time-off/policies/{id} → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
 - Excerpt: DELETE /v1/workspaces/{workspaceId}/time-off/policies/{id} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Excerpt: DELETE /v1/workspaces/{workspaceId}/time-off/policies/{id} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
@@ -720,7 +738,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### deleteRRecurringAssignment responses: declares the recorded reply statuses
 
-- ID: `delete-r-recurring-assignment-responses-status`. Label: observed. Witness rows: 143.
+- ID: `delete-r-recurring-assignment-responses-status`. Label: observed. Witness rows: 145.
 - Operations: `deleteRRecurringAssignment` (DELETE /v1/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring~1{assignmentId}/delete/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -796,7 +814,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### deleteTimeOffRequest responses: declares the recorded reply statuses
 
-- ID: `delete-time-off-request-responses-status`. Label: observed. Witness rows: 34.
+- ID: `delete-time-off-request-responses-status`. Label: observed. Witness rows: 35.
 - Operations: `deleteTimeOffRequest` (DELETE /v1/workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{policyId}~1requests~1{requestId}/delete/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -933,7 +951,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### editRecurring responses: declares the recorded reply statuses
 
-- ID: `edit-recurring-responses-status`. Label: observed. Witness rows: 143.
+- ID: `edit-recurring-responses-status`. Label: observed. Witness rows: 144.
 - Operations: `editRecurring` (PATCH /v1/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1scheduling~1assignments~1recurring~1{assignmentId}/patch/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -945,7 +963,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### EntityCreationPermission: widens the declared type
 
-- ID: `entity-creation-permission-type`. Label: observed. Witness rows: 5376.
+- ID: `entity-creation-permission-type`. Label: observed. Witness rows: 5391.
 - Operations: `addLimitedUsers` (POST /v1/workspaces/{workspaceId}/limited-users), `addUsers` (POST /v1/workspaces/{workspaceId}/users), `createWorkspace` (POST /v1/workspaces), `getWorkspaceOfUser` (GET /v1/workspaces/{workspaceId}), `getWorkspacesOfUser` (GET /v1/workspaces), `removeMember` (DELETE /v1/workspaces/{workspaceId}/users/{userId}), `setCostRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/cost-rate), `setHourlyRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/hourly-rate), `setWorkspaceCostRate` (PUT /v1/workspaces/{workspaceId}/cost-rate), `setWorkspaceHourlyRate` (PUT /v1/workspaces/{workspaceId}/hourly-rate), `updateUserStatus` (PUT /v1/workspaces/{workspaceId}/users/{userId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/EntityCreationPermission/type`: `"object"` → `"string"`.
@@ -1018,7 +1036,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### FeaturePlan: widens the declared type
 
-- ID: `feature-plan-type`. Label: observed. Witness rows: 1792.
+- ID: `feature-plan-type`. Label: observed. Witness rows: 1797.
 - Operations: `addLimitedUsers` (POST /v1/workspaces/{workspaceId}/limited-users), `addUsers` (POST /v1/workspaces/{workspaceId}/users), `createWorkspace` (POST /v1/workspaces), `getWorkspaceOfUser` (GET /v1/workspaces/{workspaceId}), `getWorkspacesOfUser` (GET /v1/workspaces), `removeMember` (DELETE /v1/workspaces/{workspaceId}/users/{userId}), `setCostRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/cost-rate), `setHourlyRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/hourly-rate), `setWorkspaceCostRate` (PUT /v1/workspaces/{workspaceId}/cost-rate), `setWorkspaceHourlyRate` (PUT /v1/workspaces/{workspaceId}/hourly-rate), `updateUserStatus` (PUT /v1/workspaces/{workspaceId}/users/{userId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/FeaturePlan/type`: `"object"` → `"string"`.
@@ -1055,18 +1073,20 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### generateAttendanceReport responses: declares the recorded reply statuses
 
-- ID: `generate-attendance-report-responses-status`. Label: observed. Witness rows: 2.
+- ID: `generate-attendance-report-responses-status`. Label: observed. Witness rows: 5.
 - Operations: `generateAttendanceReport` (POST /v1/workspaces/{workspaceId}/reports/attendance).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1reports~1attendance/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1reports~1attendance/post/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
-- Recorded context: API key, TRIAL, global.
-- Excerpt: POST /v1/workspaces/{workspaceId}/reports/attendance → 403, `status 403 (body not quoted)`, recorded 2026-12-14.
-- Excerpt: POST /v1/workspaces/{workspaceId}/reports/attendance → 403, `status 403 (body not quoted)`, recorded 2026-12-14.
+- Recorded context: API key, ENTERPRISE, global.
+- Excerpt: POST /v1/workspaces/{workspaceId}/reports/attendance → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
+- Excerpt: POST /v1/workspaces/{workspaceId}/reports/attendance → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
+- Excerpt: POST /v1/workspaces/{workspaceId}/reports/attendance → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
 
 ### generateDetailedReport responses: declares the recorded reply statuses
 
-- ID: `generate-detailed-report-responses-status`. Label: observed. Witness rows: 2312.
+- ID: `generate-detailed-report-responses-status`. Label: observed. Witness rows: 2313.
 - Operations: `generateDetailedReport` (POST /v1/workspaces/{workspaceId}/reports/detailed).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1reports~1detailed/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -1104,7 +1124,7 @@ Reserved recordings, aggregate only: 54 held-out and 4 other facet checks still 
 
 ### generateWeeklyReport responses: declares the recorded reply statuses
 
-- ID: `generate-weekly-report-responses-status`. Label: observed. Witness rows: 2320.
+- ID: `generate-weekly-report-responses-status`. Label: observed. Witness rows: 2325.
 - Operations: `generateWeeklyReport` (POST /v1/workspaces/{workspaceId}/reports/weekly).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1reports~1weekly/post/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -1318,6 +1338,16 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 - Excerpt: POST /v1/workspaces/{workspaceId}/scheduling/assignments/projects/totals → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
 
+### getHolidaysInPeriod responses: declares the recorded reply statuses
+
+- ID: `get-holidays-in-period-responses-status`. Label: observed. Witness rows: 1.
+- Operations: `getHolidaysInPeriod` (GET /v1/workspaces/{workspaceId}/holidays/in-period).
+- Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1in-period/get/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
+- Recorded context: API key, ENTERPRISE, global.
+- Excerpt: GET /v1/workspaces/{workspaceId}/holidays/in-period → 403, `status 403 (body not quoted)`, recorded 2026-12-19.
+- Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
+
 ### getHolidays: accepts the documented optional page parameter
 
 - ID: `get-holidays-page-parameter`. Label: documented. Witness rows: 0.
@@ -1463,10 +1493,11 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### getPolicy responses: declares the recorded reply statuses
 
-- ID: `get-policy-responses-status`. Label: observed. Witness rows: 161.
+- ID: `get-policy-responses-status`. Label: observed. Witness rows: 162.
 - Operations: `getPolicy` (GET /v1/workspaces/{workspaceId}/time-off/policies/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/get/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/get/responses/404`: absent → `{"description":"Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - Recorded context: API key, TRIAL, global.
 - Excerpt: GET /v1/workspaces/{workspaceId}/time-off/policies/{id} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Excerpt: GET /v1/workspaces/{workspaceId}/time-off/policies/{id} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
@@ -1569,7 +1600,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### getTimeEntry responses: declares the recorded reply statuses
 
-- ID: `get-time-entry-responses-status`. Label: observed. Witness rows: 32.
+- ID: `get-time-entry-responses-status`. Label: observed. Witness rows: 33.
 - Operations: `getTimeEntry` (GET /v1/workspaces/{workspaceId}/time-entries/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-entries~1{id}/get/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -1705,7 +1736,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### HolidayDto userGroups: allows null
 
-- ID: `holiday-dto-user-groups-nullable`. Label: observed. Witness rows: 154.
+- ID: `holiday-dto-user-groups-nullable`. Label: observed. Witness rows: 156.
 - Operations: `deleteHoliday` (DELETE /v1/workspaces/{workspaceId}/holidays/{holidayId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/HolidayDto/properties/userGroups/nullable`: absent → `true`.
@@ -1717,7 +1748,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### HolidayDto users: allows null
 
-- ID: `holiday-dto-users-nullable`. Label: observed. Witness rows: 154.
+- ID: `holiday-dto-users-nullable`. Label: observed. Witness rows: 156.
 - Operations: `deleteHoliday` (DELETE /v1/workspaces/{workspaceId}/holidays/{holidayId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/HolidayDto/properties/users/nullable`: absent → `true`.
@@ -1727,9 +1758,35 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 - Excerpt: DELETE /v1/workspaces/{workspaceId}/holidays/{holidayId} → 200, `users: null`, recorded 2026-12-13.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
 
+### HolidayDtoV1 projectId: allows null
+
+- ID: `holiday-dto-v1-project-id-nullable`. Label: observed. Witness rows: 5.
+- Operations: `createHoliday` (POST /v1/workspaces/{workspaceId}/holidays), `getHolidays` (GET /v1/workspaces/{workspaceId}/holidays), `getHolidaysInPeriod` (GET /v1/workspaces/{workspaceId}/holidays/in-period), `updateHoliday` (PUT /v1/workspaces/{workspaceId}/holidays/{holidayId}).
+- Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/components/schemas/HolidayDtoV1/properties/projectId/nullable`: absent → `true`.
+- Recorded context: API key, ENTERPRISE, global.
+- Excerpt: POST /v1/workspaces/{workspaceId}/holidays → 200, `projectId: null`, recorded 2026-12-19.
+- Excerpt: POST /v1/workspaces/{workspaceId}/holidays → 200, `projectId: null`, recorded 2026-12-19.
+- Excerpt: GET /v1/workspaces/{workspaceId}/holidays/in-period → 200, `[].projectId: null`, recorded 2026-12-19.
+- Also reaches 1 operation uses of the same definition without their own witness; the change only loosens them.
+- Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
+
+### HolidayDtoV1 taskId: allows null
+
+- ID: `holiday-dto-v1-task-id-nullable`. Label: observed. Witness rows: 5.
+- Operations: `createHoliday` (POST /v1/workspaces/{workspaceId}/holidays), `getHolidays` (GET /v1/workspaces/{workspaceId}/holidays), `getHolidaysInPeriod` (GET /v1/workspaces/{workspaceId}/holidays/in-period), `updateHoliday` (PUT /v1/workspaces/{workspaceId}/holidays/{holidayId}).
+- Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/components/schemas/HolidayDtoV1/properties/taskId/nullable`: absent → `true`.
+- Recorded context: API key, ENTERPRISE, global.
+- Excerpt: POST /v1/workspaces/{workspaceId}/holidays → 200, `taskId: null`, recorded 2026-12-19.
+- Excerpt: POST /v1/workspaces/{workspaceId}/holidays → 200, `taskId: null`, recorded 2026-12-19.
+- Excerpt: GET /v1/workspaces/{workspaceId}/holidays/in-period → 200, `[].taskId: null`, recorded 2026-12-19.
+- Also reaches 1 operation uses of the same definition without their own witness; the change only loosens them.
+- Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
+
 ### HourlyRateDtoV1: allows null
 
-- ID: `hourly-rate-dto-v1-nullable`. Label: observed. Witness rows: 21552.
+- ID: `hourly-rate-dto-v1-nullable`. Label: observed. Witness rows: 21579.
 - Operations: `addLimitedUsers` (POST /v1/workspaces/{workspaceId}/limited-users), `addUsers` (POST /v1/workspaces/{workspaceId}/users), `addUsersCostRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate), `addUsersHourlyRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate), `addUsersToProject` (POST /v1/workspaces/{workspaceId}/projects/{projectId}/memberships), `createNewProject` (POST /v1/workspaces/{workspaceId}/projects), `createProjectFromTemplate` (POST /v1/workspaces/{workspaceId}/projects/from-template), `createTask` (POST /v1/workspaces/{workspaceId}/projects/{projectId}/tasks), `createWorkspace` (POST /v1/workspaces), `deleteProject` (DELETE /v1/workspaces/{workspaceId}/projects/{projectId}), `deleteTask` (DELETE /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `filterUsersOfWorkspace` (POST /v1/workspaces/{workspaceId}/users/info), `getInProgressTimeEntries` (GET /v1/workspaces/{workspaceId}/time-entries/status/in-progress), `getLoggedUser` (GET /v1/user), `getManagersOfUser` (GET /v1/workspaces/{workspaceId}/users/{userId}/managers), `getMultipleTimeEntries` (POST /v1/workspaces/{workspaceId}/time-entries/batch), `getProject` (GET /v1/workspaces/{workspaceId}/projects/{projectId}), `getProjects` (GET /v1/workspaces/{workspaceId}/projects), `getTask` (GET /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `getTasks` (GET /v1/workspaces/{workspaceId}/projects/{projectId}/tasks), `getTimeEntries` (GET /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `getTimeEntry` (GET /v1/workspaces/{workspaceId}/time-entries/{id}), `getUsersOfWorkspace` (GET /v1/workspaces/{workspaceId}/users), `getWorkspaceOfUser` (GET /v1/workspaces/{workspaceId}), `getWorkspacesOfUser` (GET /v1/workspaces), `removeMember` (DELETE /v1/workspaces/{workspaceId}/users/{userId}), `setCostRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/cost-rate), `setHourlyRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/hourly-rate), `setTaskCostRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{id}/cost-rate), `setTaskHourlyRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{id}/hourly-rate), `setWorkspaceCostRate` (PUT /v1/workspaces/{workspaceId}/cost-rate), `setWorkspaceHourlyRate` (PUT /v1/workspaces/{workspaceId}/hourly-rate), `updateEstimate` (PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/estimate), `updateIsProjectTemplate` (PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/template), `updateMemberships` (PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/memberships), `updateProject` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}), `updateTask` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `updateUserStatus` (PUT /v1/workspaces/{workspaceId}/users/{userId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/HourlyRateDtoV1/nullable`: absent → `true`.
@@ -1800,7 +1857,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### PolicyDtoV1 projectId: allows null
 
-- ID: `policy-dto-v1-project-id-nullable`. Label: observed. Witness rows: 829.
+- ID: `policy-dto-v1-project-id-nullable`. Label: observed. Witness rows: 839.
 - Operations: `createPolicy` (POST /v1/workspaces/{workspaceId}/time-off/policies), `findPoliciesForWorkspace` (GET /v1/workspaces/{workspaceId}/time-off/policies), `getPolicy` (GET /v1/workspaces/{workspaceId}/time-off/policies/{id}), `updatePolicy` (PUT /v1/workspaces/{workspaceId}/time-off/policies/{id}), `updatePolicyStatus` (PATCH /v1/workspaces/{workspaceId}/time-off/policies/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/PolicyDtoV1/properties/projectId/nullable`: absent → `true`.
@@ -1873,7 +1930,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### RecurringAssignmentDtoV1: allows null
 
-- ID: `recurring-assignment-dto-v1-nullable`. Label: observed. Witness rows: 625.
+- ID: `recurring-assignment-dto-v1-nullable`. Label: observed. Witness rows: 630.
 - Operations: `copyAssignment` (POST /v1/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy), `createRecurring` (POST /v1/workspaces/{workspaceId}/scheduling/assignments/recurring), `deleteRRecurringAssignment` (DELETE /v1/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}), `editRecurring` (PATCH /v1/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}), `editRecurringPeriod` (PUT /v1/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/RecurringAssignmentDtoV1/nullable`: absent → `true`.
@@ -1971,6 +2028,18 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 - Also reaches 10 operation uses of the same definition without their own witness; the change only loosens them.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
 
+### SchedulingProjectsTotalsDtoV1 taskId: allows null
+
+- ID: `scheduling-projects-totals-dto-v1-task-id-nullable`. Label: observed. Witness rows: 2.
+- Operations: `getFilteredProjectTotals` (POST /v1/workspaces/{workspaceId}/scheduling/assignments/projects/totals), `getProjectTotals` (GET /v1/workspaces/{workspaceId}/scheduling/assignments/projects/totals), `getProjectTotalsForSingleProject` (GET /v1/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}).
+- Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/components/schemas/SchedulingProjectsTotalsDtoV1/properties/taskId/nullable`: absent → `true`.
+- Recorded context: API key, ENTERPRISE, global.
+- Excerpt: GET /v1/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId} → 200, `taskId: null`, recorded 2026-12-19.
+- Excerpt: POST /v1/workspaces/{workspaceId}/scheduling/assignments/projects/totals → 200, `[].taskId: null`, recorded 2026-12-19.
+- Also reaches 1 operation uses of the same definition without their own witness; the change only loosens them.
+- Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
+
 ### setCostRateForUser responses: declares the recorded reply statuses
 
 - ID: `set-cost-rate-for-user-responses-status`. Label: observed. Witness rows: 51.
@@ -2060,7 +2129,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### TaskDtoV1 duration: allows null
 
-- ID: `task-dto-v1-duration-nullable`. Label: observed. Witness rows: 20.
+- ID: `task-dto-v1-duration-nullable`. Label: observed. Witness rows: 21.
 - Operations: `createTask` (POST /v1/workspaces/{workspaceId}/projects/{projectId}/tasks), `deleteTask` (DELETE /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `getTask` (GET /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `getTasks` (GET /v1/workspaces/{workspaceId}/projects/{projectId}/tasks), `setTaskCostRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{id}/cost-rate), `setTaskHourlyRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{id}/hourly-rate), `updateTask` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/TaskDtoV1/properties/duration/nullable`: absent → `true`.
@@ -2073,7 +2142,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### TaskStatus: widens the declared type
 
-- ID: `task-status-type`. Label: observed. Witness rows: 2089.
+- ID: `task-status-type`. Label: observed. Witness rows: 2091.
 - Operations: `createTask` (POST /v1/workspaces/{workspaceId}/projects/{projectId}/tasks), `deleteTask` (DELETE /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `getTask` (GET /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}), `getTasks` (GET /v1/workspaces/{workspaceId}/projects/{projectId}/tasks), `setTaskCostRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{id}/cost-rate), `setTaskHourlyRate` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{id}/hourly-rate), `updateTask` (PUT /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/TaskStatus/type`: `"object"` → `"string"`.
@@ -2131,7 +2200,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### TimeEntryDtoImplV1 tagIds: allows null
 
-- ID: `time-entry-dto-impl-v1-tag-ids-nullable`. Label: observed. Witness rows: 3309.
+- ID: `time-entry-dto-impl-v1-tag-ids-nullable`. Label: observed. Witness rows: 3313.
 - Operations: `createForOthers` (POST /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `createTimeEntry` (POST /v1/workspaces/{workspaceId}/time-entries), `deleteMany` (DELETE /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `duplicateTimeEntry` (POST /v1/workspaces/{workspaceId}/user/{userId}/time-entries/{id}/duplicate), `stopRunningTimeEntry` (PATCH /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `updateTimeEntry` (PUT /v1/workspaces/{workspaceId}/time-entries/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/TimeEntryDtoImplV1/properties/tagIds/nullable`: absent → `true`.
@@ -2143,7 +2212,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### TimeEntryDtoImplV1 taskId: allows null
 
-- ID: `time-entry-dto-impl-v1-task-id-nullable`. Label: observed. Witness rows: 4757.
+- ID: `time-entry-dto-impl-v1-task-id-nullable`. Label: observed. Witness rows: 4762.
 - Operations: `createForOthers` (POST /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `createTimeEntry` (POST /v1/workspaces/{workspaceId}/time-entries), `deleteMany` (DELETE /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `duplicateTimeEntry` (POST /v1/workspaces/{workspaceId}/user/{userId}/time-entries/{id}/duplicate), `stopRunningTimeEntry` (PATCH /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `updateTimeEntry` (PUT /v1/workspaces/{workspaceId}/time-entries/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/TimeEntryDtoImplV1/properties/taskId/nullable`: absent → `true`.
@@ -2228,7 +2297,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### TimeEntryWithRatesDtoV1 tagIds: allows null
 
-- ID: `time-entry-with-rates-dto-v1-tag-ids-nullable`. Label: observed. Witness rows: 2253.
+- ID: `time-entry-with-rates-dto-v1-tag-ids-nullable`. Label: observed. Witness rows: 2259.
 - Operations: `getInProgressTimeEntries` (GET /v1/workspaces/{workspaceId}/time-entries/status/in-progress), `getMultipleTimeEntries` (POST /v1/workspaces/{workspaceId}/time-entries/batch), `getTimeEntries` (GET /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `getTimeEntry` (GET /v1/workspaces/{workspaceId}/time-entries/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/TimeEntryWithRatesDtoV1/properties/tagIds/nullable`: absent → `true`.
@@ -2240,7 +2309,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### TimeEntryWithRatesDtoV1 taskId: allows null
 
-- ID: `time-entry-with-rates-dto-v1-task-id-nullable`. Label: observed. Witness rows: 4000.
+- ID: `time-entry-with-rates-dto-v1-task-id-nullable`. Label: observed. Witness rows: 4008.
 - Operations: `getInProgressTimeEntries` (GET /v1/workspaces/{workspaceId}/time-entries/status/in-progress), `getMultipleTimeEntries` (POST /v1/workspaces/{workspaceId}/time-entries/batch), `getTimeEntries` (GET /v1/workspaces/{workspaceId}/user/{userId}/time-entries), `getTimeEntry` (GET /v1/workspaces/{workspaceId}/time-entries/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/TimeEntryWithRatesDtoV1/properties/taskId/nullable`: absent → `true`.
@@ -2302,10 +2371,11 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### updateBalance responses: declares the recorded reply statuses
 
-- ID: `update-balance-responses-status`. Label: observed. Witness rows: 6.
+- ID: `update-balance-responses-status`. Label: observed. Witness rows: 7.
 - Operations: `updateBalance` (PATCH /v1/workspaces/{workspaceId}/time-off/balance/policy/{policyId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1policy~1{policyId}/patch/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1balance~1policy~1{policyId}/patch/responses/404`: absent → `{"description":"Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - Recorded context: API key, TRIAL, global.
 - Excerpt: PATCH /v1/workspaces/{workspaceId}/time-off/balance/policy/{policyId} → 403, `status 403 (body not quoted)`, recorded 2026-12-16.
 - Excerpt: PATCH /v1/workspaces/{workspaceId}/time-off/balance/policy/{policyId} → 403, `status 403 (body not quoted)`, recorded 2026-12-16.
@@ -2392,12 +2462,14 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### updateHoliday responses: declares the recorded reply statuses
 
-- ID: `update-holiday-responses-status`. Label: observed. Witness rows: 154.
+- ID: `update-holiday-responses-status`. Label: observed. Witness rows: 156.
 - Operations: `updateHoliday` (PUT /v1/workspaces/{workspaceId}/holidays/{holidayId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/put/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/put/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
-- Recorded context: API key, TRIAL, global.
-- Excerpt: PUT /v1/workspaces/{workspaceId}/holidays/{holidayId} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1holidays~1{holidayId}/put/responses/404`: absent → `{"description":"Recorded reply status 404. The recordings keep the status; they establish no body, cause or permission rule."}`.
+- Recorded context: API key, ENTERPRISE, global; API key, TRIAL, global.
+- Excerpt: PUT /v1/workspaces/{workspaceId}/holidays/{holidayId} → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
 - Excerpt: PUT /v1/workspaces/{workspaceId}/holidays/{holidayId} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Excerpt: PUT /v1/workspaces/{workspaceId}/holidays/{holidayId} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
@@ -2440,12 +2512,13 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### updateIsProjectTemplate responses: declares the recorded reply statuses
 
-- ID: `update-is-project-template-responses-status`. Label: observed. Witness rows: 5.
+- ID: `update-is-project-template-responses-status`. Label: observed. Witness rows: 6.
 - Operations: `updateIsProjectTemplate` (PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/template).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1template/patch/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1projects~1{projectId}~1template/patch/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
-- Recorded context: API key, TRIAL, global.
-- Excerpt: PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/template → 403, `status 403 (body not quoted)`, recorded 2026-12-14.
+- Recorded context: API key, ENTERPRISE, global; API key, TRIAL, global.
+- Excerpt: PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/template → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
 - Excerpt: PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/template → 403, `status 403 (body not quoted)`, recorded 2026-12-14.
 - Excerpt: PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/template → 403, `status 403 (body not quoted)`, recorded 2026-12-14.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
@@ -2475,14 +2548,25 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 - Excerpt: PATCH /v1/workspaces/{workspaceId}/projects/{projectId}/memberships → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
 
-### updatePolicy responses: declares the recorded reply statuses
+### UpdatePolicyRequestV1 required: archived and hasExpiration are optional
 
-- ID: `update-policy-responses-status`. Label: observed. Witness rows: 164.
+- ID: `update-policy-request-v1-required`. Label: observed. Witness rows: 1.
 - Operations: `updatePolicy` (PUT /v1/workspaces/{workspaceId}/time-off/policies/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/components/schemas/UpdatePolicyRequestV1/required`: `["allowHalfDay","allowNegativeBalance","approve","archived","everyoneIncludingNew","hasExpiration","name"]` → `["allowHalfDay","allowNegativeBalance","approve","everyoneIncludingNew","name"]`.
+- Recorded context: API key, ENTERPRISE, global.
+- Excerpt: PUT /v1/workspaces/{workspaceId}/time-off/policies/{id} → 200, `(body): <required>`, recorded 2026-12-19.
+- Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
+
+### updatePolicy responses: declares the recorded reply statuses
+
+- ID: `update-policy-responses-status`. Label: observed. Witness rows: 165.
+- Operations: `updatePolicy` (PUT /v1/workspaces/{workspaceId}/time-off/policies/{id}).
+- Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
+- `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/put/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-off~1policies~1{id}/put/responses/403`: absent → `{"description":"Recorded reply status 403. The recordings keep the status; they establish no body, cause or permission rule."}`.
-- Recorded context: API key, TRIAL, global.
-- Excerpt: PUT /v1/workspaces/{workspaceId}/time-off/policies/{id} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
+- Recorded context: API key, ENTERPRISE, global; API key, TRIAL, global.
+- Excerpt: PUT /v1/workspaces/{workspaceId}/time-off/policies/{id} → 400, `status 400 (body not quoted)`, recorded 2026-12-19.
 - Excerpt: PUT /v1/workspaces/{workspaceId}/time-off/policies/{id} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Excerpt: PUT /v1/workspaces/{workspaceId}/time-off/policies/{id} → 403, `status 403 (body not quoted)`, recorded 2026-12-13.
 - Check: Apply this patch to the capture with any RFC 6902 tool; every test must hold. Then validate the cited reply field against the result.
@@ -2550,7 +2634,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### updateTimeEntry responses: declares the recorded reply statuses
 
-- ID: `update-time-entry-responses-status`. Label: observed. Witness rows: 321.
+- ID: `update-time-entry-responses-status`. Label: observed. Witness rows: 322.
 - Operations: `updateTimeEntry` (PUT /v1/workspaces/{workspaceId}/time-entries/{id}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/paths/~1v1~1workspaces~1{workspaceId}~1time-entries~1{id}/put/responses/400`: absent → `{"description":"Recorded reply status 400. The recordings keep the status; they establish no body, cause or permission rule."}`.
@@ -2687,7 +2771,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### WorkspaceSettingsDtoV1 adminOnlyPages: a list of page names
 
-- ID: `workspace-settings-dto-v1-admin-only-pages-list`. Label: observed. Witness rows: 3584.
+- ID: `workspace-settings-dto-v1-admin-only-pages-list`. Label: observed. Witness rows: 3594.
 - Operations: `addLimitedUsers` (POST /v1/workspaces/{workspaceId}/limited-users), `addUsers` (POST /v1/workspaces/{workspaceId}/users), `createWorkspace` (POST /v1/workspaces), `getWorkspaceOfUser` (GET /v1/workspaces/{workspaceId}), `getWorkspacesOfUser` (GET /v1/workspaces), `removeMember` (DELETE /v1/workspaces/{workspaceId}/users/{userId}), `setCostRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/cost-rate), `setHourlyRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/hourly-rate), `setWorkspaceCostRate` (PUT /v1/workspaces/{workspaceId}/cost-rate), `setWorkspaceHourlyRate` (PUT /v1/workspaces/{workspaceId}/hourly-rate), `updateUserStatus` (PUT /v1/workspaces/{workspaceId}/users/{userId}).
 - Why: Recorded replies hold a JSON array of page names where the schema declares one string with a scalar enum. The page names keep their published enum. Uniqueness and size limits are not part of this correction.
 - `/components/schemas/WorkspaceSettingsDtoV1/properties/adminOnlyPages/type`: `"string"` → `"array"`.
@@ -2718,7 +2802,7 @@ When an endpoint accepts the 'page' and 'pageSize' query …`.
 
 ### WorkspaceSettingsDtoV1 lockTimeEntries: allows null
 
-- ID: `workspace-settings-dto-v1-lock-time-entries-nullable`. Label: observed. Witness rows: 1775.
+- ID: `workspace-settings-dto-v1-lock-time-entries-nullable`. Label: observed. Witness rows: 1780.
 - Operations: `addLimitedUsers` (POST /v1/workspaces/{workspaceId}/limited-users), `addUsers` (POST /v1/workspaces/{workspaceId}/users), `createWorkspace` (POST /v1/workspaces), `getWorkspaceOfUser` (GET /v1/workspaces/{workspaceId}), `getWorkspacesOfUser` (GET /v1/workspaces), `removeMember` (DELETE /v1/workspaces/{workspaceId}/users/{userId}), `setCostRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/cost-rate), `setHourlyRateForUser` (PUT /v1/workspaces/{workspaceId}/users/{userId}/hourly-rate), `setWorkspaceCostRate` (PUT /v1/workspaces/{workspaceId}/cost-rate), `setWorkspaceHourlyRate` (PUT /v1/workspaces/{workspaceId}/hourly-rate), `updateUserStatus` (PUT /v1/workspaces/{workspaceId}/users/{userId}).
 - Why: Recorded replies or accepted requests violate the official schema at this place. The change loosens only the failing facet.
 - `/components/schemas/WorkspaceSettingsDtoV1/properties/lockTimeEntries/nullable`: absent → `true`.
@@ -2898,7 +2982,7 @@ Each held in every retained reply of the stated scan. Recordings cannot show tha
 - **UpdateCustomFieldRequest sourceType enum: held in every retained reply** (`update-custom-field-request-source-type-enum-regularity`). `/components/schemas/UpdateCustomFieldRequest/properties/sourceType/enum`: `["PROJECT","TIMEENTRY","WORKSPACE"]` → `["PROJECT","WORKSPACE"]`. Scan: 148 rows over 1 operation uses; API key, Trial plan, global region (the original recording context).
 - **UpdateCustomFieldRequestV1 required: held in every retained reply** (`update-custom-field-request-v1-required-regularity`). `/components/schemas/UpdateCustomFieldRequestV1/required`: `["name"]` → `["name","type"]`. Scan: 89 rows over 1 operation uses; API key, Trial plan, global region (the original recording context).
 - **updateExpense requestBody required: held in every retained reply** (`update-expense-request-body-required-regularity`). `/paths/~1v1~1workspaces~1{workspaceId}~1expenses~1{expenseId}/put/requestBody/required`: `false` → `true`. Scan: 115 rows over 1 operation uses; API key, Trial plan, global region (the original recording context).
-- **UpdatePolicyRequestV1 required: held in every retained reply** (`update-policy-request-v1-required-regularity`). `/components/schemas/UpdatePolicyRequestV1/required`: `["allowHalfDay","allowNegativeBalance","approve","archived","everyoneIncludingNew","hasExpiration","name"]` → `["allowHalfDay","allowNegativeBalance","approve","archived","everyoneIncludingNew","hasExpiration","name","userGroups","users"]`. Scan: 53 rows over 1 operation uses; API key, Trial plan, global region (the original recording context).
+- **UpdatePolicyRequestV1 required: held in every retained reply** (`update-policy-request-v1-required-regularity`). `/components/schemas/UpdatePolicyRequestV1/required`: `["allowHalfDay","allowNegativeBalance","approve","archived","everyoneIncludingNew","hasExpiration","name"]` → `["allowHalfDay","allowNegativeBalance","approve","everyoneIncludingNew","name","userGroups","users"]`. Scan: 54 rows over 1 operation uses; API key, Trial plan (the original recording context) and Enterprise plan (the developer workspace), global region.
 - **UpdatePolicyRequestV1 toilSyncMethod enum: held in every retained reply** (`update-policy-request-v1-toil-sync-method-enum-regularity`). `/components/schemas/UpdatePolicyRequestV1/properties/toilSyncMethod/enum`: absent → `["ADD_NEW_USERS","IGNORE_NEW_USERS","REMOVE_USERS"]`. Scan: 53 rows over 1 operation uses; API key, Trial plan, global region (the original recording context).
 - **UpdateTimeEntryBulkRequest required: held in every retained reply** (`update-time-entry-bulk-request-required-regularity`). `/components/schemas/UpdateTimeEntryBulkRequest/required`: `["id"]` → `["end","id","start"]`. Scan: 977 rows over 1 operation uses; API key, Trial plan, global region (the original recording context).
 - **UpdateTimeEntryRequest allOf: held in every retained reply** (`update-time-entry-request-all-of-regularity`). `/components/schemas/UpdateTimeEntryRequest/allOf`: absent → (value of 543 bytes, SHA-256 bd0f39da4e39…). Scan: 1408 rows over 1 operation uses; API key, Trial plan, global region (the original recording context).
