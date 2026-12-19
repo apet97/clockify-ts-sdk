@@ -1,6 +1,7 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { iterPages, mapPage, readPage } from "@apet97/clockify115-sdk/iter";
 
-const DEFAULT_MAX_PAGES = 1000;
+const DEFAULT_MAX_PAGES = policy.paging.toolPages;
 
 interface PageMeta {
     workspaceId: string;
@@ -42,7 +43,7 @@ export async function collectPagedList<T>(
     fetchPage: (page: number) => PromiseLike<readonly T[]>,
     opts: CollectPageOptions = {},
 ): Promise<T[]> {
-    const pageSize = opts.pageSize ?? 200;
+    const pageSize = opts.pageSize ?? policy.paging.toolCollect;
     const maxPages = opts.maxPages ?? DEFAULT_MAX_PAGES;
     const rows: T[] = [];
     if (!Number.isSafeInteger(maxPages) || maxPages <= 0) {

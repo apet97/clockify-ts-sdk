@@ -1,4 +1,4 @@
-.PHONY: help perfect-fast perfect-full contract-gates release-proof formal-verify formal-anchors \
+.PHONY: help perfect-fast perfect-full contract-gates model-gates release-proof formal-verify formal-anchors \
 	perfect-live live-differential live-evidence-campaign live-evidence-tests live-evidence-currentness live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
@@ -26,6 +26,7 @@ help:
 	@printf '%s\n' \
 	'Aggregates:' \
 	'  make contract-gates   Offline API-truth, package, security, release-workflow and doc checks (CI).' \
+	'  make model-gates      Behaviour model links, generated-output drift and spec corrections (part of contract-gates).' \
 	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff, live-evidence currentness.' \
 	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
 	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
@@ -49,7 +50,7 @@ perfect-full: contract-gates release-proof
 	node scripts/verify.mjs full
 
 contract-gates: \
-	generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
+	model-gates generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift \
 	generator-comparison live-evidence-tests \
 	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
@@ -59,6 +60,14 @@ contract-gates: \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
 	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality formal-anchors size-run
 	npm run proofs:check
+
+# The behaviour model: its links and hand-kept list, a rebuild compared with
+# every generated file (a hand edit to docs/api-behavior.md fails here), and
+# the spec corrections handover.
+model-gates:
+	npm run model:check
+	npm run model:drift
+	npm run spec:corrections
 
 release-proof: breaking-typecheck operation-coverage-run published-surface-diff
 formal-verify:

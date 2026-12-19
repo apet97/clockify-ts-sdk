@@ -1,4 +1,5 @@
 import type { NamedRecord } from "../ensure.js";
+import { paging } from "../generated/behavior-policy.js";
 import { iterPages, mapPage, RepeatedPageError } from "../iter.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { ClockifyApiClient } from "../src/index.js";
@@ -29,7 +30,7 @@ export interface ResolvedIntentRef {
     readonly projectId?: string;
 }
 
-const HYDRATED_PROJECT_PAGES = 5;
+const HYDRATED_PROJECT_PAGES = paging.hydrate;
 
 function incomplete(kind: Kind, reason: "scope" | "partial" = "partial"): never {
     throw new IntentResolutionError("incomplete", kind, [], { reason });
@@ -75,7 +76,7 @@ export function readProjectTasks(
         async (detail) => {
             const list = iterPages(
                 ({ page }: { page: number }) => client.projects.list({
-                    workspaceId, hydrated: true, page, "page-size": 200,
+                    workspaceId, hydrated: true, page, "page-size": paging.lookupSize,
                     ...(detail?.name && { name: detail.name, "strict-name-search": true }),
                 }),
                 {}, pages("task", HYDRATED_PROJECT_PAGES),
@@ -99,7 +100,7 @@ function categoryItems(data: unknown): readonly unknown[] {
 function request(
     client: ClockifyApiClient, workspaceId: string, input: IntentLookup, name: string, page: number,
 ): PromiseLike<readonly unknown[]> {
-    const base = { workspaceId, page, "page-size": 200 };
+    const base = { workspaceId, page, "page-size": paging.lookupSize };
     const trimmed = name.trim();
     const filter = /^[ -~]*$/.test(trimmed) ? { name: trimmed } : {};
     switch (input.kind) {

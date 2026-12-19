@@ -22,6 +22,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Changed
 
+- Every SDK limit, deadline, page size, retry delay and error matcher is now read at run time from the generated behaviour policy (`policy` in `@apet97/clockify115-sdk/behavior`), not kept as a separate copy: the generated transport (read and write deadlines, response and refusal byte limits, retry statuses, delays and spread, read and opt-in methods, Clockify's two 429 messages, fractional `Retry-After`), `composedFetch` defaults, `createRateLimiter`, `iterPages`, expense, report, delivery, lookup and sync paging, `entryListBounds`, the error classifiers and `errorCodeForMessage`, `findRunningEntry`, `requiredFieldsNamed` and the plan engine. The values are the same. Exported constants such as `MAX_WALK_PAGES` and `LAST_PAGE` now have type `number` rather than a literal type. `npm run model:check` reports 166 of 170 policies generated and names the 4 structural rules that stay in code (`spec/model/hand-kept.json`).
 - The README no longer calls 200 Clockify's largest `page-size`: four lists answered `page-size=201` and `page-size=1000` without a clamp. The 200 that `iterAll` and `iterPages` allow is the SDK's limit. The behavior is the same.
 - Source comments are removed. Their reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - Limits, page sizes, timeouts and retry counts are named constants. The values are the same.

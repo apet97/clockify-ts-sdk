@@ -7,6 +7,7 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ### Changed
 
+- Paging defaults and caps, `api` body limits and deadline, and `batch` waits, concurrency and row limits are read from the SDK's generated behaviour policy (`@apet97/clockify115-sdk/behavior`). The values are the same.
 - `batch` and `operations call` refuse an empty, blank or partly blank required ID list before the first request.
 - Require SDK 0.15 for scope evidence and verified write refusals.
 - Show add-on scope evidence for operations. A recorded scope is a requirement and cannot guarantee access.

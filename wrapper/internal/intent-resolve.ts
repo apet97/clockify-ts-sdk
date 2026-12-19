@@ -1,4 +1,5 @@
 import type { NamedRecord } from "../ensure.js";
+import { paging } from "../generated/behavior-policy.js";
 import { iterAll, type IterOptions, readPage, RepeatedPageError } from "../iter.js";
 import type { ClockifyApi } from "../requests.js";
 import { matchByName } from "../resolve.js";
@@ -9,8 +10,8 @@ import type { UnbrandedString } from "./domain-brand.js";
 import type { IdInput } from "./domain-ids.js";
 import { isRecord } from "./is-record.js";
 
-const MAX_LOOKUP_PAGES = 1000;
-const LOOKUP_PAGE_SIZE = 200;
+const MAX_LOOKUP_PAGES = paging.lookupPages;
+const LOOKUP_PAGE_SIZE = paging.lookupSize;
 
 /** A string is always a name, including a name that looks like an ID. */
 export type IntentRef<K extends Noun = Noun> = UnbrandedString | { id: IdInput<K> } | { name: UnbrandedString };

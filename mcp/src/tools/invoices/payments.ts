@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { readPage } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -8,8 +9,8 @@ import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 import { collectPagedList, pageMeta } from "../paging.js";
 
-const PAYMENT_PAGE_SIZE = 200;
-const MAX_PAYMENT_PAGES = 25;
+const PAYMENT_PAGE_SIZE = policy.paging.toolPayments;
+const MAX_PAYMENT_PAGES = policy.paging.toolPaymentPages;
 
 function listPayments(ctx: Context, invoiceId: string) {
     return collectPagedList(

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
@@ -29,8 +30,8 @@ export const TIME_VIEW_MODES = [
     "AGGREGATED_TIME_VIEW",
 ] as const satisfies readonly ClockifyApi.TimeViewMode[];
 
-export const DEFAULT_PAGE_LIMIT = 25;
-export const MAX_PAGE_SIZE = 200;
+export const DEFAULT_PAGE_LIMIT = policy.paging.cliDefault;
+export const MAX_PAGE_SIZE = policy.paging.cliCap;
 export const PAGE_LIMIT_HELP = `Items per page (default ${DEFAULT_PAGE_LIMIT}, max ${MAX_PAGE_SIZE}).`;
 
 export const TIME_VIEW_MODE_HELP =

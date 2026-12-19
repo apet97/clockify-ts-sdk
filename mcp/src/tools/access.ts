@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { readPage } from "@apet97/clockify115-sdk/iter";
 import { readWorkspaceRoles, type WorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 
@@ -5,7 +6,7 @@ import { accessReport, type AccessReport } from "../capability-report.js";
 import type { Context } from "../client.js";
 import { accessFacts, diagnosticAccess, isForbidden } from "../workspace-diagnostics.js";
 
-const CALLER_PAGE_SIZE = 50;
+const CALLER_PAGE_SIZE = policy.paging.toolRoles;
 
 /** A diagnostic may show cached UI settings. Only a fresh read supports decisions. */
 export async function readAccessReport(ctx: Context, user: { id: string; email?: string }): Promise<AccessReport | undefined> {

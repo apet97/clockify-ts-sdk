@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import {
     CLOCKIFY_SIGNATURE_HEADER,
@@ -33,7 +34,7 @@ import type { Services } from "./types.js";
 const HEADER_VALUE = /^[\x20-\x7e]+$/;
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const DEFAULT_LISTEN_PORT = 4040;
-const DEFAULT_RECOVER_LIMIT = 100;
+const DEFAULT_RECOVER_LIMIT = policy.paging.recoverRows;
 const LISTEN_KEYS = ["event", "payload", "forwarded"];
 const TRIGGER_KEYS = ["ok", "event", "url", "status"];
 const RECOVER_KEYS = ["id", "event", "status", "statusCode", "retryCount", "respondedAt", "payload", "forwarded"];

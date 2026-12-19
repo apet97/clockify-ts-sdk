@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import {
     getOAuthProtectedResourceMetadataUrl,
     requireBearerAuth,
@@ -108,8 +109,8 @@ const DEFAULT_VERDICT_CACHE_ENTRIES = 4096;
 const MAX_VERIFICATIONS = 4;
 const NEGATIVE_TTL_MS = 30_000;
 const VERIFICATION_GRACE_MS = 60_000;
-const MAX_RETRY_AFTER_SECONDS = 60;
-const KEY_PROBE_TIMEOUT_MS = 5_000;
+const MAX_RETRY_AFTER_SECONDS = policy.retry.mcpForwardMax;
+const KEY_PROBE_TIMEOUT_MS = policy.deadlines.mcpProbe;
 const MAX_VERDICT_CACHE_ENTRIES = 65_536;
 const HMAC_SECRET_BYTES = 32;
 const TOKEN_PRUNE_INTERVAL_MS = 60_000;
@@ -119,9 +120,9 @@ const FINGERPRINT_HEX_CHARS = 32;
 type Verdict = { status: 200 | 401 } | { status: 429 | 503; retryAfter: string };
 
 function boundedRetryAfter(value: string | null): string {
-    if (!value) return "1";
+    if (!value) return String(policy.retry.mcpForwardMin);
     const seconds = /^\d+$/u.test(value) ? Number(value) : (Date.parse(value) - Date.now()) / 1000;
-    return String(Math.min(MAX_RETRY_AFTER_SECONDS, Math.max(1, Math.ceil(seconds) || 1)));
+    return String(Math.min(MAX_RETRY_AFTER_SECONDS, Math.max(policy.retry.mcpForwardMin, Math.ceil(seconds) || policy.retry.mcpForwardMin)));
 }
 
 async function probeKey(key: string): Promise<Verdict> {

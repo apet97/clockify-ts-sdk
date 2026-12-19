@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { toMinor } from "@apet97/clockify115-sdk/money";
 import { DAYS_OF_WEEK, defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveUserRef } from "@apet97/clockify115-sdk/resolve";
@@ -6,6 +7,7 @@ import { z } from "zod";
 
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
+import { matchesError } from "../error-matchers.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../result.js";
 
 import { clarifyResult } from "./resolve-clarify.js";
@@ -25,7 +27,7 @@ const roleInput = {
 function alreadyHasStatus(err: unknown, status: string): boolean {
     const { statusCode, body } = (err ?? {}) as { statusCode?: unknown; body?: unknown };
     const message = typeof body === "string" ? body : (body as { message?: unknown } | null)?.message;
-    return statusCode === 400 && typeof message === "string" && message.trim().toLowerCase() === `membership status already ${status.toLowerCase()}`;
+    return statusCode === 400 && typeof message === "string" && matchesError(policy.errors.match, `mcp.already-${status.toLowerCase()}`, message.trim());
 }
 
 export function registerUsersTools(server: McpServer, ctx: Context): void {

@@ -1,5 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import type { Operation, OperationInput } from "@apet97/clockify115-sdk/operations";
 import { Option, type Command } from "commander";
 
@@ -29,11 +30,11 @@ const ROW_KEYS = new Set(["operation", "path", "query", "body", "id"]);
 const RESULT_KEYS = ["index", "id", "operation", "outcome", "data", "error", "code", "retryAfterSeconds", "recovery"];
 const DRY_RUN_KEYS = ["index", "id", "operation", "effect", "method", "path", "query", "body", "dryRun"];
 const SHOWN_PROBLEMS = 20;
-const RATE_LIMIT_WAITS = 3;
-const FIRST_WAIT_MS = 1_000;
-const LONGEST_WAIT_MS = 60_000;
-const MAX_CONCURRENCY = 8;
-const DEFAULT_MAX_REQUESTS = 1_000;
+const RATE_LIMIT_WAITS = policy.retry.batchWaits;
+const FIRST_WAIT_MS = policy.retry.batchBase;
+const LONGEST_WAIT_MS = policy.retry.batchCap;
+const MAX_CONCURRENCY = policy.batch.cap;
+const DEFAULT_MAX_REQUESTS = policy.batch.rows;
 const IS_A_FILE = "The response is a file; use `clk115 operations call --output-file`.";
 
 async function parseRows(text: string, workspaceId: () => string): Promise<Row[]> {
@@ -103,7 +104,7 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
     const { stop, quit } = control;
     for (let waits = 0; ; waits += 1) {
         try {
-            const options = { maxRetries: 0, abortSignal: quit.signal };
+            const options = { maxRetries: policy.retry.batchInner, abortSignal: quit.signal };
             const data = await responseData(row.operation, await sdk.callOperation(client, row.operation.name, row.input, options));
             if (row.operation.expectsId && !sdk.entityId(data)) throw new Error("The created record has no ID.");
             if (Buffer.isBuffer(data)) return { ...described(row), outcome: "failed" as Outcome, error: IS_A_FILE, code: "error" };
@@ -111,7 +112,7 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
         } catch (err) {
             const promoted = sdk.promoteApiError(err);
             // AM-4: only a read waits and repeats. A write answered with any 429 has an unknown outcome.
-            if (promoted instanceof sdk.RateLimitError && row.operation.effect === "read") {
+            if (promoted instanceof sdk.RateLimitError && (row.operation.effect === "read" || policy.retry.batchWrite429)) {
                 const wait = promoted.retryAfterMs ?? FIRST_WAIT_MS * 2 ** waits;
                 if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) {
                     await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined);
@@ -157,7 +158,7 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 .choices(["stop", "continue"])
                 .default("stop"),
         )
-        .addOption(new Option("--concurrency <n>", `Requests in flight, 1 to ${MAX_CONCURRENCY}.`).argParser(parseIntArg).default(1))
+        .addOption(new Option("--concurrency <n>", `Requests in flight, 1 to ${MAX_CONCURRENCY}.`).argParser(parseIntArg).default(policy.batch.concurrency))
         .option("--max-requests <n>", "Refuse a batch with more rows.", parseIntArg, DEFAULT_MAX_REQUESTS)
         .option("--dry-run", "Check the rows and print the requests without sending them. Needs no credentials.", false)
         .addHelpText(

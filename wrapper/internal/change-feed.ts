@@ -1,6 +1,7 @@
 import type {
     ChangeCheckpoint, ChangeCursor, ChangeFeed, ChangeFeedOptions, ChangeSnapshot, RecordChange,
 } from "../changes.js";
+import { paging, retry } from "../generated/behavior-policy.js";
 import type { Workspace } from "../scoped-client.js";
 import { MAX_TIMER_MS } from "../src/core/request.js";
 import type { SyncRecord } from "../sync.js";
@@ -13,9 +14,9 @@ import { snapshotJson } from "./plan-digest.js";
 import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery } from "./sync-scan.js";
 import { recordKey } from "./sync-storage.js";
 
-const readSize = 100;
-const DEFAULT_SCAN_INTERVAL_MS = 15 * 60_000;
-const MAX_SCAN_ATTEMPTS = 3;
+const readSize = paging.feed;
+const DEFAULT_SCAN_INTERVAL_MS = retry.changeInterval;
+const MAX_SCAN_ATTEMPTS = retry.changes;
 const done = { done: true, value: undefined } as const;
 
 function publication(

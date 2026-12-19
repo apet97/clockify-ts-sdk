@@ -1,4 +1,11 @@
 import { clockifyErrorDetail } from "./errors.js";
+import {
+    errorsMatchTimerRequiredDescription,
+    errorsMatchTimerRequiredProject,
+    errorsMatchTimerRequiredTag,
+    errorsMatchTimerRequiredTask,
+    paging,
+} from "./generated/behavior-policy.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi } from "./requests.js";
 import type { ClockifyApiClient } from "./src/index.js";
@@ -22,10 +29,17 @@ export function requiredEntryFields(workspaceSettings: unknown): RequiredEntryFi
     return REQUIRED_ENTRY_SETTINGS.filter(([key]) => settings[key] === true).map(([, field]) => field);
 }
 
+const errorsMatchTimerRequired = {
+    project: errorsMatchTimerRequiredProject,
+    task: errorsMatchTimerRequiredTask,
+    tag: errorsMatchTimerRequiredTag,
+    description: errorsMatchTimerRequiredDescription,
+} as const;
+
 /** The required fields a Clockify error text names, such as "Tags are either required or ...". */
 export function requiredFieldsNamed(detail: string): RequiredEntryField[] {
     return REQUIRED_ENTRY_SETTINGS.map(([, field]) => field).filter((field) =>
-        new RegExp(`\\b${field}s? (?:is|are) (?:either )?required`, "i").test(detail),
+        new RegExp(errorsMatchTimerRequired[field].pattern, errorsMatchTimerRequired[field].flags).test(detail),
     );
 }
 
@@ -64,7 +78,7 @@ export async function findRunningEntry(
 ): Promise<ClockifyApi.TimeEntry | undefined> {
     if (userId.trim() === "") throw new TypeError("findRunningEntry: userId must not be empty.");
     const entries = await client.timeEntries.listForUser(
-        { workspaceId, userId, "in-progress": true, "page-size": 1 },
+        { workspaceId, userId, "in-progress": true, "page-size": paging.running },
         options,
     );
     return runningEntryOf(entries, userId);

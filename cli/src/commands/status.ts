@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { runningEntryOf } from "@apet97/clockify115-sdk/timer";
@@ -83,7 +84,7 @@ export const registerStatusCommand: Registrar = (program, services) => {
                         workspaceId,
                         userId,
                         "in-progress": true,
-                        "page-size": 1,
+                        "page-size": policy.paging.running,
                     });
                     const entries = Array.isArray(response) ? response : undefined;
                     const entry = entries && runningEntryOf(entries as Array<Partial<ClockifyApi.TimeEntry>>, userId);

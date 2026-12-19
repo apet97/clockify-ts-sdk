@@ -5,6 +5,17 @@ import {
     retryableForCode,
     type ClockifyErrorCode,
 } from "./error-codes.js";
+import {
+    errorsMatchSdkDelete,
+    errorsMatchSdkEnableRates,
+    errorsMatchSdkFeature,
+    errorsMatchSdkLocked,
+    errorsMatchSdkManual,
+    errorsMatchSdkMissing,
+    errorsMatchSdkPlanBody,
+    errorsMatchSdkPlanFallback,
+    errorsMatchSdkRestricted,
+} from "./generated/behavior-policy.js";
 import { rateLimitResetAtMs, retryAfterDelayMs } from "./src/core/headers.js";
 import type { RawResponse } from "./src/core/index.js";
 import { isClockifyRateLimitBody, ResponseTooLargeError } from "./src/core/request.js";
@@ -350,12 +361,12 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
     }
 
     if (err.statusCode === 403) {
-        if (getErrorCode(err) === "4030" || /manual time tracking disabled/i.test(errorText(err.message, err.body))) {
+        if (getErrorCode(err) === "4030" || matches(errorsMatchSdkManual, errorText(err.message, err.body))) {
             return "manual_time_tracking_disabled";
         }
         if (mentionsLockedEntry(err.message, err.body)) return "entry_locked";
         if (getErrorCode(err) === "4005") return "entry_approved";
-        if (/enable rates in your workspace settings/i.test(errorText(err.message, err.body))) return "feature_unavailable";
+        if (matches(errorsMatchSdkEnableRates, errorText(err.message, err.body))) return "feature_unavailable";
     }
 
     if (
@@ -391,28 +402,31 @@ function bodyText(body: unknown): string | undefined {
     return undefined;
 }
 
+/** Tests a generated error matcher from the behaviour model. */
+function matches(matcher: { readonly pattern: string; readonly flags: string }, text: string): boolean {
+    return new RegExp(matcher.pattern, matcher.flags).test(text);
+}
+
 function mentionsActiveDeleteBlock(message: string, body: unknown): boolean {
-    return /cannot delete an active (project|task|client)|(?:policy|category) must be archived (?:in order )?to be deleted/i.test(
-        errorText(message, body),
-    );
+    return matches(errorsMatchSdkDelete, errorText(message, body));
 }
 
 function mentionsLockedEntry(message: string, body: unknown): boolean {
-    return /can't (?:edit locked (?:time entry|expense)|set expense to locked date)/i.test(errorText(message, body));
+    return matches(errorsMatchSdkLocked, errorText(message, body));
 }
 
 function mentionsDisabledWorkspaceFeature(message: string, body: unknown): boolean {
-    return /original time view is disabled|break feature is not enabled|not supported on current plan/i.test(errorText(message, body));
+    return matches(errorsMatchSdkFeature, errorText(message, body));
 }
 
 function mentionsResourceNotFound(message: string, body: unknown): boolean {
-    return /does(?:n'?t| not) (?:belong to|exist)/i.test(errorText(message, body));
+    return matches(errorsMatchSdkMissing, errorText(message, body));
 }
 
 function mentionsSubscriptionPlanRestriction(message: string, body: unknown): boolean {
     const text = bodyText(body);
-    if (text !== undefined) return /^wrong subscription plan$/i.test(text.trim());
-    return /^[^\S\n]*wrong subscription plan[^\S\n]*$/im.test(message);
+    if (text !== undefined) return matches(errorsMatchSdkPlanBody, text.trim());
+    return matches(errorsMatchSdkPlanFallback, message);
 }
 
 function errorCodeForSdkStatus(status: number | undefined): ClockifyErrorCode | undefined {
@@ -525,7 +539,7 @@ function normalizeBodyCode(value: unknown): string | undefined {
     return undefined;
 }
 
-const ADDON_RESTRICTION_MARKER = "API is not accessible" as const;
+const ADDON_RESTRICTION_MARKER = errorsMatchSdkRestricted.pattern;
 
 function bodyMentionsAddonRestriction(body: unknown): boolean {
     if (typeof body === "string") return body.includes(ADDON_RESTRICTION_MARKER);

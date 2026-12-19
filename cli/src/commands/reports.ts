@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import {
     REPORT_PERIODS,
     isExactWeeklyRange,
@@ -18,8 +19,8 @@ import { leafCommand } from "./leaf-command.js";
 import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
-const DEFAULT_REPORT_PAGE_SIZE = 50;
-const MAX_REPORT_PAGE_SIZE = 1_000;
+const DEFAULT_REPORT_PAGE_SIZE = policy.paging.reportDefault;
+const MAX_REPORT_PAGE_SIZE = policy.paging.reportCap;
 
 const AMOUNTS_HIDDEN =
     'This role may not see amounts ("View hourly rates and amounts", Workspace settings > Roles & permissions), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out.';

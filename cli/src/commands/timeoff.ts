@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
@@ -20,7 +21,7 @@ import {
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-const DEFAULT_TIME_OFF_LIMIT = 50;
+const DEFAULT_TIME_OFF_LIMIT = policy.paging.cliTimeOff;
 
 interface TimeOffListRequest {
     workspaceId: string;

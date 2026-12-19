@@ -1,3 +1,4 @@
+import { paging } from "./generated/behavior-policy.js";
 import { iterAll, mapPage, RepeatedPageError } from "./iter.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi } from "./requests.js";
@@ -9,8 +10,8 @@ export interface LookupOptions extends ClockifyRequestOptions {
     maxPages?: number;
 }
 
-const PAGE_SIZE = 200;
-const MAX_PAGES = 1000;
+const PAGE_SIZE = paging.lookupSize;
+const MAX_PAGES = paging.lookupPages;
 
 function everyPage<Item>(
     list: (page: number, options: ClockifyRequestOptions) => PromiseLike<readonly Item[]>,
