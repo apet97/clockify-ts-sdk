@@ -117,10 +117,12 @@ test("model file types constrain family placement and the resource stores refere
     assert.throws(()=>validate("resource",{...r,search:{operation:"list",filters:[{field:"name"}]}}),/filters/);
 });
 test("policies use typed choices, with reads-only replay and message samples",()=>{
-    const p={source:[{repo:"A",file:"src/guard.ts",line:14,hash:"0".repeat(64)}],value:"reads-only",unit:"methods",
+    const p={source:[{repo:"A",file:"src/guard.ts",hash:"0".repeat(64)}],value:"reads-only",unit:"methods",
         usedBy:["jobs"],respondsTo:["rate.applied"],reason:"Avoid duplicate writes."};
     for(const id of ["retry.after429","addon.replayAfter429"]) {
         validate("policies",{policies:[{id,...p}]});
+        // A citation holds no line number: lines are derived from the cited text.
+        assert.throws(()=>validate("policy",{id,...p,source:[{...p.source[0],line:14}]}),/additional properties/);
         for (const value of ["all","none",true]) assert.throws(()=>validate("policy",{id,...p,value}),/Invalid policy/);
     }
     const match={...p,id:"errors.match",value:[{id:"limit",input:"ownMessage",source:0,statuses:[429],pattern:"Too many requests",flags:"",sample:"Too many requests",claim:"rate.msg"}],unit:"matches"};

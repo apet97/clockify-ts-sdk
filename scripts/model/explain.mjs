@@ -1,6 +1,7 @@
 import {check,claimEntries,readModel} from "./check.mjs";
 import inventory from "../../spec/model/sources.json" with {type:"json"};
 import {publicAudit} from "./audit.mjs";
+import {locateSources} from "./policies.mjs";
 
 const json=JSON.stringify;
 const advice={
@@ -82,7 +83,8 @@ function policyLines(policies,unknownOnly) {
             lines.push("["+stage+"] "+p.id+" = "+json(p.value)+" "+p.unit+" — "+p.usedBy.join(", "),
                 "  "+p.reason,
                 p.localOnly?"  Local choice":"  Responds to "+p.respondsTo.join(", ")+(unknownOnly.includes(p.id)?" (all unknown)":""),
-                "  "+p.source.map(s=>s.repo+"/"+s.file+":"+s.line).join(", "));
+                // Citations hold no line numbers; the lines are found by their text now.
+                "  "+(({lines})=>p.source.map((s,i)=>s.repo+"/"+s.file+":"+(lines[i]??"?")).join(", "))(locateSources(p)));
             if(p.migration)lines.push("  "+p.migration);
         }
     }

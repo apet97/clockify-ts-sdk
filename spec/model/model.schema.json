@@ -693,10 +693,9 @@
             "properties": {
               "repo": {"enum":["C","A"]},
               "file": {"type":"string","minLength":1},
-              "line": {"type":"integer","minimum":1},
               "hash": {"type":"string","minLength":1,"pattern":"^[a-f0-9]{64}$"}
             },
-            "required": ["repo","file","line","hash"],
+            "required": ["repo","file","hash"],
             "additionalProperties": false
           },
           "minItems": 1

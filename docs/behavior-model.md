@@ -110,6 +110,15 @@ that cite a measured row read it; no derivation scans that pool. A policy source
 with `C/` is in this repository. `A/` means the sibling `addon-ts-sdk`
 checkout. Keep both present for the complete source-line check.
 
+A policy source cites its caller line by content: `{repo, file, hash}`, where
+`hash` is the sha256 of the line's trimmed text. It holds no line number, so a
+line that moves (an edit above it, a merge) still passes and nobody re-points
+citations. `model:check` derives the line numbers and `model:explain` prints
+them. N citations of one text in one file must match exactly N lines there, so
+a changed or deleted line, or an uncited copy of a cited line, fails with the
+file and the fix. For a genuinely changed caller, print the new citation with
+`npm run model:cite -- <C|A> <file> <line>` and replace the stale hash.
+
 ```sh
 npm run model:check
 npm run model:evidence -- --check
