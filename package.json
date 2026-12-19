@@ -61,7 +61,10 @@
     "model:explain": "node scripts/check-behavior.mjs model:explain",
     "model:generate": "node scripts/generate/cli.mjs generate",
     "model:drift": "node scripts/generate/cli.mjs drift",
-    "model:single-source": "node scripts/generate/single-source.mjs"
+    "model:single-source": "node scripts/generate/single-source.mjs",
+    "drift:live": "node scripts/ensure-generated-sdk.mjs && node scripts/drift/run.mjs --live",
+    "drift:twin": "node scripts/ensure-generated-sdk.mjs && node scripts/drift/run.mjs --twin",
+    "drift:test": "node scripts/ensure-generated-sdk.mjs && node --test scripts/drift/*.test.mjs"
   },
   "proofs": {
     "proofs:check": "Check the command list and detect a deleted script.",
@@ -81,6 +84,9 @@
     "model:explain": "Explain a Clockify operation or claim with its evidence, caller choices and open questions.",
     "model:generate": "Generate every model layer in memory, validate it and replace the committed outputs.",
     "model:drift": "Build the model outputs twice in memory and compare them with the checkout.",
-    "model:single-source": "Change the model once in a scratch checkout and show the generated files and SDK callers follow."
+    "model:single-source": "Change the model once in a scratch checkout and show the generated files and SDK callers follow.",
+    "drift:live": "Probe a pinned sacrificial workspace and report pass, drift or inconclusive against the behaviour model (credentialed).",
+    "drift:twin": "Run the same drift probe suite offline against the twin; add -- --plant '<claimId>=<json>' to prove detection.",
+    "drift:test": "Check planted drift, inconclusive escapes, pinning, redaction and cleanup offline."
   }
 }

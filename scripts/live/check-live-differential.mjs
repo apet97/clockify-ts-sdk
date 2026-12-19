@@ -14,9 +14,10 @@ const contract = JSON.parse(fs.readFileSync(path.join(root, CONTRACT_PATH), "utf
 
 const apiKey = process.env.CLOCKIFY_API_KEY ?? "";
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID ?? "";
+// Exit codes: 0 no drift, 1 drift, 2 inconclusive. Missing credentials prove nothing.
 if (!apiKey || !workspaceId) {
-    console.log("live-differential: skipped (blank credentials). Offline-safe no-op.");
-    process.exit(0);
+    console.log("live-differential: INCONCLUSIVE (blank credentials). Nothing was compared.");
+    process.exit(2);
 }
 
 validateLiveEnvironment(process.env);
@@ -64,6 +65,7 @@ const rows = manifest.operations.filter(
 const findings = [];
 const checked = [];
 const skipped = [];
+const inconclusive = [];
 const knownDriftById = new Map(
     (contract.knownDrift ?? []).map((entry) => [entry.operationId, entry]),
 );
@@ -98,11 +100,11 @@ for (const row of rows) {
 
     const { status, body } = await request(url);
     if (status < 200 || status >= 300 || body == null) {
-        skipped.push({ operationId: row.operationId, reason: `non-2xx-or-empty:${status}` });
+        inconclusive.push({ operationId: row.operationId, reason: `non-2xx-or-empty:${status}` });
         continue;
     }
     if (Array.isArray(body) && body.length === 0) {
-        skipped.push({ operationId: row.operationId, reason: "empty-collection" });
+        inconclusive.push({ operationId: row.operationId, reason: "empty-collection" });
         continue;
     }
 
@@ -138,9 +140,11 @@ const receipt = {
     workspaceScoped: true,
     checkedCount: checked.length,
     skippedCount: skipped.length,
+    inconclusiveCount: inconclusive.length,
     findingCount: findings.length,
     checked: checked.sort((a, b) => a.operationId.localeCompare(b.operationId)),
     skipped: skipped.sort((a, b) => a.operationId.localeCompare(b.operationId)),
+    inconclusive: inconclusive.sort((a, b) => a.operationId.localeCompare(b.operationId)),
     findings: findings.sort((a, b) => a.operationId.localeCompare(b.operationId)),
 };
 const receiptPath = path.join(root, contract.receiptPath);
@@ -148,7 +152,8 @@ fs.mkdirSync(path.dirname(receiptPath), { recursive: true });
 fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
 
 console.log(
-    `live-differential: checked ${checked.length}, skipped ${skipped.length}, findings ${findings.length}`,
+    `live-differential: checked ${checked.length}, skipped ${skipped.length}, ` +
+        `inconclusive ${inconclusive.length}, findings ${findings.length}`,
 );
 console.log(`receipt: ${contract.receiptPath} (field names only, no values)`);
 
@@ -184,6 +189,12 @@ if (findings.length > 0) {
     }
     console.error("\nFix the schema in spec/corrected, then run make sdk-codegen.");
     process.exit(1);
+}
+
+if (inconclusive.length > 0) {
+    console.error("\nlive-differential INCONCLUSIVE: these operations returned no comparable reply.");
+    for (const entry of inconclusive) console.error(`- ${entry.operationId}: ${entry.reason}`);
+    process.exit(2);
 }
 
 console.log(

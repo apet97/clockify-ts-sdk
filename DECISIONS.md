@@ -51,6 +51,16 @@ Each row gives a reason that the code alone does not show. Package rows are in `
 | `scripts/sdk-codegen/schema.mjs` `schemaToDeclaration` | `AuditLogAction`, `ChangeTrackerDocumentType` and `CustomFieldType` are emitted as named constants (`AUDIT_LOG_ACTIONS`, `CHANGE_TRACKER_DOCUMENT_TYPES`, `CUSTOM_FIELD_TYPES`), so runtime validators use these literals without the full operation catalog. |
 | `scripts/sync-postgres.test.mjs` `proveStorage` | The test races the first INSERT (revision 0) and a later conditional UPDATE (revision 2) through two adapters, each on its own pooled connection. |
 
+## Drift probe suite (`scripts/drift`)
+
+| Part | Decision and evidence |
+| --- | --- |
+| Three results | A run is `pass`, `drift` or `inconclusive` (exit 0, 1, 2); a refused target exits 3. Missing credentials, a 401, 408, 425 or 429, a 5xx, a timeout, an empty body or an empty list prove nothing, so they are inconclusive and never count as "no drift". Drift outranks inconclusive. `scripts/live/check-live-differential.mjs` follows the same rule: blank credentials, non-success and empty replies exit 2 instead of passing. |
+| Comparisons come from the model | Each check is a claim of `spec/model/behavior-model.json` that applies to the probe context, judged through the SDK's `inContext`. Status uses the most specific applicable outcome claims; disagreeing ones are inconclusive. `presence: always`, `nullable: no`, `echo`, `generated` and `filter` claims check the body. Fields the corrected schema lacks are drift through the existing `scripts/lib/live-differential.mjs` validator. An operation without a claim of a kind gets no check of that kind. |
+| Pinned targets | Only the production sacrificial workspace and the developer workspace in `targets.mjs`, read from `CLOCKIFY_DRIFT_API_KEY` and `CLOCKIFY_DRIFT_WORKSPACE_ID`. Another ID is refused before a client exists, and the fetch guard refuses any other host or workspace path. Plain `CLOCKIFY_API_KEY` is ignored so a stale shell default cannot pick the target. |
+| Safe on a schedule | Reads, plus create, archive and delete of the run's own `clockify-drift-probe-<ms>-<hex>` tag; marked tags older than an hour (a crashed run) are deleted. The create is never resent (SDK rule AM-4). Waits are bounded: a request budget, a run deadline, a minimum interval, two SDK retries and four read-after-write reads. A budget or deadline stop is inconclusive and still deletes the run's tag. |
+| Twin divergences | `TWIN_KNOWN_DIVERGENCES` in `run.mjs` lists where the twin disagrees with the model; the offline run reports them as excluded. Live runs never use the list. |
+
 ## Live probes (`scripts/live`)
 
 These rules apply to every probe. The rows after them give only what a probe adds.

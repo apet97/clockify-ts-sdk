@@ -71,7 +71,8 @@ formal-anchors:
 live-harness-tests:
 	node --test scripts/live/orchestrator.test.mjs scripts/live/cleanup.test.mjs \
 		scripts/live/project-update-omission-probe.test.mjs scripts/lib/live-differential.test.mjs \
-		scripts/live/role-access-probe.test.mjs scripts/live/write-semantics-round.test.mjs
+		scripts/live/role-access-probe.test.mjs scripts/live/write-semantics-round.test.mjs \
+		scripts/drift/drift.test.mjs
 perfect-live: live-harness-tests sdk-wrapper-build
 	node scripts/run-live-proof.mjs
 
