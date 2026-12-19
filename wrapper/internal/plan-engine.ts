@@ -18,7 +18,7 @@ import {
     finishMutation, inspectMutation, reserveMutation, resolveMutation, type JournalRecord, type PlanJournal,
 } from "./plan-journal.js";
 import { planDependencies, preflight } from "./plan-preflight.js";
-import { readBackChange } from "./plan-readback.js";
+import { existingMatches, readBackChange } from "./plan-readback.js";
 import { reconcilePlan } from "./plan-report.js";
 
 function counts(items: readonly PlannedChange[]): PlanCounts {
@@ -61,7 +61,12 @@ export async function buildPlan(
     const items: PlannedChange[] = [];
     for (const [index, change] of changes.entries()) {
         const diff = await changeDiff(client, ws.workspaceId, change);
-        items.push({ change, ...diff, ...await check(change, diff), ...ids[index]! });
+        const permission = await check(change, diff);
+        // A restricted plan is never applied, so only an applicable create needs its snapshot.
+        const existing = diff.kind === "create" && permission.restriction === undefined
+            ? await existingMatches(client, ws.workspaceId, context.userId, change)
+            : undefined;
+        items.push({ change, ...diff, ...(existing && { existing }), ...permission, ...ids[index]! });
     }
     const content = {
         version: 1 as const, workspaceId: ws.workspaceId, ...(context.userId !== undefined && { userId: context.userId }),
@@ -105,6 +110,35 @@ async function confirmFresh(
         throw new MutationPlanError("stale", "The source or proposed mutation changed. Review a new plan.", item.change.key);
     }
     return current;
+}
+
+/** Entity IDs that the journal assigns to plan items other than `item`. */
+async function claimedBy(journal: PlanJournal, items: readonly PlannedChange[], item: PlannedChange): Promise<Set<string>> {
+    const claimed = new Set<string>();
+    for (const other of items) {
+        if (other === item) continue;
+        const record = await inspectMutation(journal, other.journalKey, other.fingerprint);
+        if (record?.entityId) claimed.add(record.entityId);
+    }
+    return claimed;
+}
+
+/**
+ * Just before a create is sent, the records matching it must be the ones the plan saw, apart from
+ * records other items of this plan made. Otherwise an uncertain outcome could not be attributed.
+ */
+async function confirmMatches(
+    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, journal: PlanJournal,
+    items: readonly PlannedChange[], item: PlannedChange,
+): Promise<void> {
+    if (item.existing === undefined) return;
+    const current = await existingMatches(client, workspaceId, userId, item.change);
+    if (current === undefined) return;
+    const claimed = await claimedBy(journal, items, item);
+    const seen = new Set(item.existing);
+    if (current.some((id) => !seen.has(id) && !claimed.has(id))) {
+        throw new MutationPlanError("stale", "A record matching this create appeared after the plan was reviewed.", item.change.key);
+    }
 }
 
 type Outcome = Pick<PlanProgress, "status" | "record" | "error" | "entityId" | "resolution" | "reason">;
@@ -157,14 +191,15 @@ interface Settle {
  * mark failed and send once more. Unknown: stop. A pending record may still have a live owner whose
  * own finalization must not be preempted, so it is read only with recoverPending.
  */
-async function settleOutcome(env: Settle, item: PlannedChange, outcome: Outcome): Promise<Outcome> {
+async function settleOutcome(env: Settle, items: readonly PlannedChange[], item: PlannedChange, outcome: Outcome): Promise<Outcome> {
     const { client, workspaceId, journal } = env;
     if (outcome.record?.state === "pending" && !env.recoverPending) {
         return { ...outcome, reason: "A pending write may still have a live owner." };
     }
     for (let resent = false; ;) {
         const record = outcome.record!;
-        const result = await readBackChange(client, workspaceId, env.userId, item, env.lag);
+        const claimed = item.kind === "create" ? await claimedBy(journal, items, item) : undefined;
+        const result = await readBackChange(client, workspaceId, env.userId, item, env.lag, claimed);
         if (result.outcome === "applied") {
             const entityId = result.entityId ?? record.entityId;
             const settled = await resolveMutation(journal, item.journalKey, record,
@@ -231,6 +266,7 @@ export async function applyPlan(
                 outcome = { status: "unchanged" };
             } else {
                 if (index > 0 && item.kind !== "create") await confirmFresh(client, ws.workspaceId, item);
+                if (item.kind === "create") await confirmMatches(client, ws.workspaceId, context.userId, journal, plan.items, item);
                 const confirmParent = verify.get(item);
                 if (confirmParent && !await confirmParent()) {
                     throw new MutationPlanError("stale", "An earlier project or task edit could not be confirmed.", item.change.key);
@@ -238,7 +274,7 @@ export async function applyPlan(
                 outcome = await dispatch(client, ws.workspaceId, journal, item);
             }
         }
-        if (outcome.status === "reconcile" && readBack && outcome.record) outcome = await settleOutcome(env, item, outcome);
+        if (outcome.status === "reconcile" && readBack && outcome.record) outcome = await settleOutcome(env, plan.items, item, outcome);
         const result: PlanProgress = Object.freeze({
             ...outcome, key: item.change.key, action: item.change.action, position: index + 1,
             total: plan.items.length, journalKey: item.journalKey,

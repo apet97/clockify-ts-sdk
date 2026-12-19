@@ -5,6 +5,8 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { type CassetteRow, createReplay } from "../../testkit/cassettes.mjs";
 import { createClockifyClient } from "../create-client.js";
 
+import { noMatchingRecords } from "./create-searches.js";
+
 type Role = NonNullable<CassetteRow["role"]>;
 type Read = CassetteRow & { case: string; path: string; entity?: { archived?: boolean } };
 const roles = ["owner", "team_manager", "project_manager", "member"] as const;
@@ -28,14 +30,14 @@ async function fixture(rows: Read[], role: Role, archived = false) {
     onTestFinished(() => { expect(writes).toEqual([]); });
     const sdk = createClockifyClient({
         apiKey: "offline", retryPolicy: false,
-        fetch: async (input, init) => {
+        fetch: noMatchingRecords(async (input, init) => {
             const request = new Request(input, init);
             if (request.method !== "GET") writes.push(request.method);
             const path = new URL(request.url).pathname.slice("/api/v1".length);
             const row = reads.find((r) => r.request.path === path);
             if (!row) throw new Error("Unexpected read " + path);
             return createReplay({ schemaVersion: 1, rows: [row] }).fetch(request);
-        },
+        }),
     });
     const id = (key: string) => reads.find((r) => r.path.endsWith("{" + key + "}"))!.request.path.split("/").at(-1)!;
     const ws = (await sdk.workspace(id("workspaceId")).withSettings(role)).withContext({ recordedSettings: "0.11" });

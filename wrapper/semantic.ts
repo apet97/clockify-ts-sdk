@@ -250,7 +250,9 @@ export function feedRowFacts(row: FeedRow): EntryFacts {
 
 function cell(value: string | number | boolean | null): string {
     if (value === null) return "";
-    const s = String(value);
+    // Only text can carry a formula; a negative number stays a number.
+    if (typeof value !== "string") return String(value);
+    const s = value;
     return /[",\r\n]/u.test(s) || /^[=+\-@\t\r]/u.test(s) ? `"${(/^[=+\-@\t\r]/u.test(s) ? "'" : "") + s.replaceAll('"', '""')}"` : s;
 }
 

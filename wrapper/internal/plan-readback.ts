@@ -22,6 +22,8 @@ export type ReadBackResult =
 
 export interface ReadBackItem extends ChangeDiff {
     readonly change: WorkspaceChange;
+    /** For a create: IDs that matched its identity before it was sent. */
+    readonly existing?: readonly string[];
 }
 
 const records = {
@@ -61,7 +63,7 @@ function instant(value: unknown): number | undefined {
 }
 
 /** Fields a create accepts but Clockify reports in another shape or not at all. */
-const unechoed = new Set(["tasks", "memberships", "estimate", "customFields", "customAttributes", "type"]);
+export const unechoed: ReadonlySet<string> = new Set(["tasks", "memberships", "estimate", "customFields", "customAttributes", "type"]);
 
 /**
  * Whether every desired value appears in the observed record. Primitive arrays compare as sets,
@@ -162,10 +164,12 @@ export async function locate(
     return match ? { status: "found", value: match } : { status: "absent" };
 }
 
-/** Search for the record a create would have made. Absent is reported only after a complete search. */
-async function searchCreated(
+type Search = { status: "done"; rows: Json[] } | { status: "unreadable"; reason: string; error: unknown };
+
+/** Every record that matches a create's identity. Clockify allows identical records, so this can be several. */
+async function searchMatching(
     client: ClockifyApiClient, workspaceId: string, userId: string | undefined, change: WorkspaceChange,
-): Promise<ReadbackOutcome<Json>> {
+): Promise<Search> {
     const body: Json = isRecord(change.body) ? change.body : {};
     const name = typeof body.name === "string" ? body.name : "";
     let rows: Json[];
@@ -195,23 +199,62 @@ async function searchCreated(
         return { status: "unreadable", reason: "The search did not complete.", error };
     }
     const want = identity(change);
-    const matches = rows.filter((row) => differences(want, row).length === 0 &&
-        (row.workspaceId === undefined || row.workspaceId === workspaceId));
-    if (matches.length > 1) return { status: "unreadable", reason: "More than one record matches this create.", error: undefined };
-    return matches.length ? { status: "found", value: matches[0]! } : { status: "absent" };
+    return {
+        status: "done",
+        rows: rows.filter((row) => differences(want, row).length === 0 && typeof row.id === "string" &&
+            (row.workspaceId === undefined || row.workspaceId === workspaceId)),
+    };
+}
+
+/**
+ * The IDs of records that already match a create's identity, taken before it is sent. Read-back
+ * never takes one of these as the create's result. Undefined when the search cannot run (no bound
+ * user for a time entry); a failed search throws, because the create could not be attributed later.
+ */
+export async function existingMatches(
+    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, change: WorkspaceChange,
+): Promise<string[] | undefined> {
+    const found = await searchMatching(client, workspaceId, userId, change);
+    if (found.status === "done") return found.rows.map((row) => String(row.id)).sort();
+    if (found.error === undefined) return undefined;
+    throw found.error instanceof Error ? found.error : new Error(found.reason, { cause: found.error });
+}
+
+/**
+ * Search for the record a create would have made. A match counts only if it is new since the
+ * create's snapshot and not claimed by another item of the plan. Absent is reported only after a
+ * complete search finds no such record.
+ */
+async function searchCreated(
+    client: ClockifyApiClient, workspaceId: string, userId: string | undefined, change: WorkspaceChange,
+    excluded: ReadonlySet<string> | undefined,
+): Promise<ReadbackOutcome<Json>> {
+    const found = await searchMatching(client, workspaceId, userId, change);
+    if (found.status === "unreadable") return found;
+    if (!excluded) {
+        return found.rows.length
+            ? { status: "unreadable", reason: "The plan has no snapshot of records that matched before this create.", error: undefined }
+            : { status: "absent" };
+    }
+    const fresh = found.rows.filter((row) => !excluded.has(String(row.id)));
+    if (fresh.length > 1) return { status: "unreadable", reason: "More than one new record matches this create.", error: undefined };
+    return fresh.length ? { status: "found", value: fresh[0]! } : { status: "absent" };
 }
 
 /**
  * Decide from Clockify alone whether a possibly committed mutation landed. Waits follow the behaviour
- * model's lag policy. A create is called not applied only after a settled, complete, empty search.
+ * model's lag policy. A create is called not applied only after a settled, complete search finds no
+ * new record. `claimed` holds entity IDs other items of the same plan already own.
  */
 export async function readBackChange(
     client: ClockifyApiClient, workspaceId: string, userId: string | undefined, item: ReadBackItem, lag: ClockifyLag,
+    claimed: ReadonlySet<string> = new Set(),
 ): Promise<ReadBackResult> {
     const { change } = item;
     const resource = resourceOf(change);
     if (item.kind === "create") {
-        const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change), { lag });
+        const excluded = item.existing && new Set([...item.existing, ...claimed]);
+        const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change, excluded), { lag });
         switch (found.status) {
             case "found": return { outcome: "applied", entityId: String(found.value.id) };
             case "absent": return { outcome: "not-applied" };

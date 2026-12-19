@@ -8,6 +8,8 @@ import { createClockifyClient } from "../create-client.js";
 import type { WorkspaceChange, WorkspacePlan } from "../plan.js";
 import type { ClockifyApi } from "../requests.js";
 
+import { noMatchingRecords } from "./create-searches.js";
+
 type Row = CassetteRow & { case: string; operationId: string };
 const roles = ["owner", "team_manager", "project_manager", "member"] as const;
 const unknown = { status: "unknown", evidence: "none" };
@@ -22,7 +24,7 @@ function capture(name: string) {
 
 async function bind(run: ReturnType<typeof capture>, role: WorkspaceRole, remaining: Row[] = []) {
     const replay = createReplay({ schemaVersion: 1, rows: [run.workspace, ...remaining] });
-    const sdk = createClockifyClient({ apiKey: "offline", fetch: replay.fetch, retryPolicy: false });
+    const sdk = createClockifyClient({ apiKey: "offline", fetch: noMatchingRecords(replay.fetch), retryPolicy: false });
     const ws = (await sdk.workspace(run.id).withSettings(role)).withContext({ recordedSettings: "0.11" });
     return { ws, replay };
 }
