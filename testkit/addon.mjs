@@ -219,13 +219,15 @@ function entryPayload(local, row) {
     const { tagIds, taskId, ...entry } = row;
     const project = local.state.projects.find(item => item.id === row.projectId);
     const user = local.state.users.find(item => item.id === row.userId);
+    // Approval fields come from the stored entry: an update reply's UNSUBMITTED is not a stored status.
+    const stored = local.state.entries.find(item => item.id === row.id) ?? row;
     return {
         ...entry, description: row.description ?? null, projectId: row.projectId ?? null, billable: row.billable ?? false,
         isLocked: row.isLocked ?? false, timeInterval: { start, end, duration },
         hourlyRate: amount(row.hourlyRate), costRate: amount(row.costRate),
         customFieldValues: (row.customFieldValues ?? []).map(field => ({ ...field, value: field.value ?? null })),
-        type: row.type ?? "REGULAR", kioskId: row.kioskId ?? null, approvalStatus: row.approvalStatus ?? null,
-        detailedApprovalStatus: row.detailedApprovalStatus ?? null, projectCurrency: null, currentApprovalLevel: null,
+        type: row.type ?? "REGULAR", kioskId: row.kioskId ?? null, approvalStatus: stored.approvalStatus ?? null,
+        detailedApprovalStatus: stored.detailedApprovalStatus ?? null, projectCurrency: null, currentApprovalLevel: null,
         currentlyRunning: end === null, ...(tagIds?.length && { tagIds }), ...(taskId && { taskId }),
         project: project ? { ...project, workspaceId: local.workspaceId } : null,
         task: local.state.tasks.find(item => item.id === taskId) ?? null,

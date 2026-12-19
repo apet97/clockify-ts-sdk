@@ -1,0 +1,360 @@
+{
+  "description": "Live time-entry replies from the developer workspace (developer.clockify.me), one API key with the owner role, recorded to settle the M8 widened drift findings: approvalStatus, currentApprovalLevel and detailedApprovalStatus on create, get, list and update replies, and timeInterval.zonedStart, zonedEnd and timeZone. Synthetic records marked clockify-drift-probe-..., deleted at the end of the run. The workspace and user IDs are replaced by placeholders; the query string of the list read is dropped.",
+  "environment": "developer",
+  "recordedAt": "2026-12-19T15:19:34.242Z",
+  "producer": "one-off fetch script (fix-schema track), same requests as scripts/drift/suite.mjs",
+  "rows": [
+    {
+      "operation": "workspaces.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}",
+      "status": 200
+    },
+    {
+      "operation": "users.getCurrentUser",
+      "method": "GET",
+      "path": "/user",
+      "status": 200
+    },
+    {
+      "operation": "projects.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/projects",
+      "status": 201
+    },
+    {
+      "operation": "timeEntries.create",
+      "method": "POST",
+      "path": "/workspaces/{workspaceId}/time-entries",
+      "status": 201,
+      "request": {
+        "description": "clockify-drift-probe-1797693571338-d81bbb09",
+        "projectId": "{id1}",
+        "start": "2026-12-19T12:19:00.000Z",
+        "end": "2026-12-19T12:49:00.000Z"
+      },
+      "response": {
+        "id": "{id2}",
+        "description": "clockify-drift-probe-1797693571338-d81bbb09",
+        "tagIds": null,
+        "userId": "{userId}",
+        "billable": false,
+        "taskId": null,
+        "projectId": "{id1}",
+        "timeInterval": {
+          "start": "2026-12-19T12:19:00Z",
+          "end": "2026-12-19T12:49:00Z",
+          "duration": "PT30M",
+          "zonedStart": "2026-12-19T13:19:00",
+          "zonedEnd": "2026-12-19T13:49:00",
+          "timeZone": "Europe/Belgrade"
+        },
+        "workspaceId": "{workspaceId}",
+        "isLocked": false,
+        "customFieldValues": "<7 workspace custom field values omitted>",
+        "type": "REGULAR",
+        "kioskId": null,
+        "approvalStatus": null,
+        "detailedApprovalStatus": null,
+        "currentApprovalLevel": null
+      }
+    },
+    {
+      "operation": "timeEntries.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{id2}",
+      "status": 200,
+      "response": {
+        "id": "{id2}",
+        "description": "clockify-drift-probe-1797693571338-d81bbb09",
+        "tagIds": null,
+        "userId": "{userId}",
+        "billable": false,
+        "taskId": null,
+        "projectId": "{id1}",
+        "workspaceId": "{workspaceId}",
+        "timeInterval": {
+          "start": "2026-12-19T12:19:00Z",
+          "end": "2026-12-19T12:49:00Z",
+          "duration": "PT30M",
+          "zonedStart": "2026-12-19T13:19:00",
+          "zonedEnd": "2026-12-19T13:49:00",
+          "timeZone": "Europe/Belgrade"
+        },
+        "customFieldValues": "<7 workspace custom field values omitted>",
+        "type": "REGULAR",
+        "kioskId": null,
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "costRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "approvalStatus": null,
+        "detailedApprovalStatus": null,
+        "currentApprovalLevel": null,
+        "isLocked": false
+      }
+    },
+    {
+      "operation": "timeEntries.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{id2}",
+      "status": 200,
+      "query": {
+        "hydrated": "true"
+      },
+      "response": {
+        "id": "{id2}",
+        "description": "clockify-drift-probe-1797693571338-d81bbb09",
+        "tags": "<hydrated object omitted>",
+        "user": "<hydrated object omitted>",
+        "userId": "{userId}",
+        "billable": false,
+        "task": null,
+        "project": "<hydrated object omitted>",
+        "timeInterval": {
+          "start": "2026-12-19T12:19:00Z",
+          "end": "2026-12-19T12:49:00Z",
+          "duration": "PT30M",
+          "zonedStart": "2026-12-19T13:19:00",
+          "zonedEnd": "2026-12-19T13:49:00",
+          "timeZone": "Europe/Belgrade"
+        },
+        "workspaceId": "{workspaceId}",
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "customFieldValues": "<7 workspace custom field values omitted>",
+        "type": "REGULAR",
+        "kiosk": null,
+        "costRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "tagIds": [],
+        "kioskId": null,
+        "taskId": null,
+        "projectId": "{id1}",
+        "isLocked": false
+      }
+    },
+    {
+      "operation": "timeEntries.listForUser",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 200,
+      "response": [
+        {
+          "id": "{id2}",
+          "description": "clockify-drift-probe-1797693571338-d81bbb09",
+          "tagIds": null,
+          "userId": "{userId}",
+          "billable": false,
+          "taskId": null,
+          "projectId": "{id1}",
+          "workspaceId": "{workspaceId}",
+          "timeInterval": {
+            "start": "2026-12-19T12:19:00Z",
+            "end": "2026-12-19T12:49:00Z",
+            "duration": "PT30M",
+            "zonedStart": "2026-12-19T13:19:00",
+            "zonedEnd": "2026-12-19T13:49:00",
+            "timeZone": "Europe/Belgrade"
+          },
+          "customFieldValues": "<7 workspace custom field values omitted>",
+          "type": "REGULAR",
+          "kioskId": null,
+          "hourlyRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "costRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "approvalStatus": null,
+          "detailedApprovalStatus": null,
+          "currentApprovalLevel": null,
+          "isLocked": false
+        }
+      ]
+    },
+    {
+      "operation": "timeEntries.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{id2}",
+      "status": 200,
+      "request": {
+        "description": "clockify-drift-probe-1797693571338-d81bbb09-u",
+        "projectId": "{id1}",
+        "start": "2026-12-19T12:19:00.000Z",
+        "end": "2026-12-19T12:49:00.000Z"
+      },
+      "response": {
+        "id": "{id2}",
+        "description": "clockify-drift-probe-1797693571338-d81bbb09-u",
+        "tagIds": [],
+        "userId": "{userId}",
+        "billable": false,
+        "taskId": null,
+        "projectId": "{id1}",
+        "timeInterval": {
+          "start": "2026-12-19T12:19:00Z",
+          "end": "2026-12-19T12:49:00Z",
+          "duration": "PT30M",
+          "zonedStart": "2026-12-19T13:19:00",
+          "zonedEnd": "2026-12-19T13:49:00",
+          "timeZone": "Europe/Belgrade"
+        },
+        "workspaceId": "{workspaceId}",
+        "isLocked": false,
+        "customFieldValues": "<7 workspace custom field values omitted>",
+        "type": "REGULAR",
+        "kioskId": null,
+        "approvalStatus": "UNSUBMITTED",
+        "detailedApprovalStatus": "UNSUBMITTED",
+        "currentApprovalLevel": null
+      }
+    },
+    {
+      "operation": "timeEntries.get",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/time-entries/{id2}",
+      "status": 200,
+      "response": {
+        "id": "{id2}",
+        "description": "clockify-drift-probe-1797693571338-d81bbb09-u",
+        "tagIds": [],
+        "userId": "{userId}",
+        "billable": false,
+        "taskId": null,
+        "projectId": "{id1}",
+        "workspaceId": "{workspaceId}",
+        "timeInterval": {
+          "start": "2026-12-19T12:19:00Z",
+          "end": "2026-12-19T12:49:00Z",
+          "duration": "PT30M",
+          "zonedStart": "2026-12-19T13:19:00",
+          "zonedEnd": "2026-12-19T13:49:00",
+          "timeZone": "Europe/Belgrade"
+        },
+        "customFieldValues": "<7 workspace custom field values omitted>",
+        "type": "REGULAR",
+        "kioskId": null,
+        "hourlyRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "costRate": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "approvalStatus": null,
+        "detailedApprovalStatus": null,
+        "currentApprovalLevel": null,
+        "isLocked": false
+      }
+    },
+    {
+      "operation": "timeEntries.update",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/time-entries/{id2}",
+      "status": 200,
+      "request": {
+        "description": "clockify-drift-probe-1797693571338-d81bbb09-v",
+        "projectId": "{id1}",
+        "start": "2026-12-19T12:19:00.000Z",
+        "end": "2026-12-19T12:49:00.000Z",
+        "billable": true
+      },
+      "response": {
+        "id": "{id2}",
+        "description": "clockify-drift-probe-1797693571338-d81bbb09-v",
+        "tagIds": [],
+        "userId": "{userId}",
+        "billable": true,
+        "taskId": null,
+        "projectId": "{id1}",
+        "timeInterval": {
+          "start": "2026-12-19T12:19:00Z",
+          "end": "2026-12-19T12:49:00Z",
+          "duration": "PT30M",
+          "zonedStart": "2026-12-19T13:19:00",
+          "zonedEnd": "2026-12-19T13:49:00",
+          "timeZone": "Europe/Belgrade"
+        },
+        "workspaceId": "{workspaceId}",
+        "isLocked": false,
+        "customFieldValues": "<7 workspace custom field values omitted>",
+        "type": "REGULAR",
+        "kioskId": null,
+        "approvalStatus": "UNSUBMITTED",
+        "detailedApprovalStatus": "UNSUBMITTED",
+        "currentApprovalLevel": null
+      }
+    },
+    {
+      "operation": "timeEntries.listForUser",
+      "method": "GET",
+      "path": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "status": 200,
+      "response": [
+        {
+          "id": "{id2}",
+          "description": "clockify-drift-probe-1797693571338-d81bbb09-v",
+          "tagIds": [],
+          "userId": "{userId}",
+          "billable": true,
+          "taskId": null,
+          "projectId": "{id1}",
+          "workspaceId": "{workspaceId}",
+          "timeInterval": {
+            "start": "2026-12-19T12:19:00Z",
+            "end": "2026-12-19T12:49:00Z",
+            "duration": "PT30M",
+            "zonedStart": "2026-12-19T13:19:00",
+            "zonedEnd": "2026-12-19T13:49:00",
+            "timeZone": "Europe/Belgrade"
+          },
+          "customFieldValues": "<7 workspace custom field values omitted>",
+          "type": "REGULAR",
+          "kioskId": null,
+          "hourlyRate": {
+            "amount": 1200,
+            "currency": "USD"
+          },
+          "costRate": {
+            "amount": 0,
+            "currency": "USD"
+          },
+          "approvalStatus": null,
+          "detailedApprovalStatus": null,
+          "currentApprovalLevel": null,
+          "isLocked": false
+        }
+      ]
+    },
+    {
+      "operation": "timeEntries.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/time-entries/{id2}",
+      "status": 204
+    },
+    {
+      "operation": "projects.archive",
+      "method": "PUT",
+      "path": "/workspaces/{workspaceId}/projects/{id1}",
+      "status": 200
+    },
+    {
+      "operation": "projects.delete",
+      "method": "DELETE",
+      "path": "/workspaces/{workspaceId}/projects/{id1}",
+      "status": 200
+    }
+  ]
+}

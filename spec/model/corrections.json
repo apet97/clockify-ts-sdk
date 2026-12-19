@@ -28678,6 +28678,29 @@
       "wanted": "Create a task whose explicit billable value differs from its parent and compare with an omitted-value control. Verify with GET."
     },
     {
+      "id": "time-entry-dto-impl-v1-approval-nullable-kept",
+      "title": "TimeEntryDtoImplV1 approval fields: the SDK keeps them nullable",
+      "disposition": "deviation",
+      "reason": "The developer workspace recording spec/evidence/drift/time-entry-approval-fields-2026-12-19.json (2026-12-19) shows approvalStatus, detailedApprovalStatus and currentApprovalLevel as null on create replies and currentApprovalLevel as null on update replies, where the 18 December schema declares a string enum and an integer; update replies carried UNSUBMITTED for both statuses while later reads of the same entry carried null. This proposal cites only the Trial corpus and Clockify text, and the Trial recorder does not keep the field, so the difference is not offered. An SDK caller depends on the local form.",
+      "operations": [
+        "createTimeEntry",
+        "updateTimeEntry"
+      ],
+      "claims": [],
+      "targets": [
+        "/components/schemas/TimeEntryDtoImplV1/properties/approvalStatus",
+        "/components/schemas/TimeEntryDtoImplV1/properties/currentApprovalLevel",
+        "/components/schemas/TimeEntryDtoImplV1/properties/detailedApprovalStatus"
+      ],
+      "caller": {
+        "repository": "clockify-ts-sdk",
+        "file": "wrapper/internal/change-value.ts",
+        "line": 194,
+        "anchor": "approvalStatus: nullableText, detailedApprovalStatus: nullableText, currentApprovalLevel: nullable(numeric),"
+      },
+      "wanted": "In the Trial corpus, create, update and read an unsubmitted, a pending and an approved entry with the recorder keeping the three approval fields; check null against the declared types."
+    },
+    {
       "id": "time-entry-with-rates-dto-v1-approval-request-id-kept",
       "title": "TimeEntryWithRatesDtoV1 approvalRequestId: the SDK keeps its local form",
       "disposition": "deviation",
@@ -28699,6 +28722,48 @@
       "wanted": "GET and list entries before and after approval. Distinguish missing, null and the linked approval ID."
     },
     {
+      "id": "time-entry-with-rates-dto-v1-approval-status-kept",
+      "title": "TimeEntryWithRatesDtoV1 approvalStatus: the SDK keeps its local form",
+      "disposition": "deviation",
+      "reason": "The developer workspace recording spec/evidence/drift/time-entry-approval-fields-2026-12-19.json (2026-12-19) shows approvalStatus on get and list replies, null on an entry never submitted, and absent with hydrated=true. The schema of these replies does not declare it. This proposal cites only the Trial corpus and Clockify text, and the Trial recorder does not keep the field, so the difference is not offered. An SDK caller depends on the local form.",
+      "operations": [
+        "getTimeEntries",
+        "getTimeEntry"
+      ],
+      "claims": [],
+      "targets": [
+        "/components/schemas/TimeEntryWithRatesDtoV1/properties/approvalStatus"
+      ],
+      "caller": {
+        "repository": "clockify-ts-sdk",
+        "file": "wrapper/internal/change-value.ts",
+        "line": 194,
+        "anchor": "approvalStatus: nullableText, detailedApprovalStatus: nullableText, currentApprovalLevel: nullable(numeric),"
+      },
+      "wanted": "In the Trial corpus, read and list an unsubmitted, a pending and an approved entry with the recorder keeping approvalStatus; check presence, null and values, also with hydrated=true."
+    },
+    {
+      "id": "time-entry-with-rates-dto-v1-current-approval-level-kept",
+      "title": "TimeEntryWithRatesDtoV1 currentApprovalLevel: the SDK keeps its local form",
+      "disposition": "deviation",
+      "reason": "The developer workspace recording spec/evidence/drift/time-entry-approval-fields-2026-12-19.json (2026-12-19) shows currentApprovalLevel on get and list replies, null on an entry never submitted, and absent with hydrated=true. The schema of these replies does not declare it. This proposal cites only the Trial corpus and Clockify text, and the Trial recorder does not keep the field, so the difference is not offered. An SDK caller depends on the local form.",
+      "operations": [
+        "getTimeEntries",
+        "getTimeEntry"
+      ],
+      "claims": [],
+      "targets": [
+        "/components/schemas/TimeEntryWithRatesDtoV1/properties/currentApprovalLevel"
+      ],
+      "caller": {
+        "repository": "clockify-ts-sdk",
+        "file": "wrapper/internal/change-value.ts",
+        "line": 194,
+        "anchor": "approvalStatus: nullableText, detailedApprovalStatus: nullableText, currentApprovalLevel: nullable(numeric),"
+      },
+      "wanted": "In the Trial corpus, read and list an unsubmitted, a pending and an approved entry with the recorder keeping currentApprovalLevel; check presence, null and values, also with hydrated=true."
+    },
+    {
       "id": "time-entry-with-rates-dto-v1-description-nullable-kept",
       "title": "TimeEntryWithRatesDtoV1 description nullable: the SDK keeps its local form",
       "disposition": "deviation",
@@ -28717,6 +28782,27 @@
         "anchor": "description: value => value === null || text(value),"
       },
       "wanted": "List entries created with omitted and empty descriptions. Check each JSON state. `wrapper/changes.ts:43` already widens the local feed type, so test whether this can remain a feed-only rule in 1.2."
+    },
+    {
+      "id": "time-entry-with-rates-dto-v1-detailed-approval-status-kept",
+      "title": "TimeEntryWithRatesDtoV1 detailedApprovalStatus: the SDK keeps its local form",
+      "disposition": "deviation",
+      "reason": "The developer workspace recording spec/evidence/drift/time-entry-approval-fields-2026-12-19.json (2026-12-19) shows detailedApprovalStatus on get and list replies, null on an entry never submitted, and absent with hydrated=true. The schema of these replies does not declare it. This proposal cites only the Trial corpus and Clockify text, and the Trial recorder does not keep the field, so the difference is not offered. An SDK caller depends on the local form.",
+      "operations": [
+        "getTimeEntries",
+        "getTimeEntry"
+      ],
+      "claims": [],
+      "targets": [
+        "/components/schemas/TimeEntryWithRatesDtoV1/properties/detailedApprovalStatus"
+      ],
+      "caller": {
+        "repository": "clockify-ts-sdk",
+        "file": "wrapper/internal/change-value.ts",
+        "line": 194,
+        "anchor": "approvalStatus: nullableText, detailedApprovalStatus: nullableText, currentApprovalLevel: nullable(numeric),"
+      },
+      "wanted": "In the Trial corpus, read and list an unsubmitted, a pending and an approved entry with the recorder keeping detailedApprovalStatus; check presence, null and values, also with hydrated=true."
     },
     {
       "id": "time-entry-with-rates-dto-v1-kiosk-kept",
@@ -28860,6 +28946,30 @@
         "anchor": "offStart: nullable(numeric), offEnd: nullable(numeric), zonedStart: nullableText, zonedEnd: nullableText,"
       },
       "wanted": "List an entry spanning a timezone offset change, checking the start offset key and JSON kind."
+    },
+    {
+      "id": "time-interval-dto-v1-zoned-kept",
+      "title": "TimeIntervalDtoV1 zonedStart and zonedEnd: the SDK reads them as text",
+      "disposition": "deviation",
+      "reason": "The developer workspace recording spec/evidence/drift/time-entry-approval-fields-2026-12-19.json (2026-12-19) shows timeInterval.zonedStart and zonedEnd on create, get, list and update replies as wall-clock text in the entry owner's timeZone without an offset (2026-12-19T13:19:00), which the declared date-time format rejects. This proposal cites only the Trial corpus and Clockify text, and the Trial recorder does not keep the field, so the difference is not offered. An SDK caller depends on the local form.",
+      "operations": [
+        "createTimeEntry",
+        "getTimeEntries",
+        "getTimeEntry",
+        "updateTimeEntry"
+      ],
+      "claims": [],
+      "targets": [
+        "/components/schemas/TimeIntervalDtoV1/properties/zonedEnd",
+        "/components/schemas/TimeIntervalDtoV1/properties/zonedStart"
+      ],
+      "caller": {
+        "repository": "clockify-ts-sdk",
+        "file": "wrapper/internal/change-value.ts",
+        "line": 137,
+        "anchor": "offStart: nullable(numeric), offEnd: nullable(numeric), zonedStart: nullableText, zonedEnd: nullableText,"
+      },
+      "wanted": "In the Trial corpus, record entries of users in two time zones, one across a daylight-saving change, with the recorder keeping zonedStart, zonedEnd and timeZone; check the text form."
     },
     {
       "id": "update-custom-field-request-v1-workspace-default-value-nullable-kept",
@@ -31415,7 +31525,7 @@
       "id": "time-entry-approval-status-values",
       "title": "Time entry approvalStatus lists values its own prose says are grouped away",
       "disposition": "prose",
-      "reason": "The 18 December addition describes approvalStatus as grouping rejected and withdrawn statuses under UNSUBMITTED, yet its enum lists REJECTED, WITHDRAWN_APPROVAL and WITHDRAWN_SUBMISSION, repeats PENDING, APPROVED and UNSUBMITTED, and defaults to an empty string outside the enum. No recording retains this field yet.",
+      "reason": "The 18 December addition describes approvalStatus as grouping rejected and withdrawn statuses under UNSUBMITTED, yet its enum lists REJECTED, WITHDRAWN_APPROVAL and WITHDRAWN_SUBMISSION, repeats PENDING, APPROVED and UNSUBMITTED, and defaults to an empty string outside the enum. No Trial recording retains this field; a developer workspace recording (spec/evidence/drift/time-entry-approval-fields-2026-12-19.json) shows null on create and reads and UNSUBMITTED on update replies, so it does not settle which statuses are grouped.",
       "operations": [
         "createTimeEntry",
         "updateTimeEntry"

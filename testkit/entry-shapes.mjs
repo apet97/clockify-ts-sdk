@@ -16,6 +16,31 @@ export function formatDuration(seconds) {
     return "PT" + (h ? h + "H" : "") + (m ? m + "M" : "") + (s || (!h && !m) ? s + "S" : "");
 }
 
+/** Wall-clock text of an instant in a time zone, without an offset, as timeInterval.zonedStart carries it. */
+export function zonedWallClock(instant, timeZone) {
+    const at = Date.parse(instant);
+    if (!Number.isFinite(at)) return null;
+    const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit",
+        day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const part = Object.fromEntries(format.formatToParts(new Date(at)).map(({ type, value }) => [type, value]));
+    return part.year + "-" + part.month + "-" + part.day + "T" + part.hour + ":" + part.minute + ":" + part.second;
+}
+
+/**
+ * A time entry as Clockify replies with it (developer workspace, 2026-12-19): the approval fields,
+ * null until the entry is submitted, and zonedStart/zonedEnd beside a known timeZone. State keeps neither.
+ */
+export function entryReply(row) {
+    if (!row) return row;
+    const interval = row.timeInterval;
+    const zone = interval?.timeZone;
+    const zoned = zone && interval.zonedStart === undefined ? { ...interval,
+        zonedStart: zonedWallClock(interval.start, zone),
+        zonedEnd: interval.end ? zonedWallClock(interval.end, zone) : null } : interval;
+    return { ...row, ...(interval && { timeInterval: zoned }), approvalStatus: row.approvalStatus ?? null,
+        detailedApprovalStatus: row.detailedApprovalStatus ?? null, currentApprovalLevel: row.currentApprovalLevel ?? null };
+}
+
 export function projectDuration(projectId, entries, taskId) {
     const completed = entries.filter((r) => r.projectId === projectId && r.timeInterval?.end &&
         (taskId === undefined || taskId === r.taskId));

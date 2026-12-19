@@ -90,6 +90,61 @@
         "context": {},
         "label": "unknown",
         "evidence": []
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.approvalStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.approvalStatus",
+        "statement": "The get reply carries approvalStatus; in the developer workspace on 2026-12-19 it was null for an entry never submitted (spec/evidence/drift/time-entry-approval-fields-2026-12-19.json). No Trial recording retains this field, so when it is null is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "In the Trial corpus, record this reply for an unsubmitted, a pending and an approved entry with the recorder keeping approvalStatus."
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.currentApprovalLevel",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.currentApprovalLevel",
+        "statement": "The get reply carries currentApprovalLevel; in the developer workspace on 2026-12-19 it was null for an entry never submitted (spec/evidence/drift/time-entry-approval-fields-2026-12-19.json). No Trial recording retains this field, so when it is null is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "In the Trial corpus, record this reply for an unsubmitted, a pending and an approved entry with the recorder keeping currentApprovalLevel."
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.detailedApprovalStatus",
+        "family": "nullability",
+        "subject": "nullable",
+        "field": "response.detailedApprovalStatus",
+        "statement": "The get reply carries detailedApprovalStatus; in the developer workspace on 2026-12-19 it was null for an entry never submitted (spec/evidence/drift/time-entry-approval-fields-2026-12-19.json). No Trial recording retains this field, so when it is null is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "In the Trial corpus, record this reply for an unsubmitted, a pending and an approved entry with the recorder keeping detailedApprovalStatus."
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedStart",
+        "family": "nullability",
+        "subject": "presence",
+        "field": "response.timeInterval.zonedStart",
+        "statement": "The get reply carries timeInterval.zonedStart as wall-clock text in timeZone without an offset; seen in the developer workspace on 2026-12-19 (spec/evidence/drift/time-entry-approval-fields-2026-12-19.json). No Trial recording retains this field, so when it is returned is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "In the Trial corpus, record this reply for users in two time zones and for a running entry, with the recorder keeping zonedStart."
+      },
+      {
+        "id": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId.developer.response.timeInterval.zonedEnd",
+        "family": "nullability",
+        "subject": "presence",
+        "field": "response.timeInterval.zonedEnd",
+        "statement": "The get reply carries timeInterval.zonedEnd as wall-clock text in timeZone without an offset; seen in the developer workspace on 2026-12-19 (spec/evidence/drift/time-entry-approval-fields-2026-12-19.json). No Trial recording retains this field, so when it is returned is unresolved.",
+        "context": {},
+        "label": "unknown",
+        "evidence": [],
+        "wanted": "In the Trial corpus, record this reply for users in two time zones and for a running entry, with the recorder keeping zonedEnd."
       }
     ],
     "repeatSafe": [
