@@ -40,12 +40,23 @@ function sender(first, settings, now) {
         ...profile(settings[first.settings]), seed: { users: [...roster.values()] } };
     const local = createClockifyEmulator(options);
     let calls = 0;
+    let workspacePlan = first.plan, ownerSettings = options.settings;
+    const sameKeys = (a, b) => isDeepStrictEqual(Object.keys(a).sort(), Object.keys(b).sort());
     async function dispatch({ method, role, plan, region, tokenType, settings: label, request }) {
         const current = settings[label];
-        let unsupported = plan !== first.plan || region !== first.region || tokenType !== first.tokenType;
+        // The recording switched the plan or the owner's settings between requests: switch the twin's environment too.
+        if (plan !== workspacePlan && local.plans.includes(plan)) {
+            local.configure({ plan });
+            workspacePlan = plan;
+        }
+        let unsupported = plan !== workspacePlan || region !== first.region || tokenType !== first.tokenType;
         let actor = local;
         if (role === "owner") {
-            unsupported ||= !isDeepStrictEqual(current, options.settings);
+            if (!isDeepStrictEqual(current, ownerSettings) && sameKeys(current, ownerSettings)) {
+                local.configure({ settings: current });
+                ownerSettings = current;
+            }
+            unsupported ||= !isDeepStrictEqual(current, ownerSettings);
         } else {
             actor = local.asUser(roster.get(role).id, profile(current));
         }
