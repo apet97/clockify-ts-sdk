@@ -2935,7 +2935,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/define/context.ts",
-          "line": 184,
+          "line": 189,
           "hash": "800e8c223bcc0e7eecad1f72d09afa64514a3160403b9d3830db931e68e404b4"
         },
         {
@@ -3016,7 +3016,7 @@
         {
           "repo": "A",
           "file": "addon-sdk/src/define/context.ts",
-          "line": 182,
+          "line": 187,
           "hash": "f91b73165932b1ba0a58fc3c476af31a2ed7484e7f5dd0aeffc9c85f0ca38702"
         },
         {
@@ -4073,7 +4073,7 @@
         {
           "repo": "C",
           "file": "wrapper/internal/plan-engine.ts",
-          "line": 124,
+          "line": 127,
           "hash": "fccb79a8155b071c41a4f5a363b923c2f9199a7493786ab58932ba970fb1daf4"
         }
       ]
@@ -4468,13 +4468,13 @@
         {
           "repo": "C",
           "file": "wrapper/internal/plan-engine.ts",
-          "line": 127,
+          "line": 130,
           "hash": "a69ecda69e5d4bed8dce92863179fca0831a4942a24be2beb2233c00ce4f555a"
         },
         {
           "repo": "C",
           "file": "wrapper/internal/plan-engine.ts",
-          "line": 150,
+          "line": 200,
           "hash": "2171035df78e686e4ede20b95cddad6d36c30a21f23eec1fbf7b84b47390b849"
         },
         {
