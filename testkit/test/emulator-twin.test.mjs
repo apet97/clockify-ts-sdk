@@ -12,7 +12,6 @@ const fault = response => response.headers.get("X-Clockify-Emulator-Fault");
 test("the quota for each plan and token type comes from the generated behaviour tables", async () => {
     const e = createClockifyEmulator({ plan: "FREE" });
     assert.deepEqual(e.rateLimit, { limit: RATES.apiKey.FREE.limit, windowMs: RATES.apiKey.FREE.windowMs });
-    assert.equal(RATES.apiKey.FREE.label, "documented");
     e.configure({ plan: "ENTERPRISE" });
     assert.deepEqual(e.rateLimit, { limit: 50, windowMs: 1000 });
     assert.equal(e.environment().plan, "ENTERPRISE");

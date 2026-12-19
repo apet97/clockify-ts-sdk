@@ -10,7 +10,7 @@ export function verdictOf(checks, { forcedInconclusive } = {}) {
     return "pass";
 }
 
-export function buildReport({ mode, target, run, planted = [], inconclusive, startedAt, finishedAt }) {
+export function buildReport({ mode, target, run, planted = [], inconclusive, startedAt, finishedAt, coverage = null }) {
     const checks = run ? run.steps.flatMap((s) => s.checks) : [];
     const verdict = inconclusive ? "inconclusive" : verdictOf(checks, { forcedInconclusive: run?.stopped });
     const count = (r) => checks.filter((c) => c.result === r).length;
@@ -27,6 +27,7 @@ export function buildReport({ mode, target, run, planted = [], inconclusive, sta
         planted,
         totals: { checks: checks.length, pass: count("pass"), drift: count("drift"), inconclusive: count("inconclusive"), excluded: count("excluded"), requests: run?.requests ?? 0 },
         cleanup: run?.marker ?? null,
+        coverage,
         steps: run?.steps ?? [],
     };
 }
@@ -56,10 +57,34 @@ export function renderMarkdown(report) {
     section("Drift: the API no longer behaves as the model says", "drift");
     section("Inconclusive: evidence missing, nothing judged", "inconclusive");
     section("Excluded: known twin divergences from the model, not judged", "excluded");
+    if (report.coverage) renderCoverage(lines, report.coverage);
     lines.push("", "## Probes", "", "| Operation | Status | Checks passed |", "|---|---|---|");
     for (const s of report.steps) {
         const passed = s.checks.filter((c) => c.result === "pass").length;
-        lines.push(`| ${s.action} | ${s.status ?? s.failure} | ${passed}/${s.checks.length} |`);
+        lines.push(`| ${s.action} | ${s.abstained ? "twin abstained" : (s.status ?? s.failure)} | ${passed}/${s.checks.length} |`);
     }
     return `${lines.join("\n")}\n`;
+}
+
+function renderCoverage(lines, coverage) {
+    const t = coverage.totals;
+    lines.push("", "## SDK assumptions", "", "| Assumption | Basis in the model | Result | Checks | Why unchecked |", "|---|---|---|---|---|");
+    for (const a of coverage.assumptions) {
+        lines.push(`| ${a.id}: ${a.statement} | ${a.basis} (${a.source}) | ${a.status} | ${a.checks} | ${a.reason ?? ""} |`);
+    }
+    lines.push(
+        "",
+        "## Model coverage",
+        "",
+        `${t.checked} of ${t.claims} model claims were checked, over ${coverage.operationsProbed} of ${coverage.operationsInModel} operations. ` +
+            "The JSON report lists every checked claim ID (`coverage.checkedClaims`).",
+        "",
+        "| Claim kind | Checked | Context differs | Operation not probed | No comparator | No checkable value |",
+        "|---|---|---|---|---|---|",
+    );
+    for (const [subject, c] of Object.entries(coverage.bySubject).sort(([a], [b]) => a.localeCompare(b))) {
+        lines.push(`| ${subject} | ${c.checked} | ${c["context-differs"]} | ${c["not-probed"]} | ${c["no-comparator"]} | ${c["no-value"]} |`);
+    }
+    lines.push(`| **all** | ${t.checked} | ${t["context-differs"]} | ${t["not-probed"]} | ${t["no-comparator"]} | ${t["no-value"]} |`);
+    lines.push("", `Headers seen: ${coverage.headersSeen.length ? coverage.headersSeen.join(", ") : "none of Last-Page, Retry-After or X-RateLimit-*"}.`);
 }

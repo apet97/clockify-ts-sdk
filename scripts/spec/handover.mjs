@@ -4,7 +4,7 @@
 // previous output.
 import { HTTP_METHODS } from "../official-openapi-report.mjs";
 import { sha256Hex } from "../live/live-evidence-attestation.mjs";
-import { get, parsePointer } from "./patch.mjs";
+import { formatPointer, get, parsePointer } from "./patch.mjs";
 
 export const HANDOVER={
     markdown:"spec/handover/CORRECTIONS.md",
@@ -15,7 +15,7 @@ export const HANDOVER={
 const operationIndex=doc=>{
     const map=new Map();
     for (const [path,item] of Object.entries(doc.paths)) for (const m of HTTP_METHODS) {
-        if (item[m]) map.set(item[m].operationId,{method:m.toUpperCase(),path,pointer:"/paths/"+path.replaceAll("~","~0").replaceAll("/","~1")+"/"+m});
+        if (item[m]) map.set(item[m].operationId,{method:m.toUpperCase(),path,pointer:formatPointer(["paths",path,m])});
     }
     return map;
 };
@@ -31,7 +31,7 @@ const contextOf=row=>[tokenName[row.tokenType]??row.tokenType,row.plan,row.regio
 // The one field a witness concerns, without names, identifiers or bodies.
 function fieldExcerpt(evidence,row) {
     if (/^\/responses\/\d{3}$/.test(evidence.wire)) return "status "+row.status+" (body not quoted)";
-    const t=evidence.wire.split("/").slice(1).map(x=>x.replaceAll("~1","/").replaceAll("~0","~"));
+    const t=parsePointer(evidence.wire);
     const facet=t.at(-1);
     const names=[];
     for (let i=t.indexOf("schema")+1;i<t.length-1;i++) {

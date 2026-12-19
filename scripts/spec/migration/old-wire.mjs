@@ -9,13 +9,14 @@ import { pathToFileURL } from "node:url";
 import { ROOT, parseSpec } from "../../official-openapi-report.mjs";
 import { canonical } from "../schema.mjs";
 import { wireForm } from "../wire-form.mjs";
-import { CouldNotRun, blob, exportTree, sha256 } from "./history.mjs";
+import { CouldNotRun, blob, exportTree } from "./history.mjs";
+import { isDirectInvocation, sha256Hex } from "../../live/live-evidence-attestation.mjs";
 import frozen from "../../../spec/migration/fixtures.json" with { type: "json" };
 
 const pin=frozen.oldWire;
-const digest=value=>sha256(canonical(value));
+const digest=value=>sha256Hex(canonical(value));
 
-export function routeDigests(form) {
+function routeDigests(form) {
     const inventory=Object.fromEntries([...form.operations].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,v.wire]));
     const routes=Object.fromEntries(Object.entries(inventory).map(([key,wire])=>[key,{
         wire:digest(wire),facets:Object.fromEntries(Object.entries(wire).map(([k,v])=>[k,digest(v)])),
@@ -23,14 +24,14 @@ export function routeDigests(form) {
     return {wire:digest(inventory),routes};
 }
 
-export function fixtureText(doc,bytes,digests) {
-    return JSON.stringify({source:pin.commit,normalizer:pin.normalizer,bytes:sha256(bytes),wire:digests.wire,
+function fixtureText(doc,bytes,digests) {
+    return JSON.stringify({source:pin.commit,normalizer:pin.normalizer,bytes:sha256Hex(bytes),wire:digests.wire,
         paths:Object.keys(doc.paths).length,operations:Object.keys(digests.routes).length,routes:digests.routes},null,2)+"\n";
 }
 
 export function loadFixture(path=resolve(ROOT,pin.file)) {
     const bytes=readFileSync(path);
-    if (sha256(bytes)!==pin.fileSha256) throw new Error("Frozen wire fixture "+pin.file+" was edited");
+    if (sha256Hex(bytes)!==pin.fileSha256) throw new Error("Frozen wire fixture "+pin.file+" was edited");
     const data=JSON.parse(bytes);
     if (data.wire!==pin.wireSha256 || data.source!==pin.commit || data.bytes!==pin.inputSha256) {
         throw new Error("Frozen wire fixture does not match its pin");
@@ -38,14 +39,14 @@ export function loadFixture(path=resolve(ROOT,pin.file)) {
     return data;
 }
 
-export function baseDocument() {
+function baseDocument() {
     const bytes=blob(pin.commit,pin.input);
-    if (sha256(bytes)!==pin.inputSha256) throw new Error("Corrected input bytes changed at the pinned commit");
+    if (sha256Hex(bytes)!==pin.inputSha256) throw new Error("Corrected input bytes changed at the pinned commit");
     return {bytes,doc:parseSpec(bytes.toString("utf8"),pin.input)};
 }
 
 // Load the normalizer of the pinned commit from an exported tree.
-export async function pinnedNormalizer(parent) {
+async function pinnedNormalizer(parent) {
     const {dir}=exportTree(pin.normalizer,ROOT,parent);
     try {
         symlinkSync(resolve(ROOT,"node_modules"),join(dir,"node_modules"),"dir");
@@ -80,7 +81,7 @@ export async function reproduce({normalizer=wireForm}={}) {
     return {wire:fixture.wire,routes:Object.keys(fixture.routes).length};
 }
 
-if (process.argv[1]===new URL(import.meta.url).pathname) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     try {
         const result=await reproduce();
         console.log("Pinned and current normalizers reproduce wire "+result.wire+" over "+result.routes+" routes");

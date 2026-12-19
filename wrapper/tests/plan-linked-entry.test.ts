@@ -4,6 +4,8 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
 
+import { noMatchingRecords } from "./create-searches.js";
+
 const baseline = new URL(
     "../../spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001756817.json", import.meta.url,
 );
@@ -39,7 +41,7 @@ function fixture() {
     onTestFinished(() => { expect(writes).toEqual([]); });
     const client = createClockifyClient({
         apiKey: "offline", retryPolicy: false,
-        fetch: async (input, init) => {
+        fetch: noMatchingRecords(async (input, init) => {
             const request = new Request(input, init);
             const path = new URL(request.url).pathname;
             if (request.method !== "GET") writes.push(request.method);
@@ -51,7 +53,7 @@ function fixture() {
                 return Response.json(task);
             }
             throw new Error("Unexpected request " + path);
-        },
+        }),
     });
     const ws = client.workspace(workspaceId).withContext({ role: "member", userId });
     return { ws, task, entry, reads };

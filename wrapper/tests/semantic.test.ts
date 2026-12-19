@@ -189,6 +189,29 @@ function reference(rows: readonly Work[]) {
     return { unknown, money: [...sums].sort(([a], [b]) => a.localeCompare(b)).map(([c, v]) => money(Number(v) / 3600, c)) };
 }
 
+describe("entry facts", () => {
+    const interval = { start: "2026-02-01T10:00:00.000Z", end: "2026-02-01T10:00:01.900Z" };
+    it("counts whole elapsed seconds and never rounds a partial second up", () => {
+        expect(entryFacts({ id: "e", timeInterval: interval }).seconds).toEqual({ known: true, value: 1 });
+    });
+
+    it("uses a rate's own currency, and the fallback only when the rate has none", () => {
+        const facts = entryFacts({ id: "e", timeInterval: interval,
+            hourlyRate: { amount: 100, currency: "EUR" }, costRate: { amount: 50 } }, { currency: "USD" });
+        expect(facts.hourlyRate).toEqual({ known: true, value: { currency: "EUR", minorPerHour: 100 } });
+        expect(facts.costRate).toEqual({ known: true, value: { currency: "USD", minorPerHour: 50 } });
+    });
+});
+
+describe("the CSV feed", () => {
+    it("guards formula-like text but keeps a negative number a number", () => {
+        const row = feedRow(entryFacts({ id: "=cmd", userId: "u", timeInterval: { start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z" } }), "UTC");
+        const [, line] = feedCsv([{ ...row, durationSeconds: -5 }]).split("\r\n");
+        expect(line!.split(",")[0]).toBe(`"'=cmd"`);
+        expect(line!.split(",")[5]).toBe("-5");
+    });
+});
+
 describe("the sync engine shares the layer", () => {
     it("gives the same totals from a synced mirror as from listing entries in the twin", async () => {
         const local = createClockifyEmulator({ rateLimit: false });

@@ -1,10 +1,10 @@
 // Validate a live environment switch completely before anything changes.
 import { RATES } from "./emulator-behavior.generated.mjs";
+import { plain } from "./emulator-values.mjs";
 
 export const emulatorPlans = Object.freeze(Object.keys(RATES.apiKey));
 const lagResources = ["tags", "clients", "projects", "tasks", "timeEntries"];
 const patchKeys = ["plan", "settings", "currencies", "timeZone", "lag", "token", "planGates", "decisions"];
-const plain = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const maxLagMs = 86_400_000;
 
 function knownZone(timeZone) {

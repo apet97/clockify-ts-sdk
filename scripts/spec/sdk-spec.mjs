@@ -4,7 +4,7 @@
 // checks that the wire form is unchanged; a name map that alters the
 // contract fails there, not here.
 import { HTTP_METHODS, canonicalizePath } from "../official-openapi-report.mjs";
-import { object } from "./schema.mjs";
+import { object, segment, unsegment } from "./schema.mjs";
 
 const NAME=/^[A-Za-z_][A-Za-z0-9_.-]*$/;
 const OPERATION_KEYS=new Set(["route","operationId","pathVariables","tags","group","method"]);
@@ -52,8 +52,6 @@ export function namesProblems(names,proposal) {
     return out;
 }
 
-const escapeRef=name=>name.replaceAll("~","~0").replaceAll("/","~1");
-
 function renameRefs(node,schemas) {
     if (Array.isArray(node)) return node.map(n=>renameRefs(n,schemas));
     if (!object(node)) return node;
@@ -61,8 +59,8 @@ function renameRefs(node,schemas) {
     for (const [k,v] of Object.entries(node)) {
         if (k==="$ref" && typeof v==="string" && v.startsWith("#/components/schemas/")) {
             const name=v.slice("#/components/schemas/".length);
-            const plain=name.replaceAll("~1","/").replaceAll("~0","~");
-            out[k]=Object.hasOwn(schemas,plain)?"#/components/schemas/"+escapeRef(schemas[plain]):v;
+            const plain=unsegment(name);
+            out[k]=Object.hasOwn(schemas,plain)?"#/components/schemas/"+segment(schemas[plain]):v;
         } else out[k]=renameRefs(v,schemas);
     }
     return out;

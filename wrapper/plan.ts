@@ -14,6 +14,11 @@ export {
 
 export interface PlannedChange extends ChangeDiff {
     readonly change: WorkspaceChange;
+    /**
+     * For a create: IDs of records that already matched its identity (name, or a time entry's interval,
+     * description, project and task) when it was planned. Read-back never takes one as this create's result.
+     */
+    readonly existing?: readonly string[];
     readonly capability: Capability;
     readonly restriction?: string;
     readonly journalKey: string;
@@ -105,6 +110,10 @@ export interface ReconciliationItem {
         | { readonly status: "unreadable"; readonly reason: string };
     readonly verdict: "match" | "drift" | "missing" | "not-applied" | "unknown";
     readonly differences?: readonly string[];
+    /** Desired create fields Clockify does not echo in a read, so a match could not check them. */
+    readonly unverified?: readonly string[];
+    /** Why the verdict is unknown when the observation alone does not say, such as two creates sharing one record. */
+    readonly reason?: string;
 }
 
 export interface ReconciliationReport {

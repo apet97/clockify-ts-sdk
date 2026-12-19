@@ -4,6 +4,8 @@ import { seedWorkspace } from "../../testkit/index.mjs";
 import { createClockifyClient } from "../create-client.js";
 import type { WorkspacePlan } from "../plan.js";
 
+import { noMatchingRecords } from "./create-searches.js";
+
 const interval = { start: "2026-12-01T10:00:00Z", end: "2026-12-01T10:01:00Z", description: "Example" };
 const action = "timeEntries.create";
 const userId = "abc123".repeat(4);
@@ -19,7 +21,7 @@ function batch(role: "member" | "owner" = "member") {
     const prefix = "/api/v1/workspaces/" + mock.workspaceId;
     const sdk = createClockifyClient({
         apiKey: "offline", retryPolicy: false,
-        fetch: async (input, init) => {
+        fetch: noMatchingRecords(async (input, init) => {
             const request = new Request(input, init);
             const path = new URL(request.url).pathname;
             if (request.method === "GET") {
@@ -44,7 +46,7 @@ function batch(role: "member" | "owner" = "member") {
                 return Response.json({ workspaceId: mock.workspaceId, id: "a".repeat(24) }, { status: 201 });
             }
             throw new Error("Unexpected request " + path);
-        },
+        }),
     });
     const ws = sdk.workspace(mock.workspaceId).withContext({ recordedSettings: "0.11", role, userId });
     const entity = { managed: role === "owner" };

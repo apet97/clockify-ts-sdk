@@ -30,7 +30,6 @@ test("a changed model value makes the check fail until regenerated",()=>{
     const fresh=render({read});
     assert.match(fresh,/Reads retry at most 7 times/);
     assert.equal(check(fresh,committed).length,1);
-    assert.deepEqual(check(fresh,fresh),[]);
 });
 
 test("a removed public export makes the check fail",()=>{

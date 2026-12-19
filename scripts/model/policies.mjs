@@ -5,6 +5,7 @@ import {ROOT} from "../official-openapi-report.mjs";
 import {validate} from "./schema.mjs";
 import {canonical} from "../spec/schema.mjs";
 import baseline from "../../spec/evidence/policy-baseline.json" with {type:"json"};
+import {exportName} from "../generate/stages/runtime.mjs";
 
 export const sourceHash=text=>createHash("sha256").update(text.trim()).digest("hex");
 function source(repo,file) {
@@ -97,7 +98,7 @@ function policyDigest(policy) {
     const source=policy.source.map(({repo,file,hash})=>({repo,file,hash}));
     return sourceHash(canonical({...policy,source}));
 }
-export function meaningDigest(policy) {
+function meaningDigest(policy) {
     const {source,...meaning}=policy;
     return sourceHash(canonical(meaning));
 }
@@ -113,7 +114,7 @@ export function readsGenerated(policy,{repo,file,line},read) {
     if(text===undefined)return repo==="A";
     const key=policy.id.slice(policy.id.indexOf(".")+1);
     const anchored=text.split(/\r?\n/)[line-1]??"";
-    const item=policy.id.split(".")[0]+key.replace(/(?:^|[^A-Za-z0-9]+)(\w)/g,(_,c)=>c.toUpperCase());
+    const item=exportName(policy.id);
     const member=new RegExp("(?:\\."+key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"|\\b"+item+"\\w*)\\b");
     return GENERATED.test(text) && member.test(anchored);
 }

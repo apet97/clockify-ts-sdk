@@ -25,7 +25,13 @@
     },
     "minimumCheckedOperations": 15,
     "minimumCheckedOperationsRationale": "The first run compared 18 operations. The floor sits at 15 rather than 18 on purpose: the comparable set legitimately shrinks when a collection is empty on a quiet sandbox or a request is rate-limited, and pinning the floor to one run's exact count would turn ordinary variance into a red gate. Its job is to catch the surface COLLAPSING -- which would make this gate silently vacuous -- not to assert an exact count.",
-    "knownDrift": [],
+    "knownDrift": [
+    {
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "missingFromSchema": ["timeInterval.timeZone"],
+      "reason": "Recorded time-entry replies carry timeInterval.timeZone, but the corrected TimeEntriesTimeIntervalDto used by the create reply does not declare it, so the generated type drops it. Found by the widened drift suite; correct the schema to remove this entry."
+    }
+  ],
     "requestDelayMs": 120,
     "receiptPath": "spec/evidence/live-differential-receipt.json",
     "redaction": {

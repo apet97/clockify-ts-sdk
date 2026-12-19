@@ -3,6 +3,8 @@ import { expect, it } from "vitest";
 import { createClockifyClient } from "../create-client.js";
 import { IntentRefusedError } from "../intents.js";
 
+import { noMatchingRecords } from "./create-searches.js";
+
 const workspaceId = "a".repeat(24);
 const project = { key: "private", action: "projects.create", body: { name: "Internal", isPublic: false } } as const;
 const log = { start: "2026-02-01T00:00:00Z", duration: 60, billable: true } as const;
@@ -11,14 +13,14 @@ async function freeWorkspace() {
     const requests: string[] = [];
     const client = createClockifyClient({
         apiKey: "offline", retryPolicy: false,
-        fetch: async (input, init) => {
+        fetch: noMatchingRecords(async (input, init) => {
             const request = new Request(input, init);
             requests.push(request.method);
             if (request.method !== "GET" || !new URL(request.url).pathname.endsWith("/workspaces/" + workspaceId)) {
                 throw new Error("Unexpected request");
             }
             return Response.json({ id: workspaceId, featureSubscriptionType: "FREE", workspaceSettings: {} });
-        },
+        }),
     });
     return { ws: await client.workspace(workspaceId).withSettings("member"), requests };
 }

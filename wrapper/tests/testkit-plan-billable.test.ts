@@ -6,6 +6,8 @@ import { type CassetteRow, createReplay, MOCK_ROLES, seedWorkspace } from "../..
 import { createClockifyClient } from "../create-client.js";
 import type { WorkspacePlan } from "../plan.js";
 
+import { noMatchingRecords } from "./create-searches.js";
+
 const userId = "abc123".repeat(4);
 const action = "timeEntries.update";
 const self = { subject: "self", project: false, approved: false, locked: false } as const;
@@ -203,7 +205,7 @@ function fixture(adminsOnly = false, plan?: string) {
     onTestFinished(() => { expect(writes).toEqual([]); });
     const client = createClockifyClient({
         apiKey: "offline", retryPolicy: false,
-        fetch: async (input, init) => {
+        fetch: noMatchingRecords(async (input, init) => {
             const request = new Request(input, init);
             const path = new URL(request.url).pathname;
             if (request.method !== "GET") writes.push(request.method);
@@ -212,7 +214,7 @@ function fixture(adminsOnly = false, plan?: string) {
             if (path === prefix + "/time-entries/" + entry.id) return Response.json(entry);
             if (path === prefix + "/projects/" + projectId) return Response.json(mock.state.projects.find((row) => row.id === projectId));
             throw new Error("Unexpected request " + path);
-        },
+        }),
     });
     const ws = client.workspace(mock.workspaceId).withContext({ recordedSettings: "0.11", role: "member", userId });
     const edit = { action, key: "edit", path: { timeEntryId: entry.id }, patch: { description: "Corrected" } } as const;

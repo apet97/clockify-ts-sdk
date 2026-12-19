@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ROOT } from "../official-openapi-report.mjs";
 import { wireForm } from "./wire-form.mjs";
-import { compareManifests, manifestText, sha256 } from "./migration/history.mjs";
+import { compareManifests, manifestText } from "./migration/history.mjs";
+import { sha256Hex } from "../live/live-evidence-attestation.mjs";
 import { loadFixture, reproduce } from "./migration/old-wire.mjs";
 import { buildOldClient, summary } from "./migration/old-client.mjs";
 import frozen from "../../spec/migration/fixtures.json" with { type: "json" };
@@ -13,7 +14,7 @@ import frozen from "../../spec/migration/fixtures.json" with { type: "json" };
 test("every frozen fixture keeps its pinned digest", ()=>{
     const pins=[[frozen.oldWire.file,frozen.oldWire.fileSha256],[frozen.oldClient.file,frozen.oldClient.manifestSha256],
         [frozen.preMigration.file,frozen.preMigration.manifestSha256],[frozen.preMigrationFull.file,frozen.preMigrationFull.manifestSha256]];
-    for (const [file,digest] of pins) assert.equal(sha256(readFileSync(resolve(ROOT,file))),digest,file);
+    for (const [file,digest] of pins) assert.equal(sha256Hex(readFileSync(resolve(ROOT,file))),digest,file);
     const wire=loadFixture();
     assert.equal(Object.keys(wire.routes).length,175);
     assert.ok(Object.values(wire.routes).every(r=>/^[0-9a-f]{64}$/.test(r.wire) && Object.keys(r.facets).length>=5));

@@ -14,6 +14,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { createClockifyEmulator } from "../../testkit/index.mjs";
+import { coverage } from "./coverage.mjs";
 import { loadModel, plantExpectation } from "./expect.mjs";
 import { buildReport, EXIT, renderMarkdown } from "./report.mjs";
 import { runSuite } from "./suite.mjs";
@@ -65,16 +66,18 @@ export async function drift({ mode, env = process.env, plant = [], twinOptions =
             } else {
                 secrets = [resolved.apiKey, resolved.workspaceId];
                 const run = await runSuite({ fetch: globalThis.fetch, ...resolved, model, ...suiteOptions });
-                report = buildReport({ mode, target: resolved.target, run, planted, startedAt, finishedAt: new Date().toISOString() });
+                report = buildReport({ mode, target: resolved.target, run, planted, startedAt, finishedAt: new Date().toISOString(), coverage: coverage(model, run) });
             }
         } else if (mode === "twin") {
-            const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, ...twinOptions });
+            const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, rateLimit: false, ...twinOptions });
             const target = DRIFT_TARGETS[TWIN_WORKSPACE_ID];
+            // The twin has no recorded control for creating a billable project, so it takes the default.
             const run = await runSuite({
                 fetch: twin.fetch, apiKey: "twin", workspaceId: TWIN_WORKSPACE_ID, target, model,
-                minIntervalMs: 0, retryDelayMs: 5, excluded: TWIN_KNOWN_DIVERGENCES, ...suiteOptions,
+                minIntervalMs: 0, retryDelayMs: 5, excluded: TWIN_KNOWN_DIVERGENCES, projectBody: { isPublic: true }, ...suiteOptions,
             });
-            report = buildReport({ mode, target: { ...target, name: "twin (production stand-in)" }, run, planted, startedAt, finishedAt: new Date().toISOString() });
+            report = buildReport({ mode, target: { ...target, name: "twin (production stand-in)" }, run, planted, startedAt,
+                finishedAt: new Date().toISOString(), coverage: coverage(model, run) });
         } else {
             throw new TypeError("drift: pass --live or --twin");
         }

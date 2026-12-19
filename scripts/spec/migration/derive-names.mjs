@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROOT, HTTP_METHODS, operationKey, parseSpec } from "../../official-openapi-report.mjs";
 import { loadCapture } from "../official.mjs";
+import { isDirectInvocation } from "../../live/live-evidence-attestation.mjs";
 
 // Pair the official and SDK schema names that occupy the same place in the
 // same operation. A name becomes an alias only when the pairing is
@@ -87,7 +88,7 @@ export function deriveNames(capture,corrected) {
         counts:{operations:Object.keys(sorted).length,explicit,derived,renamedIds,renamedVariables,schemaAliases:Object.keys(schemas).length}};
 }
 
-if (process.argv[1]===new URL(import.meta.url).pathname) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     const {doc}=loadCapture();
     const file="spec/corrected/clockify.corrected.openapi.yaml";
     const corrected=parseSpec(readFileSync(resolve(ROOT,file),"utf8"),file);

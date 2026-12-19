@@ -9,16 +9,87 @@ import { drift, TWIN_WORKSPACE_ID } from "./run.mjs";
 
 const checks = (report) => report.steps.flatMap((s) => s.checks.map((c) => ({ ...c, action: s.action })));
 
-test("the unaltered model passes against the twin and cleans up its own tag", async () => {
-    const { report, exitCode } = await drift({ mode: "twin" });
+test("the unaltered model passes against the twin and cleans up its own records", async () => {
+    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, rateLimit: false });
+    const seeded = { tags: twin.state.tags.length, projects: twin.state.projects.length };
+    const { report, exitCode } = await drift({ mode: "twin", suiteOptions: { fetch: twin.fetch } });
     assert.equal(report.verdict, "pass");
     assert.equal(exitCode, 0);
     assert.ok(report.totals.pass > 100);
     assert.equal(report.cleanup.cleanedUp, true);
-    for (const kind of ["status", "presence", "nullable", "echo", "generated", "filter", "shape", "visibility"]) {
+    for (const kind of ["status", "presence", "nullable", "echo", "generated", "filter", "shape", "visibility", "clears", "assumption"]) {
         assert.ok(checks(report).some((c) => c.check === kind && c.result === "pass"), `a passing ${kind} check`);
     }
+    for (const action of ["projects.create", "projects.update", "tasks.create", "timeEntries.create", "timeEntries.listForUser", "timeEntries.delete"]) {
+        assert.ok(report.steps.some((s) => s.action === action), `probes ${action}`);
+    }
+    assert.deepEqual({ tags: twin.state.tags.length, projects: twin.state.projects.length }, seeded, "no marked record left behind");
+    assert.equal(twin.state.entries.some((e) => String(e.description).startsWith("clockify-drift-probe-")), false);
 });
+
+test("the report shows which model claims and SDK assumptions were checked and why the rest were not", async () => {
+    const { report, markdown } = await drift({ mode: "twin" });
+    const { coverage } = report;
+    assert.ok(coverage.totals.checked > 500, `checked ${coverage.totals.checked}`);
+    assert.equal(coverage.totals.claims, Object.entries(coverage.totals).filter(([k]) => k !== "claims").reduce((sum, [, n]) => sum + n, 0));
+    assert.ok(coverage.checkedClaims.includes("updateProject.omit.billable"));
+    const status = Object.fromEntries(coverage.assumptions.map((a) => [a.id, a]));
+    for (const id of ["clears.project-billable", "paging.origin", "paging.last-page", "paging.cap", "entries.window"]) assert.equal(status[id].status, "pass", id);
+    for (const id of ["money.minor-units", "errors.numeric-code"]) assert.match(status[id].reason, /twin has no recorded control/, id);
+    assert.match(status["entries.wall-clock"].reason, /no offset/);
+    assert.match(status["rate.limit"].reason, /429/);
+    assert.match(markdown, /## SDK assumptions/);
+    assert.match(markdown, /## Model coverage\n\n\d+ of \d+ model claims were checked/);
+    assert.match(markdown, /\| clears \| 1 \|/);
+});
+
+test("a planted change in an update-clears claim is drift", async () => {
+    const claim = "updateProject.omit.billable";
+    const { report, exitCode } = await drift({ mode: "twin", plant: [`${claim}={"field":"billable","onOmit":"reset","to":true}`] });
+    assert.equal(exitCode, 1);
+    const found = checks(report).filter((c) => c.result === "drift");
+    assert.deepEqual(found.map((c) => [c.action, c.check, c.claim]), [["projects.update", "clears", claim], ["projects.get", "assumption", claim]]);
+});
+
+test("a planted page origin is drift", async () => {
+    const { report, exitCode } = await drift({ mode: "twin", plant: ["paging.start=2"] });
+    assert.equal(exitCode, 1);
+    const found = checks(report).filter((c) => c.result === "drift");
+    assert.deepEqual(found.map((c) => [c.assumption, c.observed]), [["paging.origin", "1, 0, 0 rows"]]);
+});
+
+/** The twin's user list answered as if the user lived in Tokyo and Clockify read bounds one way or the other. */
+function zonedTwin(reading) {
+    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, rateLimit: false });
+    const shift = 9 * 3_600_000;
+    const fetch = async (input, init) => {
+        const request = new Request(input, init);
+        const url = new URL(request.url);
+        if (request.method === "GET" && /\/user\/[^/]+\/time-entries$/.test(url.pathname) && reading === "wall-clock") {
+            for (const key of ["start", "end"]) {
+                const bound = url.searchParams.get(key);
+                if (bound) url.searchParams.set(key, new Date(Date.parse(bound) - shift).toISOString());
+            }
+            return twin.fetch(new Request(url, request));
+        }
+        const response = await twin.fetch(request);
+        if (request.method === "GET" && url.pathname.endsWith("/v1/user")) {
+            const body = await response.json();
+            return Response.json({ ...body, settings: { ...body.settings, timeZone: "Asia/Tokyo" } }, { status: response.status, headers: response.headers });
+        }
+        return response;
+    };
+    return fetch;
+}
+
+for (const [reading, verdict] of [["wall-clock", "pass"], ["instant", "drift"]]) {
+    test(`entry list bounds read as ${reading} are ${verdict} against the wall-clock assumption`, async () => {
+        const { report } = await drift({ mode: "twin", suiteOptions: { fetch: zonedTwin(reading) } });
+        const wall = report.coverage.assumptions.find((a) => a.id === "entries.wall-clock");
+        assert.equal(wall.status, verdict);
+        assert.equal(report.coverage.assumptions.find((a) => a.id === "entries.window").status, "pass");
+    });
+}
 
 test("a planted field expectation is drift although the status is unchanged", async () => {
     const claim = "postWorkspacesWorkspaceIdTags.presence.response.archived";
@@ -29,7 +100,8 @@ test("a planted field expectation is drift although the status is unchanged", as
     assert.equal(report.verdict, "drift");
     assert.equal(exitCode, 1);
     const found = checks(report).filter((c) => c.result === "drift");
-    assert.deepEqual(found.map((c) => [c.action, c.check, c.claim]), [["tags.create", "presence", claim]]);
+    // Both marked tag creates carry the planted expectation.
+    assert.deepEqual(found.map((c) => [c.action, c.check, c.claim]), [["tags.create", "presence", claim], ["tags.create", "presence", claim]]);
     assert.ok(checks(report).some((c) => c.action === "tags.create" && c.check === "status" && c.result === "pass"));
     assert.match(markdown, /response\.color \| present \| absent on 1\/1/);
 });
@@ -53,6 +125,8 @@ test("a plant the suite cannot check is refused, not dropped", async () => {
     const outcome = "getWorkspacesWorkspaceIdTagsTagId.outcome.ae78ef73b69df9a04cde";
     assert.throws(() => plantExpectation(model, outcome, { status: "404" }), /integer "status"/);
     assert.equal(plantExpectation(model, outcome, { status: 404 }).value.status, 404);
+    assert.throws(() => plantExpectation(model, "updateProject.omit.billable", { field: "billable", onOmit: "keep" }), /a clear is checked only/);
+    assert.throws(() => plantExpectation(model, "paging.start", 0), /positive integer/);
 });
 
 test("the CLI exits non-zero with a clear message for an uncheckable plant", () => {
@@ -106,7 +180,7 @@ test("an unpinned workspace is refused before anything is sent", async () => {
 });
 
 test("a live run redacts the key, the workspace ID and the run marker", async () => {
-    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID });
+    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, rateLimit: false });
     const original = globalThis.fetch;
     globalThis.fetch = twin.fetch;
     const key = "secret-drift-key-0042";
@@ -120,7 +194,9 @@ test("a live run redacts the key, the workspace ID and the run marker", async ()
         assert.equal(report.verdict, "drift");
         const text = JSON.stringify(report) + markdown;
         for (const secret of [key, TWIN_WORKSPACE_ID, "clockify-drift-probe-1"]) assert.ok(!text.includes(secret), `report leaks ${secret}`);
-        assert.equal(twin.state.tags.some((t) => String(t.name).startsWith("clockify-drift-probe-")), false);
+        for (const rows of [twin.state.tags, twin.state.projects]) {
+            assert.equal(rows.some((t) => String(t.name).startsWith("clockify-drift-probe-")), false);
+        }
     } finally {
         globalThis.fetch = original;
     }
@@ -139,10 +215,11 @@ test("rate limiting past the retry budget is inconclusive, not a pass", async ()
 
 test("a server error on create is inconclusive and the create is sent once", async () => {
     let posts = 0;
-    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, faults: [{ kind: "before-write", operation: "tags.create", status: 503, remaining: 5 }] });
+    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, rateLimit: false, faults: [{ kind: "before-write", operation: "tags.create", status: 503, remaining: 5 }] });
     const original = globalThis.fetch;
     globalThis.fetch = (input, init) => {
-        if ((init?.method ?? (input instanceof Request ? input.method : "GET")) === "POST") posts += 1;
+        const url = String(input instanceof Request ? input.url : input);
+        if ((init?.method ?? (input instanceof Request ? input.method : "GET")) === "POST" && url.endsWith("/tags")) posts += 1;
         return twin.fetch(input, init);
     };
     try {

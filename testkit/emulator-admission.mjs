@@ -15,6 +15,7 @@ import { invoiceFacts } from "./emulator-invoices.mjs";
 import { expenseFacts } from "./emulator-expenses.mjs";
 import { loadEmulatorModel } from "./emulator-model.mjs";
 import { enabledWebhook, modeledWebhookInput } from "./emulator-webhooks.mjs";
+import { plain } from "./emulator-values.mjs";
 
 let compiled;
 function model() {
@@ -155,7 +156,6 @@ export function matchRoute(request) {
     }
 }
 
-const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const nonempty = (text) => typeof text === "string" && text.trim().length > 0;
 const only = (value, keys) => plain(value) && Object.keys(value).every((key) => keys.includes(key));
 const missing = "The request or seed lacks a verified target or falls outside a recorded control.";

@@ -17,9 +17,10 @@ import { ROOT, parseSpec } from "../official-openapi-report.mjs";
 import { effects, loadProposal } from "./corrections.mjs";
 import { inventory } from "./decompose.mjs";
 import { wireForm } from "./wire-form.mjs";
-import { formatPointer, parsePointer } from "./patch.mjs";
-import { canonical, object } from "./schema.mjs";
+import { formatPointer, overlaps, parsePointer } from "./patch.mjs";
+import { canonical, isText, object } from "./schema.mjs";
 import { buildSdkSpec, markConstants } from "./sdk-spec.mjs";
+import { isDirectInvocation } from "../live/live-evidence-attestation.mjs";
 
 export const REFINEMENTS="spec/model/sdk-refinements.json";
 export const SDK_SPEC="spec/corrected/clockify.corrected.openapi.yaml";
@@ -27,7 +28,7 @@ export const SDK_SPEC="spec/corrected/clockify.corrected.openapi.yaml";
 const OPS=new Set(["add","remove","replace","order"]);
 export const digest=value=>createHash("sha256").update(canonical(value)).digest("hex").slice(0,16);
 
-export class RefinementError extends Error {
+class RefinementError extends Error {
     constructor(at,message) {
         super(REFINEMENTS+" #"+at+": "+message);
         this.name="RefinementError";
@@ -117,10 +118,6 @@ export function applyRefinements(sdk,refinements) {
     return doc;
 }
 
-const within=(path,ancestor)=>path===ancestor || path.startsWith(ancestor+"/");
-const overlaps=(a,b)=>within(a,b) || within(b,a);
-const isText=v=>typeof v==="string" && v.trim().length>0;
-
 // The places where the SDK publishes something other than a correction says.
 // For every wire place a correction changes (spec:corrections' effects), the
 // finished SDK document (`doc`) is read at the same place on the wire form and
@@ -166,7 +163,7 @@ const media=wire=>wire.replaceAll("/content/*~1*","/content/application~1json");
 
 // A copy of `base` in which a body the SDK serves as application/json in
 // place of the proposal's */* carries the application/json key.
-export function alignMedia(base,doc) {
+function alignMedia(base,doc) {
     const out=structuredClone(base);
     const rename=(from,to)=>{
         const content=from?.content;
@@ -187,7 +184,7 @@ export function alignMedia(base,doc) {
 // evidence a correction itself needs: `overrides` (the correction ids),
 // `reason`, and `evidence` in the corrections.json form (a recording with
 // operation, wire and rows, or a document with source, pointer and quote).
-export function justificationProblems(refinement) {
+function justificationProblems(refinement) {
     const out=[];
     const ids=refinement.overrides;
     if (!Array.isArray(ids) || !ids.length || !ids.every(isText)) out.push("names no overridden correction in `overrides`");
@@ -241,12 +238,19 @@ export function overrideFindings({overrides,refinements,correctionIds}) {
     return out;
 }
 
+// The proposal under SDK names, before any refinement, or why the
+// corrections do not apply.
+function sdkBase(root) {
+    const {input,capture,proposal,findings}=loadProposal(root);
+    if (!proposal) return {problem:"The corrections do not apply: "+(findings??[]).map(String).join("; ")};
+    return {input,capture,proposal,base:buildSdkSpec(proposal,input.names)};
+}
+
 // The model:check gate over the committed files.
 export function refinementFindings(root=ROOT) {
-    const {input,capture,proposal,findings}=loadProposal(root);
-    if (!proposal) return ["The corrections do not apply: "+(findings??[]).map(String).join("; ")];
+    const {problem,input,capture,proposal,base}=sdkBase(root);
+    if (problem) return [problem];
     const corrections=input.corrections.corrections;
-    const base=buildSdkSpec(proposal,input.names);
     const {refinements}=readRefinements(root);
     const doc=applyRefinements(base,refinements);
     const overrides=correctionOverrides({capture:capture.doc,proposal,corrections,base,doc});
@@ -260,12 +264,12 @@ export function readRefinements(root=ROOT) {
 // The proposal, under SDK names, with the refinements applied and the
 // exported value lists marked: the document the code generator reads.
 export function sdkDocument(root=ROOT) {
-    const {input,proposal,findings}=loadProposal(root);
-    if (!proposal) throw new Error("The corrections do not apply: "+(findings??[]).map(String).join("; "));
-    return markConstants(applyRefinements(buildSdkSpec(proposal,input.names),readRefinements(root).refinements),input.names);
+    const {problem,input,base}=sdkBase(root);
+    if (problem) throw new Error(problem);
+    return markConstants(applyRefinements(base,readRefinements(root).refinements),input.names);
 }
 
-if (process.argv[1]===new URL(import.meta.url).pathname) {
+if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     const at=process.argv.indexOf("--from");
     if (at<0 || !process.argv[at+1]) {
         console.error("Usage: node scripts/spec/refinements.mjs --from <openapi.yaml|json>");
@@ -275,9 +279,8 @@ if (process.argv[1]===new URL(import.meta.url).pathname) {
     const target=parseSpec(readFileSync(file,"utf8"),file);
     // The constant marks come from sdk-names.json, not from the refinements.
     for (const schema of Object.values(target.components?.schemas ?? {})) if (object(schema)) delete schema["x-clockify-sdk-constant"];
-    const {input,proposal,findings}=loadProposal(ROOT);
-    if (!proposal) throw new Error("The corrections do not apply: "+(findings??[]).map(String).join("; "));
-    const base=buildSdkSpec(proposal,input.names);
+    const {problem,base}=sdkBase(ROOT);
+    if (problem) throw new Error(problem);
     const current=readRefinements(ROOT);
     const refinements=diffRefinements(base,target);
     const result=applyRefinements(base,refinements);
