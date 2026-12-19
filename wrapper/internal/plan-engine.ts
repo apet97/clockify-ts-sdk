@@ -141,7 +141,7 @@ async function confirmMatches(
     }
 }
 
-type Outcome = Pick<PlanProgress, "status" | "record" | "error" | "entityId" | "resolution" | "reason">;
+type Outcome = Pick<PlanProgress, "status" | "record" | "error" | "entityId" | "resolution" | "reason" | "candidate">;
 
 function known(record: JournalRecord): Outcome {
     return {
@@ -200,8 +200,9 @@ interface Settle {
 }
 
 /**
- * Resolve a reconcile outcome by reading Clockify. Found applied: commit. Confirmed not applied:
- * mark failed and send once more. Unknown: stop. A pending record may still have a live owner whose
+ * Resolve a reconcile outcome by reading Clockify. Found applied (an update or delete): commit.
+ * Confirmed not applied: mark failed and send once more. Unknown, including a create's single new
+ * match (returned as a candidate for the caller to check): stop. A pending record may still have a live owner whose
  * own finalization must not be preempted, so it is read only with recoverPending.
  */
 async function settleOutcome(env: Settle, items: readonly PlannedChange[], item: PlannedChange, outcome: Outcome): Promise<Outcome> {
@@ -219,7 +220,9 @@ async function settleOutcome(env: Settle, items: readonly PlannedChange[], item:
                 { outcome: "applied", ...(entityId && { entityId }) });
             return { status: "applied", record: settled, resolution: "read-back", ...(entityId && { entityId }) };
         }
-        if (result.outcome === "unknown") return { ...outcome, reason: result.reason };
+        if (result.outcome === "unknown") {
+            return { ...outcome, reason: result.reason, ...(result.candidate && { candidate: result.candidate }) };
+        }
         if (resent) return { ...outcome, reason: "A second attempt was also uncertain." };
         await resolveMutation(journal, item.journalKey, record, { outcome: "not-applied" });
         outcome = await dispatch(client, workspaceId, journal, item);

@@ -54,10 +54,16 @@ export interface PlanProgress {
     readonly journalKey: string;
     readonly record?: JournalRecord;
     readonly error?: unknown;
-    /** Set when a read of Clockify settled an uncertain outcome. */
+    /** Set when a read of Clockify settled an uncertain update or delete. A create is never settled this way. */
     readonly resolution?: "read-back";
     /** Why a reconcile item stays unresolved. */
     readonly reason?: string;
+    /**
+     * For an uncertain create: the one new record that matches it. Clockify cannot show whether this
+     * create or another client made it, so the item stays reconcile. If it is yours, pass it to
+     * `resolveMutation(journal, journalKey, record, { outcome: "applied", entityId: candidate })`.
+     */
+    readonly candidate?: PlanEntityId;
 }
 
 export interface ApplyOptions {
@@ -68,7 +74,9 @@ export interface ApplyOptions {
     readonly onProgress?: (item: PlanProgress) => void | Promise<void>;
     /**
      * Settle uncertain items by reading Clockify (default true). A confirmed absent create, an update
-     * still showing its old values or a delete still present is sent once more; anything else stays reconcile.
+     * still showing its old values or a delete still present is sent once more; an update or delete
+     * found applied is committed; anything else stays reconcile. A create with one new matching record
+     * stays reconcile with that record as `candidate`.
      */
     readonly readBack?: boolean;
     /**

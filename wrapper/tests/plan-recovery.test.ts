@@ -13,7 +13,10 @@ import { createClockifyClient } from "../create-client.js";
 import { planDigest } from "../internal/plan-digest.js";
 import { reconcilePlan } from "../internal/plan-report.js";
 import { createClockifyLag } from "../lag.js";
-import { createSQLitePlanJournal, describePlan, MemoryPlanJournal, type WorkspaceChange, type WorkspacePlan } from "../plan.js";
+import {
+    createSQLitePlanJournal, describePlan, MemoryPlanJournal, resolveMutation, type PlanJournal, type PlanProgress, type WorkspaceChange,
+    type WorkspacePlan,
+} from "../plan.js";
 
 const lag = createClockifyLag({ scale: 0 });
 const entry = (description: string, projectId: string) => ({
@@ -44,6 +47,13 @@ function timeoutAfterCommit(action: string) {
     };
 }
 
+/** The caller's decision after checking a create's candidate: it is this create's record. */
+async function adopt(journal: PlanJournal, row: PlanProgress | undefined): Promise<string> {
+    expect(row).toMatchObject({ status: "reconcile", reason: expect.stringContaining("One new record matches this create") as unknown });
+    await resolveMutation(journal, row!.journalKey, row!.record!, { outcome: "applied", entityId: row!.candidate! });
+    return String(row!.candidate);
+}
+
 const named = (rows: readonly { name?: unknown }[], name: string) => rows.filter((row) => row.name === name).length;
 
 describe("approval text", () => {
@@ -64,7 +74,7 @@ describe("approval text", () => {
 });
 
 describe("recovering uncertain writes in the twin", () => {
-    it("resolves disconnects, a 5xx after commit and a timeout after commit by reading back, without resending", async () => {
+    it("settles an update after a 5xx by reading back, and leaves lost create answers to reconcile with a candidate, without resending", async () => {
         const { local, ws, writes } = twin(timeoutAfterCommit("timeEntries.create"));
         local.inject({ kind: "disconnect-after-write", operation: "projects.create", remaining: 1 });
         local.inject({ kind: "after-write", operation: "tags.update", status: 502, remaining: 1 });
@@ -78,23 +88,64 @@ describe("recovering uncertain writes in the twin", () => {
             { action: "timeEntries.delete", key: "drop", path: { timeEntryId: local.fixtures.entries.own.id } },
         ];
         const plan = await ws.plan(changes);
-        const result = await ws.apply(plan, { budget: 6, lag, report: true });
+        const journal = new MemoryPlanJournal();
+        const rows = new Map<string, PlanProgress>();
+        const onProgress = (row: PlanProgress) => { if (row.status !== "skipped") rows.set(row.key, row); };
+        let result = await ws.apply(plan, { budget: 6, lag, journal, onProgress, report: true });
+        const adopted: string[] = [];
+        for (let round = 0; !result.complete && round < 3; round++) {
+            const row = result.results.at(-1);
+            adopted.push(row!.key);
+            await adopt(journal, row);
+            result = await ws.apply(plan, { budget: 6, lag, journal, onProgress, report: true });
+        }
         expect(result.complete).toBe(true);
-        expect(result.results.map((r) => [r.key, r.status, r.resolution])).toEqual([
-            ["alpha", "applied", "read-back"], ["beta", "applied", undefined], ["acme", "applied", undefined],
-            ["rename", "applied", "read-back"], ["entry-billed work", "applied", "read-back"], ["drop", "applied", undefined],
+        expect(adopted).toEqual(["alpha", "entry-billed work"]);
+        expect([...rows.values()].map((r) => [r.key, r.status, r.resolution])).toEqual([
+            ["alpha", "reconcile", undefined], ["beta", "applied", undefined], ["acme", "applied", undefined],
+            ["rename", "applied", "read-back"], ["entry-billed work", "reconcile", undefined], ["drop", "applied", undefined],
         ]);
+        expect(rows.get("alpha")!.candidate).toBe(local.state.projects.find((row) => row.name === "Alpha")!.id);
         expect(writes()).toHaveLength(6);
         expect(named(local.state.projects, "Alpha")).toBe(1);
         expect(local.state.entries.filter((row) => row.description === "billed work")).toHaveLength(1);
-        expect(result.results[0]!.entityId).toBe(local.state.projects.find((row) => row.name === "Alpha")!.id);
         expect(result.report).toMatchObject({ converged: true, counts: { match: 6, drift: 0, missing: 0, notApplied: 0, unknown: 0 } });
 
-        // A second apply is a no-op and the report still converges.
-        const again = await ws.apply(plan, { budget: 6, lag, report: true });
+        // A further apply is a no-op and the report still converges.
+        const again = await ws.apply(plan, { budget: 6, lag, journal, report: true });
         expect(again).toMatchObject({ complete: true, applied: 0, skipped: 6 });
         expect(writes()).toHaveLength(6);
         expect(again.report?.converged).toBe(true);
+    });
+
+    it("never adopts another client's identical create that appears after an uncertain answer (TLA-TS-01 V1)", async () => {
+        // The counterexample: the POST is dropped with a 5xx, another client creates an identical
+        // record, and the read-back finds exactly one new match.
+        let foreign: string | undefined;
+        let posts = 0;
+        const { local, ws, writes } = twin((local) => async (input, init) => {
+            const request = new Request(input, init);
+            if (request.method === "POST" && new URL(request.url).pathname.endsWith("/clients") && ++posts === 1) {
+                const other = createClockifyClient({ apiKey: "offline", fetch: local.fetch, retryPolicy: false }).workspace(local.workspaceId);
+                foreign = String((await other.clients.create({ name: "Acme" })).id);
+                return Response.json({ message: "Unavailable", code: 503 }, { status: 503 });
+            }
+            return local.fetch(request);
+        });
+        const plan = await ws.plan([{ action: "clients.create", key: "acme", body: { name: "Acme" } }]);
+        const journal = new MemoryPlanJournal();
+        const result = await ws.apply(plan, { budget: 1, lag, journal, report: true });
+        expect(result.complete).toBe(false);
+        expect(result.results[0]).toMatchObject({ status: "reconcile", candidate: foreign, record: { state: "reconcile" } });
+        expect(result.results[0]!.entityId).toBeUndefined();
+        expect((await journal.read(plan.items[0]!.journalKey))?.state).toBe("reconcile");
+        expect(result.report?.items[0]).toMatchObject({ verdict: "unknown", applied: { state: "reconcile" } });
+        expect(named(local.state.clients, "Acme")).toBe(1);
+        // Our POST was sent once and dropped; Clockify saw only the foreign create, and nothing is resent later.
+        expect(posts).toBe(1);
+        expect(writes()).toHaveLength(1);
+        expect((await ws.apply(plan, { budget: 1, lag, journal })).results[0]).toMatchObject({ status: "reconcile", candidate: foreign });
+        expect(posts).toBe(1);
     });
 
     it("sends a create once more only after a settled search confirms the first attempt is absent", async () => {
@@ -125,7 +176,7 @@ describe("recovering uncertain writes in the twin", () => {
         expect(writes().filter((r) => r.action === "timeEntries.create")).toHaveLength(3);
     });
 
-    it("attributes a committed create with a pre-existing twin to the new record, without resending", async () => {
+    it("offers the new record, never the pre-existing twin, as a committed create's candidate, without resending", async () => {
         const { local, ws, writes } = twin();
         const projectId = String(local.state.projects[2]!.id);
         const twinEntry = entry("duplicate", projectId);
@@ -133,8 +184,9 @@ describe("recovering uncertain writes in the twin", () => {
         local.inject({ kind: "disconnect-after-write", operation: "timeEntries.create", remaining: 1 });
         const plan = await ws.plan([twinEntry]);
         const result = await ws.apply(plan, { budget: 1, lag, report: true });
-        expect(result.results[0]).toMatchObject({ status: "applied", resolution: "read-back" });
-        expect(result.results[0]!.entityId).not.toBe(old.id);
+        expect(result.results[0]).toMatchObject({ status: "reconcile" });
+        const fresh = local.state.entries.find((row) => row.description === "duplicate" && row.id !== old.id)!;
+        expect(result.results[0]!.candidate).toBe(fresh.id);
         expect(writes()).toHaveLength(2);
         expect(local.state.entries.filter((row) => row.description === "duplicate")).toHaveLength(2);
     });
@@ -206,6 +258,11 @@ describe("recovering uncertain writes in the twin", () => {
         local.inject({ kind: "disconnect-after-write", operation: "projects.create", remaining: 1 });
         const journal = new MemoryPlanJournal();
         await Promise.all([1, 2].map(() => ws.apply(plan, { budget: 2, journal, lag })));
+        expect(writes()).toHaveLength(1);
+        const checked = await ws.apply(plan, { budget: 2, journal, lag });
+        const alpha = await adopt(journal, checked.results[0]);
+        expect(alpha).toBe(local.state.projects.find((row) => row.name === "Alpha")!.id);
+        await ws.apply(plan, { budget: 2, journal, lag });
         expect(writes()).toHaveLength(2);
         const settled = await ws.apply(plan, { budget: 2, journal, lag, report: true });
         expect(settled).toMatchObject({ complete: true, skipped: 2, report: { converged: true, counts: { match: 2 } } });
@@ -356,10 +413,15 @@ describe("a worker killed at the commit boundary", () => {
         expect(cautious.results.at(-1)).toMatchObject({ key: "two", status: "reconcile", record: { state: "pending" } });
         expect(writes()).toHaveLength(before);
 
-        const resumed = await ws.apply(plan, { budget: 4, journal, lag, recoverPending: true, report: true });
+        let resumed = await ws.apply(plan, { budget: 4, journal, lag, recoverPending: true, report: true });
+        if (commit) {
+            // The committed create's record is only a candidate: the caller checks it and adopts it.
+            expect(resumed.results.map((r) => r.status)).toEqual(["skipped", "reconcile"]);
+            expect(await adopt(journal, resumed.results[1])).toBe(local.state.projects.find((row) => row.name === "Two")!.id);
+            resumed = await ws.apply(plan, { budget: 4, journal, lag, report: true });
+        }
         expect(resumed.complete).toBe(true);
-        expect(resumed.results.map((r) => r.status)).toEqual(["skipped", "applied", "applied", "applied"]);
-        expect(resumed.results[1]?.resolution).toBe(commit ? "read-back" : undefined);
+        expect(resumed.results.map((r) => r.status)).toEqual(["skipped", commit ? "skipped" : "applied", "applied", "applied"]);
         for (const name of ["One", "Two", "Three"]) expect(named(local.state.projects, name)).toBe(1);
         expect(named(local.state.clients, "Client")).toBe(1);
         expect(writes()).toHaveLength(posts);

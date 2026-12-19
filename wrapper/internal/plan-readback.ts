@@ -18,7 +18,7 @@ type Resource = "timeEntries" | "projects" | "clients" | "tags" | "tasks";
 export type ReadBackResult =
     | { readonly outcome: "applied"; readonly entityId?: PlanEntityId }
     | { readonly outcome: "not-applied" }
-    | { readonly outcome: "unknown"; readonly reason: string };
+    | { readonly outcome: "unknown"; readonly reason: string; readonly candidate?: PlanEntityId };
 
 export interface ReadBackItem extends ChangeDiff {
     readonly change: WorkspaceChange;
@@ -221,7 +221,7 @@ export async function existingMatches(
 }
 
 /**
- * Search for the record a create would have made. A match counts only if it is new since the
+ * Search for the record a create would have made. A match is considered only if it is new since the
  * create's snapshot and not claimed by another item of the plan. Absent is reported only after a
  * complete search finds no such record.
  */
@@ -241,10 +241,14 @@ async function searchCreated(
     return fresh.length ? { status: "found", value: fresh[0]! } : { status: "absent" };
 }
 
+const CANDIDATE_REASON = "One new record matches this create, but nothing shows this create made it. " +
+    "Check the candidate and resolve the item.";
+
 /**
  * Decide from Clockify alone whether a possibly committed mutation landed. Waits follow the behaviour
  * model's lag policy. A create is called not applied only after a settled, complete search finds no
- * new record. `claimed` holds entity IDs other items of the same plan already own.
+ * new record; a create is never called applied, because one new match may be another client's
+ * identical record: it is returned as a candidate. `claimed` holds entity IDs other items of the same plan already own.
  */
 export async function readBackChange(
     client: ClockifyApiClient, workspaceId: string, userId: string | undefined, item: ReadBackItem, lag: ClockifyLag,
@@ -256,7 +260,9 @@ export async function readBackChange(
         const excluded = item.existing && new Set([...item.existing, ...claimed]);
         const found = await resolveUncertainWrite(() => searchCreated(client, workspaceId, userId, change, excluded), { lag });
         switch (found.status) {
-            case "found": return { outcome: "applied", entityId: String(found.value.id) };
+            // Clockify records nothing that ties a record to the request that made it, so another
+            // client's identical create is indistinguishable from ours: offer it, never adopt it.
+            case "found": return { outcome: "unknown", reason: CANDIDATE_REASON, candidate: String(found.value.id) };
             case "absent": return { outcome: "not-applied" };
             case "unreadable": return { outcome: "unknown", reason: found.reason };
         }
