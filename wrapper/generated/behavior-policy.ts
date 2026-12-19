@@ -254,7 +254,7 @@ export const retry = /* @__PURE__ */ deepFreeze({
     "composedDefault": false,
     /** An explicit retry policy, including false, sets the inner client default to zero. A per-request retry count takes precedence and can multiply outer attempts. Unit: retries. Policy `retry.composedInner`. */
     "composedInner": 0,
-    /** Disable the inner client's mutation retries for a reservation. An independently configured outer transport can still repeat a PUT or DELETE after a matched 429. Unit: retries. Policy `retry.plan`. */
+    /** Send each reserved plan write once: the inner client makes no retries. No layer resends a write after it was answered, including after a 429 (AM-4); an unclear outcome leaves the item to reconcile. Unit: retries. Policy `retry.plan`. */
     "plan": 0,
     /** Only a read waits out a 429 and is sent again within the count and wait budgets. A write answered with any 429 has an unknown outcome and stops the batch (AM-4). Unit: enabled. Policy `retry.batchWrite429`. */
     "batchWrite429": false,
