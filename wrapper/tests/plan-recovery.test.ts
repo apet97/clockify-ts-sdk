@@ -190,8 +190,26 @@ describe("recovering uncertain writes in the twin", () => {
         const twinEntry = entry("late", String(local.state.projects[2]!.id));
         const plan = await ws.plan([twinEntry]);
         await ws.timeEntries.create(twinEntry.body);
-        await expect(ws.apply(plan, { budget: 1, lag })).rejects.toMatchObject({ code: "stale", key: twinEntry.key });
+        const journal = new MemoryPlanJournal();
+        await expect(ws.apply(plan, { budget: 1, lag, journal })).rejects.toMatchObject({ code: "stale", key: twinEntry.key });
         expect(writes()).toHaveLength(1);
+        // Nothing was sent, so the item is released rather than left to reconcile.
+        expect((await journal.read(plan.items[0]!.journalKey))?.state).toBe("failed");
+    });
+
+    it("lets two workers share a journal: the second never takes the first one's create as a late match", async () => {
+        const { local, ws, writes } = twin();
+        const plan = await ws.plan([
+            { action: "projects.create", key: "alpha", body: { name: "Alpha" } },
+            { action: "clients.create", key: "acme", body: { name: "Acme" } },
+        ]);
+        local.inject({ kind: "disconnect-after-write", operation: "projects.create", remaining: 1 });
+        const journal = new MemoryPlanJournal();
+        await Promise.all([1, 2].map(() => ws.apply(plan, { budget: 2, journal, lag })));
+        expect(writes()).toHaveLength(2);
+        const settled = await ws.apply(plan, { budget: 2, journal, lag, report: true });
+        expect(settled).toMatchObject({ complete: true, skipped: 2, report: { converged: true, counts: { match: 2 } } });
+        expect(writes()).toHaveLength(2);
     });
 
     it("never attributes a match when the plan has no snapshot", async () => {

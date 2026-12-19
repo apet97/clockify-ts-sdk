@@ -150,12 +150,25 @@ function known(record: JournalRecord): Outcome {
     };
 }
 
+/**
+ * Reserve and send one change. `beforeSend` runs once this worker holds the reservation; if it
+ * throws, nothing was sent, so the reservation is released as failed.
+ */
 async function dispatch(
     client: ClockifyApiClient, workspaceId: string, journal: PlanJournal, item: PlannedChange,
+    beforeSend?: () => Promise<void>,
 ): Promise<Outcome> {
     const { journalKey, fingerprint, request, change } = item;
     const reservation = await reserveMutation(journal, journalKey, fingerprint);
     if (reservation.decision !== "write") return known(reservation.record);
+    if (beforeSend) {
+        try {
+            await beforeSend();
+        } catch (error) {
+            await finishMutation(journal, journalKey, reservation.record, "failed");
+            throw error;
+        }
+    }
     let response: unknown;
     try {
         response = await callOperation(client, change.action, { ...request, workspaceId }, {
@@ -266,12 +279,13 @@ export async function applyPlan(
                 outcome = { status: "unchanged" };
             } else {
                 if (index > 0 && item.kind !== "create") await confirmFresh(client, ws.workspaceId, item);
-                if (item.kind === "create") await confirmMatches(client, ws.workspaceId, context.userId, journal, plan.items, item);
                 const confirmParent = verify.get(item);
                 if (confirmParent && !await confirmParent()) {
                     throw new MutationPlanError("stale", "An earlier project or task edit could not be confirmed.", item.change.key);
                 }
-                outcome = await dispatch(client, ws.workspaceId, journal, item);
+                outcome = await dispatch(client, ws.workspaceId, journal, item, item.kind === "create"
+                    ? () => confirmMatches(client, ws.workspaceId, context.userId, journal, plan.items, item)
+                    : undefined);
             }
         }
         if (outcome.status === "reconcile" && readBack && outcome.record) outcome = await settleOutcome(env, plan.items, item, outcome);
