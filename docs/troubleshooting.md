@@ -60,7 +60,7 @@ Meaning: Clockify rate-limited the caller.
 
 Retryable: yes
 
-Recovery: Wait for Retry-After or X-RateLimit-Reset when present; otherwise retry a read with exponential backoff. Never resend a write answered 429: it may have applied, so read the record back first.
+Recovery: Wait out Retry-After or X-RateLimit-Reset if sent, else back off; retry reads only. Read a write back, never resend it.
 
 Surfaces: sdk, cli, mcp
 
@@ -100,7 +100,7 @@ Meaning: Clockify returned 429 with a Retry-After or X-RateLimit-Reset header na
 
 Retryable: yes
 
-Recovery: Read the Retry-After seconds or X-RateLimit-Reset epoch from response headers, wait that long, then retry a read once. Never resend a write answered 429: it may have applied, so read the record back first.
+Recovery: Wait the Retry-After seconds or until the X-RateLimit-Reset epoch; retry a read once, never a write.
 
 Surfaces: sdk, cli, mcp
 
