@@ -433,7 +433,9 @@
       "PlanJournalError",
       "resolveMutation",
       "parseWorkspaceChanges",
-      "previousPlanValues"
+      "previousPlanValues",
+      "describePlan",
+      "createSQLitePlanJournal"
     ],
     "./sync": [
       "createSync"
@@ -451,6 +453,23 @@
     "./report-query": [
       "reportQuery",
       "reportAmounts"
+    ],
+    "./semantic": [
+      "CurrencyMismatchError",
+      "money",
+      "addMoney",
+      "presentMoney",
+      "dayOf",
+      "SEMANTIC_CATALOG",
+      "entryFacts",
+      "reportRowFacts",
+      "FEED_COLUMNS",
+      "feedRow",
+      "feedRowFacts",
+      "feedCsv",
+      "entryMetric",
+      "measure",
+      "reportMoney"
     ],
     "./domain": [
       "parseId",
@@ -577,7 +596,10 @@
       "PlanProgress",
       "PlannedChange",
       "WorkspaceChange",
-      "WorkspacePlan"
+      "WorkspacePlan",
+      "ReconciliationItem",
+      "ReconciliationReport",
+      "PlanDescription"
     ],
     "./sync": [
       "SyncKind",
@@ -626,6 +648,17 @@
       "ReportDifference",
       "ReportReconciliation",
       "ReportWarning"
+    ],
+    "./semantic": [
+      "UnknownReason",
+      "Maybe",
+      "Money",
+      "Rate",
+      "MetricName",
+      "GroupBy",
+      "EntryFacts",
+      "FeedRow",
+      "MetricGroup"
     ],
     "./domain": [
       "EntityKind",
