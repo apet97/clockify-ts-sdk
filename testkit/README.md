@@ -120,6 +120,29 @@ Both emulators accept `faults` at creation or `local.inject({ kind: "after-write
 | `before-write`, `after-write` | Return `status` (500–599, default 503). Only `after-write` stores the write and triggers its hooks. |
 | `disconnect-after-write` | Store the write, then reject fetch or close the socket. The request log shows status 0. |
 | `repeat-page`, `skip-page` | Return the previous list page or an empty page with `Last-Page: false`. Set `page` to target a page. The default starts at page 2. |
+| `partial-page` | Return a short page with `Last-Page: false`. `rows` keeps that many rows (default half the page size, always fewer than a full page). The next page starts where a full page would have ended, so the dropped rows are lost. |
+| `server-error` | Return `status` (500–599, default 500) for any admitted request, read or write. Nothing is stored. |
+| `timeout-after-write` | Store the write, then reject fetch with a `TimeoutError`. Over the loopback server the reply never arrives, so the client's own deadline fires. |
+| `expired-token` | Return 401 before admission, quota or any other fault. Nothing is stored. |
+
+Every injected fault reply carries `X-Clockify-Emulator-Fault: <kind>`.
+
+## Switch the environment
+
+`local.configure(patch)` changes a live emulator. It validates the whole patch first and changes nothing when any part is invalid. `local.environment()` returns the current values.
+
+| Switch | Effect |
+| --- | --- |
+| `plan` | `FREE`, `TRIAL`, `BASIC`, `STANDARD`, `PRO` or `ENTERPRISE`. Changes documented plan gates and, unless the test set `rateLimit` itself, the quota. Quotas and the 429 text come from the behaviour model (`emulator-behavior.generated.mjs`). |
+| `planGates` | `abstain` (default) answers a documented plan gate with a local 501 that names the plan. `refuse` answers a synthetic 403 `Wrong subscription plan` with `X-Clockify-Emulator-Plan`. Also a creation option. |
+| `settings` | Merged into the primary caller's workspace settings. |
+| `currencies` | Replace the workspace currencies, for example `[{ code: "EUR", isDefault: true }]`. New projects and clients use the default. A general report prices a single default currency; with several it abstains. A stored rate keeps its currency. |
+| `timeZone` | The primary caller's IANA zone. Entries it writes carry it in `timeInterval.timeZone`, as recorded replies do. |
+| `lag` | Read lag in milliseconds per resource, for example `{ tags: 500 }`. Zero turns it off. Writes commit immediately. |
+| `token` | `expired` refuses every request with 401 until set back to `valid`. |
+| `decisions` | `recorded` (default) answers only contexts a recording covers and otherwise returns a local 501. `model` also answers other contexts: it reads entity facts from local state, finds the behaviour model's observed outcomes for the role and plan that agree with them, and answers when the most specific ones agree on a status. A success then runs the normal state transition; a refusal returns that status and code. These replies are `synthetic` and carry `X-Clockify-Emulator-Decision: model`. Also a creation option. |
+
+`local.asRole(role)` binds a roster member that holds `role`, adding one when the roster has none, and returns its `fetch`.
 
 ## Run a test without a key
 

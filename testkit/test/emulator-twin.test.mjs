@@ -1,0 +1,244 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { createClockifyEmulator } from "../emulator.mjs";
+import { RATES } from "../emulator-behavior.generated.mjs";
+
+const call = (e, url, method = "GET", body) => e.fetch("/workspaces/" + e.workspaceId + url, {
+    method, ...(body && { body: JSON.stringify(body) }),
+});
+const fault = response => response.headers.get("X-Clockify-Emulator-Fault");
+
+test("the quota for each plan and token type comes from the generated behaviour tables", async () => {
+    const e = createClockifyEmulator({ plan: "FREE" });
+    assert.deepEqual(e.rateLimit, { limit: RATES.apiKey.FREE.limit, windowMs: RATES.apiKey.FREE.windowMs });
+    assert.equal(RATES.apiKey.FREE.label, "documented");
+    e.configure({ plan: "ENTERPRISE" });
+    assert.deepEqual(e.rateLimit, { limit: 50, windowMs: 1000 });
+    assert.equal(e.environment().plan, "ENTERPRISE");
+    assert.equal(e.workspace.featureSubscriptionType, "ENTERPRISE");
+    e.configure({ plan: "PRO" });
+    for (let i = 0; i < RATES.apiKey.PRO.limit; i++) assert.equal((await call(e, "/tags")).status, 200);
+    const refused = await call(e, "/tags");
+    assert.equal(refused.status, 429);
+    assert.deepEqual(await refused.json(), { code: 429, message: RATES.messages.apiKey.text });
+    await e.advance(RATES.apiKey.PRO.windowMs);
+    assert.equal((await call(e, "/tags")).status, 200);
+    // An explicit quota is a test's own choice and survives a plan switch.
+    const fixed = createClockifyEmulator({ rateLimit: { limit: 2, windowMs: 10 } });
+    fixed.configure({ plan: "FREE" });
+    assert.deepEqual(fixed.rateLimit, { limit: 2, windowMs: 10 });
+});
+
+test("a plan switch gates documented features, and refuse mode answers instead of abstaining", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    e.configure({ plan: "BASIC" });
+    const abstain = await call(e, "/custom-fields");
+    assert.equal(abstain.status, 501);
+    assert.match((await abstain.json()).message, /PRO|plan/i);
+    e.configure({ planGates: "refuse" });
+    const gated = await call(e, "/custom-fields");
+    assert.equal(gated.status, 403);
+    assert.equal(gated.headers.get("X-Clockify-Emulator"), "synthetic");
+    assert.equal(gated.headers.get("X-Clockify-Emulator-Plan"), "PRO");
+    assert.deepEqual(await gated.json(), { code: 403, message: "Wrong subscription plan" });
+    e.configure({ plan: "TRIAL" });
+    assert.notEqual((await call(e, "/custom-fields")).status, 403);
+});
+
+test("an invalid patch is rejected whole and changes nothing", () => {
+    const e = createClockifyEmulator();
+    const before = e.environment();
+    for (const patch of [
+        { plan: "GOLD" }, { currencies: [] }, { currencies: [{ code: "USD" }] },
+        { currencies: [{ code: "USD", isDefault: true }, { code: "USD", isDefault: false }] },
+        { currencies: [{ code: "usd", isDefault: true }] }, { timeZone: "Mars/Olympus" },
+        { lag: { invoices: 10 } }, { lag: { tags: -1 } }, { lag: { tags: 1.5 } }, { token: "stale" },
+        { plan: "PRO", timeZone: "Nowhere/Here" }, { role: "member" }, null, [],
+    ]) assert.throws(() => e.configure(patch), TypeError);
+    assert.deepEqual(e.environment(), before);
+});
+
+test("currency and time zone switches reach rates, reports and new entries", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const usdId = e.workspace.currencies.find(row => row.code === "USD").id;
+    e.configure({ currencies: [{ code: "USD" }, { code: "EUR", isDefault: true }], timeZone: "America/Los_Angeles" });
+    assert.deepEqual(e.environment().currencies.map(({ code, isDefault }) => [code, isDefault]), [["USD", false], ["EUR", true]]);
+    assert.equal(e.workspace.currencies[0].id, usdId, "an existing currency keeps its ID");
+    const entry = await call(e, "/time-entries", "POST", {
+        start: "2026-12-01T12:34:00Z", end: "2026-12-01T12:35:00Z", description: "Zone check",
+    });
+    assert.equal(entry.status, 201);
+    assert.equal((await entry.json()).timeInterval.timeZone, "America/Los_Angeles");
+    assert.equal(e.environment().timeZone, "America/Los_Angeles");
+    const report = await call(e, "/reports/detailed", "POST", {
+        dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
+        amountShown: "HIDE_AMOUNT", detailedFilter: { page: 1, pageSize: 50 },
+    });
+    assert.equal(report.status, 200);
+    assert.equal((await report.json()).totals[0].numOfCurrencies, 2);
+});
+
+test("a single non-USD default currency prices a report in that currency, and a stored USD rate is not relabelled", async () => {
+    const project = "a".repeat(24);
+    const entry = rate => ({
+        id: "b".repeat(24), description: "Paid", projectId: project, taskId: null, tagIds: null, billable: true,
+        type: "REGULAR", isLocked: false, hourlyRate: { amount: 7200, currency: rate }, costRate: { amount: 0, currency: rate },
+        timeInterval: { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z", duration: "PT1H", timeZone: "UTC" },
+    });
+    const body = { dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
+        amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } };
+    const make = rate => createClockifyEmulator({ rateLimit: false, seed: {
+        projects: [{ id: project, name: "Billing", public: true, clientId: null }], entries: [entry(rate)] } });
+    const euro = make("EUR");
+    euro.configure({ currencies: [{ code: "EUR", isDefault: true }] });
+    const priced = await call(euro, "/reports/summary", "POST", body);
+    assert.equal(priced.status, 200, await priced.clone().text());
+    const { totals: [total], groupOne: [group] } = await priced.json();
+    assert.deepEqual(total.amounts[0].amountByCurrency, [{ currency: "EUR", amount: 7200 }]);
+    assert.equal(group.currency, "EUR");
+    const stale = make("USD");
+    stale.configure({ currencies: [{ code: "EUR", isDefault: true }] });
+    const refused = await call(stale, "/reports/summary", "POST", body);
+    assert.equal(refused.status, 501);
+    assert.match((await refused.json()).message, /hourlyRate and costRate in one workspace currency \(EUR\)/);
+});
+
+test("read lag can be switched on and off for a live emulator", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    e.configure({ lag: { tags: 500 } });
+    const tag = await (await call(e, "/tags", "POST", { name: "Lagging" })).json();
+    assert.equal((await call(e, "/tags/" + tag.id)).status, 400);
+    await e.advance(500);
+    assert.equal((await call(e, "/tags/" + tag.id)).status, 200);
+    e.configure({ lag: { tags: 0 } });
+    const next = await (await call(e, "/tags", "POST", { name: "Immediate" })).json();
+    assert.equal((await call(e, "/tags/" + next.id)).status, 200);
+});
+
+test("an expired token refuses before admission, quota or any write, by switch or by fault", async () => {
+    const e = createClockifyEmulator({ rateLimit: { limit: 1, windowMs: 1000 } });
+    const tags = e.state.tags.length;
+    e.configure({ token: "expired" });
+    for (let i = 0; i < 3; i++) {
+        const refused = await call(e, "/tags", "POST", { name: "Never" });
+        assert.equal(refused.status, 401);
+        assert.equal(fault(refused), "expired-token");
+        assert.deepEqual(await refused.json(), { code: 401, message: "Invalid or expired API key." });
+    }
+    assert.equal(e.state.tags.length, tags);
+    e.configure({ token: "valid" });
+    e.inject({ kind: "expired-token", operation: "tags.list", remaining: 1 });
+    assert.equal((await call(e, "/tags")).status, 401);
+    assert.equal((await call(e, "/tags")).status, 200, "the quota was not charged by the refusals");
+});
+
+test("a server error can hit reads as well as writes, and does not commit", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    e.inject({ kind: "server-error", operation: "tags.list", status: 502, remaining: 1 });
+    const read = await call(e, "/tags");
+    assert.equal(read.status, 502);
+    assert.equal(fault(read), "server-error");
+    assert.equal((await call(e, "/tags")).status, 200);
+    const before = e.state.tags.length;
+    e.inject({ kind: "server-error", remaining: 1 });
+    assert.equal((await call(e, "/tags", "POST", { name: "Refused" })).status, 500);
+    assert.equal(e.state.tags.length, before);
+    assert.throws(() => e.inject({ kind: "server-error", status: 404, remaining: 1 }), RangeError);
+});
+
+test("a timeout after a committed write keeps the record and rejects the caller with TimeoutError", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const before = e.state.tags.length;
+    e.inject({ kind: "timeout-after-write", operation: "tags.create", remaining: 1 });
+    await assert.rejects(call(e, "/tags", "POST", { name: "Committed" }), error => error.name === "TimeoutError");
+    assert.equal(e.state.tags.length, before + 1);
+    assert.equal(e.state.tags.at(-1).name, "Committed");
+    // A read-back finds the committed record. Reads never consume a write fault.
+    const listed = await (await call(e, "/tags?name=Committed")).json();
+    assert.equal(listed.length, 1);
+    assert.equal((await call(e, "/tags", "POST", { name: "Next" })).status, 201);
+});
+
+test("a committed timeout over the loopback server leaves the client waiting until its own deadline", async t => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const base = await e.listen();
+    t.after(() => e.close());
+    e.inject({ kind: "timeout-after-write", remaining: 1 });
+    await assert.rejects(fetch(base + "/workspaces/" + e.workspaceId + "/tags", {
+        method: "POST", body: JSON.stringify({ name: "Over the wire" }), headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(200),
+    }), error => error.name === "TimeoutError");
+    assert.equal(e.state.tags.at(-1).name, "Over the wire");
+});
+
+test("a partial page is short, claims more pages, and the next page does not repeat the dropped rows", async () => {
+    const e = createClockifyEmulator({ rateLimit: false, seed: { tags: [
+        { name: "B", archived: false }, { name: "C", archived: false }, { name: "D", archived: false },
+    ] } });
+    const read = async page => {
+        const response = await call(e, "/tags?page-size=2&page=" + page);
+        assert.equal(response.status, 200);
+        return { last: response.headers.get("Last-Page"), fault: fault(response), names: (await response.json()).map(row => row.name) };
+    };
+    const full = [await read(1), await read(2)];
+    e.inject({ kind: "partial-page", operation: "tags.list", page: 1, rows: 1, remaining: 1 });
+    const partial = await read(1);
+    assert.deepEqual(partial, { last: "false", fault: "partial-page", names: full[0].names.slice(0, 1) });
+    assert.deepEqual(await read(2), full[1]);
+    assert.ok(full[0].names.length === 2 && full.flatMap(row => row.names).length > 2);
+});
+
+test("asRole binds a roster member that holds the requested role", async () => {
+    const e = createClockifyEmulator({ rateLimit: false });
+    const member = e.asRole("member");
+    assert.equal(member.role, "member");
+    assert.notEqual(member.userId, e.userId);
+    assert.equal(e.asRole("member").userId, member.userId, "the same member is reused");
+    const owner = e.asRole("owner");
+    assert.equal(owner.userId, e.userId);
+    assert.throws(() => e.asRole("guest"), TypeError);
+    const response = await member.fetch("/workspaces/" + e.workspaceId + "/tags");
+    assert.ok([200, 403, 501].includes(response.status));
+});
+
+test("model decisions answer a context the recordings do not cover, from state and the model's observed outcomes", async () => {
+    const missingId = "c".repeat(24);
+    const strict = createClockifyEmulator({ rateLimit: false, role: "member" });
+    const modeled = createClockifyEmulator({ rateLimit: false, role: "member", decisions: "model" });
+    assert.equal((await call(strict, "/time-entries/" + missingId)).status, 501);
+    const answered = await call(modeled, "/time-entries/" + missingId);
+    assert.equal(answered.status, 400);
+    assert.equal(answered.headers.get("X-Clockify-Emulator"), "synthetic");
+    assert.equal((await answered.json()).code, 501);
+    assert.throws(() => modeled.configure({ decisions: "guess" }), TypeError);
+    assert.equal(modeled.environment().decisions, "model");
+    modeled.configure({ decisions: "recorded" });
+    assert.equal((await call(modeled, "/time-entries/" + missingId)).status, 501);
+});
+
+test("a two-currency report prices each currency separately and adds the scalar total without conversion", async () => {
+    const usdProject = "a".repeat(24), eurProject = "d".repeat(24);
+    const entry = (id, projectId, currency, hour) => ({
+        id: id.repeat(24), description: "Work", projectId, taskId: null, tagIds: null, billable: true, type: "REGULAR", isLocked: false,
+        hourlyRate: { amount: currency === "USD" ? 10_000 : 7_500, currency }, costRate: { amount: 0, currency },
+        timeInterval: { start: `2026-12-01T${hour}:00:00Z`, end: `2026-12-01T${hour}:30:00Z`, duration: "PT30M", timeZone: "UTC" },
+    });
+    const e = createClockifyEmulator({ rateLimit: false, seed: {
+        projects: [{ id: usdProject, name: "Dollar", public: true, clientId: null }, { id: eurProject, name: "Euro", public: true, clientId: null }],
+        entries: [entry("1", usdProject, "USD", "10"), entry("2", eurProject, "EUR", "11"), entry("3", eurProject, "EUR", "12")] } });
+    e.configure({ currencies: [{ code: "USD", isDefault: true }, { code: "EUR" }] });
+    const response = await call(e, "/reports/summary", "POST", {
+        dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
+        amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } });
+    assert.equal(response.status, 200, await response.clone().text());
+    const { totals: [total], groupOne } = await response.json();
+    assert.deepEqual(total.amounts[0].amountByCurrency, [{ currency: "USD", amount: 5000 }, { currency: "EUR", amount: 7500 }]);
+    assert.equal(total.totalAmount, 12_500);
+    assert.equal(total.numOfCurrencies, 2);
+    assert.deepEqual(groupOne.map(group => [group.name, group.currency]), [["Euro", "EUR"], ["Dollar", "USD"]]);
+    e.configure({ currencies: [{ code: "USD", isDefault: true }] });
+    assert.equal((await call(e, "/reports/summary", "POST", {
+        dateRangeStart: "2026-11-29T00:00:00.000Z", dateRangeEnd: "2026-12-05T23:59:59.999Z", timeZone: "UTC",
+        amountShown: "EARNED", summaryFilter: { groups: ["PROJECT"] } })).status, 501, "a rate outside the workspace currencies abstains");
+});

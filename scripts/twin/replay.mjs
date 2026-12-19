@@ -6,7 +6,7 @@ import { project, projection } from "./projection.mjs";
 import { compare } from "./score.mjs";
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
-    id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role,
+    id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role, settings: { timeZone: "Europe/Belgrade" },
     roles: role === "member" ? [] : role.split("+").map(name => ({
         role: name === "admin" ? "WORKSPACE_ADMIN" : name.toUpperCase(),
     })),
@@ -34,7 +34,7 @@ function inputFor({ operationId, method, request, settings, role, tokenType, pla
 
 // A sender receives requests and run context only. The scorer cannot reach mutable emulator state.
 function sender(first, settings, now) {
-    const options = { now, rateLimit: false, role: "owner", plan: first.plan, region: first.region,
+    const options = { now, rateLimit: false, decisions: "model", role: "owner", plan: first.plan, region: first.region,
         tokenType: first.tokenType, workspaceId: first.request.path.split("/")[2],
         ...profile(settings[first.settings]), seed: { users: [...roster.values()] } };
     const local = createClockifyEmulator(options);
@@ -64,7 +64,8 @@ function sender(first, settings, now) {
         return { status: response.status, lastPage, provenance: response.headers.get("X-Clockify-Emulator"),
             data: text ? JSON.parse(text) : undefined, empty: !text, unsupported };
     }
-    return { dispatch, close: () => local.close(), calls: () => calls, options: structuredClone(options) };
+    const actorId = role => role === "owner" ? local.userId : roster.get(role).id;
+    return { dispatch, actorId, close: () => local.close(), calls: () => calls, options: structuredClone(options) };
 }
 
 export async function replay(record, run, accept) {
@@ -79,6 +80,9 @@ export async function replay(record, run, accept) {
     const engine = sender(inputFor(run.rows[0], known), run.settings, run.recordedAt);
     try {
         for (const row of run.rows) {
+            // The recorder states that the caller targets itself. Bind its redacted user ID to the local actor.
+            const target = /\/user\/([^/]+)\//.exec(row.request.path)?.[1];
+            if (target && row.entity?.subject === "self" && !known.has(target)) known.set(target, engine.actorId(row.role));
             const input = inputFor(row, known);
             const mode = projection(record, input, run.settings);
             const reply = await engine.dispatch(input);

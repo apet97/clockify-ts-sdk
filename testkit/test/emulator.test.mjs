@@ -235,7 +235,7 @@ test("project visibility follows the recorded request variant and the caller's w
                 assert.equal(record.billable, row.response.billable);
                 assert.equal(record.archived, row.response.archived);
                 if (row.response.memberships?.length === 1) {
-                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE" }]);
+                    assert.deepEqual(record.memberships, [{ userId: e.userId, membershipStatus: "ACTIVE", hourlyRate: null, costRate: null }]);
                 }
                 assert.equal(e.state.projects.find((p) => p.id === record.id).public, record.public);
             }
@@ -280,7 +280,9 @@ test("the owner and an admin read running entries with a null end and duration, 
         for (const id of [own.id, other.id]) {
             const read = get(e, "/time-entries/" + id);
             if (role === "owner" || role === "admin") {
-                assert.deepEqual((await json(read, 200)).timeInterval, { start, end: null, duration: null });
+                // A local write stamps the caller's zone; the seeded entry has none.
+                assert.deepEqual((await json(read, 200)).timeInterval,
+                    { start, end: null, duration: null, ...(id === own.id && { timeZone: "UTC" }) });
             } else assert.equal((await json(read, 501)).code, "emulator_unknown");
         }
     }

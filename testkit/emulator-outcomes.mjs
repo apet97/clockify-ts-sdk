@@ -1,0 +1,92 @@
+// Answer a request the strict admission cannot place, from the observed
+// outcomes in the behaviour model and facts read from local state.
+import { OUTCOMES } from "./emulator-behavior.generated.mjs";
+
+const fallbackRoles = { admin: ["admin", "owner"], "team_manager+project_manager": ["team_manager+project_manager", "team_manager"] };
+
+/** Compatible claims agree on every fact both sides know. The most specific set must agree on its status. */
+export function modelDecision(action, { role, plan, facts = {} }) {
+    const rows = OUTCOMES[action];
+    if (!rows) return;
+    for (const actor of fallbackRoles[role] ?? [role]) {
+        let mine = rows.filter(row => row[0] === actor && (row[1] === null || row[1] === plan));
+        if (!mine.length) mine = rows.filter(row => row[0] === actor);
+        if (!mine.length) continue;
+        let best = -1, chosen = [];
+        for (const row of mine) {
+            let shared = 0, clash = false;
+            for (const [key, value] of Object.entries(row[2])) {
+                if (facts[key] === undefined) continue;
+                if (facts[key] !== value) { clash = true; break; }
+                shared++;
+            }
+            if (clash) continue;
+            if (shared > best) { best = shared; chosen = [row]; } else if (shared === best) chosen.push(row);
+        }
+        if (!chosen.length) return;
+        const statuses = new Set(chosen.map(row => row[3]));
+        if (statuses.size !== 1) return;
+        const codes = new Map();
+        for (const row of chosen) codes.set(row[4], (codes.get(row[4]) ?? 0) + 1);
+        const code = [...codes].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0][0];
+        return { status: chosen[0][3], code, claims: chosen.length, matched: best };
+    }
+}
+
+const has = value => value !== undefined && value !== null && value !== "";
+const find = (rows, id) => rows?.find(row => row.id === id);
+
+/** Facts in the vocabulary of the model's outcome contexts, read from state only. */
+export function stateFacts({ action, params }, { body, query }, { state, userId }) {
+    const facts = {};
+    const entity = action.split(".")[0];
+    const self = target => target === undefined ? undefined : target === userId ? "self" : "other";
+    if (entity === "timeEntries") {
+        const entry = find(state.entries, params.timeEntryId);
+        const subject = self(entry?.userId ?? params.userId ?? (action.endsWith("create") ? userId : undefined));
+        if (subject) facts.subject = subject;
+        const source = entry ?? (body && !Array.isArray(body) ? body : undefined);
+        if (entry) {
+            facts.approved = entry.approved === true || entry.approvalStatus === "APPROVED";
+            facts.locked = entry.isLocked === true;
+            if (entry.timeInterval?.end === null) facts.running = true;
+        } else if (action.endsWith("create") || action === "timeEntries.createForUser") {
+            facts.approved = false;
+            facts.locked = false;
+            if (body && typeof body === "object") facts.mode = has(body.end) ? "manual" : "timer";
+        }
+        if (source && typeof source === "object") {
+            const projectId = body?.projectId ?? entry?.projectId;
+            facts.project = has(projectId);
+            const project = find(state.projects, projectId);
+            if (project) {
+                facts.visibility = project.public ? "public" : "private";
+                facts.archived = project.archived === true;
+                if (!project.public) facts.projectMember = project.memberships?.some(m => m.userId === userId) ?? false;
+            }
+            const taskId = body?.taskId ?? entry?.taskId;
+            facts.task = has(taskId);
+            const task = find(state.tasks, taskId);
+            if (task?.status) facts.taskStatus = task.status;
+            const tags = body?.tagIds ?? entry?.tagIds;
+            facts.tag = Array.isArray(tags) && tags.length > 0;
+            facts.description = has(body?.description ?? entry?.description);
+        }
+    } else if (["projects", "tasks"].includes(entity)) {
+        const project = find(state.projects, params.projectId);
+        if (project) {
+            facts.visibility = project.public ? "public" : "private";
+            facts.archived = project.archived === true;
+            if (!project.public) facts.projectMember = project.memberships?.some(m => m.userId === userId) ?? false;
+        }
+    } else if (entity === "expenses") {
+        const expense = find(state.expenses, params.expenseId);
+        const subject = self(expense?.userId ?? body?.userId ?? query?.["user-id"]);
+        if (subject) facts.subject = subject;
+        if (expense) facts.locked = expense.locked === true || expense.isLocked === true;
+    } else if (entity === "invoices" || entity === "invoicePayments") {
+        const invoice = find(state.invoices, params.invoiceId);
+        if (invoice?.status) facts.invoiceStatus = invoice.status;
+    }
+    return facts;
+}

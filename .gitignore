@@ -12,6 +12,8 @@ node_modules
 
 /output/twin-baseline.json
 /output/twin-baseline.md
+/output/twin-fidelity.json
+/output/twin-fidelity.md
 /output/spec-decompose.json
 /output/spec-decompose-by-resource/
 /output/ts-sdk/

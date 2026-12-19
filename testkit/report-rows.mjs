@@ -59,27 +59,42 @@ export function reportAmounts(seconds, billable, hourlyRate, costRate, measure) 
 }
 
 const sum = (rows, part) => rows.reduce((total, row) => total + part(row), 0);
-const usd = (amount) => [{ currency: "USD", amount }];
+/**
+ * Amounts per currency in workspace order, each currency priced separately and never converted.
+ * A row without its own currency belongs to the first (default) one.
+ */
+function byCurrency(rows, codes, round) {
+    return codes.filter(code => rows.some(row => (row.currency ?? codes[0]) === code)).map(code => ({
+        currency: code, amount: round(sum(rows.filter(row => (row.currency ?? codes[0]) === code), (row) => row.value)),
+    }));
+}
+const list = currency => Array.isArray(currency) ? currency : [currency];
 
-/** Total priced rows the way a one-currency USD workspace reports them, or null when no row matches. */
-export function reportTotals(rows, measure) {
+/**
+ * Total priced rows, or null when no row matches. Recordings show one USD currency and a USD+EUR
+ * workspace: each currency is priced separately, the scalar total adds them without conversion and
+ * numOfCurrencies counts the workspace currencies.
+ */
+export function reportTotals(rows, measure, currency = "USD") {
     if (!rows.length) return null;
+    const codes = list(currency);
     const hidden = measure === "HIDE_AMOUNT", value = sum(rows, (row) => row.value);
     return {
         totalTime: sum(rows, (row) => row.seconds),
         totalBillableTime: measure === "EARNED" ? sum(rows, (row) => (row.billable ? row.seconds : 0)) : 0,
         entriesCount: rows.length,
-        amounts: hidden ? [] : [{ type: measure, value, amountByCurrency: usd(Math.round(value)) }],
-        numOfCurrencies: 1, totalAmount: hidden ? 0 : value, totalAmountByCurrency: hidden ? {} : usd(value),
+        amounts: hidden ? [] : [{ type: measure, value, amountByCurrency: byCurrency(rows, codes, Math.round) }],
+        numOfCurrencies: codes.length, totalAmount: hidden ? 0 : value,
+        totalAmountByCurrency: hidden ? {} : byCurrency(rows, codes, (x) => x),
     };
 }
 
 /** Total priced rows for one report group: whole display amounts beside the unrounded amount. */
-export function reportGroup(rows, measure) {
+export function reportGroup(rows, measure, currency = "USD") {
     const value = sum(rows, (row) => row.value), shown = Math.round(value);
     return {
         duration: sum(rows, (row) => row.seconds),
         ...(measure === "HIDE_AMOUNT" ? { amounts: [] } :
-            { amounts: [{ type: measure, value: shown, amountByCurrency: usd(shown) }], amount: value }),
+            { amounts: [{ type: measure, value: shown, amountByCurrency: byCurrency(rows, list(currency), Math.round) }], amount: value }),
     };
 }

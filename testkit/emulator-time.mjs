@@ -1,7 +1,5 @@
+import { RATES } from "./emulator-behavior.generated.mjs";
 
-const addonOrEnterpriseLimit = { limit: 50, windowMs: 1000 };
-const freeApiKeyLimit = { limit: 30, windowMs: 3_600_000 };
-const apiKeyLimit = { limit: 20, windowMs: 1000 };
 const isDelay = (value) => Number.isSafeInteger(value) && value >= 0;
 
 /** A retry scheduled during an advance also runs in that advance if it is already due. */
@@ -33,18 +31,32 @@ export function createClock(initial) {
     return { now: () => current, advance, schedule };
 }
 
+/** The documented quota for one caller, from the behaviour model. Unmodeled plans use the TRIAL row. */
+export function modeledQuota(plan, tokenType) {
+    const { limit, windowMs } = tokenType === "addonToken" ? RATES.addonToken : RATES.apiKey[plan] ?? RATES.apiKey.TRIAL;
+    return { limit, windowMs };
+}
+
+/** The refusal text for an exhausted quota, from the behaviour model. */
+export const quotaMessage = tokenType => (tokenType === "addonToken" ? RATES.messages.addonToken : RATES.messages.apiKey).text;
+
 export function limiter(clock, plan, tokenType, option) {
-    const defaults = tokenType === "addonToken" || plan === "ENTERPRISE" ? addonOrEnterpriseLimit :
-        plan === "FREE" ? freeApiKeyLimit : apiKeyLimit;
-    if (option === false) return { policy: false, allow: () => true };
+    const defaults = modeledQuota(plan, tokenType);
+    if (option === false) return { policy: false, allow: () => true, reset() {} };
     const policy = option === undefined || option === true ? defaults : option;
     if (!policy || !isDelay(policy.limit) || !policy.limit || !isDelay(policy.windowMs) || !policy.windowMs) {
         throw new TypeError("Specify a positive integer limit and windowMs.");
     }
-    const { limit, windowMs } = policy;
+    let { limit, windowMs } = policy;
+    let frozen = Object.freeze({ limit, windowMs });
     const timestamps = [];
     return {
-        policy: Object.freeze({ limit, windowMs }),
+        get policy() { return frozen; },
+        /** Apply a new quota to later requests. Requests already counted stay in the window. */
+        reset(next) {
+            ({ limit, windowMs } = next);
+            frozen = Object.freeze({ limit, windowMs });
+        },
         allow() {
             const now = clock.now();
             while (timestamps.length && timestamps[0] <= now - windowMs) timestamps.shift();
@@ -111,6 +123,14 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
         if (!series.has(writer)) series.set(writer, { delays: [], cursor: 0 });
         series.get(writer).delays.push(upperBoundMs);
     }
+    /** Change the synthetic read lag for one resource. Zero shows the authoritative rows again. */
+    function delay(resource, ms) {
+        const table = resource === "timeEntries" ? "entries" : resource;
+        if (!ms) return void delayed.delete(table);
+        const current = delayed.get(table);
+        if (current) current.delay = ms;
+        else delayed.set(table, { delay: ms, rows: structuredClone(state[table]) });
+    }
     function read(table) {
         const trace = measured.get(table);
         if (trace?.hidden.size) return state[table].filter((row) => !trace.hidden.has(row.id));
@@ -147,5 +167,5 @@ export function replica(clock, state, visibilityDelayMs = {}, samples = [], tota
             clock.schedule(snapshot.delay, () => apply(snapshot.rows, id, copy));
         }
     }
-    return { read, write, totals: resource => projections.get(resource)?.rows ?? read("entries") };
+    return { read, write, delay, totals: resource => projections.get(resource)?.rows ?? read("entries") };
 }
