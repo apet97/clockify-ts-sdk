@@ -34,7 +34,7 @@ test("audit counts only by family, without a per-operation or per-claim breakdow
 });
 test("the independent pass accounts for all held-out and other records, and verifies synthetic controls",()=>{
     const counts=sealedInventory();
-    assert.deepEqual(counts,{heldOut:{files:441,http:61828,missing:1},other:{files:36,http:2067,missing:1},synthetic:{files:11}});
+    assert.deepEqual(counts,{heldOut:{files:446,http:61983,missing:1},other:{files:36,http:2067,missing:1},synthetic:{files:11}});
 });
 
 const valid={operationId:"uploadImage",path:"/file/image",method:"POST",status:200};

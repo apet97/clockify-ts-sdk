@@ -9,6 +9,8 @@ import { verifyPools } from "./pools.mjs";
 // The complete pre-migration assignment rule. Kept outside production code.
 // C 9440e8fd scripts/emulator-agreement-recordings.mjs:21–29.
 function partition({ cassette, feature }) {
+    // Developer-workspace sessions postdate the migration: variant a derives, variant b is held out.
+    if (feature.startsWith("developer-")) return /-b-\d+\.json$/.test(cassette) ? "heldOut" : "training";
     if (cassette === "spec/evidence/role-access-matrix.json") return "historical";
     if (feature.includes("validation") || /-holdout-|\/(?:capabilities-validation-|reports-measures-subjects-verify-)/.test(cassette)) {
         return "heldOut";
@@ -34,7 +36,7 @@ test("every assignment agrees with the pre-migration partition by file",()=>{
         pair[0]++;
         pair[1]+=calls;
     }
-    assert.deepEqual(tally,{derive:[384,115170],heldOut:[441,61829],timing:[3,783],
+    assert.deepEqual(tally,{derive:[389,115325],heldOut:[446,61984],timing:[3,783],
         historical:[1,1211],other:[36,2068],interrupted:[43,28064],supplemental:[3,313],synthetic:[11,0],measured:[3,61]});
     const path="spec/evidence/live-probe-ledger.json";
     assert.equal(createHash("sha256").update(readFileSync(new URL("../../"+path,import.meta.url))).digest("hex"),pinned[path]);

@@ -54,7 +54,7 @@ test("the real counter visits both complete pools and returns exactly one verdic
     const inventory=sealedInventory(),{shared,ops,derived}=readModel();
     const all=[...shared.claims,...[...ops.values()].flatMap(x=>Object.values(x.claims).flat()),
         ...[...derived.values()].flatMap(x=>x.claims)];
-    for(const [pool,rows] of [["heldOut",61829],["other",2068]]) {
+    for(const [pool,rows] of [["heldOut",61984],["other",2068]]) {
         assert.equal(inventory[pool].http+inventory[pool].missing,rows);
         assert.deepEqual(Object.keys(data[pool]),families);
         for(const [name,c] of Object.entries(data[pool])) {

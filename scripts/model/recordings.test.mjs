@@ -131,7 +131,7 @@ test("the default iterator exposes exactly the citable REST and supplemental row
             rows+=run.rows.length;
         }
     }
-    assert.equal(rows,115170+783+28064+1211);
+    assert.equal(rows,115325+783+28064+1211);
     assert.equal(supplemental,313);
 });
 

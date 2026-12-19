@@ -56,8 +56,8 @@ test("all field witnesses survive reversing two source files",()=>{
 test("pinned field scan reconciles every occurrence with its parent",()=>{
     const data=fieldScans(recordings());
     const sum=k=>data.reduce((n,item)=>n+item[k],0);
-    assert.deepEqual([data.length,new Set(data.map(x=>x.operation)).size],[1620,113]);
+    assert.deepEqual([data.length,new Set(data.map(x=>x.operation)).size],[1678,120]);
     assert.deepEqual([sum("parents"),sum("present"),sum("absent"),sum("incomplete"),sum("nulls")],
-        [1585419,1495787,2121,87511,143208]);
+        [1594310,1499160,2718,92432,143501]);
     for(const x of data)assert.equal(x.parents,x.present+x.absent+x.incomplete);
 });
