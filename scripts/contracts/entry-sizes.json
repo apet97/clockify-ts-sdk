@@ -147,16 +147,16 @@
       },
       "exceptions": {
         ".": {
-          "acceptedBytes": 37275,
-          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin. Twin fidelity pass 3 (replay seeding, environment switches, scheduling state and multi-currency reports) and pass 4 (time-off, directory, capacity, template, invoice-item, approval and entity-change state; weekly and task-grouped reports; rate writes) brought both entries to 2979062 bytes."
+          "acceptedBytes": 37519,
+          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin. Twin fidelity pass 3 (replay seeding, environment switches, scheduling state and multi-currency reports) and pass 4 (time-off, directory, capacity, template, invoice-item, approval and entity-change state; weekly and task-grouped reports; rate writes) brought both entries to 2979062 bytes. Aiming faults at a caller (add-on, user or any) added 244 bytes, to 2979306."
         },
         "./addon": {
-          "acceptedBytes": 246704,
-          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin. Twin fidelity pass 3 (replay seeding, environment switches, scheduling state and multi-currency reports) and pass 4 (time-off, directory, capacity, template, invoice-item, approval and entity-change state; weekly and task-grouped reports; rate writes) brought both entries to 2979062 bytes."
+          "acceptedBytes": 246948,
+          "cause": "Model-driven twin: the add-on emulator bundles the emulator with its generated model decisions, switches, faults, report currencies and the roster-member token signer, so the root and ./addon entries carry the whole twin. Twin fidelity pass 3 (replay seeding, environment switches, scheduling state and multi-currency reports) and pass 4 (time-off, directory, capacity, template, invoice-item, approval and entity-change state; weekly and task-grouped reports; rate writes) brought both entries to 2979062 bytes. Aiming faults at a caller (add-on, user or any) added 244 bytes, to 2979306."
         },
         "./emulator": {
-          "acceptedBytes": 7098,
-          "cause": "Model-driven twin: twin fidelity pass 4 added the state-backed time-off, directory, capacity, template, invoice-item, approval and entity-change handlers and the weekly report to the emulator, bringing ./emulator to 2931449 bytes."
+          "acceptedBytes": 7342,
+          "cause": "Model-driven twin: twin fidelity pass 4 added the state-backed time-off, directory, capacity, template, invoice-item, approval and entity-change handlers and the weekly report to the emulator, bringing ./emulator to 2931449 bytes. Aiming faults at a caller added 244 bytes, to 2931693."
         }
       }
     }
