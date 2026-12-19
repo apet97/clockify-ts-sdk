@@ -67,12 +67,7 @@ describe("tags create/get/update coverage", () => {
     it("create wraps the name in a body envelope and emits a created receipt", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTagsCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tags",
-            "create",
-            "urgent",
+            "node", "clk115", "--json", "tags", "create", "urgent",
         ]);
         expect(calls.creates[0]).toMatchObject({ workspaceId: "ws-1", body: { name: "urgent" } });
         const payload = lastPayload();
@@ -82,14 +77,7 @@ describe("tags create/get/update coverage", () => {
 
     it("get prints the fetched tag object", async () => {
         const { client, calls } = makeClient();
-        await makeProgram(registerTagsCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tags",
-            "get",
-            "t-1",
-        ]);
+        await makeProgram(registerTagsCommand, client).parseAsync(["node", "clk115", "--json", "tags", "get", "t-1"]);
         expect(calls.gets[0]).toMatchObject({ workspaceId: "ws-1", tagId: "t-1" });
         expect(lastPayload()).toMatchObject({ id: "t-1", name: "urgent" });
     });
@@ -97,15 +85,7 @@ describe("tags create/get/update coverage", () => {
     it("update --archived sets archived:true in the body", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTagsCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tags",
-            "update",
-            "t-1",
-            "--name",
-            "Renamed",
-            "--archived",
+            "node", "clk115", "--json", "tags", "update", "t-1", "--name", "Renamed", "--archived",
         ]);
         expect(calls.updates[0]).toMatchObject({
             workspaceId: "ws-1",
@@ -118,13 +98,7 @@ describe("tags create/get/update coverage", () => {
     it("update --no-archived sets archived:false in the body", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTagsCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tags",
-            "update",
-            "t-1",
-            "--no-archived",
+            "node", "clk115", "--json", "tags", "update", "t-1", "--no-archived",
         ]);
         expect(calls.updates[0]).toMatchObject({
             tagId: "t-1",
@@ -154,13 +128,7 @@ describe("tasks get/update coverage", () => {
     it("get is project-scoped and prints the fetched task", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTasksCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tasks",
-            "get",
-            "p-1",
-            "tk-1",
+            "node", "clk115", "--json", "tasks", "get", "p-1", "tk-1",
         ]);
         expect(calls.gets[0]).toMatchObject({ workspaceId: "ws-1", projectId: "p-1", taskId: "tk-1" });
         expect(lastPayload()).toMatchObject({ id: "tk-1", name: "QA" });
@@ -169,24 +137,8 @@ describe("tasks get/update coverage", () => {
     it("update upper-cases status, carries assignees, and honours --no-billable", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTasksCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tasks",
-            "update",
-            "p-1",
-            "tk-1",
-            "--name",
-            "QA-2",
-            "--status",
-            "done",
-            "--estimate",
-            "PT8H",
-            "--no-billable",
-            "--assignee",
-            "u-1",
-            "--assignee",
-            "u-2",
+            "node", "clk115", "--json", "tasks", "update", "p-1", "tk-1", "--name", "QA-2", "--status", "done",
+            "--estimate", "PT8H", "--no-billable", "--assignee", "u-1", "--assignee", "u-2",
         ]);
         expect(calls.updates[0]).toMatchObject({
             workspaceId: "ws-1",
@@ -223,17 +175,7 @@ describe("tasks get/update coverage", () => {
     it("update with only --assignee reaches the wire when the assignees differ", async () => {
         const { client, calls } = makeAssignedClient(["u-1", "u-2"]);
         await makeProgram(registerTasksCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tasks",
-            "update",
-            "p-1",
-            "tk-1",
-            "--assignee",
-            "u-1",
-            "--assignee",
-            "u-3",
+            "node", "clk115", "--json", "tasks", "update", "p-1", "tk-1", "--assignee", "u-1", "--assignee", "u-3",
         ]);
         expect(calls.updates).toHaveLength(1);
         expect(calls.updates[0]).toMatchObject({ body: { assigneeIds: ["u-1", "u-3"] } });
@@ -243,17 +185,7 @@ describe("tasks get/update coverage", () => {
         const { client, calls } = makeAssignedClient(["u-1", "u-2"]);
         await expect(
             makeProgram(registerTasksCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "tasks",
-                "update",
-                "p-1",
-                "tk-1",
-                "--assignee",
-                "u-1",
-                "--assignee",
-                "u-2",
+                "node", "clk115", "--json", "tasks", "update", "p-1", "tk-1", "--assignee", "u-1", "--assignee", "u-2",
             ]),
         ).rejects.toThrow(/unchanged/i);
         expect(calls.updates).toHaveLength(0);
@@ -281,15 +213,7 @@ describe("clients update --no-archived coverage", () => {
     it("update --no-archived carries archived:false through the body envelope", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerClientsCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "clients",
-            "update",
-            "c-1",
-            "--name",
-            "Client",
-            "--no-archived",
+            "node", "clk115", "--json", "clients", "update", "c-1", "--name", "Client", "--no-archived",
         ]);
         expect(calls.updates[0]).toMatchObject({
             workspaceId: "ws-1",

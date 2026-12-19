@@ -50,13 +50,7 @@ describe("entries list", () => {
             },
         ]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "list",
-            "--limit",
-            "999",
+            "node", "clk115", "--json", "entries", "list", "--limit", "999",
         ]);
         expect(listCalls[0]).toMatchObject({
             workspaceId: "ws-1",
@@ -82,13 +76,7 @@ describe("entries list", () => {
 
     it("fills empty defaults for a bare entry and treats a missing billable as false", async () => {
         const { client } = makeListClient([{}]);
-        await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "list",
-        ]);
+        await makeProgram(registerEntriesCommand, client).parseAsync(["node", "clk115", "--json", "entries", "list"]);
         const rows = lastJson() as Array<Record<string, unknown>>;
         expect(rows[0]).toEqual({
             id: "",
@@ -104,13 +92,7 @@ describe("entries list", () => {
 
     it("treats a non-true billable value as false", async () => {
         const { client } = makeListClient([{ id: "te-2", billable: "yes" }]);
-        await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "list",
-        ]);
+        await makeProgram(registerEntriesCommand, client).parseAsync(["node", "clk115", "--json", "entries", "list"]);
         const rows = lastJson() as Array<Record<string, unknown>>;
         expect(rows[0]).toMatchObject({ id: "te-2", billable: false });
     });
@@ -118,19 +100,8 @@ describe("entries list", () => {
     it("forwards --from/--to/--description and --page to the request", async () => {
         const { client, listCalls } = makeListClient([]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "list",
-            "--page",
-            "3",
-            "--from",
-            "2026-06-01T00:00:00Z",
-            "--to",
-            "2026-06-30T23:59:59Z",
-            "--description",
-            "standup",
+            "node", "clk115", "--json", "entries", "list", "--page", "3", "--from", "2026-06-01T00:00:00Z", "--to",
+            "2026-06-30T23:59:59Z", "--description", "standup",
         ]);
         expect(listCalls[0]).toMatchObject({
             page: 3,
@@ -143,15 +114,7 @@ describe("entries list", () => {
     it("includes the final second of a bare --to date by sending exclusive next midnight", async () => {
         const { client, listCalls } = makeListClient([]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "list",
-            "--from",
-            "2026-06-01",
-            "--to",
-            "2026-06-30",
+            "node", "clk115", "--json", "entries", "list", "--from", "2026-06-01", "--to", "2026-06-30",
         ]);
         expect(listCalls[0]).toMatchObject({
             start: "2026-06-01T00:00:00Z",
@@ -162,14 +125,7 @@ describe("entries list", () => {
     it("passes a full RFC3339 --from/--to through unchanged", async () => {
         const { client, listCalls } = makeListClient([]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "list",
-            "--from",
-            "2026-06-01T08:30:00Z",
-            "--to",
+            "node", "clk115", "--json", "entries", "list", "--from", "2026-06-01T08:30:00Z", "--to",
             "2026-06-30T17:45:00Z",
         ]);
         expect(listCalls[0]).toMatchObject({
@@ -182,13 +138,7 @@ describe("entries list", () => {
         const { client, listCalls } = makeListClient([]);
         await expect(
             makeProgram(registerEntriesCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "entries",
-                "list",
-                "--from",
-                "not-a-date",
+                "node", "clk115", "--json", "entries", "list", "--from", "not-a-date",
             ]),
         ).rejects.toThrow(/--from .* is not a valid date/);
         expect(listCalls).toHaveLength(0);
@@ -199,13 +149,7 @@ describe("entries list", () => {
         for (const bad of ["0", "abc", "-5"]) {
             await expect(
                 makeProgram(registerEntriesCommand, client).parseAsync([
-                    "node",
-                    "clk115",
-                    "--json",
-                    "entries",
-                    "list",
-                    "--limit",
-                    bad,
+                    "node", "clk115", "--json", "entries", "list", "--limit", bad,
                 ]),
             ).rejects.toMatchObject({ code: "commander.invalidArgument" });
         }
@@ -215,13 +159,7 @@ describe("entries list", () => {
     it("throws when the current user has no usable id", async () => {
         const { client, listCalls } = makeListClient([], { id: 12345 });
         await expect(
-            makeProgram(registerEntriesCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "entries",
-                "list",
-            ]),
+            makeProgram(registerEntriesCommand, client).parseAsync(["node", "clk115", "--json", "entries", "list"]),
         ).rejects.toThrow(/could not determine user ID/);
         expect(listCalls).toHaveLength(0);
     });
@@ -237,11 +175,7 @@ describe("entries list", () => {
         };
         await expect(
             makeProgram(registerEntriesCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "entries",
-                "list",
+                "node", "clk115", "--json", "entries", "list",
             ]),
         ).rejects.toMatchObject({ statusCode: 404 });
     });
@@ -269,12 +203,7 @@ describe("entries delete", () => {
     it("deletes by id and emits a deleted receipt with recovery next-step", async () => {
         const { client, deleteCalls } = makeDeleteClient();
         await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "delete",
-            "te-9",
+            "node", "clk115", "--json", "entries", "delete", "te-9",
         ]);
         expect(deleteCalls[0]).toMatchObject({ workspaceId: "ws-1", timeEntryId: "te-9" });
         const payload = lastPayload();
@@ -297,13 +226,7 @@ describe("entries delete", () => {
     it("rejects when no id argument is supplied", async () => {
         const { client, deleteCalls } = makeDeleteClient();
         await expect(
-            makeProgram(registerEntriesCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "entries",
-                "delete",
-            ]),
+            makeProgram(registerEntriesCommand, client).parseAsync(["node", "clk115", "--json", "entries", "delete"]),
         ).rejects.toMatchObject({ code: "commander.missingArgument" });
         expect(deleteCalls).toHaveLength(0);
     });
@@ -318,12 +241,7 @@ describe("entries delete", () => {
         };
         await expect(
             makeProgram(registerEntriesCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "entries",
-                "delete",
-                "te-locked",
+                "node", "clk115", "--json", "entries", "delete", "te-locked",
             ]),
         ).rejects.toMatchObject({ statusCode: 403 });
     });
@@ -371,13 +289,7 @@ describe("entries get-many", () => {
             },
         ]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "get-many",
-            "--ids",
-            "e-1, e-2",
+            "node", "clk115", "--json", "entries", "get-many", "--ids", "e-1, e-2",
         ]);
         expect(calls[0]).toEqual({
             workspaceId: "ws-1",
@@ -401,14 +313,7 @@ describe("entries get-many", () => {
         const detail = { project: { name: "Alpha" }, task: { name: "Build" }, tags: [{ name: "Paid" }] };
         const { client, calls } = makeBatchClient([detail]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "get-many",
-            "--ids",
-            "e-1",
-            "--hydrated",
+            "node", "clk115", "--json", "entries", "get-many", "--ids", "e-1", "--hydrated",
         ]);
         expect(calls[0]?.body).toEqual({ timeEntryIds: ["e-1"], hydrated: true });
         expect(lastJson()).toMatchObject([detail]);
@@ -418,13 +323,7 @@ describe("entries get-many", () => {
         const { client } = makeBatchClient([]);
         await expect(
             makeProgram(registerEntriesCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "entries",
-                "get-many",
-                "--ids",
-                " , ",
+                "node", "clk115", "--json", "entries", "get-many", "--ids", " , ",
             ]),
         ).rejects.toThrow(/--ids needs at least one time-entry ID/u);
     });
@@ -434,13 +333,7 @@ describe("entries list --time-view-mode", () => {
     it("forwards the validated mode as the timeViewMode query value", async () => {
         const { client, listCalls } = makeListClient([]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "entries",
-            "list",
-            "--time-view-mode",
-            "time_sensitive_view",
+            "node", "clk115", "--json", "entries", "list", "--time-view-mode", "time_sensitive_view",
         ]);
         expect(listCalls[0]).toMatchObject({ timeViewMode: "TIME_SENSITIVE_VIEW" });
     });
@@ -454,13 +347,7 @@ describe("entries list --time-view-mode", () => {
         } as unknown as ClockifyClient;
         await expect(
             makeProgram(registerEntriesCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "entries",
-                "list",
-                "--time-view-mode",
-                "BOGUS",
+                "node", "clk115", "--json", "entries", "list", "--time-view-mode", "BOGUS",
             ]),
         ).rejects.toThrow(/Unknown --time-view-mode "BOGUS"/);
         expect(userLookups).toBe(0);

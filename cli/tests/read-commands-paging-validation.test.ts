@@ -21,16 +21,7 @@ describe("list paging flags reject non-positive integers before any wire call", 
         };
         await expect(
             makeProgram(registerSchedulingCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "scheduling",
-                "list",
-                "--from",
-                "2026-06-01",
-                "--to",
-                "2026-06-30",
-                "--limit",
-                "abc",
+                "node", "clk115", "scheduling", "list", "--from", "2026-06-01", "--to", "2026-06-30", "--limit", "abc",
             ]),
         ).rejects.toMatchObject({ code: "commander.invalidArgument" });
         expect(listed).toBe(false);
@@ -48,10 +39,7 @@ describe("list paging flags reject non-positive integers before any wire call", 
         };
         await expect(
             makeProgram(registerSchedulingCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "scheduling",
-                "list",
+                "node", "clk115", "scheduling", "list",
             ]),
         ).rejects.toMatchObject({ code: "commander.missingMandatoryOptionValue" });
         expect(captured).toBeUndefined();
@@ -75,13 +63,7 @@ describe("list paging flags reject non-positive integers before any wire call", 
         };
         await expect(
             makeProgram(registerTasksCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "tasks",
-                "list",
-                "p-1",
-                "--page",
-                "0",
+                "node", "clk115", "tasks", "list", "p-1", "--page", "0",
             ]),
         ).rejects.toMatchObject({ code: "commander.invalidArgument" });
         expect(listed).toBe(false);
@@ -99,12 +81,7 @@ describe("list paging flags reject non-positive integers before any wire call", 
         };
         await expect(
             makeProgram(registerTimeOffCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "timeoff",
-                "list",
-                "--limit",
-                "abc",
+                "node", "clk115", "timeoff", "list", "--limit", "abc",
             ]),
         ).rejects.toMatchObject({ code: "commander.invalidArgument" });
         expect(listed).toBe(false);
@@ -122,12 +99,7 @@ describe("list paging flags reject non-positive integers before any wire call", 
         };
         await expect(
             makeProgram(registerReportsCommand, client as unknown as ClockifyClient).parseAsync([
-                "node",
-                "clk115",
-                "reports",
-                "detailed",
-                "--page",
-                "0",
+                "node", "clk115", "reports", "detailed", "--page", "0",
             ]),
         ).rejects.toMatchObject({ code: "commander.invalidArgument" });
         expect(listed).toBe(false);

@@ -81,13 +81,7 @@ function lastRows(): Record<string, unknown>[] {
 describe("timeoff list", () => {
     it("defaults page=1 and clamps the request envelope without optional filters", async () => {
         const { client, calls } = makeClient({ listItems: [] });
-        await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-        ]);
+        await makeProgram(registerTimeOffCommand, client).parseAsync(["node", "clk115", "--json", "timeoff", "list"]);
         expect(calls.lists[0]).toMatchObject({ workspaceId: "ws-1", page: 1, pageSize: 50 });
         const req = calls.lists[0] ?? {};
         expect(req).not.toHaveProperty("start");
@@ -100,13 +94,7 @@ describe("timeoff list", () => {
     it("clamps --limit above 200 down to 200", async () => {
         const { client, calls } = makeClient({ listItems: [] });
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-            "--limit",
-            "999",
+            "node", "clk115", "--json", "timeoff", "list", "--limit", "999",
         ]);
         expect(calls.lists[0]?.pageSize).toBe(200);
     });
@@ -115,13 +103,7 @@ describe("timeoff list", () => {
         const { client, calls } = makeClient({ listItems: [] });
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "timeoff",
-                "list",
-                "--limit",
-                "0",
+                "node", "clk115", "--json", "timeoff", "list", "--limit", "0",
             ]),
         ).rejects.toMatchObject({ code: "commander.invalidArgument" });
         expect(calls.lists).toHaveLength(0);
@@ -130,15 +112,7 @@ describe("timeoff list", () => {
     it("threads --page and a within-range --limit through unchanged", async () => {
         const { client, calls } = makeClient({ listItems: [] });
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-            "--page",
-            "3",
-            "--limit",
-            "25",
+            "node", "clk115", "--json", "timeoff", "list", "--page", "3", "--limit", "25",
         ]);
         expect(calls.lists[0]).toMatchObject({ page: 3, pageSize: 25 });
     });
@@ -146,15 +120,7 @@ describe("timeoff list", () => {
     it("splits --status / --user into arrays, trimming blanks and empties", async () => {
         const { client, calls } = makeClient({ listItems: [] });
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-            "--status",
-            " APPROVED , PENDING ,, ",
-            "--user",
-            "u-1, u-2",
+            "node", "clk115", "--json", "timeoff", "list", "--status", " APPROVED , PENDING ,, ", "--user", "u-1, u-2",
         ]);
         expect(calls.lists[0]?.statuses).toEqual(["APPROVED", "PENDING"]);
         expect(calls.lists[0]?.users).toEqual(["u-1", "u-2"]);
@@ -163,13 +129,7 @@ describe("timeoff list", () => {
     it("uppercases lowercase --status values before validating", async () => {
         const { client, calls } = makeClient({ listItems: [] });
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-            "--status",
-            "approved,pending",
+            "node", "clk115", "--json", "timeoff", "list", "--status", "approved,pending",
         ]);
         expect(calls.lists[0]?.statuses).toEqual(["APPROVED", "PENDING"]);
     });
@@ -177,15 +137,7 @@ describe("timeoff list", () => {
     it("passes --start / --end window bounds onto the request", async () => {
         const { client, calls } = makeClient({ listItems: [] });
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-            "--start",
-            "2026-06-01",
-            "--end",
-            "2026-06-30",
+            "node", "clk115", "--json", "timeoff", "list", "--start", "2026-06-01", "--end", "2026-06-30",
         ]);
         expect(calls.lists[0]).toMatchObject({
             start: "2026-06-01T00:00:00Z",
@@ -206,13 +158,7 @@ describe("timeoff list", () => {
                 },
             ],
         });
-        await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-        ]);
+        await makeProgram(registerTimeOffCommand, client).parseAsync(["node", "clk115", "--json", "timeoff", "list"]);
         const rows = lastRows();
         expect(rows[0]).toEqual({
             id: "to-7",
@@ -232,13 +178,7 @@ describe("timeoff list", () => {
                 requests: [{ id: "to-live", userId: "u-live", status: { statusType: "PENDING" } }],
             },
         });
-        await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-        ]);
+        await makeProgram(registerTimeOffCommand, client).parseAsync(["node", "clk115", "--json", "timeoff", "list"]);
         expect(calls.lists).toHaveLength(1);
         expect(lastRows()).toEqual([
             {
@@ -257,25 +197,13 @@ describe("timeoff list", () => {
         const { client } = makeClient({
             listItems: [{ id: "to-8", userId: "u-4", status: "WITHDRAWN" }],
         });
-        await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-        ]);
+        await makeProgram(registerTimeOffCommand, client).parseAsync(["node", "clk115", "--json", "timeoff", "list"]);
         expect(lastRows()[0]).toMatchObject({ status: "WITHDRAWN" });
     });
 
     it("defaults every missing row field (absent status / period / ids) to empty strings", async () => {
         const { client } = makeClient({ listItems: [{}] });
-        await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-        ]);
+        await makeProgram(registerTimeOffCommand, client).parseAsync(["node", "clk115", "--json", "timeoff", "list"]);
         expect(lastRows()[0]).toEqual({
             id: "",
             user: "",
@@ -292,16 +220,7 @@ describe("timeoff submit", () => {
     it("builds the minimal body (note defaults empty, NOT_DEFINED half-day, no days)", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "submit",
-            "--policy",
-            "pol-1",
-            "--start",
-            HOURS_START,
-            "--end",
+            "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", HOURS_START, "--end",
             HOURS_END,
         ]);
         const req = calls.submits[0] ?? {};
@@ -324,16 +243,7 @@ describe("timeoff submit", () => {
     it("includes a finite --days in the period", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "submit",
-            "--policy",
-            "pol-1",
-            "--start",
-            "2026-08-01",
-            "--days",
+            "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", "2026-08-01", "--days",
             "3",
         ]);
         const body = calls.submits[0]?.body as { timeOffPeriod: { period: { days?: number } } };
@@ -343,22 +253,8 @@ describe("timeoff submit", () => {
     it("carries --note and a --half-day request with an explicit period", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "submit",
-            "--policy",
-            "pol-1",
-            "--start",
-            HOURS_START,
-            "--end",
-            HOURS_END,
-            "--note",
-            "doctor",
-            "--half-day",
-            "--half-day-period",
-            "FIRST_HALF",
+            "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", HOURS_START, "--end",
+            HOURS_END, "--note", "doctor", "--half-day", "--half-day-period", "FIRST_HALF",
         ]);
         const body = calls.submits[0]?.body as {
             note: string;
@@ -373,19 +269,8 @@ describe("timeoff submit", () => {
         const { client, calls } = makeClient();
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "timeoff",
-                "submit",
-                "--policy",
-                "pol-1",
-                "--start",
-                HOURS_START,
-                "--end",
-                HOURS_END,
-                "--half-day-period",
-                "MORNING",
+                "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", HOURS_START, "--end",
+                HOURS_END, "--half-day-period", "MORNING",
             ]),
         ).rejects.toThrow(/--half-day-period must be/);
         expect(calls.submits).toHaveLength(0);
@@ -396,16 +281,7 @@ describe("timeoff submit", () => {
             created: { id: "to-99", userId: "u-42", status: { statusType: "APPROVED" } },
         });
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "submit",
-            "--policy",
-            "pol-1",
-            "--start",
-            HOURS_START,
-            "--end",
+            "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", HOURS_START, "--end",
             HOURS_END,
         ]);
         const payload = lastPayload();
@@ -429,16 +305,7 @@ describe("timeoff submit", () => {
     it("defaults receipt fields to empty strings when the API returns a bare object", async () => {
         const { client } = makeClient({ created: {} });
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "submit",
-            "--policy",
-            "pol-1",
-            "--start",
-            HOURS_START,
-            "--end",
+            "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", HOURS_START, "--end",
             HOURS_END,
         ]);
         const payload = lastPayload();
@@ -450,14 +317,7 @@ describe("timeoff submit", () => {
         const { client, calls } = makeClient();
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "timeoff",
-                "submit",
-                "--start",
-                HOURS_START,
-                "--end",
-                HOURS_END,
+                "node", "clk115", "timeoff", "submit", "--start", HOURS_START, "--end", HOURS_END,
             ]),
         ).rejects.toThrow(/--policy/);
         expect(calls.submits).toHaveLength(0);
@@ -467,14 +327,7 @@ describe("timeoff submit", () => {
         const { client, calls } = makeClient();
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "timeoff",
-                "submit",
-                "--policy",
-                "pol-1",
-                "--end",
-                HOURS_END,
+                "node", "clk115", "timeoff", "submit", "--policy", "pol-1", "--end", HOURS_END,
             ]),
         ).rejects.toThrow(/--start/);
         expect(calls.submits).toHaveLength(0);
@@ -484,14 +337,7 @@ describe("timeoff submit", () => {
         const { client, calls } = makeClient();
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "timeoff",
-                "submit",
-                "--policy",
-                "pol-1",
-                "--start",
-                "2026-08-01",
+                "node", "clk115", "timeoff", "submit", "--policy", "pol-1", "--start", "2026-08-01",
             ]),
         ).rejects.toThrow(/--end.*--days/);
         expect(calls.submits).toHaveLength(0);
@@ -500,16 +346,7 @@ describe("timeoff submit", () => {
     it("accepts --start + --days without --end (DAYS-unit policies)", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "timeoff",
-            "submit",
-            "--policy",
-            "pol-1",
-            "--start",
-            "2026-08-01",
-            "--days",
-            "2",
+            "node", "clk115", "timeoff", "submit", "--policy", "pol-1", "--start", "2026-08-01", "--days", "2",
         ]);
         const body = calls.submits[0]?.body as {
             timeOffPeriod: { period: Record<string, unknown> };
@@ -522,16 +359,7 @@ describe("timeoff submit", () => {
         const { client, calls } = makeClient();
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "timeoff",
-                "submit",
-                "--policy",
-                "pol-1",
-                "--start",
-                "2026-02-30",
-                "--days",
-                "1",
+                "node", "clk115", "timeoff", "submit", "--policy", "pol-1", "--start", "2026-02-30", "--days", "1",
             ]),
         ).rejects.toThrow(/valid calendar date/);
         expect(calls.submits).toHaveLength(0);
@@ -543,16 +371,7 @@ describe("timeoff submit", () => {
             const { client, calls } = makeClient();
             await expect(
                 makeProgram(registerTimeOffCommand, client).parseAsync([
-                    "node",
-                    "clk115",
-                    "timeoff",
-                    "submit",
-                    "--policy",
-                    "pol-1",
-                    "--start",
-                    HOURS_START,
-                    "--end",
-                    end,
+                    "node", "clk115", "timeoff", "submit", "--policy", "pol-1", "--start", HOURS_START, "--end", end,
                 ]),
             ).rejects.toThrow(/RFC3339/);
             expect(calls.submits).toHaveLength(0);
@@ -566,16 +385,7 @@ describe("timeoff submit", () => {
         const { client, calls } = makeClient({ submitError: apiError });
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "timeoff",
-                "submit",
-                "--policy",
-                "pol-1",
-                "--start",
-                HOURS_START,
-                "--end",
+                "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", HOURS_START, "--end",
                 HOURS_END,
             ]),
         ).rejects.toThrow(/policy not accessible/);

@@ -26,15 +26,7 @@ describe("users, tags, and shared report read branches", () => {
             },
         };
         await makeProgram(registerUsersCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "users",
-            "list",
-            "--limit",
-            "999",
-            "--name",
-            "Ana",
+            "node", "clk115", "--json", "users", "list", "--limit", "999", "--name", "Ana",
         ]);
         expect(calls[0]).toMatchObject({
             workspaceId: "ws-1",
@@ -59,23 +51,8 @@ describe("users, tags, and shared report read branches", () => {
             },
         };
         await makeProgram(registerUsersCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "users",
-            "update-profile",
-            "u-1",
-            "--name",
-            "Ana",
-            "--image-url",
-            "https://img",
-            "--remove-image",
-            "--week-start",
-            "MONDAY",
-            "--work-capacity",
-            "PT8H",
-            "--working-days",
-            "MONDAY",
+            "node", "clk115", "--json", "users", "update-profile", "u-1", "--name", "Ana", "--image-url", "https://img",
+            "--remove-image", "--week-start", "MONDAY", "--work-capacity", "PT8H", "--working-days", "MONDAY",
             "TUESDAY",
         ]);
         expect(calls[0]!.body).toMatchObject({
@@ -116,42 +93,20 @@ describe("users, tags, and shared report read branches", () => {
         const build = () => makeProgram(registerUsersCommand, client as unknown as ClockifyClient);
 
         await build().parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "users",
-            "update-profile",
-            "u-1",
-            "--week-start",
-            "monday",
+            "node", "clk115", "--json", "users", "update-profile", "u-1", "--week-start", "monday",
         ]);
         expect((calls[0]!.body as Record<string, unknown>).weekStart).toBe("MONDAY");
 
         await expect(
             build().parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "users",
-                "update-profile",
-                "u-1",
-                "--week-start",
-                "Mondayy",
+                "node", "clk115", "--json", "users", "update-profile", "u-1", "--week-start", "Mondayy",
             ]),
         ).rejects.toThrow(/--week-start must be one of/);
         expect(calls.length).toBe(1);
 
         await expect(
             build().parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "users",
-                "update-profile",
-                "u-1",
-                "--working-days",
-                "MONDAY",
-                "FUNDAY",
+                "node", "clk115", "--json", "users", "update-profile", "u-1", "--working-days", "MONDAY", "FUNDAY",
             ]),
         ).rejects.toThrow(/--working-days entries must be one of/);
         expect(calls.length).toBe(1);
@@ -277,16 +232,7 @@ describe("users, tags, and shared report read branches", () => {
             },
         };
         await makeProgram(registerTagsCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "tags",
-            "list",
-            "--limit",
-            "10",
-            "--name",
-            "Deep",
-            "--archived",
+            "node", "clk115", "--json", "tags", "list", "--limit", "10", "--name", "Deep", "--archived",
         ]);
         expect(calls[0]).toMatchObject({ "page-size": 10, name: "Deep", archived: true });
         const rows = lastJson() as Array<Record<string, unknown>>;
@@ -315,16 +261,7 @@ describe("users, tags, and shared report read branches", () => {
         await makeProgram(
             registerSharedReportsCommand,
             client as unknown as ClockifyClient,
-        ).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "shared-reports",
-            "view",
-            "sr-1",
-            "--export-type",
-            "json",
-        ]);
+        ).parseAsync(["node", "clk115", "--json", "shared-reports", "view", "sr-1", "--export-type", "json"]);
         expect(calls[0]).toMatchObject({ sharedReportId: "sr-1", exportType: "JSON" });
         expect(lastJson()).toMatchObject({ ok: true });
 
@@ -332,19 +269,8 @@ describe("users, tags, and shared report read branches", () => {
             registerSharedReportsCommand,
             client as unknown as ClockifyClient,
         ).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "shared-reports",
-            "update",
-            "sr-1",
-            "--name",
-            "Public",
-            "--type",
-            "summary",
-            "--filter",
-            VALID_SHARED_REPORT_FILTER,
-            "--public",
+            "node", "clk115", "--json", "shared-reports", "update", "sr-1", "--name", "Public", "--type", "summary",
+            "--filter", VALID_SHARED_REPORT_FILTER, "--public",
         ]);
         expect(calls[1]!.body).toMatchObject({
             name: "Public",
@@ -369,16 +295,7 @@ describe("users, tags, and shared report read branches", () => {
             makeProgram(
                 registerSharedReportsCommand,
                 client as unknown as ClockifyClient,
-            ).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "shared-reports",
-                "view",
-                "sr-1",
-                "--export-type",
-                "yaml",
-            ]),
+            ).parseAsync(["node", "clk115", "--json", "shared-reports", "view", "sr-1", "--export-type", "yaml"]),
         ).rejects.toThrow(/Unknown --export-type/);
         expect(calls).toHaveLength(0);
     });
@@ -400,16 +317,7 @@ describe("users, tags, and shared report read branches", () => {
         await makeProgram(
             registerSharedReportsCommand,
             client as unknown as ClockifyClient,
-        ).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "shared-reports",
-            "view",
-            "sr-2",
-            "--export-type",
-            "csv",
-        ]);
+        ).parseAsync(["node", "clk115", "--json", "shared-reports", "view", "sr-2", "--export-type", "csv"]);
         expect(calls).toEqual([{ sharedReportId: "sr-2", exportType: "CSV" }]);
         expect(lastJson()).toEqual({ body: "project,hours\nSDK,8" });
 
@@ -418,16 +326,7 @@ describe("users, tags, and shared report read branches", () => {
                 registerSharedReportsCommand,
                 client as unknown as ClockifyClient,
             ).parseAsync([
-                "node",
-                "clk115",
-                "shared-reports",
-                "create",
-                "--name",
-                "Bad",
-                "--type",
-                "summary",
-                "--filter",
-                "[]",
+                "node", "clk115", "shared-reports", "create", "--name", "Bad", "--type", "summary", "--filter", "[]",
             ]),
         ).rejects.toThrow(/--filter must be a JSON object/);
     });
@@ -465,14 +364,7 @@ describe("users, tags, and shared report read branches", () => {
                     registerSharedReportsCommand,
                     client as unknown as ClockifyClient,
                 ).parseAsync([
-                    "node",
-                    "clk115",
-                    "--json",
-                    "shared-reports",
-                    "view",
-                    "sr-binary",
-                    "--export-type",
-                    exportType,
+                    "node", "clk115", "--json", "shared-reports", "view", "sr-binary", "--export-type", exportType,
                 ]),
             ).rejects.toThrow(/cannot stream binary output to a file/);
             expect(calls).toHaveLength(0);
@@ -493,16 +385,7 @@ describe("users, tags, and shared report read branches", () => {
             registerSharedReportsCommand,
             client as unknown as ClockifyClient,
         ).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "shared-reports",
-            "create",
-            "--name",
-            "Visible",
-            "--type",
-            "weekly",
-            "--filter",
+            "node", "clk115", "--json", "shared-reports", "create", "--name", "Visible", "--type", "weekly", "--filter",
             VALID_SHARED_REPORT_FILTER,
         ]);
         expect(calls[0]!.body).toMatchObject({ name: "Visible", type: "WEEKLY" });
@@ -513,16 +396,7 @@ describe("users, tags, and shared report read branches", () => {
                 registerSharedReportsCommand,
                 client as unknown as ClockifyClient,
             ).parseAsync([
-                "node",
-                "clk115",
-                "shared-reports",
-                "create",
-                "--name",
-                "Bad",
-                "--type",
-                "not-real",
-                "--filter",
-                "{}",
+                "node", "clk115", "shared-reports", "create", "--name", "Bad", "--type", "not-real", "--filter", "{}",
             ]),
         ).rejects.toThrow(/Unknown --type/);
     });
@@ -541,17 +415,8 @@ describe("users, tags, and shared report read branches", () => {
             registerSharedReportsCommand,
             client as unknown as ClockifyClient,
         ).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "shared-reports",
-            "create",
-            "--name",
-            "Kiosk",
-            "--type",
-            "kiosk_pin_list",
-            "--filter",
-            VALID_SHARED_REPORT_FILTER,
+            "node", "clk115", "--json", "shared-reports", "create", "--name", "Kiosk", "--type", "kiosk_pin_list",
+            "--filter", VALID_SHARED_REPORT_FILTER,
         ]);
         expect(calls[0]!.body).toMatchObject({ name: "Kiosk", type: "KIOSK_PIN_LIST" });
     });

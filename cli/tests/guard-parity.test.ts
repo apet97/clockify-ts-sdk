@@ -45,12 +45,7 @@ describe("CLI-3 — users update-profile needs a change", () => {
         const client = { memberProfiles: { update } } as unknown as ClockifyClient;
         await expect(
             makeProgram(registerUsersCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "users",
-                "update-profile",
-                "u-1",
+                "node", "clk115", "--json", "users", "update-profile", "u-1",
             ]),
         ).rejects.toThrow(/needs a change/i);
         expect(update).not.toHaveBeenCalled();
@@ -74,15 +69,7 @@ describe("CLI-4 — timeoff list date boundaries", () => {
     it("promotes bare dates through promoteDateBoundary like entries does", async () => {
         const { client, lists } = makeClient();
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "timeoff",
-            "list",
-            "--start",
-            "2026-06-01",
-            "--end",
-            "2026-06-30",
+            "node", "clk115", "--json", "timeoff", "list", "--start", "2026-06-01", "--end", "2026-06-30",
         ]);
         expect(lists).toHaveLength(1);
         expect(lists[0]).toMatchObject({
@@ -95,13 +82,7 @@ describe("CLI-4 — timeoff list date boundaries", () => {
         const { client, lists } = makeClient();
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "timeoff",
-                "list",
-                "--start",
-                "not-a-date",
+                "node", "clk115", "--json", "timeoff", "list", "--start", "not-a-date",
             ]),
         ).rejects.toThrow(/start/i);
         expect(lists).toHaveLength(0);
@@ -114,19 +95,8 @@ describe("CLI-5 — timeoff submit --end and --days are mutually exclusive", () 
         const client = { timeOff: { submit } } as unknown as ClockifyClient;
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "timeoff",
-                "submit",
-                "--policy",
-                "pol-1",
-                "--start",
-                "2026-06-01",
-                "--end",
-                "2026-06-05T00:00:00Z",
-                "--days",
-                "3",
+                "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", "2026-06-01", "--end",
+                "2026-06-05T00:00:00Z", "--days", "3",
             ]),
         ).rejects.toThrow(/--end.*--days|--days.*--end/i);
         expect(submit).not.toHaveBeenCalled();
@@ -141,20 +111,8 @@ describe("CLI-6 — balance-assignment delete rejects the empty note it document
         } as unknown as ClockifyClient;
         await expect(
             makeProgram(registerTimeOffCommand, client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "timeoff",
-                "balance-assignment",
-                "delete",
-                "--id",
-                "ba-1",
-                "--user",
-                "u-1",
-                "--policy",
-                "pol-1",
-                "--note",
-                "   ",
+                "node", "clk115", "--json", "timeoff", "balance-assignment", "delete", "--id", "ba-1", "--user", "u-1",
+                "--policy", "pol-1", "--note", "   ",
             ]),
         ).rejects.toThrow(/note/i);
         expect(deleteBalanceAssignment).not.toHaveBeenCalled();
@@ -188,21 +146,8 @@ describe("CLI-8 — receipt next commands must run as pasted", () => {
             },
         } as unknown as ClockifyClient;
         await makeProgram(registerSchedulingCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "scheduling",
-            "create",
-            "--user",
-            "u-1",
-            "--project",
-            "p-1",
-            "--hours-per-day",
-            "8",
-            "--start",
-            "2026-06-01T00:00:00Z",
-            "--end",
-            "2026-06-05T00:00:00Z",
+            "node", "clk115", "--json", "scheduling", "create", "--user", "u-1", "--project", "p-1", "--hours-per-day",
+            "8", "--start", "2026-06-01T00:00:00Z", "--end", "2026-06-05T00:00:00Z",
         ]);
         const receipt = lastJson();
         const next = receipt.next as Array<{ command: string }>;
@@ -221,12 +166,7 @@ describe("CLI-8 — receipt next commands must run as pasted", () => {
             },
         } as unknown as ClockifyClient;
         await makeProgram(registerClientsCommand, client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "clients",
-            "create",
-            name,
+            "node", "clk115", "--json", "clients", "create", name,
         ]);
         const receipt = lastJson();
         const next = receipt.next as Array<{ command: string }>;

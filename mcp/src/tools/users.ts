@@ -1,11 +1,10 @@
 import { policy } from "@apet97/clockify115-sdk/behavior";
-import { toMinor } from "@apet97/clockify115-sdk/money";
 import { DAYS_OF_WEEK, defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { matchesError } from "../error-matchers.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../result.js";
@@ -32,6 +31,15 @@ function alreadyHasStatus(err: unknown, status: string): boolean {
 
 export function registerUsersTools(server: McpServer, ctx: Context): void {
     const { listUsers, meUserId, selfUserId } = userRefHelpers(ctx);
+    const rolePreview = (tool: string, verb: string) => async (args: z.infer<z.ZodObject<typeof roleInput>>) => {
+        const user = await resolveUserRef(
+            { id: args.userId },
+            { verb, meUserId: await meUserId(args.userId), listUsers, trustIds: false },
+        );
+        if (!user.ok) return clarifyResult(tool, "userId", "user", user.clarify);
+        const { userId } = user, { role, entityId, sourceType } = args;
+        return { request: { workspaceId: ctx.workspaceId, userId, role, entityId, ...(sourceType ? { sourceType } : {}) } };
+    };
 
     defineTool(
         server,
@@ -95,34 +103,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             inputSchema: roleInput,
         },
         {
-            preview: async (args) => {
-                const user = await resolveUserRef(
-                    { id: args.userId },
-                    {
-                        verb: "grant the role to",
-                        meUserId: await meUserId(args.userId),
-                        listUsers,
-                        trustIds: false,
-                    },
-                );
-                if (!user.ok) {
-                    return clarifyResult(
-                        "clockify_users_grant_role",
-                        "userId",
-                        "user",
-                        user.clarify,
-                    );
-                }
-                return {
-                    request: {
-                        workspaceId: ctx.workspaceId,
-                        userId: user.userId,
-                        role: args.role,
-                        entityId: args.entityId,
-                        ...(args.sourceType ? { sourceType: args.sourceType } : {}),
-                    },
-                };
-            },
+            preview: rolePreview("clockify_users_grant_role", "grant the role to"),
             execute: async (preview) => {
                 const assignments = await dispatchedWrite(ctx.client.users.giveRole(preview.request));
                 return successResult(
@@ -149,34 +130,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             inputSchema: roleInput,
         },
         {
-            preview: async (args) => {
-                const user = await resolveUserRef(
-                    { id: args.userId },
-                    {
-                        verb: "revoke the role from",
-                        meUserId: await meUserId(args.userId),
-                        listUsers,
-                        trustIds: false,
-                    },
-                );
-                if (!user.ok) {
-                    return clarifyResult(
-                        "clockify_users_revoke_role",
-                        "userId",
-                        "user",
-                        user.clarify,
-                    );
-                }
-                return {
-                    request: {
-                        workspaceId: ctx.workspaceId,
-                        userId: user.userId,
-                        role: args.role,
-                        entityId: args.entityId,
-                        ...(args.sourceType ? { sourceType: args.sourceType } : {}),
-                    },
-                };
-            },
+            preview: rolePreview("clockify_users_revoke_role", "revoke the role from"),
             execute: async (preview) => {
                 await dispatchedWrite(ctx.client.users.removeRole(preview.request));
                 return successResult(
@@ -301,32 +255,12 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 "Set a user's workspace hourly or cost rate in MAJOR units (75 = $75.00), stored as integer minor units.",
             inputSchema: {
                 userId: z.string().min(1),
-                rateKind: z
-                    .enum(["HOURLY", "COST"])
-                    .describe("HOURLY = billable rate; COST = internal cost rate."),
-                amount: zNumberLike(z.number()).describe(
-                    "Rate in major units, e.g. 75 for $75/hr.",
-                ),
-                since: z.string().optional().describe("Effective-from date (ISO)."),
+                ...rateInput,
             },
             idempotent: true,
         },
         {
-            preview: (args) => {
-                const amountMinor = toMinor(args.amount, "major");
-                const request = {
-                    workspaceId: ctx.workspaceId,
-                    userId: args.userId,
-                    amount: amountMinor,
-                    ...(args.since ? { since: args.since } : {}),
-                };
-                return {
-                    rateKind: args.rateKind,
-                    amountMajor: args.amount,
-                    amountMinor,
-                    request,
-                };
-            },
+            preview: (args) => ratePreview(args, { workspaceId: ctx.workspaceId, userId: args.userId }),
             execute: async (preview) => {
                 const updated =
                     preview.rateKind === "COST"

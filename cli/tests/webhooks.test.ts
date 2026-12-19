@@ -37,16 +37,7 @@ describe("webhooks create SSRF guard", () => {
             const holder = makeClient();
             await expect(
                 makeProgram(registerWebhooksCommand, holder.client).parseAsync([
-                    "node",
-                    "clk115",
-                    "--json",
-                    "webhooks",
-                    "create",
-                    "--name",
-                    "evil",
-                    "--url",
-                    url,
-                    "--event",
+                    "node", "clk115", "--json", "webhooks", "create", "--name", "evil", "--url", url, "--event",
                     "NEW_PROJECT",
                 ]),
             ).rejects.toThrow(/webhooks\.create:/);
@@ -57,17 +48,8 @@ describe("webhooks create SSRF guard", () => {
     it("accepts a public HTTPS URL", async () => {
         const holder = makeClient();
         await makeProgram(registerWebhooksCommand, holder.client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "webhooks",
-            "create",
-            "--name",
-            "ok",
-            "--url",
-            "https://example.com/hook",
-            "--event",
-            "NEW_PROJECT",
+            "node", "clk115", "--json", "webhooks", "create", "--name", "ok", "--url", "https://example.com/hook",
+            "--event", "NEW_PROJECT",
         ]);
         expect(holder.createCalls).toBe(1);
     });

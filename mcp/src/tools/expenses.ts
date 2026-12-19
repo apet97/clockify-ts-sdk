@@ -28,6 +28,13 @@ function normaliseExpenseDate(value: string): string {
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value;
 }
 
+const expenseAmountAndCategory = {
+    amount: zNumberLike(
+        z.number().describe("Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields."),
+    ),
+    categoryId: z.string().min(1).describe("Category id (24-hex) or exact category name."),
+};
+
 export function totalUnitOf(rows: ReadonlyArray<{ total?: unknown } | null | undefined>): { totalUnit?: "minor" } {
     return rows.some((row) => typeof row?.total === "number") ? { totalUnit: "minor" } : {};
 }
@@ -173,17 +180,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             description:
                 "Create an expense by category, project and date. Amount in MAJOR units (19.99 = $19.99). Defaults to the caller.",
             inputSchema: {
-                amount: zNumberLike(
-                    z
-                        .number()
-                        .describe(
-                            "Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields.",
-                        ),
-                ),
-                categoryId: z
-                    .string()
-                    .min(1)
-                    .describe("Category id (24-hex) or exact category name."),
+                ...expenseAmountAndCategory,
                 projectId: z.string().min(1),
                 date: z.string().min(1),
                 taskId: z.string().optional(),
@@ -226,17 +223,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 "Update an expense by ID (full replace of amount, category, date, plus any optional fields supplied). The amount is in MAJOR currency units (19.99 = $19.99), not cents.",
             inputSchema: {
                 expenseId: z.string().min(1),
-                amount: zNumberLike(
-                    z
-                        .number()
-                        .describe(
-                            "Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields.",
-                        ),
-                ),
-                categoryId: z
-                    .string()
-                    .min(1)
-                    .describe("Category id (24-hex) or exact category name."),
+                ...expenseAmountAndCategory,
                 date: z.string().min(1),
                 projectId: z.string().optional(),
                 taskId: z.string().optional(),

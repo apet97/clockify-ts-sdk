@@ -117,15 +117,7 @@ describe("invoices list", () => {
     it("forwards --page and clamps --limit to the 200 page-size ceiling", async () => {
         const { client, calls } = makeClient({ invoices: [] });
         await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "invoices",
-            "list",
-            "--limit",
-            "500",
-            "--page",
-            "2",
+            "node", "clk115", "--json", "invoices", "list", "--limit", "500", "--page", "2",
         ]);
         expect(calls.lists[0]).toMatchObject({ workspaceId: "ws-1", page: 2, "page-size": 200 });
     });
@@ -211,21 +203,8 @@ describe("invoices create", () => {
     it("passes an already-RFC3339 date through unchanged", async () => {
         const { client, calls } = makeClient();
         await makeProgram(client).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "invoices",
-            "create",
-            "--client",
-            "c-1",
-            "--number",
-            "2026-001",
-            "--currency",
-            "EUR",
-            "--issued",
-            "2026-05-01T09:30:00Z",
-            "--due",
-            "2026-05-31T17:00:00Z",
+            "node", "clk115", "--json", "invoices", "create", "--client", "c-1", "--number", "2026-001", "--currency",
+            "EUR", "--issued", "2026-05-01T09:30:00Z", "--due", "2026-05-31T17:00:00Z",
         ]);
         const body = (calls.creates[0]?.body ?? {}) as Record<string, unknown>;
         expect(body.issuedDate).toBe("2026-05-01T09:30:00Z");
@@ -354,19 +333,8 @@ describe("invoices create", () => {
         } as unknown as ClockifyClient;
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "invoices",
-                "create",
-                "--client",
-                "c-1",
-                "--number",
-                "2026-001",
-                "--currency",
-                "USD",
-                "--issued",
-                "2026-05-01",
+                "node", "clk115", "--json", "invoices", "create", "--client", "c-1", "--number", "2026-001",
+                "--currency", "USD", "--issued", "2026-05-01",
             ]),
         ).rejects.toThrow(/required option/i);
         expect(createCalls).toBe(0);
@@ -384,21 +352,8 @@ describe("invoices create", () => {
         } as unknown as ClockifyClient;
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "invoices",
-                "create",
-                "--client",
-                "c-1",
-                "--number",
-                "2026-001",
-                "--currency",
-                "USD",
-                "--issued",
-                "",
-                "--due",
-                "2026-05-31",
+                "node", "clk115", "--json", "invoices", "create", "--client", "c-1", "--number", "2026-001",
+                "--currency", "USD", "--issued", "", "--due", "2026-05-31",
             ]),
         ).rejects.toThrow(/--issued "" is not a valid date/);
         expect(createCalls).toBe(0);
@@ -408,21 +363,8 @@ describe("invoices create", () => {
         const { client, calls } = makeClient();
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "invoices",
-                "create",
-                "--client",
-                "c-1",
-                "--number",
-                "2026-001",
-                "--currency",
-                "USD",
-                "--issued",
-                "2026-13-45",
-                "--due",
-                "2026-05-31",
+                "node", "clk115", "--json", "invoices", "create", "--client", "c-1", "--number", "2026-001",
+                "--currency", "USD", "--issued", "2026-13-45", "--due", "2026-05-31",
             ]),
         ).rejects.toThrow(/not a valid calendar date/);
         expect(calls.creates).toHaveLength(0);
@@ -432,21 +374,8 @@ describe("invoices create", () => {
         const { client, calls } = makeClient();
         await expect(
             makeProgram(client).parseAsync([
-                "node",
-                "clk115",
-                "--json",
-                "invoices",
-                "create",
-                "--client",
-                "c-1",
-                "--number",
-                "2026-001",
-                "--currency",
-                "USD",
-                "--issued",
-                "garbage",
-                "--due",
-                "2026-05-31",
+                "node", "clk115", "--json", "invoices", "create", "--client", "c-1", "--number", "2026-001",
+                "--currency", "USD", "--issued", "garbage", "--due", "2026-05-31",
             ]),
         ).rejects.toThrow(/not a valid date/);
         expect(calls.creates).toHaveLength(0);

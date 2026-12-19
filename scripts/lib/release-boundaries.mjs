@@ -281,3 +281,42 @@ export function verifyAttestation(
         { clock },
     );
 }
+
+/**
+ * The command line shared by the release scripts: every option in `required` once, as `--key value` or
+ * `--key=value`; the state `run` returns goes to stdout as JSON, a failure to stderr as JSON with exit 1.
+ */
+export function releaseCli(usage, required, run) {
+    const parse = (argv) => {
+        const options = {};
+        for (let index = 0; index < argv.length; index += 1) {
+            const arg = argv[index];
+            if (!arg.startsWith("--")) throw new Error(`unexpected argument ${JSON.stringify(arg)}`);
+            const name = arg.slice(2);
+            const equals = name.indexOf("=");
+            const key = equals === -1 ? name : name.slice(0, equals);
+            const value = equals === -1 ? argv[++index] : name.slice(equals + 1);
+            if (!required.includes(key)) throw new Error(`unknown option --${key}`);
+            if (typeof value !== "string" || value.length === 0) throw new Error(`option --${key} requires a value`);
+            if (options[key] !== undefined) throw new Error(`option --${key} was repeated`);
+            options[key] = value;
+        }
+        for (const key of required) if (options[key] === undefined) throw new Error(`--${key} is required`);
+        return options;
+    };
+    return (argv = process.argv.slice(2), deps = {}) => {
+        try {
+            if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {
+                process.stdout.write(`${usage}\n`);
+                return 0;
+            }
+            process.stdout.write(`${JSON.stringify(run(parse(argv), deps), null, 2)}\n`);
+            return 0;
+        } catch (error) {
+            const body = { error: error instanceof Error ? error.message : String(error), code: error?.code ?? "release_boundary_error" };
+            if (error instanceof ReleaseBoundaryError && error.diagnostics !== null) body.diagnostics = error.diagnostics;
+            process.stderr.write(`${JSON.stringify(body, null, 2)}\n`);
+            return 1;
+        }
+    };
+}

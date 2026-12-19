@@ -8,7 +8,7 @@ import { dispatchedWrite } from "../write-outcome.js";
 
 import { requireRfc3339Timestamp, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
-import { resolveProjectId, resolveTaskId, resolveTagIds } from "./resolve-refs.js";
+import { entryRefs } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 interface LogOpts {
@@ -55,27 +55,12 @@ export const registerLogCommand: Registrar = (program, services) => {
             const endIso = new Date(endMs).toISOString();
             const startIso = new Date(endMs - seconds * 1000).toISOString();
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const projectId = opts.project
-                ? await resolveProjectId(client, workspaceId, opts.project)
-                : undefined;
-            const taskId =
-                opts.task && projectId
-                    ? await resolveTaskId(client, workspaceId, projectId, opts.task)
-                    : undefined;
-            const tagIds =
-                opts.tag && opts.tag.length > 0
-                    ? await resolveTagIds(client, workspaceId, opts.tag)
-                    : undefined;
-
             const body: ClockifyRequestBody<ClockifyApi.CreateTimeEntryRequest> = {
                 start: startIso,
                 end: endIso,
                 description,
+                ...(await entryRefs(client, workspaceId, opts)),
             };
-            if (projectId) body.projectId = projectId;
-            if (taskId) body.taskId = taskId;
-            if (tagIds && tagIds.length > 0) body.tagIds = tagIds;
-            if (opts.billable) body.billable = true;
 
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId, body };
             const created = await dispatchedWrite(this, client.timeEntries.create(req));

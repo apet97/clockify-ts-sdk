@@ -1,38 +1,14 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { treeDigest } from "./lib/tree-digest.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const generator = path.join(root, "scripts/generate-sdk-from-openapi.mjs");
-
-async function listFiles(dir) {
-    const files = [];
-    async function walk(current) {
-        for (const entry of (await readdir(current)).sort()) {
-            const absolute = path.join(current, entry);
-            const info = await stat(absolute);
-            if (info.isDirectory()) await walk(absolute);
-            else if (info.isFile()) files.push(path.relative(dir, absolute).replace(/\\/g, "/"));
-        }
-    }
-    await walk(dir);
-    return files.sort();
-}
-
-async function hashTree(dir) {
-    const hash = createHash("sha256");
-    for (const file of await listFiles(dir)) {
-        hash.update(file);
-        hash.update("\0");
-        hash.update(await readFile(path.join(dir, file)));
-        hash.update("\0");
-    }
-    return hash.digest("hex");
-}
 
 function generateInto(dir) {
     const out = path.join(dir, "ts-sdk");
@@ -48,9 +24,9 @@ const second = await mkdtemp(path.join(os.tmpdir(), "clockify-codegen-determinis
 try {
     generateInto(first);
     generateInto(second);
-    const [firstHash, secondHash] = await Promise.all([
-        hashTree(path.join(first, "ts-sdk")),
-        hashTree(path.join(second, "ts-sdk")),
+    const [{ hash: firstHash, count }, { hash: secondHash }] = await Promise.all([
+        treeDigest(path.join(first, "ts-sdk")),
+        treeDigest(path.join(second, "ts-sdk")),
     ]);
     if (firstHash !== secondHash) {
         console.error("codegen-determinism: two consecutive runs produced different output.");
@@ -59,8 +35,7 @@ try {
         console.error(`  run 2: ${secondHash}`);
         process.exit(1);
     }
-    const fileCount = (await listFiles(path.join(first, "ts-sdk"))).length;
-    console.log(`codegen-determinism: stable across two runs (${fileCount} files).`);
+    console.log(`codegen-determinism: stable across two runs (${count} files).`);
 } finally {
     await rm(first, { recursive: true, force: true });
     await rm(second, { recursive: true, force: true });

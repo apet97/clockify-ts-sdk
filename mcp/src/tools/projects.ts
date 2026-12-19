@@ -1,11 +1,10 @@
-import { toMinor } from "@apet97/clockify115-sdk/money";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveGroupRefs, resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import { projectUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
@@ -445,33 +444,13 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 projectId: z.string().min(1),
                 userId: z.string().min(1),
-                rateKind: z
-                    .enum(["HOURLY", "COST"])
-                    .describe("HOURLY = billable rate; COST = internal cost rate."),
-                amount: zNumberLike(z.number()).describe(
-                    "Rate in major units, e.g. 75 for $75/hr.",
-                ),
-                since: z.string().optional().describe("Effective-from date (ISO)."),
+                ...rateInput,
             },
             idempotent: true,
         },
         {
-            preview: (args) => {
-                const amountMinor = toMinor(args.amount, "major");
-                const request = {
-                    workspaceId: ctx.workspaceId,
-                    projectId: args.projectId,
-                    userId: args.userId,
-                    amount: amountMinor,
-                    ...(args.since ? { since: args.since } : {}),
-                };
-                return {
-                    rateKind: args.rateKind,
-                    amountMajor: args.amount,
-                    amountMinor,
-                    request,
-                };
-            },
+            preview: (args) =>
+                ratePreview(args, { workspaceId: ctx.workspaceId, projectId: args.projectId, userId: args.userId }),
             execute: async (preview) => {
                 const updated =
                     preview.rateKind === "COST"

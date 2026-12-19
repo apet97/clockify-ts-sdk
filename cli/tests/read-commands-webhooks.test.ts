@@ -28,11 +28,7 @@ describe("webhooks read and create commands", () => {
             },
         };
         await makeProgram(registerWebhooksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "webhooks",
-            "list",
+            "node", "clk115", "--json", "webhooks", "list",
         ]);
         expect(calls[0]).toMatchObject({ workspaceId: "ws-1" });
         const rows = lastJson() as Array<Record<string, unknown>>;
@@ -59,11 +55,7 @@ describe("webhooks read and create commands", () => {
             },
         };
         await makeProgram(registerWebhooksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "webhooks",
-            "list",
+            "node", "clk115", "--json", "webhooks", "list",
         ]);
         const rows = lastJson() as Array<Record<string, unknown>>;
         expect(rows[0]).toMatchObject({
@@ -78,11 +70,7 @@ describe("webhooks read and create commands", () => {
             webhooks: { list: async () => ({ workspaceWebhookCount: 0 }) },
         };
         await makeProgram(registerWebhooksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "webhooks",
-            "list",
+            "node", "clk115", "--json", "webhooks", "list",
         ]);
         expect(lastJson()).toEqual([]);
     });
@@ -103,21 +91,8 @@ describe("webhooks read and create commands", () => {
             },
         };
         await makeProgram(registerWebhooksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "webhooks",
-            "create",
-            "--name",
-            "ci",
-            "--url",
-            "https://x",
-            "--event",
-            "NEW_PROJECT",
-            "--trigger-source-type",
-            "PROJECT_ID",
-            "--trigger-source",
-            "p1, p2 ,p3",
+            "node", "clk115", "--json", "webhooks", "create", "--name", "ci", "--url", "https://x", "--event",
+            "NEW_PROJECT", "--trigger-source-type", "PROJECT_ID", "--trigger-source", "p1, p2 ,p3",
         ]);
         const body = calls[0]!.body as Record<string, unknown>;
         expect(body.webhookEvent).toBe("NEW_PROJECT");
@@ -149,28 +124,13 @@ describe("webhooks read and create commands", () => {
             },
         };
         await makeProgram(registerWebhooksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "webhooks",
-            "list",
-            "--type",
-            "SYSTEM",
+            "node", "clk115", "--json", "webhooks", "list", "--type", "SYSTEM",
         ]);
         expect(calls[0]).toEqual({ workspaceId: "ws-1" });
         expect(listOptions[0]).toEqual({ queryParams: { type: "SYSTEM" } });
 
         await makeProgram(registerWebhooksCommand, client as unknown as ClockifyClient).parseAsync([
-            "node",
-            "clk115",
-            "--json",
-            "webhooks",
-            "create",
-            "--name",
-            "plain",
-            "--url",
-            "https://plain",
-            "--event",
+            "node", "clk115", "--json", "webhooks", "create", "--name", "plain", "--url", "https://plain", "--event",
             "NEW_TIME_ENTRY",
         ]);
         expect(calls[1]!.body).toMatchObject({

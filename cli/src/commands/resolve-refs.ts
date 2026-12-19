@@ -55,3 +55,20 @@ export async function resolveTagIds(client: ClockifyClient, workspaceId: string,
     for (const ref of refs) ids.push(await resolveName(client, workspaceId, ref, "tag"));
     return ids;
 }
+
+/** The project, task, tag and billable fields of a new time entry, with names resolved to IDs. */
+export async function entryRefs(
+    client: ClockifyClient,
+    workspaceId: string,
+    opts: { project?: string; task?: string; tag?: string[]; billable?: boolean },
+): Promise<{ projectId?: string; taskId?: string; tagIds?: string[]; billable?: true }> {
+    const projectId = opts.project ? await resolveProjectId(client, workspaceId, opts.project) : undefined;
+    const taskId = opts.task && projectId ? await resolveTaskId(client, workspaceId, projectId, opts.task) : undefined;
+    const tagIds = opts.tag?.length ? await resolveTagIds(client, workspaceId, opts.tag) : [];
+    return {
+        ...(projectId ? { projectId } : {}),
+        ...(taskId ? { taskId } : {}),
+        ...(tagIds.length > 0 ? { tagIds } : {}),
+        ...(opts.billable ? { billable: true as const } : {}),
+    };
+}
