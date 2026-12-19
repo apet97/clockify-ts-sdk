@@ -4,6 +4,7 @@ import { emulatorRoles } from "../../testkit/emulator-controls.mjs";
 import { lockProfile } from "../../testkit/fixtures.mjs";
 import { project, projection } from "./projection.mjs";
 import { compare } from "./score.mjs";
+import { observe } from "./seed.mjs";
 
 const roster = new Map(emulatorRoles.slice(1).map((role, index) => [role, {
     id: String(9001 + index).padStart(24, "0"), status: "ACTIVE", name: "Test " + role, settings: { timeZone: "Europe/Belgrade" },
@@ -65,10 +66,12 @@ function sender(first, settings, now) {
             data: text ? JSON.parse(text) : undefined, empty: !text, unsupported };
     }
     const actorId = role => role === "owner" ? local.userId : roster.get(role).id;
-    return { dispatch, actorId, close: () => local.close(), calls: () => calls, options: structuredClone(options) };
+    return { dispatch, actorId, close: () => local.close(), calls: () => calls, options: structuredClone(options),
+        seed: (row, action, mode, known) => observe(local, row, action, mode, value => ids(value, known)) };
 }
 
-export async function replay(record, run, accept) {
+/** With `seedFrom` (an action lookup), each scored exchange of an open-pool session seeds the state later requests see. */
+export async function replay(record, run, accept, seedFrom) {
     for (const row of run.rows) {
         const label = row.settings;
         const value = run.settings?.[label];
@@ -88,12 +91,18 @@ export async function replay(record, run, accept) {
             const reply = await engine.dispatch(input);
             const projected = project(reply.data, reply.status, mode);
             const score = compare(row, { ...reply, ...projected }, mode);
+            // An entry the caller creates for itself names the caller. Bind its redacted user ID to the local actor
+            // so later requests by other roles that target this user reach the same local member.
+            const owner = row.response?.userId;
+            if (input.method === "POST" && row.status === 201 && /\/time-entries$/.test(row.request.path) &&
+                typeof owner === "string" && !known.has(owner)) known.set(owner, engine.actorId(row.role));
             if (input.method === "POST" && reply.status === 201 && !reply.unsupported &&
                 reply.provenance !== "unknown" && typeof reply.data?.id === "string" &&
                 typeof row.response?.id === "string") {
                 known.set(row.response.id, reply.data.id);
             }
             accept({ input, reply, projected, score, rewritten:mode.rewritten, options: engine.options });
+            if (seedFrom) engine.seed(row, seedFrom(row), mode, known);
         }
         if (engine.calls() !== run.rows.length) throw new Error("Incomplete dispatch");
         return engine.calls();
