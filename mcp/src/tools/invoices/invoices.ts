@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
 import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
@@ -8,6 +9,7 @@ import { z } from "zod";
 import { DEFAULT_PAGE_SIZE, zNumberLike, zPageSize, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { failureHint } from "../../diagnose.js";
+import { matchesError } from "../../error-matchers.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, replacedFields, successResult, unchangedSincePreview, writeReceipt, type RecoveryHint, type Warning } from "../../result.js";
 import { normalizeDate } from "../workflows/resolve.js";
 
@@ -28,7 +30,7 @@ const ITEMS_TAXED: Warning = {
 
 function invoiceStatusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
     const base = failureHint(err, code);
-    if (code !== "invalid_request" || !clockifyErrorDetail(err).includes("Not explicitly possible to change to this status")) return base;
+    if (code !== "invalid_request" || !matchesError(policy.errors.match, "mcp.auto-payment", clockifyErrorDetail(err))) return base;
     return {
         ...base,
         hint: "Clockify sets PAID and PARTIALLY_PAID from the payments. Record a payment of the balance with clockify_invoices_payments_create instead.",

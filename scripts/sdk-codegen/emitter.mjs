@@ -128,7 +128,7 @@ async function writeCore(outDir) {
     await write(outDir, "core/fetcher/HttpResponsePromise.ts", `${GENERATED_BANNER}import type { WithRawResponse } from "./RawResponse.js";\n\nexport class HttpResponsePromise<T> extends Promise<T> {\n    private unwrappedPromise: Promise<T> | undefined;\n    private constructor(private readonly innerPromise: Promise<WithRawResponse<T>>) { super((resolve) => resolve(undefined as T)); }\n    public static fromPromise<T>(promise: Promise<WithRawResponse<T>>): HttpResponsePromise<T> { return new HttpResponsePromise<T>(promise); }\n    public static fromResult<T>(result: WithRawResponse<T>): HttpResponsePromise<T> { return new HttpResponsePromise<T>(Promise.resolve(result)); }\n    private unwrap(): Promise<T> { return (this.unwrappedPromise ??= this.innerPromise.then(({ data }) => data)); }\n    public override then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null, onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null): Promise<TResult1 | TResult2> { return this.unwrap().then(onfulfilled, onrejected); }\n    public override catch<TResult = never>(onrejected?: ((reason: unknown) => TResult | PromiseLike<TResult>) | null): Promise<T | TResult> { return this.unwrap().catch(onrejected); }\n    public override finally(onfinally?: (() => void) | null): Promise<T> { return this.unwrap().finally(onfinally); }\n    public async withRawResponse(): Promise<WithRawResponse<T>> { return await this.innerPromise; }\n}\n`);
     await write(outDir, "core/fetcher/BinaryResponse.ts", `${GENERATED_BANNER}export type BinaryResponse<TJson = unknown> = {\n    bodyUsed: Response["bodyUsed"];\n    stream: () => Response["body"];\n    arrayBuffer: () => ReturnType<Response["arrayBuffer"]>;\n    blob: () => ReturnType<Response["blob"]>;\n    text: () => ReturnType<Response["text"]>;\n    json<T = TJson>(): Promise<T>;\n    bytes?(): Promise<Uint8Array>;\n};\n\nexport function getBinaryResponse<TJson = unknown>(response: Response): BinaryResponse<TJson> {\n    const binaryResponse: BinaryResponse<TJson> = {\n        get bodyUsed() { return response.bodyUsed; },\n        stream: () => response.body,\n        arrayBuffer: response.arrayBuffer.bind(response),\n        blob: response.blob.bind(response),\n        text: response.text.bind(response),\n        json: response.json.bind(response),\n    };\n    if ("bytes" in response && typeof response.bytes === "function") binaryResponse.bytes = response.bytes.bind(response);\n    return binaryResponse;\n}\n`);
     await write(outDir, "core/fetcher/Supplier.ts", `${GENERATED_BANNER}export type Supplier<T> = T | Promise<T> | (() => T | Promise<T>);\nexport const Supplier = { get: async <T>(supplier: Supplier<T> | undefined): Promise<T | undefined> => typeof supplier === "function" ? await (supplier as () => T | Promise<T>)() : await supplier };\n`);
-    await write(outDir, "core/headers.ts", `${GENERATED_BANNER}import { Supplier } from "./fetcher/Supplier.js";\n\nexport function mergeHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        const insensitiveKey = key.toLowerCase();\n        if (value != null) result[insensitiveKey] = value;\n        else if (insensitiveKey in result) delete result[insensitiveKey];\n    }\n    return result;\n}\n\nexport function mergeOnlyDefinedHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        if (value != null) result[key.toLowerCase()] = value;\n    }\n    return result;\n}\n
+    await write(outDir, "core/headers.ts", `${GENERATED_BANNER}import { retry } from "../../generated/behavior-policy.js";\nimport { Supplier } from "./fetcher/Supplier.js";\n\nexport function mergeHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        const insensitiveKey = key.toLowerCase();\n        if (value != null) result[insensitiveKey] = value;\n        else if (insensitiveKey in result) delete result[insensitiveKey];\n    }\n    return result;\n}\n\nexport function mergeOnlyDefinedHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        if (value != null) result[key.toLowerCase()] = value;\n    }\n    return result;\n}\n
 /** X-RateLimit-Reset is an absolute time: epoch seconds (a fraction is dropped) or a date. */
 export function rateLimitResetAtMs(value: string): number | undefined {
     const token = value.trim();
@@ -146,7 +146,7 @@ export function strictRetryAfterDelayMs(value: string | null | undefined): numbe
 /** Retry-After accepts delay seconds or an absolute date. */
 export function retryAfterDelayMs(value: string): number | undefined {
     const token = value.trim();
-    if (/^-?[0-9]+(?:[.][0-9]+)?$/.test(token)) {
+    if ((retry.fractionalHint ? /^-?[0-9]+(?:[.][0-9]+)?$/ : /^-?[0-9]+$/).test(token)) {
         const seconds = Number(token);
         return Number.isFinite(seconds) && seconds >= 0 ? Math.ceil(seconds * 1000) : undefined;
     }
@@ -174,6 +174,7 @@ import { brandErrorClass } from "../errors/brand.js";
 import { ClockifyResponseDecodeError } from "../errors/ClockifyApiError.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../errors/index.js";
 import { ClockifyApiEnvironment } from "../environments.js";
+import { deadlines, errorsMatchHttpAddonLimit, errorsMatchHttpApiKeyLimit, retry } from "../../generated/behavior-policy.js";
 import { getBinaryResponse, type BinaryResponse } from "./fetcher/BinaryResponse.js";
 import { toRawResponse, type RawResponse, type WithRawResponse } from "./fetcher/RawResponse.js";
 import { Supplier } from "./fetcher/Supplier.js";
@@ -259,12 +260,12 @@ export interface RequestOptionsShape {
     addonToken?: string;
 }
 
-const DEFAULT_MAX_RETRIES = 2;
+const DEFAULT_MAX_RETRIES = retry.transport;
 
 export async function request<T>(clientOptions: any, operation: OperationSpec, requestOptions?: RequestOptionsShape): Promise<WithRawResponse<T>> {
     const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? DEFAULT_MAX_RETRIES);
     const timeoutInSeconds = validateTimeout(requestOptions?.timeoutInSeconds ?? clientOptions.timeoutInSeconds);
-    const retryMutationMethods = requestOptions?.retryMutationMethods ?? clientOptions.retryMutationMethods ?? false;
+    const retryMutationMethods = requestOptions?.retryMutationMethods ?? clientOptions.retryMutationMethods ?? retry.mutationDefault;
     assertNotAborted(requestOptions?.abortSignal);
     const baseUrl = await resolveBaseUrl(clientOptions, operation.baseUrl, operation.service, requestOptions?.abortSignal);
     assertNotAborted(requestOptions?.abortSignal);
@@ -530,28 +531,28 @@ function appendFormValue(form: FormData, key: string, value: unknown): void {
     form.append(key, String(value));
 }
 
-const RETRYABLE_STATUS_CODES = [408, 429, 500, 502, 503, 504];
-const READ_ONLY_METHODS = ["GET", "HEAD", "OPTIONS"];
+const RETRYABLE_STATUS_CODES = retry.statuses;
+const READ_ONLY_METHODS = retry.readMethods;
 
 function isReadOnlyMethod(method: string): boolean {
-    return READ_ONLY_METHODS.includes(method);
+    return retry.readMethods.includes(method);
 }
 
 function isRetryableMutation(method: string): boolean {
-    return method === "PUT" || method === "DELETE";
+    return retry.optInMethods.includes(method);
 }
 
 /** Clockify's two rate-limit messages. A match names the cause. It does not prove that a write was refused. */
 export function isClockifyRateLimitBody(body: unknown): boolean {
     if (typeof body !== "object" || body === null || !Object.hasOwn(body, "message")) return false;
     const message: unknown = Reflect.get(body, "message");
-    return message === "Too many requests!" || message === "Too many requests";
+    return typeof message === "string" && [errorsMatchHttpApiKeyLimit, errorsMatchHttpAddonLimit].some((matcher) => new RegExp(matcher.pattern, matcher.flags).test(message));
 }
 
-const MAX_REFUSAL_BYTES = 65_536;
-export const DEFAULT_MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
-export const READ_DEADLINE_MS = 180_000;
-export const WRITE_DEADLINE_MS = 30_000;
+const MAX_REFUSAL_BYTES = deadlines.refusal;
+export const DEFAULT_MAX_RESPONSE_BYTES = deadlines.body;
+export const READ_DEADLINE_MS = deadlines.read;
+export const WRITE_DEADLINE_MS = deadlines.write;
 
 export class ResponseTooLargeError extends Error {
     constructor(readonly maxResponseBytes: number, readonly statusCode?: number) {
@@ -710,7 +711,7 @@ async function executeRequest<T>(
 ): Promise<T> {
     const read = options.repeat === "read";
     const repeatable = read || (options.repeat === "harmless-write" && options.retryMutationMethods && isRetryableMutation(template.method));
-    const deadline = options.timeoutInSeconds ?? (read ? READ_DEADLINE_MS : WRITE_DEADLINE_MS) / 1000;
+    const deadline = options.timeoutInSeconds ?? (read ? deadlines.read : deadlines.write) / 1000;
     const budget: RepeatBudget = {
         repeat: options.repeat,
         fixed: options.explicitRetries,
@@ -819,7 +820,7 @@ function validateMaxRetries(value: unknown): number {
     return value;
 }
 
-const MAX_TIMER_MS = 2 ** 31 - 1;
+const MAX_TIMER_MS = deadlines.timer;
 
 function validateTimeout(value: unknown): number | undefined {
     if (value === undefined) return undefined;
@@ -875,9 +876,9 @@ function abortable<T>(
     });
 }
 
-const RETRY_BASE_DELAY_MS = 1_000;
-const RETRY_MAX_DELAY_MS = 60_000;
-const RETRY_JITTER_RANGE = 0.4;
+const RETRY_BASE_DELAY_MS = retry.initial;
+const RETRY_MAX_DELAY_MS = retry.cap;
+const RETRY_JITTER_RANGE = retry.spread / 100;
 
 function jitter(ms: number): number {
     const spread = ms * (1 + (Math.random() - 0.5) * RETRY_JITTER_RANGE);
@@ -1012,7 +1013,7 @@ async function retargetRequest(request: Request, target: URL, source: RequestIni
 export async function makePassthroughRequest(input: Request | string | URL, init: RequestInit = {}, clientOptions: any, requestOptions?: RequestOptionsShape): Promise<Response> {
     const maxRetries = validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries ?? DEFAULT_MAX_RETRIES);
     const timeoutInSeconds = validateTimeout(requestOptions?.timeoutInSeconds ?? clientOptions.timeoutInSeconds);
-    const retryMutationMethods = requestOptions?.retryMutationMethods ?? clientOptions.retryMutationMethods ?? false;
+    const retryMutationMethods = requestOptions?.retryMutationMethods ?? clientOptions.retryMutationMethods ?? retry.mutationDefault;
     const effectiveSignal = requestOptions?.abortSignal ?? init.signal ?? (input instanceof Request ? input.signal : undefined);
     assertNotAborted(effectiveSignal);
     const baseUrl = await resolveBaseUrl(clientOptions, undefined, "regular", effectiveSignal);

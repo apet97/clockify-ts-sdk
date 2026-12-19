@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { AUDIT_LOG_ACTIONS, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -8,8 +9,8 @@ import { defineTool, InvalidToolArguments, successResult } from "../result.js";
 
 const AUTHORS_MODE = ["CONTAINS", "DOES_NOT_CONTAIN"] as const;
 
-const MAX_AUDIT_WINDOW_MS = 31 * 86_400_000;
-const AUDIT_LOG_MAX_PAGE_SIZE = 50;
+const MAX_AUDIT_WINDOW_MS = policy.dates.auditWindow * 86_400_000;
+const AUDIT_LOG_MAX_PAGE_SIZE = policy.paging.audit;
 
 function assertAuditWindow(start: string, end: string): void {
     const startMs = new Date(start).getTime();

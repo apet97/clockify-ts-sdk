@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -261,6 +261,9 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
             "--receipt",
             path.join(temp, "receipt.json"),
         ]);
+        for (const file of ["generated/behavior-policy.ts", "internal/deep-freeze.ts"]) {
+            await cp(fileURLToPath(new URL(`../../wrapper/${file}`, import.meta.url)), path.join(temp, file));
+        }
 
         const browser = await build({
             entryPoints: [path.join(out, "core/index.ts")],

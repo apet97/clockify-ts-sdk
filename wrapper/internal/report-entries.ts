@@ -1,11 +1,12 @@
 import { entryListBounds, entryStartsIn } from "../dates.js";
+import { paging } from "../generated/behavior-policy.js";
 import { iterAll } from "../iter.js";
 import type { ReportFilters } from "../report-query.js";
 import type { ClockifyApi } from "../requests.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
 
-const pages = { pageSize: 200 };
+const pages = { pageSize: paging.entryRead };
 
 async function* roster(ws: Workspace): AsyncGenerator<string, void, void> {
     const users = iterAll(

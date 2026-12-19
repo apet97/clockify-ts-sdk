@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { listExpensesFiltered } from "@apet97/clockify115-sdk/expense-list";
 import { mapPage } from "@apet97/clockify115-sdk/iter";
 import { expenseCategoriesOf, findExpenseCategory } from "@apet97/clockify115-sdk/lookup";
@@ -14,11 +15,11 @@ import { pageWithMeta } from "./paging.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
 import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolve.js";
 
-const MAX_EXPENSE_PAGE = 1_000_000;
-const DEFAULT_EXPENSE_LIMIT = 50;
-const MAX_EXPENSE_LIMIT = 10_000;
-const DEFAULT_EXPENSE_PAGES = 100;
-const MAX_EXPENSE_PAGES = 1_000;
+const MAX_EXPENSE_PAGE = policy.paging.expenseLast;
+const DEFAULT_EXPENSE_LIMIT = policy.paging.expenseLimit;
+const MAX_EXPENSE_LIMIT = policy.paging.expenseMax;
+const DEFAULT_EXPENSE_PAGES = policy.paging.expensePages;
+const MAX_EXPENSE_PAGES = policy.paging.expenseMaxPages;
 
 type ExpenseUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateExpensesRequest>;
 

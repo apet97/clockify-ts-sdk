@@ -8,6 +8,7 @@ import {
     type RetryContext,
     type RetryPolicy,
 } from "./composed-fetch.js";
+import { retry } from "./generated/behavior-policy.js";
 import { clockifyHealth, type HealthCheckResult } from "./health.js";
 import {
     authenticatedBoundaryFetch,
@@ -276,7 +277,7 @@ export function createClockifyClient(options: CreateClockifyClientOptions = {}):
         ...(retryPolicy !== undefined ? { retryPolicy } : {}),
     });
 
-    const effectiveMaxRetries = retryPolicy !== undefined ? 0 : maxRetries;
+    const effectiveMaxRetries = retryPolicy !== undefined ? retry.composedInner : maxRetries;
 
     const base = {
         ...sanitizedPassthrough,

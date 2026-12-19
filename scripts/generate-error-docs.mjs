@@ -41,7 +41,19 @@ function markdownFor(value) {
 }
 
 function typescriptFor(value) {
-    return `export interface ClockifyErrorCodeEntry {
+    return `import {
+    errorsMatchGeneralAbort,
+    errorsMatchGeneralAuthorization,
+    errorsMatchGeneralConnection,
+    errorsMatchGeneralInvalid,
+    errorsMatchGeneralMissing,
+    errorsMatchGeneralNotFound,
+    errorsMatchGeneralPlan,
+    errorsMatchGeneralRate,
+    errorsMatchGeneralUpstream,
+} from "./generated/behavior-policy.js";
+
+export interface ClockifyErrorCodeEntry {
     code: string;
     reachable?: boolean;
     httpStatus: readonly number[];
@@ -60,20 +72,23 @@ export function errorCodeForStatus(status: number | undefined): ClockifyErrorCod
     return CLOCKIFY_ERROR_CODES.find((entry) => (entry.httpStatus as readonly number[]).includes(status))?.code;
 }
 
+const matches = (matcher: { readonly pattern: string; readonly flags: string }, message: string): boolean =>
+    new RegExp(matcher.pattern, matcher.flags).test(message);
+
 export function errorCodeForMessage(message: string): ClockifyErrorCode {
-    if (/does(?:n'?t| not) (?:belong to|exist)/i.test(message)) return "not_found";
-    if (/(?:^|\\n)\\s*wrong subscription plan\\s*(?:$|\\n)/i.test(message)) return "feature_unavailable";
-    if (/(unauthorized|forbidden|permission|api[\\s_-]?key|addon[\\s_-]?token|CLOCKIFY_API_KEY|CLOCKIFY_ADDON_TOKEN|workspace id not set)/i.test(message)) return "auth_or_permission";
-    if (/(upstream|gateway|bad gateway|service unavailable|internal server error)/i.test(message)) {
+    if (matches(errorsMatchGeneralMissing, message)) return "not_found";
+    if (matches(errorsMatchGeneralPlan, message)) return "feature_unavailable";
+    if (matches(errorsMatchGeneralAuthorization, message)) return "auth_or_permission";
+    if (matches(errorsMatchGeneralUpstream, message)) {
         return "clockify_upstream_error";
     }
-    if (/(required|provide|missing|invalid|unknown option|unknown command|could not parse|not valid|must use|must not|confirmation token)/i.test(message)) {
+    if (matches(errorsMatchGeneralInvalid, message)) {
         return "invalid_request";
     }
-    if (/not found/i.test(message)) return "not_found";
-    if (/(rate.?limit|too many requests)/i.test(message)) return "rate_limited";
-    if (/(network|fetch failed|econnreset|dns|tls)/i.test(message)) return "connection_error";
-    if (/(abort|cancel)/i.test(message)) return "aborted";
+    if (matches(errorsMatchGeneralNotFound, message)) return "not_found";
+    if (matches(errorsMatchGeneralRate, message)) return "rate_limited";
+    if (matches(errorsMatchGeneralConnection, message)) return "connection_error";
+    if (matches(errorsMatchGeneralAbort, message)) return "aborted";
     return "error";
 }
 

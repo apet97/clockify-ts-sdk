@@ -1,3 +1,4 @@
+import { retry } from "./generated/behavior-policy.js";
 import type { UnbrandedNumber } from "./internal/domain-brand.js";
 import type { IdInput } from "./internal/domain-ids.js";
 import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery } from "./internal/sync-scan.js";
@@ -96,7 +97,7 @@ export interface WorkspaceSync {
     schedule(options: ReconciliationOptions): ReconciliationSchedule;
 }
 
-const MAX_SYNC_ATTEMPTS = 3;
+const MAX_SYNC_ATTEMPTS = retry.sync;
 
 function schedule(reconcile: WorkspaceSync["reconcile"], options: ReconciliationOptions): ReconciliationSchedule {
     const { intervalMs, onResult, onError } = options;

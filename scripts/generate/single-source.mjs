@@ -1,23 +1,33 @@
 #!/usr/bin/env node
 // npm run model:single-source: change the model once in a scratch checkout,
 // regenerate, and show that each layer and the SDK callers follow without a
-// hand edit. A change to a policy that a hand-kept caller still copies is
-// refused by model:check. A correction that changes a field's wire type
-// reaches the generated SDK document and the generated TypeScript type.
-// The checkout in use is not touched.
+// hand edit. One policy of each family changes together: the lag waits, a
+// request deadline, an error matcher, a retry delay, a page size and an
+// add-on client policy. The probes run the SDK (and, when the paired add-on
+// checkout is present, the add-on client) before and after. A change to a
+// policy whose callers keep their own form is refused by model:check. A
+// correction that changes a field's wire type reaches the generated SDK
+// document and the generated TypeScript type. The checkout in use is not
+// touched.
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
-import {copyFileSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {cpSync,existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {join,resolve} from "node:path";
 import {ROOT,scratchCopy} from "./scratch.mjs";
 
 const CHANGES=[
     {id:"lag.notFoundPause",to:1234},
     {id:"lag.notFoundRepeats",to:2},
     {id:"lag.final",to:31000},
+    {id:"deadlines.write",to:25000},
+    {id:"errors.match",item:"general.rate",field:"pattern",to:"(rate.?limit|too many requests|throttled)"},
+    {id:"retry.initial",to:1500},
+    {id:"paging.default",to:37},
+    {id:"addon.attempts",to:2},
 ];
-const HELD={id:"errors.match",item:"lag.new-record",field:"pattern",to:"doesn't belong to Workspace|is not in this workspace"};
+// A rule that callers apply in code (spec/model/hand-kept.json) cannot change alone.
+const HELD={id:"deadlines.mcpBoundedRefusal",to:true};
 
 // A planted wire type change, written as a reviewed correction would be.
 const FIELD="/components/schemas/TimeEntryDtoImplV1/properties/billable/type";
@@ -46,13 +56,51 @@ function sdkType(root) {
 }
 
 const PROBE=`import { policy } from "./wrapper/behavior.js";
+import { errorCodeForMessage } from "./wrapper/error-codes.js";
+import { iterPages } from "./wrapper/iter.js";
 import { createClockifyLag } from "./wrapper/lag.js";
+import { ClockifyApiClient } from "./wrapper/src/index.js";
 import { ClockifyApiError } from "./wrapper/src/errors/index.js";
+
 const waits: number[] = [];
 const lag = createClockifyLag({ sleep: async (ms) => { waits.push(ms); } });
 let reads = 0;
 await lag.retryNotFound(async () => { reads++; throw new ClockifyApiError({ statusCode: 404 }); }).catch(() => {});
-console.log(JSON.stringify({ notFoundWaits: waits, reads, final: policy.lag.final }));
+
+// Timers the transport arms: a deadline (kept) or a retry pause (run at once).
+const timers: number[] = [];
+const realSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = ((fn: () => void, ms = 0) => { timers.push(ms); return realSetTimeout(fn, ms >= 10_000 ? ms : 0); }) as typeof setTimeout;
+Math.random = () => 0.5;
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const client = (replies: Response[]) => new ClockifyApiClient({ apiKey: "key", fetch: async () => replies.shift() ?? json(500, {}) });
+await client([json(201, { id: "t1", name: "x" })]).tags.create({ workspaceId: "w", body: { name: "x" } });
+const writeDeadline = timers.filter((ms) => ms >= 10_000);
+timers.length = 0;
+await client([json(503, {}), json(200, [])]).tags.list({ workspaceId: "w" }, { maxRetries: 1 });
+const retryPause = timers.filter((ms) => ms < 10_000 && ms > 0);
+globalThis.setTimeout = realSetTimeout;
+
+const sizes: unknown[] = [];
+const page = (data: unknown[]) => Object.assign(Promise.resolve(data), {
+    withRawResponse: () => Promise.resolve({ data, rawResponse: { headers: { get: () => null } } }),
+});
+for await (const _ of iterPages((request: Record<string, unknown>) => { sizes.push(request["page-size"]); return page([]); }, {})) void _;
+
+console.log(JSON.stringify({ notFoundWaits: waits, reads, final: policy.lag.final, writeDeadline, retryPause,
+    throttled: errorCodeForMessage("throttled"), pageSize: sizes[0] }));
+`;
+
+const ADDON_PROBE=`import { ClockifyAddonClient } from "./addon-src/client/index.ts";
+let sends = 0;
+const pauses: number[] = [];
+const client = new ClockifyAddonClient({
+    token: "token", backendUrl: "https://api.clockify.me/api",
+    fetch: async () => { sends++; return new Response("{}", { status: 503 }); },
+    sleep: async (ms) => { pauses.push(ms); },
+});
+await client.getSettings("workspace").catch(() => {});
+console.log(JSON.stringify({ sends, pauses }));
 `;
 
 function change(root,changes) {
@@ -71,16 +119,32 @@ function run(root,command,args) {
     return execFileSync(command,args,{cwd:root,encoding:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:1<<26});
 }
 const describe=c=>c.id+(c.item?"["+c.item+"]."+c.field:"")+" = "+JSON.stringify(c.to);
+const last=text=>JSON.parse(text.trim().split("\n").at(-1));
 
+const A=resolve(ROOT,"../addon-ts-sdk/addon-sdk");
 const root=scratchCopy("model-single-source-");
 try {
-    // The generated HTTP client and version are build output, not model output.
-    symlinkSync(join(ROOT,"wrapper/src"),join(root,"wrapper/src"));
-    copyFileSync(join(ROOT,"wrapper/generated/version.ts"),join(root,"wrapper/generated/version.ts"));
+    // The generated HTTP client and package versions are build output, not
+    // model output: build them in the scratch checkout, so the client imports
+    // the scratch behaviour module and a fresh checkout needs no setup.
+    run(root,process.execPath,["scripts/generate-package-versions.mjs"]);
+    run(root,process.execPath,["scripts/generate-sdk-from-openapi.mjs","--out",join(root,"single-source-sdk")]);
+    cpSync(join(root,"single-source-sdk"),join(root,"wrapper/src"),{recursive:true});
     writeFileSync(join(root,"single-source-probe.mts"),PROBE);
-    const probe=()=>JSON.parse(run(root,join(root,"node_modules/.bin/tsx"),["single-source-probe.mts"]).trim().split("\n").at(-1));
-    const before=probe();
-    console.log("Callers before: "+JSON.stringify(before));
+    const tsx=join(root,"node_modules/.bin/tsx");
+    const probe=()=>last(run(root,tsx,["single-source-probe.mts"]));
+    const addon=existsSync(join(A,"scripts/generate-behavior-policy.mjs"));
+    const addonProbe=()=>{
+        run(root,process.execPath,[join(A,"scripts/generate-behavior-policy.mjs"),"--model",join(root,"spec/model/behavior-model.json"),
+            "--out",join(root,"addon-src/generated/behavior-policy.ts")]);
+        return last(run(root,tsx,["single-source-addon-probe.mts"]));
+    };
+    if(addon) {
+        cpSync(join(A,"src"),join(root,"addon-src"),{recursive:true});
+        writeFileSync(join(root,"single-source-addon-probe.mts"),ADDON_PROBE);
+    }
+    const before=probe(),addonBefore=addon?addonProbe():undefined;
+    console.log("Callers before: "+JSON.stringify(before)+(addon?" add-on "+JSON.stringify(addonBefore):""));
     const typeBefore=sdkType(root);
     console.log("SDK type before: TimeEntryDtoImplV1 "+typeBefore);
     change(root,CHANGES);
@@ -100,20 +164,29 @@ try {
     console.log("SDK type after:  TimeEntryDtoImplV1 "+typeAfter);
     assert.equal(typeBefore,"billable?: boolean;");
     assert.equal(typeAfter,"billable?: string;","the generated SDK type follows the model's wire type");
-    console.log(run(root,process.execPath,["scripts/check-behavior.mjs","model:check"]).trim().split("\n").at(-1));
+    console.log(run(root,process.execPath,["scripts/check-behavior.mjs","model:check"]).trim().split("\n").slice(-2).join("\n"));
     const seen=probe();
     console.log("Callers after:  "+JSON.stringify(seen));
     assert.deepEqual(before.notFoundWaits,[1000,2000,4000,8000]);
-    assert.deepEqual(seen.notFoundWaits,[1234,2468],"createClockifyLag waits the new pause, doubled, for the new repeat count");
+    assert.deepEqual(seen.notFoundWaits,[1234,2468],"lag: createClockifyLag waits the new pause, doubled, for the new repeat count");
     assert.equal(seen.reads,3);
     assert.equal(seen.final,31000);
+    assert.deepEqual([before.writeDeadline,seen.writeDeadline],[[30000],[25000]],"deadline: a create arms the new write deadline");
+    assert.deepEqual([before.retryPause,seen.retryPause],[[1000],[1500]],"retry: a 503 read waits the new first delay");
+    assert.deepEqual([before.throttled,seen.throttled],["error","rate_limited"],"matcher: the error code follows the new pattern");
+    assert.deepEqual([before.pageSize,seen.pageSize],[50,37],"paging: iterPages asks for the new default page size");
+    if(addon) {
+        const addonSeen=addonProbe();
+        console.log("Add-on client after: "+JSON.stringify(addonSeen));
+        assert.deepEqual([addonBefore.sends,addonSeen.sends],[3,2],"add-on: the client sends the new attempt count");
+    } else console.log("The paired add-on checkout is absent; the add-on client probe was skipped.");
     change(root,[HELD]);
     let refused="";
     try {run(root,process.execPath,["scripts/check-behavior.mjs","model:check"]);}
     catch(error) {refused=String(error.stderr);}
-    assert.match(refused,/does not read errors\.match from the generated behaviour module/,"a policy with hand-kept callers cannot change alone");
+    assert.match(refused,/does not read deadlines\.mcpBoundedRefusal from the generated behaviour module/,"a policy with hand-kept callers cannot change alone");
     console.log("Refused "+describe(HELD)+": "+refused.trim());
-    console.log("model:single-source passed: one model edit reached the bundle, the runtime policy, the guide, the SDK callers and the SDK types.");
+    console.log("model:single-source passed: one model edit reached the bundle, the runtime policy, the guide, the SDK"+(addon?" and add-on":"")+" callers and the SDK types.");
 } finally {
     rmSync(root,{recursive:true,force:true});
 }

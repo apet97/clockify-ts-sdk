@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { listExpensesFiltered } from "@apet97/clockify115-sdk/expense-list";
 import { expenseAmountToWire } from "@apet97/clockify115-sdk/money";
 import { expenseChangeFields } from "@apet97/clockify115-sdk/updates";
@@ -24,11 +25,11 @@ import {
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-const DEFAULT_EXPENSE_LIMIT = 25;
-const MAX_EXPENSE_LIMIT = 10_000;
-const DEFAULT_EXPENSE_PAGE_SIZE = 50;
-const DEFAULT_EXPENSE_PAGES = 100;
-const MAX_EXPENSE_PAGES = 1_000;
+const DEFAULT_EXPENSE_LIMIT = policy.paging.expenseCliLimit;
+const MAX_EXPENSE_LIMIT = policy.paging.expenseMax;
+const DEFAULT_EXPENSE_PAGE_SIZE = policy.paging.expenseDefault;
+const DEFAULT_EXPENSE_PAGES = policy.paging.expensePages;
+const MAX_EXPENSE_PAGES = policy.paging.expenseMaxPages;
 
 interface ExpenseUpdateFields {
     amount: number;

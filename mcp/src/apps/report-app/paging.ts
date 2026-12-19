@@ -1,4 +1,6 @@
-const REPORTS_APP_PAGE_SIZE = 50;
+import { policy } from "@apet97/clockify115-sdk/behavior";
+
+const REPORTS_APP_PAGE_SIZE = policy.paging.reportApp;
 
 export function canonicalReportsAppPaging(
     page: unknown,

@@ -1,3 +1,4 @@
+import { paging } from "../generated/behavior-policy.js";
 import { iterAll, type PaginatedRequest } from "../iter.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
@@ -135,8 +136,8 @@ export function diff(next: Map<string, SyncRecord>, previous: readonly SyncRecor
 }
 
 export function scanLimits(options: SyncOptions): SyncOptions {
-    const { pageSize = 200, maxPages } = options;
-    if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200 ||
+    const { pageSize = paging.sync, maxPages } = options;
+    if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > paging.sync ||
         (maxPages !== undefined && (!Number.isSafeInteger(maxPages) || maxPages < 1))) {
         throw new RangeError("Expected pageSize 1–200 and an optional positive maxPages.");
     }

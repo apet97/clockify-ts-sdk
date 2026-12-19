@@ -7,12 +7,12 @@ import {
     RateLimitError,
     type ClockifyErrorCode,
 } from "./errors.js";
-import { lag as lagPolicy } from "./generated/behavior-policy.js";
+import { deadlines, lag as lagPolicy } from "./generated/behavior-policy.js";
 import { assertNever } from "./internal/assert-never.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
 import { createClockifyLag, type ClockifyLag } from "./lag.js";
 import { entityId } from "./operation-receipt.js";
-import { MAX_TIMER_MS, readResponse, WRITE_DEADLINE_MS } from "./src/core/request.js";
+import { MAX_TIMER_MS, readResponse } from "./src/core/request.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
 import type { ResponseAwarePromise } from "./with-response.js";
 
@@ -167,7 +167,7 @@ export async function resolveUncertainWrite<T>(
 async function rawFailure(response: Response): Promise<Refused | Uncertain> {
     const statusCode = response.status;
     const controller = new AbortController();
-    const timer = setTimeout(() => { controller.abort(); }, WRITE_DEADLINE_MS);
+    const timer = setTimeout(() => { controller.abort(); }, deadlines.write);
     let text: string;
     try {
         text = await readResponse(response.clone(), controller.signal);

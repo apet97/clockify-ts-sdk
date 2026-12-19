@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import { clockifyErrorDetail, classifyWriteOutcome } from "@apet97/clockify115-sdk/errors";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
@@ -21,7 +22,7 @@ import { logWork } from "./time-tracking.js";
 import type { AnyRecord, EntityRef, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
-const DEMO_ENTRY_MAX_PAGES = 50;
+const DEMO_ENTRY_MAX_PAGES = policy.paging.demoPages;
 const DAY_MS = 86_400_000;
 const DEMO_WINDOW_DAYS = 30;
 
@@ -174,7 +175,7 @@ async function findExistingDemoEntry(
                 page,
                 "page-size": 200,
             }),
-        { pageSize: 200, maxPages: DEMO_ENTRY_MAX_PAGES },
+        { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
     );
     const owned = entries.filter((entry) => str(entry.description) === expected.description && startsIn(entry, bounds));
     if (owned.length === 0) return undefined;
@@ -245,7 +246,7 @@ async function reuseExistingDemoPackage(
                     page,
                     "page-size": 200,
                 }),
-            { pageSize: 200, maxPages: DEMO_ENTRY_MAX_PAGES },
+            { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
         ),
         collectPagedList(
             (page) =>
@@ -256,7 +257,7 @@ async function reuseExistingDemoPackage(
                     page,
                     "page-size": 200,
                 }),
-            { pageSize: 200, maxPages: DEMO_ENTRY_MAX_PAGES },
+            { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
         ),
         collectPagedList(
             (page) =>
@@ -266,7 +267,7 @@ async function reuseExistingDemoPackage(
                     page,
                     "page-size": 200,
                 }),
-            { pageSize: 200, maxPages: DEMO_ENTRY_MAX_PAGES },
+            { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
         ),
     ]);
     const project = exactDemoEntity(projects, `${prefix}-project`, projectId);
@@ -280,7 +281,7 @@ async function reuseExistingDemoPackage(
                 page,
                 "page-size": 200,
             }),
-        { pageSize: 200, maxPages: DEMO_ENTRY_MAX_PAGES },
+        { pageSize: policy.paging.demoSize, maxPages: DEMO_ENTRY_MAX_PAGES },
     );
     const client = exactDemoEntity(clients, `${prefix}-client`, clientId);
     const task = exactDemoEntity(tasks, `${prefix}-task`, taskId);

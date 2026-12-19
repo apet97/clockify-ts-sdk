@@ -1,3 +1,4 @@
+import { retry } from "./generated/behavior-policy.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
 import { isRecord } from "./internal/is-record.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
@@ -97,7 +98,8 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
     const { userAgent = true, requestId: id = true, hooks } = options;
     const userAgentValue = userAgent === true ? defaultUserAgent() : userAgent;
     const requestIdFn = id === true ? generateRequestId : id;
-    const retryPolicy = options.retryPolicy && mergeRetryPolicy(options.retryPolicy);
+    const requestedPolicy = options.retryPolicy ?? (retry.composedDefault ? {} : undefined);
+    const retryPolicy = requestedPolicy && mergeRetryPolicy(requestedPolicy);
 
     return async function composedFetchImpl(input, init) {
         const request = input instanceof Request ? input : undefined;
@@ -169,7 +171,7 @@ function mergeRetryPolicy(
     user: RetryPolicy,
 ): Required<Omit<RetryPolicy, "computeDelay">> & Pick<RetryPolicy, "computeDelay"> {
     const retryableMethods = (
-        user.retryableMethods ?? transport.READ_ONLY_METHODS
+        user.retryableMethods ?? retry.readMethods
     ).map((method) => method.toUpperCase());
     const unsafeMethod = retryableMethods.find(
         (method) => method === "POST" || method === "PATCH",
@@ -179,8 +181,8 @@ function mergeRetryPolicy(
     }
 
     const policy = {
-        maxRetries: 2, initialDelayMs: 1000, maxDelayMs: 60_000, jitter: 0.2,
-        retryableStatusCodes: transport.RETRYABLE_STATUS_CODES,
+        maxRetries: retry.composedCount, initialDelayMs: retry.composedBase, maxDelayMs: retry.composedCap, jitter: retry.composedSpread / 100,
+        retryableStatusCodes: retry.statuses,
         ...user,
         retryableMethods,
     };

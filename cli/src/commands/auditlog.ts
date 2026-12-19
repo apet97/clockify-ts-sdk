@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import {
     AUDIT_LOG_ACTIONS,
     type AuditLogAction,
@@ -18,7 +19,7 @@ import {
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-const AUDIT_LOG_MAX_PAGE_SIZE = 50;
+const AUDIT_LOG_MAX_PAGE_SIZE = policy.paging.audit;
 
 export const registerAuditLogCommand: Registrar = (program, services) => {
     const audit = program.command("audit-log").description("Workspace audit log.");

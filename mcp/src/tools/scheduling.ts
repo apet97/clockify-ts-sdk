@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveEntityRef, resolveUserRef } from "@apet97/clockify115-sdk/resolve";
@@ -21,7 +22,7 @@ import { collectPagedList } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { userRefHelpers } from "./user-refs.js";
 
-const PUBLICATION_SCAN_PAGES = 5;
+const PUBLICATION_SCAN_PAGES = policy.paging.toolPublish;
 const PUBLISH_NOTICE = "Publishing this window includes all other drafts for the same user.";
 
 function assignmentPublishScope(request: { start: string; end: string; userFilter: { ids: string[] } }) {

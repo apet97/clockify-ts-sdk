@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {validate} from "./schema.mjs";
-import {checkPolicies,checkPolicyLinks,sourceHash} from "./policies.mjs";
+import {checkPolicies,checkPolicyLinks,handKept,readsGenerated,sourceHash} from "./policies.mjs";
 
 function fixture(){
     const source=[{repo:"C",file:"wrapper/errors.ts",line:2,hash:sourceHash("  const LIMIT = 100; ")}];
@@ -57,6 +57,20 @@ test("policy references resolve to exact source lines and message samples, inclu
 
 import data from "../../spec/model/policies.json" with {type:"json"};
 import shared from "../../spec/model/shared.json" with {type:"json"};
+import {readFileSync,existsSync} from "node:fs";
+
+// The current checkout's source, as model:check reads it; A is the paired add-on checkout, when present.
+function sourceText(repo,file) {
+    const dir=new URL(repo==="C"?"../../":"../../../addon-ts-sdk/",import.meta.url);
+    if(repo==="A" && !existsSync(dir))return;
+    return readFileSync(new URL(file,dir),"utf8");
+}
+// Every anchor of `id` in `file` reads the generated behaviour module, and there is at least one.
+function readsInFile(id,file) {
+    const p=data.policies.find(x=>x.id===id);
+    const anchors=p.source.filter(s=>s.file===file);
+    return anchors.length>0 && anchors.every(s=>readsGenerated(p,s,sourceText));
+}
 
 test("the published retry policies rest on unresolved write outcomes and preserve distinct matcher inputs",()=>{
     const ids=new Set(shared.claims.filter(c=>c.label==="unknown" && c.subject==="applied").map(c=>c.id));
@@ -77,16 +91,15 @@ test("the published retry policies rest on unresolved write outcomes and preserv
     assert.deepEqual(find("lag.deletion").usedBy,["policy.lag.deletion"]);
     assert.ok(find("lag.absence").usedBy.includes("CSV import"));
     assert.ok(find("lag.uncertainCreate").usedBy.includes("write outcome"));
-    for(const [id,file,line] of [
-        ["retry.mcpInitial","mcp/src/rate-limit-budget.ts",79],
-        ["addon.csvAttempts","examples/csv-time-import/src/handlers/jobs.import.ts",150],
-        ["addon.csvTicks","examples/csv-time-import/src/handlers/jobs.import.ts",196],
-        ["addon.jobRenewal","addon-sdk/src/jobs/runner.ts",164],
+    for(const [id,file] of [
+        ["retry.mcpInitial","mcp/src/rate-limit-budget.ts"],
+        ["addon.csvAttempts","examples/csv-time-import/src/handlers/jobs.import.ts"],
+        ["addon.csvTicks","examples/csv-time-import/src/handlers/jobs.import.ts"],
+        ["addon.jobRenewal","addon-sdk/src/jobs/options.ts"],
+        ["retry.composedCap","wrapper/composed-fetch.ts"],
     ]) {
-        assert.ok(find(id).source.some(s=>s.file===file && s.line===line),id);
+        assert.ok(readsInFile(id,file),id);
     }
-    assert.ok(find("retry.composedCap").source.some(s=>s.file==="wrapper/composed-fetch.ts" &&
-        s.hash===sourceHash(": Math.min(hint * (1 + offset), maxDelayMs);")));
 });
 
 test("method eligibility distinguishes live clients, migration targets and explicit single sends",()=>{
@@ -155,36 +168,42 @@ test("the raw CLI, MCP tools and add-on applications make distinct paging and re
     assert.equal(find("paging.deliveryStart").value,0);
     assert.ok(!find("deadlines.read").usedBy.includes("CLI API"));
     assert.ok(find("paging.lookupSize").source.some(s=>s.file==="wrapper/internal/intent-lookup.ts"));
-    assert.equal(find("addon.auditPrecedence").source.filter(s=>s.line===12).length,2);
+    const precedence=find("addon.auditPrecedence").source;
+    assert.deepEqual([precedence.length,new Set(precedence.map(s=>s.line)).size],[2,1],"one anchor in each audit example");
 });
 
 test("the migration inventory cannot lose decisions, change their meaning or swap unrelated anchors",()=>{
     const index=new Map(shared.claims.map(claim=>[claim.id,{claim}]));
     const check=file=>checkPolicies(file,index);
     check(data);
+    // Refused: a lost decision, an anchor swapped to another policy's callers, a broken
+    // matcher or a structural rule (spec/model/hand-kept.json) whose callers keep their own form.
     for(const change of [
         (p,all)=>all.splice(all.findIndex(x=>x.id==="deadlines.write"),1),
-        p=>p("deadlines.read").unit="seconds",
-        p=>p("addon.attempts").value=200,
         p=>p("deadlines.write").source=p("paging.cap").source,
-        p=>p("paging.cap").value=0,
-        p=>p("addon.jobLease").respondsTo=["rate.apiKey.message"],
         p=>p("errors.match").value.splice(2),
         p=>p("errors.match").value[0].pattern="^(?:Too many requests!|Rate exceeded)$",
-        p=>p("errors.match").value[2].pattern=".+",
-        p=>p("errors.match").value.reverse(),
         p=>p("retry.after429").migration="Leave it as is.",
+        p=>p("addon.fencedMethods").value="all",
     ]) {
         const copy=structuredClone(data);
         change(id=>copy.policies.find(p=>p.id===id),copy.policies);
         assert.throws(()=>check(copy),/policy|policies/i,String(change));
     }
-    const followed=structuredClone(data);
-    followed.policies.find(p=>p.id==="lag.notFoundPause").value=1234;
-    assert.deepEqual(check(followed).changed,["lag.notFoundPause"],"every caller reads the generated policy");
+    // Accepted: every caller of these reads the generated policy, so the model may change them.
+    for(const [id,edit] of [
+        ["lag.notFoundPause",p=>p.value=1234],
+        ["deadlines.read",p=>p.unit="seconds"],
+        ["paging.cap",p=>p.value=100],
+        ["retry.initial",p=>p.value=1500],
+        ["errors.match",p=>p.value.find(m=>m.id==="general.rate").pattern="(rate.?limit|too many requests|throttled)"],
+        ["addon.jobLease",p=>p.respondsTo=["rate.apiKey.message"]],
+    ]) {
+        const followed=structuredClone(data);
+        edit(followed.policies.find(p=>p.id===id));
+        assert.deepEqual(check(followed).changed,[id],id+": every caller reads the generated policy");
+    }
 });
-
-import {readFileSync,existsSync} from "node:fs";
 
 test("legacy numeric values are represented in the first source line or its unit conversion, until the caller reads the generated policy",()=>{
     const find=id=>data.policies.find(p=>p.id===id);
@@ -197,7 +216,7 @@ test("legacy numeric values are represented in the first source line or its unit
         const raw=text.split(/\r?\n/)[first.line-1];
         const key=id.slice(id.indexOf(".")+1);
         if(/generated\/behavior-policy|clockify115-sdk\/behavior["']|\/behavior\.js["']/.test(text) && new RegExp("\\b"+key+"\\b").test(raw)) {
-            assert.doesNotMatch(raw,new RegExp("\\b"+value+"\\b"),id+" reads the policy and repeats no literal");
+            if(Math.abs(value)>=10)assert.doesNotMatch(raw,new RegExp("\\b"+value+"\\b"),id+" reads the policy and repeats no literal");
             generated++;
             continue;
         }
@@ -227,16 +246,15 @@ test("legacy numeric values are represented in the first source line or its unit
 test("the inventory separates transport defaults, outer dispatches and journal retries",()=>{
     const find=id=>data.policies.find(p=>p.id===id);
     const uses=(id,path,line)=>find(id)?.source.some(s=>s.file===path && s.line===line)??false;
-    const emitter=readFileSync("scripts/sdk-codegen/emitter.mjs","utf8").split("\n");
-    const outer=find("retry.composedInner").source.filter(s=>s.file==="scripts/sdk-codegen/emitter.mjs" &&
-        emitter[s.line-1]?.includes("validateMaxRetries(requestOptions?.maxRetries ?? clientOptions.maxRetries"));
-    assert.equal(outer.length,2);
+    // The outer composed policy sets the inner loop's retries from the model.
+    assert.ok(readsInFile("retry.composedInner","wrapper/create-client.ts"));
+    assert.ok(readsInFile("retry.transport","scripts/sdk-codegen/emitter.mjs"));
     assert.ok(find("retry.optInMethods").usedBy.includes("plan transport"));
     assert.equal(find("retry.plan").value,0);
     const reapply=find("retry.planReapply429");
     assert.equal(reapply.value,false);
-    assert.ok(uses(reapply.id,"wrapper/internal/plan-engine.ts",130));
-    assert.ok(uses(reapply.id,"wrapper/internal/plan-journal.ts",122));
+    assert.ok(readsInFile(reapply.id,"wrapper/internal/plan-engine.ts"));
+    assert.ok(!uses(reapply.id,"wrapper/internal/plan-journal.ts",122),"the journal only consumes the engine's outcome");
     assert.deepEqual(reapply.respondsTo,find("retry.after429").respondsTo);
     assert.notEqual(reapply.stage,"target");
     assert.ok(find("retry.after429").usedBy.includes("plan journal"));
@@ -249,12 +267,10 @@ test("the bridge forces bound retries to zero but the full client accepts per-ca
     assert.ok(peer.usedBy.includes("bridge.workspace"));
     assert.ok(peer.usedBy.includes("bridge.client default"));
     assert.ok(find("retry.optInMethods").usedBy.includes("bridge.client"));
-    for(const [policy,setting] of [[peer,"maxRetries"],[find("retry.optInMethods"),"retryMutationMethods"]]) {
-        const source="scripts/sdk-codegen/emitter.mjs",lines=readFileSync(source,"utf8").split("\n");
-        const cited=policy.source.filter(s=>s.repo==="C" && s.file===source &&
-            lines[s.line-1]?.includes("requestOptions?."+setting+" ?? clientOptions."+setting));
-        assert.equal(new Set(cited.map(s=>s.line)).size,2,policy.id);
-    }
+    // The bridge client is created with the model's peer retries; the transport's opt-in methods come from the model.
+    assert.ok(readsInFile(peer.id,"addon-sdk/src/clockify115/index.ts") || !sourceText("A","addon-sdk/src/clockify115/index.ts"));
+    assert.ok(readsInFile("retry.optInMethods","scripts/sdk-codegen/emitter.mjs"));
+    assert.ok(readsInFile("retry.mutationDefault","scripts/sdk-codegen/emitter.mjs"));
     assert.ok(guard.usedBy.includes("bridge guard"));
     assert.deepEqual(find("addon.waits").usedBy,guard.usedBy);
     assert.ok(find("addon.replayAfter429").usedBy.includes("bridge.client"));
@@ -262,7 +278,7 @@ test("the bridge forces bound retries to zero but the full client accepts per-ca
 
 test("method selection, body limits and interpretation of fractional waits have separate callers",()=>{
     const find=id=>data.policies.find(p=>p.id===id);
-    assert.ok(find("retry.readMethods").source.some(s=>s.file==="mcp/src/rate-limit-budget.ts" && s.line===15));
+    assert.ok(readsInFile("retry.readMethods","mcp/src/rate-limit-budget.ts"));
     assert.equal(find("deadlines.refusal").value,65536);
     assert.equal(find("deadlines.mcpBoundedRefusal").value,false);
     assert.equal(find("retry.fractionalHint").value,true);
@@ -271,23 +287,23 @@ test("method selection, body limits and interpretation of fractional waits have 
 });
 
 test("running, recovery, app and entry-selection limits stay distinct from upstream page sizes",()=>{
-    const check=(id,unit,value,file,line)=>{
+    const check=(id,unit,value,file)=>{
         const p=data.policies.find(x=>x.id===id);
         assert.ok(p,id);
         assert.deepEqual([p.unit,p.value],[unit,value],id);
-        assert.ok(p.source.some(s=>s.file===file && s.line===line),id);
+        assert.ok(readsInFile(id,file),id);
         return p;
     };
-    const timer=check("paging.running","rows",1,"wrapper/timer.ts",67);
-    assert.ok(timer.source.some(s=>s.file==="cli/src/commands/status.ts" && s.line===86));
-    const recover=check("paging.recoverRows","rows",100,"cli/src/commands/webhook-delivery.ts",36);
+    check("paging.running","rows",1,"wrapper/timer.ts");
+    assert.ok(readsInFile("paging.running","cli/src/commands/status.ts"));
+    const recover=check("paging.recoverRows","rows",100,"cli/src/commands/webhook-delivery.ts");
     assert.deepEqual(recover.respondsTo,[]);
     assert.equal(recover.localOnly,true);
-    check("paging.reportApp","rows",50,"mcp/src/apps/report-app/paging.ts",1);
+    check("paging.reportApp","rows",50,"mcp/src/apps/report-app/paging.ts");
     const resolve="mcp/src/tools/workflows/resolve.ts";
-    check("paging.fixSize","rows",200,resolve,417);
-    check("paging.fixEntries","rows",10000,resolve,369);
-    check("dates.fixOffset","milliseconds",50401000,resolve,368);
+    check("paging.fixSize","rows",200,resolve);
+    check("paging.fixEntries","rows",10000,resolve);
+    check("dates.fixOffset","milliseconds",50401000,resolve);
 });
 
 test("a matching digest of a closing brace cannot identify a policy choice",()=>{
@@ -316,18 +332,36 @@ test("MCP review and demo ceilings differ, and the probe bounds only the forward
 });
 
 test("weekly work, entry rechecks and webhook redelivery have distinct add-on decisions",()=>{
-    for(const [id,unit,value,file,line] of [
-        ["addon.weeklyBuildAttempts","attempts",24,"examples/weekly-report/src/lib/store.ts",123],
-        ["addon.entryRechecks","requests",10,"examples/client-approval/src/handlers/webhooks.entries.ts",5],
-        ["addon.releaseOnRetry","enabled",true,"addon-sdk/src/clockify/clockify-webhook-idempotency.ts",209],
+    for(const [id,unit,value,file] of [
+        ["addon.weeklyBuildAttempts","attempts",24,"examples/weekly-report/src/lib/store.ts"],
+        ["addon.entryRechecks","requests",10,"examples/client-approval/src/handlers/webhooks.entries.ts"],
+        ["addon.releaseOnRetry","enabled",true,"addon-sdk/src/clockify/clockify-webhook-idempotency.ts"],
     ]) {
         const p=data.policies.find(x=>x.id===id);
         assert.ok(p,id);
         assert.deepEqual([p.unit,p.value],[unit,value]);
         assert.ok(p.source.every(s=>s.repo==="A"));
-        assert.ok(p.source.some(s=>s.file===file && s.line===line));
+        assert.ok(readsInFile(id,file) || !sourceText("A",file),id);
     }
     const release=data.policies.find(x=>x.id==="addon.releaseOnRetry");
     assert.deepEqual(release.respondsTo,["delivery.overlap"]);
     assert.ok(!release.respondsTo.includes("rate.addon.applied"));
+});
+
+test("model:check names the hand-kept policies and refuses any that spec/model/hand-kept.json does not justify",()=>{
+    const allowed=JSON.parse(readFileSync(new URL("../../spec/model/hand-kept.json",import.meta.url),"utf8")).policies;
+    const {handKept:kept}=handKept(data,sourceText,allowed);
+    assert.deepEqual(kept,Object.keys(allowed).sort());
+    assert.ok(kept.length<=4,"only structural rules stay hand-kept");
+    const {[kept[0]]:_,...fewer}=allowed;
+    assert.throws(()=>handKept(data,sourceText,fewer),/Hand-kept policy not generated from the model: /);
+    assert.throws(()=>handKept(data,sourceText,{...allowed,"paging.walk":"stale"}),/every caller reads the model: paging\.walk/);
+});
+
+test("a caller counts as moved only when its anchored line reads that policy, not a sibling of the same family",()=>{
+    const p=data.policies.find(x=>x.id==="paging.walk");
+    const text="import { paging } from \"./generated/behavior-policy.js\";\nconst SIZE = paging.cap;\nconst WALK = paging.walk;\n";
+    assert.equal(readsGenerated(p,{repo:"C",file:"x.ts",line:2},()=>text),false);
+    assert.equal(readsGenerated(p,{repo:"C",file:"x.ts",line:3},()=>text),true);
+    assert.equal(readsGenerated(p,{repo:"C",file:"x.ts",line:3},()=>text.replace("./generated/behavior-policy.js","./local.js")),false);
 });

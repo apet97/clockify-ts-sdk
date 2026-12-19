@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { RateLimitError } from "@apet97/clockify115-sdk/errors";
 
 /**
@@ -9,10 +10,10 @@ import { RateLimitError } from "@apet97/clockify115-sdk/errors";
  * for longer would hold an interactive call past what a host waits for (60 s in the MCP SDK). Past this budget the call
  * ends with rate_limited_retry_after and the wait.
  */
-export const RATE_LIMIT_WAIT_BUDGET_MS = 10_000;
-const FIRST_RATE_LIMIT_WAIT_MS = 1_200;
+export const RATE_LIMIT_WAIT_BUDGET_MS = policy.retry.mcpBudget;
+const FIRST_RATE_LIMIT_WAIT_MS = policy.retry.mcpInitial;
 
-const RETRIED_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const RETRIED_METHODS = new Set<string>(policy.retry.readMethods);
 
 interface Budget {
     waitedMs: number;

@@ -1,3 +1,4 @@
+import { deadlines, paging } from "./generated/behavior-policy.js";
 import { bytes, readBounded, streamChunks, text, withoutReturn } from "./internal/webhook-body.js";
 import { readPage } from "./iter.js";
 import { brandErrorClass } from "./src/errors/brand.js";
@@ -19,10 +20,10 @@ export const CLOCKIFY_SIGNATURE_HEADER = "Clockify-Signature" as const;
 export const CLOCKIFY_LEGACY_SIGNATURE_HEADER = "Clockify-Signature-Token" as const;
 export const CLOCKIFY_WEBHOOK_EVENT_HEADER = "Clockify-Webhook-Event-Type" as const;
 
-const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
-const MAX_PAGE_SIZE = 200;
-const DEFAULT_DELIVERY_PAGE_SIZE = 50;
-const DEFAULT_DELIVERY_PAGES = 200;
+const DEFAULT_MAX_BODY_BYTES = deadlines.webhook;
+const MAX_PAGE_SIZE = paging.deliveryCap;
+const DEFAULT_DELIVERY_PAGE_SIZE = paging.deliveryDefault;
+const DEFAULT_DELIVERY_PAGES = paging.deliveryPages;
 const UNREAD_BODY: ReadonlySet<number> = new Set([401, 405, 413]);
 const EVENT_NAMES: ReadonlySet<string> = new Set(CLOCKIFY_WEBHOOK_EVENT_NAMES);
 
@@ -307,7 +308,7 @@ export async function* undeliveredWebhookEvents(
     const request = options.signal ? { abortSignal: options.signal } : {};
     const webhook = await client.webhooks.get({ workspaceId, webhookId }, request);
     const seen = new Set<string>();
-    for (let page = 0; page < maxPages; page += 1) {
+    for (let page = paging.deliveryStart; page < maxPages; page += 1) {
         const { data: rows, lastPageHeader } = await readPage(
             client.webhooks.getWebhookEventStatusesWithLatestLog(
                 { workspaceId, webhookId, page, size: pageSize, statuses: status },

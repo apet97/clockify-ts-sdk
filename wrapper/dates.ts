@@ -1,3 +1,4 @@
+import { dates as datePolicy } from "./generated/behavior-policy.js";
 import { localWallClock, wallClockFormatter } from "./internal/wall-clock.js";
 
 const DAY_MS = 86_400_000;
@@ -270,12 +271,12 @@ export function startOfDayIn(day: string, timeZone: string): string {
     return new Date(instant).toISOString();
 }
 
-const ENTRY_LIST_SLACK_MS = 14 * 3_600_000;
-const EARLIEST_INSTANT = Date.parse("0000-01-01T00:00:00.000Z");
-const LATEST_INSTANT = Date.parse("9999-12-31T23:59:59.999Z");
-const MIDNIGHT_SEARCH_BEFORE_MS = 17 * 3_600_000;
-const MIDNIGHT_SEARCH_AFTER_MS = 41 * 3_600_000;
-const OFFSET_CORRECTION_PASSES = 2;
+const ENTRY_LIST_SLACK_MS = datePolicy.entryWindow;
+const EARLIEST_INSTANT = new Date(0).setUTCFullYear(datePolicy.firstYear, 0, 1);
+const LATEST_INSTANT = new Date(0).setUTCFullYear(datePolicy.lastYear + 1, 0, 1) - 1;
+const MIDNIGHT_SEARCH_BEFORE_MS = datePolicy.midnightBefore;
+const MIDNIGHT_SEARCH_AFTER_MS = datePolicy.midnightAfter;
+const OFFSET_CORRECTION_PASSES = datePolicy.offsetCorrections;
 
 /**
  * The `start` and `end` to send to the time-entry list (`timeEntries.listForUser`, GET

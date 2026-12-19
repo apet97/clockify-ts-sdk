@@ -1,3 +1,4 @@
+import { retry } from "./generated/behavior-policy.js";
 import { rateLimitResetAtMs } from "./src/core/headers.js";
 
 export interface RateLimitSnapshot {
@@ -83,9 +84,9 @@ export interface RequestPacer {
     stats(): RequestPacerStats;
 }
 
-const DEFAULT_COOLDOWN_MS = 30_000;
-const MAX_PACED_QUEUE = 5_000;
-const COOLDOWN_RATE_DIVISOR = 2;
+const DEFAULT_COOLDOWN_MS = retry.cooldown;
+const MAX_PACED_QUEUE = retry.queue;
+const COOLDOWN_RATE_DIVISOR = retry.rateDivisor;
 
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 

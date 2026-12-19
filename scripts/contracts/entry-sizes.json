@@ -55,8 +55,80 @@
       },
       "exceptions": {
         "./expense-list": {
-          "acceptedBytes": 285,
-          "cause": "Page integrity: the bounded page digests in internal/page-fingerprint.js and internal/response-page.js, and the page errors in iter.js with their own registry-key brand in place of the shared src/errors/brand.js."
+          "acceptedBytes": 1053,
+          "cause": "Page integrity: the bounded page digests in internal/page-fingerprint.js and internal/response-page.js, and the page errors in iter.js with their own registry-key brand in place of the shared src/errors/brand.js. Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./composed-fetch": {
+          "acceptedBytes": 224,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./iter": {
+          "acceptedBytes": 384,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./webhooks": {
+          "acceptedBytes": 1056,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./paginated-list": {
+          "acceptedBytes": 128,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./errors": {
+          "acceptedBytes": 2208,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./rate-limit": {
+          "acceptedBytes": 576,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./operation-receipt": {
+          "acceptedBytes": 1888,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./dates": {
+          "acceptedBytes": 32,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./error-codes": {
+          "acceptedBytes": 832,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./lookup": {
+          "acceptedBytes": 288,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./timer": {
+          "acceptedBytes": 960,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./workspace-access": {
+          "acceptedBytes": 928,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./intents": {
+          "acceptedBytes": 416,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./sync": {
+          "acceptedBytes": 1408,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./bounded-fetch": {
+          "acceptedBytes": 864,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./lag": {
+          "acceptedBytes": 1056,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./write-outcome": {
+          "acceptedBytes": 2496,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./workspace-profile": {
+          "acceptedBytes": 704,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
         }
       }
     },

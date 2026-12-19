@@ -1,3 +1,4 @@
+import { paging } from "../generated/behavior-policy.js";
 import { RepeatedPageError } from "../iter.js";
 import { detailedEntries, type DetailedReportResponse, reportTotals } from "../reports.js";
 
@@ -14,9 +15,9 @@ export interface ReportPageOptions {
     readonly signal?: AbortSignal;
 }
 
-export const LAST_PAGE = 2_147_483_647;
-export const DEFAULT_REPORT_PAGE_SIZE = 50;
-export const MAX_REPORT_PAGE_SIZE = 1000;
+export const LAST_PAGE = paging.reportPages;
+export const DEFAULT_REPORT_PAGE_SIZE = paging.reportDefault;
+export const MAX_REPORT_PAGE_SIZE = paging.reportCap;
 
 function pageIdentity(rows: readonly unknown[]) {
     const ids = new Set<string>();
@@ -36,7 +37,7 @@ function pageIdentity(rows: readonly unknown[]) {
 /** Yield each nonempty page as received. Do not prefetch or retain a growing history of rows. */
 export async function* reportPages<T extends { data: DetailedReportResponse }>(
     read: (page: number, pageSize: number) => Promise<T>,
-    { pageSize = DEFAULT_REPORT_PAGE_SIZE, maxPages = LAST_PAGE, signal }: ReportPageOptions = {},
+    { pageSize = DEFAULT_REPORT_PAGE_SIZE, maxPages = paging.reportPages, signal }: ReportPageOptions = {},
 ): AsyncGenerator<T, void, void> {
     if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_REPORT_PAGE_SIZE) {
         throw new RangeError(`reportPages: pageSize must be an integer between 1 and ${MAX_REPORT_PAGE_SIZE}.`);
@@ -52,7 +53,7 @@ export async function* reportPages<T extends { data: DetailedReportResponse }>(
     let received = 0;
     let expected: number | "untracked" | undefined;
 
-    for (let page = 1; page <= maxPages; page++) {
+    for (let page = paging.reportStart; page <= maxPages; page++) {
         signal?.throwIfAborted();
         const result = await read(page, pageSize);
         signal?.throwIfAborted();

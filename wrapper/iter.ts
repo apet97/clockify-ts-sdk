@@ -1,3 +1,4 @@
+import { paging } from "./generated/behavior-policy.js";
 import { fields, PAGE_WORDS, pageWords } from "./internal/page-fingerprint.js";
 import { headerPage, type PageFetcher, pageMetadata, type PagePromise, pageResponse } from "./internal/response-page.js";
 
@@ -88,9 +89,9 @@ export function mapPage<Page, Item>(
 }
 
 /** Maximum requests in one walk. */
-export const MAX_WALK_PAGES = 5_000;
-const DEFAULT_PAGE_SIZE = 50;
-const MAX_PAGE_SIZE = 200;
+export const MAX_WALK_PAGES = paging.walk;
+const DEFAULT_PAGE_SIZE = paging.default;
+const MAX_PAGE_SIZE = paging.cap;
 
 /** The first page that cannot be accepted, or the exhausted request budget. */
 export type PageIntegrityReason =
@@ -153,7 +154,7 @@ export async function* iterPages<TRequest, TItem>(
     baseRequest: Omit<TRequest, "page" | "page-size">,
     options: IterOptions = {},
 ): AsyncGenerator<PageEnvelope<TItem>, void, void> {
-    const { pageSize = DEFAULT_PAGE_SIZE, startPage = 1, maxPages = Infinity } = options;
+    const { pageSize = DEFAULT_PAGE_SIZE, startPage = paging.start, maxPages = Infinity } = options;
     const limit = Math.min(maxPages, MAX_WALK_PAGES);
     positive("pageSize", pageSize, MAX_PAGE_SIZE);
     positive("startPage", startPage);

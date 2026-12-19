@@ -1,4 +1,5 @@
 import type { CapabilityContext, WorkspaceRole } from "./capabilities.js";
+import { paging } from "./generated/behavior-policy.js";
 import type { IdInput } from "./internal/domain-ids.js";
 import { isRecord } from "./internal/is-record.js";
 import { readPage } from "./iter.js";
@@ -149,9 +150,9 @@ export async function loadWorkspaceCaller(client: ClockifyApiClient, workspaceId
     }
     let roles: WorkspaceCaller["roles"];
     try {
-        const { data: users, partial, lastPageHeader } = await readPage(client.users.list({ workspaceId, "include-roles": true, "page-size": 200,
+        const { data: users, partial, lastPageHeader } = await readPage(client.users.list({ workspaceId, "include-roles": true, "page-size": paging.workspaceRoles,
             ...(self.email && { email: self.email }) }));
-        roles = partial || lastPageHeader === false || users.length > 200 ? "unknown" : readWorkspaceRoles(users, workspaceId, userId);
+        roles = partial || lastPageHeader === false || users.length > paging.workspaceRoles ? "unknown" : readWorkspaceRoles(users, workspaceId, userId);
     } catch (error) {
         if (!isRecord(error) || error.statusCode !== 403) throw error;
         roles = "hidden";

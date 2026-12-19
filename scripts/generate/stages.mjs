@@ -33,7 +33,7 @@ function anchors(root) {
     const {policies}=JSON.parse(readFileSync(join(root,"spec/model/policies.json"),"utf8"));
     const files=policies.flatMap(p=>p.source.filter(s=>s.repo==="C").map(s=>s.file));
     // The policy module imports the frozen inventory; generation does not compare with it.
-    return [...new Set(files)].sort().concat("spec/evidence/policy-baseline.json");
+    return [...new Set(files)].sort().concat("spec/evidence/policy-baseline.json","spec/model/hand-kept.json");
 }
 
 // The capture the corrections are written for, and its registry.

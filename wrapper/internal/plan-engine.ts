@@ -1,4 +1,5 @@
-import { classifyWriteOutcome } from "../errors.js";
+import { classifyWriteOutcome, promoteApiError, RateLimitError } from "../errors.js";
+import { retry } from "../generated/behavior-policy.js";
 import { createClockifyLag, type ClockifyLag } from "../lag.js";
 import { callOperation } from "../operations.js";
 import {
@@ -124,10 +125,11 @@ async function dispatch(
     let response: unknown;
     try {
         response = await callOperation(client, change.action, { ...request, workspaceId }, {
-            maxRetries: 0, retryMutationMethods: false, jsonDecoding: "strict",
+            maxRetries: retry.plan, retryMutationMethods: false, jsonDecoding: "strict",
         });
     } catch (error) {
-        const status = classifyWriteOutcome(error) === "definitely-failed" ? "failed" : "reconcile";
+        const reapply = classifyWriteOutcome(error) === "definitely-failed" || (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);
+        const status = reapply ? "failed" : "reconcile";
         const record = await finishMutation(journal, journalKey, reservation.record, status);
         return { status, record, error };
     }

@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { z } from "zod";
 
 export function zStringList<S extends z.ZodType = z.ZodArray<z.ZodString>>(
@@ -21,8 +22,8 @@ export function zNumberLike<S extends z.ZodType = z.ZodNumber>(
     }, inner);
 }
 
-export const DEFAULT_PAGE_SIZE = 50;
-export const MAX_PAGE_SIZE = 200;
+export const DEFAULT_PAGE_SIZE = policy.paging.toolDefault;
+export const MAX_PAGE_SIZE = policy.paging.toolCap;
 export const zPageSize = zNumberLike(z.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE)).optional();
 
 export const zTimeViewMode = z

@@ -1,3 +1,4 @@
+import { paging } from "./generated/behavior-policy.js";
 import { pageFingerprint } from "./internal/page-fingerprint.js";
 import { readPage, RepeatedPageError } from "./iter.js";
 import type { ClockifyApi } from "./requests.js";
@@ -33,13 +34,13 @@ export interface ExpenseListOptions {
 export const EXPENSE_CLIENT_FILTER_WARNING =
     "Clockify ignores expense start/end query parameters; date bounds were applied client-side across bounded pages.";
 
-const DEFAULT_PAGE_SIZE = 50;
-const DEFAULT_LIMIT = 50;
-const DEFAULT_MAX_PAGES = 100;
-const MAX_PAGE_SIZE = 200;
-const MAX_LIMIT = 10_000;
-const MAX_PAGES = 1_000;
-const MAX_START_PAGE = 1_000_000;
+const DEFAULT_PAGE_SIZE = paging.expenseDefault;
+const DEFAULT_LIMIT = paging.expenseLimit;
+const DEFAULT_MAX_PAGES = paging.expensePages;
+const MAX_PAGE_SIZE = paging.expenseCap;
+const MAX_LIMIT = paging.expenseMax;
+const MAX_PAGES = paging.expenseMaxPages;
+const MAX_START_PAGE = paging.expenseLast;
 
 export interface ExpenseListResult<TExpense> {
     items: TExpense[];
@@ -147,7 +148,7 @@ export async function listExpensesFiltered<TExpense extends { date?: string }>(
     request: Omit<ClockifyApi.ListExpensesRequest, "page" | "page-size">,
     options: ExpenseListOptions = {},
 ): Promise<ExpenseListResult<TExpense>> {
-    const page = boundedInteger("page", options.page ?? 1, 1, MAX_START_PAGE);
+    const page = boundedInteger("page", options.page ?? paging.expenseStart, paging.expenseStart, MAX_START_PAGE);
     const pageSize = boundedInteger(
         "pageSize",
         options.pageSize ?? DEFAULT_PAGE_SIZE,

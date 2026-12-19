@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
@@ -10,11 +11,11 @@ import { collect, parseIntArg, parseJson, parsePair, printScan, readTextInput, r
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
-const MAX_REFUSAL_BYTES = 64 * 1024;
-const BODY_DEADLINE_MS = 180_000;
-const DEFAULT_ALL_PAGE_SIZE = 50;
-const DEFAULT_ALL_MAX_PAGES = 20;
+const MAX_RESPONSE_BYTES = policy.deadlines.body;
+const MAX_REFUSAL_BYTES = policy.deadlines.refusal;
+const BODY_DEADLINE_MS = policy.deadlines.cliBody;
+const DEFAULT_ALL_PAGE_SIZE = policy.paging.cliRawSize;
+const DEFAULT_ALL_MAX_PAGES = policy.paging.cliRawPages;
 const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
@@ -232,7 +233,7 @@ function requestInit(method: string, headers: Record<string, string>, body?: str
 }
 
 const PAGE_SIZE_NAMES = ["page-size", "pageSize", "size", "limit"];
-const LARGEST_PAGE = 200;
+const LARGEST_PAGE = policy.paging.cliShortPage;
 
 async function pagingOf(path: string): Promise<{ first: number; sizeName: string }> {
     const { operations } = await import("@apet97/clockify115-sdk/operations");
@@ -248,10 +249,10 @@ async function pagingOf(path: string): Promise<{ first: number; sizeName: string
             template.length === segments.length &&
             template.every((part, index) => part.startsWith("{") || part === segments[index])
         ) {
-            return { first: Number(page.default ?? 1), sizeName };
+            return { first: Number(page.default ?? policy.paging.cliStart), sizeName };
         }
     }
-    return { first: 1, sizeName: "page-size" };
+    return { first: policy.paging.cliStart, sizeName: "page-size" };
 }
 
 type ApiPageWalkState =
@@ -348,7 +349,7 @@ function isBinaryMediaType(value: string): boolean {
 async function readBytes(response: Response): Promise<Buffer> {
     const reader = response.body?.getReader();
     if (!reader) return Buffer.alloc(0);
-    const limit = response.status === 429 ? MAX_REFUSAL_BYTES : MAX_RESPONSE_BYTES;
+    const limit = policy.errors.rateStatus.includes(response.status) ? MAX_REFUSAL_BYTES : MAX_RESPONSE_BYTES;
     const signal = AbortSignal.timeout(BODY_DEADLINE_MS);
     const cancel = () => { void reader.cancel(signal.reason).catch(() => undefined); };
     signal.addEventListener("abort", cancel, { once: true });

@@ -28226,8 +28226,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/timer.ts",
-        "line": 67,
-        "anchor": "{ workspaceId, userId, \"in-progress\": true, \"page-size\": 1 },"
+        "line": 81,
+        "anchor": "{ workspaceId, userId, \"in-progress\": true, \"page-size\": paging.running },"
       },
       "wanted": "With a running and a completed entry compare omitted, true, false and invalid text on the same user. Check the returned IDs."
     },
@@ -28246,8 +28246,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/workspace-access.ts",
-        "line": 152,
-        "anchor": "const { data: users, partial, lastPageHeader } = await readPage(client.users.list({ workspaceId, \"include-roles\": true, \"page-size\": 200,"
+        "line": 153,
+        "anchor": "const { data: users, partial, lastPageHeader } = await readPage(client.users.list({ workspaceId, \"include-roles\": true, \"page-size\": paging.workspaceRoles,"
       },
       "wanted": "Compare omitted, true and false on one manager account, retaining query and role-key presence. String `\"true\"` and a boolean serialize identically. Internal typing is distinguishable only in SDK tests."
     },

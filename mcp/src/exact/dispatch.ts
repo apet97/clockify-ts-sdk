@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { McpServer } from "@modelcontextprotocol/server";
 
@@ -27,7 +28,7 @@ function fileBytes(value: unknown): Uint8Array<ArrayBuffer> {
         throw new Error(`invalid input: base64 file exceeds ${DEFAULT_BODY_LIMIT} bytes`);
     }
     const bytes = Buffer.from(value, "base64");
-    if (bytes.length > DEFAULT_BODY_LIMIT || bytes.toString("base64") !== value) {
+    if (bytes.length > policy.deadlines.exactTool || bytes.toString("base64") !== value) {
         throw new Error(`invalid input: invalid base64 or file exceeds ${DEFAULT_BODY_LIMIT} bytes`);
     }
     return new Uint8Array(bytes);

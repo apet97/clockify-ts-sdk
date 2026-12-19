@@ -1,4 +1,6 @@
-const MAX_BODY_BYTES = 1024 * 1024;
+import { policy } from "@apet97/clockify115-sdk/behavior";
+
+const MAX_BODY_BYTES = policy.deadlines.mcpBody;
 
 export const DEFAULT_BODY_LIMIT = MAX_BODY_BYTES;
 export const DEFAULT_MAX_CONCURRENT_MCP_REQUESTS = 64;
@@ -7,8 +9,8 @@ export const DEFAULT_CONCURRENCY_PER_CALLER = 8;
 export const MAX_CONCURRENCY_PER_CALLER = 10_000;
 export const DEFAULT_VERIFICATION_TTL_SECONDS = 60;
 export const MAX_VERIFICATION_TTL_SECONDS = 300;
-export const DEFAULT_CLOCKIFY_TIMEOUT_SECONDS = 180;
-export const MAX_CLOCKIFY_TIMEOUT_SECONDS = 600;
+export const DEFAULT_CLOCKIFY_TIMEOUT_SECONDS = policy.deadlines.mcpDefault;
+export const MAX_CLOCKIFY_TIMEOUT_SECONDS = policy.deadlines.mcpMax;
 
 export function requireBodyLimit(value: number | undefined): number {
     const limit = value ?? DEFAULT_BODY_LIMIT;

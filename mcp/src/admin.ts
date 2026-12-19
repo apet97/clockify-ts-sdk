@@ -2,6 +2,8 @@
 import { Buffer } from "node:buffer";
 import { parseArgs } from "node:util";
 
+import { policy } from "@apet97/clockify115-sdk/behavior";
+
 import { buildRoutingOptions, createContext } from "./client.js";
 import { isParseArgsError, resolvesToModule } from "./direct-invocation.js";
 import { requireIssuerUrl } from "./http-url.js";
@@ -33,7 +35,7 @@ Commands:
 credential set reads the Clockify API key from stdin. It never accepts a key
 through argv or environment.
 `;
-const ADMIN_CLOCKIFY_TIMEOUT_SECONDS = 30;
+const ADMIN_CLOCKIFY_TIMEOUT_SECONDS = policy.deadlines.admin;
 const MAX_STDIN_SECRET_BYTES = 8 * 1024;
 
 interface AdminOptions {

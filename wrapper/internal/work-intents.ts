@@ -1,5 +1,6 @@
 import type { CapabilityEntity } from "../capabilities.js";
 import type { NamedRecord } from "../ensure.js";
+import { paging } from "../generated/behavior-policy.js";
 import type { WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopReceipt } from "../intents.js";
 import { iterAll } from "../iter.js";
 import type { ClockifyApi } from "../requests.js";
@@ -41,7 +42,7 @@ async function localZone(ws: Workspace, context: WorkspaceContext, input: WorkLo
     if (context.userId) {
         const users = iterAll(
             (request: Omit<ClockifyApi.ListUsersRequest, "workspaceId">) => ws.users.list(request),
-            { "include-roles": false }, { pageSize: 200 },
+            { "include-roles": false }, { pageSize: paging.entryRead },
         );
         for await (const user of users) {
             if (user.id === context.userId && user.settings?.timeZone) return user.settings.timeZone;

@@ -1,3 +1,4 @@
+import { policy } from "@apet97/clockify115-sdk/behavior";
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
 import { entryListBounds, entryStartsIn, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
@@ -365,8 +366,8 @@ function packageNext(projectId: string, taskId: string, tagIds: string[]): NextA
     ];
 }
 
-const LATEST_STARTED_ENTRY_OFFSET_MS = (14 * 60 * 60 + 1) * 1000;
-const MAX_FIX_ENTRIES = 10_000;
+const LATEST_STARTED_ENTRY_OFFSET_MS = policy.dates.fixOffset;
+const MAX_FIX_ENTRIES = policy.paging.fixEntries;
 const DEFAULT_ISSUE_ROWS = 15;
 const LISTED_CANDIDATES = 5;
 
@@ -414,7 +415,7 @@ export async function findEntryForFix(
     >(
         (pageRequest) => ctx.client.timeEntries.listForUser(pageRequest),
         request,
-        { pageSize: 200 },
+        { pageSize: policy.paging.fixSize },
     )) {
         if (scanned >= MAX_FIX_ENTRIES) {
             throw new Error(
