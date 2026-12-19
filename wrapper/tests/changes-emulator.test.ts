@@ -34,7 +34,8 @@ it("repairs late visibility and a missed rename without duplicating a change aft
         budgetEstimate: null, timeEstimate: { resetOption: null },
     });
     expect(records.find(row => row.kind === "workspace")?.data).toMatchObject({
-        costRate: null, cakeOrganizationId: null, subdomain: { name: null },
+        // The twin answers the workspace cost rate as every recorded reply did: a zero USD rate (twin-cover).
+        costRate: { amount: 0, currency: "USD" }, cakeOrganizationId: null, subdomain: { name: null },
     });
     const hook = await ws.webhooks.create({
         name: "Receiver", webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID",

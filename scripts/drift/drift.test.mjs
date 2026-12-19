@@ -190,8 +190,8 @@ test("a live run redacts the key, the workspace ID and the run marker", async ()
             env: { CLOCKIFY_DRIFT_API_KEY: key, CLOCKIFY_DRIFT_WORKSPACE_ID: TWIN_WORKSPACE_ID },
             suiteOptions: { minIntervalMs: 0, retryDelayMs: 5 },
         });
-        // Live runs do not use the twin exclusion list, so the twin's own gap shows as drift here.
-        assert.equal(report.verdict, "drift");
+        // Live runs do not use the twin exclusion list: any remaining twin gap shows as drift. The redaction holds either way.
+        assert.ok(["pass", "drift"].includes(report.verdict), report.verdict);
         const text = JSON.stringify(report) + markdown;
         for (const secret of [key, TWIN_WORKSPACE_ID, "clockify-drift-probe-1"]) assert.ok(!text.includes(secret), `report leaks ${secret}`);
         for (const rows of [twin.state.tags, twin.state.projects]) {

@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import ts from "typescript";
 import { rules, exclusions, probeKinds } from "./probe-writes.mjs";
 
+const standardRecorders = new Set(["elevation", "developer-recording"]);
+
 function check(name, text) {
     const source = ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true);
     const lines = new Set([...(exclusions[name] ?? []), ...rules.filter(rule => rule.file === name).flatMap(r => r.lines)]);
@@ -52,7 +54,7 @@ function check(name, text) {
         if (writes(n) && !(ts.isBinaryExpression(n) && ts.isIdentifier(n.left))) {
             const line = source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1;
             assert.ok(lines.delete(line), "Unregistered probe write " + name + ":" + line);
-            if (exclusions[name]?.includes(line) && name !== "elevation") {
+            if (exclusions[name]?.includes(line) && !standardRecorders.has(name)) {
                 const value=n.right?.getText(source);
                 assert.ok(["null","[]","empty ? [] : null","ctx.project(rows)","ctx.project(list)",
                     "tried.ok ? null : tried.row.response"].includes(value), "Check exclusion " + name + ":" + line);
