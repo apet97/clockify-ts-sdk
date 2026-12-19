@@ -117,7 +117,7 @@ sdk-codegen-sync:
 	cd wrapper && npm run sync
 sdk-codegen: sdk-codegen-sync
 sdk-wrapper-build: sdk-codegen-sync
-	npm run build -w @apet97/clockify115-sdk
+	node scripts/cached-build.mjs @apet97/clockify115-sdk
 sdk-codegen-drift:
 	node scripts/generate-sdk-from-openapi.mjs --check
 sdk-codegen-test:
@@ -192,7 +192,7 @@ mock-clockify:
 	node scripts/mock-clockify-server.mjs
 testkit-build:
 	node scripts/generate-testkit-fixtures.mjs --check
-	npm run build -w @apet97/clockify115-testkit
+	node scripts/cached-build.mjs @apet97/clockify115-testkit
 testkit-check: testkit-build
 	npm run lint -w @apet97/clockify115-testkit
 	npm run type-check -w @apet97/clockify115-testkit
@@ -250,7 +250,7 @@ mcp-agent-qualification:
 
 .PHONY: mcp-context-budget
 mcp-build: sdk-wrapper-build
-	npm run build -w @apet97/clockify115-mcp
+	node scripts/cached-build.mjs @apet97/clockify115-mcp
 mcp-context-budget: mcp-build
 	node --test scripts/check-mcp-context-budget.test.mjs
 	node scripts/check-mcp-context-budget.mjs
@@ -267,7 +267,7 @@ cli-contract:
 cli-write-safety:
 	node scripts/check-cli-write-safety.mjs
 workflow-parity: mcp-build testkit-build
-	npm run build -w @apet97/clockify115-cli
+	node scripts/cached-build.mjs @apet97/clockify115-cli
 	node scripts/check-workflow-parity.mjs
 lint-config:
 	node --test scripts/eslint-config.test.mjs
