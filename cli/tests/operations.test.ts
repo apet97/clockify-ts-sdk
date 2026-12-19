@@ -251,7 +251,7 @@ describe("operations call", () => {
     });
 
     it.each([
-        [403, "before_dispatch", "dispatched_rejected", true],
+        [403, "before_dispatch", "dispatched_unknown", false],
         [500, "before_dispatch", "dispatched_unknown", false],
     ])("reports the stage of a write Clockify answers with %s", async (status, _before, stage, replaySafe) => {
         answer = () => Response.json({ message: "no" }, { status });

@@ -466,10 +466,12 @@ describe("clockify_invoices_update_status — sends the invoiceStatus wire field
         expect(res.isError).toBe(true);
         const body = envelope(res);
         expect(body.error).toMatchObject({ code: "invalid_request" });
+        // AM-4: the 400 does not prove the status did not change, so the hint asks for a read-back first and names no write tool.
         expect(body.recovery).toMatchObject({
-            tool: "clockify_invoices_payments_create",
-            hint: expect.stringContaining("payment of the balance"),
+            retryable: false,
+            hint: expect.stringMatching(/^The write may already have been applied\..*payment of the balance/s),
         });
+        expect(body.recovery).not.toHaveProperty("tool");
     });
 });
 

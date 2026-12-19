@@ -70,6 +70,13 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
             throw new Error(`invalid input: request body exceeds ${DEFAULT_BODY_LIMIT} bytes`);
         }
     }
+    const querySchema = (op.schema.properties as Record<string, { required?: string[]; properties?: Record<string, { type?: unknown }> }> | undefined)?.query;
+    for (const name of querySchema?.required ?? []) {
+        if (querySchema?.properties?.[name]?.type !== "array") continue;
+        const items = [fields(args.query)[name]].flat().filter((item) => item !== undefined);
+        if (items.length === 0 || items.some((item) => typeof item !== "string" || item.trim() === ""))
+            throw new Error(`invalid input: query.${name} needs at least one value, and none may be blank`);
+    }
     if (["createWebhook", "updateWebhook"].includes(op.operationId)) {
         const url = fields(args.body).webhookUrl ?? fields(args.body).url;
         if (typeof url === "string") assertSafeWebhookUrl(url);

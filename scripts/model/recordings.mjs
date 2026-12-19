@@ -2,6 +2,8 @@ import {tally} from "./counter.mjs";
 import {resourceNames} from "./resources.mjs";
 import {modelRoot,readDocument,readSet} from "./files.mjs";
 import { pairs } from "../spec/decompose.mjs";
+import { wireForm } from "../spec/wire-form.mjs";
+import { operationKey } from "../official-openapi-report.mjs";
 import { pairedFacts } from "../spec/facts.mjs";
 import { families } from "./schema.mjs";
 import { readFileSync, readdirSync } from "node:fs";
@@ -268,4 +270,21 @@ export function sealedAudit() {
         if(supports+contradicts+unsupported!==n)throw new Error("Incomplete sealed comparison ("+pool+")");
     }
     return totals();
+}
+
+// Aggregate verdicts of the reserved pools under one proposed contract.
+// The caller passes plain JSON; the contracts are built here, so no caller
+// code runs on a reserved row. Only counts leave this function.
+export function sealedProposal(document) {
+    const form=wireForm(JSON.parse(JSON.stringify(document)));
+    const ids=catalog.operations.map(op=>op.operationId);
+    const operations=readSet("operation",ids);
+    const contracts=new Map();
+    for (const id of ids) {
+        const {method,path}=operations.get(id).official;
+        const entry=form.operations.get(operationKey(method,path));
+        if (!entry) throw new Error("The proposed contract lacks "+id);
+        contracts.set(id,{official:entry.wire,local:entry.wire});
+    }
+    return compareSealed(withheld(),contracts);
 }

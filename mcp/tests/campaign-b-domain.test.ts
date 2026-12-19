@@ -55,9 +55,10 @@ it("MCP-16 discloses the publication filter before and after a range publish", a
     expect(publish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
         start: scope.start, end: scope.end, userFilter: expect.objectContaining({ ids: [userId] }),
     }));
+    // AM-4: a 409 does not prove that nothing was published.
     publish.mockRejectedValueOnce(new ClockifyApiError({ statusCode: 409, message: "publish conflict" }));
     expect(await app.write(name, args)).toMatchObject({
-        meta: { published: false, publishScope: scope },
+        meta: { published: "unknown", publishScope: scope },
         warnings: expect.arrayContaining([{ code: "publish_scope", message: expect.stringMatching(/other drafts/i) }]),
     });
 });

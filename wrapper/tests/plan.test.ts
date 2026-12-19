@@ -210,16 +210,16 @@ describe("journaled execution", () => {
         expect(writes()).toHaveLength(1);
     });
 
-    it("retries a definite rejection only on a later explicit apply", async () => {
+    it("keeps a create answered with 400 unresolved and never sends it again (AM-4)", async () => {
         let reject = true;
         const { ws } = await setup({ failRequest: ({ method }) => method === "POST" && reject ? 400 : undefined });
         const plan = await ws.plan([create()]);
         const first = await ws.apply(plan, { budget: 1 });
-        expect(first.results[0]?.status).toBe("failed");
+        expect(first.results[0]?.status).toBe("reconcile");
         expect(writes()).toHaveLength(1);
         reject = false;
-        expect(await ws.apply(plan, { budget: 1 })).toMatchObject({ applied: 1, complete: true });
-        expect(writes()).toHaveLength(2);
+        expect((await ws.apply(plan, { budget: 1 })).results[0]?.status).toBe("reconcile");
+        expect(writes()).toHaveLength(1);
     });
 
     it("detects a reused key with different content before writing any item in the next batch", async () => {

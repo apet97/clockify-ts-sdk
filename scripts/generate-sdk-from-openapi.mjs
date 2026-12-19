@@ -8,6 +8,7 @@ import { INPUT_OPENAPI, OUTPUT_DIR, RECEIPT_FILE } from "./sdk-codegen/constants
 import { compareTrees, writeReceipt } from "./sdk-codegen/fs-utils.mjs";
 import { generate } from "./sdk-codegen/emitter.mjs";
 import { buildModel, buildReceipt, collectDiagnostics } from "./sdk-codegen/model.mjs";
+import { loadRepeatFacts } from "./sdk-codegen/repeat-facts.mjs";
 import { relativeToRoot, resolveFromRoot, root } from "./sdk-codegen/paths.mjs";
 import { generateCanonicalAtomically, validateOutputPath } from "./sdk-codegen/safe-output.mjs";
 
@@ -86,7 +87,7 @@ async function main() {
 
     const receiptPath = options.receipt ? resolveFromRoot(options.receipt) : path.join(outputPath, RECEIPT_FILE);
     const doc = YAML.parse(await readFile(inputPath, "utf8"));
-    const model = buildModel(doc);
+    const model = buildModel(doc, { repeatFacts: loadRepeatFacts(path.join(root, "spec/model")) });
     const diagnostics = collectDiagnostics(doc);
     const receipt = buildReceipt(model, {
         input: relativeToRoot(inputPath),

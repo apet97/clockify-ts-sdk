@@ -52,9 +52,10 @@ export function writeDerived(files,root=modelRoot) {
     const folder=join(root,"derived");
     directory(folder);
     for(const [id,data] of files)identify(validate("derived",data),id,"derived");
-    for(const [id,{claims}] of files) {
-        const lines=claims.map(c=>"    "+JSON.stringify(c)).join(",\n");
-        const text='{"operationId":'+JSON.stringify(id)+',"claims":[\n'+lines+"\n]}\n";
-        writeFileAtomic(join(folder,id+".json"),text);
-    }
+    for(const [id,{claims}] of files)writeFileAtomic(join(folder,id+".json"),derivedText(id,claims));
+}
+
+export function derivedText(id,claims) {
+    const lines=claims.map(c=>"    "+JSON.stringify(c)).join(",\n");
+    return '{"operationId":'+JSON.stringify(id)+',"claims":[\n'+lines+"\n]}\n";
 }

@@ -1,0 +1,4 @@
+{
+  "purpose": "Reviewed exemptions from the constant search of npm run model:single-source (W1-D1 section 9.3). Each entry names one repository, file and value that is independent of Clockify's behaviour, with the reason. Stale or blanket entries fail the search.",
+  "exemptions": []
+}

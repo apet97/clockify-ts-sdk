@@ -226,6 +226,13 @@ describe("an invalid batch", () => {
         expect(err.join("\n")).toContain(`Unknown --fields ${field}. Provide any of: ${columns}.`);
     });
 
+    it.each([[[]], [[""]], [[" "]], [["3".repeat(24), ""]]])("is refused before any request when a required ID list is %j", async (ids) => {
+        const row = { operation: "timeEntries.deleteMany", path: { userId: "2".repeat(24) }, query: { "time-entry-ids": ids } };
+        const { code } = await batch([tag("a"), row]);
+        expect({ code, sent }).toEqual({ code: 2, sent: [] });
+        expect(err.join("\n")).toContain("query.time-entry-ids needs at least one value, and none may be blank");
+    });
+
     it("is refused when the source is neither a file nor stdin", async () => {
         expect(await main(["node", "clk115", "batch", "rows.ndjson"], services)).toBe(2);
         expect(err.join("\n")).toContain("as @file or - for stdin");
@@ -241,15 +248,23 @@ describe("a failing row", () => {
         const { code, err: text } = await batch([tag("a"), tag("bad"), tag("b"), tag("c")]);
         expect(code).toBe(1);
         expect(sent).toEqual(["a", "bad"]);
-        expect(outcomes()).toEqual([[0, "ok"], [1, "rejected"], [2, "skipped"], [3, "skipped"]]);
-        expect(text).toContain("1 ok, 1 rejected, 2 skipped");
+        expect(outcomes()).toEqual([[0, "ok"], [1, "unknown"], [2, "skipped"], [3, "skipped"]]);
+        expect(text).toContain("1 ok, 1 unknown, 2 skipped");
     });
 
-    it("is passed over with --on-error continue", async () => {
+    it("stops later writes after a 400 reply even with --on-error continue: the reply proves nothing (AM-4)", async () => {
         answer = failing(400);
         const { code } = await batch([tag("bad"), tag("b")], "--on-error", "continue");
         expect(code).toBe(1);
-        expect(outcomes()).toEqual([[0, "rejected"], [1, "ok"]]);
+        expect(sent).toEqual(["bad"]);
+        expect(outcomes()).toEqual([[0, "unknown"], [1, "skipped"]]);
+    });
+
+    it("passes over a failed read with --on-error continue", async () => {
+        answer = (name) => name === "read" ? Response.json({ message: "no" }, { status: 400 }) : Response.json({ id: name });
+        const { code } = await batch([{ operation: "tags.list" }, tag("b")], "--on-error", "continue");
+        expect(code).toBe(1);
+        expect(outcomes()).toEqual([[0, "failed"], [1, "ok"]]);
     });
 
     it.each([500, 503])("with an unknown outcome (%s) stops the batch in both modes and is not retried", async (status) => {
@@ -297,7 +312,9 @@ describe("a rate limit", () => {
         }), { status: 201 })],
         ["a bodyless 429", () => new Response(null, { status: 429 })],
         ["a proxy 429", () => Response.json({ message: "Rate exceeded" }, { status: 429 })],
-    ])("stops a tags.create batch after %s without a second send", async (_, refusal) => {
+        ["Clockify's 429 for API keys", () => limited("0")],
+        ["Clockify's 429 for add-ons", () => Response.json({ message: "Too many requests" }, { status: 429, headers: { "Retry-After": "0" } })],
+    ])("stops a tags.create batch after %s without a second send (AM-4)", async (_, refusal) => {
         answer = refusal;
         const { code } = await batch([tag("bad"), tag("b")], "--on-error", "continue");
         expect({ code, sent, waits }).toEqual({ code: 1, sent: ["bad"], waits: [] });
@@ -310,47 +327,54 @@ describe("a rate limit", () => {
         expect({ code, sent, waits }).toEqual({ code: 0, sent: ["read", "read"], waits: [1000] });
     });
 
-    const refusing = (name: string, times: number, retryAfter?: string) => {
+    // Only a read waits out a rate limit. Its row is sent as "read".
+    const list = { operation: "tags.list" };
+    const refusing = (times: number, retryAfter?: string) => {
         let left = times;
         answer = (sentName) =>
-            sentName === name && left-- > 0 ? limited(retryAfter) : Response.json({ id: sentName });
+            sentName === "read" && left-- > 0 ? limited(retryAfter) : sentName === "read" ? Response.json([]) : Response.json({ id: sentName });
     };
 
-    it("is waited out, and the row is sent again", async () => {
-        refusing("a", 3, "2");
-        const { code } = await batch([tag("a"), tag("b")]);
-        expect({ code, sent, waits }).toEqual({ code: 0, sent: ["a", "a", "a", "a", "b"], waits: [2000, 2000, 2000] });
+    it("of a read is waited out, and the row is sent again", async () => {
+        refusing(3, "2");
+        const { code } = await batch([list, tag("b")]);
+        expect({ code, sent, waits }).toEqual({ code: 0, sent: ["read", "read", "read", "read", "b"], waits: [2000, 2000, 2000] });
         expect(outcomes()).toEqual([[0, "ok"], [1, "ok"]]);
     });
 
     it("without a Retry-After backs off from a second", async () => {
-        refusing("a", 3);
-        expect((await batch([tag("a")])).code).toBe(0);
+        refusing(3);
+        expect((await batch([list])).code).toBe(0);
         expect(waits).toEqual([1000, 2000, 4000]);
     });
 
     it.each(["stop", "continue"])("that outlasts three waits stops the batch with --on-error %s", async (action) => {
-        refusing("a", 9, "1.5");
-        const { code } = await batch([tag("a"), tag("b")], "--on-error", action);
-        expect({ code, sent }).toEqual({ code: 1, sent: ["a", "a", "a", "a"] });
+        refusing(9, "1.5");
+        const { code } = await batch([list, tag("b")], "--on-error", action);
+        expect({ code, sent }).toEqual({ code: 1, sent: ["read", "read", "read", "read"] });
         expect(results()).toMatchObject([
-            { index: 0, outcome: "rejected", code: "rate_limited_retry_after", retryAfterSeconds: 2 },
+            { index: 0, outcome: "failed", code: "rate_limited_retry_after", retryAfterSeconds: 2 },
             { index: 1, outcome: "skipped" },
         ]);
     });
 
+    it.each([["60", [60_000], 2], ["61", [], 1]] as const)("of %s s is waited out only up to a minute", async (seconds, expected, sends) => {
+        refusing(1, seconds);
+        await batch([list, tag("b")], "--on-error", "continue");
+        expect({ sent: sent.filter((name) => name === "read").length, waits }).toEqual({ sent: sends, waits: expected });
+    });
+
     it("longer than a minute is not waited out", async () => {
-        refusing("a", 1, "61");
-        await batch([tag("a"), tag("b")], "--on-error", "continue");
-        expect({ sent, waits }).toEqual({ sent: ["a"], waits: [] });
-        expect(results()).toMatchObject([{ outcome: "rejected", retryAfterSeconds: 61 }, { outcome: "skipped" }]);
+        refusing(1, "61");
+        await batch([list, tag("b")], "--on-error", "continue");
+        expect({ sent, waits }).toEqual({ sent: ["read"], waits: [] });
+        expect(results()).toMatchObject([{ outcome: "failed", retryAfterSeconds: 61 }, { outcome: "skipped" }]);
     });
 
     it("of a minute is waited out, and counts for one row only", async () => {
-        refusing("a", 1, "60");
-        answer = ((first) => (name, signal) => (name === "b" && waits.length === 1 ? limited("60") : first(name, signal)))(answer);
-        expect((await batch([tag("a"), tag("b")])).code).toBe(0);
-        expect({ sent, waits }).toEqual({ sent: ["a", "a", "b", "b"], waits: [60_000, 60_000] });
+        answer = () => [1, 3].includes(sent.length) ? limited("60") : Response.json([]);
+        expect((await batch([list, list])).code).toBe(0);
+        expect({ sent, waits }).toEqual({ sent: ["read", "read", "read", "read"], waits: [60_000, 60_000] });
     });
 
     it("of a read is a failure", async () => {
@@ -362,15 +386,15 @@ describe("a rate limit", () => {
     it("does not hold up a batch that stopped", async () => {
         holdWaits = true;
         answer = async (name) => {
-            if (name === "a") return limited("1");
+            if (name === "read") return limited("1");
             await vi.waitFor(() => {
                 expect(waits).toEqual([1000]);
             });
             return Response.json({}, { status: 500 });
         };
-        const { code } = await batch([tag("a"), tag("b"), tag("c")], "--concurrency", "2", "--on-error", "continue");
-        expect({ code, sent }).toEqual({ code: 1, sent: ["a", "b"] });
-        expect(outcomes().sort()).toEqual([[0, "rejected"], [1, "unknown"], [2, "skipped"]]);
+        const { code } = await batch([list, tag("b"), tag("c")], "--concurrency", "2", "--on-error", "continue");
+        expect({ code, sent }).toEqual({ code: 1, sent: ["read", "b"] });
+        expect(outcomes().sort()).toEqual([[0, "failed"], [1, "unknown"], [2, "skipped"]]);
     });
 
     it("answered after the batch stopped is not waited out", async () => {
@@ -428,9 +452,9 @@ describe("an interrupted batch", () => {
             setTimeout(() => process.emit("SIGINT", "SIGINT"), 5);
             return limited("60");
         };
-        const { code } = await batch([tag("a"), tag("b")], "--on-error", "continue");
-        expect({ code, sent }).toEqual({ code: 130, sent: ["a"] });
-        expect(outcomes()).toEqual([[0, "rejected"], [1, "skipped"]]);
+        const { code } = await batch([{ operation: "tags.list" }, tag("b")], "--on-error", "continue");
+        expect({ code, sent }).toEqual({ code: 130, sent: ["read"] });
+        expect(outcomes()).toEqual([[0, "failed"], [1, "skipped"]]);
     });
 
     it.each([["SIGINT" as const, 130], ["SIGTERM" as const, 143]])("has the code of %s when it ends the wait of the last row", async (signal, expected) => {
@@ -439,8 +463,8 @@ describe("an interrupted batch", () => {
             setTimeout(() => process.emit(signal, signal), 5);
             return limited("60");
         };
-        expect((await batch([tag("a")])).code).toBe(expected);
-        expect(outcomes()).toEqual([[0, "rejected"]]);
+        expect((await batch([{ operation: "tags.list" }])).code).toBe(expected);
+        expect(outcomes()).toEqual([[0, "failed"]]);
     });
 
     it("whose last row is refused anyway fails as without the interrupt", async () => {
@@ -449,19 +473,19 @@ describe("an interrupted batch", () => {
             return Response.json({ message: "no" }, { status: 400 });
         };
         expect((await batch([tag("a")])).code).toBe(1);
-        expect(outcomes()).toEqual([[0, "rejected"]]);
+        expect(outcomes()).toEqual([[0, "unknown"]]);
     });
 
     it.each([
         ["skipped the other rows", (name: string) => Response.json({}, { status: name === "a" ? 400 : 200 }), []],
         ["ended the wait of another row", async (name: string) => {
-            if (name === "a") return limited("60");
+            if (name === "read") return limited("60");
             await vi.waitFor(() => {
                 expect(waits).toEqual([60_000]);
             });
             return Response.json({}, { status: 500 });
         }, ["--concurrency", "2"]],
-    ])("fails as without the interrupt when a failure had already %s", async (_label, respond, options) => {
+    ])("fails as without the interrupt when a failure had already %s", async (label, respond, options) => {
         holdWaits = true;
         answer = respond;
         vi.spyOn(process.stdout, "write").mockImplementation(((line: string, done: () => void) => {
@@ -469,7 +493,8 @@ describe("an interrupted batch", () => {
             setImmediate(done);
             return true;
         }) as typeof process.stdout.write);
-        const { code } = await batch([tag("a"), tag("b"), tag("c")], ...options);
+        const first = label === "ended the wait of another row" ? { operation: "tags.list" } : tag("a");
+        const { code } = await batch([first, tag("b"), tag("c")], ...options);
         expect({ code, lines: out.length }).toEqual({ code: 1, lines: 3 });
     });
 

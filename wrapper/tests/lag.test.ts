@@ -1,18 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-    ABSENCE_CONFIRM_MS,
-    createClockifyLag,
-    DELETED_CONFIRM_MS,
-    FINAL_CHECK_SETTLE_MS,
-    NEW_ENTRY_SETTLE_MS,
-    NOT_FOUND_PAUSE_MS,
-    NOT_FOUND_REPEATS,
-    RATE_READS,
-    RATE_RECHECK_MS,
-    RATES_SETTLE_MS,
-    UNCERTAIN_CREATE_SETTLE_MS,
-} from "../lag.js";
+import { policy } from "../behavior.js";
+import { createClockifyLag } from "../lag.js";
 import { ClockifyApiError } from "../src/errors/index.js";
 import type { ReadbackOutcome } from "../write-outcome.js";
 
@@ -34,11 +23,11 @@ afterEach(() => {
 });
 
 describe("scaled Clockify waits", () => {
-    it("keeps the recorded durations and repeat counts", () => {
-        expect([NOT_FOUND_PAUSE_MS, NOT_FOUND_REPEATS, NEW_ENTRY_SETTLE_MS, RATE_RECHECK_MS]).toEqual([1000, 4, 1000, 2000]);
-        expect([UNCERTAIN_CREATE_SETTLE_MS, ABSENCE_CONFIRM_MS, FINAL_CHECK_SETTLE_MS, DELETED_CONFIRM_MS])
+    it("reads the recorded durations and repeat counts from the generated policy", () => {
+        expect([policy.lag.notFoundPause, policy.lag.notFoundRepeats, policy.lag.newEntry, policy.lag.rateRecheck]).toEqual([1000, 4, 1000, 2000]);
+        expect([policy.lag.uncertainCreate, policy.lag.absence, policy.lag.final, policy.lag.deletion])
             .toEqual([5000, 30000, 30000, 10000]);
-        expect([RATES_SETTLE_MS, RATE_READS]).toEqual([1000, 5]);
+        expect([policy.lag.rates, policy.lag.rateReads]).toEqual([1000, 5]);
     });
 
     it.each([-0.01, Infinity, -Infinity, NaN])("rejects invalid scale %s", (scale) => {
@@ -48,16 +37,16 @@ describe("scaled Clockify waits", () => {
     it("subtracts real elapsed time after scaling and never sleeps for a past deadline", async () => {
         vi.useFakeTimers({ now: 40_000 });
         const { waits, lag } = recording(0.5);
-        await lag.pauseSince(35_000, FINAL_CHECK_SETTLE_MS);
-        await lag.pauseSince(new Date(37_500), DELETED_CONFIRM_MS);
-        await lag.pauseSince(25_000, FINAL_CHECK_SETTLE_MS);
-        await lag.pauseSince(10_000, FINAL_CHECK_SETTLE_MS);
+        await lag.pauseSince(35_000, policy.lag.final);
+        await lag.pauseSince(new Date(37_500), policy.lag.deletion);
+        await lag.pauseSince(25_000, policy.lag.final);
+        await lag.pauseSince(10_000, policy.lag.final);
         expect(waits).toEqual([10_000, 2_500]);
     });
 
     it("caps a scaled wait at the largest supported timer delay", async () => {
         const { waits, lag } = recording(Number.MAX_VALUE);
-        await lag.pause(RATE_RECHECK_MS);
+        await lag.pause(policy.lag.rateRecheck);
         expect(waits).toEqual([2 ** 31 - 1]);
     });
 
@@ -71,11 +60,11 @@ describe("scaled Clockify waits", () => {
 
     it("zero scale skips all sleeps without reducing the number of reads", async () => {
         const { waits, lag } = recording(0);
-        await lag.pause(UNCERTAIN_CREATE_SETTLE_MS);
-        await lag.pauseSince(Date.now() + 5000, FINAL_CHECK_SETTLE_MS);
+        await lag.pause(policy.lag.uncertainCreate);
+        await lag.pauseSince(Date.now() + 5000, policy.lag.final);
         const read = vi.fn().mockRejectedValue(notFound);
         await expect(lag.readCreatedEntry(read)).rejects.toBe(notFound);
-        expect(read).toHaveBeenCalledTimes(1 + NOT_FOUND_REPEATS);
+        expect(read).toHaveBeenCalledTimes(1 + policy.lag.notFoundRepeats);
         expect(waits).toEqual([]);
     });
 });
@@ -93,7 +82,7 @@ describe("visibility after a write", () => {
         const { waits, lag } = recording();
         const last = new ClockifyApiError({ statusCode: error.statusCode, body: error.body });
         const read = vi.fn(async () => {
-            throw waits.length === NOT_FOUND_REPEATS ? last : error;
+            throw waits.length === policy.lag.notFoundRepeats ? last : error;
         });
         await expect(lag.readJustCreated(read)).rejects.toBe(last);
         expect(waits).toEqual([1000, 2000, 4000, 8000]);
@@ -126,7 +115,7 @@ describe("visibility after a write", () => {
     it("settles before the first by-ID read and then retries only 404", async () => {
         const { waits, lag } = recording();
         const read = vi.fn(async () => {
-            expect(waits.at(-1)).toBe(NEW_ENTRY_SETTLE_MS);
+            expect(waits.at(-1)).toBe(policy.lag.newEntry);
             if (waits.length === 1) throw notFound;
             throw notInWorkspace;
         });
@@ -155,7 +144,7 @@ describe("readback confirmation", () => {
         const read = search().mockResolvedValueOnce(absent).mockResolvedValueOnce(second);
         await expect(lag.confirmedAbsent(read)).resolves.toBe(second);
         expect(read).toHaveBeenCalledTimes(2);
-        expect(waits).toEqual([ABSENCE_CONFIRM_MS]);
+        expect(waits).toEqual([policy.lag.absence]);
     });
 });
 
@@ -167,7 +156,7 @@ describe("stale rates", () => {
         await expect(lag.readAgainUnless(10, matches, read)).resolves.toBe(10);
         expect(read).not.toHaveBeenCalled();
         await expect(lag.readAgainUnless(11, matches, read)).resolves.toBe(12);
-        expect(waits).toEqual([RATE_RECHECK_MS, NOT_FOUND_PAUSE_MS]);
+        expect(waits).toEqual([policy.lag.rateRecheck, policy.lag.notFoundPause]);
         expect(read).toHaveBeenCalledTimes(2);
     });
 
@@ -179,23 +168,23 @@ describe("stale rates", () => {
         const matches = vi.fn((amount: number) => amount === 2);
         await expect(lag.confirmProjectMemberRates(read, matches)).resolves.toBe(true);
         expect(matches).toHaveBeenCalledTimes(3);
-        expect(waits).toEqual(Array(RATE_READS).fill(RATES_SETTLE_MS));
-        expect(read).toHaveBeenCalledTimes(RATE_READS);
+        expect(waits).toEqual(Array(policy.lag.rateReads).fill(policy.lag.rates));
+        expect(read).toHaveBeenCalledTimes(policy.lag.rateReads);
     });
 
     it("returns after one settled read when the rates match", async () => {
         const { waits, lag } = recording();
         await expect(lag.confirmProjectMemberRates(async () => ({ cost: 0 }), (member) => member.cost === 0))
             .resolves.toBe(true);
-        expect(waits).toEqual([RATES_SETTLE_MS]);
+        expect(waits).toEqual([policy.lag.rates]);
     });
 
     it.each(["failed", "stale"])("returns false after five %s reads", async (state) => {
         const { waits, lag } = recording();
         const read = state === "failed" ? vi.fn().mockRejectedValue(failed) : vi.fn().mockResolvedValue(1);
         await expect(lag.confirmProjectMemberRates(read, (rate) => rate === 2)).resolves.toBe(false);
-        expect(read).toHaveBeenCalledTimes(RATE_READS);
-        expect(waits).toEqual(Array(RATE_READS).fill(RATES_SETTLE_MS));
+        expect(read).toHaveBeenCalledTimes(policy.lag.rateReads);
+        expect(waits).toEqual(Array(policy.lag.rateReads).fill(policy.lag.rates));
     });
 });
 

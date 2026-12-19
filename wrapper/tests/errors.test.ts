@@ -839,10 +839,10 @@ describe("classifyWriteOutcome", () => {
         expect(classifyWriteOutcome(err)).toBe("possibly-committed");
     });
 
-    it("keeps a 409 refusal definite when its cause is an application error", () => {
+    it("keeps a 409 reply uncertain when its cause is an application error (AM-4)", () => {
         const cause = new Error("name in use");
         const conflict = new ClockifyApiError({ statusCode: 409, cause });
-        expect(classifyWriteOutcome(conflict)).toBe("definitely-failed");
+        expect(classifyWriteOutcome(conflict)).toBe("possibly-committed");
     });
 
     it("classifies every 5xx as possibly-committed", () => {
@@ -853,17 +853,17 @@ describe("classifyWriteOutcome", () => {
         }
     });
 
-    it("classifies a 4xx other than 429 as definitely-failed", () => {
+    it("classifies every answered 4xx as possibly-committed: no applied claim says no (AM-4)", () => {
         for (const statusCode of [400, 401, 403, 404, 408, 409, 422, 499]) {
             expect(classifyWriteOutcome(new ClockifyApiError({ statusCode }))).toBe(
-                "definitely-failed",
+                "possibly-committed",
             );
         }
     });
 
     it.each([
-        [{ message: "Too many requests!" }, "definitely-failed"],
-        [{ message: "Too many requests" }, "definitely-failed"],
+        [{ message: "Too many requests!" }, "possibly-committed"],
+        [{ message: "Too many requests" }, "possibly-committed"],
         [{ message: "Too many requests! " }, "possibly-committed"],
         ["Too many requests!", "possibly-committed"],
         [undefined, "possibly-committed"],

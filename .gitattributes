@@ -6,3 +6,6 @@ spec/evidence/capability-settings.json linguist-generated=true
 spec/evidence/capability-coverage.json linguist-generated=true
 wrapper/internal/capability-data.ts linguist-generated=true
 spec/evidence/emulator-agreement.json linguist-generated=true
+spec/official/*.json -text
+spec/migration/*.json -text
+spec/handover/* -text

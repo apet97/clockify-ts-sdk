@@ -124,7 +124,7 @@ describe("composedFetch request metadata edge contracts", () => {
 });
 
 describe("composedFetch replay preflight edge contracts", () => {
-    it("rejects an enabled retryable body before hooks or dispatch when replay preflight fails", async () => {
+    it("rejects a repeatable body before hooks or dispatch when replay preflight fails", async () => {
         const beforeRequest = vi.fn();
         const dispatch = vi.fn<typeof fetch>();
         const f = composedFetch({
@@ -134,16 +134,38 @@ describe("composedFetch replay preflight edge contracts", () => {
                 maxRetries: 1,
                 initialDelayMs: 0,
                 jitter: 0,
-                retryableMethods: ["PUT"],
+                retryableMethods: ["GET"],
             },
+        });
+        // A client call identified this POST as a read, such as a report. Only such a call repeats a body.
+        const identified = new Request("https://example.test/preflight", { method: "POST" });
+        Object.defineProperty(identified, Symbol.for("@apet97/clockify115-sdk.repeatBudget"), {
+            value: { repeat: "read", fixed: false, limit: 0, spent: 0 },
         });
 
         await withNonCloneableRequestGuard(async () => {
             await expect(
-                f("https://example.test/preflight", streamingPut(nonCloneableBody())),
+                f(identified, { ...streamingPut(nonCloneableBody()), method: "POST" }),
             ).rejects.toThrow("body cannot be replayed");
         });
         expect(beforeRequest).not.toHaveBeenCalled();
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it("does not preflight a raw PUT that a retry policy names, because it is never repeated (AM-4)", async () => {
+        const beforeRequest = vi.fn();
+        const dispatch = vi.fn<typeof fetch>();
+        const f = composedFetch({
+            fetch: dispatch,
+            hooks: { beforeRequest },
+            retryPolicy: { maxRetries: 1, initialDelayMs: 0, jitter: 0, retryableMethods: ["PUT"] },
+        });
+
+        await withNonCloneableRequestGuard(async () => {
+            await expect(f("https://example.test/preflight", streamingPut(nonCloneableBody())))
+                .rejects.toThrow("body cannot be replayed");
+        });
+        expect(beforeRequest).toHaveBeenCalledOnce();
         expect(dispatch).not.toHaveBeenCalled();
     });
 

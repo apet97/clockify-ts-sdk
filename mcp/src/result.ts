@@ -195,7 +195,9 @@ export function writeReceipt(
     return { entity, changed: { [kind]: [entityRef] }, ...extra };
 }
 
-const writeOutcome = new AsyncLocalStorage<{ needsVerification: boolean }>();
+const writeOutcome = new AsyncLocalStorage<{ needsVerification: boolean; errorReply?: boolean }>();
+const VERIFY_WRITE =
+    "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.";
 
 export async function dispatchedWrite<T>(request: PromiseLike<T>): Promise<T> {
     try {
@@ -204,6 +206,8 @@ export async function dispatchedWrite<T>(request: PromiseLike<T>): Promise<T> {
         const outcome = writeOutcome.getStore();
         if (outcome && classifyWriteOutcome(cause) !== "definitely-failed") {
             outcome.needsVerification = true;
+            const status = (cause as { statusCode?: unknown } | null)?.statusCode;
+            outcome.errorReply = typeof status === "number" && status >= 400 && status < 500 && status !== 429;
         }
         throw cause;
     }
@@ -337,11 +341,14 @@ export function errorResult(
     const changed = cleanChangeSet(partial?.changed);
     if (changed) envelope.changed = changed;
     if (partial?.plan) envelope.plan = partial.plan;
-    if (!acknowledged && writeOutcome.getStore()?.needsVerification) {
-        const { tool, args } = envelope.recovery ?? {};
+    const outcome = writeOutcome.getStore();
+    if (!acknowledged && outcome?.needsVerification) {
+        const { tool, args, hint } = envelope.recovery ?? {};
+        // A Clockify error reply does not prove that the write was refused (AM-4), but its advice still applies.
+        const replyAdvice = outcome.errorReply === true ? hint : undefined;
         envelope.recovery = {
             retryable: false,
-            hint: "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.",
+            hint: [VERIFY_WRITE, replyAdvice].filter(Boolean).join(" "),
             ...(tool !== undefined && riskForTool(tool) === "read" && { tool, ...(args && { args }) }),
         };
     }
@@ -678,10 +685,11 @@ async function explainForbidden(server: McpServer, name: string, result: CallToo
     const access =
         ctx === undefined || ctx.setupError || !hasRecoveryHint(name) ? undefined : await ctx.workspaceAccess?.({ fresh: true }).catch(() => undefined);
     const explanation = permissionHint(name, access, ctx?.workspaceId) ?? FORBIDDEN_HINT;
-    const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined || writeOutcome.getStore()?.needsVerification === true;
+    const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined;
+    const verify = writeOutcome.getStore()?.needsVerification === true ? VERIFY_WRITE : undefined;
     envelope.recovery = specific
         ? { ...envelope.recovery, hint: [explanation, envelope.recovery?.hint].filter(Boolean).join(" "), retryable: false }
-        : { hint: explanation, retryable: false };
+        : { hint: [explanation, verify].filter(Boolean).join(" "), retryable: false };
     result.content = [{ type: "text", text: JSON.stringify(envelope) }];
 }
 

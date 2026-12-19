@@ -947,10 +947,9 @@ const ANCHORS = [
         'return { status: "created", value };',
     ]),
     a("wrapper/write-outcome.ts", "WaitForMarker and ReadMarker reject unusable matches and failed searches", [
-        "const CURRENT_RUN_SETTLE_DEADLINES = 2;",
         "export async function resolveUncertainWrite<T>(",
-        "await lag.pause(UNCERTAIN_CREATE_SETTLE_MS);",
-        "await lag.pauseSince(settlement.writtenAt, CURRENT_RUN_SETTLE_DEADLINES * settlement.writeDeadlineMs);",
+        "await lag.pause(lagPolicy.uncertainCreate);",
+        "await lag.pauseSince(settlement.writtenAt, lagPolicy.currentEntry * settlement.writeDeadlineMs);",
         "const result = await lag.confirmedAbsent(readBack);",
         "switch (result.status) {",
         'case "absent":',
@@ -987,9 +986,7 @@ const ANCHORS = [
         "return outcome;",
     ]),
     a("wrapper/lag.ts", "WaitForMarker uses scaled, abortable waits. Only first absence reaches confirmation", [
-        "export const UNCERTAIN_CREATE_SETTLE_MS = 5_000;",
-        "export const ABSENCE_CONFIRM_MS = 30_000;",
-        "const { scale = 1, signal = new AbortController().signal, sleep } = options;",
+        "const { scale = lagPolicy.scale, signal = new AbortController().signal, sleep } = options;",
         "signal.throwIfAborted();",
         "const remaining = Math.min(transport.MAX_TIMER_MS, Math.ceil(ms * scale - Math.max(0, elapsed)));",
         "if (remaining <= 0) return;",
@@ -1002,7 +999,7 @@ const ANCHORS = [
         'case "unreadable":',
         "return first;",
         'case "absent":',
-        "await wait(ABSENCE_CONFIRM_MS);",
+        "await wait(lagPolicy.absence);",
         "return transport.abortable(signal, readBack);",
     ]),
     a("wrapper/operation-receipt.ts", "RefusalEvidence controls the replaySafe flag. GMissingId uses the default string ID extractor", [

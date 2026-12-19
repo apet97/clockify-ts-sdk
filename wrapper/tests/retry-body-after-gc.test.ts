@@ -13,6 +13,9 @@ setFlagsFromString("--expose-gc");
 const gc = runInNewContext("gc") as () => void;
 
 const payload = JSON.stringify({ name: "n" });
+// AM-4: only a call that may repeat replays its body. invoices.filter is a POST whose declared
+// effect is read, so it replays. A raw write is sent once, whatever the 429 says.
+const filter = { workspaceId: "w", page: 1, pageSize: 1 };
 let seen: string[] = [];
 let when: "in flight" | "during backoff" = "in flight";
 const server = createServer((request: IncomingMessage, response) => {
@@ -45,20 +48,26 @@ afterAll(() => {
     server.close();
 });
 
-const retryPolicy = { maxRetries: 1, initialDelayMs: 1, retryableMethods: ["PUT"] };
+const retryPolicy = { maxRetries: 1, initialDelayMs: 1, retryableMethods: ["GET", "PUT"] };
 const client = (options: Partial<CreateClockifyClientOptions>) =>
     createClockifyClient({ apiKey: "k", environment, ...options } as CreateClockifyClientOptions);
 const put = { method: "PUT", body: payload, headers: { "content-type": "application/json" } };
 const target = "/v1/workspaces/w/tags/t";
 const asRequest = () => new Request(environment + target, { ...put, redirect: "manual" });
 const mutations = { maxRetries: 1, retryMutationMethods: true };
+const replayed = { page: 1, pageSize: 1 };
 const paths: Record<string, () => Promise<unknown>> = {
-    "a typed call": () => client(mutations).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
-    "a timed typed call": () => client({ ...mutations, timeoutInSeconds: 30 }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
-    "a typed call with a retry policy": () => client({ retryPolicy }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
-    "a typed call whose retry policy hands its failure to a generated retry": () =>
-        client({ retryPolicy: { ...retryPolicy, retryableMethods: ["GET"] } }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }, mutations),
-    "a bare ClockifyApiClient": () =>
+    "a typed read POST": () => client(mutations).invoices.filter(filter),
+    "a timed typed read POST": () => client({ ...mutations, timeoutInSeconds: 30 }).invoices.filter(filter),
+    "a typed read POST with a retry policy": () => client({ retryPolicy }).invoices.filter(filter),
+    "a typed read POST whose retry policy hands its failure to a generated retry": () =>
+        client({ retryPolicy: { ...retryPolicy, retryableMethods: ["HEAD"] } }).invoices.filter(filter, mutations),
+    "a bare ClockifyApiClient read POST": () =>
+        new ClockifyApiClient({ apiKey: "k", environment, ...mutations }).invoices.filter(filter),
+};
+const writes: Record<string, () => Promise<unknown>> = {
+    "a typed write": () => client(mutations).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
+    "a bare ClockifyApiClient write": () =>
         new ClockifyApiClient({ apiKey: "k", environment, ...mutations }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
     "client.fetch()": () => client(mutations).fetch(target, put),
     "client.fetch() of a Request": () => client(mutations).fetch(asRequest()),
@@ -76,10 +85,16 @@ it.each((["in flight", "during backoff"] as const).flatMap((moment) => Object.ke
     async (path, moment) => {
         when = moment;
         await paths[path]!();
-        expect(seen.map((text) => JSON.parse(text) as unknown)).toEqual([{ name: "n" }, { name: "n" }]);
+        expect(seen.map((text) => JSON.parse(text) as unknown)).toEqual([replayed, replayed]);
     },
     10_000,
 );
+
+it.each(Object.keys(writes))("%s is sent once after Clockify's 429", async (path) => {
+    when = "in flight";
+    await writes[path]!().catch(() => undefined);
+    expect(seen.map((text) => JSON.parse(text) as unknown)).toEqual([{ name: "n" }]);
+});
 
 const uploads: Record<string, Partial<CreateClockifyClientOptions>> = {
     "default options": {},
@@ -110,6 +125,15 @@ it.each(Object.keys(uploads))("frees a streamed upload once no attempt can follo
     expect(response.body).not.toBeNull();
 });
 
+/** A request that a client call identified as a read with a body, such as a report POST. */
+function identifiedRead(url: string, init: RequestInit): Request {
+    const request = new Request(url, { ...init, method: "POST" });
+    Object.defineProperty(request, Symbol.for("@apet97/clockify115-sdk.repeatBudget"), {
+        value: { repeat: "read", fixed: false, limit: 0, spent: 0 },
+    });
+    return request;
+}
+
 it.each(["rejection", "abort during backoff"])("cancels every retained upload branch on %s", async (exit) => {
     const cancelled = vi.fn();
     const controller = new AbortController();
@@ -124,8 +148,8 @@ it.each(["rejection", "abort during backoff"])("cancels every retained upload br
         hooks: { onRetry() { setImmediate(() => controller.abort(reason)); } },
     });
     const upload = new ReadableStream<Uint8Array>({ cancel: cancelled });
-    const init = { method: "PUT", body: upload, signal: controller.signal, duplex: "half" };
-    await expect(send(environment + target, init)).rejects.toBe(reason);
+    const init = { method: "POST", body: upload, signal: controller.signal, duplex: "half" } as RequestInit;
+    await expect(send(identifiedRead(environment + target, init))).rejects.toBe(reason);
     gc();
     await vi.waitFor(() => expect(cancelled).toHaveBeenCalledOnce());
     expect(fetch).toHaveBeenCalledOnce();
@@ -147,7 +171,7 @@ it("releases each abandoned upload before the next verified retry", async () => 
         },
     });
 
-    await expect(send(environment + target, put)).resolves.toHaveProperty("status", 200);
+    await expect(send(identifiedRead(environment + target, put))).resolves.toHaveProperty("status", 200);
     expect(attempts).toHaveLength(4);
 });
 
@@ -169,7 +193,7 @@ it("keeps the latest clone alive during backoff so Node 22 cannot cancel the rep
         hooks: { onRetry },
     });
     vi.stubGlobal("Request", TrackedRequest);
-    const pending = send(environment + target, { ...put, signal: controller.signal });
+    const pending = send(identifiedRead(environment + target, { ...put, signal: controller.signal }));
     try {
         await vi.waitFor(() => expect(onRetry).toHaveBeenCalledOnce());
         await new Promise((resolve) => setImmediate(resolve));

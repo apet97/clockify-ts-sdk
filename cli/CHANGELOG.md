@@ -7,9 +7,10 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ### Changed
 
+- `batch` and `operations call` refuse an empty, blank or partly blank required ID list before the first request.
 - Require SDK 0.15 for scope evidence and verified write refusals.
 - Show add-on scope evidence for operations. A recorded scope is a requirement and cannot guarantee access.
-- Batch writes retry a 429 only when Clockify's response confirms refusal. An empty or unfamiliar 429 stops the batch with `unknown`. Read the record back before continuing.
+- Batch writes are never sent again after a 429, whatever its message, and any write answered with an error (429 or 4xx) has outcome `unknown` and stops the batch even with `--on-error continue` (AM-4). Before, a 429 with Clockify's message was waited out and resent, and a 4xx was `rejected`. Only reads wait out a 429 (1, 2, 4 s or a `Retry-After` up to 60 s, three times). `rejected` now means the write was never sent. Raw `api` and `operations call` writes answered with 4xx or 429 report `stage: "dispatched_unknown"`, `replaySafe: false`. `scheduling create --publish` reports `published: "unknown"` after a publish error reply. Migration: read the record back before sending the row again.
 - Source comments are removed. Their reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - Limits, page sizes, timeouts and retry counts are named constants. Help text and error messages show the same values.
 - `status` reads the in-progress lookup only as a list, which is the form that the API returns. An object response is reported as unrecognized.

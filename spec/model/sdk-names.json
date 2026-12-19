@@ -1,0 +1,1709 @@
+{
+  "purpose": "SDK names for the proposed contract. Names only: S3 requires the SDK spec's wire form to equal the proposal's for every operation.",
+  "pathPrefix": "/v1",
+  "operations": {
+    "addInvoiceItem": {
+      "route": "POST /workspaces/{}/invoices/{}/items",
+      "operationId": "addInvoiceItem",
+      "tags": [
+        "Invoice items"
+      ],
+      "group": "invoiceItems",
+      "method": "create"
+    },
+    "addLimitedUsers": {
+      "route": "POST /workspaces/{}/limited-users",
+      "operationId": "addLimitedUsersWithInfo",
+      "tags": [
+        "Workspaces"
+      ]
+    },
+    "addUser": {
+      "route": "POST /workspaces/{}/user-groups/{}/users",
+      "operationId": "addUsersToGroup",
+      "pathVariables": [
+        "workspaceId",
+        "groupId"
+      ],
+      "tags": [
+        "User Groups"
+      ],
+      "group": "userGroups",
+      "method": "addMembers"
+    },
+    "addUsers": {
+      "route": "POST /workspaces/{}/users",
+      "operationId": "addUserToWorkspace",
+      "tags": [
+        "Workspaces"
+      ],
+      "group": "workspaces",
+      "method": "addUser"
+    },
+    "addUsersCostRate": {
+      "route": "PUT /workspaces/{}/projects/{}/users/{}/cost-rate",
+      "operationId": "updateProjectUserCostRate",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "updateUserCostRate"
+    },
+    "addUsersHourlyRate": {
+      "route": "PUT /workspaces/{}/projects/{}/users/{}/hourly-rate",
+      "operationId": "updateProjectUserHourlyRate",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "updateUserHourlyRate"
+    },
+    "addUsersToProject": {
+      "route": "POST /workspaces/{}/projects/{}/memberships",
+      "operationId": "assignOrRemoveProjectUsers",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "setMembers"
+    },
+    "changeInvoiceStatus": {
+      "route": "PATCH /workspaces/{}/invoices/{}/status",
+      "operationId": "changeInvoiceStatus",
+      "tags": [
+        "Invoices"
+      ],
+      "group": "invoices",
+      "method": "updateStatus"
+    },
+    "changeTimeOffRequestStatus": {
+      "route": "PATCH /workspaces/{}/time-off/policies/{}/requests/{}",
+      "operationId": "changeTimeOffRequestStatus",
+      "tags": [
+        "Time Off"
+      ]
+    },
+    "copyAssignment": {
+      "route": "POST /workspaces/{}/scheduling/assignments/{}/copy",
+      "operationId": "copyScheduledAssignment",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "copy"
+    },
+    "create": {
+      "route": "POST /workspaces/{}/custom-fields",
+      "operationId": "createWorkspaceCustomField",
+      "tags": [
+        "Custom Fields"
+      ],
+      "group": "customFields",
+      "method": "createForWorkspace"
+    },
+    "createApprovalForOtherDeprecated": {
+      "route": "POST /workspaces/{}/approval-requests/users/{}",
+      "operationId": "submitApprovalRequestForUser",
+      "tags": [
+        "Approvals"
+      ],
+      "group": "approvals",
+      "method": "submitForUser"
+    },
+    "createApprovalForOtherWithType": {
+      "route": "POST /workspaces/{}/approval-requests/users/{}/{}",
+      "operationId": "createApprovalForOtherWithType",
+      "tags": [
+        "Approvals"
+      ],
+      "group": "approvals",
+      "method": "submitForUserWithType"
+    },
+    "createApprrovalRequest": {
+      "route": "POST /workspaces/{}/approval-requests",
+      "operationId": "submitApprovalRequest",
+      "tags": [
+        "Approvals"
+      ],
+      "group": "approvals",
+      "method": "submit"
+    },
+    "createApprrovalRequest_1": {
+      "route": "POST /workspaces/{}/approval-requests/{}",
+      "operationId": "createApprrovalRequest_1",
+      "pathVariables": [
+        "workspaceId",
+        "approvalRequestId"
+      ],
+      "tags": [
+        "Approvals"
+      ],
+      "group": "approvals",
+      "method": "submitWithType"
+    },
+    "createBalanceAssignment": {
+      "route": "POST /workspaces/{}/time-off/balance/assignment",
+      "operationId": "createBalanceAssignment",
+      "tags": [
+        "Balance Assignment"
+      ]
+    },
+    "createClient": {
+      "route": "POST /workspaces/{}/clients",
+      "operationId": "postWorkspacesWorkspaceIdClients",
+      "tags": [
+        "Clients"
+      ],
+      "group": "clients",
+      "method": "create"
+    },
+    "createExpense": {
+      "route": "POST /workspaces/{}/expenses",
+      "operationId": "createExpense",
+      "tags": [
+        "Expenses"
+      ],
+      "group": "expenses",
+      "method": "create"
+    },
+    "createExpenseCategory": {
+      "route": "POST /workspaces/{}/expenses/categories",
+      "operationId": "addExpenseCategory",
+      "tags": [
+        "Expense categories"
+      ],
+      "group": "expenseCategories",
+      "method": "create"
+    },
+    "createForOthers": {
+      "route": "POST /workspaces/{}/user/{}/time-entries",
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "createForUser"
+    },
+    "createHoliday": {
+      "route": "POST /workspaces/{}/holidays",
+      "operationId": "createHoliday",
+      "tags": [
+        "Holidays"
+      ],
+      "group": "holidays",
+      "method": "create"
+    },
+    "createInvoice": {
+      "route": "POST /workspaces/{}/invoices",
+      "operationId": "addInvoice",
+      "tags": [
+        "Invoices"
+      ],
+      "group": "invoices",
+      "method": "create"
+    },
+    "createInvoicePayment": {
+      "route": "POST /workspaces/{}/invoices/{}/payments",
+      "operationId": "addInvoicePayment",
+      "tags": [
+        "Invoice payments"
+      ],
+      "group": "invoicePayments",
+      "method": "create"
+    },
+    "createMany": {
+      "route": "POST /workspaces/{}/templates",
+      "operationId": "createMany",
+      "tags": [
+        "Template (Deprecated)"
+      ]
+    },
+    "createNewProject": {
+      "route": "POST /workspaces/{}/projects",
+      "operationId": "createProject",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "create"
+    },
+    "createNewTag": {
+      "route": "POST /workspaces/{}/tags",
+      "operationId": "postWorkspacesWorkspaceIdTags",
+      "tags": [
+        "Tags"
+      ],
+      "group": "tags",
+      "method": "create"
+    },
+    "createPolicy": {
+      "route": "POST /workspaces/{}/time-off/policies",
+      "operationId": "createTimeOffPolicy",
+      "tags": [
+        "Time Off Policies"
+      ],
+      "group": "timeOffPolicies",
+      "method": "create"
+    },
+    "createProjectFromTemplate": {
+      "route": "POST /workspaces/{}/projects/from-template",
+      "operationId": "createProjectFromTemplate",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "createFromTemplate"
+    },
+    "createRecurring": {
+      "route": "POST /workspaces/{}/scheduling/assignments/recurring",
+      "operationId": "createRecurringAssignment",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "createRecurring"
+    },
+    "createTask": {
+      "route": "POST /workspaces/{}/projects/{}/tasks",
+      "operationId": "addTaskOnProject",
+      "tags": [
+        "Tasks"
+      ],
+      "group": "tasks",
+      "method": "create"
+    },
+    "createTimeEntry": {
+      "route": "POST /workspaces/{}/time-entries",
+      "operationId": "postWorkspacesWorkspaceIdTimeEntries",
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "create"
+    },
+    "createTimeOffRequest": {
+      "route": "POST /workspaces/{}/time-off/policies/{}/requests",
+      "operationId": "createTimeOffRequest",
+      "tags": [
+        "Time Off"
+      ],
+      "group": "timeOff",
+      "method": "submit"
+    },
+    "createTimeOffRequestForOther": {
+      "route": "POST /workspaces/{}/time-off/policies/{}/users/{}/requests",
+      "operationId": "createTimeOffRequestForUser",
+      "tags": [
+        "Time Off"
+      ],
+      "group": "timeOff",
+      "method": "submitForUser"
+    },
+    "createUserGroup": {
+      "route": "POST /workspaces/{}/user-groups",
+      "operationId": "addNewGroup",
+      "tags": [
+        "User Groups"
+      ],
+      "group": "userGroups",
+      "method": "create"
+    },
+    "createUserRole": {
+      "route": "POST /workspaces/{}/users/{}/roles",
+      "operationId": "giveUserManagerRole",
+      "tags": [
+        "Roles"
+      ],
+      "group": "users",
+      "method": "giveRole"
+    },
+    "createWebhook": {
+      "route": "POST /workspaces/{}/webhooks",
+      "operationId": "createWebhook",
+      "tags": [
+        "Webhooks"
+      ],
+      "group": "webhooks",
+      "method": "create"
+    },
+    "createWorkspace": {
+      "route": "POST /workspaces",
+      "operationId": "addWorkspace",
+      "tags": [
+        "Workspaces"
+      ],
+      "group": "workspaces",
+      "method": "create"
+    },
+    "delete": {
+      "route": "DELETE /workspaces/{}/custom-fields/{}",
+      "operationId": "deleteWorkspaceCustomField",
+      "tags": [
+        "Custom Fields"
+      ],
+      "group": "customFields",
+      "method": "deleteForWorkspace"
+    },
+    "deleteBalanceAssignment": {
+      "route": "DELETE /workspaces/{}/time-off/balance/assignment/{}/user/{}/policy/{}",
+      "operationId": "deleteBalanceAssignment",
+      "tags": [
+        "Balance Assignment"
+      ]
+    },
+    "deleteCategory": {
+      "route": "DELETE /workspaces/{}/expenses/categories/{}",
+      "operationId": "deleteExpenseCategory",
+      "tags": [
+        "Expense categories"
+      ],
+      "group": "expenseCategories",
+      "method": "delete"
+    },
+    "deleteClient": {
+      "route": "DELETE /workspaces/{}/clients/{}",
+      "operationId": "deleteWorkspacesWorkspaceIdClientsClientId",
+      "pathVariables": [
+        "workspaceId",
+        "clientId"
+      ],
+      "tags": [
+        "Clients"
+      ],
+      "group": "clients",
+      "method": "delete"
+    },
+    "deleteExpense": {
+      "route": "DELETE /workspaces/{}/expenses/{}",
+      "operationId": "deleteExpense",
+      "tags": [
+        "Expenses"
+      ],
+      "group": "expenses",
+      "method": "delete"
+    },
+    "deleteHoliday": {
+      "route": "DELETE /workspaces/{}/holidays/{}",
+      "operationId": "deleteHoliday",
+      "tags": [
+        "Holidays"
+      ],
+      "group": "holidays",
+      "method": "delete"
+    },
+    "deleteInvoice": {
+      "route": "DELETE /workspaces/{}/invoices/{}",
+      "operationId": "deleteInvoice",
+      "tags": [
+        "Invoices"
+      ],
+      "group": "invoices",
+      "method": "delete"
+    },
+    "deleteMany": {
+      "route": "DELETE /workspaces/{}/user/{}/time-entries",
+      "operationId": "deleteMany",
+      "tags": [
+        "Time Entries"
+      ]
+    },
+    "deletePaymentById": {
+      "route": "DELETE /workspaces/{}/invoices/{}/payments/{}",
+      "operationId": "deleteInvoicePayment",
+      "tags": [
+        "Invoice payments"
+      ],
+      "group": "invoicePayments",
+      "method": "delete"
+    },
+    "deletePolicy": {
+      "route": "DELETE /workspaces/{}/time-off/policies/{}",
+      "operationId": "deleteTimeOffPolicy",
+      "pathVariables": [
+        "workspaceId",
+        "policyId"
+      ],
+      "tags": [
+        "Time Off Policies"
+      ],
+      "group": "timeOffPolicies",
+      "method": "delete"
+    },
+    "deleteProject": {
+      "route": "DELETE /workspaces/{}/projects/{}",
+      "operationId": "deleteProject",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "delete"
+    },
+    "deleteRRecurringAssignment": {
+      "route": "DELETE /workspaces/{}/scheduling/assignments/recurring/{}",
+      "operationId": "deleteRecurringAssignment",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "deleteRecurring"
+    },
+    "deleteSharedReportV1": {
+      "route": "DELETE /workspaces/{}/shared-reports/{}",
+      "operationId": "deleteWorkspacesWorkspaceIdSharedReportsSharedReportId",
+      "pathVariables": [
+        "workspaceId",
+        "sharedReportId"
+      ],
+      "tags": [
+        "Shared Reports"
+      ],
+      "group": "sharedReports",
+      "method": "delete"
+    },
+    "deleteTag": {
+      "route": "DELETE /workspaces/{}/tags/{}",
+      "operationId": "deleteWorkspacesWorkspaceIdTagsTagId",
+      "pathVariables": [
+        "workspaceId",
+        "tagId"
+      ],
+      "tags": [
+        "Tags"
+      ],
+      "group": "tags",
+      "method": "delete"
+    },
+    "deleteTask": {
+      "route": "DELETE /workspaces/{}/projects/{}/tasks/{}",
+      "operationId": "deleteTaskFromProject",
+      "tags": [
+        "Tasks"
+      ],
+      "group": "tasks",
+      "method": "delete"
+    },
+    "deleteTimeEntry": {
+      "route": "DELETE /workspaces/{}/time-entries/{}",
+      "operationId": "deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "pathVariables": [
+        "workspaceId",
+        "timeEntryId"
+      ],
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "delete"
+    },
+    "deleteTimeOffRequest": {
+      "route": "DELETE /workspaces/{}/time-off/policies/{}/requests/{}",
+      "operationId": "deleteTimeOffRequest",
+      "tags": [
+        "Time Off"
+      ],
+      "group": "timeOff",
+      "method": "withdraw"
+    },
+    "deleteUser": {
+      "route": "DELETE /workspaces/{}/user-groups/{}/users/{}",
+      "operationId": "removeUserFromGroup",
+      "pathVariables": [
+        "workspaceId",
+        "groupId",
+        "userId"
+      ],
+      "tags": [
+        "User Groups"
+      ],
+      "group": "userGroups",
+      "method": "removeMember"
+    },
+    "deleteUserGroup": {
+      "route": "DELETE /workspaces/{}/user-groups/{}",
+      "operationId": "deleteGroup",
+      "pathVariables": [
+        "workspaceId",
+        "groupId"
+      ],
+      "tags": [
+        "User Groups"
+      ],
+      "group": "userGroups",
+      "method": "delete"
+    },
+    "deleteUserRole": {
+      "route": "DELETE /workspaces/{}/users/{}/roles",
+      "operationId": "removeUserManagerRole",
+      "tags": [
+        "Roles"
+      ],
+      "group": "users",
+      "method": "removeRole"
+    },
+    "deleteWebhook": {
+      "route": "DELETE /workspaces/{}/webhooks/{}",
+      "operationId": "deleteWebhook",
+      "tags": [
+        "Webhooks"
+      ],
+      "group": "webhooks",
+      "method": "delete"
+    },
+    "delete_1": {
+      "route": "DELETE /workspaces/{}/templates/{}",
+      "operationId": "delete_1",
+      "tags": [
+        "Template (Deprecated)"
+      ]
+    },
+    "downloadFile": {
+      "route": "GET /workspaces/{}/expenses/{}/files/{}",
+      "operationId": "downloadExpenseReceipt",
+      "tags": [
+        "Expenses"
+      ],
+      "group": "expenses",
+      "method": "downloadReceipt"
+    },
+    "duplicateInvoice": {
+      "route": "POST /workspaces/{}/invoices/{}/duplicate",
+      "operationId": "duplicateInvoice",
+      "tags": [
+        "Invoices"
+      ],
+      "group": "invoices",
+      "method": "duplicate"
+    },
+    "duplicateTimeEntry": {
+      "route": "POST /workspaces/{}/user/{}/time-entries/{}/duplicate",
+      "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
+      "pathVariables": [
+        "workspaceId",
+        "userId",
+        "timeEntryId"
+      ],
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "duplicate"
+    },
+    "editCustomField": {
+      "route": "PUT /workspaces/{}/custom-fields/{}",
+      "operationId": "updateWorkspaceCustomField",
+      "tags": [
+        "Custom Fields"
+      ],
+      "group": "customFields",
+      "method": "updateForWorkspace"
+    },
+    "editProjectCustomFieldDefaultValue": {
+      "route": "PATCH /workspaces/{}/projects/{}/custom-fields/{}",
+      "operationId": "updateProjectCustomField",
+      "tags": [
+        "Custom Fields"
+      ],
+      "group": "customFields",
+      "method": "updateForProject"
+    },
+    "editRecurring": {
+      "route": "PATCH /workspaces/{}/scheduling/assignments/recurring/{}",
+      "operationId": "updateRecurringAssignment",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "updateRecurring"
+    },
+    "editRecurringPeriod": {
+      "route": "PUT /workspaces/{}/scheduling/assignments/series/{}",
+      "operationId": "changeRecurringPeriod",
+      "tags": [
+        "Scheduling"
+      ]
+    },
+    "exportInvoice": {
+      "route": "GET /workspaces/{}/invoices/{}/export",
+      "operationId": "exportInvoice",
+      "tags": [
+        "Invoices"
+      ],
+      "group": "invoices",
+      "method": "export"
+    },
+    "filterUsersOfWorkspace": {
+      "route": "POST /workspaces/{}/users/info",
+      "operationId": "filterWorkspaceUsers",
+      "tags": [
+        "Users"
+      ]
+    },
+    "findPoliciesForWorkspace": {
+      "route": "GET /workspaces/{}/time-off/policies",
+      "operationId": "getTimeOffPolicies",
+      "tags": [
+        "Time Off Policies"
+      ],
+      "group": "timeOffPolicies",
+      "method": "list"
+    },
+    "generateAttendanceReport": {
+      "route": "POST /workspaces/{}/reports/attendance",
+      "operationId": "generateAttendanceReport",
+      "tags": [
+        "Reports"
+      ],
+      "group": "reports",
+      "method": "attendance"
+    },
+    "generateDetailedReport": {
+      "route": "POST /workspaces/{}/reports/detailed",
+      "operationId": "generateDetailedReport",
+      "tags": [
+        "Reports"
+      ],
+      "group": "reports",
+      "method": "detailed"
+    },
+    "generateDetailedReportV1": {
+      "route": "POST /workspaces/{}/reports/expenses/detailed",
+      "operationId": "generateDetailedReportV1",
+      "tags": [
+        "Expense Report"
+      ]
+    },
+    "generateNewToken": {
+      "route": "PATCH /workspaces/{}/webhooks/{}/token",
+      "operationId": "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken",
+      "tags": [
+        "Webhooks"
+      ],
+      "group": "webhooks",
+      "method": "updateToken"
+    },
+    "generateSharedReportV1": {
+      "route": "GET /shared-reports/{}",
+      "operationId": "getSharedReportsSharedReportId",
+      "pathVariables": [
+        "sharedReportId"
+      ],
+      "tags": [
+        "Shared Reports"
+      ],
+      "group": "sharedReports",
+      "method": "view"
+    },
+    "generateSummaryReport": {
+      "route": "POST /workspaces/{}/reports/summary",
+      "operationId": "generateSummaryReport",
+      "tags": [
+        "Reports"
+      ],
+      "group": "reports",
+      "method": "summary"
+    },
+    "generateWeeklyReport": {
+      "route": "POST /workspaces/{}/reports/weekly",
+      "operationId": "generateWeeklyReport",
+      "tags": [
+        "Reports"
+      ],
+      "group": "reports",
+      "method": "weekly"
+    },
+    "getAddonWebhooks": {
+      "route": "GET /workspaces/{}/addons/{}/webhooks",
+      "operationId": "getAddonWebhooksOnWorkspace",
+      "tags": [
+        "Webhooks"
+      ],
+      "group": "webhooks",
+      "method": "listForAddon"
+    },
+    "getAllAssignments": {
+      "route": "GET /workspaces/{}/scheduling/assignments/all",
+      "operationId": "getAllSchedulingAssignments",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "list"
+    },
+    "getApprovalRequests": {
+      "route": "GET /workspaces/{}/approval-requests",
+      "operationId": "getApprovalRequests",
+      "tags": [
+        "Approvals"
+      ],
+      "group": "approvals",
+      "method": "list"
+    },
+    "getAuditLogs": {
+      "route": "POST /workspaces/{}/audit-log",
+      "operationId": "searchAuditLogs",
+      "tags": [
+        "Audit Log Report"
+      ],
+      "group": "auditLogReport",
+      "method": "search"
+    },
+    "getBalanceAssignmentsForUserAndPolicy": {
+      "route": "GET /workspaces/{}/time-off/balance/assignment/user/{}/policy/{}",
+      "operationId": "getBalanceAssignmentsForUserAndPolicy",
+      "tags": [
+        "Balance Assignment"
+      ]
+    },
+    "getBalancesForPolicy": {
+      "route": "GET /workspaces/{}/time-off/balance/policy/{}",
+      "operationId": "getBalancesForPolicy",
+      "tags": [
+        "Balances"
+      ],
+      "group": "balances",
+      "method": "listForPolicy"
+    },
+    "getBalancesForUser": {
+      "route": "GET /workspaces/{}/time-off/balance/user/{}",
+      "operationId": "getBalanceForUser",
+      "tags": [
+        "Balances"
+      ],
+      "group": "balances",
+      "method": "getForUser"
+    },
+    "getCategories": {
+      "route": "GET /workspaces/{}/expenses/categories",
+      "operationId": "getExpenseCategories",
+      "tags": [
+        "Expense categories"
+      ],
+      "group": "expenseCategories",
+      "method": "list"
+    },
+    "getClient": {
+      "route": "GET /workspaces/{}/clients/{}",
+      "operationId": "getWorkspacesWorkspaceIdClientsClientId",
+      "pathVariables": [
+        "workspaceId",
+        "clientId"
+      ],
+      "tags": [
+        "Clients"
+      ],
+      "group": "clients",
+      "method": "get"
+    },
+    "getClients": {
+      "route": "GET /workspaces/{}/clients",
+      "operationId": "getWorkspacesWorkspaceIdClients",
+      "tags": [
+        "Clients"
+      ],
+      "group": "clients",
+      "method": "list"
+    },
+    "getCreatedEntityInfo": {
+      "route": "GET /workspaces/{}/entities/created",
+      "operationId": "getCreatedEntityInfo",
+      "tags": [
+        "Entity changes (Experimental)"
+      ],
+      "group": "entityChangesExperimental",
+      "method": "listCreated"
+    },
+    "getCustomFieldsOfProject": {
+      "route": "GET /workspaces/{}/projects/{}/custom-fields",
+      "operationId": "listProjectCustomFields",
+      "tags": [
+        "Custom Fields"
+      ],
+      "group": "customFields",
+      "method": "listForProject"
+    },
+    "getDeletedEntityInfo": {
+      "route": "GET /workspaces/{}/entities/deleted",
+      "operationId": "getDeletedEntityInfo",
+      "tags": [
+        "Entity changes (Experimental)"
+      ],
+      "group": "entityChangesExperimental",
+      "method": "listDeleted"
+    },
+    "getExpense": {
+      "route": "GET /workspaces/{}/expenses/{}",
+      "operationId": "getExpenseById",
+      "tags": [
+        "Expenses"
+      ],
+      "group": "expenses",
+      "method": "get"
+    },
+    "getExpenses": {
+      "route": "GET /workspaces/{}/expenses",
+      "operationId": "getWorkspaceExpenses",
+      "tags": [
+        "Expenses"
+      ],
+      "group": "expenses",
+      "method": "list"
+    },
+    "getFilteredProjectTotals": {
+      "route": "POST /workspaces/{}/scheduling/assignments/projects/totals",
+      "operationId": "getScheduledAssignmentsPerProject",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "listPerProject"
+    },
+    "getHolidays": {
+      "route": "GET /workspaces/{}/holidays",
+      "operationId": "getWorkspaceHolidays",
+      "tags": [
+        "Holidays"
+      ],
+      "group": "holidays",
+      "method": "list"
+    },
+    "getHolidaysInPeriod": {
+      "route": "GET /workspaces/{}/holidays/in-period",
+      "operationId": "getWorkspaceHolidaysInPeriod",
+      "tags": [
+        "Holidays"
+      ],
+      "group": "holidays",
+      "method": "listInPeriod"
+    },
+    "getInProgressTimeEntries": {
+      "route": "GET /workspaces/{}/time-entries/status/in-progress",
+      "operationId": "getWorkspacesWorkspaceIdTimeEntriesStatusInProgress",
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "listInProgress"
+    },
+    "getInvoice": {
+      "route": "GET /workspaces/{}/invoices/{}",
+      "operationId": "getInvoiceById",
+      "tags": [
+        "Invoices"
+      ],
+      "group": "invoices",
+      "method": "get"
+    },
+    "getInvoiceSettings": {
+      "route": "GET /workspaces/{}/invoices/settings",
+      "operationId": "getInvoiceSettings",
+      "tags": [
+        "Invoice settings"
+      ],
+      "group": "invoiceSettings",
+      "method": "get"
+    },
+    "getInvoices": {
+      "route": "GET /workspaces/{}/invoices",
+      "operationId": "getWorkspaceInvoices",
+      "tags": [
+        "Invoices"
+      ],
+      "group": "invoices",
+      "method": "list"
+    },
+    "getInvoicesInfo": {
+      "route": "POST /workspaces/{}/invoices/info",
+      "operationId": "filterInvoices",
+      "tags": [
+        "Invoices"
+      ],
+      "group": "invoices",
+      "method": "filter"
+    },
+    "getLoggedUser": {
+      "route": "GET /user",
+      "operationId": "getCurrentUser",
+      "tags": [
+        "Users"
+      ]
+    },
+    "getLogsForWebhook": {
+      "route": "POST /workspaces/{}/webhooks/{}/logs",
+      "operationId": "getWebhookLogs",
+      "tags": [
+        "Webhooks"
+      ],
+      "group": "webhooks",
+      "method": "searchLogs"
+    },
+    "getManagersOfUser": {
+      "route": "GET /workspaces/{}/users/{}/managers",
+      "operationId": "findUserTeamManagers",
+      "tags": [
+        "Users"
+      ]
+    },
+    "getMemberProfile": {
+      "route": "GET /workspaces/{}/member-profile/{}",
+      "operationId": "getMemberProfile",
+      "tags": [
+        "Member profiles"
+      ],
+      "group": "memberProfiles",
+      "method": "get"
+    },
+    "getMultipleTimeEntries": {
+      "route": "POST /workspaces/{}/time-entries/batch",
+      "operationId": "getMultipleTimeEntries",
+      "tags": [
+        "Time Entries"
+      ]
+    },
+    "getPaymentsForInvoice": {
+      "route": "GET /workspaces/{}/invoices/{}/payments",
+      "operationId": "getInvoicePayments",
+      "tags": [
+        "Invoice payments"
+      ],
+      "group": "invoicePayments",
+      "method": "list"
+    },
+    "getPolicy": {
+      "route": "GET /workspaces/{}/time-off/policies/{}",
+      "operationId": "getTimeOffPolicy",
+      "pathVariables": [
+        "workspaceId",
+        "policyId"
+      ],
+      "tags": [
+        "Time Off Policies"
+      ],
+      "group": "timeOffPolicies",
+      "method": "get"
+    },
+    "getProject": {
+      "route": "GET /workspaces/{}/projects/{}",
+      "operationId": "getProjectById",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "get"
+    },
+    "getProjectTotals": {
+      "route": "GET /workspaces/{}/scheduling/assignments/projects/totals",
+      "operationId": "getProjectTotals",
+      "tags": [
+        "Scheduling (Deprecated)"
+      ]
+    },
+    "getProjectTotalsForSingleProject": {
+      "route": "GET /workspaces/{}/scheduling/assignments/projects/totals/{}",
+      "operationId": "getScheduledAssignmentsOnProject",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "listOnProject"
+    },
+    "getProjects": {
+      "route": "GET /workspaces/{}/projects",
+      "operationId": "getWorkspaceProjects",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "list"
+    },
+    "getSharedReportsV1": {
+      "route": "GET /workspaces/{}/shared-reports",
+      "operationId": "getWorkspacesWorkspaceIdSharedReports",
+      "tags": [
+        "Shared Reports"
+      ],
+      "group": "sharedReports",
+      "method": "list"
+    },
+    "getTag": {
+      "route": "GET /workspaces/{}/tags/{}",
+      "operationId": "getWorkspacesWorkspaceIdTagsTagId",
+      "pathVariables": [
+        "workspaceId",
+        "tagId"
+      ],
+      "tags": [
+        "Tags"
+      ],
+      "group": "tags",
+      "method": "get"
+    },
+    "getTags": {
+      "route": "GET /workspaces/{}/tags",
+      "operationId": "getWorkspacesWorkspaceIdTags",
+      "tags": [
+        "Tags"
+      ],
+      "group": "tags",
+      "method": "list"
+    },
+    "getTask": {
+      "route": "GET /workspaces/{}/projects/{}/tasks/{}",
+      "operationId": "getTaskById",
+      "tags": [
+        "Tasks"
+      ],
+      "group": "tasks",
+      "method": "get"
+    },
+    "getTasks": {
+      "route": "GET /workspaces/{}/projects/{}/tasks",
+      "operationId": "findTasksOnProject",
+      "tags": [
+        "Tasks"
+      ],
+      "group": "tasks",
+      "method": "list"
+    },
+    "getTemplate": {
+      "route": "GET /workspaces/{}/templates/{}",
+      "operationId": "getTemplate",
+      "tags": [
+        "Template (Deprecated)"
+      ]
+    },
+    "getTemplates": {
+      "route": "GET /workspaces/{}/templates",
+      "operationId": "getTemplates",
+      "tags": [
+        "Template (Deprecated)"
+      ]
+    },
+    "getTimeEntries": {
+      "route": "GET /workspaces/{}/user/{}/time-entries",
+      "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "listForUser"
+    },
+    "getTimeEntry": {
+      "route": "GET /workspaces/{}/time-entries/{}",
+      "operationId": "getWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "pathVariables": [
+        "workspaceId",
+        "timeEntryId"
+      ],
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "get"
+    },
+    "getTimeOffRequest": {
+      "route": "POST /workspaces/{}/time-off/requests",
+      "operationId": "getAllTimeOffRequestsOnWorkspace",
+      "tags": [
+        "Time Off"
+      ],
+      "group": "timeOff",
+      "method": "list"
+    },
+    "getUpdatedEntityInfo": {
+      "route": "GET /workspaces/{}/entities/updated",
+      "operationId": "getUpdatedEntityInfo",
+      "tags": [
+        "Entity changes (Experimental)"
+      ],
+      "group": "entityChangesExperimental",
+      "method": "listUpdated"
+    },
+    "getUserGroups": {
+      "route": "GET /workspaces/{}/user-groups",
+      "operationId": "findAllGroupsOnWorkspace",
+      "tags": [
+        "User Groups"
+      ],
+      "group": "userGroups",
+      "method": "list"
+    },
+    "getUserTotals": {
+      "route": "POST /workspaces/{}/scheduling/assignments/user-filter/totals",
+      "operationId": "getUsersCapacityTotals",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "getUsersCapacityFiltered"
+    },
+    "getUserTotalsForSingleUser": {
+      "route": "GET /workspaces/{}/scheduling/assignments/users/{}/totals",
+      "operationId": "getUserCapacityTotal",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "getUserCapacity"
+    },
+    "getUsersOfWorkspace": {
+      "route": "GET /workspaces/{}/users",
+      "operationId": "findWorkspaceUsers",
+      "tags": [
+        "Users"
+      ],
+      "group": "users",
+      "method": "list"
+    },
+    "getWebhook": {
+      "route": "GET /workspaces/{}/webhooks/{}",
+      "operationId": "getWebhookById",
+      "tags": [
+        "Webhooks"
+      ],
+      "group": "webhooks",
+      "method": "get"
+    },
+    "getWebhookEventStatusesWithLatestLog": {
+      "route": "GET /workspaces/{}/webhooks/{}/statuses",
+      "operationId": "getWebhookEventStatusesWithLatestLog",
+      "tags": [
+        "Webhooks"
+      ]
+    },
+    "getWebhooks": {
+      "route": "GET /workspaces/{}/webhooks",
+      "operationId": "getWebhooksOnWorkspace",
+      "tags": [
+        "Webhooks"
+      ],
+      "group": "webhooks",
+      "method": "list"
+    },
+    "getWorkspaceOfUser": {
+      "route": "GET /workspaces/{}",
+      "operationId": "getWorkspaceInfo",
+      "tags": [
+        "Workspaces"
+      ],
+      "group": "workspaces",
+      "method": "get"
+    },
+    "getWorkspacesOfUser": {
+      "route": "GET /workspaces",
+      "operationId": "getAllMyWorkspaces",
+      "tags": [
+        "Workspaces"
+      ],
+      "group": "workspaces",
+      "method": "list"
+    },
+    "importTimeEntriesAndExpenses": {
+      "route": "POST /workspaces/{}/invoices/{}/items/import",
+      "operationId": "importInvoiceItems",
+      "tags": [
+        "Invoice items"
+      ],
+      "group": "invoiceItems",
+      "method": "import"
+    },
+    "ofWorkspace": {
+      "route": "GET /workspaces/{}/custom-fields",
+      "operationId": "listWorkspaceCustomFields",
+      "tags": [
+        "Custom Fields"
+      ],
+      "group": "customFields",
+      "method": "listForWorkspace"
+    },
+    "publishAssignments": {
+      "route": "PUT /workspaces/{}/scheduling/assignments/publish",
+      "operationId": "publishAssignments",
+      "tags": [
+        "Scheduling"
+      ],
+      "group": "scheduling",
+      "method": "publish"
+    },
+    "removeDefaultValueOfProject": {
+      "route": "DELETE /workspaces/{}/projects/{}/custom-fields/{}",
+      "operationId": "removeProjectCustomField",
+      "tags": [
+        "Custom Fields"
+      ],
+      "group": "customFields",
+      "method": "removeFromProject"
+    },
+    "removeInvoiceItem": {
+      "route": "DELETE /workspaces/{}/invoices/{}/items/{}",
+      "operationId": "deleteInvoiceItem",
+      "tags": [
+        "Invoice items"
+      ],
+      "group": "invoiceItems",
+      "method": "delete"
+    },
+    "removeMember": {
+      "route": "DELETE /workspaces/{}/users/{}",
+      "operationId": "removeMember",
+      "tags": [
+        "Workspace (Deprecated)"
+      ]
+    },
+    "replaceMany": {
+      "route": "PUT /workspaces/{}/user/{}/time-entries",
+      "operationId": "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "startTimer"
+    },
+    "resubmitApprovalRequest": {
+      "route": "POST /workspaces/{}/approval-requests/resubmit-entries-for-approval",
+      "operationId": "resubmitEntriesForApproval",
+      "tags": [
+        "Approvals"
+      ],
+      "group": "approvals",
+      "method": "resubmit"
+    },
+    "resubmitApprovalRequestForOther": {
+      "route": "POST /workspaces/{}/approval-requests/users/{}/resubmit-entries-for-approval",
+      "operationId": "resubmitEntriesForApprovalForUser",
+      "tags": [
+        "Approvals"
+      ],
+      "group": "approvals",
+      "method": "resubmitForUser"
+    },
+    "saveSharedReportV1": {
+      "route": "POST /workspaces/{}/shared-reports",
+      "operationId": "postWorkspacesWorkspaceIdSharedReports",
+      "tags": [
+        "Shared Reports"
+      ],
+      "group": "sharedReports",
+      "method": "create"
+    },
+    "setCostRateForUser": {
+      "route": "PUT /workspaces/{}/users/{}/cost-rate",
+      "operationId": "updateUserCostRate",
+      "tags": [
+        "Workspaces"
+      ]
+    },
+    "setHourlyRateForUser": {
+      "route": "PUT /workspaces/{}/users/{}/hourly-rate",
+      "operationId": "updateUserHourlyRate",
+      "tags": [
+        "Workspaces"
+      ]
+    },
+    "setTaskCostRate": {
+      "route": "PUT /workspaces/{}/projects/{}/tasks/{}/cost-rate",
+      "operationId": "updateTaskCostRate",
+      "pathVariables": [
+        "workspaceId",
+        "projectId",
+        "taskId"
+      ],
+      "tags": [
+        "Tasks"
+      ],
+      "group": "tasks",
+      "method": "updateCostRate"
+    },
+    "setTaskHourlyRate": {
+      "route": "PUT /workspaces/{}/projects/{}/tasks/{}/hourly-rate",
+      "operationId": "updateTaskBillableRate",
+      "pathVariables": [
+        "workspaceId",
+        "projectId",
+        "taskId"
+      ],
+      "tags": [
+        "Tasks"
+      ],
+      "group": "tasks",
+      "method": "updateBillableRate"
+    },
+    "setWorkspaceCostRate": {
+      "route": "PUT /workspaces/{}/cost-rate",
+      "operationId": "updateWorkspaceCostRate",
+      "tags": [
+        "Workspaces"
+      ],
+      "group": "workspaces",
+      "method": "updateCostRate"
+    },
+    "setWorkspaceHourlyRate": {
+      "route": "PUT /workspaces/{}/hourly-rate",
+      "operationId": "updateWorkspaceBillableRate",
+      "tags": [
+        "Workspaces"
+      ],
+      "group": "workspaces",
+      "method": "updateBillableRate"
+    },
+    "stopRunningTimeEntry": {
+      "route": "PATCH /workspaces/{}/user/{}/time-entries",
+      "operationId": "patchWorkspacesWorkspaceIdUserUserIdTimeEntries",
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "updateForUser"
+    },
+    "update": {
+      "route": "PATCH /workspaces/{}/templates/{}",
+      "operationId": "update",
+      "tags": [
+        "Template (Deprecated)"
+      ]
+    },
+    "updateApprovalStatus": {
+      "route": "PATCH /workspaces/{}/approval-requests/{}",
+      "operationId": "updateApprovalRequest",
+      "tags": [
+        "Approvals"
+      ],
+      "group": "approvals",
+      "method": "updateStatus"
+    },
+    "updateBalance": {
+      "route": "PATCH /workspaces/{}/time-off/balance/policy/{}",
+      "operationId": "updateBalance",
+      "tags": [
+        "Balances"
+      ],
+      "group": "balances",
+      "method": "update"
+    },
+    "updateBalanceAssignment": {
+      "route": "PUT /workspaces/{}/time-off/balance/assignment/{}/user/{}/policy/{}",
+      "operationId": "updateBalanceAssignment",
+      "tags": [
+        "Balance Assignment"
+      ]
+    },
+    "updateCategory": {
+      "route": "PUT /workspaces/{}/expenses/categories/{}",
+      "operationId": "updateExpenseCategory",
+      "tags": [
+        "Expense categories"
+      ],
+      "group": "expenseCategories",
+      "method": "update"
+    },
+    "updateClient": {
+      "route": "PUT /workspaces/{}/clients/{}",
+      "operationId": "putWorkspacesWorkspaceIdClientsClientId",
+      "pathVariables": [
+        "workspaceId",
+        "clientId"
+      ],
+      "tags": [
+        "Clients"
+      ],
+      "group": "clients",
+      "method": "update"
+    },
+    "updateEstimate": {
+      "route": "PATCH /workspaces/{}/projects/{}/estimate",
+      "operationId": "updateProjectEstimate",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "updateEstimate"
+    },
+    "updateExpense": {
+      "route": "PUT /workspaces/{}/expenses/{}",
+      "operationId": "updateExpense",
+      "tags": [
+        "Expenses"
+      ],
+      "group": "expenses",
+      "method": "update"
+    },
+    "updateExpenseCategoryStatus": {
+      "route": "PATCH /workspaces/{}/expenses/categories/{}/status",
+      "operationId": "archiveExpenseCategory",
+      "tags": [
+        "Expense categories"
+      ],
+      "group": "expenseCategories",
+      "method": "archive"
+    },
+    "updateHoliday": {
+      "route": "PUT /workspaces/{}/holidays/{}",
+      "operationId": "updateHoliday",
+      "tags": [
+        "Holidays"
+      ],
+      "group": "holidays",
+      "method": "update"
+    },
+    "updateInvoice": {
+      "route": "PUT /workspaces/{}/invoices/{}",
+      "operationId": "updateInvoice",
+      "tags": [
+        "Invoices"
+      ],
+      "group": "invoices",
+      "method": "update"
+    },
+    "updateInvoiceSettings": {
+      "route": "PUT /workspaces/{}/invoices/settings",
+      "operationId": "updateInvoiceSettings",
+      "tags": [
+        "Invoice settings"
+      ],
+      "group": "invoiceSettings",
+      "method": "update"
+    },
+    "updateInvoicedStatus": {
+      "route": "PATCH /workspaces/{}/time-entries/invoiced",
+      "operationId": "patchWorkspacesWorkspaceIdTimeEntriesInvoiced",
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "markInvoiced"
+    },
+    "updateIsProjectTemplate": {
+      "route": "PATCH /workspaces/{}/projects/{}/template",
+      "operationId": "updateProjectTemplate",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "updateTemplate"
+    },
+    "updateMemberProfileWithAdditionalData": {
+      "route": "PATCH /workspaces/{}/member-profile/{}",
+      "operationId": "updateMemberProfile",
+      "tags": [
+        "Member profiles"
+      ],
+      "group": "memberProfiles",
+      "method": "update"
+    },
+    "updateMemberships": {
+      "route": "PATCH /workspaces/{}/projects/{}/memberships",
+      "operationId": "updateProjectMemberships",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "updateMemberships"
+    },
+    "updatePolicy": {
+      "route": "PUT /workspaces/{}/time-off/policies/{}",
+      "operationId": "updateTimeOffPolicy",
+      "pathVariables": [
+        "workspaceId",
+        "policyId"
+      ],
+      "tags": [
+        "Time Off Policies"
+      ],
+      "group": "timeOffPolicies",
+      "method": "update"
+    },
+    "updatePolicyStatus": {
+      "route": "PATCH /workspaces/{}/time-off/policies/{}",
+      "operationId": "changeTimeOffPolicyStatus",
+      "pathVariables": [
+        "workspaceId",
+        "policyId"
+      ],
+      "tags": [
+        "Time Off Policies"
+      ],
+      "group": "timeOffPolicies",
+      "method": "updateStatus"
+    },
+    "updateProject": {
+      "route": "PUT /workspaces/{}/projects/{}",
+      "operationId": "updateProject",
+      "tags": [
+        "Projects"
+      ],
+      "group": "projects",
+      "method": "update"
+    },
+    "updateSharedReportV1": {
+      "route": "PUT /workspaces/{}/shared-reports/{}",
+      "operationId": "putWorkspacesWorkspaceIdSharedReportsSharedReportId",
+      "pathVariables": [
+        "workspaceId",
+        "sharedReportId"
+      ],
+      "tags": [
+        "Shared Reports"
+      ],
+      "group": "sharedReports",
+      "method": "update"
+    },
+    "updateTag": {
+      "route": "PUT /workspaces/{}/tags/{}",
+      "operationId": "putWorkspacesWorkspaceIdTagsTagId",
+      "pathVariables": [
+        "workspaceId",
+        "tagId"
+      ],
+      "tags": [
+        "Tags"
+      ],
+      "group": "tags",
+      "method": "update"
+    },
+    "updateTask": {
+      "route": "PUT /workspaces/{}/projects/{}/tasks/{}",
+      "operationId": "updateTaskOnProject",
+      "tags": [
+        "Tasks"
+      ],
+      "group": "tasks",
+      "method": "update"
+    },
+    "updateTimeEntry": {
+      "route": "PUT /workspaces/{}/time-entries/{}",
+      "operationId": "putWorkspacesWorkspaceIdTimeEntriesTimeEntryId",
+      "pathVariables": [
+        "workspaceId",
+        "timeEntryId"
+      ],
+      "tags": [
+        "Time Entries"
+      ],
+      "group": "timeEntries",
+      "method": "update"
+    },
+    "updateUserGroup": {
+      "route": "PUT /workspaces/{}/user-groups/{}",
+      "operationId": "updateGroup",
+      "pathVariables": [
+        "workspaceId",
+        "groupId"
+      ],
+      "tags": [
+        "User Groups"
+      ],
+      "group": "userGroups",
+      "method": "update"
+    },
+    "updateUserStatus": {
+      "route": "PUT /workspaces/{}/users/{}",
+      "operationId": "updateUserStatus",
+      "tags": [
+        "Workspaces"
+      ]
+    },
+    "updateWebhook": {
+      "route": "PUT /workspaces/{}/webhooks/{}",
+      "operationId": "updateWebhook",
+      "tags": [
+        "Webhooks"
+      ],
+      "group": "webhooks",
+      "method": "update"
+    },
+    "uploadImage": {
+      "route": "POST /file/image",
+      "operationId": "uploadImage",
+      "tags": [
+        "Files"
+      ]
+    },
+    "upsertUserCustomFieldValue": {
+      "route": "PUT /workspaces/{}/users/{}/custom-field/{}/value",
+      "operationId": "updateUserCustomFieldValue",
+      "tags": [
+        "Users"
+      ]
+    }
+  },
+  "schemas": {
+    "AddUsersToProjectRequestV1": "AssignRemoveUsersRequest",
+    "ApprovalDetailsDtoV1": "ApprovalRequestListItem",
+    "AssignmentCreateRequestV1": "CreateRecurringAssignmentRequest",
+    "AssignmentDtoV1": "SchedulingAssignment",
+    "AssignmentHydratedDtoV1": "AssignmentListItem",
+    "AssignmentUpdateRequestV1": "UpdateRecurringAssignmentRequest",
+    "AttendanceReportFilterV1": "AttendanceReportRequest",
+    "AuditFilterV1": "AuditFilter",
+    "AuditLogGetRequestV1": "AuditLogRequest",
+    "ChangeInvoiceStatusRequestV1": "InvoiceStatusRequest",
+    "ChangePolicyStatusRequestV1": "PolicyStatusChangeRequest",
+    "ContainsTagFilterV1": "ContainsTagFilter",
+    "CopyAssignmentRequestV1": "CopyAssignmentRequest",
+    "CreateClientRequestV1": "ClientCreate",
+    "CreateHolidayRequestV1": "CreateHolidayRequest",
+    "CreateInvoiceItemRequestV1": "AddInvoiceItemRequest",
+    "CreateInvoicePaymentRequest": "AddInvoicePaymentRequest",
+    "CreateInvoiceRequest": "InvoiceCreateRequest",
+    "CreatePolicyRequestV1": "CreateTimeOffPolicyRequest",
+    "CreateProjectFromTemplateV1": "CreateProjectFromTemplateRequest",
+    "CreateTimeOffRequestV1Request": "CreateTimeOffRequest",
+    "CreateWorkspaceRequestV1": "CreateWorkspaceRequest",
+    "CustomFieldFilterV1": "CustomFieldFilter",
+    "CustomFieldProjectDefaultValuesRequest": "UpdateProjectCustomFieldRequest",
+    "CustomFieldRequestV1": "CreateCustomFieldRequest",
+    "CustomFieldType": "UsersCustomFieldType",
+    "DateRange": "ApprovalDateRangeDto",
+    "DefaultEntitiesRequest": "PoliciesDefaultEntitiesRequest",
+    "DetailedOptionsV1": "DetailedOptions",
+    "DetailedReportFilterV1": "DetailedReportRequest",
+    "ExpenseCategoriesWithCountDtoV1": "ExpenseCategoriesDtoV1",
+    "ExpensesAndTotalsDtoV1": "WorkspaceExpensesDtoV1",
+    "GetTimeOffRequestsV1Request": "TimeOffRequestSearchRequest",
+    "GetUserTotalsRequestV1": "UserCapacityTotalsRequest",
+    "GetUsersRequestV1": "UserFilterRequest",
+    "HolidayDto": "HolidayDetailsDto",
+    "ImportTimeEntriesAndExpensesRequestV1": "ImportInvoiceItemsRequest",
+    "InvoiceFilterRequestV1": "InvoiceFilterRequest",
+    "MemberProfileFullRequestV1": "MemberProfileUpdateRequest",
+    "PageableV1ListAuditLogDtoV1": "AuditLogResponse",
+    "PatchProjectTemplateRequest": "UpdateProjectTemplateRequest",
+    "PolicyDtoV1": "Policy",
+    "ProjectEstimateRequest": "UpdateProjectEstimateRequest",
+    "ProjectRequest": "CreateProjectRequest",
+    "ProjectTotalsRequestV1": "ProjectTotalsRequest",
+    "PublishAssignmentsRequestV1": "PublishAssignmentsRequest",
+    "RateWithCurrencyRequestV1": "UpdateWorkspaceBillableRateRequest",
+    "RecurringAssignmentDtoV1": "RecurringAssignmentDto",
+    "RecurringAssignmentRequestV1": "ChangeRecurringPeriodRequest",
+    "ReportFilterV1": "SharedReportFilter",
+    "RoleDetailsDtoV1": "RoleAssignmentDtoV1",
+    "RoleRequestV1": "ManagerRoleRequest",
+    "SchedulingUsersTotalsDtoV1": "UserCapacityTotal",
+    "StatusTimeOffRequestV1Request": "ChangeTimeOffRequestStatusRequest",
+    "SummaryReportFilterV1": "SummaryReportRequest",
+    "TagDtoV1": "Tag",
+    "TagRequest": "TagCreate",
+    "TaskRequestV1": "TaskCreateRequest",
+    "TimeOffRequestV1Dto": "TimeOffRequestDto",
+    "TimeOffRequestsWithCountV1Dto": "TimeOffRequestsResponse",
+    "UpdateApprovalRequest": "UpdateApprovalRequestRequest",
+    "UpdateBalanceRequestV1": "UpdateBalanceRequest",
+    "UpdateClientRequestV1": "ClientUpdate",
+    "UpdateHolidayRequestV1": "UpdateHolidayRequest",
+    "UpdateInvoiceRequestV1": "UpdateInvoiceRequest",
+    "UpdateInvoiceSettingsRequestV1": "InvoiceSettingsRequest",
+    "UpdatePolicyRequestV1": "UpdateTimeOffPolicyRequest",
+    "UpdateTaskRequest": "TaskUpdateRequest",
+    "UpdateTimeEntryBulkRequest": "BulkEditTimeEntryRequest",
+    "UpdateTimeEntryRequest": "TimeEntryUpdate",
+    "UploadFileResponseV1": "ImageUploadResponse",
+    "UpsertUserCustomFieldRequestV1": "UpdateUserCustomFieldValueRequest",
+    "UserGroupUserRequest": "AddUserToGroupRequest",
+    "WebhookDtoV1": "WebhooksWebhook2",
+    "WebhookLogSearchRequestV1": "WebhookLogsRequest",
+    "WeeklyReportFilterV1": "WeeklyReportRequest",
+    "WorkspaceDtoV1": "Workspace",
+    "authors": "AuditLogAuthorsFilter"
+  },
+  "securitySchemes": {}
+}
