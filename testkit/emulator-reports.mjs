@@ -276,7 +276,7 @@ function summaryReport(body, ctx) {
     if (typeof rows === "string") return rows;
     const { measure, currency } = request, totals = reportTotals(rows, measure, currency);
     // An empty report is recorded with HIDE_AMOUNT; model decisions give every measure that shape, as it carries no amounts.
-    if (!totals) return measure === "HIDE_AMOUNT" || modeled ? { totals: [], groupOne: [] } : "An empty report is recorded only with HIDE_AMOUNT.";
+    if (!totals) return measure === "HIDE_AMOUNT" || modeled ? { totals: [], groupOne: [] } : "Only HIDE_AMOUNT records an empty report.";
     if (!modeled && rows.some((row) => row.detail.projectId === null)) {
         return "No computed recording shows the summary group of entries without a project.";
     }
