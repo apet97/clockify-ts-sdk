@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "inputSha256": "4f327c748768ed576d8684ea76cc1c72d61cde164a38472d88402d564f867681",
+  "inputSha256": "fda3bb89dad4b4b45d472ff056197e9602e295acd0095506ff115e7fa3fdb8b2",
   "modelSources": 290,
   "supplemental": {
     "manifest": {
@@ -283,8 +283,8 @@
     "spec/evidence/cassettes/elevation/testkit-timing-read-after-write-20261214090046077.json"
   ],
   "totals": {
-    "rows": 209125,
-    "responses": 209091,
+    "rows": 209435,
+    "responses": 209401,
     "http": {
       "compared": 185722,
       "matched": 185671
@@ -332,8 +332,8 @@
       }
     },
     "training": {
-      "rows": 115170,
-      "responses": 115168,
+      "rows": 115325,
+      "responses": 115323,
       "http": {
         "compared": 104726,
         "matched": 104718
@@ -380,8 +380,8 @@
       }
     },
     "heldOut": {
-      "rows": 61829,
-      "responses": 61828,
+      "rows": 61984,
+      "responses": 61983,
       "http": {
         "compared": 52479,
         "matched": 52457
@@ -639,8 +639,8 @@
       }
     },
     "workspaces.get": {
-      "rows": 3438,
-      "responses": 3438,
+      "rows": 3448,
+      "responses": 3448,
       "http": {
         "compared": 2471,
         "matched": 2471
@@ -663,8 +663,8 @@
       }
     },
     "projects.list": {
-      "rows": 2253,
-      "responses": 2253,
+      "rows": 2259,
+      "responses": 2259,
       "http": {
         "compared": 2231,
         "matched": 2231
@@ -687,8 +687,8 @@
       }
     },
     "projects.get": {
-      "rows": 9442,
-      "responses": 9442,
+      "rows": 9446,
+      "responses": 9446,
       "http": {
         "compared": 9364,
         "matched": 9353
@@ -711,8 +711,8 @@
       }
     },
     "projects.update": {
-      "rows": 4226,
-      "responses": 4226,
+      "rows": 4236,
+      "responses": 4236,
       "http": {
         "compared": 4124,
         "matched": 4123
@@ -783,8 +783,8 @@
       }
     },
     "tasks.list": {
-      "rows": 868,
-      "responses": 868,
+      "rows": 870,
+      "responses": 870,
       "http": {
         "compared": 851,
         "matched": 851
@@ -831,8 +831,8 @@
       }
     },
     "tasks.create": {
-      "rows": 1719,
-      "responses": 1719,
+      "rows": 1721,
+      "responses": 1721,
       "http": {
         "compared": 1485,
         "matched": 1484
@@ -975,8 +975,8 @@
       }
     },
     "timeEntries.create": {
-      "rows": 14185,
-      "responses": 14185,
+      "rows": 14197,
+      "responses": 14197,
       "http": {
         "compared": 12432,
         "matched": 12431
@@ -1023,8 +1023,8 @@
       }
     },
     "timeEntries.get": {
-      "rows": 7249,
-      "responses": 7249,
+      "rows": 7255,
+      "responses": 7255,
       "http": {
         "compared": 6965,
         "matched": 6955
@@ -1047,8 +1047,8 @@
       }
     },
     "timeEntries.update": {
-      "rows": 2360,
-      "responses": 2357,
+      "rows": 2364,
+      "responses": 2361,
       "http": {
         "compared": 2220,
         "matched": 2219
@@ -1071,8 +1071,8 @@
       }
     },
     "timeEntries.listForUser": {
-      "rows": 17119,
-      "responses": 17119,
+      "rows": 17131,
+      "responses": 17131,
       "http": {
         "compared": 15800,
         "matched": 15800
@@ -1143,8 +1143,8 @@
       }
     },
     "reports.detailed": {
-      "rows": 5436,
-      "responses": 5436,
+      "rows": 5456,
+      "responses": 5456,
       "http": {
         "compared": 5358,
         "matched": 5358
@@ -1167,8 +1167,8 @@
       }
     },
     "reports.summary": {
-      "rows": 5283,
-      "responses": 5283,
+      "rows": 5307,
+      "responses": 5307,
       "http": {
         "compared": 5202,
         "matched": 5202
@@ -1263,8 +1263,8 @@
       }
     },
     "timeOffPolicies.list": {
-      "rows": 486,
-      "responses": 486,
+      "rows": 490,
+      "responses": 490,
       "http": {
         "compared": 476,
         "matched": 476
@@ -1287,8 +1287,8 @@
       }
     },
     "timeOff.submit": {
-      "rows": 89,
-      "responses": 89,
+      "rows": 95,
+      "responses": 95,
       "http": {
         "compared": 88,
         "matched": 88
@@ -1311,8 +1311,8 @@
       }
     },
     "timeOff.list": {
-      "rows": 1114,
-      "responses": 1114,
+      "rows": 1122,
+      "responses": 1122,
       "http": {
         "compared": 1113,
         "matched": 1113
@@ -1335,8 +1335,8 @@
       }
     },
     "timeOff.withdraw": {
-      "rows": 326,
-      "responses": 326,
+      "rows": 328,
+      "responses": 328,
       "http": {
         "compared": 172,
         "matched": 172
@@ -1359,8 +1359,8 @@
       }
     },
     "timeOff.changeTimeOffRequestStatus": {
-      "rows": 118,
-      "responses": 118,
+      "rows": 120,
+      "responses": 120,
       "http": {
         "compared": 92,
         "matched": 92
@@ -1383,8 +1383,8 @@
       }
     },
     "balances.getForUser": {
-      "rows": 598,
-      "responses": 598,
+      "rows": 602,
+      "responses": 602,
       "http": {
         "compared": 596,
         "matched": 596
@@ -1503,8 +1503,8 @@
       }
     },
     "scheduling.list": {
-      "rows": 2657,
-      "responses": 2657,
+      "rows": 2665,
+      "responses": 2665,
       "http": {
         "compared": 2654,
         "matched": 2654
@@ -1527,8 +1527,8 @@
       }
     },
     "scheduling.getUserCapacity": {
-      "rows": 641,
-      "responses": 641,
+      "rows": 643,
+      "responses": 643,
       "http": {
         "compared": 641,
         "matched": 641
@@ -1839,8 +1839,8 @@
       }
     },
     "reports.weekly": {
-      "rows": 5252,
-      "responses": 5252,
+      "rows": 5262,
+      "responses": 5262,
       "http": {
         "compared": 5144,
         "matched": 5144
@@ -1863,8 +1863,8 @@
       }
     },
     "reports.attendance": {
-      "rows": 318,
-      "responses": 318,
+      "rows": 324,
+      "responses": 324,
       "http": {
         "compared": 318,
         "matched": 318
@@ -1887,8 +1887,8 @@
       }
     },
     "expenseReport.generateDetailedReportV1": {
-      "rows": 290,
-      "responses": 290,
+      "rows": 294,
+      "responses": 294,
       "http": {
         "compared": 290,
         "matched": 290
@@ -1911,8 +1911,8 @@
       }
     },
     "holidays.listInPeriod": {
-      "rows": 638,
-      "responses": 638,
+      "rows": 648,
+      "responses": 648,
       "http": {
         "compared": 638,
         "matched": 638
@@ -1935,8 +1935,8 @@
       }
     },
     "scheduling.getUsersCapacityFiltered": {
-      "rows": 302,
-      "responses": 302,
+      "rows": 304,
+      "responses": 304,
       "http": {
         "compared": 302,
         "matched": 302
@@ -1959,8 +1959,8 @@
       }
     },
     "scheduling.listOnProject": {
-      "rows": 939,
-      "responses": 939,
+      "rows": 941,
+      "responses": 941,
       "http": {
         "compared": 907,
         "matched": 907
@@ -2079,8 +2079,8 @@
       }
     },
     "timeOffPolicies.get": {
-      "rows": 543,
-      "responses": 543,
+      "rows": 551,
+      "responses": 551,
       "http": {
         "compared": 529,
         "matched": 528
@@ -2103,8 +2103,8 @@
       }
     },
     "balances.listForPolicy": {
-      "rows": 269,
-      "responses": 269,
+      "rows": 275,
+      "responses": 275,
       "http": {
         "compared": 260,
         "matched": 260
@@ -2175,8 +2175,8 @@
       }
     },
     "timeEntries.delete": {
-      "rows": 15463,
-      "responses": 15460,
+      "rows": 15471,
+      "responses": 15468,
       "http": {
         "compared": 5749,
         "matched": 5746
@@ -2271,8 +2271,8 @@
       }
     },
     "scheduling.createRecurring": {
-      "rows": 422,
-      "responses": 422,
+      "rows": 430,
+      "responses": 430,
       "http": {
         "compared": 224,
         "matched": 224
@@ -2295,8 +2295,8 @@
       }
     },
     "scheduling.updateRecurring": {
-      "rows": 230,
-      "responses": 228,
+      "rows": 234,
+      "responses": 232,
       "http": {
         "compared": 221,
         "matched": 221
@@ -2319,8 +2319,8 @@
       }
     },
     "scheduling.deleteRecurring": {
-      "rows": 491,
-      "responses": 489,
+      "rows": 501,
+      "responses": 499,
       "http": {
         "compared": 221,
         "matched": 221
@@ -2583,8 +2583,8 @@
       }
     },
     "projects.delete": {
-      "rows": 4107,
-      "responses": 4104,
+      "rows": 4117,
+      "responses": 4114,
       "http": {
         "compared": 3943,
         "matched": 3939
@@ -2679,8 +2679,8 @@
       }
     },
     "projects.updateTemplate": {
-      "rows": 612,
-      "responses": 612,
+      "rows": 618,
+      "responses": 618,
       "http": {
         "compared": 574,
         "matched": 574
@@ -2775,8 +2775,8 @@
       }
     },
     "timeOff.submitForUser": {
-      "rows": 308,
-      "responses": 308,
+      "rows": 310,
+      "responses": 310,
       "http": {
         "compared": 88,
         "matched": 88
@@ -2799,8 +2799,8 @@
       }
     },
     "balances.update": {
-      "rows": 9,
-      "responses": 9,
+      "rows": 13,
+      "responses": 13,
       "http": {
         "compared": 8,
         "matched": 8
@@ -2823,8 +2823,8 @@
       }
     },
     "timeOffPolicies.create": {
-      "rows": 741,
-      "responses": 741,
+      "rows": 745,
+      "responses": 745,
       "http": {
         "compared": 440,
         "matched": 440
@@ -3087,8 +3087,8 @@
       }
     },
     "timeOffPolicies.update": {
-      "rows": 262,
-      "responses": 262,
+      "rows": 266,
+      "responses": 266,
       "http": {
         "compared": 260,
         "matched": 260
@@ -3159,8 +3159,8 @@
       }
     },
     "timeOffPolicies.updateStatus": {
-      "rows": 485,
-      "responses": 485,
+      "rows": 493,
+      "responses": 493,
       "http": {
         "compared": 453,
         "matched": 453
@@ -3183,8 +3183,8 @@
       }
     },
     "timeOffPolicies.delete": {
-      "rows": 485,
-      "responses": 485,
+      "rows": 489,
+      "responses": 489,
       "http": {
         "compared": 453,
         "matched": 453
@@ -3303,8 +3303,8 @@
       }
     },
     "scheduling.listPerProject": {
-      "rows": 303,
-      "responses": 303,
+      "rows": 305,
+      "responses": 305,
       "http": {
         "compared": 302,
         "matched": 302
@@ -3327,8 +3327,8 @@
       }
     },
     "scheduling.copy": {
-      "rows": 231,
-      "responses": 231,
+      "rows": 233,
+      "responses": 233,
       "http": {
         "compared": 223,
         "matched": 223
@@ -3351,8 +3351,8 @@
       }
     },
     "scheduling.changeRecurringPeriod": {
-      "rows": 229,
-      "responses": 229,
+      "rows": 231,
+      "responses": 231,
       "http": {
         "compared": 223,
         "matched": 223
@@ -3375,8 +3375,8 @@
       }
     },
     "scheduling.publish": {
-      "rows": 221,
-      "responses": 221,
+      "rows": 223,
+      "responses": 223,
       "http": {
         "compared": 220,
         "matched": 220
@@ -3615,8 +3615,8 @@
       }
     },
     "projects.createFromTemplate": {
-      "rows": 273,
-      "responses": 273,
+      "rows": 279,
+      "responses": 279,
       "http": {
         "compared": 255,
         "matched": 255
@@ -3639,8 +3639,8 @@
       }
     },
     "projects.create": {
-      "rows": 3563,
-      "responses": 3563,
+      "rows": 3571,
+      "responses": 3571,
       "http": {
         "compared": 3071,
         "matched": 3071
@@ -4047,8 +4047,8 @@
       }
     },
     "holidays.create": {
-      "rows": 681,
-      "responses": 681,
+      "rows": 689,
+      "responses": 689,
       "http": {
         "compared": 604,
         "matched": 604
@@ -4071,8 +4071,8 @@
       }
     },
     "holidays.update": {
-      "rows": 246,
-      "responses": 246,
+      "rows": 252,
+      "responses": 252,
       "http": {
         "compared": 246,
         "matched": 246
@@ -4095,8 +4095,8 @@
       }
     },
     "holidays.delete": {
-      "rows": 420,
-      "responses": 420,
+      "rows": 426,
+      "responses": 426,
       "http": {
         "compared": 419,
         "matched": 419
@@ -4697,8 +4697,8 @@
       }
     },
     "request": {
-      "rows": 124971,
-      "responses": 124967,
+      "rows": 125281,
+      "responses": 125277,
       "http": {
         "compared": 103374,
         "matched": 103331
@@ -4747,8 +4747,8 @@
   },
   "byRole": {
     "owner": {
-      "rows": 135181,
-      "responses": 135170,
+      "rows": 135491,
+      "responses": 135480,
       "http": {
         "compared": 114615,
         "matched": 114568
@@ -4906,7 +4906,7 @@
         "example": "spec/evidence/role-access-matrix.json#rows/179"
       },
       "no-prior-workspace-snapshot": {
-        "count": 908,
+        "count": 1218,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-matching-context": {
@@ -4948,7 +4948,7 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 908,
+        "count": 1218,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-support-prediction": {
@@ -4978,7 +4978,7 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 908,
+        "count": 1218,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "no-response": {
@@ -5000,7 +5000,7 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 908,
+        "count": 1218,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "actor-not-established": {
@@ -5034,7 +5034,7 @@
         "example": "spec/evidence/role-access-matrix.json#rows/107"
       },
       "no-prior-workspace-snapshot": {
-        "count": 908,
+        "count": 1218,
         "example": "spec/evidence/cassettes/elevation/capabilities-access-20261213044014330.json#rows/0"
       },
       "actor-not-established": {
@@ -7426,6 +7426,16 @@
     ["spec/evidence/cassettes/elevation/capabilities-validation-timesheet-restored-20261214061820627.json","heldOut",7,7,1,1,1,1,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/capabilities-verify-20261213022655692.json","training",83,83,68,68,68,68,27,27,48,48,26,26],
     ["spec/evidence/cassettes/elevation/capabilities-visibility-public-managers-all-20261213082616670.json","training",1,1,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-holidays-a-20261219171716553.json","training",16,16,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-holidays-b-20261219171944830.json","heldOut",16,16,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-reports-a-20261219171554010.json","training",60,60,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-reports-b-20261219171822821.json","heldOut",60,60,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-scheduling-a-20261219171655400.json","training",26,26,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-scheduling-b-20261219171920052.json","heldOut",26,26,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-templates-a-20261219171638007.json","training",19,19,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-templates-b-20261219171904815.json","heldOut",19,19,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-timeoff-a-20261219171413209.json","training",34,34,0,0,0,0,0,0,0,0,0,0],
+    ["spec/evidence/cassettes/elevation/developer-timeoff-b-20261219171756672.json","heldOut",34,34,0,0,0,0,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/domain-payment-ids-20261213080907690.json","other",2,2,0,0,0,0,0,0,0,0,0,0],
     ["spec/evidence/cassettes/elevation/domain-verify-20261213041224797.json","other",9,9,4,4,4,4,0,0,2,2,1,1],
     ["spec/evidence/cassettes/elevation/domain-verify-20261213041422811.json","other",9,9,4,4,4,4,0,0,2,2,1,1],
