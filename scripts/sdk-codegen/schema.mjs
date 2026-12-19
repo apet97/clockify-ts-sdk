@@ -1,16 +1,11 @@
 import { identifier, literal, refToName } from "./naming.mjs";
 
 export function schemaToDeclaration(name, schema, model) {
-    const constant = new Map([
-        ["AuditLogAction", "AUDIT_LOG_ACTIONS"],
-        ["ChangeTrackerDocumentType", "CHANGE_TRACKER_DOCUMENT_TYPES"],
-        ["CustomFieldType", "CUSTOM_FIELD_TYPES"],
-    ]).get(name);
+    // spec/model/sdk-names.json `constants` marks the enums the SDK also exports as a value list.
+    const constant = schema?.["x-clockify-sdk-constant"];
     if (constant) {
-        if (!Array.isArray(schema?.enum) || schema.enum.length === 0) {
-            throw new Error(
-                `sdk-codegen: ${name} is no longer a non-empty enum in the spec; the ${constant} special case needs a deliberate update.`,
-            );
+        if (!Array.isArray(schema.enum) || schema.enum.length === 0) {
+            throw new Error(`sdk-codegen: ${name} is marked as constant ${constant} but is not a non-empty enum.`);
         }
         return `export const ${constant} = ${JSON.stringify(schema.enum)} as const;\nexport type ${name} = typeof ${constant}[number];`;
     }

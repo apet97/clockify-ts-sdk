@@ -41,7 +41,7 @@
       "DateTimeInterval.start required: each of the 41,645 recorded time entries under spec/evidence has timeInterval.start",
       "POST /workspaces/{workspaceId}/limited-users x-clockify-empty-not-found-is-ambiguous: on 2026-10-26 a production probe received an empty 404 after Clockify had added the member, so the SDK reports the write as possibly committed"
     ],
-    "sha256": "b36157a9b55b481e76c03d05f5bac5163ed32cca70d37801bb692b882688d707",
-    "bytes": 805226
+    "sha256": "5a493800d65f00fa56cced184ef0c323f19e56de291a3d5d1b3b17f4fe25c3d6",
+    "bytes": 814764
   }
 }

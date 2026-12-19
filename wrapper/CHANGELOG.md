@@ -27,6 +27,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Changed
 
+- The generated client's types now come from the behaviour model. `npm run model:generate` writes `spec/corrected/clockify.corrected.openapi.yaml`, the code generator's only schema input, from the pinned official capture, `spec/model/corrections.json`, `spec/model/sdk-names.json` and the new `spec/model/sdk-refinements.json` (the SDK's typed local refinements). The YAML is no longer edited by hand, and `model:drift` fails when it differs from the model. The `export const` value lists `AUDIT_LOG_ACTIONS`, `CHANGE_TRACKER_DOCUMENT_TYPES` and `CUSTOM_FIELD_TYPES` are named in `sdk-names.json` `constants`, not in the generator. Every generated type and request file is byte-identical to before.
 - The README no longer calls 200 Clockify's largest `page-size`: four lists answered `page-size=201` and `page-size=1000` without a clamp. The 200 that `iterAll` and `iterPages` allow is the SDK's limit. The behavior is the same.
 - Source comments are removed. Their reasons are in `DECISIONS.md`, in names and types, and in test names and assertion messages. The behavior is the same.
 - Limits, page sizes, timeouts and retry counts are named constants. The values are the same.
