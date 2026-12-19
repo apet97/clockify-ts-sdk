@@ -173,7 +173,10 @@
     "retry.mcpForwardMax": "cc4d79e313756dc26f0acbcb74585a8e5cb892241d1ed3a11514a01cdd552e34",
     "addon.weeklyBuildAttempts": "9f0579126ca291bde1f085b8fed1bf271ad588da023982e0262c1275b41efc45",
     "addon.entryRechecks": "f28ef6467e6d30278f97a2d61b6bf3ebd5879f4c47fbb5283218431994cfc4c7",
-    "addon.releaseOnRetry": "6d161e98f2542c7e868c8c01610af9dace37f3b7bc97f86321d4753a910d7a07"
+    "addon.releaseOnRetry": "6d161e98f2542c7e868c8c01610af9dace37f3b7bc97f86321d4753a910d7a07",
+    "money.invoiceQuantity": "5bad36fda7d0ad4f39503a075e104bca2f76a072548673eb9039340890f6ba18",
+    "money.invoiceUnitPrice": "ba72fb0b88e30ce6c6861d1bb9d78fe12d61b51add7d21e537ee66e5d69c880e",
+    "money.invoicePercent": "8edec37f81e816ecfc5354a5fb92babcfb8ee726ecf731797b784400c262d6dc"
   },
   "meaning": {
     "errors.match": "b2df8937d263e05ee2445ab04510973ede8eb4377feec9d279d743d40afec3c4",
@@ -345,7 +348,10 @@
     "retry.mcpForwardMax": "54638da4ab3c69e00f9ea7b2c6269c0208dc64348cebd052b5f20dceb1133bf4",
     "addon.weeklyBuildAttempts": "14c45059a16ba856951fefad676af22981af0d07234274c73ad758624b1b4a98",
     "addon.entryRechecks": "2fedc4ee4028fc2deba7e66571ffd964333da16366b2612bd086f259b2726df3",
-    "addon.releaseOnRetry": "a4623d541860df7778da5e6865bc2a3a4e78143f6d6e97cba6becf9c7ee35a94"
+    "addon.releaseOnRetry": "a4623d541860df7778da5e6865bc2a3a4e78143f6d6e97cba6becf9c7ee35a94",
+    "money.invoiceQuantity": "84cf52b0f2b085f1f5e2b37d8d3add47c0a3d6fe7c1de56392bde282638ac19e",
+    "money.invoiceUnitPrice": "361d92a4a9797452c52c2576c5448fce4b5e95a82568d5d7f84b50a4085df372",
+    "money.invoicePercent": "13cf0b5523344ccb97a121320d4addfdfae86e01ae3e661be603b0691705439c"
   },
   "anchors": {
     "errors.match": [
@@ -1086,6 +1092,21 @@
       "A/addon-sdk/src/clockify/clockify-webhook-idempotency.ts#ffb358ad709c5d1583c269a390acf4b5631cca16eb76192a258d1bd15957a7ea",
       "A/addon-sdk/src/define/webhooks.ts#1777a41e3ac9cf4a63a511876a4ddf692f750561586e3dee5c719f8f89b5d681",
       "A/addon-sdk/src/define/webhooks.ts#a401907c055088c797c8015e3ce5247633a4a9df9b4d750ddc7f31996393f8e3"
+    ],
+    "money.invoiceQuantity": [
+      "C/wrapper/money.ts#c7c091d1fcfc0f0b5d4a0a3bd69a24985369c8fe47192acbc6dfc74f37e57477",
+      "C/wrapper/money.ts#2bc4892ae53fe1a332a60a4c406a8a205c5ae9aa212dba4dc273e83bd46dd02b",
+      "C/wrapper/money.ts#24e62609e67e0ff63e2bef1ca4026827d38026f494af92e2aef809a04dbc7678"
+    ],
+    "money.invoiceUnitPrice": [
+      "C/wrapper/money.ts#1c8c0020c729784b48ccbb55c84ddf4a5c53ec6895c079f95c60a0b2666e6b92",
+      "C/wrapper/money.ts#6edb5c4b5380a717ace863f92562ed45ef92aeff1ea19ff0c61622e9a7226f90"
+    ],
+    "money.invoicePercent": [
+      "C/wrapper/invoice-body.ts#fb6bf8cb994fe71a06a1c05816ed723b237e12039b9786a5eff27092b1fcb587",
+      "C/wrapper/invoice-body.ts#31eb91bb74ebbc1d376584e83c93f74b17748fc370e1c18c6a282262750f91d1",
+      "C/wrapper/invoice-body.ts#86abe1a08f49de97af0da27b3829c5649df08f345dad204890896fdfc19a2731",
+      "C/wrapper/updates.ts#35bafbcda9c15b949e26ebac412d02c0262496366c20a907308ece4b0d783158"
     ]
   }
 }

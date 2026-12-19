@@ -18,7 +18,7 @@ const output = base + "emulator-agreement.json";
 const docs = "docs/emulator-agreement.md";
 const sources = ["capability-plans.json", "capability-roles.json"].map(name => base + name);
 const read = (file) => readFileSync(new URL(file, root));
-const list = (dir) => readdirSync(new URL(dir, root)).sort();
+const list = (dir) => readdirSync(new URL(dir, root)).filter((name) => !name.startsWith(".")).sort();
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const fileName = /^[a-z0-9][a-z0-9._-]*\.json$/;
 const partitions = {

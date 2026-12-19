@@ -60,6 +60,26 @@ test("policy references resolve to exact source lines and message samples, inclu
 import data from "../../spec/model/policies.json" with {type:"json"};
 import shared from "../../spec/model/shared.json" with {type:"json"};
 import {readFileSync,existsSync} from "node:fs";
+import addInvoiceItem from "../../spec/model/operations/addInvoiceItem.json" with {type:"json"};
+import updateInvoice from "../../spec/model/operations/updateInvoice.json" with {type:"json"};
+
+// The shared claims and the invoice scale claims the money policies answer.
+function claimIndex() {
+    const scales=[addInvoiceItem,updateInvoice].flatMap(op=>op.claims.effect.filter(c=>c.subject==="scale"));
+    return new Map([...shared.claims,...scales].map(claim=>[claim.id,{claim}]));
+}
+
+test("a money policy is the factor of the observed scale claims it answers",()=>{
+    const file=structuredClone(data),index=claimIndex();
+    const find=id=>file.policies.find(p=>p.id===id);
+    assert.equal(find("money.invoiceQuantity").value,index.get("addInvoiceItem.scale.quantity").claim.value.factor);
+    checkPolicyLinks(file,index,sourceText);
+    find("money.invoiceQuantity").value=1;
+    assert.throws(()=>checkPolicyLinks(file,index,sourceText),/money scale must equal the factor/);
+    find("money.invoiceQuantity").value=100;
+    find("money.invoicePercent").respondsTo.push("data.amount-units");
+    assert.throws(()=>checkPolicyLinks(file,index,sourceText),/money scale/,"an unknown claim cannot back a scale");
+});
 
 // The current checkout's source, as model:check reads it; A is the paired add-on checkout, when present.
 function sourceText(repo,file) {
@@ -132,7 +152,7 @@ test("method eligibility distinguishes live clients, shipped 429 rules and expli
 });
 
 test("a local storage or UI choice has no implicit server predicate and is outside unknown-only counts",()=>{
-    const index=new Map(shared.claims.map(claim=>[claim.id,{claim}]));
+    const index=claimIndex();
     const file=structuredClone(data);
     const find=id=>file.policies.find(p=>p.id===id);
     const {unknownOnly}=checkPolicies(file,index);
@@ -180,7 +200,7 @@ test("the raw CLI, MCP tools and add-on applications make distinct paging and re
 });
 
 test("the migration inventory cannot lose decisions, change their meaning or swap unrelated anchors",()=>{
-    const index=new Map(shared.claims.map(claim=>[claim.id,{claim}]));
+    const index=claimIndex();
     const check=file=>checkPolicies(file,index);
     check(data);
     // Refused: a lost decision, an anchor swapped to another policy's callers, a broken

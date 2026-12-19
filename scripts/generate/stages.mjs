@@ -8,7 +8,7 @@ import {LEDGER} from "./paths.mjs";
 
 // Pools whose rows may decide a generated value. heldOut, other and
 // synthetic records stay closed to every stage.
-export const CITABLE_POOLS=Object.freeze(["derive","timing","interrupted","historical","supplemental"]);
+export const CITABLE_POOLS=Object.freeze(["derive","timing","interrupted","historical","supplemental","measured"]);
 
 export function citableRecordings(root) {
     const {elevation,additional}=JSON.parse(readFileSync(join(root,LEDGER),"utf8"));

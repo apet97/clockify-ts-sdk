@@ -21,6 +21,7 @@ Then:
 | [`testkit.md`](./testkit.md) | Emulate a workspace with a virtual clock, configure seeded scenarios and replay recorded requests. |
 | [`emulator-agreement.md`](./emulator-agreement.md) | Check per-operation coverage, exact HTTP results and selected response fields across the recordings. |
 | [`plan.md`](./plan.md) | Review a diff and resume a journaled import. |
+| [`migration-1.0.md`](./migration-1.0.md) | Every breaking change of the next release (SDK 1.0.0, CLI, testkit) and what to change. |
 | [`intents.md`](./intents.md) | Log time, run timers and ensure named records with receipts. |
 | [`api-behavior.md`](./api-behavior.md) | What the Clockify API does that its documentation does not say, and the helper that handles it. |
 | [`roles-and-permissions.md`](./roles-and-permissions.md) | What a Member, a Project manager and a Team manager can do over the API, and which workspace settings change it. |

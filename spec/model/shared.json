@@ -474,7 +474,7 @@
     {
       "id": "data.amount-units",
       "family": "effect",
-      "statement": "Amount units for each wire field.",
+      "statement": "Amount units for each wire field outside invoices. The invoice item and invoice percent scales are the observed addInvoiceItem.scale and updateInvoice.scale claims.",
       "context": {},
       "label": "unknown",
       "evidence": [],

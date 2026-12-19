@@ -391,7 +391,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Invoices
 
 - `tax`, `tax2` and `discount` are read as percent × 100 and written as `taxPercent`, `tax2Percent` and
-  `discountPercent` in percent. Writing the read names sets them to zero. `invoiceUpdate` converts them.
+  `discountPercent` in percent. Writing the read names sets them to zero. `invoiceUpdate` converts them with the policy
+  `money.invoicePercent`, which equals the observed claims `updateInvoice.scale.tax`, `.tax2` and `.discount`
+  (2026-12-19: `taxPercent: 10` read back `tax: 1000`, and `discountPercent: 5` took 750 off a 15000 subtotal).
 - A create ignores `note` and `subject`. Set them with an update.
 - An update with a `taxPercent` above 0 sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
   `visibleZeroFields` contains `TAX` (measured again 2026-12-10: an item went from `NONE` to `TAX1`, and `tax` read
@@ -410,7 +412,11 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - An item is written as `{quantity, unitPrice}` with the quantity ×100 and the unit price in minor units:
   `{quantity: 100, unitPrice: 5000}` prints QUANTITY 1.00, UNIT PRICE 50.00 and AMOUNT 50.00 on the invoice, and
   `{quantity: 150, unitPrice: 123456}` has amount 185184 (measured 2026-12-10). `invoiceItemToWire` and
-  `invoiceItemFromWire` of `@apet97/clockify115-sdk/money` convert them. The deprecated `invoiceItemUnitPriceToWire`
+  `invoiceItemFromWire` of `@apet97/clockify115-sdk/money` convert them, with the scales of the policies
+  `money.invoiceQuantity` and `money.invoiceUnitPrice`. Those equal the observed claims `addInvoiceItem.scale.quantity`
+  and `addInvoiceItem.scale.unitPrice`, recorded again on 2026-12-19 (`spec/evidence/recordings/invoice-units.json`):
+  a 1.5-hour entry at hourly rate 5000 imported as quantity 150 and unit price 5000, and an item sent as
+  `{quantity: 150, unitPrice: 5000}` had the same amount, 7500. The deprecated `invoiceItemUnitPriceToWire`
   multiplies the unit price instead: the amount is right, but 3 × 50.00 prints as 0.03 × 5,000.00.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment.

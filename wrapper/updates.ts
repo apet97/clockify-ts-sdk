@@ -1,4 +1,5 @@
 import { PartialOperationError } from "./errors.js";
+import { money as moneyPolicy } from "./generated/behavior-policy.js";
 import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import { isRecord } from "./internal/is-record.js";
 import { findCustomField, findExpenseCategory, findHoliday } from "./lookup.js";
@@ -609,7 +610,7 @@ export function webhookTriggerSource(input: {
 const percent = (from: string): Field => ({
     from,
     is: isNumber,
-    to: (value) => (value as number) / 100,
+    to: (value) => (value as number) / moneyPolicy.invoicePercent,
     takes: isNumber,
     required: true,
 });

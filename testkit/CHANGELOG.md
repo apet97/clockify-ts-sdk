@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes below. [`docs/migration-1.0.md`](../docs/migration-1.0.md) collects them with what to change.
+
+### Breaking changes
+
+Each item below is also listed, in context, with the change that made it. A test that asserted the old answer fails.
+
+- An add-on token's 429 reads `Too many requests` (claim `rate.addon.message`), not `Too many requests!`; quotas come from the generated `RATES` table and `rateLimit` follows a plan switch unless the test set it. Migration: match the message per token type, or match the status 429 alone.
+- A webhook create or update no longer needs `url` and `triggerSource`; a missing URL is stored as `null` instead of being refused. Migration: a test that expected the refusal should assert the stored `null`, or validate the input itself.
+- Deleting an archived project also deletes its tasks and assignments, where the twin abstained before. Migration: read tasks and assignments of the project again after the delete; expect them gone.
+- In `decisions: "model"`, scheduling assignments are answered from local state: list and per-project reads filter by period, and create, update, copy, delete and publish succeed on any admitted input. Default admission is unchanged. Migration: seed the assignments a model-mode test reads, or keep the default admission.
+- A non-admin `GET /workspaces/{id}` shows member `costRate` as `null`, and member `hourlyRate` as `null` when `onlyAdminsSeeBillableRates` is on. Migration: read rates as an admin, or handle `null`.
+- Entry writes stamp the caller's zone in `timeInterval.timeZone`; new projects carry `costRate: null`, null member rates and, for an admin creator, a zero `hourlyRate`; new tasks carry `userGroupIds: []` and null rates; new clients carry the default `currencyId` and `currencyCode`. Migration: compare these records with the new fields, or pick the fields a test asserts.
+- Local replay reports name rows `body-not-retained` and `request-withheld` instead of `status-only` and `no-request`, and every dispatched row needs an ISO UTC timestamp, a valid role and known settings. Migration: rename the two labels in report consumers.
+- Lifecycle calls send only `content-type`, `traceparent`, `user-agent` and `x-addon-lifecycle-token`, and webhook deliveries no longer send `clockify-webhook-signature`, as recorded live. Migration: verify a lifecycle call by its `x-addon-lifecycle-token` and a delivery by its `clockify-signature`.
+- A user's own entry list with `start` or `end` outside UTC reads each bound as the wall-clock time of its UTC instant in the user's zone instead of answering 501 when an entry started within 14 hours of a bound. Migration: send a local window's bounds as wall-clock times (`entryListBounds`), or widen the window and filter by `timeInterval.start`.
+
+### Changes
+
 - Behaviour change: a user's list of their own time entries (`GET /workspaces/{id}/user/{userId}/time-entries` with `start` or `end`) outside UTC reads each bound as the wall-clock time of its UTC instant in the user's zone, as `lists-readonly-20261218021147869` measured, instead of answering 501 whenever an entry started within 14 hours of a bound. A bound whose wall-clock time is skipped or happens twice in that zone still answers 501, and so does another user's list outside UTC when an entry starts near a bound (unmeasured). So `entryListBounds` with `entryStartsIn`, and `entriesStartingIn`, now work in the twin in any zone, and a list that sends a local window's own instants gets Clockify's shifted rows.
 - Behaviour change: a seeded project without `public` takes the visibility that Clockify measured for a project created without `isPublic` under the workspace's `isProjectPublicByDefault` (public by default in the twin), so `projects.get` and project-filtered entry lists answer for it instead of 501.
 

@@ -4506,6 +4506,110 @@
           "hash": "3eafb28feecbf4d3eebff9c6dfd84dc7f8739ec6cbe07bfb021e758d1b7df79d"
         }
       ]
+    },
+    {
+      "id": "money.invoiceQuantity",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/money.ts",
+          "line": 71,
+          "hash": "c7c091d1fcfc0f0b5d4a0a3bd69a24985369c8fe47192acbc6dfc74f37e57477"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/money.ts",
+          "line": 96,
+          "hash": "2bc4892ae53fe1a332a60a4c406a8a205c5ae9aa212dba4dc273e83bd46dd02b"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/money.ts",
+          "line": 108,
+          "hash": "24e62609e67e0ff63e2bef1ca4026827d38026f494af92e2aef809a04dbc7678"
+        }
+      ],
+      "value": 100,
+      "unit": "multiplier",
+      "usedBy": [
+        "invoiceItemToWire",
+        "invoiceItemFromWire",
+        "MCP invoice items"
+      ],
+      "respondsTo": [
+        "addInvoiceItem.scale.quantity"
+      ],
+      "reason": "Send an invoice item quantity in hundredths of an hour or unit, and read it back the same way."
+    },
+    {
+      "id": "money.invoiceUnitPrice",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/money.ts",
+          "line": 98,
+          "hash": "1c8c0020c729784b48ccbb55c84ddf4a5c53ec6895c079f95c60a0b2666e6b92"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/money.ts",
+          "line": 109,
+          "hash": "6edb5c4b5380a717ace863f92562ed45ef92aeff1ea19ff0c61622e9a7226f90"
+        }
+      ],
+      "value": 1,
+      "unit": "multiplier",
+      "usedBy": [
+        "invoiceItemToWire",
+        "invoiceItemFromWire",
+        "MCP invoice items"
+      ],
+      "respondsTo": [
+        "addInvoiceItem.scale.unitPrice"
+      ],
+      "reason": "Send an invoice item unit price in the minor units of an hourly rate, unscaled."
+    },
+    {
+      "id": "money.invoicePercent",
+      "source": [
+        {
+          "repo": "C",
+          "file": "wrapper/invoice-body.ts",
+          "line": 73,
+          "hash": "fb6bf8cb994fe71a06a1c05816ed723b237e12039b9786a5eff27092b1fcb587"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/invoice-body.ts",
+          "line": 75,
+          "hash": "31eb91bb74ebbc1d376584e83c93f74b17748fc370e1c18c6a282262750f91d1"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/invoice-body.ts",
+          "line": 76,
+          "hash": "86abe1a08f49de97af0da27b3829c5649df08f345dad204890896fdfc19a2731"
+        },
+        {
+          "repo": "C",
+          "file": "wrapper/updates.ts",
+          "line": 613,
+          "hash": "35bafbcda9c15b949e26ebac412d02c0262496366c20a907308ece4b0d783158"
+        }
+      ],
+      "value": 100,
+      "unit": "multiplier",
+      "usedBy": [
+        "invoiceUpdate",
+        "invoiceUpdateBodyFromExisting",
+        "MCP invoice update"
+      ],
+      "respondsTo": [
+        "updateInvoice.scale.tax",
+        "updateInvoice.scale.tax2",
+        "updateInvoice.scale.discount"
+      ],
+      "reason": "Divide the tax, tax2 and discount an invoice reads back by this factor to get the percent a replacement sends."
     }
   ]
 }

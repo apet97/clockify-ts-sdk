@@ -1,3 +1,5 @@
+import { money as moneyPolicy } from "./generated/behavior-policy.js";
+
 export type AmountUnit = "minor" | "major";
 
 function assertSafeMinorUnits(value: number, context: string): number {
@@ -20,9 +22,15 @@ function roundHalfAwayFromZero(value: number): number {
     return Math.sign(value) * Math.round(Math.abs(value)) + 0;
 }
 
-function scaleByHundred(value: number): number {
+// Shifts the decimal point for a power-of-ten factor, so 1.15 × 100 is 115 and not 114.99999999999999.
+function scaleBy(value: number, factor: number): number {
+    const digits = Math.log10(factor);
     const text = String(value);
-    return text.includes("e") ? value * 100 : Number(`${text}e2`);
+    return text.includes("e") || !Number.isInteger(digits) ? value * factor : Number(`${text}e${digits}`);
+}
+
+function scaleByHundred(value: number): number {
+    return scaleBy(value, 100);
 }
 
 export function toMinor(amount: number, unit: AmountUnit): number {
@@ -59,7 +67,8 @@ export interface InvoiceItemAmounts {
     unitPrice: number;
 }
 
-const MAX_WIRE_QUANTITY = 2 ** 46 * 100;
+// The wire scales are the behaviour model's: addInvoiceItem.scale.quantity and addInvoiceItem.scale.unitPrice.
+const MAX_WIRE_QUANTITY = 2 ** 46 * moneyPolicy.invoiceQuantity;
 
 function assertWireQuantity(value: number, context: string): number {
     if (!Number.isInteger(value) || Math.abs(value) > MAX_WIRE_QUANTITY) {
@@ -75,17 +84,19 @@ type RescaledQuantity<Item> = { [Key in keyof Item]: Key extends "quantity" ? nu
 
 /**
  * Encodes an invoice item for the wire: the quantity (units or hours, 1.5 for an hour and a half) is sent ×100 and
- * rounded to an integer, the unit price (minor units) is sent unchanged. Other fields are kept. Measured on
- * 2026-12-10: `{quantity: 100, unitPrice: 5000}` prints QUANTITY 1.00, UNIT PRICE 50.00 and AMOUNT 50.00 on the
- * invoice, and Clockify computes amount = quantity × unitPrice / 100. Throws a RangeError for a unit price that is not
+ * rounded to an integer, the unit price (minor units) is sent unchanged. Other fields are kept. Both scales come from
+ * the behaviour model (policies `money.invoiceQuantity` and `money.invoiceUnitPrice`, claims
+ * `addInvoiceItem.scale.*`): a 1.5-hour entry at hourly rate 5000 imports as quantity 150, unit price 5000, and Clockify
+ * computes amount = quantity × unitPrice / 100. Throws a RangeError for a unit price that is not
  * whole minor units or a quantity past 2^46 in magnitude.
  */
 export function invoiceItemToWire<Item extends InvoiceItemAmounts>(item: Item): RescaledQuantity<Item> {
     assertNumber(item.quantity, "invoiceItemToWire");
     assertNumber(item.unitPrice, "invoiceItemToWire");
-    const quantity = assertWireQuantity(roundHalfAwayFromZero(scaleByHundred(item.quantity)), "invoiceItemToWire");
-    assertSafeMinorUnits(item.unitPrice, "invoiceItemToWire");
-    return { ...item, quantity } as RescaledQuantity<Item>;
+    const quantity = assertWireQuantity(roundHalfAwayFromZero(scaleBy(item.quantity, moneyPolicy.invoiceQuantity)), "invoiceItemToWire");
+    const minor = assertSafeMinorUnits(item.unitPrice, "invoiceItemToWire");
+    const unitPrice = assertSafeMinorUnits(minor * moneyPolicy.invoiceUnitPrice, "invoiceItemToWire");
+    return { ...item, quantity, unitPrice } as RescaledQuantity<Item>;
 }
 
 /**
@@ -94,9 +105,9 @@ export function invoiceItemToWire<Item extends InvoiceItemAmounts>(item: Item): 
  * 9007199254740991 ÷ 100 is the same number as 90071992547409.9, which goes back as 9007199254740990.
  */
 export function invoiceItemFromWire<Item extends InvoiceItemAmounts>(wire: Item): RescaledQuantity<Item> {
-    const quantity = assertWireQuantity(wire.quantity, "invoiceItemFromWire") / 100;
-    assertSafeMinorUnits(wire.unitPrice, "invoiceItemFromWire");
-    return { ...wire, quantity } as RescaledQuantity<Item>;
+    const quantity = assertWireQuantity(wire.quantity, "invoiceItemFromWire") / moneyPolicy.invoiceQuantity;
+    const unitPrice = assertSafeMinorUnits(wire.unitPrice, "invoiceItemFromWire") / moneyPolicy.invoiceUnitPrice;
+    return { ...wire, quantity, unitPrice } as RescaledQuantity<Item>;
 }
 
 /**

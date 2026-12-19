@@ -89,17 +89,21 @@ describe("inContext", () => {
         expect(inContext(documented, { plan: "ENTERPRISE" })?.label).toBe("inferred");
     });
 
-    it("never reports a generated observed claim as observed for ENTERPRISE", () => {
-        let checked = 0;
+    it("reports a generated observed claim as observed for ENTERPRISE only when it was seen on ENTERPRISE", () => {
+        let checked = 0, seenThere = 0;
         for (const view of Object.values(OPERATIONS)) {
             for (const claims of [view.effect, view.clears, view.lag, view.pageSize, view.errors, view.nullability, view.repeatSafe]) {
                 for (const claim of claims) {
                     if (claim.label !== "observed") continue;
                     checked++;
-                    expect(inContext(claim, { plan: "ENTERPRISE" })?.label ?? "inferred").toBe("inferred");
+                    // The invoice scale claims were recorded in the ENTERPRISE developer workspace; the rest on TRIAL.
+                    const there = (claim.seen ?? []).some((seen) => seen.plan === "ENTERPRISE");
+                    if (there) seenThere++;
+                    expect(inContext(claim, { plan: "ENTERPRISE" })?.label ?? "inferred").toBe(there ? "observed" : "inferred");
                 }
             }
         }
-        expect(checked).toBeGreaterThan(0);
+        expect(checked).toBeGreaterThan(seenThere);
+        expect(seenThere).toBeGreaterThan(0);
     });
 });

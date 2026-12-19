@@ -26,6 +26,68 @@
             "quote": "Add item to an invoice"
           }
         ]
+      },
+      {
+        "id": "addInvoiceItem.scale.quantity",
+        "family": "effect",
+        "subject": "scale",
+        "field": "quantity",
+        "statement": "On the wire quantity is the quantity in hours or units, ×100: an imported entry showed it and an item sent with the same number matched its amount.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/invoice-units.json#rows/1",
+              "spec/evidence/recordings/invoice-units.json#rows/2",
+              "spec/evidence/recordings/invoice-units.json#rows/4",
+              "spec/evidence/recordings/invoice-units.json#rows/5"
+            ]
+          }
+        ],
+        "value": {
+          "rule": "scale",
+          "field": "quantity",
+          "base": "hours",
+          "factor": 100
+        }
+      },
+      {
+        "id": "addInvoiceItem.scale.unitPrice",
+        "family": "effect",
+        "subject": "scale",
+        "field": "unitPrice",
+        "statement": "On the wire unitPrice is in the units of an hourly rate amount, unscaled: an imported entry showed it and an item sent with the same number matched its amount.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/invoice-units.json#rows/1",
+              "spec/evidence/recordings/invoice-units.json#rows/2",
+              "spec/evidence/recordings/invoice-units.json#rows/4",
+              "spec/evidence/recordings/invoice-units.json#rows/5"
+            ]
+          }
+        ],
+        "value": {
+          "rule": "scale",
+          "field": "unitPrice",
+          "base": "rate",
+          "factor": 1
+        }
       }
     ],
     "clears": [

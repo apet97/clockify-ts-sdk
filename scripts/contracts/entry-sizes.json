@@ -55,8 +55,8 @@
       },
       "exceptions": {
         "./semantic": {
-          "acceptedBytes": 1600,
-          "cause": "One catalog: SEMANTIC_CATALOG gains the entries and profit metrics, a client dimension, a label per metric and the summary report descriptors, so report-backed data feeds read their metrics from the shared catalog instead of keeping their own. The rules are catalog text the entry exports."
+          "acceptedBytes": 2176,
+          "cause": "One catalog: SEMANTIC_CATALOG gains the entries and profit metrics, a client dimension, a label per metric and the summary report descriptors, so report-backed data feeds read their metrics from the shared catalog instead of keeping their own. The rules are catalog text the entry exports. An incomplete group keeps its known money apart (knownMoney), and measure refuses a day grouping without a zone and an unknown groupBy with their own messages."
         },
         "./expense-list": {
           "acceptedBytes": 1053,
@@ -132,6 +132,18 @@
         },
         "./workspace-profile": {
           "acceptedBytes": 704,
+          "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
+        },
+        "./money": {
+          "acceptedBytes": 320,
+          "cause": "Model-driven policy: the invoice item quantity and unit price scales come from the generated behaviour policy (`money.invoiceQuantity`, `money.invoiceUnitPrice`), so the entry bundles the frozen money group and a power-of-ten scaling helper."
+        },
+        "./invoice-body": {
+          "acceptedBytes": 96,
+          "cause": "Model-driven policy: the invoice percent scale comes from the generated behaviour policy (`money.invoicePercent`), so the entry bundles the frozen money group."
+        },
+        "./report-query": {
+          "acceptedBytes": 32,
           "cause": "Model-driven policy: the entry reads its limits, deadlines, page sizes, retry delays or error matchers from the generated behaviour policy (generated/behavior-policy.js) instead of keeping its own copies, so it bundles the frozen policy groups it uses."
         }
       }

@@ -26,6 +26,118 @@
             "quote": "Update an invoice"
           }
         ]
+      },
+      {
+        "id": "updateInvoice.scale.tax",
+        "family": "effect",
+        "subject": "scale",
+        "field": "tax",
+        "statement": "A replacement read tax back as the taxPercent it sent, ×100.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/invoice-units.json#rows/6"
+            ]
+          }
+        ],
+        "value": {
+          "rule": "scale",
+          "field": "tax",
+          "base": "percent",
+          "factor": 100
+        }
+      },
+      {
+        "id": "updateInvoice.scale.tax2",
+        "family": "effect",
+        "subject": "scale",
+        "field": "tax2",
+        "statement": "A replacement read tax2 back as the tax2Percent it sent, ×100.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/invoice-units.json#rows/7"
+            ]
+          }
+        ],
+        "value": {
+          "rule": "scale",
+          "field": "tax2",
+          "base": "percent",
+          "factor": 100
+        }
+      },
+      {
+        "id": "updateInvoice.scale.discount",
+        "family": "effect",
+        "subject": "scale",
+        "field": "discount",
+        "statement": "A replacement read discount back as the discountPercent it sent, ×100.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/invoice-units.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "rule": "scale",
+          "field": "discount",
+          "base": "percent",
+          "factor": 100
+        }
+      },
+      {
+        "id": "updateInvoice.scale.discountPercent",
+        "family": "effect",
+        "subject": "scale",
+        "field": "discountPercent",
+        "statement": "A replacement applied discountPercent to the subtotal as a percent, unscaled.",
+        "context": {
+          "role": "owner",
+          "plan": "ENTERPRISE",
+          "tokenType": "apiKey",
+          "environment": "developer"
+        },
+        "label": "observed",
+        "evidence": [
+          {
+            "kind": "recording",
+            "rows": [
+              "spec/evidence/recordings/invoice-units.json#rows/8"
+            ]
+          }
+        ],
+        "value": {
+          "rule": "scale",
+          "field": "discountPercent",
+          "base": "percent",
+          "factor": 1
+        }
       }
     ],
     "clears": [
